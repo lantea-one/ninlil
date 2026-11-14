@@ -720,8 +720,12 @@ builder.Services.AddScoped<EmailChangeLinkSender>();
 
 // DnsEventsHubBroadcaster is one singleton, registered under its concrete type and under each
 // IDnsServerEventSubscriber<TEvent> it implements, all resolving to the same instance, as
-// DnsServerEventPublisher is.
+// DnsServerEventPublisher is. It is also a hosted service: its sender loops do the SignalR sends,
+// so the event dispatcher only queues an event and never waits on a viewer.
 builder.Services.AddSingleton<DnsEventsHubBroadcaster>();
+builder.Services.AddHostedService(provider =>
+    provider.GetRequiredService<DnsEventsHubBroadcaster>()
+);
 builder.Services.AddSingleton<IDnsServerEventSubscriber<DnsQueryReceivedEvent>>(provider =>
     provider.GetRequiredService<DnsEventsHubBroadcaster>()
 );
