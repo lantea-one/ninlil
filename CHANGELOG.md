@@ -22,6 +22,12 @@ outside Forgejo.
 
 ### Behaviour worth knowing
 
+- **A viewer that stops reading the live feed no longer slows query logging.** The event hub
+  hands each event to a short queue per permission and sends from there, so a stuck connection
+  cannot hold up the event dispatcher or cost query-log entries. When a viewer falls more than
+  2,000 events behind, the oldest events for that permission are skipped, and one warning per
+  minute says how many. See [REST API](./README.md#rest-api)
+  ([#227](https://git.lantea.one/lantea-one/ninlil/issues/227)).
 - **The OpenAPI document declares the API token scheme.** `/swagger/v1/swagger.json` lists
   `ApiToken` beside `Bearer` as an `apiKey` in the `Authorization` header, so Swagger UI's
   **Authorize** dialog can send an API token typed as the word `ApiToken`, a space and the token.

@@ -292,6 +292,10 @@ token. A permission you gain or lose applies after the next reconnect. The serve
 connection when its access token expires, so a client must reconnect with a fresh token. The
 browser client does so automatically.
 
+The hub is a live view of recent activity, not a history. A client that reads slowly can fall
+behind: the server then skips its oldest events (up to 2,000 per permission are held) and writes
+one warning a minute to the log. A slow client never slows DNS answering or the query log.
+
 ## Check that it worked
 
 A call without a token is refused:
