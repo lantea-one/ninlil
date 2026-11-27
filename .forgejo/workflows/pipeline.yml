@@ -188,6 +188,7 @@ jobs:
           !cancelled() && steps.dotnet-build.outcome == 'success' &&
           (inputs.kind == 'prerelease' || inputs.kind == 'release')
         run: |-
+          ./.forgejo/scripts/pull-test-images.sh
           ./.forgejo/scripts/in-container.sh --docker dotnet dotnet test Ninlil.slnx \
             --no-build --configuration Release --logger trx \
             --results-directory /src/TestResults/ci/docker --filter "Category=RequiresDocker"
