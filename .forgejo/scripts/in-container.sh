@@ -5,7 +5,7 @@
 # The command runs as the calling user, so everything it writes into the checkout stays owned by
 # that user, with HOME set to the container's /tmp. The container is on Docker's bridge network,
 # so a test listener never collides with a service the host runs. The only other thing shared
-# with the host is a package cache (NuGet and npm) under ~/.cache/ninlil-ci, which saves every job
+# with other jobs is a package cache (NuGet and npm), which saves every job
 # downloading the same packages again. NuGet's lock files (NUGET_SCRATCH) are shared too: they
 # keep two jobs on one host from extracting the same package into that cache at once, and would
 # otherwise sit in each container's /tmp, where no other container sees them.
@@ -42,7 +42,19 @@ dockerfile="${repository_root}/docker/ci.Dockerfile"
 dockerfile_hash="$(sha256sum < "${dockerfile}" | cut -c1-12)"
 image="ninlil-builder-${toolchain}:${dockerfile_hash}"
 cache="${XDG_CACHE_HOME:-${HOME}/.cache}/ninlil-ci"
-mkdir -p "${cache}/nuget" "${cache}/nuget-scratch" "${cache}/npm"
+mkdir -p "${cache}"
+checkout_mount="$("${repository_root}/.forgejo/scripts/checkout-mount.sh" "${repository_root}" /src)"
+if [[ -n "${FORGEJO_WORKSPACE:-}" && -f /.dockerenv ]]; then
+    # The job's HOME is private to its container. Docker manages the toolchain cache on the daemon.
+    # Verification jobs have a separate cache from jobs that build release artifacts.
+    cache_mounts=(--mount "type=volume,src=ninlil-ci-${CI_CACHE_SCOPE:-verify}-cache,dst=/cache")
+else
+    mkdir -p "${cache}/nuget" "${cache}/nuget-scratch" "${cache}/npm"
+    cache_mounts=()
+    for name in nuget nuget-scratch npm; do
+        cache_mounts+=(--mount "type=bind,src=${cache}/${name},dst=/cache/${name}")
+    done
+fi
 
 # Arch Linux publishes amd64 images only, so an arm64 runner needs amd64 emulation (binfmt) here.
 platform=()
@@ -73,11 +85,9 @@ arguments=(
     --rm
     "${platform[@]}"
     --user "$(id -u):$(id -g)"
-    --volume "${repository_root}:/src"
+    --mount "${checkout_mount}"
     --workdir /src
-    --volume "${cache}/nuget:/cache/nuget"
-    --volume "${cache}/nuget-scratch:/cache/nuget-scratch"
-    --volume "${cache}/npm:/cache/npm"
+    "${cache_mounts[@]}"
     --env HOME=/tmp
     --env DOTNET_CLI_HOME=/tmp
     --env NUGET_PACKAGES=/cache/nuget

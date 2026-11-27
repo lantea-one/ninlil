@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Install-tests the ninlil Deb or RPM package inside one disposable distribution container. It is
-# run by linux-packages-smoke.sh (mounted into the container and started as root) and can also be
+# run by linux-packages-smoke.sh (fed to bash on standard input and started as root) and can also be
 # run by hand in any Debian, Ubuntu, Fedora or RHEL-family container.
 #
 # Steps, each reported as "ok" or "FAIL":

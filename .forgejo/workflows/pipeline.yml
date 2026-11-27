@@ -78,6 +78,7 @@ env:
   PLATFORMS: 'linux/amd64,linux/arm64'
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
   DOTNET_NOLOGO: '1'
+  CI_CACHE_SCOPE: '${{ inputs.kind }}'
 jobs:
   ##
   ## Computes every form of the version (compute-version.sh). Runs for 'prerelease' and 'release'
