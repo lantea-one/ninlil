@@ -158,6 +158,7 @@ jobs:
         shell: 'bash'
       ##
       - name: 'Format Check and Build'
+        id: 'dotnet-build'
         run: |-
           ./.forgejo/scripts/in-container.sh dotnet bash -c '
             set -euo pipefail
@@ -167,40 +168,30 @@ jobs:
           '
         shell: 'bash'
       ##
-      - name: 'Run Every Test Project'
-        env:
-          BUILD_KIND: '${{ inputs.kind }}'
+      - name: 'Run Tests Without Docker'
         run: |-
-          # The live DNSSEC key-rollover test compresses a full rollover into two-second TTLs, so
-          # it is sensitive to CPU contention while the other test projects run in parallel. It
-          # runs alone, after everything else, rather than being skipped. The PostgreSQL
-          # query-log tests start a database container (Testcontainers) and carry the
-          # RequiresDocker category. Pull-request builds (verify) run code nobody has reviewed
-          # yet, so they get no Docker socket (it is root-equivalent on the runner host) and skip
-          # that category. Only the two kinds that run for pushed code, prerelease and release,
-          # hand the container the socket and run everything; any other value, a typo included,
-          # gets no socket. A feature branch has no push build, so the RequiresDocker tests run in
-          # the develop or main push build, or on a branch built by hand.
-          docker_flag=()
-          category_filter=' & Category!=RequiresDocker'
-          if [[ "${BUILD_KIND}" == 'prerelease' || "${BUILD_KIND}" == 'release' ]]; then
-              docker_flag=(--docker)
-              category_filter=''
-          fi
-          echo "Build kind: '${BUILD_KIND}'; docker flag: ${docker_flag[*]:-none}; filter suffix: '${category_filter}'"
-          # Each run writes TRX files (one per test project) into its own folder under
-          # TestResults/ (git-ignored), which the next step uploads: the alone run must not mix
-          # with, or overwrite, the first one's files.
-          ./.forgejo/scripts/in-container.sh "${docker_flag[@]}" dotnet bash -c '
+          # The two-second TTL in the live DNSSEC rollover test requires a separate run.
+          ./.forgejo/scripts/in-container.sh dotnet bash -c '
             set -euo pipefail
             timing_sensitive="DnssecKeyRolloverZskPrePublishLiveTests"
             dotnet test Ninlil.slnx --no-build --configuration Release \
               --logger trx --results-directory "${PWD}/TestResults/ci/main" \
-              --filter "FullyQualifiedName!~${timing_sensitive}${1}"
+              --filter "FullyQualifiedName!~${timing_sensitive} & Category!=RequiresDocker"
             dotnet test Ninlil.slnx --no-build --configuration Release \
               --logger trx --results-directory "${PWD}/TestResults/ci/rollover" \
-              --filter "FullyQualifiedName~${timing_sensitive}${1}"
-          ' _ "${category_filter}"
+              --filter "FullyQualifiedName~${timing_sensitive} & Category!=RequiresDocker"
+          '
+        shell: 'bash'
+      ##
+      - name: 'Run Docker-backed Tests'
+        if: >-
+          !cancelled() && steps.dotnet-build.outcome == 'success' &&
+          (inputs.kind == 'prerelease' || inputs.kind == 'release')
+        run: |-
+          ./.forgejo/scripts/pull-test-images.sh
+          ./.forgejo/scripts/in-container.sh --docker dotnet dotnet test Ninlil.slnx \
+            --no-build --configuration Release --logger trx \
+            --results-directory /src/TestResults/ci/docker --filter "Category=RequiresDocker"
         shell: 'bash'
       ##
       ## Runs after a failed test step too, because those are the results worth reading.

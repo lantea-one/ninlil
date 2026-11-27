@@ -3,7 +3,7 @@
 # with the repository mounted at /src, so nothing is built or tested on the host.
 #
 # The command runs as the calling user, so everything it writes into the checkout stays owned by
-# that user, with HOME set to the container's /tmp. The container is on Docker's bridge network,
+# that user, with HOME set to the container's /tmp. Most commands run on Docker's bridge network,
 # so a test listener never collides with a service the host runs. The only other thing shared
 # with other jobs is a package cache (NuGet and npm), which saves every job
 # downloading the same packages again. NuGet's lock files (NUGET_SCRATCH) are shared too: they
@@ -18,7 +18,7 @@
 # Usage: in-container.sh [--docker] <dotnet|node|arch|lint|packages|docs> <command> [argument...]
 #   --docker  Also hands the container the host's Docker socket, for the tests that start
 #             database containers (Testcontainers), and routes those containers' published ports
-#             back through the host gateway.
+#             through the bridge gateway or the rootless daemon's private loopback.
 #
 # BUILD_VERSION, BUILD_PACKAGE_VERSION, BUILD_ASSEMBLY_VERSION, RELEASE_TAG, ARCH_VERSION,
 # DEB_VERSION, RPM_VERSION, RPM_RELEASE, NPM_CI_TIMEOUT and NPM_CI_KILL_AFTER (see npm-ci.sh) are
@@ -107,9 +107,16 @@ if [[ "${docker_socket}" == 'true' ]]; then
     arguments+=(
         --volume /var/run/docker.sock:/var/run/docker.sock
         --group-add "$(stat -c %g /var/run/docker.sock)"
-        --add-host host.docker.internal:host-gateway
-        --env TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal
     )
+    security_options="$(docker info --format '{{json .SecurityOptions}}')"
+    if [[ "${security_options}" == *'"name=rootless"'* ]]; then
+        # RootlessKit forwards published ports on the daemon's loopback. The bridge gateway
+        # cannot reach those listeners. Check who owns the network namespace before running tests.
+        arguments+=(--network host --env TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1)
+        set -- /src/.forgejo/scripts/in-rootless-network.sh "$@"
+    else
+        arguments+=(--add-host host.docker.internal:host-gateway --env TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal)
+    fi
 fi
 
 docker run "${arguments[@]}" "${run_image}" "$@"

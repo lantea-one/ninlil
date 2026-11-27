@@ -6338,11 +6338,12 @@ only for `develop` and `main`.
 Only the kinds `prerelease` and `release` open those jobs, so an unknown kind publishes nothing and
 gets no Docker socket. No secrets are passed to a pull-request run.
 
-**Pull requests and the Docker socket.** A pull-request build (`verify`) runs code nobody has
-reviewed yet, so its test job gets no Docker socket (it is root-equivalent on the runner host) and
-runs with `--filter "Category!=RequiresDocker"`, which skips the PostgreSQL query-log tests. A
-same-repo branch has no push build, so those tests run in the `develop` build after the merge, or
-on the branch when the Build workflow is started by hand.
+**Pull requests and the Docker socket.** Pull-request tests run in a toolchain container without
+the Docker socket and skip the `RequiresDocker` category. Pre-release and release builds run that
+category in a separate step. On `asgard-ci`, the step reaches the Testcontainers resource reaper
+and its fixtures on ports published on the rootless Docker daemon's private loopback. The step
+checks that the daemon owns the network namespace before running tests there. A feature branch
+gets these tests in the `develop` build after merge or when a maintainer starts its Build workflow.
 Mark any new test that starts a container with `[Trait("Category", "RequiresDocker")]`.
 
 **Fork pull requests.** The runners (`asgard-ci` and `lofnheim`) run steps on the host as a user in the

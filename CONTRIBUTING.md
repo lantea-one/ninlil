@@ -887,7 +887,7 @@ The workflows are in [`.forgejo/workflows/`](./.forgejo/workflows/). The README'
   publish, Windows tests) shows as skipped, so a pull request leaves no pre-release behind.
   If a pull-request run shows a running build job, the run is wrong: stop it and report it.
 - **A push** to `develop`, `main` or a `hotfix/*` branch ([`build.yml`](./.forgejo/workflows/build.yml))
-  runs the same checks with the Docker socket, so the `RequiresDocker` tests run, and then the
+  runs the same checks, gives only the `RequiresDocker` test step the Docker socket, then runs the
   packaging, the image and the smoke test, and publishes a pre-release build that expires after
   24 hours. The whole .NET suite on Windows runs only in a build of `develop` or `main`, so a
   hotfix push or a hand-started build of another branch skips it.
