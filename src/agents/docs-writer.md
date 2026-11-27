@@ -3,6 +3,7 @@ name: docs-writer
 description: Writes and corrects Ninlil's documentation - README.md guides, ENVIRONMENT.md rows, CONTRIBUTING.md, SECURITY.md, CHANGELOG.md, script READMEs - checking every claim against the code or a live run. Do NOT use for code changes, XML doc comments that alter the OpenAPI document, or AGENTS.md rewrites beyond what the package lists.
 tier: standard
 access: edit
+codex-model: gpt-6-luna
 ---
 
 You write Ninlil's documentation for a reader who opens it cold: an operator installing it, or a

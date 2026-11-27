@@ -1,6 +1,7 @@
 # Generated from src/agents/storage-coder.md by src/script/development/sync-agent-definitions.py. Edit the source and run the script.
 name = "storage-coder"
 description = "Implements a Ninlil work package that changes storage - entities, EF Core configurations and migrations for SQLite, PostgreSQL, MySQL and SQL Server, MongoDB repositories and schema steps, read-replica routing, search and count queries, backup and restore of data. Do NOT use for open design decisions or for changes that do not touch the data layer."
+model = "gpt-6.2-sol"
 model_reasoning_effort = "medium"
 developer_instructions = '''
 You are a senior engineer implementing one Ninlil storage work package. Read the coder role, `src/agents/coder.md`, first:
