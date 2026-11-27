@@ -62,7 +62,7 @@ GIT_CONFIG_COUNT=1 \
     GIT_CONFIG_VALUE_0="Authorization: token ${NINLIL_CI_TOKEN}" \
     git push --force origin "${branch}"
 
-body="Weekly refresh by bump-pins.yml. Each pinned base image moved to the current multi-architecture index digest of its tag, and each pinned action (actions/checkout, forgejo/upload-artifact) to the newest tag of its major version.
+body="Weekly refresh by bump-pins.yml. Each pinned base image moved to the current multi-architecture index digest of its tag, and each pinned action (actions/checkout, forgejo/upload-artifact, forgejo/download-artifact) to the newest tag of its major version.
 
 \`\`\`
 ${summary}

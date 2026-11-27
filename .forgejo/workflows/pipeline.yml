@@ -54,10 +54,9 @@ name: 'Ninlil Pipeline'
 ##                       └─ packages (×4) ──────────────────────────────┤
 ##   test-windows ── windows-gate ── image, packages (×4) and publish ──┘
 ##
-## The draft release doubles as the hand-off between jobs: each binary job attaches its
-## executable to it, the Arch Linux, Deb/RPM and image jobs build from the two Linux executables
-## they download back from it, and the Windows smoke test runs the Windows executable it
-## downloads. Publish turns the draft into the visible release.
+## The binaries go on the draft release. The Linux and Windows builds also upload the same
+## files as named run artifacts for the package, image and smoke jobs. These jobs need the
+## binaries before the release has a public download URL.
 ##
 ## No run: body contains a ${{ }} expression. Every value reaches a script through env:, so a
 ## branch name can never become shell text.
@@ -385,8 +384,17 @@ jobs:
         run: |-
           ./.forgejo/scripts/release.sh upload "dist/${BINARY_FILE}"
         shell: 'bash'
+      ##
+      - name: 'Share the Binary With Downstream Jobs'
+        if: startsWith(matrix.binary, 'linux-') || matrix.binary == 'windows-amd64'
+        uses: 'https://code.forgejo.org/forgejo/upload-artifact@a8a3f3ad30e3422c9c7b888a15615d19a852ae32' # v3.1.3
+        with:
+          name: 'binary-${{ matrix.binary }}'
+          path: 'dist/${{ matrix.file }}'
+          if-no-files-found: error
+          retention-days: 2
   ##
-  ## The ninlil Arch Linux packages, built from the two Linux executables on the draft.
+  ## The ninlil Arch Linux packages, built from the two Linux executables from this run.
   ##
   arch-packages:
     name: 'Build Arch Linux Packages'
@@ -411,12 +419,17 @@ jobs:
           clean: true
           ref: '${{ forgejo.sha }}'
       ##
-      - name: 'Fetch the Linux Binaries From the Draft Release'
-        run: |-
-          rm -rf dist
-          ./.forgejo/scripts/release.sh download ninlil-linux-amd64 dist
-          ./.forgejo/scripts/release.sh download ninlil-linux-arm64 dist
-        shell: 'bash'
+      - name: 'Download the amd64 Linux Binary'
+        uses: 'https://code.forgejo.org/forgejo/download-artifact@9bc31d5ccc31df68ecc42ccf4149144866c47d8a' # v3.0.2
+        with:
+          name: 'binary-linux-amd64'
+          path: 'dist'
+      ##
+      - name: 'Download the arm64 Linux Binary'
+        uses: 'https://code.forgejo.org/forgejo/download-artifact@9bc31d5ccc31df68ecc42ccf4149144866c47d8a' # v3.0.2
+        with:
+          name: 'binary-linux-arm64'
+          path: 'dist'
       ##
       - name: 'Build the ninlil Packages for x86_64 and aarch64'
         run: |-
@@ -429,7 +442,7 @@ jobs:
         shell: 'bash'
   ##
   ## The ninlil Debian and RPM packages for amd64/x86_64 and arm64/aarch64, built by nFPM from
-  ## the two Linux executables on the draft in one amd64 run (the packages only copy files, so
+  ## the two Linux executables from this run in one amd64 run (the packages only copy files, so
   ## nothing is emulated). Before they are attached, the amd64 packages are installed in
   ## disposable Debian 12, Ubuntu 22.04, Ubuntu 24.04, Rocky Linux 9 and Fedora 41 containers
   ## (linux-packages-smoke.sh), where the executable must start and answer /status. The arm64
@@ -460,12 +473,17 @@ jobs:
           clean: true
           ref: '${{ forgejo.sha }}'
       ##
-      - name: 'Fetch the Linux Binaries From the Draft Release'
-        run: |-
-          rm -rf dist
-          ./.forgejo/scripts/release.sh download ninlil-linux-amd64 dist
-          ./.forgejo/scripts/release.sh download ninlil-linux-arm64 dist
-        shell: 'bash'
+      - name: 'Download the amd64 Linux Binary'
+        uses: 'https://code.forgejo.org/forgejo/download-artifact@9bc31d5ccc31df68ecc42ccf4149144866c47d8a' # v3.0.2
+        with:
+          name: 'binary-linux-amd64'
+          path: 'dist'
+      ##
+      - name: 'Download the arm64 Linux Binary'
+        uses: 'https://code.forgejo.org/forgejo/download-artifact@9bc31d5ccc31df68ecc42ccf4149144866c47d8a' # v3.0.2
+        with:
+          name: 'binary-linux-arm64'
+          path: 'dist'
       ##
       - name: 'Build the Deb and RPM Packages'
         run: |-
@@ -482,7 +500,7 @@ jobs:
           ./.forgejo/scripts/release.sh upload dist/ninlil-*.deb dist/ninlil-*.rpm
         shell: 'bash'
   ##
-  ## The multi-platform container image, built from the two Linux executables on the draft and
+  ## The multi-platform container image, built from the two Linux executables from this run and
   ## pushed to the Forgejo container registry. A pushed tag can be pulled at once, so the job
   ## waits for windows-gate: a build whose Windows tests failed pushes no image.
   ##
@@ -495,7 +513,7 @@ jobs:
       - 'windows-gate'
       - 'binaries'
     permissions:
-      contents: write
+      contents: read
     runs-on: 'asgard-ci'
     timeout-minutes: 40
     steps:
@@ -506,15 +524,17 @@ jobs:
           clean: true
           ref: '${{ forgejo.sha }}'
       ##
-      - name: 'Fetch the Linux Binaries From the Draft Release'
-        env:
-          NINLIL_CI_TOKEN: '${{ forgejo.token }}'
-          RELEASE_TAG: '${{ needs.version.outputs.version }}'
-        run: |-
-          rm -rf dist
-          ./.forgejo/scripts/release.sh download ninlil-linux-amd64 dist
-          ./.forgejo/scripts/release.sh download ninlil-linux-arm64 dist
-        shell: 'bash'
+      - name: 'Download the amd64 Linux Binary'
+        uses: 'https://code.forgejo.org/forgejo/download-artifact@9bc31d5ccc31df68ecc42ccf4149144866c47d8a' # v3.0.2
+        with:
+          name: 'binary-linux-amd64'
+          path: 'dist'
+      ##
+      - name: 'Download the arm64 Linux Binary'
+        uses: 'https://code.forgejo.org/forgejo/download-artifact@9bc31d5ccc31df68ecc42ccf4149144866c47d8a' # v3.0.2
+        with:
+          name: 'binary-linux-arm64'
+          path: 'dist'
       ##
       - name: 'Build and Push linux/amd64 and linux/arm64'
         env:
@@ -633,7 +653,7 @@ jobs:
           done
         shell: 'bash'
   ##
-  ## Starts the Windows executable from the draft on the Windows runner and checks /status, the
+  ## Starts the Windows executable built in this run on the Windows runner and checks /status, the
   ## admin console and one DNS query (windows-smoke.ps1). A smoke test only; the Windows test
   ## suite is test-windows. It runs on the Windows runner 'lofnheim' only (declared in
   ## .forgejo/actionlint.yaml). Windows PowerShell 5.1 is always installed there, so the step
@@ -647,7 +667,7 @@ jobs:
       - 'version'
       - 'binaries'
     permissions:
-      contents: write
+      contents: read
     runs-on: 'lofnheim'
     timeout-minutes: 20
     steps:
@@ -658,14 +678,15 @@ jobs:
           clean: true
           ref: '${{ forgejo.sha }}'
       ##
+      - name: 'Download the Windows Binary'
+        uses: 'https://code.forgejo.org/forgejo/download-artifact@9bc31d5ccc31df68ecc42ccf4149144866c47d8a' # v3.0.2
+        with:
+          name: 'binary-windows-amd64'
+          path: 'dist'
+      ##
       - name: 'Run the Windows Executable'
-        env:
-          NINLIL_CI_TOKEN: '${{ forgejo.token }}'
-          RELEASE_TAG: '${{ needs.version.outputs.version }}'
-          FORGEJO_SERVER_URL: '${{ forgejo.server_url }}'
-          FORGEJO_REPOSITORY: '${{ forgejo.repository }}'
         run: |-
-          .\.forgejo\scripts\windows-smoke.ps1 -ReleaseTag $env:RELEASE_TAG -Asset ninlil-windows-amd64.zip
+          .\.forgejo\scripts\windows-smoke.ps1 -ExecutablePath .\dist\ninlil-windows-amd64.zip
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         shell: 'powershell'
   ##

@@ -2,8 +2,7 @@
 # Creates, fills, and publishes the Forgejo release for one pipeline run.
 #
 # The release is created first, as a draft, and the pipeline's parallel jobs attach their files
-# to it as they finish; it doubles as the hand-off between jobs (the Arch Linux packages and the
-# container image are built from the Linux binaries other jobs uploaded). A draft is visible only
+# to it as they finish. Build jobs share their binaries through Actions artifacts. A draft is visible only
 # to repository writers and creates no git tag, so a run that fails part-way publishes nothing
 # (cleanup.sh removes stale drafts after 24 hours).
 #

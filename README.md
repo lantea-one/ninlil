@@ -6291,14 +6291,16 @@ containers and at every boot: `qemu-user-static-binfmt`, or
 | `release.yml` | Every push to a `v<yyyy>.<mm>.<dd>.<increment>` branch | Tests, then builds and publishes a release |
 | `pipeline.yml` | Called by the three above | The shared jobs: version; lint with the script self-tests; .NET and admin console tests; then, in parallel, one job per binary and one per NuGet package family; the Arch Linux packages, the install-tested Deb and RPM packages and the multi-architecture image from the Linux binaries; the Windows smoke test; the whole .NET test suite natively on Windows (builds of `develop` and `main` only; Docker tests excluded; the image, the NuGet packages and publish wait for it); and finally publish |
 | `cleanup.yml` | Hourly | Removes pre-release releases, tags, container tags, and NuGet versions older than 24 hours |
-| `bump-pins.yml` | Mondays, or by hand | Refreshes the image digests and the checkout and upload-artifact commits (below) and opens a pull request into `develop` (by hand, any branch) |
+| `bump-pins.yml` | Mondays, or by hand | Refreshes the image digests and the checkout and artifact action commits (below) and opens a pull request into `develop` (by hand, any branch) |
 
 A build publishes nothing until lint and every test have passed (for a build of `develop` or
 `main`, the Windows tests included), and its release stays an invisible draft
 until every binary (and the Windows smoke test), both Arch Linux packages, the Deb and RPM packages (after they
 installed and started in Debian, Ubuntu, Rocky Linux and Fedora containers), the multi-architecture image, and every NuGet
 package have been uploaded. Each job that creates, reads or updates the draft uses its automatic
-Forgejo job token. Draft releases and their assets are visible to repository writers.
+Forgejo job token. The Linux and Windows build jobs also upload their binaries as run artifacts
+for two days. Packaging, the container image and the Windows smoke test fetch their inputs from
+that run. Draft releases and their assets are visible to repository writers.
 Registry pushes, pre-release cleanup and dependency-pin maintenance use the repository secret
 `NINLIL_CI_TOKEN` (a Forgejo access token with repository and package write access). Set the
 repository variable `NINLIL_CI_USER` to the token owner's username for registry authentication.
@@ -6365,7 +6367,7 @@ variables) and run `.forgejo/scripts/linux-packages-smoke.sh dist`.
 **Pins.** Every base image is `name:tag@sha256:<multi-architecture index digest>` (the
 [`Dockerfile`](./Dockerfile), [`docker/ci.Dockerfile`](./docker/ci.Dockerfile),
 [`docker-compose.yml`](./docker-compose.yml) and the PostgreSQL test host), and every
-`actions/checkout` and `forgejo/upload-artifact` is a commit with its tag in a comment. The tag
+`actions/checkout`, `forgejo/upload-artifact` and `forgejo/download-artifact` is a commit with its tag in a comment. The tag
 is for readers; the digest or
 commit decides what runs. `bump-pins.yml` runs
 [`.forgejo/scripts/bump-pins.sh`](./.forgejo/scripts/bump-pins.sh) weekly and

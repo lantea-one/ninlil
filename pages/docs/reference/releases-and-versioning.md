@@ -63,6 +63,8 @@ You need a web browser or `curl`, and a way to run `sha256sum` (Linux) or `Get-F
 | Container image | `git.lantea.one/lantea-one/ninlil`, tags `<yyyy>.<mm>.<dd>.<increment>` and `latest` ([Docker](../docker.md)) |
 | Libraries | One NuGet package for each library project, in the Forgejo package registry |
 
+Packaging and smoke tests download the binaries from the same workflow run. The Linux and Windows
+binaries are available in its Actions artifacts for two days.
 Forgejo gives each release job a temporary repository token to create the draft or access its assets.
 A release stays an invisible draft until every file, package, image and library is uploaded, so a
 visible release is complete. The installation guides say how to install each file

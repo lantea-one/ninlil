@@ -16,10 +16,10 @@ paths:
   .github/workflows/pipeline.yml:
     ignore:
       - 'SC2016:info:.*'
-      # The test jobs upload their results with the Forgejo build of the upload action, written as
+      # The jobs transfer artifacts with the Forgejo builds of the artifact actions, written as
       # a full URL because the upstream action refuses to run outside GitHub. actionlint accepts
-      # only {owner}/{repo}@{ref}. Only that one repository is exempt.
-      - 'specifying action "https://code\.forgejo\.org/forgejo/upload-artifact@[0-9a-f]{40}" in invalid format.*'
+      # only {owner}/{repo}@{ref}. Only those two repositories are exempt.
+      - 'specifying action "https://code\.forgejo\.org/forgejo/(upload|download)-artifact@[0-9a-f]{40}" in invalid format.*'
   # pages.yml publishes with the git-pages action, which lives on codeberg.org and is written as a
   # full URL like the upload action above. Only that one repository is exempt.
   .github/workflows/pages.yml:
