@@ -14,9 +14,9 @@ name: 'Ninlil Pipeline'
 ## docker/ci.Dockerfile (.NET SDK; Node.js with Java and Chromium; makepkg; shellcheck and
 ## actionlint; nFPM), through .forgejo/scripts/in-container.sh, with only the checkout mounted;
 ## the toolchain images are tagged ninlil-builder-<toolchain>:<Dockerfile hash>. The Linux jobs run on the amd64
-## runner 'asgard' only, which needs just Docker (with buildx), git, curl, and jq, for the version,
+## runner 'asgard-ci' only, which needs just Docker (with buildx), git, curl, and jq, for the version,
 ## the release API calls, and the container image, which is the prebuilt Linux executables copied
-## onto a chiseled base. Everything cross-compiles, so asgard builds every platform; the arm64
+## onto a chiseled base. Everything cross-compiles, so asgard-ci builds every platform; the arm64
 ## image and smoke steps run under binfmt emulation there. The Deb and RPM install test pulls
 ## Debian, Ubuntu, Rocky Linux and Fedora images from public.ecr.aws and quay.io.
 ##
@@ -87,7 +87,7 @@ jobs:
     name: 'Compute Version'
     if: >-
       inputs.kind == 'prerelease' || inputs.kind == 'release'
-    runs-on: 'asgard'
+    runs-on: 'asgard-ci'
     timeout-minutes: 5
     outputs:
       version: '${{ steps.version.outputs.version }}'
@@ -139,7 +139,7 @@ jobs:
   ##
   test-dotnet:
     name: 'Test .NET'
-    runs-on: 'asgard'
+    runs-on: 'asgard-ci'
     timeout-minutes: 60
     steps:
       ##
@@ -219,7 +219,7 @@ jobs:
   ##
   test-admin-console:
     name: 'Test Admin Console'
-    runs-on: 'asgard'
+    runs-on: 'asgard-ci'
     timeout-minutes: 40
     steps:
       ##
@@ -278,7 +278,7 @@ jobs:
   ##
   lint:
     name: 'Lint and Script Tests'
-    runs-on: 'asgard'
+    runs-on: 'asgard-ci'
     timeout-minutes: 15
     steps:
       ##
@@ -304,7 +304,7 @@ jobs:
       - 'lint'
       - 'test-dotnet'
       - 'test-admin-console'
-    runs-on: 'asgard'
+    runs-on: 'asgard-ci'
     timeout-minutes: 10
     steps:
       ##
@@ -339,7 +339,7 @@ jobs:
     needs:
       - 'version'
       - 'draft'
-    runs-on: 'asgard'
+    runs-on: 'asgard-ci'
     timeout-minutes: 45
     strategy:
       matrix:
@@ -399,7 +399,7 @@ jobs:
     needs:
       - 'version'
       - 'binaries'
-    runs-on: 'asgard'
+    runs-on: 'asgard-ci'
     timeout-minutes: 30
     env:
       NINLIL_CI_TOKEN: '${{ secrets.NINLIL_CI_TOKEN }}'
@@ -444,7 +444,7 @@ jobs:
     needs:
       - 'version'
       - 'binaries'
-    runs-on: 'asgard'
+    runs-on: 'asgard-ci'
     timeout-minutes: 40
     env:
       NINLIL_CI_TOKEN: '${{ secrets.NINLIL_CI_TOKEN }}'
@@ -494,7 +494,7 @@ jobs:
       - 'version'
       - 'windows-gate'
       - 'binaries'
-    runs-on: 'asgard'
+    runs-on: 'asgard-ci'
     timeout-minutes: 40
     steps:
       ##
@@ -566,7 +566,7 @@ jobs:
       - 'lint'
       - 'test-dotnet'
       - 'test-admin-console'
-    runs-on: 'asgard'
+    runs-on: 'asgard-ci'
     timeout-minutes: 20
     strategy:
       matrix:
@@ -793,7 +793,7 @@ jobs:
       (needs.test-windows.result == 'success' || needs.test-windows.result == 'skipped')
     needs:
       - 'test-windows'
-    runs-on: 'asgard'
+    runs-on: 'asgard-ci'
     timeout-minutes: 5
     steps:
       ##
@@ -821,7 +821,7 @@ jobs:
       - 'linux-packages'
       - 'image'
       - 'packages'
-    runs-on: 'asgard'
+    runs-on: 'asgard-ci'
     timeout-minutes: 15
     steps:
       ##
