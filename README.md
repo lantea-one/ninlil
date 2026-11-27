@@ -5860,10 +5860,11 @@ curl -k -s -o /dev/null -w '%{http_code}\n' https://127.0.0.1:18443/api/users -H
 - **The live feed.** The dashboard receives events through SignalR at `/hubs/events`. An account
   sees an event type only when it holds the permission that reads the same data in the REST API
   (`querylog:read` for queries). The permission is read when the connection opens, so a change
-  applies at the next reconnect, which happens when the access token expires. The feed shows
-  recent activity, not a history: a viewer that falls more than 2,000 events behind skips the
-  oldest ones (one warning per minute in the log says how many) and never slows DNS answering or
-  the query log.
+  applies at the next reconnect, which happens when the access token expires. All viewers in a
+  permission group share one queue. If a viewer stops reading, other viewers in that group can
+  wait longer for the next event. The queue holds 2,000 events and drops the oldest queued event
+  when full. The server logs how many feed events it skipped, at most once per minute.
+  DNS answering, query logging and the other permission groups continue independently.
 - **The console is a client of the API.** Anything it does, you can do with `curl`. The
   [REST API](#rest-api) section shows how.
 
