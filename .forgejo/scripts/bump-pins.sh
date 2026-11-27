@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Moves every pinned base image, the pinned actions (checkout and upload-artifact), the
+# Moves every pinned base image, the pinned actions (checkout and the artifact actions), the
 # native-libraries lock and the Microsoft repository package sum to the newest upstream version,
 # in place.
 #
@@ -38,8 +38,8 @@
 #   ACTIONS_MIRROR_URL  where the checkout action's repository is looked up, as
 #                       <ACTIONS_MIRROR_URL>/actions/checkout (default https://github.com; set it
 #                       to the instance's actions mirror when Forgejo resolves actions elsewhere)
-#   FORGEJO_ACTIONS_MIRROR_URL  where the upload action's repository is looked up, as
-#                       <FORGEJO_ACTIONS_MIRROR_URL>/forgejo/upload-artifact (default
+#   FORGEJO_ACTIONS_MIRROR_URL  where the upload and download action repositories are looked up
+#                       under <FORGEJO_ACTIONS_MIRROR_URL>/forgejo/ (default
 #                       https://code.forgejo.org, the host named in the pin)
 #   BUMP_PINS_ROOT      the tree to edit (default: the repository this script is in)
 #   BUMP_PINS_DOCKER    the docker command (default docker; the self-test substitutes a fake)
@@ -179,8 +179,8 @@ done
 # The pinned actions. Each is `<name>@<commit>' # vX.Y.Z` in a workflow; the comment after the
 # commit names the tag, whose major version is kept. The two arrays are parallel: the name as
 # written in the workflows, and the repository its tags are looked up in.
-action_names=('actions/checkout' 'https://code.forgejo.org/forgejo/upload-artifact')
-action_repositories=("${mirror}/actions/checkout" "${forgejo_mirror}/forgejo/upload-artifact")
+action_names=('actions/checkout' 'https://code.forgejo.org/forgejo/upload-artifact' 'https://code.forgejo.org/forgejo/download-artifact')
+action_repositories=("${mirror}/actions/checkout" "${forgejo_mirror}/forgejo/upload-artifact" "${forgejo_mirror}/forgejo/download-artifact")
 for index in "${!action_names[@]}"; do
     action="${action_names[${index}]}"
     mapfile -t action_pins < <(grep -ohE "${action}@[0-9a-f]{40}' # v[0-9]+\.[0-9]+\.[0-9]+" "${workflow_files[@]}" | sort -u)

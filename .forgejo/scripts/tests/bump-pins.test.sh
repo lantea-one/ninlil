@@ -88,7 +88,9 @@ git -C "${work}/seed" tag v4.3.0 "${commit_old}"
 git -C "${work}/seed" tag v4.3.1 "${commit_new}"
 git -C "${work}/seed" tag v5.0.0 "${commit_new}"
 git clone -q --bare "${work}/seed" "${forgejo_mirror}/forgejo/upload-artifact"
+git clone -q --bare "${work}/seed" "${forgejo_mirror}/forgejo/download-artifact"
 upload_action='https://code.forgejo.org/forgejo/upload-artifact'
+download_action='https://code.forgejo.org/forgejo/download-artifact'
 
 write_tree() {
     cat > "${tree}/Dockerfile" <<DOCKERFILE
@@ -115,6 +117,7 @@ steps:
   - uses: 'actions/checkout@${commit_old}' # v7.0.0
   - uses: 'actions/other@v1'
   - uses: '${upload_action}@${commit_old}' # v4.3.0
+  - uses: '${download_action}@${commit_old}' # v4.3.0
 YAML
     cp "${tree}/.forgejo/workflows/one.yml" "${tree}/.forgejo/workflows/two.yml"
 }
@@ -153,6 +156,7 @@ assert_eq 'bump: the old digest of the moved image is gone' 0 "$(grep -rlF "${ol
 assert_eq 'bump: the unchanged image keeps its digest in all three files' 3 "$(grep -rlF "example.test/fetch:2@${old_b}" "${tree}" | wc -l)"
 assert_eq 'bump: both workflows move to the annotated tag peeled commit' 2 "$(grep -rlF "actions/checkout@${commit_new}' # v7.0.1" "${tree}/.forgejo" | wc -l)"
 assert_eq 'bump: both workflows move the upload action to the newest tag of its major' 2 "$(grep -rlF "${upload_action}@${commit_new}' # v4.3.1" "${tree}/.forgejo" | wc -l)"
+assert_eq 'bump: both workflows move the download action to the newest tag of its major' 2 "$(grep -rlF "${download_action}@${commit_new}' # v4.3.1" "${tree}/.forgejo" | wc -l)"
 assert_eq 'bump: unrelated lines are untouched' 'image: other' "$(grep -o 'image: other' "${tree}/docker-compose.yml")"
 assert_eq 'bump: an unrelated action is untouched' 2 "$(grep -rlF "actions/other@v1" "${tree}/.forgejo" | wc -l)"
 
@@ -208,7 +212,7 @@ rm -rf "${mirror}/actions/checkout"
 git clone -q --bare "${work}/seed" "${mirror}/actions/checkout"
 # Pin the checkout to the newest tag so only the lock and the sum can move.
 sed -i -e "s/actions\/checkout@${commit_old}' # v7.0.0/actions\/checkout@${commit_new}' # v7.0.1/" \
-    -e "s/upload-artifact@${commit_old}' # v4.3.0/upload-artifact@${commit_new}' # v4.3.1/" "${tree}/.forgejo/workflows/"*.yml
+    -e "s/artifact@${commit_old}' # v4.3.0/artifact@${commit_new}' # v4.3.1/" "${tree}/.forgejo/workflows/"*.yml
 run_bump
 assert_contains 'bump: an identical lock is unchanged' "${output}" 'docker/native-libraries.lock: unchanged'
 assert_contains 'bump: an identical sum is unchanged' "${output}" 'packages-microsoft-prod.deb: unchanged'
