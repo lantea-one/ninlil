@@ -296,6 +296,8 @@ jobs:
       - 'lint'
       - 'test-dotnet'
       - 'test-admin-console'
+    permissions:
+      contents: write
     runs-on: 'asgard-ci'
     timeout-minutes: 10
     steps:
@@ -308,7 +310,7 @@ jobs:
       ##
       - name: 'Create the Draft Release'
         env:
-          NINLIL_CI_TOKEN: '${{ secrets.NINLIL_CI_TOKEN }}'
+          NINLIL_CI_TOKEN: '${{ forgejo.token }}'
           RELEASE_TAG: '${{ needs.version.outputs.version }}'
           RELEASE_PRERELEASE: '${{ needs.version.outputs.prerelease }}'
           IMAGE_VERSION: '${{ needs.version.outputs.image-version }}'
@@ -331,6 +333,8 @@ jobs:
     needs:
       - 'version'
       - 'draft'
+    permissions:
+      contents: write
     runs-on: 'asgard-ci'
     timeout-minutes: 45
     strategy:
@@ -375,7 +379,7 @@ jobs:
       ##
       - name: 'Attach to the Draft Release'
         env:
-          NINLIL_CI_TOKEN: '${{ secrets.NINLIL_CI_TOKEN }}'
+          NINLIL_CI_TOKEN: '${{ forgejo.token }}'
           RELEASE_TAG: '${{ needs.version.outputs.version }}'
           BINARY_FILE: '${{ matrix.file }}'
         run: |-
@@ -391,10 +395,12 @@ jobs:
     needs:
       - 'version'
       - 'binaries'
+    permissions:
+      contents: write
     runs-on: 'asgard-ci'
     timeout-minutes: 30
     env:
-      NINLIL_CI_TOKEN: '${{ secrets.NINLIL_CI_TOKEN }}'
+      NINLIL_CI_TOKEN: '${{ forgejo.token }}'
       RELEASE_TAG: '${{ needs.version.outputs.version }}'
       ARCH_VERSION: '${{ needs.version.outputs.arch-version }}'
     steps:
@@ -436,10 +442,12 @@ jobs:
     needs:
       - 'version'
       - 'binaries'
+    permissions:
+      contents: write
     runs-on: 'asgard-ci'
     timeout-minutes: 40
     env:
-      NINLIL_CI_TOKEN: '${{ secrets.NINLIL_CI_TOKEN }}'
+      NINLIL_CI_TOKEN: '${{ forgejo.token }}'
       RELEASE_TAG: '${{ needs.version.outputs.version }}'
       DEB_VERSION: '${{ needs.version.outputs.deb-version }}'
       RPM_VERSION: '${{ needs.version.outputs.rpm-version }}'
@@ -486,6 +494,8 @@ jobs:
       - 'version'
       - 'windows-gate'
       - 'binaries'
+    permissions:
+      contents: write
     runs-on: 'asgard-ci'
     timeout-minutes: 40
     steps:
@@ -498,7 +508,7 @@ jobs:
       ##
       - name: 'Fetch the Linux Binaries From the Draft Release'
         env:
-          NINLIL_CI_TOKEN: '${{ secrets.NINLIL_CI_TOKEN }}'
+          NINLIL_CI_TOKEN: '${{ forgejo.token }}'
           RELEASE_TAG: '${{ needs.version.outputs.version }}'
         run: |-
           rm -rf dist
@@ -636,6 +646,8 @@ jobs:
     needs:
       - 'version'
       - 'binaries'
+    permissions:
+      contents: write
     runs-on: 'lofnheim'
     timeout-minutes: 20
     steps:
@@ -648,7 +660,7 @@ jobs:
       ##
       - name: 'Run the Windows Executable'
         env:
-          NINLIL_CI_TOKEN: '${{ secrets.NINLIL_CI_TOKEN }}'
+          NINLIL_CI_TOKEN: '${{ forgejo.token }}'
           RELEASE_TAG: '${{ needs.version.outputs.version }}'
           FORGEJO_SERVER_URL: '${{ forgejo.server_url }}'
           FORGEJO_REPOSITORY: '${{ forgejo.repository }}'
@@ -813,6 +825,8 @@ jobs:
       - 'linux-packages'
       - 'image'
       - 'packages'
+    permissions:
+      contents: write
     runs-on: 'asgard-ci'
     timeout-minutes: 15
     steps:
@@ -825,7 +839,7 @@ jobs:
       ##
       - name: 'Publish the Draft Release'
         env:
-          NINLIL_CI_TOKEN: '${{ secrets.NINLIL_CI_TOKEN }}'
+          NINLIL_CI_TOKEN: '${{ forgejo.token }}'
           RELEASE_TAG: '${{ needs.version.outputs.version }}'
         run: |-
           ./.forgejo/scripts/release.sh publish
