@@ -96,6 +96,10 @@ public sealed class Icmpv6RaListenerLiveServiceControlTests
             Assert.False(await TrySolicitAndReceiveAdvertisementAsync());
             Assert.True(((IDhcpProtocolService)listener).IsRunning);
 
+            // The listener reserves the source's reply window before asking the provider for
+            // an advertisement. Retry only after the failed unicast attempt's window expires.
+            await provider.UnicastFailure.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            await Task.Delay(RaSendWindow.MinimumDelayBetweenAdvertisements);
             provider.Failing = false;
             Assert.True(await TrySolicitAndReceiveAdvertisementAsync());
         }
@@ -114,10 +118,21 @@ public sealed class Icmpv6RaListenerLiveServiceControlTests
     {
         public volatile bool Failing;
 
-        public RouterAdvertisementMessage BuildCurrentAdvertisement(string interfaceName = null) =>
-            Failing
-                ? throw new InvalidOperationException("The provider failed.")
-                : new RouterAdvertisementMessage { RouterLifetime = TimeSpan.FromSeconds(1800) };
+        /// <summary>Signals that the listener asked for the default content of a unicast reply.</summary>
+        public TaskCompletionSource UnicastFailure { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public RouterAdvertisementMessage BuildCurrentAdvertisement(string interfaceName = null)
+        {
+            if (Failing)
+            {
+                if (interfaceName is null)
+                    UnicastFailure.TrySetResult();
+                throw new InvalidOperationException("The provider failed.");
+            }
+
+            return new RouterAdvertisementMessage { RouterLifetime = TimeSpan.FromSeconds(1800) };
+        }
     }
 
     /// <summary>
