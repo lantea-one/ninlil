@@ -22,6 +22,11 @@ outside Forgejo.
 
 ### Behaviour worth knowing
 
+- **Query logging keeps up when a live-feed viewer stops reading.** Viewers in the same
+  permission group share a queue of 2,000 events. A stalled viewer can delay the next event
+  for that whole group. When the queue fills, the hub drops the group's oldest queued event.
+  The dispatcher and the other groups keep processing events. See [REST API](./README.md#rest-api)
+  ([#227](https://git.lantea.one/lantea-one/ninlil/issues/227)).
 - **The OpenAPI document declares the API token scheme.** `/swagger/v1/swagger.json` lists
   `ApiToken` beside `Bearer` as an `apiKey` in the `Authorization` header, so Swagger UI's
   **Authorize** dialog can send an API token typed as the word `ApiToken`, a space and the token.

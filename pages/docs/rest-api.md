@@ -292,6 +292,12 @@ token. A permission you gain or lose applies after the next reconnect. The serve
 connection when its access token expires, so a client must reconnect with a fresh token. The
 browser client does so automatically.
 
+Clients with the same event permission share a queue. For example, if one query viewer stops
+reading, other query viewers can wait longer for their next event. Zone and cache events have
+separate queues, and query logging continues independently. Each queue holds 2,000 events.
+When a queue fills, the server drops the oldest queued event for everyone in that group.
+A warning reports the total number of skipped feed events at most once per minute.
+
 ## Check that it worked
 
 A call without a token is refused:

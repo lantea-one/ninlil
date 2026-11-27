@@ -38,7 +38,7 @@ jobs:
     name: 'Build and Publish'
     if: >-
       forgejo.ref == 'refs/heads/main'
-    runs-on: 'asgard'
+    runs-on: 'asgard-ci'
     timeout-minutes: 15
     steps:
       ##

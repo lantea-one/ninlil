@@ -5,15 +5,15 @@
 # The command runs as the calling user, so everything it writes into the checkout stays owned by
 # that user, with HOME set to the container's /tmp. The container is on Docker's bridge network,
 # so a test listener never collides with a service the host runs. The only other thing shared
-# with the host is a package cache (NuGet and npm) under ~/.cache/ninlil-ci, which saves every job
+# with other jobs is a package cache (NuGet and npm), which saves every job
 # downloading the same packages again. NuGet's lock files (NUGET_SCRATCH) are shared too: they
 # keep two jobs on one host from extracting the same package into that cache at once, and would
 # otherwise sit in each container's /tmp, where no other container sees them.
 #
 # Every call builds the toolchain image from the checkout's docker/ci.Dockerfile (cached when the
 # file is unchanged), tags it ninlil-builder-<toolchain>:<first 12 hex digits of the file's
-# SHA-256> with the label ninlil.builder=<toolchain>, and runs the container from that tag. It never
-# removes an image; the hourly cleanup workflow removes builders of other Dockerfile versions.
+# SHA-256> with the label ninlil.builder=<toolchain>, and runs the container from that tag. Each invocation also
+# holds a private tag until its container exits. Hourly cleanup removes superseded shared tags.
 #
 # Usage: in-container.sh [--docker] <dotnet|node|arch|lint|packages|docs> <command> [argument...]
 #   --docker  Also hands the container the host's Docker socket, for the tests that start
@@ -42,7 +42,19 @@ dockerfile="${repository_root}/docker/ci.Dockerfile"
 dockerfile_hash="$(sha256sum < "${dockerfile}" | cut -c1-12)"
 image="ninlil-builder-${toolchain}:${dockerfile_hash}"
 cache="${XDG_CACHE_HOME:-${HOME}/.cache}/ninlil-ci"
-mkdir -p "${cache}/nuget" "${cache}/nuget-scratch" "${cache}/npm"
+mkdir -p "${cache}"
+checkout_mount="$("${repository_root}/.forgejo/scripts/checkout-mount.sh" "${repository_root}" /src)"
+if [[ -n "${FORGEJO_WORKSPACE:-}" && -f /.dockerenv ]]; then
+    # The job's HOME is private to its container. Docker manages the toolchain cache on the daemon.
+    # Verification jobs have a separate cache from jobs that build release artifacts.
+    cache_mounts=(--mount "type=volume,src=ninlil-ci-${CI_CACHE_SCOPE:-verify}-cache,dst=/cache")
+else
+    mkdir -p "${cache}/nuget" "${cache}/nuget-scratch" "${cache}/npm"
+    cache_mounts=()
+    for name in nuget nuget-scratch npm; do
+        cache_mounts+=(--mount "type=bind,src=${cache}/${name},dst=/cache/${name}")
+    done
+fi
 
 # Arch Linux publishes amd64 images only, so an arm64 runner needs amd64 emulation (binfmt) here.
 platform=()
@@ -50,34 +62,29 @@ if [[ "${toolchain}" == 'arch' ]]; then
     platform=(--platform linux/amd64)
 fi
 
-# The image is built from the Dockerfile alone, with no build context, on every call, so it always
-# matches the checkout's docker/ci.Dockerfile; an unchanged file costs nothing because every layer
-# is cached. The build output is shown only if it fails. Builds of one toolchain on this host run
-# one at a time (the lock file in the cache folder): two cold builds at once produce different
-# image IDs for the same tag, and the second would delete the first one's image, while a build
-# that waits finds every layer cached and produces the same image.
+# The shared tag keeps the builder cached. The private tag pins this build even if a concurrent
+# cold build moves the shared tag to another image before Docker creates our container.
 build_log="$(mktemp)"
-trap 'rm -f "${build_log}"' EXIT
-if ! (
-    flock 9
-    docker build --progress=plain "${platform[@]}" --target "${toolchain}" --tag "${image}" \
-        --label "ninlil.builder=${toolchain}" - < "${dockerfile}"
-) 9> "${cache}/build-${toolchain}.lock" > "${build_log}" 2>&1; then
+run_image="ninlil-job-${toolchain}-$(cat /proc/sys/kernel/random/uuid):${dockerfile_hash}"
+cleanup() {
+    rm -f "${build_log}"
+    docker image rm "${run_image}" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+if ! docker build --progress=plain "${platform[@]}" --target "${toolchain}" \
+    --tag "${image}" --tag "${run_image}" --label "ninlil.builder=${toolchain}" \
+    - < "${dockerfile}" > "${build_log}" 2>&1; then
     cat "${build_log}" >&2
     exit 1
 fi
-rm -f "${build_log}"
-
 
 arguments=(
     --rm
     "${platform[@]}"
     --user "$(id -u):$(id -g)"
-    --volume "${repository_root}:/src"
+    --mount "${checkout_mount}"
     --workdir /src
-    --volume "${cache}/nuget:/cache/nuget"
-    --volume "${cache}/nuget-scratch:/cache/nuget-scratch"
-    --volume "${cache}/npm:/cache/npm"
+    "${cache_mounts[@]}"
     --env HOME=/tmp
     --env DOTNET_CLI_HOME=/tmp
     --env NUGET_PACKAGES=/cache/nuget
@@ -105,4 +112,4 @@ if [[ "${docker_socket}" == 'true' ]]; then
     )
 fi
 
-exec docker run "${arguments[@]}" "${image}" "$@"
+docker run "${arguments[@]}" "${run_image}" "$@"

@@ -5860,7 +5860,11 @@ curl -k -s -o /dev/null -w '%{http_code}\n' https://127.0.0.1:18443/api/users -H
 - **The live feed.** The dashboard receives events through SignalR at `/hubs/events`. An account
   sees an event type only when it holds the permission that reads the same data in the REST API
   (`querylog:read` for queries). The permission is read when the connection opens, so a change
-  applies at the next reconnect, which happens when the access token expires.
+  applies at the next reconnect, which happens when the access token expires. All viewers in a
+  permission group share one queue. If a viewer stops reading, other viewers in that group can
+  wait longer for the next event. The queue holds 2,000 events and drops the oldest queued event
+  when full. The server logs how many feed events it skipped, at most once per minute.
+  DNS answering, query logging and the other permission groups continue independently.
 - **The console is a client of the API.** Anything it does, you can do with `curl`. The
   [REST API](#rest-api) section shows how.
 
@@ -6261,8 +6265,8 @@ pre-release versions (`2026.9.24.3-develop`) that are removed after 24 hours; de
 
 ### The pipeline
 
-The workflows live in [`.forgejo/workflows/`](./.forgejo/workflows/) and run only on the project's
-own Forgejo runner `asgard`, which needs only Docker with buildx (and binfmt emulation for the arm64
+The workflows live in [`.forgejo/workflows/`](./.forgejo/workflows/) and select the `asgard-ci`
+runner label for Linux jobs. The runner needs Docker with buildx (and binfmt emulation for the arm64
 builds), `git`, `curl`, and `jq`. Every build and test step runs in a throwaway container of one of
 the toolchains in [`docker/ci.Dockerfile`](./docker/ci.Dockerfile) (.NET SDK; Node.js with Java and
 Chromium; `makepkg`; shellcheck and actionlint; nFPM) with just the checkout mounted, through
@@ -6341,7 +6345,7 @@ same-repo branch has no push build, so those tests run in the `develop` build af
 on the branch when the Build workflow is started by hand.
 Mark any new test that starts a container with `[Trait("Category", "RequiresDocker")]`.
 
-**Fork pull requests.** The runners (`asgard` and `lofnheim`) run steps on the host as a user in the
+**Fork pull requests.** The runners (`asgard-ci` and `lofnheim`) run steps on the host as a user in the
 Docker group, and a pull request from a fork runs its own copy of every workflow, so the rule above
 cannot stop a malicious fork by itself. Workflow runs from fork pull requests wait for a
 maintainer's approval, and the maintainer reads the diff of `.forgejo/` and every script it runs
