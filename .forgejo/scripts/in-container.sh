@@ -12,8 +12,8 @@
 #
 # Every call builds the toolchain image from the checkout's docker/ci.Dockerfile (cached when the
 # file is unchanged), tags it ninlil-builder-<toolchain>:<first 12 hex digits of the file's
-# SHA-256> with the label ninlil.builder=<toolchain>, and runs the container from that tag. It never
-# removes an image; the hourly cleanup workflow removes builders of other Dockerfile versions.
+# SHA-256> with the label ninlil.builder=<toolchain>, and runs the container from that tag. Each invocation also
+# holds a private tag until its container exits. Hourly cleanup removes superseded shared tags.
 #
 # Usage: in-container.sh [--docker] <dotnet|node|arch|lint|packages|docs> <command> [argument...]
 #   --docker  Also hands the container the host's Docker socket, for the tests that start
@@ -62,24 +62,21 @@ if [[ "${toolchain}" == 'arch' ]]; then
     platform=(--platform linux/amd64)
 fi
 
-# The image is built from the Dockerfile alone, with no build context, on every call, so it always
-# matches the checkout's docker/ci.Dockerfile; an unchanged file costs nothing because every layer
-# is cached. The build output is shown only if it fails. Builds of one toolchain on this host run
-# one at a time (the lock file in the cache folder): two cold builds at once produce different
-# image IDs for the same tag, and the second would delete the first one's image, while a build
-# that waits finds every layer cached and produces the same image.
+# The shared tag keeps the builder cached. The private tag pins this build even if a concurrent
+# cold build moves the shared tag to another image before Docker creates our container.
 build_log="$(mktemp)"
-trap 'rm -f "${build_log}"' EXIT
-if ! (
-    flock 9
-    docker build --progress=plain "${platform[@]}" --target "${toolchain}" --tag "${image}" \
-        --label "ninlil.builder=${toolchain}" - < "${dockerfile}"
-) 9> "${cache}/build-${toolchain}.lock" > "${build_log}" 2>&1; then
+run_image="ninlil-job-${toolchain}-$(cat /proc/sys/kernel/random/uuid):${dockerfile_hash}"
+cleanup() {
+    rm -f "${build_log}"
+    docker image rm "${run_image}" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+if ! docker build --progress=plain "${platform[@]}" --target "${toolchain}" \
+    --tag "${image}" --tag "${run_image}" --label "ninlil.builder=${toolchain}" \
+    - < "${dockerfile}" > "${build_log}" 2>&1; then
     cat "${build_log}" >&2
     exit 1
 fi
-rm -f "${build_log}"
-
 
 arguments=(
     --rm
@@ -115,4 +112,4 @@ if [[ "${docker_socket}" == 'true' ]]; then
     )
 fi
 
-exec docker run "${arguments[@]}" "${image}" "$@"
+docker run "${arguments[@]}" "${run_image}" "$@"

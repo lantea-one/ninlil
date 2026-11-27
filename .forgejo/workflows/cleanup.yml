@@ -60,7 +60,7 @@ jobs:
           ${{ !inputs.dry-run }}
         run: |-
           current="$(sha256sum < docker/ci.Dockerfile | cut -c1-12)"
-          docker images --filter 'label=ninlil.builder' --format '{{.Repository}}:{{.Tag}}' \
+          docker images --filter 'label=ninlil.builder' --filter 'reference=ninlil-builder-*' --format '{{.Repository}}:{{.Tag}}' \
             | grep -v ":${current}\$" \
             | xargs -r docker image rm > /dev/null 2>&1 || true
         shell: 'bash'
