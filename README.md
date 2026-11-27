@@ -6297,9 +6297,11 @@ A build publishes nothing until lint and every test have passed (for a build of 
 `main`, the Windows tests included), and its release stays an invisible draft
 until every binary (and the Windows smoke test), both Arch Linux packages, the Deb and RPM packages (after they
 installed and started in Debian, Ubuntu, Rocky Linux and Fedora containers), the multi-architecture image, and every NuGet
-package have been uploaded. The pipeline needs a `NINLIL_CI_TOKEN` secret (a Forgejo access token
-with repository and package write access) and a `NINLIL_CI_USER` variable (that token's user name)
-on the repository.
+package have been uploaded. Each job that creates, reads or updates the draft uses its automatic
+Forgejo job token. Draft releases and their assets are visible to repository writers.
+Registry pushes, pre-release cleanup and dependency-pin maintenance use the repository secret
+`NINLIL_CI_TOKEN` (a Forgejo access token with repository and package write access). Set the
+repository variable `NINLIL_CI_USER` to the token owner's username for registry authentication.
 
 The `test-windows` job builds the admin console and runs the whole solution's tests natively on
 `lofnheim`, for the Windows socket, file-system and process behaviour the Linux containers cannot
