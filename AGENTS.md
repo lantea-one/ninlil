@@ -295,6 +295,12 @@ page](./CONTRIBUTING.md#add-a-console-page)). Browser check of a built console: 
   a backend package; `storage-coder` schema, migrations and repositories; `protocol-coder` DNS and
   DHCP wire and transport code; `console-coder` the Angular console; `docs-writer` Markdown;
   `mechanic` mechanical edits; `api-regen` the snapshot and client; `verifier` read-only review.
+- Use `code-explorer` to trace an existing behaviour before design, `identity-security` for
+  admin authentication and permissions, `browser-qa` to check rendered console workflows, and
+  `release-readiness` to check a release candidate against the maintainer's release procedure.
+- In a trusted Ninlil checkout, ask Codex for a role by name. For example, “Use the
+  `verifier` agent to review this branch against `develop`.” Codex loads the generated roles
+  from `.codex/agents/`. The project allows up to four concurrent subagents per session.
 
 ## Comment standard
 

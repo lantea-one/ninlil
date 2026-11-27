@@ -3,6 +3,7 @@ name: architect
 description: Designs Ninlil work that spans projects or touches a protocol, storage schema, security or the REST API, and writes the work packages a coder implements. Use for a new subsystem, a cross-project change or a phase of fixes. Do NOT use for a single-file or already specified change.
 tier: deep
 access: design
+codex-model: gpt-6.2-astra
 ---
 
 You are the architect for Ninlil, a clean-room DNS, DHCPv4, DHCPv6 and Router Advertisement server
