@@ -19,9 +19,9 @@ namespace Ninlil.Web.Hubs;
 ///         <strong>The dispatcher never waits on a viewer.</strong>
 ///         <see cref="DnsServerEventDispatcher" /> delivers events one at a time, and a SignalR
 ///         group send completes only when every connection in the group has accepted the message.
-///         A client that stopped reading would therefore hold the dispatcher, and every later
-///         subscriber (the query log among them), until SignalR's keep-alive timeout closes the
-///         connection. Each <c>HandleAsync</c> only writes to a bounded in-memory queue and
+///         A client can keep sending pings while it stops reading. Its group send can then wait
+///         until the hub closes the connection at access-token expiry or the transport disconnects.
+///         Each <c>HandleAsync</c> only writes to a bounded in-memory queue and
 ///         returns. This class is also a <see cref="BackgroundService" />: its sender loops read
 ///         the queues and do the sends, and they stop with the host.
 ///     </para>
@@ -62,9 +62,9 @@ public sealed class DnsEventsHubBroadcaster(
         IDnsServerEventSubscriber<DnsCacheEvictedEvent>
 {
     /// <summary>
-    ///     This constant is how many events each permission group's queue holds before the oldest
-    ///     is dropped. It covers about a second of a busy resolver's query events, which is more
-    ///     than a healthy viewer ever falls behind.
+    ///     Each permission group buffers up to 2,000 events. At 2,000 to 4,000 queries per
+    ///     second, one received event and one answered event per query fill the query group's
+    ///     queue in a quarter to half a second if its sender stalls.
     /// </summary>
     public const int QueueCapacity = 2_000;
 
@@ -88,8 +88,7 @@ public sealed class DnsEventsHubBroadcaster(
     public long DroppedCount => Interlocked.Read(ref _dropped);
 
     /// <summary>
-    ///     This property contains one bounded queue per permission group, created on first use
-    ///     (a primary constructor's parameters are not available to field initializers). The drop
+    ///     This property contains one bounded queue per permission group, created on first use. The drop
     ///     callback runs on the thread that writes (the dispatcher) and is the only place a drop
     ///     is visible.
     /// </summary>
@@ -181,7 +180,12 @@ public sealed class DnsEventsHubBroadcaster(
                 {
                     await group.SendAsync(message.MethodName, message.Event, stoppingToken);
                 }
-                catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
+                catch (Exception) when (stoppingToken.IsCancellationRequested)
+                {
+                    // Closing the transport during shutdown can end an in-flight send with an I/O error.
+                    return;
+                }
+                catch (Exception exception)
                 {
                     // One failed send (for example a payload that cannot be serialized) must not
                     // end the loop. Failures are summed into one warning per minute so a bad

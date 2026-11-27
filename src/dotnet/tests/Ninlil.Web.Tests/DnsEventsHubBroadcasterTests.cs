@@ -23,6 +23,7 @@ namespace Ninlil.Web.Tests;
 ///     in order. Synchronisation is by task completion, never by sleeping; the timeouts only
 ///     bound how long a failing test waits.
 /// </summary>
+[Collection(WebTestCollection.Name)]
 public class DnsEventsHubBroadcasterTests
 {
     /// <summary>
@@ -91,17 +92,20 @@ public class DnsEventsHubBroadcasterTests
         {
             // The first event is taken by the sender loop and stays in flight; wait for it so
             // the rest of the count is exact.
-            await broadcaster.HandleAsync(
-                Harness.CreateAnsweredEvent("event-0.test"),
-                CancellationToken.None
-            );
+            await broadcaster
+                .HandleAsync(Harness.CreateAnsweredEvent("event-0.test"), CancellationToken.None)
+                .AsTask()
+                .WaitAsync(Patience);
             await viewer.FirstSendEntered.WaitAsync(Patience);
 
             for (int index = 1; index < published; index++)
-                await broadcaster.HandleAsync(
-                    Harness.CreateAnsweredEvent($"event-{index}.test"),
-                    CancellationToken.None
-                );
+                await broadcaster
+                    .HandleAsync(
+                        Harness.CreateAnsweredEvent($"event-{index}.test"),
+                        CancellationToken.None
+                    )
+                    .AsTask()
+                    .WaitAsync(Patience);
 
             // 24 queued behind the in-flight event, room for 10: the 14 oldest are gone.
             Assert.Equal(published - 1 - capacity, broadcaster.DroppedCount);
@@ -122,6 +126,37 @@ public class DnsEventsHubBroadcasterTests
             .. Enumerable.Range(published - capacity, capacity).Select(i => $"event-{i}.test"),
         ];
         Assert.Equal(expected, viewer.DeliveredNames());
+    }
+
+    [Fact]
+    public async Task StopAsync_WhenTheTransportClosesDuringASend_CompletesTheSenderLoop()
+    {
+        FakeHubContext hubContext = new();
+        FakeViewer viewer = hubContext.Fake.Viewer(
+            DnsEventsHub.GroupName(DnsEventsHub.QueryEventsPermission)
+        );
+        viewer.Block(transportClosesOnCancellation: true);
+        using DnsEventsHubBroadcaster broadcaster = new(
+            hubContext,
+            NullLogger<DnsEventsHubBroadcaster>.Instance
+        );
+        await broadcaster.StartAsync(CancellationToken.None);
+
+        try
+        {
+            await broadcaster
+                .HandleAsync(Harness.CreateAnsweredEvent("shutdown.test"), CancellationToken.None)
+                .AsTask()
+                .WaitAsync(Patience);
+            await viewer.FirstSendEntered.WaitAsync(Patience);
+            await broadcaster.StopAsync(CancellationToken.None).WaitAsync(Patience);
+
+            Assert.True(broadcaster.ExecuteTask.IsCompletedSuccessfully);
+        }
+        finally
+        {
+            viewer.Release();
+        }
     }
 
     [Fact]
@@ -422,6 +457,7 @@ public class DnsEventsHubBroadcasterTests
         private readonly object _gate = new();
         private readonly List<(string Method, string Name)> _delivered = [];
         private TaskCompletionSource _release;
+        private bool _transportClosesOnCancellation;
         private TaskCompletionSource _deliveredWaiter;
         private int _deliveredTarget;
         private readonly TaskCompletionSource _firstEntered = new(
@@ -430,12 +466,15 @@ public class DnsEventsHubBroadcasterTests
 
         public Task FirstSendEntered => _firstEntered.Task;
 
-        public void Block()
+        public void Block(bool transportClosesOnCancellation = false)
         {
             lock (_gate)
+            {
+                _transportClosesOnCancellation = transportClosesOnCancellation;
                 _release = new TaskCompletionSource(
                     TaskCreationOptions.RunContinuationsAsynchronously
                 );
+            }
         }
 
         public void Release()
@@ -484,7 +523,14 @@ public class DnsEventsHubBroadcasterTests
             _firstEntered.TrySetResult();
 
             if (release is not null)
-                await release.Task.WaitAsync(cancellationToken);
+                try
+                {
+                    await release.Task.WaitAsync(cancellationToken);
+                }
+                catch (OperationCanceledException exception) when (_transportClosesOnCancellation)
+                {
+                    throw new IOException("The transport closed during the send.", exception);
+                }
 
             lock (_gate)
             {
