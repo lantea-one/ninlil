@@ -30,6 +30,7 @@ license; none of them impose copyleft obligations on Ninlil itself.
 | Package                                          | License              |
 | ------------------------------------------------- | -------------------- |
 | Microsoft.EntityFrameworkCore.\*                   | MIT                   |
+| Microsoft.Bcl.Cryptography                         | MIT                   |
 | Microsoft.Extensions.\*, Microsoft.AspNetCore.\*, System.IdentityModel.Tokens.Jwt, System.Security.Cryptography.Pkcs | MIT |
 | Npgsql.EntityFrameworkCore.PostgreSQL              | PostgreSQL License (MIT-style) |
 | Pomelo.EntityFrameworkCore.MySql, MySqlConnector   | MIT                   |

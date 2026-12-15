@@ -11,6 +11,13 @@ outside Forgejo.
 
 ## Unreleased
 
+### Security
+
+- **The bundled .NET runtime and Microsoft.Bcl.Cryptography move to 10.0.16.** This update
+  addresses [CVE-2026-128145](https://github.com/advisories/GHSA-jhxf-6qff-p2jg).
+  Upgrade the [Ninlil binary](./README.md#download-a-binary) to update its embedded runtime
+  ([#479](https://git.lantea.one/lantea-one/ninlil/issues/479)).
+
 ### Removed
 
 - **Library API (NuGet).** `IClientIdentityResolver.ResolveAsync` returns

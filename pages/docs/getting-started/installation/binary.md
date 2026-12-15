@@ -3,6 +3,9 @@
 Each release carries a self-contained, single-file executable per platform. No .NET installation is
 needed: the runtime, every native library and the admin console are inside the one file.
 
+To apply a .NET security fix, upgrade Ninlil to a release that includes the fix. Updating
+the system .NET runtime leaves the copy inside the executable unchanged.
+
 | Platform | File |
 |---|---|
 | Linux x86-64 | `ninlil-linux-amd64` |
