@@ -50,7 +50,7 @@ export interface ClusterChannelServiceInterface {
 
     /**
      * This action receives one config-sync envelope from a peer and passes it to the config-sync handler registered for the envelope\&#39;s entity type. Every synced kind of data (filter lists and entries, access-control rules, rewrites, forwarders, users, roles, settings sections) comes through this one endpoint.  It always returns 200, even for an entity type this node does not know (logged and     ignored), so a newer peer sending a kind an older node cannot handle does not look     like a channel failure. Accepting, rejecting and last-write-wins are decided by that     handler.
-     * 
+     * This call requires a TSIG signature in the &#x60;X-Ninlil-Cluster-Signature&#x60; header.
      * @endpoint post /api/cluster/channel/config-sync
 * @param requestParameters
      */
@@ -58,7 +58,7 @@ export interface ClusterChannelServiceInterface {
 
     /**
      * This action answers a peer\&#39;s heartbeat with 200, after checking that the body names the peer the key belongs to and storing a newly announced certificate thumbprint. Each node\&#39;s cluster heartbeat job sets a peer\&#39;s status from whether its own probe of that peer succeeded, so each node trusts its own view of a peer\&#39;s health rather than anything the peer reports. An invite key cannot reach this action.
-     * 
+     * This call requires a TSIG signature in the &#x60;X-Ninlil-Cluster-Signature&#x60; header.
      * @endpoint post /api/cluster/channel/heartbeat
 * @param requestParameters
      */
@@ -66,7 +66,7 @@ export interface ClusterChannelServiceInterface {
 
     /**
      * This action receives the joining node\&#39;s callback, the second half of the join handshake (the join itself is &#x60;POST /api/cluster/nodes/join&#x60;). The TSIG key name comes from the identity the cluster channel\&#39;s TSIG authentication established, never from the request body. It is the one action an unused, unexpired invite key may sign.
-     * 
+     * This call requires a TSIG signature in the &#x60;X-Ninlil-Cluster-Signature&#x60; header.
      * @endpoint post /api/cluster/channel/join-complete
 * @param requestParameters
      */
@@ -74,7 +74,7 @@ export interface ClusterChannelServiceInterface {
 
     /**
      * This action returns this node\&#39;s query counts (last hour, last 24 hours, all retained) for the cluster dashboard. A peer\&#39;s cluster query statistics collection calls it when an operator opens that peer\&#39;s Cluster page. The counts are computed from the query log on every call and not cached; a dashboard load can afford that. They are read through a scope of their own that uses a read replica when one is eligible: a count that is a few seconds old is invisible next to a query log the writer batches for up to a second. The request scope cannot choose a replica because the peer authentication has already read the registry there.
-     * 
+     * This call requires a TSIG signature in the &#x60;X-Ninlil-Cluster-Signature&#x60; header.
      * @endpoint post /api/cluster/channel/query-stats
 * @param requestParameters
      */
@@ -82,7 +82,7 @@ export interface ClusterChannelServiceInterface {
 
     /**
      * This action tells a peer whether a username exists on this node. A peer calls it when it creates a user. It is a plain lookup with no lock or reservation, so two nodes creating the same name within moments of each other can both succeed; the cluster user sync resolves and flags that collision once the nodes sync.
-     * 
+     * This call requires a TSIG signature in the &#x60;X-Ninlil-Cluster-Signature&#x60; header.
      * @endpoint post /api/cluster/channel/username-check
 * @param requestParameters
      */
