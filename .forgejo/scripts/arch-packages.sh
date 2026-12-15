@@ -81,13 +81,23 @@ cp "${binaries}/ninlil-linux-arm64" "${package}/ninlil-${pkgver}-aarch64"
 # package too.
 output="${work}/output"
 mkdir -p "${output}"
+for arch in x86_64 aarch64; do
+    sed "s/^CARCH=.*/CARCH=\"${arch}\"/" /etc/makepkg.conf > "${work}/makepkg-${arch}.conf"
+done
+
+# The job container can supply UID 0, which makepkg refuses. Change ownership only in
+# the temporary tree. The caller still reads the checkout and copies the finished packages.
+builder=()
+if (( EUID == 0 )); then
+    chown -R nobody:nobody "${work}"
+    builder=(setpriv --reuid=nobody --regid=nobody --clear-groups env "HOME=${work}")
+fi
 (
     cd "${package}"
-    makepkg --printsrcinfo > "${output}/.SRCINFO"
+    "${builder[@]}" makepkg --printsrcinfo > "${output}/.SRCINFO"
     for arch in x86_64 aarch64; do
-        sed "s/^CARCH=.*/CARCH=\"${arch}\"/" /etc/makepkg.conf > "${work}/makepkg-${arch}.conf"
         PKGDEST="${output}" BUILDDIR="${work}/build" SRCDEST="${package}" \
-            makepkg --config "${work}/makepkg-${arch}.conf" --nodeps --force --noconfirm
+            "${builder[@]}" makepkg --config "${work}/makepkg-${arch}.conf" --nodeps --force --noconfirm
     done
 )
 
