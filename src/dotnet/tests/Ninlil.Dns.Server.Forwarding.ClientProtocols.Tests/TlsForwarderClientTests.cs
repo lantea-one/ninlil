@@ -41,7 +41,7 @@ public sealed class TlsForwarderClientTests
 
         // Some runners can only reach a LAN resolver on TCP 853. Use its DNS name for both
         // address discovery and certificate validation, with no fallback on failure.
-        string host = Environment.GetEnvironmentVariable("NINLIL_TEST_DOT_HOST");
+        string host = Environment.GetEnvironmentVariable("TEST_NINLIL_DOT_HOST");
         IPAddress address = IPAddress.Parse("1.1.1.1");
         if (host is null)
             host = "cloudflare-dns.com";
