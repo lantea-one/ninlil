@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Net;
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Data.Sqlite;
@@ -7,17 +9,15 @@ using Microsoft.Data.Sqlite;
 namespace Ninlil.Web.Tests;
 
 /// <summary>
-///     This class tests the process-level behaviour of a refused startup: <c>Ninlil.Web</c> exits
-///     with code 78 (EX_CONFIG) and prints the reason when the database holds a migration this
-///     version does not know, or when the storage cluster settings contradict themselves. It starts the built <c>Ninlil.Web.dll</c> as a child process with
-///     <c>dotnet</c>, which is the only way to observe an exit code. The class deliberately does
-///     not join <c>WebTestCollection</c>: it does not use the shared host, and the shared host
-///     sets process-wide environment variables this test does not want. The child gets its own
-///     environment, working directory and content root in a temporary directory, so it writes
-///     nothing into the build output.
+///     Exercises the exit codes and operator diagnostics for startup failures in a child
+///     process running the built <c>Ninlil.Web.dll</c>. The child uses separate storage and
+///     settings so it can fail startup without interrupting the shared Web test host.
 /// </summary>
+[Collection(WebTestCollection.Name)]
 public sealed class StartupRefusalProcessTests : IDisposable
 {
+    private const string ConnectionSecret = "startup-fixture-secret";
+
     private readonly string _directory = Path.Combine(
         Path.GetTempPath(),
         $"ninlil-startup-refusal-{Guid.NewGuid():N}"
@@ -135,6 +135,174 @@ public sealed class StartupRefusalProcessTests : IDisposable
     }
 
     /// <summary>
+    ///     A configured web PFX that cannot be loaded refuses startup before the web host binds.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Startup_WithAnUnloadableWebCertificate_ExitsWith78WithoutThePassword(
+        bool hasCertificate
+    )
+    {
+        string pfx = Path.Combine(_directory, "web.pfx");
+        if (hasCertificate)
+            Fakes.KeyRingTestCertificates.WriteRsaPfx(pfx, "correct-horse");
+
+        (int exitCode, string text) = await RunUntilExitAsync(
+            Path.Combine(_directory, "unused.sqlite3"),
+            new Dictionary<string, string>
+            {
+                ["NINLIL_DNS_SERVER_WEB_CERTIFICATE_PFX_PATH"] = pfx,
+                ["NINLIL_DNS_SERVER_WEB_CERTIFICATE_PFX_PASSWORD"] = "battery-staple",
+            }
+        );
+
+        Assert.True(exitCode == 78, $"Exit code {exitCode}. Output: {text}");
+        Assert.Contains("Startup refused:", text);
+        Assert.Contains("NINLIL_DNS_SERVER_WEB_CERTIFICATE_PFX_PATH", text);
+        Assert.Contains("NINLIL_DNS_SERVER_WEB_CERTIFICATE_PFX_PASSWORD", text);
+        Assert.Contains(pfx, text);
+        Assert.DoesNotContain("battery-staple", text);
+        Assert.DoesNotContain("correct-horse", text);
+        Assert.DoesNotContain("Unhandled exception", text);
+        Assert.DoesNotContain("   at ", text);
+    }
+
+    /// <summary>
+    ///     A malformed web PFX setting can contain secrets or break the log line.
+    /// </summary>
+    [Theory]
+    [InlineData("https://operator:path-secret-canary@example.invalid/web.pfx")]
+    [InlineData("https:operator:path-secret-canary@example.invalid/web.pfx")]
+    [InlineData("path-secret-canary")]
+    [InlineData("web.pfx\npath-secret-canary")]
+    public async Task Startup_WithUnsafeWebCertificatePath_ExitsWith78WithoutLoggingTheValue(
+        string configuredPath
+    )
+    {
+        (int exitCode, string text) = await RunUntilExitAsync(
+            Path.Combine(_directory, "unused.sqlite3"),
+            new Dictionary<string, string>
+            {
+                ["NINLIL_DNS_SERVER_WEB_CERTIFICATE_PFX_PATH"] = configuredPath,
+            }
+        );
+
+        Assert.True(exitCode == 78, $"Exit code {exitCode}. Output: {text}");
+        Assert.Contains("Startup refused:", text);
+        Assert.Contains("NINLIL_DNS_SERVER_WEB_CERTIFICATE_PFX_PATH", text);
+        Assert.DoesNotContain("path-secret-canary", text);
+        Assert.DoesNotContain("Unhandled exception", text);
+        Assert.DoesNotContain("   at ", text);
+    }
+
+    /// <summary>
+    ///     An unreachable server produces a retryable exit code without disclosing credentials.
+    /// </summary>
+    [Theory]
+    [InlineData("PostgreSql")]
+    [InlineData("MySql")]
+    [InlineData("SqlServer")]
+    [InlineData("MongoDb")]
+    public async Task Startup_WithAnUnreachableDatabaseServer_ExitsWith1WithoutTheSecret(
+        string engine
+    )
+    {
+        using Socket socket = ReserveClosedPort();
+        int port = ((IPEndPoint)socket.LocalEndPoint).Port;
+
+        string connectionString = engine switch
+        {
+            "PostgreSql" =>
+                $"Host=127.0.0.1;Port={port};Database=ninlil;Username=fixture;Password={ConnectionSecret};Timeout=2;Pooling=False",
+            "MySql" =>
+                $"Server=127.0.0.1;Port={port};Database=ninlil;User ID=fixture;Password={ConnectionSecret};Connection Timeout=2;Pooling=False",
+            "SqlServer" =>
+                $"Server=tcp:127.0.0.1,{port};Database=ninlil;User ID=fixture;Password={ConnectionSecret};Connect Timeout=2;Connect Retry Count=0;Pooling=False",
+            "MongoDb" =>
+                $"mongodb://fixture:{ConnectionSecret}@127.0.0.1:{port}/ninlil?serverSelectionTimeoutMS=2000&connectTimeoutMS=1000",
+            _ => throw new ArgumentOutOfRangeException(nameof(engine)),
+        };
+
+        (int exitCode, string text) = await RunUntilExitAsync(
+            Path.Combine(_directory, "unused.sqlite3"),
+            new Dictionary<string, string>
+            {
+                ["NINLIL_STORAGE_ENGINE"] = engine,
+                ["NINLIL_STORAGE_CONNECTION_STRING"] = connectionString,
+            }
+        );
+
+        AssertUnavailable(exitCode, text, engine);
+        Assert.DoesNotContain(ConnectionSecret, text);
+    }
+
+    /// <summary>
+    ///     A PostgreSQL failover string remains retryable when none of its hosts answers.
+    /// </summary>
+    [Fact]
+    public async Task Startup_WithAllPostgreSqlHostsUnreachable_ExitsWith1()
+    {
+        using Socket first = ReserveClosedPort();
+        using Socket second = ReserveClosedPort();
+        string hosts = $"{first.LocalEndPoint},{second.LocalEndPoint}";
+        string connectionString =
+            $"Host={hosts};Database=ninlil;Username=fixture;Password={ConnectionSecret};Timeout=2;Pooling=False";
+
+        (int exitCode, string text) = await RunUntilExitAsync(
+            Path.Combine(_directory, "unused.sqlite3"),
+            new Dictionary<string, string>
+            {
+                ["NINLIL_STORAGE_ENGINE"] = "PostgreSql",
+                ["NINLIL_STORAGE_CONNECTION_STRING"] = connectionString,
+            }
+        );
+
+        AssertUnavailable(exitCode, text, "PostgreSql");
+        Assert.DoesNotContain(ConnectionSecret, text);
+    }
+
+    private static Socket ReserveClosedPort()
+    {
+        // A bound TCP socket without Listen reserves the OS-assigned port but rejects connects.
+        Socket socket = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+        try
+        {
+            socket.ExclusiveAddressUse = true;
+            socket.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+            return socket;
+        }
+        catch
+        {
+            socket.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>
+    ///     SQLite reports an inaccessible file with the same retryable startup diagnostic.
+    /// </summary>
+    [Fact]
+    public async Task Startup_WithAnInaccessibleSqliteFile_ExitsWith1()
+    {
+        (int exitCode, string text) = await RunUntilExitAsync(
+            Path.Combine(_directory, "missing-parent", "ninlil.sqlite3"),
+            new Dictionary<string, string>()
+        );
+
+        AssertUnavailable(exitCode, text, "Sqlite");
+    }
+
+    private static void AssertUnavailable(int exitCode, string text, string engine)
+    {
+        Assert.True(exitCode == 1, $"Exit code {exitCode}. Output: {text}");
+        Assert.Contains($"Startup failed: {engine} storage could not be reached", text);
+        Assert.Contains("NINLIL_STORAGE_CONNECTION_STRING", text);
+        Assert.DoesNotContain("Unhandled exception", text);
+        Assert.DoesNotContain("   at ", text);
+    }
+
+    /// <summary>
     ///     This method starts the built host as a child process on a SQLite database, waits for it
     ///     to exit and returns the exit code with everything it printed.
     /// </summary>
@@ -157,6 +325,12 @@ public sealed class StartupRefusalProcessTests : IDisposable
         startInfo.ArgumentList.Add(webAssembly);
         startInfo.ArgumentList.Add($"--contentRoot={_directory}");
         startInfo.ArgumentList.Add($"--webroot={Path.Combine(_directory, "wwwroot")}");
+        // The collection fixture configures its shared host through the environment. Strip
+        // those settings so the subprocess starts with only the configuration under test.
+        foreach (string name in startInfo.Environment.Keys.ToArray())
+            if (name.StartsWith("NINLIL_", StringComparison.OrdinalIgnoreCase))
+                startInfo.Environment.Remove(name);
+
         startInfo.Environment["NINLIL_STORAGE_ENGINE"] = "Sqlite";
         startInfo.Environment["NINLIL_STORAGE_CONNECTION_STRING"] = $"Data Source={databasePath}";
         foreach ((string name, string value) in extraEnvironment)
@@ -164,19 +338,12 @@ public sealed class StartupRefusalProcessTests : IDisposable
         startInfo.Environment["NINLIL_JWT_SIGNING_KEY"] = Convert.ToBase64String(
             RandomNumberGenerator.GetBytes(64)
         );
-        // The child reads its listener ports from the environment before it starts, so port 0
-        // and a read-back are not possible, as for NinlilDnsWebApplicationFactory. The child
-        // exits on a refused setting before it serves anything, and the test never connects to
-        // these ports, so a process taking one between the pick and the child's bind changes
-        // nothing the test checks.
-        startInfo.Environment["NINLIL_DNS_SERVER_PROTOCOL_PLAIN_PORT"] =
-            NinlilDnsWebApplicationFactory.GetFreePort().ToString();
-        startInfo.Environment["NINLIL_DNS_SERVER_WEB_HTTP_PORT"] = NinlilDnsWebApplicationFactory
-            .GetFreePort()
-            .ToString();
-        startInfo.Environment["NINLIL_DNS_SERVER_WEB_HTTPS_PORT"] = NinlilDnsWebApplicationFactory
-            .GetFreePort()
-            .ToString();
+        startInfo.Environment["NINLIL_CLUSTER_NODE_ID"] = Guid.NewGuid().ToString();
+        // Expected failures occur before any listener starts. If a regression starts the web
+        // host, the OS assigns its port and the test times out.
+        startInfo.Environment["NINLIL_DNS_SERVER_WEB_HTTP_PORT"] = "0";
+        startInfo.Environment["NINLIL_DNS_SERVER_WEB_HTTPS_PORT"] = "0";
+        startInfo.Environment["NINLIL_DNS_SERVER_PROTOCOL_PLAIN_PORT"] = "0";
         startInfo.Environment["NINLIL_DNS_SERVER_RUNTIME_SETTINGS_CONFIGURATION_FILE_PATH"] =
             Path.Combine(_directory, "runtime.json");
         startInfo.Environment["NINLIL_DNS_SERVER_ADMIN_LOGIN_RATE_LIMIT_ENABLE"] = "false";
@@ -207,6 +374,7 @@ public sealed class StartupRefusalProcessTests : IDisposable
         catch (OperationCanceledException)
         {
             process.Kill(entireProcessTree: true);
+            process.WaitForExit();
             Assert.Fail("The process did not exit within 60 seconds. Output: " + output);
         }
 

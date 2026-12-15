@@ -5169,9 +5169,9 @@ the schema, and on MySQL drop every table that starts with `nsnap_<id>__`.
 
 #### When the start is refused (exit code 78)
 
-Whenever Ninlil must not run on the database it finds, or the storage settings contradict each
-other, it logs a critical entry that begins with `Startup refused:`, explains what to do, and exits with
-**exit code 78**. The causes are:
+When a startup check finds a configuration or database state that needs operator action, Ninlil
+logs a critical entry that begins with `Startup refused:` and exits with **exit code 78**. The
+message identifies what needs attention.
 
 | Message mentions | Meaning | What to do |
 |---|---|---|
@@ -5181,6 +5181,7 @@ other, it logs a critical entry that begins with `Startup refused:`, explains wh
 | The snapshot before the migration could not be taken | Disk space or permissions. | Fix them, or set `NINLIL_STORAGE_MIGRATION_SAFETY_TAKE_SNAPSHOT=false`. |
 | There is no snapshot ... to restore | The restore setting names an id that does not exist. | Correct or remove the setting; the message lists the ids that exist. |
 | The MySQL server ... has read_only set | The connection string reaches a replica. | Point it at the writable primary. |
+| The web certificate ... could not be loaded | The configured PFX cannot be read or opened. | Check the file and its permissions, then check `NINLIL_DNS_SERVER_WEB_CERTIFICATE_PFX_PATH` and `NINLIL_DNS_SERVER_WEB_CERTIFICATE_PFX_PASSWORD`. |
 | A setting under `Storage:` is wrong | A storage cluster or replica setting is out of range or contradicts the connection string. | Fix the setting the message names. |
 | MongoDB: unknown schema step, or a backfill failed | See [MongoDB](#mongodb). | |
 | MongoDB: DHCP custom options that share a tag on one scope or tag rule | Two documents in `NinlilDhcpScopeCustomOptions` (same `ScopeId` and `OptionTag`) or in `NinlilDhcpTagRuleOptions` (same `TagRuleId` and `OptionTag`). Ninlil needs a unique index on each pair, as the other engines have, and will not choose which document to keep. Nothing was deleted. | The message lists every group with its collection, scope or tag rule id, tag and document ids. Delete all but one document of each group (for example `db.NinlilDhcpScopeCustomOptions.deleteOne({_id: UUID("<id>")})` in `mongosh`), then start again. |
@@ -5196,6 +5197,16 @@ The systemd units that ship with Ninlil (the Deb, RPM and Arch packages and
 policies such as `unless-stopped` (as in the example `docker-compose.yml`) and the Windows
 service recovery actions restart the program whatever its exit code. The refusal then repeats on
 every try and does not change the database further, so read the log and fix the cause.
+
+#### When the primary database cannot be reached at startup (exit code 1)
+
+If an initial database check finds an unreachable server or cannot open the SQLite file, Ninlil
+logs `Startup failed: <engine> storage could not be reached` and exits with **exit code 1**. The
+message names `NINLIL_STORAGE_CONNECTION_STRING` without logging its value. For PostgreSQL,
+MySQL, SQL Server and MongoDB, check that the primary is accepting connections from the Ninlil
+host. For SQLite, check the configured path, its parent directory and the service account's access.
+The shipped systemd units retry this exit code, so a database that is still starting can come up
+before a later attempt. Failures applying migrations still use the refusal path above.
 
 #### MongoDB
 

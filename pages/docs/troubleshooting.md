@@ -93,32 +93,20 @@ Startup refused: The JWT signing key is 5 bytes long, and HMAC-SHA256 needs at l
 - Fix: do what the message says and start again. [Exit codes](reference/exit-codes.md) lists every
   cause and what restarts a refused start.
 
-### Ninlil exits with code 134
+If the message names the web PFX path, check that the service account can read
+`NINLIL_DNS_SERVER_WEB_CERTIFICATE_PFX_PATH` and that
+`NINLIL_DNS_SERVER_WEB_CERTIFICATE_PFX_PASSWORD` matches it.
+`openssl pkcs12 -in <path> -noout` prompts for the password. Correct the settings or clear
+both to use the self-signed certificate.
 
-A start that fails on a missing or wrong certificate file or an unreachable database ends with an
-unhandled exception and exit code 134, not 78. The first lines of the log name the cause:
+### Ninlil exits with code 1 during the database check
 
-```text
-Unhandled exception. System.Security.Cryptography.CryptographicException: The certificate data cannot be read with the provided password, the password may be incorrect.
-```
-
-```text
-Unhandled exception. System.Security.Cryptography.CryptographicException: Error occurred during a cryptographic operation.
- ---> System.IO.DirectoryNotFoundException: Could not find a part of the path '/nonexistent/web.pfx'.
-```
-
-```text
-Unhandled exception. Npgsql.NpgsqlException (0x80004005): Failed to connect to 127.0.0.1:5432
- ---> System.Net.Sockets.SocketException (111): Connection refused
-```
-
-- Certificate cause: `NINLIL_DNS_SERVER_WEB_CERTIFICATE_PFX_PATH` names a file that is missing, or
-  `NINLIL_DNS_SERVER_WEB_CERTIFICATE_PFX_PASSWORD` is wrong. Check with `ls -l <path>` and
-  `openssl pkcs12 -in <path> -noout` (it asks for the password). Fix the path or the password, or
-  unset both to use the self-signed certificate.
-- Database cause: `NINLIL_STORAGE_CONNECTION_STRING` points at a server that is down or at the wrong
-  host or port. Check that the database accepts connections from the Ninlil host, for example
-  `nc -zv <db-host> <db-port>`. Fix the connection string or start the database.
+`Startup failed: <engine> storage could not be reached` identifies a failed connection during
+initial startup. Check the host and port in `NINLIL_STORAGE_CONNECTION_STRING`. From the Ninlil
+host, check the primary's port with a command such as `nc -zv <db-host> <db-port>`.
+If the engine is SQLite, check that the file and its parent directory are accessible to the
+service account. The [exit code reference](reference/exit-codes.md#exit-code-1-for-unavailable-storage)
+describes when supervisors retry.
 
 ### I cannot sign in
 
@@ -203,7 +191,8 @@ Also check that the transport listens (`/status`, `transports`).
 - *The `tlsCertificate` component is not `Healthy`.* Its description gives the expiry, for example
   `The current TLS certificate ('CN=localhost') is valid until 2028-11-13T02:52:15.0000000Z.` Renew
   the certificate before that date.
-- *Ninlil exits with code 134 on the certificate.* See above.
+- *Ninlil refuses startup because it cannot load the web PFX.* See
+  [exit code 78](#ninlil-exits-with-code-78).
 
 ### The database is unreachable or a replica is not used
 

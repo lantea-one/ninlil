@@ -1,8 +1,16 @@
 # Exit codes
 
-Code 78 is the only exit code Ninlil sets itself. It means Ninlil refused to start on purpose.
-Any other non-zero code comes from the .NET runtime or the operating system, and the log holds the
-cause.
+Ninlil uses code 78 for deliberate startup refusals and code 1 when it cannot reach storage
+during its initial checks. The .NET runtime and operating system can also return nonzero codes.
+Read the startup log to identify the cause.
+
+## Exit code 1 for unavailable storage
+
+When the first database checks cannot reach the primary server or open the SQLite file, the
+log contains `Startup failed: <engine> storage could not be reached`. Check
+`NINLIL_STORAGE_CONNECTION_STRING` and the server or file access. The line omits the connection
+string and provider exception. The shipped systemd units can retry this exit, as can Docker
+restart policies and the Windows service recovery actions.
 
 ## Exit code 78: the start is refused
 
@@ -14,10 +22,11 @@ Ninlil exits with **78** (`EX_CONFIG`) and logs a critical entry that begins wit
 - the snapshot taken before a migration could not be written;
 - storage settings contradict each other;
 - the JWT signing key is too short;
-- a Data Protection key ring setting is wrong, for example a wrong certificate password.
+- a Data Protection key ring setting is wrong, for example a wrong certificate password;
+- the configured web PFX cannot be loaded.
 
-The entry names the setting or the file to fix. It never prints a password. The README lists every
-cause and what to do under
+The entry names the setting or file to fix. The web PFX diagnostic omits URI-shaped or malformed
+paths, which can include credentials. The README lists every cause and what to do under
 [When the start is refused](https://git.lantea.one/lantea-one/ninlil/src/branch/main/README.md#when-the-start-is-refused-exit-code-78).
 
 ### Before you start
