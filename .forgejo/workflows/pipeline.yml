@@ -751,6 +751,9 @@ jobs:
         shell: 'powershell'
       ##
       - name: 'Run Every Test Project'
+        env:
+          # The Windows runner reaches DoT on the LAN. Its gateway rejects outbound TCP 853.
+          NINLIL_TEST_DOT_HOST: 'dns.lantea.one'
         run: |-
           # As on Linux, the timing-sensitive live DNSSEC rollover test runs alone, after the
           # rest, because CPU contention breaks its two-second TTLs.
