@@ -7,9 +7,8 @@ namespace Ninlil.Web.Tests;
 /// <summary>
 ///     This class guards the text of the served OpenAPI document (<c>/swagger/v1/swagger.json</c>,
 ///     fetched from the shared in-process host): no summary or description may hold an internal XML
-///     documentation ID or a namespace-qualified Ninlil name. Swashbuckle copies cref references
-///     verbatim, and <c>XmlCrefTextDocumentFilter</c> rewrites them; this test fails when a new
-///     cref in <c>Ninlil.Web</c> text slips past the filter.
+///     documentation ID, a qualified Ninlil name or XML list and paragraph tags. Swagger UI
+///     strips unsupported tags, which would flatten a list into one paragraph.
 /// </summary>
 [Collection(WebTestCollection.Name)]
 public partial class OpenApiTextTests(NinlilDnsWebApplicationFactory factory)
@@ -21,8 +20,28 @@ public partial class OpenApiTextTests(NinlilDnsWebApplicationFactory factory)
     [GeneratedRegex(@"\b[MTPFE]:Ninlil\.|\bNinlil\.(Web|Dns|Dhcp|Common)\.[A-Z]")]
     private static partial Regex InternalNamePattern();
 
+    [GeneratedRegex(@"</?(?:list|item|para)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex XmlMarkupPattern();
+
+    /// <summary>Account operations describe their two modes as separate Markdown items.</summary>
+    [Theory]
+    [InlineData("/api/users/me/email")]
+    [InlineData("/api/users/{id}/reset-password")]
+    public async Task ServedDocument_AccountOptions_RenderAsTwoBullets(string path)
+    {
+        string served = await factory.CreateClient().GetStringAsync("/swagger/v1/swagger.json");
+        string description = JsonNode
+            .Parse(served)["paths"][path]["post"]["description"]
+            .GetValue<string>();
+        Assert.Equal(
+            2,
+            description.Split('\n').Count(line => line.StartsWith("- ", StringComparison.Ordinal))
+        );
+    }
+
+    /// <summary>Check descriptions and summaries across the entire document, including schemas.</summary>
     [Fact]
-    public async Task ServedDocument_HoldsNoDocumentationIdOrQualifiedNinlilNameInItsText()
+    public async Task ServedDocument_SummariesAndDescriptions_HaveNoInternalNamesOrXmlMarkup()
     {
         string served = await factory.CreateClient().GetStringAsync("/swagger/v1/swagger.json");
         List<string> offenders = [];
@@ -31,7 +50,7 @@ public partial class OpenApiTextTests(NinlilDnsWebApplicationFactory factory)
 
         Assert.True(
             offenders.Count == 0,
-            $"{offenders.Count} summaries or descriptions hold an internal name. First ones:\n"
+            $"{offenders.Count} summaries or descriptions hold an internal name or XML markup. First ones:\n"
                 + string.Join("\n", offenders.Take(10))
         );
     }
@@ -54,7 +73,7 @@ public partial class OpenApiTextTests(NinlilDnsWebApplicationFactory factory)
                         property.Key is "summary" or "description"
                         && property.Value is JsonValue value
                         && value.TryGetValue(out string text)
-                        && InternalNamePattern().IsMatch(text)
+                        && (InternalNamePattern().IsMatch(text) || XmlMarkupPattern().IsMatch(text))
                     )
                         offenders.Add($"{childPath}: {text}");
                     else

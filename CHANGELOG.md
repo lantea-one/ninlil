@@ -29,6 +29,11 @@ outside Forgejo.
 
 ### Behaviour worth knowing
 
+- **Swagger UI shows which operations accept admin credentials.** Public and cluster peer
+  operations no longer request a bearer or API token. The e-mail change and password reset
+  operations list each option separately. See [REST API](./README.md#rest-api)
+  ([#463](https://git.lantea.one/lantea-one/ninlil/issues/463)).
+
 - **Query logging keeps up when a live-feed viewer stops reading.** Viewers in the same
   permission group share a queue of 2,000 events. A stalled viewer can delay the next event
   for that whole group. When the queue fills, the hub drops the group's oldest queued event.
