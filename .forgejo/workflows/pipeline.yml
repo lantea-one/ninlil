@@ -538,13 +538,15 @@ jobs:
       ##
       - name: 'Build and Push linux/amd64 and linux/arm64'
         env:
-          NINLIL_CI_TOKEN: '${{ secrets.NINLIL_CI_TOKEN }}'
-          NINLIL_CI_USER: '${{ vars.NINLIL_CI_USER }}'
+          NINLIL_CI_TOKEN: '${{ secrets.CI_TOKEN }}'
+          NINLIL_CI_USER: '${{ secrets.CI_USER }}'
           IMAGE_VERSION: '${{ needs.version.outputs.image-version }}'
           PRERELEASE: '${{ needs.version.outputs.prerelease }}'
           BUILD_VERSION: '${{ needs.version.outputs.version }}'
           COMMIT_SHA: '${{ forgejo.sha }}'
         run: |-
+          : "${NINLIL_CI_USER:?The CI_USER Actions secret is required}"
+          : "${NINLIL_CI_TOKEN:?The CI_TOKEN Actions secret is required}"
           # Registry credentials live in a throwaway configuration directory for this job only,
           # never in the runner user's ~/.docker, which every other job on this host shares.
           DOCKER_CONFIG="$(mktemp -d)"
@@ -623,11 +625,13 @@ jobs:
       ##
       - name: 'Push to the Forgejo NuGet Registry'
         env:
-          NINLIL_CI_TOKEN: '${{ secrets.NINLIL_CI_TOKEN }}'
-          NINLIL_CI_USER: '${{ vars.NINLIL_CI_USER }}'
+          NINLIL_CI_TOKEN: '${{ secrets.CI_TOKEN }}'
+          NINLIL_CI_USER: '${{ secrets.CI_USER }}'
           SERVER_URL: '${{ forgejo.server_url }}'
           REPOSITORY_OWNER: '${{ forgejo.repository_owner }}'
         run: |-
+          : "${NINLIL_CI_USER:?The CI_USER Actions secret is required}"
+          : "${NINLIL_CI_TOKEN:?The CI_TOKEN Actions secret is required}"
           # The feed's PackagePublish endpoint (see its index.json); a trailing slash is a 404.
           feed="${SERVER_URL}/api/packages/${REPOSITORY_OWNER}/nuget"
           # The credentials go to curl in a private config file, not on its command line.

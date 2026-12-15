@@ -6307,9 +6307,11 @@ package have been uploaded. Each job that creates, reads or updates the draft us
 Forgejo job token. The Linux and Windows build jobs also upload their binaries as run artifacts
 for two days. Packaging, the container image and the Windows smoke test fetch their inputs from
 that run. Draft releases and their assets are visible to repository writers.
-Registry pushes, pre-release cleanup and dependency-pin maintenance use the repository secret
-`NINLIL_CI_TOKEN` (a Forgejo access token with repository and package write access). Set the
-repository variable `NINLIL_CI_USER` to the token owner's username for registry authentication.
+Registry pushes and pre-release cleanup use the organization Actions secrets `CI_TOKEN` and
+`CI_USER`. Set `CI_TOKEN` to a Forgejo access token with repository and package write access
+and `CI_USER` to its owner's username. The pin update job uses `CI_TOKEN` to push its branch
+and open a pull request. The workflows pass these values to the scripts as `NINLIL_CI_TOKEN`
+and `NINLIL_CI_USER`.
 
 The `test-windows` job builds the admin console and runs the whole solution's tests natively on
 `lofnheim`, for the Windows socket, file-system and process behaviour the Linux containers cannot

@@ -8,7 +8,7 @@ name: 'Bump Pins'
 ## there is no develop-to-main flow yet. The pull request runs the verify build, so a bad bump is
 ## visible before anyone merges it; the full pipeline runs on develop after the merge, or on the
 ## bump branch if someone starts the Build workflow by hand. It needs only the CI token
-## (secrets.NINLIL_CI_TOKEN) the pipeline already uses.
+## (secrets.CI_TOKEN) the pipeline already uses.
 ##
 ## Fork pull requests: before this repository goes public, enable the Forgejo setting that makes
 ## workflow runs from fork pull requests wait for a maintainer's approval (or disable Actions for
@@ -65,7 +65,7 @@ jobs:
       ##
       - name: 'Open the Pull Request'
         env:
-          NINLIL_CI_TOKEN: '${{ secrets.NINLIL_CI_TOKEN }}'
+          NINLIL_CI_TOKEN: '${{ secrets.CI_TOKEN }}'
         run: |-
           ./.forgejo/scripts/open-bump-pr.sh
         shell: 'bash'

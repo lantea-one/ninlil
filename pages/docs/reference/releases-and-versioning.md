@@ -66,6 +66,8 @@ You need a web browser or `curl`, and a way to run `sha256sum` (Linux) or `Get-F
 Packaging and smoke tests download the binaries from the same workflow run. The Linux and Windows
 binaries are available in its Actions artifacts for two days.
 Forgejo gives each release job a temporary repository token to create the draft or access its assets.
+The NuGet and container registries use the organization Actions secrets `CI_USER` and `CI_TOKEN`
+for publication and pre-release cleanup. The username must match the token owner.
 A release stays an invisible draft until every file, package, image and library is uploaded, so a
 visible release is complete. The installation guides say how to install each file
 ([Choose an installation](../getting-started/installation/index.md)).
