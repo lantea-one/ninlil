@@ -25,8 +25,8 @@ Ninlil exits with **78** (`EX_CONFIG`) and logs a critical entry that begins wit
 - a Data Protection key ring setting is wrong, for example a wrong certificate password;
 - the configured web PFX cannot be loaded.
 
-The entry names the setting or file to fix. The web PFX diagnostic omits URI-shaped or malformed
-paths, which can include credentials. The README lists every cause and what to do under
+The entry names the setting or file to fix. The web PFX diagnostic only includes ordinary
+absolute local paths, since other values can contain credentials. The README lists every cause and what to do under
 [When the start is refused](https://git.lantea.one/lantea-one/ninlil/src/branch/main/README.md#when-the-start-is-refused-exit-code-78).
 
 ### Before you start

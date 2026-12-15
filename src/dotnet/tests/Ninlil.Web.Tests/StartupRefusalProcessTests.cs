@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using Microsoft.Data.Sqlite;
 
@@ -43,18 +44,7 @@ public sealed class StartupRefusalProcessTests : IDisposable
     [Fact]
     public async Task Startup_WithAMigrationFromANewerVersion_ExitsWith78AndPrintsTheReason()
     {
-        string databasePath = Path.Combine(_directory, "future.sqlite3");
-        using (SqliteConnection connection = new($"Data Source={databasePath};Pooling=False"))
-        {
-            connection.Open();
-            using SqliteCommand command = connection.CreateCommand();
-            command.CommandText =
-                "CREATE TABLE \"__EFMigrationsHistory\" (\"MigrationId\" TEXT NOT NULL "
-                + "PRIMARY KEY, \"ProductVersion\" TEXT NOT NULL); "
-                + "INSERT INTO \"__EFMigrationsHistory\" VALUES "
-                + "('20991231000000_FromTheFuture', '99.0.0');";
-            command.ExecuteNonQuery();
-        }
+        string databasePath = CreateDatabaseFromNewerVersion();
 
         (int exitCode, string text) = await RunUntilExitAsync(
             databasePath,
@@ -175,6 +165,7 @@ public sealed class StartupRefusalProcessTests : IDisposable
     [InlineData("https://operator:path-secret-canary@example.invalid/web.pfx")]
     [InlineData("https:operator:path-secret-canary@example.invalid/web.pfx")]
     [InlineData("path-secret-canary")]
+    [InlineData("path-secret-canary.pfx")]
     [InlineData("web.pfx\npath-secret-canary")]
     public async Task Startup_WithUnsafeWebCertificatePath_ExitsWith78WithoutLoggingTheValue(
         string configuredPath
@@ -194,6 +185,87 @@ public sealed class StartupRefusalProcessTests : IDisposable
         Assert.DoesNotContain("path-secret-canary", text);
         Assert.DoesNotContain("Unhandled exception", text);
         Assert.DoesNotContain("   at ", text);
+    }
+
+    /// <summary>
+    ///     The certificate loader still accepts a path whose colon is valid on the local
+    ///     filesystem. A database refusal proves startup passed certificate loading.
+    /// </summary>
+    [Fact]
+    public async Task Startup_WithAFileSystemSpecificWebCertificatePath_ContinuesToDatabaseCheck()
+    {
+        bool windows = OperatingSystem.IsWindows();
+        string fileName = windows ? "web.pfx" : "tenant:web.pfx";
+        string configuredPath = windows ? $"{_directory[0]}:{fileName}" : fileName;
+        string path = Path.Combine(_directory, fileName);
+        // Startup stops before a TLS handshake. A public-only PFX avoids persisting a test
+        // private key in the Windows certificate store.
+        Fakes.KeyRingTestCertificates.WritePublicOnlyPfx(path);
+        try
+        {
+            (int exitCode, string text) = await RunUntilExitAsync(
+                CreateDatabaseFromNewerVersion(),
+                new Dictionary<string, string>
+                {
+                    ["NINLIL_DNS_SERVER_WEB_CERTIFICATE_PFX_PATH"] = configuredPath,
+                }
+            );
+
+            Assert.True(exitCode == 78, $"Exit code {exitCode}. Output: {text}");
+            Assert.Contains("upgraded by a newer Ninlil version", text);
+            Assert.DoesNotContain("web certificate", text);
+        }
+        finally
+        {
+            if (OperatingSystem.IsWindows())
+                RemovePublicCertificateFromStore(path);
+        }
+    }
+
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static void RemovePublicCertificateFromStore(string path)
+    {
+        using X509Certificate2 certificate = X509CertificateLoader.LoadPkcs12FromFile(path, null);
+        using X509Store store = new(StoreName.My, StoreLocation.CurrentUser);
+        try
+        {
+            store.Open(OpenFlags.ReadWrite);
+        }
+        catch (Exception exception)
+            when (exception is CryptographicException or UnauthorizedAccessException)
+        {
+            // The loader falls back to an in-memory certificate if the store cannot be opened.
+            return;
+        }
+
+        foreach (
+            X509Certificate2 entry in store.Certificates.Find(
+                X509FindType.FindByThumbprint,
+                certificate.Thumbprint,
+                validOnly: false
+            )
+        )
+        {
+            using (entry)
+                store.Remove(entry);
+        }
+    }
+
+    private string CreateDatabaseFromNewerVersion()
+    {
+        string databasePath = Path.Combine(_directory, "future.sqlite3");
+        using (SqliteConnection connection = new($"Data Source={databasePath};Pooling=False"))
+        {
+            connection.Open();
+            using SqliteCommand command = connection.CreateCommand();
+            command.CommandText =
+                "CREATE TABLE \"__EFMigrationsHistory\" (\"MigrationId\" TEXT NOT NULL "
+                + "PRIMARY KEY, \"ProductVersion\" TEXT NOT NULL); "
+                + "INSERT INTO \"__EFMigrationsHistory\" VALUES "
+                + "('20991231000000_FromTheFuture', '99.0.0');";
+            command.ExecuteNonQuery();
+        }
+        return databasePath;
     }
 
     /// <summary>
