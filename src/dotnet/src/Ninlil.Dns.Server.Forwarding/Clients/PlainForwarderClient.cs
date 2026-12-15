@@ -1,4 +1,3 @@
-using System.Buffers.Binary;
 using System.Net;
 using System.Net.Sockets;
 using Microsoft.Extensions.Logging;
@@ -266,19 +265,15 @@ public sealed class PlainForwarderClient : IUpstreamForwarderClient
     )
     {
         byte[] queryBytes = DnsMessageWriter.Write(query);
-        using Socket socket = new(endpoint.AddressFamily, SocketType.Stream, ProtocolType.Tcp);
+        using TcpClient tcpClient = new(endpoint.AddressFamily) { NoDelay = true };
 
-        await socket.ConnectAsync(endpoint, stoppingToken);
+        await tcpClient.ConnectAsync(endpoint.Address, endpoint.Port, stoppingToken);
 
-        byte[] lengthPrefix = new byte[2];
-        BinaryPrimitives.WriteUInt16BigEndian(lengthPrefix, (ushort)queryBytes.Length);
-        await socket.SendAsync(lengthPrefix, stoppingToken);
-        await socket.SendAsync(queryBytes, stoppingToken);
-
-        await ReadExactAsync(socket, lengthPrefix, stoppingToken);
-        ushort responseLength = BinaryPrimitives.ReadUInt16BigEndian(lengthPrefix);
-        byte[] responseBuffer = new byte[responseLength];
-        await ReadExactAsync(socket, responseBuffer, stoppingToken);
+        byte[] responseBuffer = await ForwarderTcpFrame.ExchangeAsync(
+            tcpClient.GetStream(),
+            queryBytes,
+            stoppingToken
+        );
 
         DnsMessage response = DnsMessageReader.Read(responseBuffer);
 
@@ -288,30 +283,5 @@ public sealed class PlainForwarderClient : IUpstreamForwarderClient
             );
 
         return response;
-    }
-
-    /// <summary>
-    ///     This method fills a buffer completely from a socket, throwing if the connection closes
-    ///     before every requested byte arrives.
-    /// </summary>
-    private static async Task ReadExactAsync(
-        Socket socket,
-        byte[] buffer,
-        CancellationToken stoppingToken
-    )
-    {
-        int totalRead = 0;
-
-        while (totalRead < buffer.Length)
-        {
-            int read = await socket.ReceiveAsync(buffer.AsMemory(totalRead), stoppingToken);
-
-            if (read == 0)
-                throw new IOException(
-                    "The forwarder closed the connection before a complete response arrived."
-                );
-
-            totalRead += read;
-        }
     }
 }
