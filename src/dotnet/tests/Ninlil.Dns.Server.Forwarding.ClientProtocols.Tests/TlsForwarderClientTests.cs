@@ -8,12 +8,9 @@ using Ninlil.Dns.Server.Forwarding.Clients;
 namespace Ninlil.Dns.Server.Forwarding.ClientProtocols.Tests;
 
 /// <summary>
-///     This class tests <see cref="TlsForwarderClient" /> end to end, including certificate
-///     validation against the operating system's trust store, by querying Cloudflare's public
-///     DoT resolver over the internet. A local listener cannot be used: Ninlil's DoT listener
-///     presents a self-signed certificate by default, and <see cref="TlsForwarderClient" /> has no way to
-///     skip validation. Without outbound internet access the test fails, which then says nothing
-///     about the code.
+///     Exercises <see cref="TlsForwarderClient" /> against a live DoT resolver. The operating
+///     system must trust its certificate. Ninlil's local test listener uses a self-signed
+///     certificate, so it cannot cover this path. A failed lookup or connection fails the test.
 /// </summary>
 public sealed class TlsForwarderClientTests
 {
@@ -33,23 +30,42 @@ public sealed class TlsForwarderClientTests
             },
         };
 
+    /// <summary>
+    ///     A trusted resolver must return an answer with the caller's original message ID.
+    /// </summary>
     [Fact]
-    public async Task ForwardAsync_AgainstCloudflaresRealDotResolver_ReturnsARealValidatedAnswer()
+    public async Task ForwardAsync_AgainstALiveDotResolver_ReturnsAValidatedAnswer()
     {
         TlsForwarderClient client = new();
+        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(10));
+
+        // Some runners can only reach a LAN resolver on TCP 853. Use its DNS name for both
+        // address discovery and certificate validation, with no fallback on failure.
+        string host = Environment.GetEnvironmentVariable("TEST_NINLIL_DOT_HOST");
+        IPAddress address = IPAddress.Parse("1.1.1.1");
+        if (host is null)
+            host = "cloudflare-dns.com";
+        else
+            address = (
+                await System.Net.Dns.GetHostAddressesAsync(
+                    host,
+                    System.Net.Sockets.AddressFamily.InterNetwork,
+                    timeout.Token
+                )
+            ).First();
 
         UpstreamForwarderDefinition definition = new(
             UpstreamForwarderProtocolEnum.Tls,
-            "tls://1.1.1.1",
-            IPAddress.Parse("1.1.1.1"),
+            $"tls://{host}",
+            address,
             853,
-            TlsHostName: "cloudflare-dns.com"
+            TlsHostName: host
         );
 
         DnsMessage response = await client.ForwardAsync(
             definition,
             BuildQuery(1, "example.com."),
-            new CancellationTokenSource(TimeSpan.FromSeconds(10)).Token
+            timeout.Token
         );
 
         Assert.Equal(1, response.Id);

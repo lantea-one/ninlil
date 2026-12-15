@@ -2280,6 +2280,9 @@ Ninlil validates DNSSEC for recursive and forwarded answers. See "Behaviour wort
    | `quic://dns.example.net` | DNS-over-QUIC, port 853 unless you add `:<port>`. Needs `libmsquic` 2.4.20 or later on this host. |
    | `sdns://...` | A DNSCrypt stamp. See [Encrypted transports and DNS64](#encrypted-transports-and-dns64). |
 
+   For plain DNS over TCP, DNS-over-TLS and DNSCrypt over TCP, Ninlil sends the length and query
+   together. This avoids a delay when the upstream waits to acknowledge a small TCP segment.
+
    Ninlil checks the syntax when you save, and never looks a host name up at that point. A
    definition it cannot parse answers `400` with the reason, for example `a malformed bracketed IPv6
    address` for `[2620:fe::fe`, or `is not a valid IPv6 address; an IPv6 address with a port must be

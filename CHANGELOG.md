@@ -34,6 +34,11 @@ outside Forgejo.
   operations list each option separately. See [REST API](./README.md#rest-api)
   ([#463](https://git.lantea.one/lantea-one/ninlil/issues/463)).
 
+- **Forwarders send each TCP request in one write.** Plain DNS, DNS-over-TLS and DNSCrypt
+  send the length with the payload so a delayed acknowledgement cannot hold up the query body.
+  See [Forwarding and recursion](./README.md#forwarding-and-recursion)
+  ([#467](https://git.lantea.one/lantea-one/ninlil/issues/467)).
+
 - **Query logging keeps up when a live-feed viewer stops reading.** Viewers in the same
   permission group share a queue of 2,000 events. A stalled viewer can delay the next event
   for that whole group. When the queue fills, the hub drops the group's oldest queued event.

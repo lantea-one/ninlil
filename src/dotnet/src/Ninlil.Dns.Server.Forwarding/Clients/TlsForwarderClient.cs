@@ -1,4 +1,3 @@
-using System.Buffers.Binary;
 using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
@@ -58,7 +57,7 @@ public sealed class TlsForwarderClient : IUpstreamForwarderClient
         IPEndPoint endpoint = new(definition.Address, definition.Port);
         string targetHost = definition.TlsHostName ?? definition.Address.ToString();
 
-        using TcpClient tcpClient = new(endpoint.AddressFamily);
+        using TcpClient tcpClient = new(endpoint.AddressFamily) { NoDelay = true };
         await tcpClient.ConnectAsync(endpoint.Address, endpoint.Port, stoppingToken);
 
         await using SslStream sslStream = new(tcpClient.GetStream(), leaveInnerStreamOpen: false);
@@ -70,16 +69,11 @@ public sealed class TlsForwarderClient : IUpstreamForwarderClient
 
         DnsMessage sent = ForwarderQueryMessage.WithId(query, newMessageId());
         byte[] queryBytes = DnsMessageWriter.Write(sent);
-        byte[] lengthPrefix = new byte[2];
-        BinaryPrimitives.WriteUInt16BigEndian(lengthPrefix, (ushort)queryBytes.Length);
-
-        await sslStream.WriteAsync(lengthPrefix, stoppingToken);
-        await sslStream.WriteAsync(queryBytes, stoppingToken);
-
-        await ReadExactAsync(sslStream, lengthPrefix, stoppingToken);
-        ushort responseLength = BinaryPrimitives.ReadUInt16BigEndian(lengthPrefix);
-        byte[] responseBuffer = new byte[responseLength];
-        await ReadExactAsync(sslStream, responseBuffer, stoppingToken);
+        byte[] responseBuffer = await ForwarderTcpFrame.ExchangeAsync(
+            sslStream,
+            queryBytes,
+            stoppingToken
+        );
 
         DnsMessage response = DnsMessageReader.Read(responseBuffer);
 
@@ -91,30 +85,5 @@ public sealed class TlsForwarderClient : IUpstreamForwarderClient
         response.Id = query.Id;
 
         return response;
-    }
-
-    /// <summary>
-    ///     This method fills a buffer completely from a stream, throwing if the connection closes
-    ///     before every requested byte arrives.
-    /// </summary>
-    private static async Task ReadExactAsync(
-        Stream stream,
-        byte[] buffer,
-        CancellationToken stoppingToken
-    )
-    {
-        int totalRead = 0;
-
-        while (totalRead < buffer.Length)
-        {
-            int read = await stream.ReadAsync(buffer.AsMemory(totalRead), stoppingToken);
-
-            if (read == 0)
-                throw new IOException(
-                    "The forwarder closed the connection before a complete response arrived."
-                );
-
-            totalRead += read;
-        }
     }
 }
