@@ -35,6 +35,8 @@
       Include="Microsoft.AspNetCore.Authentication.OpenIdConnect"
       Version="10.0.11"
     />
+    <!-- Microsoft.IdentityModel.Tokens allows an older version affected by CVE-2026-128145. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.22.0" />
     <PackageReference Include="IdentityModel" Version="7.0.0" />
     <PackageReference Include="MailKit" Version="4.17.0" />
