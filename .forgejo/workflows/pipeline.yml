@@ -12,7 +12,7 @@ name: 'Ninlil Pipeline'
 ##
 ## Every build and test step runs in a throwaway container of one of the toolchains in
 ## docker/ci.Dockerfile (.NET SDK; Node.js with Java and Chromium; makepkg; shellcheck and
-## actionlint; nFPM), through .forgejo/scripts/in-container.sh, with only the checkout mounted;
+## actionlint; nFPM; MkDocs), through .forgejo/scripts/in-container.sh, with only the checkout mounted;
 ## the toolchain images are tagged ninlil-builder-<toolchain>:<Dockerfile hash>. The Linux jobs run on the amd64
 ## runner 'asgard-ci' only, which needs just Docker (with buildx), git, curl, and jq, for the version,
 ## the release API calls, and the container image, which is the prebuilt Linux executables copied
@@ -264,8 +264,8 @@ jobs:
           if-no-files-found: warn
   ##
   ## Lints the shell scripts (shellcheck) and the workflows (actionlint), then runs the script
-  ## self-tests (.forgejo/scripts/lint.sh). Runs for every kind, with no dependencies; draft and
-  ## packages wait for it, so nothing is published while it fails.
+  ## self-tests (.forgejo/scripts/lint.sh). Pull requests also build the wiki in strict mode.
+  ## The job has no dependencies. Draft and packages wait for it.
   ##
   lint:
     name: 'Lint and Script Tests'
@@ -282,6 +282,13 @@ jobs:
       - name: 'Run Lint and the Script Self-Tests'
         run: |-
           ./.forgejo/scripts/in-container.sh lint ./.forgejo/scripts/lint.sh
+        shell: 'bash'
+      ##
+      # Building every pull request also checks toolchain changes and avoids a second checkout
+      # of the base branch to compute a path filter.
+      - name: 'Build the Wiki in Strict Mode'
+        if: inputs.kind == 'verify'
+        run: ./.forgejo/scripts/in-container.sh docs ./.forgejo/scripts/build-wiki.sh
         shell: 'bash'
   ##
   ## Creates the draft release the later jobs attach to, once both test jobs and lint pass.

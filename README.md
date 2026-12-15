@@ -6298,7 +6298,7 @@ containers and at every boot: `qemu-user-static-binfmt`, or
 | Workflow | Runs on | Does |
 |---|---|---|
 | `build.yml` | Every push to `develop`, `main` or a `hotfix/**` branch, or by hand on any branch | Tests, then builds and publishes a pre-release |
-| `pull-request.yml` | Pull requests into `develop`/`main` | Tests and lint only (`verify`): no version, binaries, packages, image or publish. Also named `Build`, so the status reads `Build / Pipeline (pull_request)` |
+| `pull-request.yml` | Pull requests into `develop`/`main` | Tests, lint and a strict wiki build (`verify`). No version, binaries, packages, image or publish. Also named `Build`, so the status reads `Build / Pipeline (pull_request)` |
 | `release.yml` | Every push to a `v<yyyy>.<mm>.<dd>.<increment>` branch | Tests, then builds and publishes a release |
 | `pipeline.yml` | Called by the three above | The shared jobs: version; lint with the script self-tests; .NET and admin console tests; then, in parallel, one job per binary and one per NuGet package family; the Arch Linux packages, the install-tested Deb and RPM packages and the multi-architecture image from the Linux binaries; the Windows smoke test; the whole .NET test suite natively on Windows (builds of `develop` and `main` only; Docker tests excluded; the image, the NuGet packages and publish wait for it); and finally publish |
 | `cleanup.yml` | Hourly | Removes pre-release releases, tags, container tags, and NuGet versions older than 24 hours |
@@ -6346,10 +6346,10 @@ pushing again; see [A run stays waiting](./CONTRIBUTING.md#a-run-stays-waiting).
 **Pull requests.** A pull request runs `pull-request.yml`, which passes the literal kind `verify`
 to the pipeline: the lint job, `test-dotnet` and `test-admin-console` run, and the version, draft,
 binary, package, image, smoke-test and publish jobs show as skipped. The `Build / Pipeline
-(pull_request)` status therefore covers lint and the Linux tests only; the Windows tests, the
-builds and the packages run in the push build of `develop` after the merge. The builds and the
-packages also run on a branch when the Build workflow is started by hand; the Windows tests run
-only for `develop` and `main`.
+(pull_request)` status covers lint, the [strict wiki build](./CONTRIBUTING.md#change-the-wiki)
+and the Linux tests. Windows tests and packaging run on the push to `develop` after the merge.
+Starting the Build workflow by hand also builds and packages the selected branch. Windows tests
+run only for `develop` and `main`.
 Only the kinds `prerelease` and `release` open those jobs, so an unknown kind publishes nothing and
 gets no Docker socket. No secrets are passed to a pull-request run.
 
