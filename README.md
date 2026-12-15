@@ -68,6 +68,8 @@ table, and [`LICENSE`](./LICENSE) for the MIT license text.
 - [Contributing](#contributing)
 - [License](#license)
 
+<a id="whats-in-the-box"></a>
+
 ## What's in the box
 
 ### DNS server
@@ -128,6 +130,8 @@ table, and [`LICENSE`](./LICENSE) for the MIT license text.
 - **Full-system, passphrase-encrypted backup and restore** (see [Backup and restore](#backup-and-restore)),
   and a self-update notifier that only checks a release feed you host (see [Self-update](#self-update)).
 
+<a id="dhcp-dhcpv6--router-advertisement"></a>
+
 ### DHCP, DHCPv6 & Router Advertisement
 
 - **A dual-stack DHCP service** in the same process as DNS. DHCPv4 answers DISCOVER, REQUEST,
@@ -149,6 +153,8 @@ table, and [`LICENSE`](./LICENSE) for the MIT license text.
   records (see [Zones and records](#zones-and-records)).
 - Step by step: [DHCP, DHCPv6 and Router Advertisement](#dhcp-dhcpv6-and-router-advertisement) and
   [TFTP and PXE](#tftp-and-pxe).
+
+<a id="admin-api--console"></a>
 
 ### Admin API & console
 
@@ -6183,6 +6189,8 @@ a container by default, so the command above adds none, and `NET_ADMIN` is not n
 start the container with `--cap-drop ALL`, add `--cap-add NET_RAW --cap-add NET_BIND_SERVICE`
 back. Without `NET_RAW` the Router Advertisement service logs `could not bind its socket:
 Permission denied` and the other services keep running.
+
+<a id="a-fuller-example-docker-composeyml"></a>
 
 ### A fuller example: `docker-compose.yml`
 

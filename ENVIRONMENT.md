@@ -135,6 +135,8 @@ MongoDB).
 | `NINLIL_STORAGE_MONGODB_WRITE_CONCERN` | MongoDB only. `Majority`, `Acknowledged` (w:1) or `W2` to `W9`. When empty, `Majority` is used on a replica set and the connection string's value otherwise. | *(empty)* |
 | `NINLIL_STORAGE_MONGODB_JOURNAL` | MongoDB only. The write concern's journal flag (`j`). When empty, `true` is used with a write concern that Ninlil applies. | *(empty)* |
 
+<a id="identity-authentication--sso"></a>
+
 ## Identity, authentication & SSO
 
 User accounts, password/lockout policy, JWT bearer tokens, outbound email (used for 2FA codes and
@@ -285,6 +287,8 @@ and key rollover, RFC 9432 Catalog Zone sync, and CAA/PTR reconciliation timing.
 | `NINLIL_DNS_SERVER_AUTHORITATIVE_PTR_SYNC_DEFAULT_IPV4_REVERSE_ZONE_PREFIX_BITS` | Default IPv4 reverse-zone grouping granularity (a zone can override, `25`-`30` enabling RFC 2317 classless delegation). | `24` |
 | `NINLIL_DNS_SERVER_AUTHORITATIVE_PTR_SYNC_DEFAULT_IPV6_REVERSE_ZONE_PREFIX_BITS` | Default IPv6 reverse-zone grouping granularity. | `64` |
 
+<a id="query-pipeline--cross-cutting-dns-behavior"></a>
+
 ## Query pipeline & cross-cutting DNS behavior
 
 Settings shared by every resolver (authoritative, forwarder, recursive) inside
@@ -341,6 +345,8 @@ and RFC 5011 automated trust-anchor rollover.
 | `NINLIL_DNS_SERVER_RECURSIVE_TRUST_ANCHOR_REMOVE_HOLD_DOWN_DURATION` | RFC 5011's hold-down duration before a revoked trust anchor is fully removed. | `30.00:00:00` |
 | `NINLIL_DNS_SERVER_RECURSIVE_TRUST_ANCHOR_STATE_FILE_PATH` | Where the current trust-anchor rollover state is persisted across restarts. | `data/recursive-trust-anchors.json` |
 
+<a id="dnssec-acme--caa"></a>
+
 ## DNSSEC, ACME & CAA
 
 Algorithm policy for newly generated DNSSEC keys, the RFC 8555 ACME DNS-01 client, and automated
@@ -392,6 +398,8 @@ when `NINLIL_DNS_SERVER_EVENTS_TRANSPORT` selects one of them).
 | `NINLIL_DNS_SERVER_EVENTS_ACTIVE_MQ_INITIAL_RECONNECT_DELAY` | Initial delay before a reconnect attempt. | `00:00:01` |
 | `NINLIL_DNS_SERVER_EVENTS_ACTIVE_MQ_MAX_RECONNECT_DELAY` | Maximum backoff delay between reconnect attempts. | `00:00:30` |
 
+<a id="filtering-rewrites-rate-limiting--query-log"></a>
+
 ## Filtering, rewrites, rate limiting & query log
 
 Block/allow-list filtering, DNS rewrites, per-client-IP abuse rate limiting, and the persistent
@@ -439,6 +447,8 @@ General upstream forwarding with health-checked failover — independent of the 
 | `NINLIL_DNS_SERVER_FORWARDING_ENABLE_CACHE` | Whether forwarded answers are cached until their TTL runs out (negative answers per RFC 2308, capped at 3 hours; no answer outlives its RRSIG expiration). Filtering and rewrites still apply per client on a cached answer. Serve-stale follows `NINLIL_DNS_SERVER_RECURSIVE_ENABLE_SERVE_STALE`. | `true` |
 | `NINLIL_DNS_SERVER_FORWARDING_MAX_CACHE_ENTRIES` | Upper bound on how many forwarded answers are cached; the soonest-to-expire are evicted first. | `10000` |
 
+<a id="client-presence--mac-vendor-lookup"></a>
+
 ## Client presence & MAC vendor lookup
 
 Passive known-client presence (never active scanning) and MAC vendor lookup against the IEEE
@@ -457,6 +467,8 @@ the settings below govern only its automatic refresh from the IEEE's own publish
 | `NINLIL_DNS_SERVER_MAC_VENDOR_LOOKUP_MA_M_REGISTRY_URL` | Where the MA-M (28-bit) registry CSV is downloaded from. | `https://standards-oui.ieee.org/oui28/mam.csv` |
 | `NINLIL_DNS_SERVER_MAC_VENDOR_LOOKUP_MA_S_REGISTRY_URL` | Where the MA-S (36-bit) registry CSV is downloaded from. | `https://standards-oui.ieee.org/oui36/oui36.csv` |
 | `NINLIL_DNS_SERVER_MAC_VENDOR_LOOKUP_DATA_FILE_PATH` | Where refreshed vendor data is persisted (plus a `.state.json` bookkeeping file beside it); read once at startup. | `data/mac-vendors.snapshot.br` |
+
+<a id="webhooks-backup-self-update--clustering"></a>
 
 ## Webhooks, backup, self-update & clustering
 
@@ -482,6 +494,8 @@ self-update service, and multi-node clustering.
 | `NINLIL_CLUSTER_HEARTBEAT_INTERVAL` | How often this node sends a heartbeat to its peers. | `00:00:30` |
 | `NINLIL_CLUSTER_HEARTBEAT_TIMEOUT` | How long to wait for a peer's heartbeat response. | `00:00:10` |
 | `NINLIL_CLUSTER_MISSED_HEARTBEAT_THRESHOLD` | Consecutive missed heartbeats before a peer is considered down. | `3` |
+
+<a id="dhcp-dhcpv6-router-advertisement--tftp"></a>
 
 ## DHCP, DHCPv6, Router Advertisement & TFTP
 
