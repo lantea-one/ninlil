@@ -9,11 +9,9 @@ using Ninlil.Dns.Server.Forwarding.Clients;
 namespace Ninlil.Dns.Server.Forwarding.ClientProtocols.Tests;
 
 /// <summary>
-///     This class tests <see cref="QuicForwarderClient" /> end to end against a public DoQ
-///     resolver over the internet, for the reason <see cref="TlsForwarderClientTests" />
-///     gives. It needs internet access and <c>libmsquic</c>; when
-///     <see cref="QuicConnection.IsSupported" /> is <see langword="false" />, the test returns
-///     early and passes.
+///     Exercises <see cref="QuicForwarderClient" /> against AdGuard's live DoQ resolver on
+///     UDP 8853 so networks that restrict outbound DNS on port 853 can run the test. It needs
+///     internet access and the operating system's trust store, like <see cref="TlsForwarderClientTests" />.
 /// </summary>
 public sealed class QuicForwarderClientTests
 {
@@ -33,6 +31,9 @@ public sealed class QuicForwarderClientTests
             },
         };
 
+    /// <summary>
+    ///     A trusted resolver must return an answer with the caller's original message ID.
+    /// </summary>
     [Fact]
     public async Task ForwardAsync_AgainstAPublicDoqResolver_ReturnsAValidatedAnswer()
     {
@@ -47,9 +48,9 @@ public sealed class QuicForwarderClientTests
 
         UpstreamForwarderDefinition definition = new(
             UpstreamForwarderProtocolEnum.Quic,
-            "quic://dns.adguard-dns.com",
+            "quic://dns.adguard-dns.com:8853",
             IPAddress.Parse("94.140.14.14"),
-            853,
+            8853,
             TlsHostName: "dns.adguard-dns.com"
         );
 
