@@ -120,14 +120,18 @@ Node A invites, node B joins.
     curl -k -X DELETE https://<node-b>/api/roles/<bootstrap-role-id> -H 'Authorization: Bearer <token-a>'
     ```
 
-    Each answers `204`. Before the delete, node B lists both pairs: the pair that lost the
-    newest-write comparison is renamed to `admin-conflict-<node-id>` (and `Administrators-conflict-<node-id>`)
-    and carries a `clusterConflictNote`. The id is the id of the node that created the renamed account
-    or role, as 32 hex digits and no dashes: node A's id for node A's pair, node B's id for node B's own.
-    The bootstrap pair has no recorded origin, so each is named after the node that holds it. A name an
-    earlier join gave an all-zero id stays as it is and is not renamed again. If node A's pair was the
-    one renamed, it keeps that name on node B. A user name cannot be edited, so sign in as the renamed account with node A's password, or create
-    an account with the plain name and move the roles to it.
+    Each answers `204`. Before the delete, node B lists both pairs. When different users or roles
+    claim one name, the later timestamp wins. On an exact tie, the greater recorded origin ID
+    wins. A bootstrap row uses its holding node's ID. If both timestamp and origin match,
+    the greater row ID wins.
+
+    The losing row carries a `clusterConflictNote`. Its new name is
+    `<name>-conflict-<origin-id>-<row-id>`. Each ID has 32 hex digits without dashes.
+    For example, node A's renamed administrator account carries node A's ID and the account's ID.
+    Use the name shown in the user list and node A's password to sign in. Existing conflict
+    names stay valid. If a different identity already owns the generated name, the receiver
+    logs its ID and skips that envelope. Review permissions and ownership before freeing the
+    generated name, then save the source identity again.
 
 ### Check that it worked
 

@@ -154,15 +154,9 @@ public class UserEntity : AuditableEntityBase
     public string ExternalSubjectId { get; set; }
 
     /// <summary>
-    ///     This property is <see langword="null" /> for an ordinary account. Cluster identity
-    ///     federation sets it when two nodes created an account with the same
-    ///     <see cref="UserName" /> during a network partition and this account lost the
-    ///     last-write-wins tie-break (<c>ClusterSyncConflictResolver.IncomingWins</c>). The losing
-    ///     account is not dropped or merged: it is renamed with a
-    ///     <c>-conflict-&lt;node-id&gt;</c> suffix (the id of the node that created it) and this
-    ///     field explains what happened and when. The REST API and the console's user list show it as
-    ///     <c>UserSummary.ClusterConflictNote</c>. Only an administrator editing the account clears
-    ///     it.
+    ///     The API and console show this note when cluster sync renames the account after a
+    ///     username collision. The generated suffix identifies the recorded origin (or the
+    ///     holding node) and this account's ID. Ordinary accounts have a null note.
     /// </summary>
     public string ClusterConflictNote { get; set; }
 }

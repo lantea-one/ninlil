@@ -4151,11 +4151,11 @@ not copy them either.
       administrator account exists on node B. Do not use node B's own token: it belongs to the
       account you delete.
    2. List the accounts and roles on node B. Node A's `admin` account and `Administrators` role
-      exist there next to node B's own. The pair that lost the newest-write comparison is
-      renamed to `<name>-conflict-<node-id>` and has a `clusterConflictNote`. The id is the id
-      of the node that created the renamed account or role, with 32 hex digits and no dashes:
-      node A's id for node A's pair, node B's id for node B's own. The renamed pair is node B's
-      own or node A's, depending on which was written later.
+      exist there next to node B's own. A losing account or role gets a `clusterConflictNote`
+      and a name of the form `<name>-conflict-<origin-id>-<row-id>`. Both IDs have 32 hex digits
+      without dashes. The first identifies the recorded origin, or the holding node for a
+      bootstrap row. The second identifies the losing account or role. Use the IDs you recorded
+      to distinguish the pairs.
    3. Delete node B's own account and role by the ids you noted:
 
       ```bash
@@ -4167,7 +4167,7 @@ not copy them either.
    4. If node A's pair was the one renamed, it keeps its `-conflict-` name on node B. A user name
       and a role name cannot be edited (`PUT /api/users/<id>` changes the display name, email and
       disabled flag only, and `PUT /api/roles/<id>` the description only). Sign in on node B as
-      `admin-conflict-<node-id>` with node A's password, or create an account with the plain name
+      the listed conflict name with node A's password, or create an account with the plain name
       and move the roles to it.
 
 **Switch on an event broker** (optional). Do this on every node that should share events.
@@ -4353,17 +4353,18 @@ Each command below runs on node A unless it says otherwise.
     the heartbeat interval times 2 to the power `n-1`, at most 1 hour. With the default 30-second
     heartbeat the waits are 30, 60 and 120 seconds, and so on, up to 1 hour.
   - Another missed change does not shorten the wait. A pass that succeeds resets it.
-- **Newer wins, and a tie settles the same way on every node.** The receiving node compares each
-  item's last-change time and, on a tie, the id of the node that made the change. Data the joining
-  node already holds merges under the same rule. A user or role with the same name but another id
-  is not merged: the one that loses the newest-write comparison (only an exact tie uses the node
-  id) is renamed to `<name>-conflict-<node-id>` and carries a `clusterConflictNote`. The id is
-  the id of the node that created the renamed account or role, as 32 hex digits and no dashes. The
-  bootstrap `admin` account and `Administrators` role have no recorded origin, so they are named
-  after the node that holds them. An installation whose earlier join produced an all-zero id keeps
-  that name as it is; a new rename never reuses it. The renamed name stays. A fresh node holds its
-  bootstrap `admin` account and `Administrators` role, so every join renames one pair. Delete
-  node B's own pair after the join, as in step 6 of "Form a cluster".
+- **The newest change wins.** The receiving node compares last-change times, then origin
+  IDs on a tie. For a user or role without a recorded origin, the comparison uses the ID of
+  the node that holds it, matching the origin that node sends to peers.
+- **When different users or roles claim one name**, the winner keeps the name. If the
+  timestamps and origin IDs match, the greater row ID wins. The other row receives a
+  `clusterConflictNote` and the name `<name>-conflict-<origin-id>-<row-id>`. The suffix
+  distinguishes rows from the same origin even when a long name must be shortened to fit the
+  256-character column. Existing conflict names stay valid. If another identity already owns
+  the generated name, the receiver logs its ID and skips the envelope. Review permissions and
+  ownership before freeing the generated name, then save the source identity again.
+  A fresh node holds its own bootstrap `admin` account and `Administrators` role. For the
+  steps to identify and remove the joining node's pair, see step 6 of "Form a cluster".
 - **Settings come from the inviter's runtime configuration file.** A section is sent when it was
   saved on that node at least once, and only the keys the file holds. A value an environment
   variable pins on node A is not sent unless the file holds it, and a value pinned on node B stays
