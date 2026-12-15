@@ -1712,9 +1712,11 @@ zone copies only the NS records (and glue) of the zone it names.
   the refusal is signed when the key verified. A secondary that has expired (see below) answers a
   transfer with a signed `SERVFAIL`, so it does not feed a copy of old data to another secondary.
 - **How a secondary refreshes.** The secondary waits the SOA Refresh time of its copy, asks the
-  primary for the SOA serial over UDP and pulls a transfer when the primary's serial is ahead
-  (RFC 1982 serial arithmetic). A NOTIFY from a configured primary address makes it check at
-  once. With several primaries it tries them in order. A zone with no copy yet asks for AXFR; a
+  primary for its SOA serial and pulls a transfer when the primary's serial is ahead
+  (RFC 1982 serial arithmetic). For plain transfers it asks over UDP, then retries once over TCP
+  if UDP yields no usable serial. For TLS or QUIC it asks over the configured encrypted transport
+  and port, using the same certificate policy as the transfer. A NOTIFY from a configured primary
+  address makes it check at once. With several primaries it tries them in order. A zone with no copy yet asks for AXFR; a
   zone with a copy asks for IXFR, and the primary falls back to a full transfer when its change
   history does not reach that serial.
 - **Whole transfers only.** A transfer ends with the zone's closing SOA record (RFC 5936 §2.2,

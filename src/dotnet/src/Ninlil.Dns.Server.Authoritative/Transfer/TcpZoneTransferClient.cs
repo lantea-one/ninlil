@@ -11,7 +11,7 @@ namespace Ninlil.Dns.Server.Authoritative.Transfer;
 
 /// <summary>
 ///     This class implements <see cref="IZoneTransferClient" /> over plain TCP: an SOA query over
-///     UDP for <see cref="QuerySoaSerialAsync" />, and an AXFR/IXFR pull with RFC 1035 §4.2.2
+///     UDP with a TCP retry for <see cref="QuerySoaSerialAsync" />, and an AXFR/IXFR pull with RFC 1035 §4.2.2
 ///     length framing for <see cref="PullAsync" />. <see cref="TlsZoneTransferClient" /> and
 ///     <see cref="QuicZoneTransferClient" /> share the protocol logic through
 ///     <see cref="ZoneTransferPullCodec" /> and differ only in the connection.
@@ -34,22 +34,38 @@ public class TcpZoneTransferClient(
     public ZoneTransferTransportEnum Transport => ZoneTransferTransportEnum.Plain;
 
     /// <inheritdoc />
-    public Task<uint?> QuerySoaSerialAsync(
+    public async Task<uint?> QuerySoaSerialAsync(
         IPAddress primaryAddress,
         DnsName zoneName,
         string tsigKeyName,
         CancellationToken stoppingToken = default
-    ) =>
-        ZoneTransferPullCodec.QuerySoaSerialOverUdpAsync(
+    )
+    {
+        ZoneTransferClientOptions settings = options.CurrentValue;
+        uint? serial = await ZoneTransferPullCodec.QuerySoaSerialOverUdpAsync(
             primaryAddress,
             zoneName,
             tsigKeyName,
-            options.CurrentValue.PrimaryPort,
-            options.CurrentValue.SoaQueryTimeout,
+            settings.PrimaryPort,
+            settings.SoaQueryTimeout,
             tsigService,
             stoppingToken,
             logger
         );
+        if (serial.HasValue)
+            return serial;
+        stoppingToken.ThrowIfCancellationRequested();
+        return await ZoneTransferSoaOverTcp.QueryAsync(
+            primaryAddress,
+            zoneName,
+            tsigKeyName,
+            settings,
+            useTls: false,
+            tsigService,
+            logger,
+            stoppingToken
+        );
+    }
 
     /// <inheritdoc />
     public async Task<ZoneTransferPullResult> PullAsync(

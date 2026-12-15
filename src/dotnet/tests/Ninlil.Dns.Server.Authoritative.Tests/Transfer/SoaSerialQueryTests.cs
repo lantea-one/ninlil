@@ -14,7 +14,7 @@ namespace Ninlil.Dns.Server.Authoritative.Tests.Transfer;
 
 /// <summary>
 ///     This class tests <c>ZoneTransferPullCodec.QuerySoaSerialOverUdpAsync</c>, the UDP SOA check
-///     every transfer client runs before a pull. The primary is a loopback UDP socket on an
+///     the plain transfer client tries before TCP. The primary is a loopback UDP socket on an
 ///     OS-assigned port, a second loopback socket plays a spoofer, and the TSIG service is the real
 ///     one from the shared <see cref="TsigTransferHost" />. A capturing logger records the level of
 ///     each message.
@@ -142,6 +142,28 @@ public sealed class SoaSerialQueryTests(TsigTransferFixture fixture)
 
     /// <inheritdoc />
     public void Dispose() => _scope.Dispose();
+
+    /// <summary>An SOA for a different owner does not establish the serial of the requested zone.</summary>
+    [Fact]
+    public async Task QuerySoaSerial_WithAnAnswerForAnotherZone_ReturnsNoSerial()
+    {
+        using FakeUdpPrimary primary = new(
+            (socket, query, sender) =>
+            {
+                DnsMessage answer = SoaAnswer(query, 42);
+                DnsResourceRecord record = answer.Answers[0];
+                answer.Answers[0] = new DnsResourceRecord(
+                    DnsName.Root,
+                    record.Type,
+                    record.Class,
+                    record.TimeToLive,
+                    record.Data
+                );
+                return SendAsync(socket, answer, sender);
+            }
+        );
+        Assert.Null(await QueryAsync(primary.Port, null));
+    }
 
     [Fact]
     public async Task QuerySoaSerial_WithAKeyAndAnUnsignedAnswer_ReturnsNullAndLogsOneWarning()
