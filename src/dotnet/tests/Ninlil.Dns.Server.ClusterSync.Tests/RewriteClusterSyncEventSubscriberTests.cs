@@ -64,7 +64,6 @@ public sealed class RewriteClusterSyncEventSubscriberTests : IDisposable
     public void Dispose()
     {
         _services.Dispose();
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
 
         TemporaryFiles.DeleteSqliteDatabase(_databasePath);
     }
