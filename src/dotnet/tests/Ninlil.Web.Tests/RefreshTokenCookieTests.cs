@@ -12,13 +12,10 @@ using Ninlil.Web.Models;
 namespace Ninlil.Web.Tests;
 
 /// <summary>
-///     This class covers cookie delivery of the refresh token on the shared in-process host,
-///     signed in as the bootstrap administrator: the cookie's security attributes, "Remember me"
-///     choosing a persistent or a browser-session session (both in the cookie and in the
-///     server-side lifetime, read from storage), rotation through the cookie keeping that choice,
-///     sign-out clearing it, and body delivery staying as before. The <c>Set-Cookie</c> header is
-///     read raw, from a client that does not handle cookies itself, so each attribute is checked
-///     as a browser would receive it.
+///     Exercises refresh-token delivery on the shared in-process host with the test
+///     administrator. Clients handle cookies explicitly so the tests can check their attributes,
+///     rotation, sign-out and recovery after a lost response. Stored sessions show how the
+///     "Remember me" choice affects their lifetime.
 /// </summary>
 [Collection(WebTestCollection.Name)]
 public class RefreshTokenCookieTests(NinlilDnsWebApplicationFactory factory)
@@ -189,6 +186,69 @@ public class RefreshTokenCookieTests(NinlilDnsWebApplicationFactory factory)
             HttpStatusCode.OK,
             (await PostWithCookieAsync(client, "/api/auth/refresh", secondCookie)).StatusCode
         );
+    }
+
+    /// <summary>
+    ///     A client that loses the replacement cookie must sign in again once the server
+    ///     has rotated the session.
+    /// </summary>
+    [Fact]
+    public async Task CookieRefresh_WhenTheSuccessfulResponseIsLost_RequiresANewSignIn()
+    {
+        using HttpClient client = CreateRawClient();
+        using HttpResponseMessage login = await CookieLoginAsync(client, rememberMe: false);
+        login.EnsureSuccessStatusCode();
+        string cookie = CookieValue(RefreshSetCookie(login));
+
+        using HttpClient interrupted = factory.CreateDefaultClient(
+            new LostRefreshResponseHandler()
+        );
+        HttpRequestException loss = await Assert.ThrowsAsync<HttpRequestException>(() =>
+            PostWithCookieAsync(interrupted, "/api/auth/refresh", cookie)
+        );
+        Assert.Equal(HttpRequestError.ResponseEnded, loss.HttpRequestError);
+        Assert.NotNull((await FindSessionAsync(cookie)).RevokedAtUtc);
+
+        using HttpResponseMessage retry = await PostWithCookieAsync(
+            client,
+            "/api/auth/refresh",
+            cookie
+        );
+        Assert.Equal(HttpStatusCode.Unauthorized, retry.StatusCode);
+        Assert.Null(RefreshSetCookie(retry));
+
+        using HttpResponseMessage freshLogin = await CookieLoginAsync(client, rememberMe: false);
+        freshLogin.EnsureSuccessStatusCode();
+        string freshCookie = CookieValue(RefreshSetCookie(freshLogin));
+        using HttpResponseMessage recovered = await PostWithCookieAsync(
+            client,
+            "/api/auth/refresh",
+            freshCookie
+        );
+        Assert.Equal(HttpStatusCode.OK, recovered.StatusCode);
+        Assert.NotNull(RefreshSetCookie(recovered));
+    }
+
+    /// <summary>
+    ///     Drops a completed response between the in-process host and the test client, before
+    ///     the client can receive either the headers or the body.
+    /// </summary>
+    private sealed class LostRefreshResponseHandler : DelegatingHandler
+    {
+        /// <inheritdoc />
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken stoppingToken
+        )
+        {
+            using HttpResponseMessage response = await base.SendAsync(request, stoppingToken);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.NotNull(RefreshSetCookie(response));
+            throw new HttpRequestException(
+                HttpRequestError.ResponseEnded,
+                "The refresh response was lost."
+            );
+        }
     }
 
     [Fact]

@@ -27,7 +27,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   ##
-  ## Builds and uploads. The condition keeps every other branch from publishing.
+  ## The ref check prevents accidental dispatches from another branch. A branch can edit
+  ## its copy of this workflow. Protect main and restrict who can dispatch workflows.
   ##
   publish:
     name: 'Build and Publish'
@@ -47,8 +48,8 @@ jobs:
         run: |-
           .forgejo/scripts/in-container.sh docs .forgejo/scripts/build-wiki.sh
       ##
-      ## The action is pinned to the newest commit of the v2 branch of git-pages/action. It follows
-      ## the tag v2.2.0, which has no strict or comment input: later commits added both.
+      ## The action commit supports strict and comment. It runs git-pages-cli:1.13.0 by tag
+      ## and passes the job token in its arguments. See CONTRIBUTING.md for the trust boundary.
       ##
       - name: 'Publish the Wiki'
         uses: 'https://codeberg.org/git-pages/action@7f9731f428a25eaf47b42794263a0c100af9a363' # v2 branch, after v2.2.0

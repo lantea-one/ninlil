@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Net;
 using System.Net.Quic;
 using System.Net.Security;
+using System.Net.Sockets;
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -230,6 +231,7 @@ public class QuicZoneTransferClientTests(TsigTransferFixture fixture)
                         is QuicException
                             or OperationCanceledException
                             or IOException
+                            or System.Security.Authentication.AuthenticationException
                             or ObjectDisposedException
                 )
             {
@@ -369,6 +371,107 @@ public class QuicZoneTransferClientTests(TsigTransferFixture fixture)
             string expectedKeyName,
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException("Not exercised -- this test uses no TSIG key.");
+    }
+
+    /// <summary>The default certificate policy rejects the fake primary without a plaintext retry.</summary>
+    [Fact]
+    public async Task QuerySoaSerialAsync_WithAnUntrustedQuicPrimary_RejectsItWithoutQueryingUdp()
+    {
+        if (!IsQuicAvailable())
+            return;
+        using UdpClient plainPort = new(new IPEndPoint(IPAddress.Loopback, 0));
+        await using FakeQuicPrimary primary = await FakeQuicPrimary.StartAsync(
+            (_, _, _) => Task.FromResult<List<DnsMessage>>([])
+        );
+        QuicZoneTransferClient client = new(
+            new NoOpTsigService(),
+            new StaticOptionsMonitor<ZoneTransferClientOptions>(
+                new()
+                {
+                    PrimaryPort = ((IPEndPoint)plainPort.Client.LocalEndPoint).Port,
+                    PrimaryQuicPort = primary.Port,
+                    SoaQueryTimeout = TimeSpan.FromSeconds(1),
+                }
+            )
+        );
+        Assert.Null(await client.QuerySoaSerialAsync(IPAddress.Loopback, Zone, null));
+        Assert.Equal(0, plainPort.Available);
+        Assert.Null(primary.ReceivedQuery);
+    }
+
+    /// <summary>
+    ///     The primary signs its SOA answer on the query stream after seeing the client's FIN.
+    /// </summary>
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task QuerySoaSerialAsync_OverQuic_RequiresTheSignedResponseWithZeroId(
+        bool signAnswer,
+        bool zeroId
+    )
+    {
+        if (!IsQuicAvailable())
+            return;
+
+        string key = await _host.AddKeyAsync();
+        ITsigService tsig = _scope.ServiceProvider.GetRequiredService<ITsigService>();
+        using UdpClient plainPort = new(new IPEndPoint(IPAddress.Loopback, 0));
+        await using FakeQuicPrimary primary = await FakeQuicPrimary.StartAsync(
+            async (query, raw, offset) =>
+            {
+                Assert.Equal((ushort)0, query.Id);
+                Assert.Equal(DnsResourceRecordTypeEnum.Soa, Assert.Single(query.Questions).Type);
+                Assert.True((await tsig.VerifyAsync(raw, offset, query)).IsValid);
+                DnsMessage answer = new()
+                {
+                    Id = zeroId ? (ushort)0 : (ushort)1,
+                    IsResponse = true,
+                    Questions = { query.Questions[0] },
+                    Answers =
+                    {
+                        new DnsResourceRecord(
+                            Zone,
+                            DnsResourceRecordTypeEnum.Soa,
+                            DnsClassEnum.Internet,
+                            60,
+                            DnsRecordDataCodecRegistry.Encode(
+                                DnsResourceRecordTypeEnum.Soa,
+                                new SoaRecordData(DnsName.Root, DnsName.Root, 123, 0, 0, 0, 0)
+                            )
+                        ),
+                    },
+                };
+                return
+                [
+                    signAnswer
+                        ? await tsig.SignResponseAsync(answer, key, answer.Id, query.Tsig.Mac)
+                        : answer,
+                ];
+            }
+        );
+        QuicZoneTransferClient client = new(
+            tsig,
+            new StaticOptionsMonitor<ZoneTransferClientOptions>(
+                new()
+                {
+                    PrimaryPort = ((IPEndPoint)plainPort.Client.LocalEndPoint).Port,
+                    PrimaryQuicPort = primary.Port,
+                    ValidateServerCertificate = false,
+                    SoaQueryTimeout = TimeSpan.FromSeconds(2),
+                }
+            )
+        );
+        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(30));
+        uint? serial = await client.QuerySoaSerialAsync(
+            IPAddress.Loopback,
+            Zone,
+            key,
+            timeout.Token
+        );
+        Assert.NotNull(primary.ReceivedQuery);
+        Assert.Equal(signAnswer && zeroId ? 123u : (uint?)null, serial);
+        Assert.Equal(0, plainPort.Available);
     }
 
     [Fact]

@@ -15,8 +15,7 @@ namespace Ninlil.Dns.Server.Authoritative.Transfer;
 ///     This class implements <see cref="IZoneTransferClient" /> with RFC 9103 zone transfer over
 ///     TLS: the exchange <see cref="TcpZoneTransferClient" /> performs, inside TLS, so an observer
 ///     cannot read the zone. TSIG still does the authentication; TLS adds confidentiality. The
-///     SOA check (<see cref="QuerySoaSerialAsync" />) still goes over plain UDP (see
-///     <see cref="ZoneTransferPullCodec.QuerySoaSerialOverUdpAsync" />).
+///     SOA serial query also uses TLS (RFC 9103 §7.6).
 /// </summary>
 /// <param name="tsigService">The service used to sign requests and verify responses.</param>
 /// <param name="options">
@@ -42,15 +41,15 @@ public class TlsZoneTransferClient(
         string tsigKeyName,
         CancellationToken stoppingToken = default
     ) =>
-        ZoneTransferPullCodec.QuerySoaSerialOverUdpAsync(
+        ZoneTransferSoaOverTcp.QueryAsync(
             primaryAddress,
             zoneName,
             tsigKeyName,
-            options.CurrentValue.PrimaryPort,
-            options.CurrentValue.SoaQueryTimeout,
+            options.CurrentValue,
+            useTls: true,
             tsigService,
-            stoppingToken,
-            logger
+            logger,
+            stoppingToken
         );
 
     /// <inheritdoc />
@@ -98,13 +97,9 @@ public class TlsZoneTransferClient(
             );
         }
 
-        await using SslStream sslStream = new(
-            tcpClient.GetStream(),
-            leaveInnerStreamOpen: false,
-            // See ZoneTransferClientOptions.ValidateServerCertificate.
+        await using SslStream sslStream = CreateTlsStream(
+            tcpClient,
             options.CurrentValue.ValidateServerCertificate
-                ? null
-                : (_, _, _, _) => true
         );
 
         try
@@ -142,4 +137,8 @@ public class TlsZoneTransferClient(
             stoppingToken
         );
     }
+
+    /// <summary>Applies the same certificate policy to an SOA check and a zone transfer.</summary>
+    internal static SslStream CreateTlsStream(TcpClient client, bool validateServerCertificate) =>
+        new(client.GetStream(), false, validateServerCertificate ? null : (_, _, _, _) => true);
 }

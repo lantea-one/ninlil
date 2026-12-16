@@ -15,7 +15,7 @@ namespace Ninlil.Dns.Server.Authoritative.Transfer;
 ///     carries the bytes (TCP, TLS or QUIC): building the AXFR/IXFR query, RFC 1035 §4.2.2
 ///     two-octet length framing over any <see cref="Stream" /> (<see cref="NetworkStream" />,
 ///     <see cref="System.Net.Security.SslStream" /> and <see cref="System.Net.Quic.QuicStream" /> are
-///     all streams), and the UDP SOA check. The answer itself is interpreted by
+///     all streams), and validation of SOA serial answers. The answer itself is interpreted by
 ///     <see cref="ZoneTransferResponseAssembler" />.
 /// </summary>
 internal static class ZoneTransferPullCodec
@@ -26,11 +26,8 @@ internal static class ZoneTransferPullCodec
     public static ushort NewMessageId() => (ushort)Random.Shared.Next(ushort.MaxValue + 1);
 
     /// <summary>
-    ///     This method queries a primary's current SOA serial over plain UDP. Every client uses it,
-    ///     including the TLS and QUIC ones: the serial is not sensitive, while the zone content the
-    ///     pull carries is. Only a datagram from the primary's own address and port with the query's
-    ///     message ID counts; others are dropped while the wait continues. With a TSIG key, an
-    ///     unsigned or wrongly signed reply is logged at Warning and yields no serial.
+    ///     Queries the primary's serial over plain UDP. Only datagrams from its address and port
+    ///     with the expected message ID are considered.
     /// </summary>
     /// <returns>
     ///     The serial, or null when no acceptable reply arrived within <paramref name="timeout" />,
@@ -47,20 +44,13 @@ internal static class ZoneTransferPullCodec
         ILogger logger = null
     )
     {
-        DnsMessage query = new()
-        {
-            Id = NewMessageId(),
-            Opcode = DnsOpcodeEnum.Query,
-            RecursionDesired = false,
-            Questions =
-            {
-                new DnsQuestion(zoneName, DnsResourceRecordTypeEnum.Soa, DnsClassEnum.Internet),
-            },
-        };
-
-        if (!string.IsNullOrEmpty(tsigKeyName))
-            query = await tsigService.SignAsync(query, tsigKeyName, query.Id, stoppingToken);
-
+        DnsMessage query = await BuildSoaQueryAsync(
+            zoneName,
+            NewMessageId(),
+            tsigKeyName,
+            tsigService,
+            stoppingToken
+        );
         byte[] queryBytes = DnsMessageWriter.Write(query);
         IPEndPoint remoteEndPoint = new(primaryAddress, primaryPort);
 
@@ -68,11 +58,10 @@ internal static class ZoneTransferPullCodec
 
         try
         {
-            await client.SendAsync(queryBytes, remoteEndPoint, stoppingToken);
-
-            using CancellationTokenSource timeoutCts = new(timeout);
             using CancellationTokenSource linkedCts =
-                CancellationTokenSource.CreateLinkedTokenSource(stoppingToken, timeoutCts.Token);
+                CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
+            linkedCts.CancelAfter(timeout);
+            await client.SendAsync(queryBytes, remoteEndPoint, linkedCts.Token);
 
             // Wait for the primary's own reply. An unconnected UDP socket accepts a datagram from
             // anyone, so a datagram from another address or port, with another ID, or that does not
@@ -123,63 +112,160 @@ internal static class ZoneTransferPullCodec
                 );
             }
 
-            // With a key configured the answer must be signed by that key over the query's MAC
-            // (RFC 8945 §5.3); an unsigned or wrongly signed answer could be spoofed, so it yields
-            // no serial. It is logged at Warning because it is a security or configuration fault
-            // (a wrong key, or a primary that does not sign), not routine noise.
-            if (!string.IsNullOrEmpty(tsigKeyName))
-            {
-                if (response.Tsig is null)
-                {
-                    logger?.LogWarning(
-                        "The SOA answer from {Primary} for zone {Zone} was rejected: it is not signed, but TSIG key {Key} is configured.",
-                        primaryAddress,
-                        zoneName,
-                        tsigKeyName
-                    );
-                    return null;
-                }
-
-                TsigVerificationResult tsigResult = await tsigService.VerifyResponseAsync(
-                    result.Buffer,
-                    tsigOffset,
-                    response,
-                    query.Tsig.Mac,
-                    tsigKeyName,
-                    stoppingToken
-                );
-
-                if (!tsigResult.IsValid)
-                {
-                    logger?.LogWarning(
-                        "The SOA answer from {Primary} for zone {Zone} was rejected: it failed TSIG verification with key {Key}: {Error}.",
-                        primaryAddress,
-                        zoneName,
-                        tsigKeyName,
-                        tsigResult.Error
-                    );
-                    return null;
-                }
-            }
-
-            return
-                response.ResponseCode == DnsResponseCodeEnum.NoError
-                && response.Answers.Count > 0
-                && response.Answers[0].Type == DnsResourceRecordTypeEnum.Soa
-                && DnsRecordDataCodecRegistry.Decode(
-                    DnsResourceRecordTypeEnum.Soa,
-                    response.Answers[0].Data
-                )
-                    is SoaRecordData soaData
-                ? soaData.Serial
-                : null;
+            return await ReadSoaSerialAsync(
+                primaryAddress,
+                query,
+                response,
+                result.Buffer,
+                tsigOffset,
+                tsigKeyName,
+                tsigService,
+                logger,
+                linkedCts.Token
+            );
         }
-        catch (Exception exception)
-            when (exception is OperationCanceledException or SocketException or FormatException)
+        catch (Exception exception) when (IsSoaExchangeFailure(exception))
         {
+            stoppingToken.ThrowIfCancellationRequested();
             return null;
         }
     }
+
+    /// <summary>Builds the zone's SOA question with the ID required by its transport and signs it when configured.</summary>
+    public static async Task<DnsMessage> BuildSoaQueryAsync(
+        DnsName zoneName,
+        ushort messageId,
+        string tsigKeyName,
+        ITsigService tsigService,
+        CancellationToken stoppingToken
+    )
+    {
+        DnsMessage query = new()
+        {
+            Id = messageId,
+            Opcode = DnsOpcodeEnum.Query,
+            RecursionDesired = false,
+            Questions =
+            {
+                new DnsQuestion(zoneName, DnsResourceRecordTypeEnum.Soa, DnsClassEnum.Internet),
+            },
+        };
+
+        if (!string.IsNullOrEmpty(tsigKeyName))
+            query = await tsigService.SignAsync(query, tsigKeyName, query.Id, stoppingToken);
+
+        return query;
+    }
+
+    /// <summary>Verifies the framed SOA answer with the MAC of this attempt's query.</summary>
+    public static async Task<uint?> ReadStreamSoaSerialAsync(
+        Stream stream,
+        IPAddress primaryAddress,
+        DnsMessage query,
+        string tsigKeyName,
+        ITsigService tsigService,
+        ILogger logger,
+        CancellationToken stoppingToken
+    )
+    {
+        byte[] raw = await ReadFramedMessageAsync(stream, Timeout.InfiniteTimeSpan, stoppingToken);
+        if (raw is null)
+            return null;
+        DnsMessage response = DnsMessageReader.Read(raw, out int tsigOffset);
+        return await ReadSoaSerialAsync(
+            primaryAddress,
+            query,
+            response,
+            raw,
+            tsigOffset,
+            tsigKeyName,
+            tsigService,
+            logger,
+            stoppingToken
+        );
+    }
+
+    private static async Task<uint?> ReadSoaSerialAsync(
+        IPAddress primaryAddress,
+        DnsMessage query,
+        DnsMessage response,
+        byte[] raw,
+        int tsigOffset,
+        string tsigKeyName,
+        ITsigService tsigService,
+        ILogger logger,
+        CancellationToken stoppingToken
+    )
+    {
+        if (
+            response.Id != query.Id
+            || !response.IsResponse
+            || response.Opcode != query.Opcode
+            || response.IsTruncated
+            || response.ResponseCode != DnsResponseCodeEnum.NoError
+            || response.Questions.Count != 1
+            || response.Questions[0] != query.Questions[0]
+        )
+            return null;
+
+        // With a key configured the answer must be signed by that key over the query's MAC
+        // (RFC 8945 §5.3); an unsigned or wrongly signed answer could be spoofed, so it yields
+        // no serial. It is logged at Warning because it is a security or configuration fault
+        // (a wrong key, or a primary that does not sign), not routine noise.
+        if (!string.IsNullOrEmpty(tsigKeyName))
+        {
+            if (response.Tsig is null)
+            {
+                logger?.LogWarning(
+                    "The SOA answer from {Primary} for zone {Zone} was rejected: it is not signed, but TSIG key {Key} is configured.",
+                    primaryAddress,
+                    query.Questions[0].Name,
+                    tsigKeyName
+                );
+                return null;
+            }
+
+            TsigVerificationResult tsigResult = await tsigService.VerifyResponseAsync(
+                raw,
+                tsigOffset,
+                response,
+                query.Tsig.Mac,
+                tsigKeyName,
+                stoppingToken
+            );
+
+            if (!tsigResult.IsValid)
+            {
+                logger?.LogWarning(
+                    "The SOA answer from {Primary} for zone {Zone} was rejected: it failed TSIG verification with key {Key}: {Error}.",
+                    primaryAddress,
+                    query.Questions[0].Name,
+                    tsigKeyName,
+                    tsigResult.Error
+                );
+                return null;
+            }
+        }
+
+        foreach (DnsResourceRecord answer in response.Answers)
+            if (
+                answer.Type == DnsResourceRecordTypeEnum.Soa
+                && answer.Class == DnsClassEnum.Internet
+                && answer.Name == query.Questions[0].Name
+                && DnsRecordDataCodecRegistry.Decode(answer.Type, answer.Data) is SoaRecordData soa
+            )
+                return soa.Serial;
+        return null;
+    }
+
+    /// <summary>A failed probe lets refresh try the next transport or primary. Caller cancellation ends the refresh.</summary>
+    public static bool IsSoaExchangeFailure(Exception exception) =>
+        exception
+            is OperationCanceledException
+                or SocketException
+                or IOException
+                or FormatException
+                or System.Security.Authentication.AuthenticationException;
 
     /// <summary>
     ///     This method builds an AXFR or IXFR query, per whether a current serial is supplied.

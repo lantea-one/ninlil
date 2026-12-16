@@ -14,7 +14,7 @@ namespace Ninlil.Dns.Server.Authoritative.Tests.Transfer;
 
 /// <summary>
 ///     This class tests the TSIG verification of the outbound clients: the AXFR pull of
-///     <see cref="TcpZoneTransferClient" />, its UDP SOA check and
+///     <see cref="TcpZoneTransferClient" />, its SOA checks over UDP and TCP and
 ///     <see cref="StubZoneNsPuller" />. The client side is the real code with the real TSIG
 ///     service; the primary is a loopback fake (TCP and UDP on one port) that answers either with
 ///     the real <see cref="ZoneTransferService" /> or with a hand-built reply that the test signs
@@ -138,7 +138,7 @@ public class SignedTransferClientTests(TsigTransferFixture fixture)
     private static Task<DnsMessage> NoUdp(DnsMessage query, byte[] raw, int offset) =>
         throw new InvalidOperationException("No UDP query expected.");
 
-    private TcpZoneTransferClient CreateClient(int port) =>
+    private TcpZoneTransferClient CreateClient(int port, TimeSpan? soaTimeout = null) =>
         new(
             _scope.ServiceProvider.GetRequiredService<ITsigService>(),
             new StaticOptionsMonitor<ZoneTransferClientOptions>(
@@ -147,7 +147,7 @@ public class SignedTransferClientTests(TsigTransferFixture fixture)
                     PrimaryPort = port,
                     ConnectTimeout = TimeSpan.FromSeconds(5),
                     ReadTimeout = TimeSpan.FromSeconds(5),
-                    SoaQueryTimeout = TimeSpan.FromSeconds(2),
+                    SoaQueryTimeout = soaTimeout ?? TimeSpan.FromSeconds(2),
                 }
             )
         );
@@ -286,6 +286,136 @@ public class SignedTransferClientTests(TsigTransferFixture fixture)
 
         Assert.False(result.Succeeded);
         Assert.Contains(nameof(DnsResponseCodeEnum.BadVersionOrBadSignature), result.FailureReason);
+    }
+
+    /// <summary>Only a usable signed UDP answer completes a plain serial probe without TCP.</summary>
+    [Theory]
+    [InlineData(false, SigningMode.Correct, true)]
+    [InlineData(true, SigningMode.Correct, true)]
+    [InlineData(true, SigningMode.WrongRequestMac, false)]
+    [InlineData(true, SigningMode.Unsigned, false)]
+    public async Task QuerySoaSerialAsync_WithATruncatedSignedUdpAnswer_VerifiesTheTcpAnswer(
+        bool truncated,
+        SigningMode tcpSigning,
+        bool accepted
+    )
+    {
+        string key = await _host.AddKeyAsync();
+        int tcpCalls = 0;
+        using FakePrimary primary = new(
+            async (query, raw, offset) =>
+            {
+                Interlocked.Increment(ref tcpCalls);
+                return
+                [
+                    await SignAnswerAsync(
+                        Answer(query, SoaRecord(43)),
+                        query,
+                        key,
+                        null,
+                        tcpSigning
+                    ),
+                ];
+            },
+            async (query, raw, offset) =>
+            {
+                DnsMessage answer = Answer(query, SoaRecord(42));
+                answer.IsTruncated = truncated;
+                return await SignAnswerAsync(answer, query, key, null, SigningMode.Correct);
+            }
+        );
+        uint? serial = await CreateClient(primary.Port)
+            .QuerySoaSerialAsync(IPAddress.Loopback, Zone, key);
+        Assert.Equal(truncated ? 1 : 0, Volatile.Read(ref tcpCalls));
+        Assert.Equal(accepted ? (truncated ? 43u : 42u) : (uint?)null, serial);
+    }
+
+    /// <summary>A silent TCP primary exhausts the SOA query deadline after the UDP retry.</summary>
+    [Fact]
+    public async Task QuerySoaSerialAsync_WhenTheTcpPrimaryStaysSilent_ReturnsNoSerialWithinTheQueryDeadline()
+    {
+        TaskCompletionSource tcpReceived = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        using FakePrimary primary = new(
+            async (query, raw, offset) =>
+            {
+                tcpReceived.TrySetResult();
+                await release.Task;
+                return [];
+            },
+            (query, raw, offset) =>
+            {
+                DnsMessage answer = Answer(query, SoaRecord(30));
+                answer.IsTruncated = true;
+                return Task.FromResult(answer);
+            }
+        );
+        try
+        {
+            uint? serial = await CreateClient(primary.Port, TimeSpan.FromMilliseconds(500))
+                .QuerySoaSerialAsync(IPAddress.Loopback, Zone, null)
+                .WaitAsync(TimeSpan.FromSeconds(10));
+            Assert.True(
+                tcpReceived.Task.IsCompletedSuccessfully,
+                "The TCP probe must reach the silent primary."
+            );
+            Assert.Null(serial);
+        }
+        finally
+        {
+            release.TrySetResult();
+        }
+    }
+
+    /// <summary>The caller can stop a pending UDP receive or TCP read before its deadline.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task QuerySoaSerialAsync_WhenCancelledDuringAProbe_PropagatesCancellation(
+        bool waitForTcp
+    )
+    {
+        TaskCompletionSource received = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        using FakePrimary primary = new(
+            async (query, raw, offset) =>
+            {
+                received.TrySetResult();
+                await release.Task;
+                return [];
+            },
+            async (query, raw, offset) =>
+            {
+                if (!waitForTcp)
+                {
+                    received.TrySetResult();
+                    await release.Task;
+                }
+                DnsMessage answer = Answer(query, SoaRecord(30));
+                answer.IsTruncated = true;
+                return answer;
+            }
+        );
+        using CancellationTokenSource caller = new();
+        Task<uint?> pending = CreateClient(primary.Port)
+            .QuerySoaSerialAsync(IPAddress.Loopback, Zone, null, caller.Token);
+        try
+        {
+            await Task.WhenAny(received.Task, pending).WaitAsync(TimeSpan.FromSeconds(10));
+            Assert.True(
+                received.Task.IsCompletedSuccessfully,
+                "The selected transport did not receive the query."
+            );
+            caller.Cancel();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+                pending.WaitAsync(TimeSpan.FromSeconds(3))
+            );
+        }
+        finally
+        {
+            caller.Cancel();
+            release.TrySetResult();
+        }
     }
 
     [Theory]
