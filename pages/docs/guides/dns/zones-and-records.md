@@ -206,6 +206,46 @@ zone returns 404.
 curl -k -X POST 'https://127.0.0.1:18443/api/zones/<zone-id>/scavenge' -H 'Authorization: Bearer <token>'
 ```
 
+### Create Active Directory zones (optional)
+
+The Active Directory template creates a primary zone for the domain and a separate
+`_msdcs` zone beneath it. Both zones enable dynamic updates, GSS-TSIG for principals
+in the specified Kerberos realm, and aging with seven-day no-refresh and refresh
+intervals. The template leaves unsigned updates disabled. It does not configure the
+Kerberos service or issue a keytab. Configure the Linux MIT Kerberos service as
+described in the dynamic updates guide before clients register.
+
+The SOA and NS records use `DnsServer:Authoritative:HostnameString`. Its default is
+the machine name. Ninlil appends the domain to a single-label name. Configure a
+resolvable fully qualified hostname explicitly and ensure its address records resolve
+from clients. The template delegates `_msdcs` from the new domain zone to that
+hostname. Arrange any delegation from the domain's parent separately.
+
+Send the request with a token that has `zones:write` permission. Replace `<token>`
+with the token. The example creates static locator and address records for one domain
+controller. Each controller must have a distinct fully qualified hostname beneath the
+domain and at least one IPv4 or IPv6 address when `addLocatorRecords` is `true`.
+The forest-root template assumes every listed controller is a global catalog.
+Omit `domainControllers` and `addLocatorRecords` to create the zones for dynamic
+registration alone. The realm is a literal, case-sensitive Kerberos realm.
+
+By default any authenticated principal in that realm can claim an unowned name.
+Static records are exempt from scavenging but still subject to dynamic updates.
+Narrow `gssUpdatePrincipals` on both zones to the identities that need to register.
+When several controllers update a shared locator name, the first claim can block
+other controllers. Add trusted registration services that must update names owned
+by others to both `gssUpdatePrincipals` and `gssUpdateProxyPrincipals`.
+
+```bash
+curl -k -X POST 'https://127.0.0.1:18443/api/zones/templates/active-directory' -H 'Authorization: Bearer <token>' -H 'Content-Type: application/json' -d '{"domain":"corp.example","realm":"CORP.EXAMPLE","domainControllers":[{"hostName":"dc1.corp.example","addresses":["192.0.2.10","2001:db8::10"]}],"addLocatorRecords":true}'
+```
+
+A successful request returns 201 and the two zone identifiers in `domainZoneId` and
+`msdcsZoneId`. Check the records in each zone and verify that clients can resolve the
+advertised hostname. Invalid settings return 400. If either zone already exists or
+the storage deployment cannot create both zones atomically, the request returns 409.
+The template requires a relational provider or a MongoDB deployment with transactions.
+
 ### Keep PTR records in step (optional)
 
 Ninlil can write a PTR record for every A and AAAA record of a zone into the matching reverse zone.

@@ -1,9 +1,14 @@
 using Microsoft.Extensions.DependencyInjection;
 using Ninlil.Dns.Common.Enum;
+using Ninlil.Dns.Common.Exceptions;
 using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Data.Abstractions.Repository;
 using Ninlil.Dns.Data.EngineHosts;
 using Ninlil.Dns.Data.Integration.Tests.Fixtures;
+using Ninlil.Dns.Server.Authoritative.Journal;
+using Ninlil.Dns.Server.Authoritative.Options;
+using Ninlil.Dns.Server.Authoritative.Templates;
+using Ninlil.Dns.Server.Core.Events;
 
 // Define our namespace.
 namespace Ninlil.Dns.Data.Integration.Tests.Repository;
@@ -135,6 +140,93 @@ public abstract class ZoneWriteTransactionTestsBase(EngineFixtureBase fixture)
         }
     }
 
+    /// <summary>Interrupts creation after the save to prove both journals and zones share the transaction.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CreateAsync_ActiveDirectoryTemplate_PublishesOnlyACommittedZonePair(
+        bool interrupt
+    )
+    {
+        await using EngineDatabase database = await fixture.CreateDatabaseAsync();
+        TemplateEvents events = new();
+        await using (AsyncServiceScope scope = database.Services.CreateAsyncScope())
+        {
+            IServiceProvider services = scope.ServiceProvider;
+            IUnitOfWork work = services.GetRequiredService<IUnitOfWork>();
+            ActiveDirectoryZoneTemplateService template = new(
+                services.GetRequiredService<IZoneRepository>(),
+                services.GetRequiredService<IRecordRepository>(),
+                services.GetRequiredService<IZoneChangeJournalRepository>(),
+                interrupt ? new InterruptedSave(work) : work,
+                services.GetRequiredService<IZoneWriteTransactionFactory>(),
+                new ZoneWriteSerializer(),
+                events,
+                Microsoft.Extensions.Options.Options.Create(
+                    new AuthoritativeServerOptions { HostnameString = "ns.example.net" }
+                ),
+                TimeProvider.System
+            );
+            var request = template.CreateAsync(
+                "corp.example",
+                "CORP.EXAMPLE",
+                [new("dc.corp.example", ["192.0.2.9"])],
+                true
+            );
+            if (interrupt)
+                await Assert.ThrowsAsync<OperationCanceledException>(() => request);
+            else
+                await request;
+        }
+
+        Assert.Equal(interrupt ? 0 : 2, events.Published);
+        await using AsyncServiceScope read = database.Services.CreateAsyncScope();
+        IZoneRepository zones = read.ServiceProvider.GetRequiredService<IZoneRepository>();
+        IRecordRepository records = read.ServiceProvider.GetRequiredService<IRecordRepository>();
+        IZoneChangeJournalRepository journals =
+            read.ServiceProvider.GetRequiredService<IZoneChangeJournalRepository>();
+        foreach (string name in new[] { "corp.example", "_msdcs.corp.example" })
+        {
+            ZoneEntity zone = await zones.FindByNameAsync(name);
+            if (interrupt)
+            {
+                Assert.Null(zone);
+                continue;
+            }
+            Assert.NotNull(zone);
+            Assert.Single(await journals.ListSinceSerialAsync(zone.Id, 0));
+            Assert.Contains(
+                await records.ListByZoneIdAsync(zone.Id),
+                record => record.Type == DnsResourceRecordTypeEnum.Srv
+            );
+        }
+    }
+
+    /// <summary>Simulates a cancellation after every write has reached storage but before commit.</summary>
+    private sealed class InterruptedSave(IUnitOfWork work) : IUnitOfWork
+    {
+        /// <inheritdoc />
+        public async Task<int> SaveChangesAsync(CancellationToken stoppingToken = default)
+        {
+            await work.SaveChangesAsync(stoppingToken);
+            throw new OperationCanceledException();
+        }
+    }
+
+    /// <summary>Counts the zone notifications available to the authoritative cache.</summary>
+    private sealed class TemplateEvents : IDnsServerEventPublisher
+    {
+        /// <summary>Number of committed zone changes.</summary>
+        public int Published { get; private set; }
+
+        /// <inheritdoc />
+        public void Publish(IDnsServerEvent domainEvent)
+        {
+            if (domainEvent is DnsZoneChangedEvent)
+                Published++;
+        }
+    }
+
     private static async Task<Guid> AddZoneAsync(EngineDatabase database)
     {
         await using AsyncServiceScope scope = database.Services.CreateAsyncScope();
@@ -205,7 +297,37 @@ public sealed class SqlServerZoneWriteTransactionTests(SqlServerEngineFixture fi
 [Collection(MongoDbCollection.Name)]
 [Trait("Category", "RequiresDocker")]
 public sealed class MongoDbZoneWriteTransactionTests(MongoDbEngineFixture fixture)
-    : ZoneWriteTransactionTestsBase(fixture);
+    : ZoneWriteTransactionTestsBase(fixture)
+{
+    /// <summary>Checks the database guard across independent writers with unrelated new zone IDs.</summary>
+    [Fact]
+    public async Task BeginCreationAsync_ConcurrentProvisioning_ConflictsUntilTheFirstRequestCommits()
+    {
+        await using EngineDatabase database = await fixture.CreateDatabaseAsync();
+        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(30));
+        async Task<IUnitOfWorkTransaction> BeginCreationAsync(AsyncServiceScope scope) =>
+            await scope
+                .ServiceProvider.GetRequiredService<IZoneWriteTransactionFactory>()
+                .BeginCreationAsync(Guid.NewGuid(), timeout.Token);
+
+        // Establish the counter before testing two updates to the same document.
+        await using (AsyncServiceScope setup = database.Services.CreateAsyncScope())
+        await using (IUnitOfWorkTransaction initial = await BeginCreationAsync(setup))
+            await initial.CommitAsync(timeout.Token);
+
+        await using AsyncServiceScope writer = database.Services.CreateAsyncScope();
+        await using AsyncServiceScope other = database.Services.CreateAsyncScope();
+        await using IUnitOfWorkTransaction first = await BeginCreationAsync(writer);
+        await Assert.ThrowsAsync<ConflictException>(async () =>
+        {
+            await using IUnitOfWorkTransaction second = await BeginCreationAsync(other);
+        });
+        await first.CommitAsync(timeout.Token);
+        await using AsyncServiceScope retry = database.Services.CreateAsyncScope();
+        await using IUnitOfWorkTransaction next = await BeginCreationAsync(retry);
+        await next.CommitAsync(timeout.Token);
+    }
+}
 
 /// <summary>Checks that standalone MongoDB declines a protected write before anything is staged.</summary>
 [Collection(MongoDbStandaloneCollection.Name)]
@@ -224,5 +346,6 @@ public sealed class MongoDbStandaloneZoneWriteTransactionTests(
             scope.ServiceProvider.GetService<IZoneWriteTransactionFactory>();
         Assert.NotNull(factory);
         Assert.Null(await factory.BeginAsync(Guid.NewGuid()));
+        Assert.Null(await factory.BeginCreationAsync(Guid.NewGuid()));
     }
 }

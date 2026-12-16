@@ -13,4 +13,14 @@ public interface IZoneWriteTransactionFactory
     /// </summary>
     /// <returns>The transaction, or null when the deployment lacks transactional writes.</returns>
     Task<IUnitOfWorkTransaction> BeginAsync(Guid zoneId, CancellationToken stoppingToken = default);
+
+    /// <summary>
+    ///     Starts a transaction for new zones before checking name availability. Relational
+    ///     providers enforce unique zone names. A provider without that index must serialize
+    ///     competing creations even though the proposed zone does not yet exist.
+    /// </summary>
+    Task<IUnitOfWorkTransaction> BeginCreationAsync(
+        Guid zoneId,
+        CancellationToken stoppingToken = default
+    ) => BeginAsync(zoneId, stoppingToken);
 }

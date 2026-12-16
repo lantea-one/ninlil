@@ -169,6 +169,8 @@ api/webhooks.service.ts
 api/webhooks.serviceInterface.ts
 api/zoneSigningSettings.service.ts
 api/zoneSigningSettings.serviceInterface.ts
+api/zoneTemplates.service.ts
+api/zoneTemplates.serviceInterface.ts
 api/zoneTransferClientSettings.service.ts
 api/zoneTransferClientSettings.serviceInterface.ts
 api/zoneTransferSettings.service.ts
@@ -181,6 +183,9 @@ git_push.sh
 index.ts
 model/acmeCertificateInventoryEntry.ts
 model/acmeSettingsDetail.ts
+model/activeDirectoryControllerRequest.ts
+model/activeDirectoryZoneTemplateRequest.ts
+model/activeDirectoryZoneTemplateResponse.ts
 model/activeMqBrokerSettingsDetail.ts
 model/adminLoginRateLimitSettingsDetail.ts
 model/adminPasswordResetMode.ts
