@@ -4000,18 +4000,35 @@ mode, in 512-byte blocks. It is off by default and listens on UDP port `69`.
   [DHCP, DHCPv6 and Router Advertisement](#dhcp-dhcpv6-and-router-advertisement)), then start the
   server again with `POST /api/dhcp-services/Tftp/start`.
 
-### Valkey
+<a id="valkey"></a>
+
+### Shared state with Valkey
+
+Use Valkey to coordinate instances that share a database or serve clients behind a load
+balancer. A single instance can use its local caches and limits alone. Valkey is never a
+source of truth. It holds disposable counters and cached answers and carries notifications
+and live events. Losing it does not erase Ninlil's configuration or stop local service.
 
 Ninlil can connect to an optional Valkey server. Leave `Valkey:ConnectionString` empty to
 keep the connection disabled. To check connectivity, set `NINLIL_VALKEY_CONNECTION_STRING`
 to a StackExchange.Redis connection string such as `valkey.internal:6379` and restart Ninlil.
-Supply credentials through your deployment's secret store. Use a distinct `Valkey:KeyPrefix`
+For a TLS endpoint with password authentication, use a connection string such as
+`valkey.internal:6379,ssl=true,user=ninlil,password=<secret>` with a trusted server certificate.
+Supply the complete value through your deployment's secret store. Use a distinct `Valkey:KeyPrefix`
 for each independent deployment.
 
 With `status:read`, inspect the `valkey` component of `GET /status`. It reports `Healthy` when
 disabled or connected and `Degraded` while a configured connection is unavailable. Ninlil starts
 without waiting for Valkey and reconnects in the background. See
 [Valkey settings](./ENVIRONMENT.md#valkey).
+
+For a local trial on the Compose bridge network, uncomment
+`NINLIL_VALKEY_CONNECTION_STRING` under `ninlil` in [docker-compose.yml](./docker-compose.yml)
+and run `docker compose --profile valkey up --build`. The profile starts an unauthenticated
+Valkey service without publishing a host port. Use it only on a trusted test network.
+A fresh `docker compose up` leaves Valkey off. To end the trial, run
+`docker compose --profile valkey stop valkey`, remove the connection setting and run
+`docker compose up --build` to recreate Ninlil with its default configuration.
 
 **Cache invalidation for a shared database.** Give each instance the same Valkey server and
 key prefix. Instances that sign the same zones must also be able to decrypt the stored DNSSEC
@@ -4498,8 +4515,8 @@ Each command below runs on node A unless it says otherwise.
   arrives. Only the data listed under [Clustering](#clustering-events-and-webhooks) travels this
   way. Valkey cannot copy zones, clients or other data between independent databases.
 - **Instances sharing a database** can use [Valkey](#valkey) to refresh DNS caches within
-  a second or two of a save. Without a notification, the regular
-  [cache refresh intervals](#read-replicas-and-database-clusters) apply.
+  a second or two of a save. The 60-second checks for zones and access rules still run.
+  Other data follows its [cache refresh interval](#read-replicas-and-database-clusters).
 - **Static address mappings and DHCP leases refresh every 30 seconds.** Ninlil keeps them in memory
   for client identification. A change another process makes in the same database (a second
   instance, a direct edit) reaches the in-memory copy within 30 seconds. A change made in this
