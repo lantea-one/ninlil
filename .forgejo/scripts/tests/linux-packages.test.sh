@@ -5,7 +5,7 @@
 # given): four packages are requested with the right names, formats, architectures and versions;
 # a missing arm64 binary or a missing version variable stops the script before nfpm runs.
 # When a real nfpm and dpkg-deb are on PATH (the packages toolchain has both), it also builds the
-# amd64 Deb from a stub binary and checks its name, version, dependencies, conffile, script
+# amd64 Deb from a stub binary and checks its name, version, dependencies, suggestions, conffile, script
 # presence and file list. The lint toolchain has no nfpm, so there that part is reported as
 # skipped.
 #
@@ -77,6 +77,11 @@ if command -v nfpm > /dev/null 2>&1 && command -v dpkg-deb > /dev/null 2>&1; the
     info="$(dpkg-deb -I "${deb}" 2>&1)"
     assert_contains 'linux-packages: real Deb has the version' "${info}" 'Version: 2026.10.09.3~develop.a1b2c3d'
     assert_contains 'linux-packages: real Deb depends on ICU and OpenSSL alternatives' "${info}" 'libssl3 | libssl3t64, libicu76 | libicu74 | libicu72 | libicu70'
+    assert_contains 'linux-packages: real Deb suggests the MIT Kerberos GSS library' "$(dpkg-deb -f "${deb}" Suggests)" 'libgssapi-krb5-2'
+    if command -v rpm > /dev/null 2>&1; then
+        rpm_package="${real}/ninlil-2026.10.09.3-0.develop.a1b2c3d.x86_64.rpm"
+        assert_contains 'linux-packages: real RPM suggests the MIT Kerberos libraries' "$(rpm -qp --suggests "${rpm_package}")" 'krb5-libs'
+    fi
     assert_contains 'linux-packages: real Deb lists the environment file as a conffile' "$(dpkg-deb -I "${deb}" conffiles 2>&1)" '/etc/ninlil/ninlil.env'
     contents="$(dpkg-deb -c "${deb}" 2>&1)"
     assert_contains 'linux-packages: real Deb installs the executable' "${contents}" './usr/lib/ninlil/ninlil'

@@ -4,8 +4,8 @@
 # Covers: a missing binary stops the script with a non-zero exit before makepkg is ever called
 # (a failed checksum must not leave an empty sum in the generated PKGBUILD).
 #
-# In the Arch image, run as root and as a regular user to check both package payloads
-# and the ownership of files in the caller's private output directory.
+# In the Arch image, run as root and as a regular user to check both package payloads, the Kerberos
+# suggestion and file ownership in the caller's private output directory.
 #
 # Usage: .forgejo/scripts/tests/arch-packages.test.sh
 # Needs: bash. Writes only to a temporary directory it removes on exit.
@@ -45,6 +45,7 @@ if command -v makepkg >/dev/null; then
             expected=amd64
             if [[ "${arch}" == aarch64 ]]; then expected=arm64; fi
             assert_eq "${arch} contains its binary" "${expected}" "$(bsdtar -xOf "${package}" usr/lib/ninlil/ninlil)"
+            assert_contains "${arch} suggests the MIT Kerberos libraries" "$(bsdtar -xOf "${package}" .PKGINFO)" 'optdepend = krb5: GSS-TSIG secure dynamic updates'
             assert_eq "${arch} belongs to the caller" "$(id -u)" "$(stat -c %u "${package}")"
         done
     else

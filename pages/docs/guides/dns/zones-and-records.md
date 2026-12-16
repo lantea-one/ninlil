@@ -103,7 +103,10 @@ from zones and DNS caches. Over UDP, TCP and TLS, a TKEY query with truncated ke
 additional section gets a header-only `FORMERR` reply.
 
 On Linux with MIT Kerberos, you can enable GSS-TSIG (RFC 3645) for DNS message authentication.
-Install the MIT libraries `libgssapi_krb5.so.2` and `libkrb5.so.3`.
+The container image includes the MIT libraries `libgssapi_krb5.so.2` and `libkrb5.so.3`.
+On Linux hosts, install `libgssapi-krb5-2` (Debian or Ubuntu), `krb5-libs` (RPM) or
+`krb5` (Arch). For a container, mount the DNS service keytab read-only at the configured
+path and grant user ID `1654` read access.
 Set `DnsServer:Tsig:Gss:KeytabPath` to the absolute path of a keytab readable by Ninlil and
 `DnsServer:Tsig:Gss:ServicePrincipalName` to its DNS principal, for example
 `DNS/ns1.example.test@EXAMPLE.TEST`. Protect the keytab as a service credential.
