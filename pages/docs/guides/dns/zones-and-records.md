@@ -373,6 +373,7 @@ Ninlil can write a PTR record for every A and AAAA record of a zone into the mat
 
 ## Next
 
+- [Active Directory DNS with Windows or Samba](active-directory.md) covers Kerberos setup and registration.
 - [DNSSEC](dnssec.md): sign the zone.
 - [Secondary zones and transfers](secondary-zones.md): copy the zone to another server.
 - [Cloud DNS sync](cloud-dns-sync.md): keep the zone in step with a provider.
