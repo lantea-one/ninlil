@@ -55,7 +55,10 @@ public class ZoneWriteRequestExample : IMultipleExamplesProvider<ZoneWriteReques
                     GssUpdateEnabled: true,
                     GssUpdatePrincipals: ["*@EXAMPLE.COM"],
                     GssUpdateProxyPrincipals: ["dhcp@EXAMPLE.COM"],
-                    UnsignedUpdateNetworks: ["192.0.2.0/25"]
+                    UnsignedUpdateNetworks: ["192.0.2.0/25"],
+                    AgingEnabled: true,
+                    AgingNoRefreshInterval: TimeSpan.FromDays(7),
+                    AgingRefreshInterval: TimeSpan.FromDays(7)
                 ),
             },
             new()

@@ -11,6 +11,7 @@ using Ninlil.Dns.Server.Acme.Caa;
 using Ninlil.Dns.Server.Authoritative.CatalogSync;
 using Ninlil.Dns.Server.Authoritative.Dnssec;
 using Ninlil.Dns.Server.Authoritative.Ptr;
+using Ninlil.Dns.Server.Authoritative.Scavenging;
 using Ninlil.Dns.Server.Core.Events;
 using Ninlil.Dns.Server.Dnssec.Algorithms;
 using Ninlil.Web.Examples.Zones;
@@ -25,9 +26,9 @@ namespace Ninlil.Web.Controllers;
 /// <summary>
 ///     This controller manages the DNS zones this server hosts or refers to: creating, updating
 ///     and deleting a zone's settings (name, type, DNSSEC, transfer, update policy, forwarding,
-///     cloud sync, CAA and PTR management), catalog-zone membership, and on-demand CAA and PTR
-///     reconciliation. <see cref="RecordsController" /> manages a zone's records. Reads need
-///     <c>zones:read</c> and changes need <c>zones:write</c>. Every change publishes a
+///     cloud sync, record aging, CAA and PTR management), catalog-zone membership, and on-demand
+///     scavenging and reconciliation. <see cref="RecordsController" /> manages a zone's records.
+///     Reads need <c>zones:read</c> and changes need <c>zones:write</c>. Every change publishes a
 ///     <see cref="DnsZoneChangedEvent" />.
 /// </summary>
 /// <param name="zoneRepository">Reads and writes zones.</param>
@@ -60,6 +61,9 @@ namespace Ninlil.Web.Controllers;
 ///     Runs <see cref="ReconcilePtr" />; it is the same instance <c>PtrSyncEventSubscriber</c>
 ///     uses.
 /// </param>
+/// <param name="scavengingService">
+///     Runs <see cref="Scavenge" /> using the same eligibility checks as scheduled scavenging.
+/// </param>
 /// <param name="signedZoneCache">
 ///     This node's signing cache, read for <c>ZoneDetail.dnssecServedUnsigned</c>.
 /// </param>
@@ -75,6 +79,7 @@ public class ZonesController(
     CatalogZoneMembershipService catalogZoneMembershipService,
     CaaRecordReconciliationService caaRecordReconciliationService,
     PtrSyncService ptrSyncService,
+    DnsScavengingService scavengingService,
     SignedZoneCache signedZoneCache
 ) : ControllerBase
 {
@@ -85,6 +90,10 @@ public class ZonesController(
     ///     zone signed with more would not be validated as secure.
     /// </summary>
     internal const ushort MaximumNsec3Iterations = 150;
+
+    // Limit both intervals so their sum stays within the range used to calculate expiration.
+    private static readonly TimeSpan MinimumAgingInterval = TimeSpan.FromTicks(1);
+    private static readonly TimeSpan MaximumAgingInterval = TimeSpan.FromDays(3650);
 
     /// <summary>
     ///     This action lists zones, one page at a time. Requires <c>zones:read</c>.
@@ -133,7 +142,8 @@ public class ZonesController(
     ///     This action creates a zone with no records, not even an SOA; add them through
     ///     <c>/api/zones/{zoneId}/records</c>. Returns 400 for an invalid zone name, a PTR prefix
     ///     length, an NSEC3 iteration count above 150, a TSIG key name that names a cluster key,
-    ///     or an invalid update principal pattern or network. Returns 409 when the name is taken.
+    ///     an invalid update principal pattern or network, or an invalid aging duration.
+    ///     Returns 409 when the name is taken.
     ///     Requires <c>zones:write</c>.
     /// </summary>
     [HttpPost]
@@ -182,8 +192,8 @@ public class ZonesController(
 
     /// <summary>
     ///     This action replaces a zone's settings. Validation and errors are as for
-    ///     <see cref="Create" />, plus 404 for an unknown id. The GSS-TSIG and unsigned update
-    ///     policy fields keep their current values when omitted. Requires <c>zones:write</c>.
+    ///     <see cref="Create" />, plus 404 for an unknown id. GSS-TSIG, unsigned update policy
+    ///     and aging fields keep their current values when omitted. Requires <c>zones:write</c>.
     /// </summary>
     [HttpPut("{id:guid}")]
     [RequirePermission("zones:write")]
@@ -238,8 +248,8 @@ public class ZonesController(
     ///     This action updates a zone's settings as an RFC 7396 merge patch: an absent field is
     ///     unchanged, a JSON <c>null</c> clears a nullable field, and any other value replaces it.
     ///     Returns 400 for an invalid name, PTR prefix length, NSEC3 iteration count (above 150),
-    ///     or an invalid update principal pattern or network. Returns 404 for an unknown id and
-    ///     409 when a new name is taken. Requires <c>zones:write</c>.
+    ///     an invalid update principal pattern or network, or an invalid aging duration.
+    ///     Returns 404 for an unknown id and 409 when a new name is taken. Requires <c>zones:write</c>.
     /// </summary>
     [HttpPatch("{id:guid}")]
     [RequirePermission("zones:write")]
@@ -384,6 +394,29 @@ public class ZonesController(
             )
         )
             zone.UnsignedUpdateNetworks = NormalizeUnsignedUpdateNetworks(unsignedUpdateNetworks);
+
+        if (patch.TryGetMergePatchBoolean("agingEnabled", out bool agingEnabled))
+            zone.AgingEnabled = agingEnabled;
+
+        if (
+            patch.TryGetMergePatchDuration(
+                "agingNoRefreshInterval",
+                out TimeSpan noRefreshInterval,
+                MinimumAgingInterval,
+                MaximumAgingInterval
+            )
+        )
+            zone.AgingNoRefreshInterval = noRefreshInterval;
+
+        if (
+            patch.TryGetMergePatchDuration(
+                "agingRefreshInterval",
+                out TimeSpan refreshInterval,
+                MinimumAgingInterval,
+                MaximumAgingInterval
+            )
+        )
+            zone.AgingRefreshInterval = refreshInterval;
 
         if (patch.TryGetMergePatchField("validateDnssec", out JsonElement validateDnssec))
             zone.ValidateDnssec = validateDnssec.GetBoolean();
@@ -656,6 +689,26 @@ public class ZonesController(
     }
 
     /// <summary>
+    ///     Scavenges stale dynamic records in the zone now. Returns the number removed, or zero
+    ///     when the zone cannot be scavenged or no records are stale. Returns 404 for an unknown
+    ///     zone. Requires <c>zones:write</c>.
+    /// </summary>
+    [HttpPost("{id:guid}/scavenge")]
+    [RequirePermission("zones:write")]
+    [SwaggerResponseExample(StatusCodes.Status200OK, typeof(ZoneScavengeResponseExample))]
+    public async Task<ActionResult<ZoneScavengeResponse>> Scavenge(
+        Guid id,
+        CancellationToken stoppingToken
+    )
+    {
+        int? deleted = await scavengingService.ScavengeZoneAsync(id, stoppingToken);
+        if (deleted is null)
+            throw new NotFoundException("Zone", id.ToString());
+
+        return Ok(new ZoneScavengeResponse(deleted.Value));
+    }
+
+    /// <summary>
     ///     This method rejects a zone signing algorithm this server never signs with
     ///     (<see cref="DnssecAlgorithmRegistry.IsSigningProhibited" />). Null passes.
     /// </summary>
@@ -821,7 +874,7 @@ public class ZonesController(
 
     /// <summary>
     ///     Copies a write request onto a zone entity. A missing <c>cloudSyncInterval</c> defaults
-    ///     to five minutes. An omitted GSS-TSIG or unsigned update policy field keeps its value.
+    ///     to five minutes. An omitted GSS-TSIG, unsigned update policy or aging field keeps its value.
     /// </summary>
     private static void ApplyWrite(
         ZoneEntity zone,
@@ -863,6 +916,19 @@ public class ZonesController(
                 request.UnsignedUpdateNetworks
             );
 
+        if (request.AgingEnabled is bool agingEnabled)
+            zone.AgingEnabled = agingEnabled;
+        if (request.AgingNoRefreshInterval is TimeSpan noRefreshInterval)
+            zone.AgingNoRefreshInterval = ValidateAgingInterval(
+                noRefreshInterval,
+                "agingNoRefreshInterval"
+            );
+        if (request.AgingRefreshInterval is TimeSpan refreshInterval)
+            zone.AgingRefreshInterval = ValidateAgingInterval(
+                refreshInterval,
+                "agingRefreshInterval"
+            );
+
         zone.TransferTsigKeyNames = transferTsigKeyNames;
         zone.Comments = request.Comments;
         zone.CloudProviderCredentialId = request.CloudProviderCredentialId;
@@ -875,6 +941,16 @@ public class ZonesController(
         zone.PtrIpv6PrefixLength = request.PtrIpv6PrefixLength;
         zone.TransferTransport = request.TransferTransport;
         zone.ValidateDnssec = request.ValidateDnssec;
+    }
+
+    private static TimeSpan ValidateAgingInterval(TimeSpan interval, string fieldName)
+    {
+        if (interval < MinimumAgingInterval || interval > MaximumAgingInterval)
+            throw new ValidationException(
+                $"'{fieldName}' must be positive and no longer than 3650 days."
+            );
+
+        return interval;
     }
 
     /// <summary>
@@ -925,6 +1001,9 @@ public class ZonesController(
             zone.GssUpdateEnabled,
             zone.GssUpdatePrincipals,
             zone.GssUpdateProxyPrincipals,
-            zone.UnsignedUpdateNetworks
+            zone.UnsignedUpdateNetworks,
+            zone.AgingEnabled,
+            zone.AgingNoRefreshInterval,
+            zone.AgingRefreshInterval
         );
 }

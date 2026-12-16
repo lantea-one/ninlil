@@ -273,6 +273,7 @@ export * from './zoneCatalogMembershipRequest';
 export * from './zoneDetail';
 export * from './zoneDetailPagedResult';
 export * from './zonePtrReconciliationResponse';
+export * from './zoneScavengeResponse';
 export * from './zoneSigningSettingsDetail';
 export * from './zoneTransferClientSettingsDetail';
 export * from './zoneTransferSettingsDetail';

@@ -39,7 +39,8 @@ public class RecordDetailExample : IMultipleExamplesProvider<RecordDetail>
                 Comments: entry.Comments,
                 ExcludeFromSync: false,
                 CreatedAtUtc: entry.CreatedAtUtc,
-                UpdatedAtUtc: null
+                UpdatedAtUtc: null,
+                DynamicRefreshedUtc: null
             ),
         });
 }

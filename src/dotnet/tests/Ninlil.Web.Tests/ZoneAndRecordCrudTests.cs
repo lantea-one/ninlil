@@ -26,7 +26,8 @@ namespace Ninlil.Web.Tests;
 ///     <c>updateTsigKeyNames</c> and <c>transferTsigKeyNames</c> lists round-trip through create,
 ///     GET, PUT and PATCH, are stored lowercase without duplicates, and reject a cluster key or a
 ///     malformed name with 400; a name that matches no key is accepted. The GSS-TSIG and unsigned
-///     update policy fields round-trip and survive a PUT that omits them.
+///     update and aging fields round-trip and survive a PUT that omits them. The scavenging
+///     endpoint protects static records and requires write permission for the zone.
 /// </summary>
 [Collection(WebTestCollection.Name)]
 public class ZoneAndRecordCrudTests(NinlilDnsWebApplicationFactory factory)
@@ -1236,6 +1237,289 @@ public class ZoneAndRecordCrudTests(NinlilDnsWebApplicationFactory factory)
             PatchRequest(url, new Dictionary<string, object> { [field] = new[] { entry } })
         );
         Assert.Equal(HttpStatusCode.BadRequest, badPatch.StatusCode);
+    }
+
+    [Fact]
+    public async Task Zone_AgingSettings_RoundTripAndSurviveAReplaceThatOmitsThem()
+    {
+        using HttpClient client = await CreateAuthenticatedClientAsync();
+        string name = $"aging-{Guid.NewGuid():N}.example.com";
+        using HttpResponseMessage create = await client.PostAsJsonAsync(
+            "/api/zones",
+            new
+            {
+                name,
+                type = "Primary",
+                agingEnabled = true,
+                agingNoRefreshInterval = TimeSpan.FromDays(2),
+                agingRefreshInterval = TimeSpan.FromDays(3),
+            }
+        );
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+        JsonElement created = await create.Content.ReadFromJsonAsync<JsonElement>();
+        AssertAging(created, enabled: true, noRefreshDays: 2, refreshDays: 3);
+        string url = $"/api/zones/{created.GetProperty("id").GetGuid()}";
+        AssertAging(
+            await client.GetFromJsonAsync<JsonElement>(url),
+            enabled: true,
+            noRefreshDays: 2,
+            refreshDays: 3
+        );
+
+        using HttpResponseMessage patch = await client.SendAsync(
+            PatchRequest(url, new { agingRefreshInterval = TimeSpan.FromDays(4) })
+        );
+        Assert.Equal(HttpStatusCode.NoContent, patch.StatusCode);
+        using HttpResponseMessage replace = await client.PutAsJsonAsync(
+            url,
+            new
+            {
+                name,
+                type = "Primary",
+                agingEnabled = false,
+            }
+        );
+        Assert.Equal(HttpStatusCode.NoContent, replace.StatusCode);
+        AssertAging(
+            await client.GetFromJsonAsync<JsonElement>(url),
+            enabled: false,
+            noRefreshDays: 2,
+            refreshDays: 4
+        );
+    }
+
+    [Theory]
+    [InlineData("agingNoRefreshInterval", "00:00:00")]
+    [InlineData("agingRefreshInterval", "-1.00:00:00")]
+    [InlineData("agingRefreshInterval", "10675199.02:48:05.4775807")]
+    public async Task Zone_InvalidAgingDuration_ReturnsBadRequest(string field, string duration)
+    {
+        using HttpClient client = await CreateAuthenticatedClientAsync();
+        string name = $"bad-aging-{Guid.NewGuid():N}.example.com";
+        Dictionary<string, object> write = new()
+        {
+            ["name"] = name,
+            ["type"] = "Primary",
+            [field] = duration,
+        };
+        using HttpResponseMessage invalidCreate = await client.PostAsJsonAsync("/api/zones", write);
+        Assert.Equal(HttpStatusCode.BadRequest, invalidCreate.StatusCode);
+
+        using HttpResponseMessage create = await client.PostAsJsonAsync(
+            "/api/zones",
+            new { name, type = "Primary" }
+        );
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+        JsonElement zone = await create.Content.ReadFromJsonAsync<JsonElement>();
+        AssertAging(zone, enabled: false, noRefreshDays: 7, refreshDays: 7);
+        string url = $"/api/zones/{zone.GetProperty("id").GetGuid()}";
+
+        using HttpResponseMessage invalidReplace = await client.PutAsJsonAsync(url, write);
+        Assert.Equal(HttpStatusCode.BadRequest, invalidReplace.StatusCode);
+        using HttpResponseMessage invalidPatch = await client.SendAsync(
+            PatchRequest(url, new Dictionary<string, string> { [field] = duration })
+        );
+        Assert.Equal(HttpStatusCode.BadRequest, invalidPatch.StatusCode);
+        AssertAging(
+            await client.GetFromJsonAsync<JsonElement>(url),
+            enabled: false,
+            noRefreshDays: 7,
+            refreshDays: 7
+        );
+    }
+
+    [Fact]
+    public async Task Scavenge_ZoneWithExpiredAndStaticRecords_DeletesOnlyTheExpiredRecord()
+    {
+        using HttpClient client = await CreateAuthenticatedClientAsync();
+        (string name, Guid zoneId) = await CreateZoneWithSoaAsync(client, "scavenging");
+        string zoneUrl = $"/api/zones/{zoneId}";
+        Guid expired = await CreateScavengingRecordAsync(client, zoneUrl, $"expired.{name}");
+        Guid keep = await CreateScavengingRecordAsync(client, zoneUrl, $"keep.{name}");
+        await SetRefreshForTestAsync(expired, DateTimeOffset.UtcNow.AddDays(-30));
+
+        using HttpResponseMessage disabledPass = await client.PostAsync(
+            $"{zoneUrl}/scavenge",
+            null
+        );
+        Assert.Equal(HttpStatusCode.OK, disabledPass.StatusCode);
+        Assert.Equal(
+            0,
+            (await disabledPass.Content.ReadFromJsonAsync<JsonElement>())
+                .GetProperty("deletedRecords")
+                .GetInt32()
+        );
+
+        using HttpResponseMessage enable = await client.SendAsync(
+            PatchRequest(zoneUrl, new { agingEnabled = true })
+        );
+        Assert.Equal(HttpStatusCode.NoContent, enable.StatusCode);
+
+        using HttpResponseMessage pass = await client.PostAsync($"{zoneUrl}/scavenge", null);
+        Assert.Equal(HttpStatusCode.OK, pass.StatusCode);
+        Assert.Equal(
+            1,
+            (await pass.Content.ReadFromJsonAsync<JsonElement>())
+                .GetProperty("deletedRecords")
+                .GetInt32()
+        );
+        using HttpResponseMessage expiredResponse = await client.GetAsync(
+            $"{zoneUrl}/records/{expired}"
+        );
+        Assert.Equal(HttpStatusCode.NotFound, expiredResponse.StatusCode);
+        using HttpResponseMessage keepResponse = await client.GetAsync($"{zoneUrl}/records/{keep}");
+        Assert.Equal(HttpStatusCode.OK, keepResponse.StatusCode);
+
+        using HttpResponseMessage unknown = await client.PostAsync(
+            $"/api/zones/{Guid.NewGuid()}/scavenge",
+            null
+        );
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+    }
+
+    [Fact]
+    public async Task Scavenge_CallerOnlyHasZonesRead_ReturnsForbidden()
+    {
+        using HttpClient administrator = await CreateAuthenticatedClientAsync();
+        (_, Guid zoneId) = await CreateZoneWithSoaAsync(administrator, "scavenge-permission");
+        string userName = $"scavenger-{Guid.NewGuid():N}";
+        const string password = "Scavenge-Test-Password-1234!";
+        using HttpResponseMessage createUser = await administrator.PostAsJsonAsync(
+            "/api/users",
+            new CreateUserRequest(
+                userName,
+                password,
+                $"{userName}@localhost.local",
+                "Scavenging test"
+            )
+        );
+        createUser.EnsureSuccessStatusCode();
+        UserSummary user = await createUser.Content.ReadFromJsonAsync<UserSummary>();
+
+        using HttpResponseMessage grantRead = await administrator.PostAsJsonAsync(
+            $"/api/users/{user.Id}/permissions",
+            new UserPermissionRequest("zones:read")
+        );
+        Assert.Equal(HttpStatusCode.NoContent, grantRead.StatusCode);
+        using HttpClient caller = factory.CreateClient();
+        using HttpResponseMessage logIn = await caller.PostAsJsonAsync(
+            "/api/auth/login",
+            new LoginRequest(userName, password)
+        );
+        logIn.EnsureSuccessStatusCode();
+        LoginResponse login = await logIn.Content.ReadFromJsonAsync<LoginResponse>();
+        caller.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            "Bearer",
+            login.AccessToken
+        );
+        using HttpResponseMessage read = await caller.GetAsync($"/api/zones/{zoneId}");
+        Assert.Equal(HttpStatusCode.OK, read.StatusCode);
+
+        using HttpResponseMessage denied = await caller.PostAsync(
+            $"/api/zones/{zoneId}/scavenge",
+            null
+        );
+        Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Record_OperatorEdit_ClearsTheDynamicRefreshDate(bool replace)
+    {
+        using HttpClient client = await CreateAuthenticatedClientAsync();
+        (string name, Guid zoneId) = await CreateZoneWithSoaAsync(client, "record-aging");
+        string owner = $"record.{name}";
+        string zoneUrl = $"/api/zones/{zoneId}";
+        Guid id = await CreateScavengingRecordAsync(client, zoneUrl, owner);
+        DateTimeOffset refreshedUtc = DateTimeOffset.Parse("2026-11-01T12:00:00Z");
+        await SetRefreshForTestAsync(id, refreshedUtc);
+
+        string url = $"{zoneUrl}/records/{id}";
+        JsonElement aged = await client.GetFromJsonAsync<JsonElement>(url);
+        Assert.True(aged.TryGetProperty("dynamicRefreshedUtc", out JsonElement timestamp));
+        Assert.Equal(refreshedUtc, timestamp.GetDateTimeOffset());
+
+        using HttpResponseMessage edit = replace
+            ? await client.PutAsJsonAsync(
+                url,
+                new
+                {
+                    name = owner,
+                    type = "A",
+                    timeToLiveSeconds = 300,
+                    data = new { address = "192.0.2.21" },
+                    dynamicRefreshedUtc = refreshedUtc,
+                }
+            )
+            : await client.SendAsync(
+                PatchRequest(
+                    url,
+                    new
+                    {
+                        data = new { address = "192.0.2.21" },
+                        dynamicRefreshedUtc = refreshedUtc,
+                    }
+                )
+            );
+        Assert.Equal(HttpStatusCode.NoContent, edit.StatusCode);
+        JsonElement edited = await client.GetFromJsonAsync<JsonElement>(url);
+        Assert.Equal(JsonValueKind.Null, edited.GetProperty("dynamicRefreshedUtc").ValueKind);
+        Assert.Equal("192.0.2.21", edited.GetProperty("data").GetProperty("address").GetString());
+    }
+
+    private static void AssertAging(
+        JsonElement zone,
+        bool enabled,
+        int noRefreshDays,
+        int refreshDays
+    )
+    {
+        Assert.True(zone.TryGetProperty("agingEnabled", out JsonElement agingEnabled));
+        Assert.Equal(enabled, agingEnabled.GetBoolean());
+        Assert.Equal(
+            TimeSpan.FromDays(noRefreshDays),
+            zone.GetProperty("agingNoRefreshInterval").Deserialize<TimeSpan>()
+        );
+        Assert.Equal(
+            TimeSpan.FromDays(refreshDays),
+            zone.GetProperty("agingRefreshInterval").Deserialize<TimeSpan>()
+        );
+    }
+
+    private static async Task<Guid> CreateScavengingRecordAsync(
+        HttpClient client,
+        string zoneUrl,
+        string owner
+    )
+    {
+        using HttpResponseMessage create = await client.PostAsJsonAsync(
+            $"{zoneUrl}/records",
+            new
+            {
+                name = owner,
+                type = "A",
+                timeToLiveSeconds = 300,
+                data = new { address = "192.0.2.10" },
+                dynamicRefreshedUtc = DateTimeOffset.UtcNow,
+            }
+        );
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+        JsonElement record = await create.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(record.TryGetProperty("dynamicRefreshedUtc", out JsonElement timestamp));
+        Assert.Equal(JsonValueKind.Null, timestamp.ValueKind);
+        return record.GetProperty("id").GetGuid();
+    }
+
+    private async Task SetRefreshForTestAsync(Guid recordId, DateTimeOffset refreshedUtc)
+    {
+        // The REST write endpoints cannot seed a dynamic timestamp.
+        await using AsyncServiceScope scope = factory.Services.CreateAsyncScope();
+        IRecordRepository records = scope.ServiceProvider.GetRequiredService<IRecordRepository>();
+        RecordEntity record = await records.GetByIdAsync(recordId);
+        record.DynamicRefreshedUtc = refreshedUtc;
+        records.Update(record);
+        await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
     }
 
     [Fact]

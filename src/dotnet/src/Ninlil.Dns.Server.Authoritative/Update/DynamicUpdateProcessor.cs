@@ -198,6 +198,8 @@ public static class DynamicUpdateProcessor
     /// <param name="currentRecords">The zone's current records, before any update is applied.</param>
     /// <param name="zoneId">The identifier of the zone being updated.</param>
     /// <param name="zoneApexName">The zone's apex name.</param>
+    /// <param name="repeatedAdds">Receives the identifiers of unchanged records explicitly registered again.</param>
+    /// <param name="now">The refresh time of new dynamic registrations.</param>
     /// <returns>
     ///     The records to add and remove to realize the update section's net effect.
     /// </returns>
@@ -205,7 +207,9 @@ public static class DynamicUpdateProcessor
         IReadOnlyList<DnsResourceRecord> updates,
         IReadOnlyList<RecordEntity> currentRecords,
         Guid zoneId,
-        DnsName zoneApexName
+        DnsName zoneApexName,
+        ISet<Guid> repeatedAdds = null,
+        DateTimeOffset? now = null
     )
     {
         List<(RecordEntity Entity, DnsResourceRecord Wire)> working =
@@ -220,6 +224,9 @@ public static class DynamicUpdateProcessor
         // Rows the codec cannot represent never enter the working set. They cannot be
         // removals, especially when the request has no permission to touch their names.
         HashSet<Guid> originalIds = [.. working.Select(pair => pair.Entity.Id)];
+        // A client can delete an RRset before restating it in the same message.
+        // Keep the original rows available even after they leave the working set.
+        var original = working.ToLookup(pair => (pair.Wire.Name, pair.Wire.Type));
 
         foreach (DnsResourceRecord update in updates)
         {
@@ -323,15 +330,41 @@ public static class DynamicUpdateProcessor
                         existing.Wire.TimeToLive == update.TimeToLive
                         && existing.Wire.Data.AsSpan().SequenceEqual(update.Data)
                     )
+                    {
+                        repeatedAdds?.Add(existing.Entity.Id);
                         continue;
+                    }
 
                     working.Remove(existing);
                 }
 
+                (RecordEntity Entity, DnsResourceRecord Wire) prior = original[
+                    (update.Name, update.Type)
+                ]
+                    .FirstOrDefault(pair => RecordContentEquals(pair.Wire, update));
+                if (prior.Entity is not null && prior.Wire.TimeToLive == update.TimeToLive)
+                {
+                    repeatedAdds?.Add(prior.Entity.Id);
+                    working.Add(prior);
+                    continue;
+                }
+
                 RecordEntity added = RecordEntityCodec.FromWireRecord(update, zoneId);
 
-                if (added is not null)
-                    working.Add((added, update));
+                if (added is null)
+                    continue;
+
+                // A TTL-only edit keeps the record's management policy. Aging must never
+                // remove a zone's last apex name server (RFC 2136 §3.4.2.4).
+                if (prior.Entity is not null)
+                    added.ManagedByFeature = prior.Entity.ManagedByFeature;
+                if (
+                    !(isApex && update.Type == DnsResourceRecordTypeEnum.NS)
+                    && added.ManagedByFeature is null
+                    && (prior.Entity is null || prior.Entity.DynamicRefreshedUtc is not null)
+                )
+                    added.DynamicRefreshedUtc = now;
+                working.Add((added, update));
             }
         }
 

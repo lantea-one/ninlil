@@ -59,7 +59,8 @@ public class RecordMongoRepository(NinlilDnsMongoContext context, MongoChangeTra
     {
         SortDefinition<RecordEntity> ownerNameThenType = Builders<RecordEntity>.Sort.Combine(
             Builders<RecordEntity>.Sort.Ascending(record => record.Name),
-            Builders<RecordEntity>.Sort.Ascending(record => record.Type)
+            Builders<RecordEntity>.Sort.Ascending(record => record.Type),
+            Builders<RecordEntity>.Sort.Ascending(record => record.Id)
         );
 
         return await Find(record => record.ZoneId == zoneId)
@@ -92,6 +93,8 @@ public class RecordMongoRepository(NinlilDnsMongoContext context, MongoChangeTra
 
         return await Find(record =>
                 record.ZoneId == zoneId
+                && record.ManagedByFeature == null
+                && record.Type != DnsResourceRecordTypeEnum.Soa
                 && record.DynamicRefreshedUtc != null
                 && record.DynamicRefreshedUtc < olderThanUtc
             )

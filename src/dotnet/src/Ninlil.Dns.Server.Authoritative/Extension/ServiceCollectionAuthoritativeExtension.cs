@@ -13,6 +13,7 @@ using Ninlil.Dns.Server.Authoritative.Options;
 using Ninlil.Dns.Server.Authoritative.Ptr;
 using Ninlil.Dns.Server.Authoritative.Refresh;
 using Ninlil.Dns.Server.Authoritative.Resolution;
+using Ninlil.Dns.Server.Authoritative.Scavenging;
 using Ninlil.Dns.Server.Authoritative.Transfer;
 using Ninlil.Dns.Server.Authoritative.Update;
 using Ninlil.Dns.Server.Core.Events;
@@ -125,6 +126,18 @@ public static class ServiceCollectionAuthoritativeExtension
 
         // Scoped, because it uses the scoped repositories and unit of work.
         instance.AddScoped<IZoneUpdateService, ZoneUpdateService>();
+        instance
+            .AddOptions<DnsScavengingOptions>()
+            .Bind(configuration.GetSection(DnsScavengingOptions.SectionName))
+            .Validate(
+                settings =>
+                    settings.Interval >= TimeSpan.FromMilliseconds(1)
+                    && settings.Interval.TotalMilliseconds <= uint.MaxValue - 1,
+                "DnsServer:Scavenging:Interval must be a positive delay supported by the system timer."
+            )
+            .ValidateOnStart();
+        instance.AddSingleton<DnsScavengingService>();
+        instance.AddHostedService(provider => provider.GetRequiredService<DnsScavengingService>());
 
         // INotifySender has no scoped dependencies but is scoped like the rest.
         instance.AddScoped<INotifySender, UdpNotifySender>();

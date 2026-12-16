@@ -61,10 +61,10 @@ mapping, not from hand arithmetic.
 
 <!-- EnvironmentVariableDocumentationTests matches the "Total:" sentence with a regular expression
 (TotalsPattern). Keep its wording and change only the numbers. -->
-Total: **339 individual settings** across 61 bound configuration classes, plus **3 standalone**
+Total: **341 individual settings** across 62 bound configuration classes, plus **3 standalone**
 variables read directly by configuration key (the two bootstrap administrator credentials and
 `NINLIL_ALLOWED_HOSTS`), plus **7 framework-level** variables that redirect onto .NET's unprefixed
-equivalents, giving **349 environment variables in total**. The `NINLIL_DOTNET_*` runtime settings
+equivalents, giving **351 environment variables in total**. The `NINLIL_DOTNET_*` runtime settings
 in the [.NET runtime settings](#net-runtime-settings) section are recognized names, not part of that
 total.
 
@@ -272,6 +272,8 @@ and key rollover, RFC 9432 Catalog Zone sync, and CAA/PTR reconciliation timing.
 
 | Variable | Controls | Default |
 |---|---|---|
+| `NINLIL_DNS_SERVER_SCAVENGING_ENABLE` | Run scheduled DNS scavenging for primary zones that opt into aging. Manual sweeps remain available when disabled. | `true` |
+| `NINLIL_DNS_SERVER_SCAVENGING_INTERVAL` | Time before the first scheduled sweep and between completed sweeps. Use a positive timer interval of at least one millisecond. | `01:00:00` |
 | `NINLIL_DNS_SERVER_AUTHORITATIVE_HOSTNAME_STRING` | This server's advertised hostname, used in generated SOA/NS content and in CHAOS `hostname.bind` answers. | *(the host's machine name)* |
 | `NINLIL_DNS_SERVER_AUTHORITATIVE_VERSION_STRING` | The version string returned by a CHAOS `version.bind`/`version.server` query. | `Ninlil` |
 | `NINLIL_DNS_SERVER_AUTHORITATIVE_ENABLE_CHAOS_VERSION_QUERIES` | Whether CHAOS-class version queries are answered at all. | `false` |

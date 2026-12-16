@@ -59,7 +59,10 @@ public class ZoneDetailExample : IMultipleExamplesProvider<ZoneDetail>
                     GssUpdateEnabled: true,
                     GssUpdatePrincipals: ["*@EXAMPLE.COM"],
                     GssUpdateProxyPrincipals: ["dhcp@EXAMPLE.COM"],
-                    UnsignedUpdateNetworks: ["192.0.2.0/25"]
+                    UnsignedUpdateNetworks: ["192.0.2.0/25"],
+                    AgingEnabled: true,
+                    AgingNoRefreshInterval: TimeSpan.FromDays(7),
+                    AgingRefreshInterval: TimeSpan.FromDays(7)
                 ),
             },
             new()
@@ -101,7 +104,10 @@ public class ZoneDetailExample : IMultipleExamplesProvider<ZoneDetail>
                     GssUpdateEnabled: false,
                     GssUpdatePrincipals: [],
                     GssUpdateProxyPrincipals: [],
-                    UnsignedUpdateNetworks: []
+                    UnsignedUpdateNetworks: [],
+                    AgingEnabled: false,
+                    AgingNoRefreshInterval: TimeSpan.FromDays(7),
+                    AgingRefreshInterval: TimeSpan.FromDays(7)
                 ),
             },
         ];

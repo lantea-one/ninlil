@@ -145,6 +145,18 @@ export interface ZoneDetail {
      * The IPv4 and IPv6 CIDR networks allowed to update names without a Kerberos owner.
      */
     unsignedUpdateNetworks?: Array<string> | null;
+    /**
+     * Whether the zone allows scavenging of stale dynamic records.
+     */
+    agingEnabled?: boolean;
+    /**
+     * The interval before an unchanged dynamic record can renew its timestamp.
+     */
+    agingNoRefreshInterval?: string;
+    /**
+     * The interval after the no-refresh period before stale records become eligible for scavenging.
+     */
+    agingRefreshInterval?: string;
 }
 export namespace ZoneDetail {
 }

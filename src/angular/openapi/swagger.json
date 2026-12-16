@@ -16355,7 +16355,8 @@
                       "comments": "Every zone has exactly one of these, at its own apex.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     },
                     {
                       "id": "00000000-0000-4000-8000-000000000001",
@@ -16371,7 +16372,8 @@
                       "comments": "The public-facing web server's own IPv4 address.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     },
                     {
                       "id": "00000000-0000-4000-8000-000000000007",
@@ -16388,7 +16390,8 @@
                       "comments": "This domain's own primary inbound mail server.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   ],
                   "skip": 0,
@@ -16412,7 +16415,7 @@
         "tags": [
           "Records"
         ],
-        "summary": "This action adds a record to the zone. A zone's first record must be its SOA, since\nwithout it there is no serial to advance; that first record bootstraps the zone, and later\nrecords go through the same change path as DNS dynamic updates. Returns 400 when the first record\nis not an SOA, is an SOA that is not at the zone's own name, the name is not a valid DNS\nname or is neither the zone's name nor below it, or the data does not fit the record\ntype (an APL item must be in canonical form, RFC 3123 §4), 404 for an unknown zone, and\n409 for a second SOA or a zone that has records but no SOA at its apex. The\nowner name \"@\" means the zone's own name (RFC 1035 §5.1) and is stored as that name.\nRequires `zones:write`.",
+        "summary": "This action adds a record to the zone. A zone's first record must be its SOA, since\nwithout it there is no serial to advance; that first record bootstraps the zone, and later\nrecords go through the same change path as DNS dynamic updates. Returns 400 when the first record\nis not an SOA, is an SOA that is not at the zone's own name, the name is not a valid DNS\nname or is neither the zone's name nor below it, or the data does not fit the record\ntype (an APL item must be in canonical form, RFC 3123 §4), 404 for an unknown zone, and\n409 for a second SOA or a zone that has records but no SOA at its apex. The\nowner name \"@\" means the zone's own name (RFC 1035 §5.1) and is stored as that name.\nRecords created here are static and do not expire through scavenging.\nRequires `zones:write`.",
         "operationId": "apiZonesZoneIdRecordsPost",
         "parameters": [
           {
@@ -17132,7 +17135,8 @@
                       "comments": "The public-facing web server's own IPv4 address.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "AAAA": {
@@ -17151,7 +17155,8 @@
                       "comments": "The public-facing web server's own IPv6 address.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "NS": {
@@ -17170,7 +17175,8 @@
                       "comments": "One of this zone's own authoritative name servers.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "CNAME": {
@@ -17189,7 +17195,8 @@
                       "comments": "An alias for the same web server the apex site is hosted on.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "SOA": {
@@ -17214,7 +17221,8 @@
                       "comments": "Every zone has exactly one of these, at its own apex.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "PTR": {
@@ -17233,7 +17241,8 @@
                       "comments": "The reverse-lookup record for the web server's own 203.0.113.10 address.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "MX": {
@@ -17253,7 +17262,8 @@
                       "comments": "This domain's own primary inbound mail server.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "TXT": {
@@ -17274,7 +17284,8 @@
                       "comments": "This domain's own SPF policy.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "SRV": {
@@ -17296,7 +17307,8 @@
                       "comments": "The SIP server responsible for this domain's own voice service.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "CAA": {
@@ -17317,7 +17329,8 @@
                       "comments": "Restricts certificate issuance for this domain to Let's Encrypt -- the same issuer domain this zone's own CAA auto-management targets.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "DNAME": {
@@ -17336,7 +17349,8 @@
                       "comments": "Redirects the whole old.example.com subtree to its new location at once.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "SVCB": {
@@ -17362,7 +17376,8 @@
                       "comments": "Advertises this domain's own DNS-over-TLS resolver endpoint.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "HTTPS": {
@@ -17392,7 +17407,8 @@
                       "comments": "Lets a browser discover HTTP/2 and HTTP/3 support for this web server before ever opening a connection.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "NAPTR": {
@@ -17416,7 +17432,8 @@
                       "comments": "An ENUM/SIP-style rewrite rule pointing at this domain's own SIP service.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "LOC": {
@@ -17440,7 +17457,8 @@
                       "comments": "This domain's own operator's approximate physical location.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "URI": {
@@ -17461,7 +17479,8 @@
                       "comments": "Points this domain's own FTP service alias at its real endpoint.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "HINFO": {
@@ -17481,7 +17500,8 @@
                       "comments": "This project's own minimal answer to an ANY query at this name, per RFC 8482.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "RP": {
@@ -17501,7 +17521,8 @@
                       "comments": "Names this domain's own responsible person and where to find more information about them.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "KX": {
@@ -17521,7 +17542,8 @@
                       "comments": "The host responsible for key exchange on this domain's own behalf.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "AFSDB": {
@@ -17541,7 +17563,8 @@
                       "comments": "Locates this domain's own AFS cell database server.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "APL": {
@@ -17573,7 +17596,8 @@
                       "comments": "A permitted /24 prefix, with one specific address inside it explicitly excluded.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "EUI48": {
@@ -17592,7 +17616,8 @@
                       "comments": "The network printer's own 48-bit MAC address.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "EUI64": {
@@ -17611,7 +17636,8 @@
                       "comments": "A 64-bit extended unique identifier for a network-attached sensor.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "SSHFP": {
@@ -17632,7 +17658,8 @@
                       "comments": "Lets an SSH client verify this host's own Ed25519 host key out-of-band via DNSSEC.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "TLSA": {
@@ -17654,7 +17681,8 @@
                       "comments": "Pins the TLS certificate this web server presents on port 443, anchored by DNSSEC.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "SMIMEA": {
@@ -17676,7 +17704,8 @@
                       "comments": "Pins alice@example.com's own S/MIME certificate -- owner name per RFC 8162's own hashed-local-part convention.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "OPENPGPKEY": {
@@ -17695,7 +17724,8 @@
                       "comments": "alice@example.com's own OpenPGP public key -- owner name per RFC 7929's own hashed-local-part convention.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "IPSECKEY": {
@@ -17719,7 +17749,8 @@
                       "comments": "The IPsec gateway a client should reach vpn.example.com through.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "CERT": {
@@ -17741,7 +17772,8 @@
                       "comments": "An X.509 certificate published directly in DNS for this domain.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "DS": {
@@ -17763,7 +17795,8 @@
                       "comments": "Published by the parent zone (example.com) to vouch for child.example.com's own DNSKEY, forming the chain of trust.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "CDS": {
@@ -17785,7 +17818,8 @@
                       "comments": "Published by the child zone itself, at its own apex, so the parent can pick this up automatically instead of requiring a manual DS update.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "DNSKEY": {
@@ -17808,7 +17842,8 @@
                       "comments": "This zone's own key-signing key, published at its apex.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "CDNSKEY": {
@@ -17831,7 +17866,8 @@
                       "comments": "This zone's own copy of the DNSKEY it wants a parent zone to publish as a DS record automatically.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "RRSIG": {
@@ -17858,7 +17894,8 @@
                       "comments": "The signature over www.example.com's own A record set.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "NSEC": {
@@ -17883,7 +17920,8 @@
                       "comments": "Proves www.example.com is the last name before wrapping back to the zone apex, and lists every type present here.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "NSEC3": {
@@ -17911,7 +17949,8 @@
                       "comments": "The hashed-owner-name analogue of the NSEC example above, for a zone using NSEC3 instead.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "NSEC3PARAM": {
@@ -17932,7 +17971,8 @@
                       "comments": "Published at this zone's own apex so a resolver knows how to compute the matching NSEC3 hash itself.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   }
                 }
@@ -18002,7 +18042,8 @@
                       "comments": "The public-facing web server's own IPv4 address.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "AAAA": {
@@ -18021,7 +18062,8 @@
                       "comments": "The public-facing web server's own IPv6 address.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "NS": {
@@ -18040,7 +18082,8 @@
                       "comments": "One of this zone's own authoritative name servers.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "CNAME": {
@@ -18059,7 +18102,8 @@
                       "comments": "An alias for the same web server the apex site is hosted on.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "SOA": {
@@ -18084,7 +18128,8 @@
                       "comments": "Every zone has exactly one of these, at its own apex.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "PTR": {
@@ -18103,7 +18148,8 @@
                       "comments": "The reverse-lookup record for the web server's own 203.0.113.10 address.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "MX": {
@@ -18123,7 +18169,8 @@
                       "comments": "This domain's own primary inbound mail server.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "TXT": {
@@ -18144,7 +18191,8 @@
                       "comments": "This domain's own SPF policy.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "SRV": {
@@ -18166,7 +18214,8 @@
                       "comments": "The SIP server responsible for this domain's own voice service.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "CAA": {
@@ -18187,7 +18236,8 @@
                       "comments": "Restricts certificate issuance for this domain to Let's Encrypt -- the same issuer domain this zone's own CAA auto-management targets.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "DNAME": {
@@ -18206,7 +18256,8 @@
                       "comments": "Redirects the whole old.example.com subtree to its new location at once.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "SVCB": {
@@ -18232,7 +18283,8 @@
                       "comments": "Advertises this domain's own DNS-over-TLS resolver endpoint.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "HTTPS": {
@@ -18262,7 +18314,8 @@
                       "comments": "Lets a browser discover HTTP/2 and HTTP/3 support for this web server before ever opening a connection.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "NAPTR": {
@@ -18286,7 +18339,8 @@
                       "comments": "An ENUM/SIP-style rewrite rule pointing at this domain's own SIP service.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "LOC": {
@@ -18310,7 +18364,8 @@
                       "comments": "This domain's own operator's approximate physical location.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "URI": {
@@ -18331,7 +18386,8 @@
                       "comments": "Points this domain's own FTP service alias at its real endpoint.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "HINFO": {
@@ -18351,7 +18407,8 @@
                       "comments": "This project's own minimal answer to an ANY query at this name, per RFC 8482.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "RP": {
@@ -18371,7 +18428,8 @@
                       "comments": "Names this domain's own responsible person and where to find more information about them.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "KX": {
@@ -18391,7 +18449,8 @@
                       "comments": "The host responsible for key exchange on this domain's own behalf.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "AFSDB": {
@@ -18411,7 +18470,8 @@
                       "comments": "Locates this domain's own AFS cell database server.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "APL": {
@@ -18443,7 +18503,8 @@
                       "comments": "A permitted /24 prefix, with one specific address inside it explicitly excluded.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "EUI48": {
@@ -18462,7 +18523,8 @@
                       "comments": "The network printer's own 48-bit MAC address.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "EUI64": {
@@ -18481,7 +18543,8 @@
                       "comments": "A 64-bit extended unique identifier for a network-attached sensor.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "SSHFP": {
@@ -18502,7 +18565,8 @@
                       "comments": "Lets an SSH client verify this host's own Ed25519 host key out-of-band via DNSSEC.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "TLSA": {
@@ -18524,7 +18588,8 @@
                       "comments": "Pins the TLS certificate this web server presents on port 443, anchored by DNSSEC.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "SMIMEA": {
@@ -18546,7 +18611,8 @@
                       "comments": "Pins alice@example.com's own S/MIME certificate -- owner name per RFC 8162's own hashed-local-part convention.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "OPENPGPKEY": {
@@ -18565,7 +18631,8 @@
                       "comments": "alice@example.com's own OpenPGP public key -- owner name per RFC 7929's own hashed-local-part convention.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "IPSECKEY": {
@@ -18589,7 +18656,8 @@
                       "comments": "The IPsec gateway a client should reach vpn.example.com through.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "CERT": {
@@ -18611,7 +18679,8 @@
                       "comments": "An X.509 certificate published directly in DNS for this domain.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "DS": {
@@ -18633,7 +18702,8 @@
                       "comments": "Published by the parent zone (example.com) to vouch for child.example.com's own DNSKEY, forming the chain of trust.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "CDS": {
@@ -18655,7 +18725,8 @@
                       "comments": "Published by the child zone itself, at its own apex, so the parent can pick this up automatically instead of requiring a manual DS update.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "DNSKEY": {
@@ -18678,7 +18749,8 @@
                       "comments": "This zone's own key-signing key, published at its apex.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "CDNSKEY": {
@@ -18701,7 +18773,8 @@
                       "comments": "This zone's own copy of the DNSKEY it wants a parent zone to publish as a DS record automatically.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "RRSIG": {
@@ -18728,7 +18801,8 @@
                       "comments": "The signature over www.example.com's own A record set.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "NSEC": {
@@ -18753,7 +18827,8 @@
                       "comments": "Proves www.example.com is the last name before wrapping back to the zone apex, and lists every type present here.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "NSEC3": {
@@ -18781,7 +18856,8 @@
                       "comments": "The hashed-owner-name analogue of the NSEC example above, for a zone using NSEC3 instead.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   },
                   "NSEC3PARAM": {
@@ -18802,7 +18878,8 @@
                       "comments": "Published at this zone's own apex so a resolver knows how to compute the matching NSEC3 hash itself.",
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
-                      "updatedAtUtc": null
+                      "updatedAtUtc": null,
+                      "dynamicRefreshedUtc": null
                     }
                   }
                 }
@@ -18823,7 +18900,7 @@
         "tags": [
           "Records"
         ],
-        "summary": "This action replaces a record's fields, keeping its id. Returns 400 when the name is not\na valid DNS name or is neither the zone's name nor below it, or the data does not fit\nthe record type (an APL item must be in canonical form, RFC 3123 §4), 404 when the\nrecord does not exist or belongs to another zone, and 409 when the edit would change the\ntype to or from SOA or rename the SOA record (a zone has exactly one SOA). Requires\n`zones:write`.",
+        "summary": "This action replaces a record's fields, keeping its id. Returns 400 when the name is not\na valid DNS name or is neither the zone's name nor below it, or the data does not fit\nthe record type (an APL item must be in canonical form, RFC 3123 §4), 404 when the\nrecord does not exist or belongs to another zone, and 409 when the edit would change the\ntype to or from SOA or rename the SOA record (a zone has exactly one SOA). Requires\n`zones:write`. The saved record is static and does not expire through scavenging.",
         "operationId": "apiZonesZoneIdRecordsIdPut",
         "parameters": [
           {
@@ -19545,7 +19622,7 @@
         "tags": [
           "Records"
         ],
-        "summary": "This action updates a record as an RFC 7396 merge patch: an absent field is unchanged, a\nJSON `null` clears a nullable field, and any other value replaces it. Returns 400 for\na `name` that is not a valid DNS name or is neither the zone's name nor below it.\nChanging `type` without new `data` re-checks the existing data against the new\ntype and returns 400 if it does not fit (as does new APL data that is not in canonical\nform, RFC 3123 §4), and 409 when the patch would change the type to or from SOA or\nrename the SOA record. Requires `zones:write`.",
+        "summary": "This action updates a record as an RFC 7396 merge patch: an absent field is unchanged, a\nJSON `null` clears a nullable field, and any other value replaces it. Returns 400 for\na `name` that is not a valid DNS name or is neither the zone's name nor below it.\nChanging `type` without new `data` re-checks the existing data against the new\ntype and returns 400 if it does not fit (as does new APL data that is not in canonical\nform, RFC 3123 §4), and 409 when the patch would change the type to or from SOA or\nrename the SOA record. The saved record is static and does not expire through scavenging.\nRequires `zones:write`.",
         "operationId": "apiZonesZoneIdRecordsIdPatch",
         "parameters": [
           {
@@ -25134,7 +25211,10 @@
                       ],
                       "unsignedUpdateNetworks": [
                         "192.0.2.0/25"
-                      ]
+                      ],
+                      "agingEnabled": true,
+                      "agingNoRefreshInterval": "7.00:00:00",
+                      "agingRefreshInterval": "7.00:00:00"
                     },
                     {
                       "id": "9f8e7d6c-5b4a-4392-81c0-f0e1d2c3b4a5",
@@ -25174,7 +25254,10 @@
                       "gssUpdateEnabled": false,
                       "gssUpdatePrincipals": [ ],
                       "gssUpdateProxyPrincipals": [ ],
-                      "unsignedUpdateNetworks": [ ]
+                      "unsignedUpdateNetworks": [ ],
+                      "agingEnabled": false,
+                      "agingNoRefreshInterval": "7.00:00:00",
+                      "agingRefreshInterval": "7.00:00:00"
                     }
                   ],
                   "skip": 0,
@@ -25198,7 +25281,7 @@
         "tags": [
           "Zones"
         ],
-        "summary": "This action creates a zone with no records, not even an SOA; add them through\n`/api/zones/{zoneId}/records`. Returns 400 for an invalid zone name, a PTR prefix\nlength, an NSEC3 iteration count above 150, a TSIG key name that names a cluster key,\nor an invalid update principal pattern or network. Returns 409 when the name is taken.\nRequires `zones:write`.",
+        "summary": "This action creates a zone with no records, not even an SOA; add them through\n`/api/zones/{zoneId}/records`. Returns 400 for an invalid zone name, a PTR prefix\nlength, an NSEC3 iteration count above 150, a TSIG key name that names a cluster key,\nan invalid update principal pattern or network, or an invalid aging duration.\nReturns 409 when the name is taken.\nRequires `zones:write`.",
         "operationId": "apiZonesPost",
         "requestBody": {
           "content": {
@@ -25252,7 +25335,10 @@
                     ],
                     "unsignedUpdateNetworks": [
                       "192.0.2.0/25"
-                    ]
+                    ],
+                    "agingEnabled": true,
+                    "agingNoRefreshInterval": "7.00:00:00",
+                    "agingRefreshInterval": "7.00:00:00"
                   }
                 },
                 "Secondary zone": {
@@ -25290,7 +25376,10 @@
                     "gssUpdateEnabled": null,
                     "gssUpdatePrincipals": null,
                     "gssUpdateProxyPrincipals": null,
-                    "unsignedUpdateNetworks": null
+                    "unsignedUpdateNetworks": null,
+                    "agingEnabled": null,
+                    "agingNoRefreshInterval": null,
+                    "agingRefreshInterval": null
                   }
                 },
                 "Conditional forwarder zone": {
@@ -25328,7 +25417,10 @@
                     "gssUpdateEnabled": null,
                     "gssUpdatePrincipals": null,
                     "gssUpdateProxyPrincipals": null,
-                    "unsignedUpdateNetworks": null
+                    "unsignedUpdateNetworks": null,
+                    "agingEnabled": null,
+                    "agingNoRefreshInterval": null,
+                    "agingRefreshInterval": null
                   }
                 }
               }
@@ -25394,7 +25486,10 @@
                       ],
                       "unsignedUpdateNetworks": [
                         "192.0.2.0/25"
-                      ]
+                      ],
+                      "agingEnabled": true,
+                      "agingNoRefreshInterval": "7.00:00:00",
+                      "agingRefreshInterval": "7.00:00:00"
                     }
                   },
                   "Secondary zone": {
@@ -25437,7 +25532,10 @@
                       "gssUpdateEnabled": false,
                       "gssUpdatePrincipals": [ ],
                       "gssUpdateProxyPrincipals": [ ],
-                      "unsignedUpdateNetworks": [ ]
+                      "unsignedUpdateNetworks": [ ],
+                      "agingEnabled": false,
+                      "agingNoRefreshInterval": "7.00:00:00",
+                      "agingRefreshInterval": "7.00:00:00"
                     }
                   }
                 }
@@ -25532,7 +25630,10 @@
                       ],
                       "unsignedUpdateNetworks": [
                         "192.0.2.0/25"
-                      ]
+                      ],
+                      "agingEnabled": true,
+                      "agingNoRefreshInterval": "7.00:00:00",
+                      "agingRefreshInterval": "7.00:00:00"
                     }
                   },
                   "Secondary zone": {
@@ -25575,7 +25676,10 @@
                       "gssUpdateEnabled": false,
                       "gssUpdatePrincipals": [ ],
                       "gssUpdateProxyPrincipals": [ ],
-                      "unsignedUpdateNetworks": [ ]
+                      "unsignedUpdateNetworks": [ ],
+                      "agingEnabled": false,
+                      "agingNoRefreshInterval": "7.00:00:00",
+                      "agingRefreshInterval": "7.00:00:00"
                     }
                   }
                 }
@@ -25596,7 +25700,7 @@
         "tags": [
           "Zones"
         ],
-        "summary": "This action replaces a zone's settings. Validation and errors are as for\n`POST /api/zones`, plus 404 for an unknown id. The GSS-TSIG and unsigned update\npolicy fields keep their current values when omitted. Requires `zones:write`.",
+        "summary": "This action replaces a zone's settings. Validation and errors are as for\n`POST /api/zones`, plus 404 for an unknown id. GSS-TSIG, unsigned update policy\nand aging fields keep their current values when omitted. Requires `zones:write`.",
         "operationId": "apiZonesIdPut",
         "parameters": [
           {
@@ -25661,7 +25765,10 @@
                     ],
                     "unsignedUpdateNetworks": [
                       "192.0.2.0/25"
-                    ]
+                    ],
+                    "agingEnabled": true,
+                    "agingNoRefreshInterval": "7.00:00:00",
+                    "agingRefreshInterval": "7.00:00:00"
                   }
                 },
                 "Secondary zone": {
@@ -25699,7 +25806,10 @@
                     "gssUpdateEnabled": null,
                     "gssUpdatePrincipals": null,
                     "gssUpdateProxyPrincipals": null,
-                    "unsignedUpdateNetworks": null
+                    "unsignedUpdateNetworks": null,
+                    "agingEnabled": null,
+                    "agingNoRefreshInterval": null,
+                    "agingRefreshInterval": null
                   }
                 },
                 "Conditional forwarder zone": {
@@ -25737,7 +25847,10 @@
                     "gssUpdateEnabled": null,
                     "gssUpdatePrincipals": null,
                     "gssUpdateProxyPrincipals": null,
-                    "unsignedUpdateNetworks": null
+                    "unsignedUpdateNetworks": null,
+                    "agingEnabled": null,
+                    "agingNoRefreshInterval": null,
+                    "agingRefreshInterval": null
                   }
                 }
               }
@@ -25762,7 +25875,7 @@
         "tags": [
           "Zones"
         ],
-        "summary": "This action updates a zone's settings as an RFC 7396 merge patch: an absent field is\nunchanged, a JSON `null` clears a nullable field, and any other value replaces it.\nReturns 400 for an invalid name, PTR prefix length, NSEC3 iteration count (above 150),\nor an invalid update principal pattern or network. Returns 404 for an unknown id and\n409 when a new name is taken. Requires `zones:write`.",
+        "summary": "This action updates a zone's settings as an RFC 7396 merge patch: an absent field is\nunchanged, a JSON `null` clears a nullable field, and any other value replaces it.\nReturns 400 for an invalid name, PTR prefix length, NSEC3 iteration count (above 150),\nan invalid update principal pattern or network, or an invalid aging duration.\nReturns 404 for an unknown id and 409 when a new name is taken. Requires `zones:write`.",
         "operationId": "apiZonesIdPatch",
         "parameters": [
           {
@@ -25781,7 +25894,8 @@
               "schema": { },
               "example": {
                 "autoManageCaaRecords": null,
-                "unsignedUpdateNetworks": [ ]
+                "unsignedUpdateNetworks": [ ],
+                "agingRefreshInterval": "10.00:00:00"
               }
             }
           }
@@ -26032,6 +26146,49 @@
                   "reverseZonesTouched": 2,
                   "skipped": false,
                   "skipReason": null
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
+      }
+    },
+    "/api/zones/{id}/scavenge": {
+      "post": {
+        "tags": [
+          "Zones"
+        ],
+        "summary": "Scavenges stale dynamic records in the zone now. Returns the number removed, or zero\nwhen the zone cannot be scavenged or no records are stale. Returns 404 for an unknown\nzone. Requires `zones:write`.",
+        "operationId": "apiZonesIdScavengePost",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoneScavengeResponse"
+                },
+                "example": {
+                  "deletedRecords": 2
                 }
               }
             }
@@ -32344,14 +32501,17 @@
         "properties": {
           "id": {
             "type": "string",
+            "description": "The record identifier used for edits and deletion.",
             "format": "uuid"
           },
           "zoneId": {
             "type": "string",
+            "description": "The zone that contains the record.",
             "format": "uuid"
           },
           "name": {
             "type": "string",
+            "description": "The record's full owner name.",
             "nullable": true
           },
           "type": {
@@ -32362,31 +32522,45 @@
           },
           "timeToLiveSeconds": {
             "type": "integer",
+            "description": "The time a resolver can cache this record, in seconds.",
             "format": "int32"
           },
-          "data": { },
+          "data": {
+            "description": "The type-specific record data."
+          },
           "isDisabled": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether Ninlil omits the record from DNS answers."
           },
           "comments": {
             "type": "string",
+            "description": "The operator's notes.",
             "nullable": true
           },
           "excludeFromSync": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether the record stays local during zone transfers and cloud sync."
           },
           "createdAtUtc": {
             "type": "string",
+            "description": "The UTC instant the record was stored.",
             "format": "date-time"
           },
           "updatedAtUtc": {
             "type": "string",
+            "description": "The UTC instant of the latest edit, when available.",
+            "format": "date-time",
+            "nullable": true
+          },
+          "dynamicRefreshedUtc": {
+            "type": "string",
+            "description": "The last refresh by dynamic update in UTC. A null value marks a static record, which\nnever expires through scavenging. This field is read-only.",
             "format": "date-time",
             "nullable": true
           }
         },
         "additionalProperties": false,
-        "description": "This class carries a record, as returned by the list, get and write endpoints under\n`/api/zones/{zoneId}/records`. The fields mean what they mean in\n`RecordWriteRequest`."
+        "description": "This class carries a record, as returned by the list, get and write endpoints under\n`/api/zones/{zoneId}/records`."
       },
       "RecordDetailPagedResult": {
         "type": "object",
@@ -34468,6 +34642,20 @@
             },
             "description": "The IPv4 and IPv6 CIDR networks allowed to update names without a Kerberos owner.",
             "nullable": true
+          },
+          "agingEnabled": {
+            "type": "boolean",
+            "description": "Whether the zone allows scavenging of stale dynamic records."
+          },
+          "agingNoRefreshInterval": {
+            "type": "string",
+            "description": "The interval before an unchanged dynamic record can renew its timestamp.",
+            "format": "date-span"
+          },
+          "agingRefreshInterval": {
+            "type": "string",
+            "description": "The interval after the no-refresh period before stale records become eligible for scavenging.",
+            "format": "date-span"
           }
         },
         "additionalProperties": false,
@@ -34533,6 +34721,18 @@
         },
         "additionalProperties": false,
         "description": "This record is the response of `POST /api/zones/{id}/reconcile-ptr`: what one\non-demand PTR sync did, or why it did nothing. It copies the result of the sync, as the CAA\nreconciliation response does for CAA."
+      },
+      "ZoneScavengeResponse": {
+        "type": "object",
+        "properties": {
+          "deletedRecords": {
+            "type": "integer",
+            "description": "The number of stale dynamic records removed from the zone.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "The result of one on-demand scavenging pass for `POST /api/zones/{id}/scavenge`."
       },
       "ZoneSigningSettingsDetail": {
         "type": "object",
@@ -34789,6 +34989,23 @@
               "type": "string"
             },
             "description": "The IPv4 and IPv6 CIDR networks allowed to send unsigned updates to names with no Kerberos\nowner. An empty list allows no unsigned updates. On PUT, omit the list to keep it.",
+            "nullable": true
+          },
+          "agingEnabled": {
+            "type": "boolean",
+            "description": "Whether the zone allows scavenging of stale dynamically registered records. Defaults to\nfalse on create. On PUT, omit it to keep the current setting.",
+            "nullable": true
+          },
+          "agingNoRefreshInterval": {
+            "type": "string",
+            "description": "How long an unchanged dynamic update leaves the existing refresh timestamp alone.\nA positive duration of up to 3650 days. Defaults to seven days on create. On PUT,\nomit it to keep the current setting.",
+            "format": "date-span",
+            "nullable": true
+          },
+          "agingRefreshInterval": {
+            "type": "string",
+            "description": "The additional time a dynamic record has to refresh after the no-refresh interval.\nA positive duration of up to 3650 days. Defaults to seven days on create. On PUT,\nomit it to keep the current setting.",
+            "format": "date-span",
             "nullable": true
           }
         },

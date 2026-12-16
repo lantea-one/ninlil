@@ -18,6 +18,16 @@ namespace Ninlil.Dns.Server.Authoritative.Journal;
 public interface IZoneUpdateService
 {
     /// <summary>
+    ///     Removes at most <paramref name="max" /> expired dynamic records under the zone lock.
+    ///     Returns the deletion count and whether the candidate batch was full, or null for a missing zone.
+    /// </summary>
+    Task<(int Deleted, bool MayHaveMore)?> ScavengeBatchAsync(
+        Guid zoneId,
+        int max,
+        CancellationToken stoppingToken = default
+    ) => throw new NotSupportedException("This implementation does not support record scavenging.");
+
+    /// <summary>
     ///     Checks authorization, name ownership and prerequisites on the primary under the zone
     ///     lock, then applies an RFC 2136 UPDATE and its ownership changes in one unit of work.
     /// </summary>

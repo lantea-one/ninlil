@@ -13,6 +13,7 @@ using Ninlil.Dns.Server.Authoritative.Cache;
 using Ninlil.Dns.Server.Authoritative.CloudSync;
 using Ninlil.Dns.Server.Authoritative.Journal;
 using Ninlil.Dns.Server.Authoritative.Update;
+using Ninlil.Dns.Server.Core.Events;
 using Ninlil.Dns.Server.Core.Extension;
 using Ninlil.Dns.Server.Core.Resolution;
 using Xunit;
@@ -105,6 +106,8 @@ public sealed partial class CloudPrimaryDynamicUpdateTests : IAsyncLifetime
         builder.Configuration["Storage:ConnectionString"] = $"Data Source={_databasePath}";
         builder.Services.AddNinlilDnsEntityFrameworkCore(builder.Configuration);
         builder.Services.AddNinlilDnsServerCore(builder.Configuration);
+        builder.Services.AddSingleton<TimeProvider>(_agingClock);
+        builder.Services.AddSingleton<IDnsServerEventPublisher>(_agingEvents);
         builder.Services.AddSingleton<IZoneWriteSerializer, ZoneWriteSerializer>();
         builder.Services.AddScoped<IZoneUpdateService, ZoneUpdateService>();
         _host = builder.Build();
@@ -140,6 +143,7 @@ public sealed partial class CloudPrimaryDynamicUpdateTests : IAsyncLifetime
                         Type = type,
                         DynamicUpdateEnabled = enabled,
                         UpdateTsigKeyNames = [UpdateKey],
+                        AgingEnabled = name == SecureZone,
                         GssUpdateEnabled = name == SecureZone,
                         GssUpdatePrincipals = name == SecureZone ? ["*@EXAMPLE.TEST"] : [],
                         GssUpdateProxyPrincipals = name == SecureZone ? [Proxy, "proxy@OTHER"] : [],

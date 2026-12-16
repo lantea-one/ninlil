@@ -110,6 +110,7 @@ public static class OptionsEnvironmentVariableRegistry
         new(typeof(DnssecKeyRolloverOptions)),
         new(typeof(CatalogSyncOptions)),
         new(typeof(PtrSyncOptions)),
+        new(typeof(DnsScavengingOptions)),
         // Recursive resolver + shared server-core cross-cutting concerns.
         new(typeof(RecursiveServerOptions)),
         new(typeof(DnsQueryProcessingPipelineOptions)),

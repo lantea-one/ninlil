@@ -46,6 +46,7 @@ public class RecordDetailPagedResultExample : IExamplesProvider<PagedResult<Reco
             Comments: entry.Comments,
             ExcludeFromSync: false,
             CreatedAtUtc: entry.CreatedAtUtc,
-            UpdatedAtUtc: null
+            UpdatedAtUtc: null,
+            DynamicRefreshedUtc: null
         );
 }

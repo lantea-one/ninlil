@@ -72,6 +72,11 @@ public abstract class RecordAgingRepositoryTestsBase(EngineFixtureBase fixture)
         await using EngineDatabase database = await fixture.CreateDatabaseAsync();
         ZoneEntity zone = NewZone("example.test");
         ZoneEntity otherZone = NewZone("other.test");
+        // Exempt rows must not consume a slot ahead of a scavengeable record.
+        RecordEntity managed = NewRecord(zone.Id, "managed.example.test", cutoff.AddDays(-1));
+        managed.ManagedByFeature = RecordManagedByFeatureEnum.Dhcp;
+        RecordEntity soa = NewRecord(zone.Id, "example.test", cutoff.AddDays(-1));
+        soa.Type = DnsResourceRecordTypeEnum.Soa;
         RecordEntity older = NewRecord(zone.Id, "older.example.test", cutoff.AddHours(-1));
         RecordEntity adjacent = NewRecord(
             zone.Id,
@@ -82,6 +87,8 @@ public abstract class RecordAgingRepositoryTestsBase(EngineFixtureBase fixture)
             database,
             [zone, otherZone],
             [
+                managed,
+                soa,
                 adjacent,
                 NewRecord(zone.Id, "static.example.test"),
                 NewRecord(zone.Id, "newer.example.test", cutoff.AddTicks(1)),

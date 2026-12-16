@@ -125,6 +125,18 @@ export interface ZoneWriteRequest {
      * The IPv4 and IPv6 CIDR networks allowed to send unsigned updates to names with no Kerberos owner. An empty list allows no unsigned updates. On PUT, omit the list to keep it.
      */
     unsignedUpdateNetworks?: Array<string> | null;
+    /**
+     * Whether the zone allows scavenging of stale dynamically registered records. Defaults to false on create. On PUT, omit it to keep the current setting.
+     */
+    agingEnabled?: boolean | null;
+    /**
+     * How long an unchanged dynamic update leaves the existing refresh timestamp alone. A positive duration of up to 3650 days. Defaults to seven days on create. On PUT, omit it to keep the current setting.
+     */
+    agingNoRefreshInterval?: string | null;
+    /**
+     * The additional time a dynamic record has to refresh after the no-refresh interval. A positive duration of up to 3650 days. Defaults to seven days on create. On PUT, omit it to keep the current setting.
+     */
+    agingRefreshInterval?: string | null;
 }
 export namespace ZoneWriteRequest {
 }
