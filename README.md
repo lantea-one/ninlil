@@ -5629,6 +5629,11 @@ anchor file and the ACME certificate files. A restore replaces all stored data w
 of the file. There is no partial or merged restore. Ninlil takes no backups by itself; run the
 backup when you want one.
 
+Backup payload format 2 preserves zone update settings and the principal that owns each
+dynamically registered DNS name. Servers that only understand format 1 refuse these backups.
+You can still restore a format 1 backup on this server. Its zones start with no name owners,
+GSS updates disabled and no networks allowed to send unsigned updates.
+
 A backup taken before DHCP leases referred to their scope by id still restores. The restore
 relinks each lease to the scope in the file with the same name and drops the leases whose scope
 is not in the file, as the upgrade does for a live database.
