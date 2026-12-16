@@ -326,7 +326,15 @@ offers two schemes:
 
 The two fields are alternatives: fill only one. Swagger UI sends one `Authorization` header, and
 with both filled the value of the **ApiToken** field is the one sent. A mistyped token there makes
-every call answer `401`, even though the access token is valid.
+protected calls answer `401`, even though the access token is valid.
+
+Swagger UI offers these credentials on operations that require an administrator or a signed-in
+user. Public operations such as login and the basic health check require neither. Cluster peers
+sign requests with their TSIG key.
+
+If you use the generated Angular client outside the console, supply the full header value,
+including the `ApiToken ` prefix, in `apiKeys['ApiToken']` or its fallback `apiKeys['Authorization']`.
+The console uses its HTTP interceptor to attach the signed-in user's bearer token.
 
 ## Common mistakes
 

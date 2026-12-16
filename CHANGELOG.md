@@ -29,6 +29,11 @@ outside Forgejo.
 
 ### Behaviour worth knowing
 
+- **Swagger UI shows which operations accept admin credentials.** Public and cluster peer
+  operations no longer request a bearer or API token. The e-mail change and password reset
+  operations list each option separately. See [REST API](./README.md#rest-api)
+  ([#463](https://git.lantea.one/lantea-one/ninlil/issues/463)).
+
 - **Forwarders send each TCP request in one write.** Plain DNS, DNS-over-TLS and DNSCrypt
   send the length with the payload so a delayed acknowledgement cannot hold up the query body.
   See [Forwarding and recursion](./README.md#forwarding-and-recursion)

@@ -876,17 +876,7 @@ builder.Services.AddSwaggerGen(options =>
         }
     );
 
-    // Two separate requirements are alternatives: a request needs either credential. The default
-    // authentication scheme picks the handler from the header prefix, so every endpoint that
-    // requires authentication accepts both.
-    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
-    {
-        { new OpenApiSecuritySchemeReference("Bearer", document), [] },
-    });
-    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
-    {
-        { new OpenApiSecuritySchemeReference("ApiToken", document), [] },
-    });
+    options.OperationFilter<OperationSecurityFilter>();
 });
 
 WebApplication app = builder.Build();
