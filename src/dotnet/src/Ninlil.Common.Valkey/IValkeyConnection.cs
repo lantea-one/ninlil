@@ -25,7 +25,7 @@ public interface IValkeyConnection
     string Key(string suffix);
 
     /// <summary>
-    ///     Raised when the client restores a command connection to a server. This can also signal
+    ///     Raised when the client restores a command or subscription connection to a server. This can also signal
     ///     when a server first becomes available after a startup outage.
     /// </summary>
     event EventHandler Reconnected;

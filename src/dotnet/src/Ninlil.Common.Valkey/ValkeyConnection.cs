@@ -107,7 +107,10 @@ internal sealed class ValkeyConnection(
 
     private void OnConnectionRestored(object sender, ConnectionFailedEventArgs args)
     {
-        if (args.ConnectionType == ConnectionType.Interactive && IsConnected)
+        if (
+            args.ConnectionType is ConnectionType.Interactive or ConnectionType.Subscription
+            && IsConnected
+        )
             Reconnected?.Invoke(this, EventArgs.Empty);
     }
 }
