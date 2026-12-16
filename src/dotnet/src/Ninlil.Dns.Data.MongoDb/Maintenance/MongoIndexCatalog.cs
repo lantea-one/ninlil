@@ -17,19 +17,27 @@ namespace Ninlil.Dns.Data.MongoDb.Maintenance;
 ///     filter or sort of the repository method named next to it.
 /// </summary>
 /// <remarks>
-///     Every index is non-unique except four. The ones on
-///     <c>SecondaryZoneRefreshStates.ZoneId</c> and <c>ClusterPeerConfigBackfills.ClusterNodeId</c>
-///     (one backfill request per peer) and the two compound indexes on the DHCP custom
-///     options (scope and tag, tag rule and tag) are unique. For the custom options,
-///     <see cref="DhcpCustomOptionUniqueIndexes" /> checks the data and creates the indexes
-///     first, so this catalog only finds them in place. The other relational unique constraints
-///     are not mirrored (a database that already holds duplicates must still start). Index
-///     creation is idempotent, so every start runs it. An older build ignores the extra
-///     indexes, and a failure to create one, the unique index included, is logged and does not
-///     stop the start.
+///     Startup requires the unique zone/name index on DNS name claims and the two unique DHCP
+///     custom-option indexes. The schema steps ensure them before recording their application.
+///     The unique indexes on <c>SecondaryZoneRefreshStates.ZoneId</c> and
+///     <c>ClusterPeerConfigBackfills.ClusterNodeId</c> (one backfill request per peer) are
+///     best effort, like the non-unique indexes. A failure to create a best-effort index is logged.
+///     The catalog mirrors only the listed relational unique constraints.
 /// </remarks>
 public static class MongoIndexCatalog
 {
+    // Startup requires this index for guarded claims to reject a different principal at a name.
+    internal static Task EnsureDnsNameOwnerIndexesAsync(
+        NinlilDnsMongoContext context,
+        CancellationToken stoppingToken
+    ) =>
+        context.DnsNameOwners.Indexes.CreateManyAsync(
+            new IndexSet<DnsNameOwnerEntity>()
+                .Unique(owner => owner.ZoneId, owner => owner.Name)
+                .Models,
+            stoppingToken
+        );
+
     /// <summary>
     ///     This method creates every index of every collection and drops the single-field query
     ///     log indexes that the composite ones replace.
@@ -119,6 +127,8 @@ public static class MongoIndexCatalog
         );
 
         // Zones and records.
+        await EnsureDnsNameOwnerIndexesAsync(context, stoppingToken);
+        created++;
         created += await EnsureCollectionAsync(
             context.Zones,
             new IndexSet<ZoneEntity>().Asc(zone => zone.Name),

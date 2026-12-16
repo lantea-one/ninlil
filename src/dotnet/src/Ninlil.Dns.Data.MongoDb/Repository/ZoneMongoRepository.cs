@@ -15,6 +15,17 @@ public class ZoneMongoRepository(NinlilDnsMongoContext context, MongoChangeTrack
         IZoneRepository
 {
     /// <inheritdoc />
+    public override void Remove(ZoneEntity entity)
+    {
+        base.Remove(entity);
+        DnsNameOwnerMongoRepository.StageDeleteByZoneId(
+            context.DnsNameOwners,
+            ChangeTracker,
+            entity.Id
+        );
+    }
+
+    /// <inheritdoc />
     public Task<ZoneEntity> FindByNameAsync(
         string name,
         CancellationToken stoppingToken = default

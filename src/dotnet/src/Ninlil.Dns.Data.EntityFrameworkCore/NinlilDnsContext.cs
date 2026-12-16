@@ -149,6 +149,11 @@ public class NinlilDnsContext(DbContextOptions<NinlilDnsContext> options) : DbCo
     public DbSet<ZoneEntity> Zones => Set<ZoneEntity>();
 
     /// <summary>
+    ///     This property contains the claims secure dynamic updates use to identify each DNS name's owner.
+    /// </summary>
+    public DbSet<DnsNameOwnerEntity> DnsNameOwners => Set<DnsNameOwnerEntity>();
+
+    /// <summary>
     ///     This property contains every DNS resource record.
     /// </summary>
     public DbSet<RecordEntity> Records => Set<RecordEntity>();
@@ -351,6 +356,18 @@ public class NinlilDnsContext(DbContextOptions<NinlilDnsContext> options) : DbCo
         {
             StoreTimeSpansAsTicks(modelBuilder);
         }
+
+        // Canonical names use ordinal comparison regardless of the database's default collation.
+        if (Database.IsMySql())
+            modelBuilder
+                .Entity<DnsNameOwnerEntity>()
+                .Property(owner => owner.Name)
+                .UseCollation("utf8mb4_bin");
+        if (Database.IsSqlServer())
+            modelBuilder
+                .Entity<DnsNameOwnerEntity>()
+                .Property(owner => owner.Name)
+                .UseCollation("Latin1_General_100_BIN2");
 
         base.OnModelCreating(modelBuilder);
     }
