@@ -146,6 +146,10 @@ public static class ServiceCollectionEntityFrameworkCoreExtension
             IUnitOfWorkTransactionFactory,
             EntityFrameworkUnitOfWorkTransactionFactory
         >();
+        instance.AddScoped<
+            IZoneWriteTransactionFactory,
+            EntityFrameworkUnitOfWorkTransactionFactory
+        >();
         instance.AddScoped<IUserRepository, UserRepository>();
         instance.AddScoped<IRoleRepository, RoleRepository>();
         instance.AddScoped<ISessionRepository, SessionRepository>();

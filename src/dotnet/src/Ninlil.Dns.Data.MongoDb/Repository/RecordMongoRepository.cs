@@ -19,7 +19,7 @@ public class RecordMongoRepository(NinlilDnsMongoContext context, MongoChangeTra
     public async Task<IReadOnlyList<RecordEntity>> ListByZoneIdAsync(
         Guid zoneId,
         CancellationToken stoppingToken = default
-    ) => await Collection.Find(record => record.ZoneId == zoneId).ToListAsync(stoppingToken);
+    ) => await Find(record => record.ZoneId == zoneId).ToListAsync(stoppingToken);
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<RecordEntity>> ListByZoneIdsAsync(
@@ -42,8 +42,7 @@ public class RecordMongoRepository(NinlilDnsMongoContext context, MongoChangeTra
         DnsResourceRecordTypeEnum? type,
         CancellationToken stoppingToken = default
     ) =>
-        await Collection
-            .Find(record =>
+        await Find(record =>
                 record.ZoneId == zoneId
                 && record.Name == name
                 && (type == null || record.Type == type)
@@ -63,8 +62,7 @@ public class RecordMongoRepository(NinlilDnsMongoContext context, MongoChangeTra
             Builders<RecordEntity>.Sort.Ascending(record => record.Type)
         );
 
-        return await Collection
-            .Find(record => record.ZoneId == zoneId)
+        return await Find(record => record.ZoneId == zoneId)
             .Sort(ownerNameThenType)
             .Skip(skip)
             .Limit(take)
@@ -92,8 +90,7 @@ public class RecordMongoRepository(NinlilDnsMongoContext context, MongoChangeTra
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(max);
 
-        return await Collection
-            .Find(record =>
+        return await Find(record =>
                 record.ZoneId == zoneId
                 && record.DynamicRefreshedUtc != null
                 && record.DynamicRefreshedUtc < olderThanUtc

@@ -1,3 +1,5 @@
+using Ninlil.Dns.Common.Wire;
+
 // Define our namespace.
 namespace Ninlil.Dns.Data.Abstractions.Entity;
 
@@ -31,5 +33,10 @@ public class DnsNameOwnerEntity : EntityBase
     /// <summary>
     ///     Canonicalizes DNS owner names for storage and lookup, using the record name convention.
     /// </summary>
-    public static string NormalizeName(string name) => name.TrimEnd('.').ToLowerInvariant();
+    public static string NormalizeName(string name)
+    {
+        // Rebuild the presentation so decimal escapes identify the same owner as their
+        // literal octets. Only the last dot marks the root. A preceding dot can be label data.
+        return DnsName.Parse(name).ToString()[..^1].ToLowerInvariant();
+    }
 }

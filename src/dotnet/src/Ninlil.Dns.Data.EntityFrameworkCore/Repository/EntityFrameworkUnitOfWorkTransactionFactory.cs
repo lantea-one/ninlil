@@ -1,3 +1,5 @@
+using System.Data;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Ninlil.Dns.Data.Abstractions.Repository;
 
@@ -13,7 +15,8 @@ namespace Ninlil.Dns.Data.EntityFrameworkCore.Repository;
 /// </summary>
 /// <param name="context">The database context the transaction is opened on.</param>
 public class EntityFrameworkUnitOfWorkTransactionFactory(NinlilDnsContext context)
-    : IUnitOfWorkTransactionFactory
+    : IUnitOfWorkTransactionFactory,
+        IZoneWriteTransactionFactory
 {
     /// <inheritdoc />
     public async Task<IUnitOfWorkTransaction> BeginAsync(
@@ -22,6 +25,38 @@ public class EntityFrameworkUnitOfWorkTransactionFactory(NinlilDnsContext contex
         new EntityFrameworkUnitOfWorkTransaction(
             await context.Database.BeginTransactionAsync(stoppingToken)
         );
+
+    /// <inheritdoc />
+    public async Task<IUnitOfWorkTransaction> BeginAsync(
+        Guid zoneId,
+        CancellationToken stoppingToken = default
+    )
+    {
+        context.EnsureWritable("Starting a DNS zone write");
+        IDbContextTransaction transaction = await context.Database.BeginTransactionAsync(
+            IsolationLevel.Serializable,
+            stoppingToken
+        );
+        try
+        {
+            // Acquire the zone row before reading policy or owners. A record-only update and an
+            // owner-only update otherwise need not write a common row. The assignment preserves
+            // the stored zone data and acquires the lock through every relational provider.
+            await context
+                .Zones.Where(zone => zone.Id == zoneId)
+                .ExecuteUpdateAsync(
+                    setters =>
+                        setters.SetProperty(zone => zone.UpdatedAtUtc, zone => zone.UpdatedAtUtc),
+                    stoppingToken
+                );
+            return new EntityFrameworkUnitOfWorkTransaction(transaction);
+        }
+        catch
+        {
+            await transaction.DisposeAsync();
+            throw;
+        }
+    }
 
     /// <summary>
     ///     This class wraps an EF Core transaction; disposing it before a commit rolls back.

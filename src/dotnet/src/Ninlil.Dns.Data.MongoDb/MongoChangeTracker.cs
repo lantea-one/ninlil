@@ -54,6 +54,30 @@ public class MongoChangeTracker(
     ///     This property contains every write staged so far, waiting to be flushed.
     /// </summary>
     private readonly List<PendingOperation> _pendingOperations = [];
+    private readonly HashSet<Type> zoneWriteTypes = [];
+
+    /// <summary>The current zone transaction's session, shared by its repository reads and writes.</summary>
+    internal IClientSessionHandle ZoneWriteSession { get; private set; }
+
+    /// <summary>Attaches the session before the zone's data is read in this scope.</summary>
+    internal void AttachZoneWrite(IClientSessionHandle session)
+    {
+        if (ZoneWriteSession is not null || _pendingOperations.Count != 0)
+            throw new InvalidOperationException("A zone transaction needs a fresh storage scope.");
+
+        ZoneWriteSession = session;
+    }
+
+    /// <summary>Releases the session and any deferred notifications for this zone write.</summary>
+    internal void FinishZoneWrite(bool committed)
+    {
+        ZoneWriteSession = null;
+        _pendingOperations.Clear();
+        Type[] changedTypes = [.. zoneWriteTypes];
+        zoneWriteTypes.Clear();
+        if (committed && changedTypes.Length != 0)
+            NotifyChanged(changedTypes);
+    }
 
     /// <summary>
     ///     This type pairs a staged write with whether it belongs inside the transaction.
@@ -140,6 +164,24 @@ public class MongoChangeTracker(
 
         try
         {
+            if (ZoneWriteSession is { } zoneSession)
+            {
+                // The zone authorization and its writes must share one snapshot. A driver retry
+                // of staged writes alone would replay a decision based on an obsolete snapshot.
+                if (operations.Any(item => !item.Transactional))
+                    throw new InvalidOperationException(
+                        "A zone transaction requires transactional writes."
+                    );
+
+                foreach (PendingOperation item in operations)
+                {
+                    await item.Operation(zoneSession, stoppingToken);
+                    zoneWriteTypes.Add(item.EntityType);
+                }
+
+                return operations.Length;
+            }
+
             PendingOperation[] transactional = operations
                 .Where(item => item.Transactional)
                 .ToArray();
@@ -193,9 +235,13 @@ public class MongoChangeTracker(
         }
 
         // Every write has succeeded (an exception above skips this line), so tell the caches.
-        notifier.NotifyChanged([.. operations.Select(item => item.EntityType).Distinct()]);
-        principal?.ReportWrite();
-
+        NotifyChanged([.. operations.Select(item => item.EntityType).Distinct()]);
         return operations.Length;
+    }
+
+    private void NotifyChanged(IReadOnlyCollection<Type> changedTypes)
+    {
+        notifier.NotifyChanged(changedTypes);
+        principal?.ReportWrite();
     }
 }
