@@ -3,6 +3,7 @@
   <Project Path="src\dotnet\src\Ninlil.Common.Configuration\Ninlil.Common.Configuration.csproj" />
   <Project Path="src\dotnet\src\Ninlil.Common.Extension\Ninlil.Common.Extension.csproj" />
   <Project Path="src\dotnet\src\Ninlil.Common.Serializer\Ninlil.Common.Serializer.csproj" />
+  <Project Path="src\dotnet\src\Ninlil.Common.Valkey\Ninlil.Common.Valkey.csproj" />
   <Project Path="src\dotnet\src\Ninlil.Dns.Common\Ninlil.Dns.Common.csproj" />
   <Project Path="src\dotnet\src\Ninlil.Dns.Data.Abstractions\Ninlil.Dns.Data.Abstractions.csproj" />
   <Project Path="src\dotnet\src\Ninlil.Dns.Data.EntityFrameworkCore\Ninlil.Dns.Data.EntityFrameworkCore.csproj" />
@@ -95,6 +96,7 @@
     <Project Path="src\dotnet\tests\Ninlil.Dns.Server.Cluster.Tests\Ninlil.Dns.Server.Cluster.Tests.csproj" />
     <Project Path="src\dotnet\tests\Ninlil.Dns.Server.ClusterSync.Tests\Ninlil.Dns.Server.ClusterSync.Tests.csproj" />
     <Project Path="src\dotnet\tests\Ninlil.Common.Configuration.Tests\Ninlil.Common.Configuration.Tests.csproj" />
+    <Project Path="src\dotnet\tests\Ninlil.Common.Valkey.Tests\Ninlil.Common.Valkey.Tests.csproj" />
     <Project Path="src\dotnet\tests\Ninlil.Dhcp.Data.EntityFrameworkCore.Tests\Ninlil.Dhcp.Data.EntityFrameworkCore.Tests.csproj" />
     <Project Path="src\dotnet\tests\Ninlil.Dns.Data.Tests\Ninlil.Dns.Data.Tests.csproj" />
     <Project Path="src\dotnet\tests\Ninlil.Dhcp.Common.Tests\Ninlil.Dhcp.Common.Tests.csproj" />

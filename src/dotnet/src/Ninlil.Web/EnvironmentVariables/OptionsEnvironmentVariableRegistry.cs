@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Ninlil.Common.Configuration;
+using Ninlil.Common.Valkey;
 using Ninlil.Dhcp.Protocol.Dhcpv4;
 using Ninlil.Dhcp.Protocol.Dhcpv6;
 using Ninlil.Dhcp.Protocol.Ra;
@@ -83,6 +84,8 @@ public static class OptionsEnvironmentVariableRegistry
     [
         // Storage engine selection (Ninlil.Dns.Data.Abstractions).
         new(typeof(StorageOptions)),
+        // Optional shared state (Ninlil.Common.Valkey).
+        new(typeof(ValkeyOptions)),
         // Identity / auth (Ninlil.Dns.Identity).
         new(typeof(IdentityOptions), ServiceCollectionIdentityExtension.IdentityOptionsSectionName),
         new(typeof(JwtOptions)),

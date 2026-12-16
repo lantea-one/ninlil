@@ -14,7 +14,7 @@ namespace Ninlil.Web.Tests;
 ///     This class covers <c>GET /status</c> over HTTP on the shared in-process host. A caller
 ///     without a token sees only the overall status; a caller with <c>status:read</c> (here the
 ///     bootstrap administrator, whose wildcard grants it) also gets one entry per health check,
-///     and all nine registered checks must be present. A dead-lettered webhook delivery saved
+///     and all registered checks must be present. A dead-lettered webhook delivery saved
 ///     through the repository must turn the <c>webhookDelivery</c> check Degraded.
 /// </summary>
 [Collection(WebTestCollection.Name)]
@@ -30,11 +30,13 @@ public class StatusEndpointTests(NinlilDnsWebApplicationFactory factory)
         "tlsCertificate",
         "forwarders",
         "eventBroker",
+        "valkey",
         "dnssec",
         "transports",
         "diskSpace",
         "cluster",
         "webhookDelivery",
+        "dhcpServices",
     ];
 
     private async Task<HttpClient> CreateAuthenticatedClientAsync()

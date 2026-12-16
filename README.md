@@ -163,7 +163,7 @@ table, and [`LICENSE`](./LICENSE) for the MIT license text.
   change detection, built on CoreUI — covering every REST resource with a live dashboard, a
   SignalR real-time event feed, self-service account security, configurable branding, and both
   light and dark themes across five color palettes.
-- **A `GET /status` health endpoint** with ten independent subsystem checks.
+- **A `GET /status` health endpoint** with eleven independent subsystem checks.
 
 ## Quick start
 
@@ -3999,6 +3999,19 @@ mode, in 512-byte blocks. It is off by default and listens on UDP port `69`.
   it as for DHCP (see "When something goes wrong" in
   [DHCP, DHCPv6 and Router Advertisement](#dhcp-dhcpv6-and-router-advertisement)), then start the
   server again with `POST /api/dhcp-services/Tftp/start`.
+
+### Valkey
+
+Ninlil can connect to an optional Valkey server. Leave `Valkey:ConnectionString` empty to
+keep the connection disabled. To check connectivity, set `NINLIL_VALKEY_CONNECTION_STRING`
+to a StackExchange.Redis connection string such as `valkey.internal:6379` and restart Ninlil.
+Supply credentials through your deployment's secret store. Use a distinct `Valkey:KeyPrefix`
+for each independent deployment.
+
+With `status:read`, inspect the `valkey` component of `GET /status`. It reports `Healthy` when
+disabled or connected and `Degraded` while a configured connection is unavailable. Ninlil starts
+without waiting for Valkey and reconnects in the background. The connection alone leaves caches,
+live events and rate limits local. See [Valkey settings](./ENVIRONMENT.md#valkey).
 
 ### Clustering, events and webhooks
 

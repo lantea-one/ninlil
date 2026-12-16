@@ -17,6 +17,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 using Ninlil.Common.Configuration;
 using Ninlil.Common.Serializer.Converter;
+using Ninlil.Common.Valkey.Extension;
 using Ninlil.Dhcp.Data.Abstractions.Repository;
 using Ninlil.Dhcp.Data.EntityFrameworkCore.Extension;
 using Ninlil.Dhcp.Data.MongoDb.Extension;
@@ -751,8 +752,10 @@ builder
         options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     });
 
-// The /status health endpoint: ten checks, one per subsystem, each reading state the subsystem
-// already tracks rather than adding another polling layer (see Ninlil.Web.HealthChecks and
+// AddValkey registers the health check even when this host has no connection configured.
+builder.Services.AddValkey(builder.Configuration);
+
+// Each /status check reads state its subsystem already tracks (see Ninlil.Web.HealthChecks and
 // EndpointRouteBuilderStatusExtension.MapNinlilDnsStatus). For example, "cluster" reads the
 // peer registry as "forwarders" reads ForwarderHealthTracker, and "webhookDelivery" runs a cheap
 // query over the delivery-attempt history WebhookDeliveryRetrySweepService also reads.

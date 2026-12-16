@@ -29,6 +29,10 @@ outside Forgejo.
 
 ### Behaviour worth knowing
 
+- **The optional [Valkey connection](./README.md#valkey) reports its health on `GET /status`.**
+  It defaults to off. A configured server that cannot be reached leaves Ninlil running
+  with a degraded Valkey check ([#70](https://git.lantea.one/lantea-one/ninlil/issues/70)).
+
 - **Forwarders send each TCP request in one write.** Plain DNS, DNS-over-TLS and DNSCrypt
   send the length with the payload so a delayed acknowledgement cannot hold up the query body.
   See [Forwarding and recursion](./README.md#forwarding-and-recursion)

@@ -19,6 +19,18 @@ control rules, forwarders, global rewrites, five settings sections and deletion 
 copy zones and records (use [zone transfers](../dns/secondary-zones.md)), refresh and API tokens,
 webhook subscriptions, DHCP data, clients, TLS certificates or the JWT signing key.
 
+## Check the optional Valkey connection
+
+Leave `Valkey:ConnectionString` empty to run without Valkey. To check a server, set
+`NINLIL_VALKEY_CONNECTION_STRING` to its StackExchange.Redis connection string and restart Ninlil.
+Keep credentials in your deployment's secret store. Use a separate `Valkey:KeyPrefix` for each
+independent deployment.
+
+Call `GET /status` with `status:read` and find `valkey` in the components. It reports `Healthy`
+when disabled or connected and `Degraded` when configured but disconnected. Ninlil keeps
+serving requests while it reconnects. Configuring the connection alone leaves caches, live events
+and rate limits local.
+
 ## Before you start
 
 1. Two or more Ninlil servers, all on one version, each able to reach the web HTTPS port of the
