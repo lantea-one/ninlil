@@ -42,7 +42,6 @@ public static class TransferredSignedZoneDataBuilder
             .. activeRecords.Where(record => record.Type == DnsResourceRecordTypeEnum.DnsKey),
         ];
 
-        // No DNSKEY yet: nothing to serve. The caller keeps whatever it had cached.
         if (dnsKeyEntities.Count == 0)
             return null;
 

@@ -161,6 +161,39 @@ public sealed class ParentDsFollowsChildKeyChangeTests
         return keys.Single(key => key.Role == DnssecKeyRoleEnum.Ksk);
     }
 
+    /// <summary>
+    ///     A peer sees the committed KSK in shared storage. It must serve the new DS without
+    ///     applying a second change to the parent's serial.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PeerRefresh_AfterChildKeyChange_ServesTheNewDsAndPreservesTheParentSerial(
+        bool reconnect
+    )
+    {
+        (AuthoritativeTestZoneHost host, Guid parentId, Guid childId) = await StartHostAsync();
+        await using AuthoritativeTestZoneHost _ = host;
+        uint serial = await ReadSerialAsync(host, parentId);
+        await using AsyncServiceScope scope = host.Services.CreateAsyncScope();
+        DnssecKeyEntity added = await scope
+            .ServiceProvider.GetRequiredService<IDnssecKeyManagementService>()
+            .GenerateKeyAsync(childId, DnssecKeyRoleEnum.Ksk, DnssecAlgorithmEnum.Ed25519);
+
+        PeerZoneCacheRefresh refresh = host.Services.GetRequiredService<PeerZoneCacheRefresh>();
+        if (reconnect)
+            await refresh.ReloadAllAsync(CancellationToken.None);
+        else
+            await refresh.ReloadZoneAsync(childId, CancellationToken.None);
+
+        SignedZoneData parent = host
+            .Services.GetRequiredService<SignedZoneCache>()
+            .GetSignedData(parentId);
+        Assert.Contains(added.KeyTag, DsKeyTags(parent));
+        AssertDsRrsetIsSigned(parent);
+        Assert.Equal(serial, await ReadSerialAsync(host, parentId));
+    }
+
     [Fact]
     public async Task CreatingAKskInTheChild_AddsItsDsToTheSignedParent()
     {
