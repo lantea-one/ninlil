@@ -4,8 +4,8 @@
   </PropertyGroup>
 
   <!--
-      This library holds the database hosts (containers and files) that the integration tests
-      and the benchmarks share. It references no test SDK, so "dotnet test" skips it.
+      This library holds disposable database, Valkey and Kerberos hosts for integration tests
+      and benchmarks. It references no test SDK, so "dotnet test" skips it.
   -->
   <ItemGroup>
     <PackageReference Include="Testcontainers.PostgreSql" Version="4.14.0" />
@@ -26,5 +26,8 @@
     <ProjectReference Include="..\..\src\Ninlil.Dns.Data.EntityFrameworkCore.Migrations.MySql\Ninlil.Dns.Data.EntityFrameworkCore.Migrations.MySql.csproj" />
     <ProjectReference Include="..\..\src\Ninlil.Dns.Data.EntityFrameworkCore.Migrations.SqlServer\Ninlil.Dns.Data.EntityFrameworkCore.Migrations.SqlServer.csproj" />
     <ProjectReference Include="..\..\src\Ninlil.Dhcp.Data.MongoDb\Ninlil.Dhcp.Data.MongoDb.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="Kerberos/**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

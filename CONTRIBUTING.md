@@ -251,6 +251,11 @@ command fail. List the projects with `ls src/dotnet/tests`.
   `[Trait("Category", "RequiresDocker")]`; add the trait to any test you write that does. The
   integration project runs the storage layer against PostgreSQL, MySQL, SQL Server and MongoDB, one
   fresh database per test; add multi-engine storage tests there. Its SQLite tests need no Docker.
+- **Kerberos.** The Docker test in `Ninlil.Dns.Server.Tsig.Tests` builds the
+  [MIT KDC image](./src/dotnet/tests/Ninlil.Dns.Data.EngineHosts/Kerberos/Dockerfile).
+  It runs the .NET client and server inside that container on loopback. The temporary realm,
+  service keytab and client tickets stay there. No domain membership or local Kerberos setup
+  is needed.
 - **Ports.** Tests take ports the operating system reports as free and need no root.
 - **Live forwarders.** `Ninlil.Dns.Server.Forwarding.ClientProtocols.Tests` queries Cloudflare
   over HTTPS (TCP 443) and TLS (TCP 853) and AdGuard over QUIC (UDP 8853). When outbound TCP 853
