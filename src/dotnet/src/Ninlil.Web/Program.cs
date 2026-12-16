@@ -17,6 +17,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 using Ninlil.Common.Configuration;
 using Ninlil.Common.Serializer.Converter;
+using Ninlil.Common.Valkey;
 using Ninlil.Common.Valkey.Extension;
 using Ninlil.Dhcp.Data.Abstractions.Repository;
 using Ninlil.Dhcp.Data.EntityFrameworkCore.Extension;
@@ -103,6 +104,7 @@ using Ninlil.Web.Serialization;
 using Ninlil.Web.Services;
 using Ninlil.Web.Services.Storage;
 using Ninlil.Web.Startup;
+using Ninlil.Web.Valkey;
 using Swashbuckle.AspNetCore.Filters;
 
 // NINLIL_DOTNET_* runtime settings (server GC and similar) are read by the native runtime before
@@ -754,6 +756,26 @@ builder
 
 // AddValkey registers the health check even when this host has no connection configured.
 builder.Services.AddValkey(builder.Configuration);
+ValkeyOptions valkey = builder
+    .Configuration.GetSection(ValkeyOptions.SectionName)
+    .Get<ValkeyOptions>();
+if (
+    valkey is { EnableCacheInvalidation: true }
+    && !string.IsNullOrWhiteSpace(valkey.ConnectionString)
+)
+{
+    // Both storage engines expose the relay through the same singleton that receives commits.
+    builder.Services.AddSingleton(provider =>
+        (IEntityChangeRelaySource)provider.GetRequiredService<IEntityChangeNotifier>()
+    );
+    builder.Services.AddSingleton<ValkeyEntityChangeRelay>();
+    builder.Services.AddHostedService(provider =>
+        provider.GetRequiredService<ValkeyEntityChangeRelay>()
+    );
+    builder.Services.AddSingleton<IDnsServerEventSubscriber<DnsZoneChangedEvent>>(provider =>
+        provider.GetRequiredService<ValkeyEntityChangeRelay>()
+    );
+}
 
 // Each /status check reads state its subsystem already tracks (see Ninlil.Web.HealthChecks and
 // EndpointRouteBuilderStatusExtension.MapNinlilDnsStatus). For example, "cluster" reads the

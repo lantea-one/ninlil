@@ -4010,8 +4010,23 @@ for each independent deployment.
 
 With `status:read`, inspect the `valkey` component of `GET /status`. It reports `Healthy` when
 disabled or connected and `Degraded` while a configured connection is unavailable. Ninlil starts
-without waiting for Valkey and reconnects in the background. The connection alone leaves caches,
-live events and rate limits local. See [Valkey settings](./ENVIRONMENT.md#valkey).
+without waiting for Valkey and reconnects in the background. See
+[Valkey settings](./ENVIRONMENT.md#valkey).
+
+**Cache invalidation for a shared database.** Give each instance the same Valkey server and
+key prefix. Instances that sign the same zones must also be able to decrypt the stored DNSSEC
+keys. Give them access to the same Data Protection key ring and matching certificate settings
+(see **Encrypt the key ring** under [Security](#security)).
+
+With `Valkey:EnableCacheInvalidation` enabled (the default), a save on one instance
+normally changes DNS answers on the others within a second or two. To turn this off, set
+`NINLIL_VALKEY_ENABLE_CACHE_INVALIDATION=false` and restart Ninlil.
+
+The `<prefix>:changes` channel carries a process identifier, entity type names and zone IDs.
+Each peer reads the changed data from the primary database. A zone refresh on a peer sends no
+extra NOTIFY, PTR sync or webhook. Peers refresh their caches on reconnect because Valkey
+does not replay missed notifications. The [periodic cache checks](#read-replicas-and-database-clusters)
+continue even when the channel is unavailable.
 
 ### Clustering, events and webhooks
 
@@ -4437,13 +4452,12 @@ Each command below runs on node A unless it says otherwise.
   account's refresh tokens, so a session opened on that node cannot refresh past the change.
 - **A user name is checked on the peers.** Creating a user asks every healthy peer whether the name
   exists and returns `409` if one has it. A peer that cannot be reached is skipped.
-- **A change on another node reaches DNS answers after a delay.** On the node where you make a
-  change, the answer changes at once. On the other nodes, filter and client settings, rewrites,
-  client schedules, forwarder zones, hosted zones and their records (also the DNSSEC signatures of
-  a signed zone) and access rules show up after at most 60 seconds, and the entries of a filter
-  list after at most 5 minutes. With a [read replica](#read-replicas-and-database-clusters), add
-  the replica's lag limit (`NINLIL_STORAGE_READ_REPLICA_MAX_LAG_SECONDS`, 5 seconds by default);
-  access rules always read the primary and need no such addition.
+- **A cluster with separate databases** applies each synchronized change locally when it
+  arrives. Only the data listed under [Clustering](#clustering-events-and-webhooks) travels this
+  way. Valkey cannot copy zones, clients or other data between independent databases.
+- **Instances sharing a database** can use [Valkey](#valkey) to refresh DNS caches within
+  a second or two of a save. Without a notification, the regular
+  [cache refresh intervals](#read-replicas-and-database-clusters) apply.
 - **Static address mappings and DHCP leases refresh every 30 seconds.** Ninlil keeps them in memory
   for client identification. A change another process makes in the same database (a second
   instance, a direct edit) reaches the in-memory copy within 30 seconds. A change made in this
@@ -4457,8 +4471,8 @@ Each command below runs on node A unless it says otherwise.
   events the broker sends back to it. An instance acts only on events it made, with one
   exception: the console's live feed also shows events from every instance that shares the
   broker. A `DnsZoneChanged` from another instance, for example, does not trigger this
-  instance's webhooks, NOTIFY or cache reloads; the one-minute cache check described under DNS
-  caches picks the change up instead.
+  instance's webhooks, NOTIFY or cache reloads. Instances sharing a database pick up the change
+  through Valkey or the one-minute zone check.
 - **The broker carries every event except settings sync.** The settings-sync event holds settings
   values, secrets included, so it never leaves the process. Cluster sync uses the cluster channel.
 - **Under load, per-query events are dropped first.** Per-query events (`DnsQueryReceived`,
@@ -5442,11 +5456,12 @@ replica that is that far behind could bring back data older than the cache alrea
 **DNS caches**
 
 The DNS server keeps its working data in memory. The first load and every reload that follows a
-change made on this node read the **primary**, so a change you make shows up in DNS answers at
-once. A reload that is only due to age (60 seconds for the client directory, filter configuration,
+local change or a [Valkey notification](#valkey) read the **primary**. On instances sharing
+a database, a save normally reaches peers through Valkey within a second or two. A reload
+that is only due to age (60 seconds for the client directory, filter configuration,
 rewrites, client schedules and forwarder zones, 5 minutes for the entries of a filter list, 30
-seconds for static address mappings) reads an eligible replica. A change made on **another**
-cluster node therefore reaches this node after at most the refresh interval plus the lag limit.
+seconds for static address mappings) reads an eligible replica. For a direct database edit
+or a missed notification, allow the refresh interval plus the replica lag limit.
 
 The zone and signed-zone caches check once a minute whether another node changed a zone or one of
 its records. The check reads an eligible replica, compares it with the cached zones and reloads

@@ -28,8 +28,18 @@ independent deployment.
 
 Call `GET /status` with `status:read` and find `valkey` in the components. It reports `Healthy`
 when disabled or connected and `Degraded` when configured but disconnected. Ninlil keeps
-serving requests while it reconnects. Configuring the connection alone leaves caches, live events
-and rate limits local.
+serving requests while it reconnects.
+
+For instances sharing a database, use the same Valkey server and key prefix. Instances that sign
+the same zones need the same readable Data Protection key ring and matching certificate settings
+to decrypt the stored DNSSEC keys. By default a save
+on one instance notifies peers so they can refresh their DNS caches within a second or two.
+Set `NINLIL_VALKEY_ENABLE_CACHE_INVALIDATION=false` to disable the notifications. Peers reload
+from the primary database and refresh again after reconnecting. Periodic checks still run if
+a notification is missed.
+
+A cluster with separate databases uses the cluster channel to copy the supported data. Valkey
+carries only change notifications and cannot synchronize separate databases.
 
 ## Before you start
 
