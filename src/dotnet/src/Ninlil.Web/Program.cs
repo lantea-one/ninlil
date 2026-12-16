@@ -781,6 +781,7 @@ builder
 if (
     valkey is { EnableCacheInvalidation: true }
     && !string.IsNullOrWhiteSpace(valkey.ConnectionString)
+    && !string.IsNullOrWhiteSpace(valkey.KeyPrefix)
 )
 {
     // Both storage engines expose the relay through the same singleton that receives commits.

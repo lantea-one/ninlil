@@ -30,6 +30,16 @@ public sealed class ValkeyCacheInvalidationTests(NinlilDnsWebApplicationFactory 
     private const string InitialAddress = "192.0.2.10";
     private const string ChangedAddress = "192.0.2.20";
 
+    /// <summary>Hosts without a usable namespace must never exchange cache notifications.</summary>
+    [Fact]
+    public async Task CacheInvalidation_WhenThePrefixIsBlank_DoesNotSubscribe()
+    {
+        await using SharedStorage storage = new(" ");
+        await storage.Valkey.StartAsync();
+        using WebApplicationFactory<Program> host = storage.StartHost(factory);
+        Assert.Null(host.Services.GetService<ValkeyEntityChangeRelay>());
+    }
+
     /// <summary>
     ///     A peer with a cached miss begins serving the new rewrite after the writer saves it.
     /// </summary>
@@ -318,12 +328,12 @@ public sealed class ValkeyCacheInvalidationTests(NinlilDnsWebApplicationFactory 
     ///     Owns an isolated Valkey server and SQLite file shared by a single test's two hosts.
     ///     The hosts must be disposed before the test deletes their settings and database files.
     /// </summary>
-    private sealed class SharedStorage : IAsyncDisposable
+    private sealed class SharedStorage(string keyPrefix = null) : IAsyncDisposable
     {
         private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory(
             "ninlil-valkey-web-"
         );
-        private readonly string prefix = $"test-{Guid.NewGuid():N}";
+        private readonly string prefix = keyPrefix ?? $"test-{Guid.NewGuid():N}";
 
         /// <summary>The Valkey server both hosts connect to.</summary>
         public ValkeyHost Valkey { get; } = new();

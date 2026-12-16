@@ -4014,7 +4014,7 @@ Ninlil can connect to an optional Valkey server. Leave `Valkey:ConnectionString`
 keep the connection disabled. To check connectivity, set `NINLIL_VALKEY_CONNECTION_STRING`
 to a StackExchange.Redis connection string such as `valkey.internal:6379` and restart Ninlil.
 Supply credentials through your deployment's secret store. Use a distinct `Valkey:KeyPrefix`
-for each independent deployment.
+for each independent deployment. A blank prefix disables sharing.
 
 With `status:read`, inspect the `valkey` component of `GET /status`. It reports `Healthy` when
 disabled or connected and `Degraded` while a configured connection is unavailable. Ninlil starts

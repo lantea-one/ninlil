@@ -144,7 +144,7 @@ The rate-limit and forwarded-cache switches are reserved for their respective fe
 | Variable | Controls | Default |
 |---|---|---|
 | `NINLIL_VALKEY_CONNECTION_STRING` | StackExchange.Redis connection string for the optional Valkey server. Leave empty to disable the connection. Protect this value if it contains credentials. | *(empty)* |
-| `NINLIL_VALKEY_KEY_PREFIX` | Prefix for keys and channels. Use a distinct value for each independent deployment. | `ninlil` |
+| `NINLIL_VALKEY_KEY_PREFIX` | Prefix for keys and channels. Use a distinct value per deployment. An explicitly blank prefix disables sharing. | `ninlil` |
 | `NINLIL_VALKEY_ENABLE_CACHE_INVALIDATION` | Notify other instances using the same database and key prefix when cached data changes. | `true` |
 | `NINLIL_VALKEY_ENABLE_SIGNAL_R_BACKPLANE` | Share live events through Valkey across instances with the same nonempty prefix. The live feed ignores broker copies while this backplane is enabled. | `false` |
 | `NINLIL_VALKEY_ENABLE_SHARED_RATE_LIMIT` | Allow instances to share DNS and administrator sign-in rate limits. | `false` |
