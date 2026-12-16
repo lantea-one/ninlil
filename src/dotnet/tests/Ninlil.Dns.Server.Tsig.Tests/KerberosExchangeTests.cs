@@ -1,5 +1,4 @@
 using Ninlil.Dns.Data.EngineHosts;
-using Ninlil.Dns.Server.Tsig.Gss;
 
 // Define our namespace.
 namespace Ninlil.Dns.Server.Tsig.Tests;
@@ -10,25 +9,31 @@ namespace Ninlil.Dns.Server.Tsig.Tests;
 /// </summary>
 public sealed class KerberosExchangeTests
 {
-    /// <summary>Checks the authenticated principal and both directions of message integrity.</summary>
+    /// <summary>Checks mutual integrity and a signed update from a command-line Kerberos client.</summary>
     [Fact]
     [Trait("Category", "RequiresDocker")]
-    public async Task Step_WithATicketAndServiceKeytab_ExchangesAndChecksIntegrityTokens()
+    public async Task Step_WithATicketAndServiceKeytab_VerifiesIntegrityAndSignsAnUpdateReply()
     {
         using CancellationTokenSource timeout = new(TimeSpan.FromMinutes(5));
         await using KerberosKdcHost kdc = new();
         string assembly = typeof(KerberosExchangeTests).Assembly.Location;
+        // The isolated runner needs Ninlil's listener and resolver assemblies. The shared
+        // ASP.NET runtime in the image supplies the framework assemblies.
+        DirectoryInfo directory = new(Path.GetDirectoryName(assembly)!);
         await kdc.StartAsync(
-            [
-                new FileInfo(assembly),
-                new FileInfo(Path.ChangeExtension(assembly, ".runtimeconfig.json")),
-                new FileInfo(typeof(IGssSecurityContext).Assembly.Location),
-            ],
+            directory
+                .EnumerateFiles("Ninlil.*.dll")
+                .Append(new FileInfo(Path.ChangeExtension(assembly, ".runtimeconfig.json"))),
             timeout.Token
         );
 
         var result = await kdc.RunAsync(Path.GetFileName(assembly), timeout.Token);
         Assert.True(result.ExitCode == 0, result.Stderr);
         Assert.Contains("Kerberos exchange verified", result.Stdout, StringComparison.Ordinal);
+        Assert.Contains(
+            "Authenticated DNS update verified",
+            result.Stdout,
+            StringComparison.Ordinal
+        );
     }
 }

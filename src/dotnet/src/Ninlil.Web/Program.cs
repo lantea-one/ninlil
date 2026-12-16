@@ -548,7 +548,8 @@ builder.Services.Configure<JwtBearerOptions>(
 // below feeds.
 builder.Services.AddNinlilDnsServerCore(builder.Configuration);
 
-// The DNS engine. Registration order matters for the three IDnsQueryResolver implementations:
+// An enabled TKEY resolver handles key exchanges before any zone or forwarding resolver.
+// Registration order matters for the IDnsQueryResolver implementations:
 // DnsQueryDispatcher tries them in registration order, so Authoritative comes before
 // Forwarding, which comes before Recursive (see ServiceCollectionForwardingExtension). An
 // authoritative answer wins, a configured forwarder is tried next, and iterative resolution is

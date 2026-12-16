@@ -55,6 +55,21 @@ public record DnsQueryContext(
     public DnsTransactionSignature TransactionSignature { get; init; }
 
     /// <summary>
+    ///     Gets or sets the signature created by a successful TKEY negotiation for its final
+    ///     response. It authenticates the reply without granting permissions to the unsigned query.
+    /// </summary>
+    public DnsTransactionSignature ResponseSignature { get; set; }
+
+    /// <summary>
+    ///     Cancels the current TKEY step if its response cannot reach the client. A client
+    ///     retrying a truncated datagram over TCP must be able to negotiate the same name.
+    /// </summary>
+    public Action AbandonNegotiation { get; set; }
+
+    /// <summary>Retains an accepted TKEY token's result for the TCP retry of a truncated datagram.</summary>
+    public Action RetainNegotiationForTcp { get; set; }
+
+    /// <summary>
     ///     This property is <see langword="true" /> for a lookup the pipeline makes on a client's
     ///     behalf (the chase of a rewrite's CNAME target, see <c>RewriteTargetChaser</c>) rather
     ///     than a query a client sent. <see cref="DnsQueryDispatcher" /> publishes no

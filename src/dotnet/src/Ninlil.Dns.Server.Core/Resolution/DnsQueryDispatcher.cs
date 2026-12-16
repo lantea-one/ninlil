@@ -12,7 +12,7 @@ namespace Ninlil.Dns.Server.Core.Resolution;
 ///     NOTIMP for an opcode other than QUERY, NOTIFY and UPDATE (the kinds of message this server
 ///     implements) and BADVERS for an EDNS version above 0, then offers the query to each registered
 ///     <see cref="IDnsQueryResolver" /> in registration order and returns the first answer.
-///     <c>Ninlil.Web/Program.cs</c> registers them as NOTIFY, dynamic update, authoritative,
+///     <c>Ninlil.Web/Program.cs</c> registers them as optional TKEY, NOTIFY, dynamic update, authoritative,
 ///     forwarding, then recursive, so a hosted zone is answered authoritatively even when the
 ///     query asks for recursion. A query no resolver claims is answered REFUSED.
 /// </summary>

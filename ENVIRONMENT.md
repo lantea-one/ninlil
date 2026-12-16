@@ -61,10 +61,10 @@ mapping, not from hand arithmetic.
 
 <!-- EnvironmentVariableDocumentationTests matches the "Total:" sentence with a regular expression
 (TotalsPattern). Keep its wording and change only the numbers. -->
-Total: **335 individual settings** across 61 bound configuration classes, plus **3 standalone**
+Total: **339 individual settings** across 61 bound configuration classes, plus **3 standalone**
 variables read directly by configuration key (the two bootstrap administrator credentials and
 `NINLIL_ALLOWED_HOSTS`), plus **7 framework-level** variables that redirect onto .NET's unprefixed
-equivalents, giving **345 environment variables in total**. The `NINLIL_DOTNET_*` runtime settings
+equivalents, giving **349 environment variables in total**. The `NINLIL_DOTNET_*` runtime settings
 in the [.NET runtime settings](#net-runtime-settings) section are recognized names, not part of that
 total.
 
@@ -385,6 +385,10 @@ RFC 8945 transaction signature settings shared by dynamic update and zone-transf
 | Variable | Controls | Default |
 |---|---|---|
 | `NINLIL_DNS_SERVER_TSIG_DEFAULT_FUDGE_SECONDS` | The default allowed clock-skew ("fudge") window for a TSIG-signed message's timestamp. | `300` |
+| `NINLIL_DNS_SERVER_TSIG_GSS_ENABLE` | Accept GSS-TSIG key negotiation using MIT Kerberos on Linux. Restart after changing GSS settings. | `false` |
+| `NINLIL_DNS_SERVER_TSIG_GSS_KEYTAB_PATH` | Absolute path to the DNS service keytab. The Ninlil account needs read access. | *(none)* |
+| `NINLIL_DNS_SERVER_TSIG_GSS_SERVICE_PRINCIPAL_NAME` | DNS service principal in the keytab, including the realm, such as `DNS/ns1.example.test@EXAMPLE.TEST`. | *(none)* |
+| `NINLIL_DNS_SERVER_TSIG_GSS_MAX_CONTEXTS` | Maximum number of stored negotiations and established contexts per server process. Must be positive. | `1024` |
 
 ## Event broker (message queue) transports
 

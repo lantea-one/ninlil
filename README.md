@@ -1034,8 +1034,22 @@ and only when the update is signed with a TSIG key that the zone lists.
 
 Ninlil reads and writes TKEY records (RFC 2930) during DNS exchanges and excludes them
 from zones and DNS caches. Over UDP, TCP and TLS, a TKEY query with truncated key data in the
-additional section gets a header-only `FORMERR` reply. Dynamic updates require a configured
-TSIG key. Ninlil does not negotiate GSS-TSIG keys.
+additional section gets a header-only `FORMERR` reply.
+
+On Linux with MIT Kerberos, you can enable GSS-TSIG (RFC 3645) for DNS message authentication.
+Install the MIT libraries `libgssapi_krb5.so.2` and `libkrb5.so.3`.
+Set `DnsServer:Tsig:Gss:KeytabPath` to the absolute path of a keytab readable by Ninlil and
+`DnsServer:Tsig:Gss:ServicePrincipalName` to its DNS principal, for example
+`DNS/ns1.example.test@EXAMPLE.TEST`. Protect the keytab as a service credential.
+Set `DnsServer:Tsig:Gss:Enable` to `true` and restart Ninlil. It defaults to `false`.
+
+Clients start negotiation with an unsigned TKEY query over TCP or UDP. For a truncated
+UDP reply, retry the same step over TCP from the same address within 60 seconds.
+Keep a client's exchanges on the same server. A restart drops negotiated keys. The server keeps up to 1,024 contexts by default
+(`DnsServer:Tsig:Gss:MaxContexts`). Unfinished negotiations expire after 60 seconds and
+authenticated keys expire with the Kerberos security context. A GSS identity does not
+inherit the permissions of a configured HMAC key with the same name. Dynamic updates and
+zone transfers still require their own authorization.
 
 1. Create a TSIG key. Leave out `secret` and Ninlil generates one. The answer shows the secret
    once; copy it. The next steps call it `<secret>`:

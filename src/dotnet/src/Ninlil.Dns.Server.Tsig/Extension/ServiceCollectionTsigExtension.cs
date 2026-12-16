@@ -1,7 +1,9 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Ninlil.Dns.Server.Core.Resolution;
+using Ninlil.Dns.Server.Tsig.Gss;
 using Ninlil.Dns.Server.Tsig.Options;
 
 // Define our namespace.
@@ -44,6 +46,48 @@ public static class ServiceCollectionTsigExtension
         instance.TryAddSingleton(TimeProvider.System);
         instance.AddSingleton<TsigKeyLookupCache>();
         instance.AddSingleton<ITsigService, TsigService>();
+
+        TsigServiceOptions.GssOptions gss =
+            configuration
+                .GetSection($"{TsigServiceOptions.SectionName}:Gss")
+                .Get<TsigServiceOptions.GssOptions>()
+            ?? new();
+        if (gss.Enable)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(gss.MaxContexts);
+            instance.TryAddSingleton<IGssSecurityContextFactory>(_ =>
+            {
+                if (!OperatingSystem.IsLinux())
+                    throw new PlatformNotSupportedException(
+                        "GSS-TSIG requires MIT Kerberos on Linux."
+                    );
+                if (
+                    string.IsNullOrWhiteSpace(gss.KeytabPath)
+                    || !Path.IsPathFullyQualified(gss.KeytabPath)
+                    || !File.Exists(gss.KeytabPath)
+                )
+                    throw new InvalidOperationException(
+                        "DnsServer:Tsig:Gss:KeytabPath must be an absolute path to an existing service keytab."
+                    );
+                if (
+                    string.IsNullOrWhiteSpace(gss.ServicePrincipalName)
+                    || !gss.ServicePrincipalName.StartsWith("DNS/", StringComparison.Ordinal)
+                    || gss.ServicePrincipalName.IndexOf('@') <= 4
+                    || gss.ServicePrincipalName.EndsWith('@')
+                )
+                    throw new InvalidOperationException(
+                        "DnsServer:Tsig:Gss:ServicePrincipalName must include the DNS host and realm."
+                    );
+                return new MitGssSecurityContextFactory(gss.KeytabPath, gss.ServicePrincipalName);
+            });
+            instance.AddSingleton(services => new GssContextStore(
+                services.GetRequiredService<IGssSecurityContextFactory>(),
+                services.GetRequiredService<TimeProvider>(),
+                gss.MaxContexts,
+                services.GetRequiredService<ILogger<GssContextStore>>()
+            ));
+            instance.AddSingleton<IDnsQueryResolver, GssTkeyQueryResolver>();
+        }
 
         // The query pipeline verifies signed requests and signs their replies through this.
         instance.AddSingleton<IDnsTransactionSignatureService, TsigTransactionSignatureService>();

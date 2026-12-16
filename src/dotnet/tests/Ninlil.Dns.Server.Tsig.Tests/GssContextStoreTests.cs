@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Net;
 using System.Security.Authentication;
 using Microsoft.Extensions.Logging.Abstractions;
 using Ninlil.Dns.Common.Wire;
@@ -145,11 +146,46 @@ public sealed class GssContextStoreTests
         using GssReplyLease second = Establish(store, DnsName.Root);
         Assert.True(store.TryVerify(Key, [], [1], out var request));
         request.Dispose();
-        Assert.Equal(GssStepStatus.Continue, store.Step(DnsName.Parse("new"), [0]).Status);
+        using GssReplyLease admitted = Establish(store, DnsName.Parse("new"));
         Assert.False(store.TryVerify(Key, [], [1], out _));
         Assert.Equal(1, provider.Contexts.First().Disposals);
         Assert.Equal(GssStepStatus.Capacity, store.Step(DnsName.Parse("later"), [0]).Status);
         Assert.Equal(new byte[] { 2 }, second.GetMic([]));
+    }
+
+    [Fact]
+    public void Step_UnauthenticatedAdmission_CannotDisplaceAnAuthenticatedPeer()
+    {
+        using GssContextStore store = CreateStore(1);
+        Establish(store, Key).Dispose();
+
+        Assert.Equal(GssStepStatus.Rejected, store.Step(DnsName.Root, [255]).Status);
+        Assert.Equal(GssStepStatus.Capacity, store.Step(DnsName.Root, [0]).Status);
+        Assert.True(store.TryVerify(Key, [], [1], out GssReplyLease reply));
+        reply.Dispose();
+        Assert.All(provider.Contexts.Skip(1), context => Assert.Equal(1, context.Disposals));
+        using GssReplyLease replacement = Establish(store, DnsName.Root);
+        Assert.False(store.TryVerify(Key, [], [1], out _));
+    }
+
+    [Fact]
+    public void Abandon_AfterRetry_OnlyRemovesTheExactNegotiationStep()
+    {
+        using GssContextStore store = CreateStore(1);
+        GssStepResult first = store.Step(Key, [0]);
+        GssStepResult second = store.Step(Key, [0]);
+        first.Abandon();
+        Assert.Equal(0, Assert.Single(provider.Contexts).Disposals);
+        second.Abandon();
+        Assert.Equal(1, Assert.Single(provider.Contexts).Disposals);
+
+        GssStepResult final = store.Step(Key, [1]);
+        final.Abandon();
+        final.Lease.Dispose();
+        using GssReplyLease retry = Establish(store, Key);
+        final.Abandon();
+        Assert.True(store.TryVerify(Key, [], [3], out GssReplyLease verified));
+        verified.Dispose();
     }
 
     [Fact]
@@ -236,6 +272,53 @@ public sealed class GssContextStoreTests
         Assert.All(provider.Contexts, c => Assert.Equal(1, c.Disposals));
     }
 
+    [Fact]
+    public void GetMic_ProviderCannotSign_RetiresTheContextForAllCallers()
+    {
+        using GssContextStore store = CreateStore(2);
+        using GssReplyLease lease = Establish(store, Key);
+        Context context = Assert.Single(provider.Contexts);
+        context.FailSigning = true;
+        Assert.Throws<AuthenticationException>(() => lease.GetMic([]));
+        context.FailSigning = false;
+        Assert.Throws<AuthenticationException>(() => lease.GetMic([]));
+        Assert.False(store.TryVerify(Key, [], [1], out _));
+        Assert.Equal(0, context.Disposals);
+        lease.Dispose();
+        Assert.Equal(1, context.Disposals);
+    }
+
+    [Fact]
+    public void Retry_OnlySamePeerAndToken_CanRecoverOnceWithinTheDeadline()
+    {
+        using GssContextStore store = CreateStore(2);
+        GssStepResult first = store.Step(Key, [1]);
+        first.RetainForTcp(IPAddress.Loopback);
+        first.Lease.Dispose();
+        Assert.False(store.TryVerify(Key, [], [1], out _));
+        Assert.Equal(
+            GssStepStatus.NameInUse,
+            store.Step(Key, [1], tcpPeer: IPAddress.IPv6Loopback).Status
+        );
+        Assert.Equal(
+            GssStepStatus.NameInUse,
+            store.Step(Key, [0], tcpPeer: IPAddress.Loopback).Status
+        );
+        Assert.Equal(GssStepStatus.NameInUse, store.Step(Key, [1]).Status);
+        using GssReplyLease recovered = store.Step(Key, [1], tcpPeer: IPAddress.Loopback).Lease;
+        Assert.Equal("peer/1", recovered.Principal);
+        Assert.Equal(
+            GssStepStatus.NameInUse,
+            store.Step(Key, [1], tcpPeer: IPAddress.Loopback).Status
+        );
+        GssStepResult other = store.Step(DnsName.Root, [1]);
+        other.RetainForTcp(IPAddress.Loopback);
+        other.Lease.Dispose();
+        clock.Advance(TimeSpan.FromSeconds(60));
+        Assert.Equal(1, provider.Contexts.Last().Disposals);
+        Assert.Equal(0, provider.Contexts.First().Disposals);
+    }
+
     private static GssReplyLease Establish(GssContextStore store, DnsName name)
     {
         GssStepResult result = store.Step(name, [1]);
@@ -279,7 +362,10 @@ public sealed class GssContextStoreTests
             return IsComplete;
         }
 
-        public byte[] GetMic(ReadOnlySpan<byte> message) => [id];
+        public bool FailSigning { get; set; }
+
+        public byte[] GetMic(ReadOnlySpan<byte> message) =>
+            FailSigning ? throw new AuthenticationException() : [id];
 
         public bool VerifyMic(ReadOnlySpan<byte> message, ReadOnlySpan<byte> mic)
         {

@@ -128,7 +128,10 @@ public class DynamicUpdateQueryResolver(
         // registered) the update is refused rather than applied unauthenticated. RFC 2136 §3.3
         // checks permission after the prerequisites; this check comes first on purpose, so a
         // sender without a valid key learns nothing about the zone from prerequisite results.
-        if (request.Tsig is null || context.TransactionSignature is not { IsVerified: true })
+        if (
+            request.Tsig is null
+            || context.TransactionSignature is not { IsVerified: true, Principal: null }
+        )
             return DnsQueryResolution.Handled(ErrorResponse(request, DnsResponseCodeEnum.Refused));
 
         // The key must also be bound to this zone. The pipeline signs this REFUSED, because the

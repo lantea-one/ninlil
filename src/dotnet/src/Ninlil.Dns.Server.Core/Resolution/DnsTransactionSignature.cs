@@ -28,4 +28,16 @@ public record DnsTransactionSignature(
     bool IsVerified,
     DnsResponseCodeEnum Error,
     DnsTsigOptions RequestTsig
-);
+)
+{
+    /// <summary>
+    ///     Gets the authenticated GSS peer. HMAC keys and unauthenticated requests have no principal.
+    /// </summary>
+    public string Principal { get; init; }
+
+    /// <summary>
+    ///     Keeps a negotiated signing context alive until the pipeline has finished the reply.
+    ///     The pipeline releases the lease even on a dropped response or a cancelled query.
+    /// </summary>
+    public IDisposable SigningLease { get; init; }
+}
