@@ -95,6 +95,7 @@ nav:
       - 'Overview': 'guides/index.md'
       - 'DNS':
           - 'Zones and records': 'guides/dns/zones-and-records.md'
+          - 'Active Directory DNS': 'guides/dns/active-directory.md'
           - 'DNSSEC': 'guides/dns/dnssec.md'
           - 'Secondary zones and transfers': 'guides/dns/secondary-zones.md'
           - 'Cloud DNS sync': 'guides/dns/cloud-dns-sync.md'
