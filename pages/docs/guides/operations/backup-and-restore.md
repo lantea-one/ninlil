@@ -26,6 +26,10 @@ dynamically registered DNS name. Servers that only understand format 1 refuse th
 You can still restore a format 1 backup on this server. Its zones start with no name owners,
 GSS updates disabled and no networks allowed to send unsigned updates.
 
+Backups include each zone's aging settings and each dynamic record's last refresh time.
+When you restore a backup without these fields, aging stays off, both the no-refresh and
+refresh intervals default to seven days, and records without a refresh time are static.
+
 ## Before you start
 
 1. An account with `backup:read` to create a backup and `backup:write` to restore one (the bootstrap

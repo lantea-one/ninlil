@@ -140,6 +140,9 @@ public sealed class SystemBackupServiceArchiveValidationTests : IAsyncLifetime
                         "GssUpdatePrincipals",
                         "GssUpdateProxyPrincipals",
                         "UnsignedUpdateNetworks",
+                        "AgingEnabled",
+                        "AgingNoRefreshInterval",
+                        "AgingRefreshInterval",
                     }
                 )
                     zone.Remove(property);
@@ -159,6 +162,9 @@ public sealed class SystemBackupServiceArchiveValidationTests : IAsyncLifetime
         Assert.Empty(restored.GssUpdatePrincipals);
         Assert.Empty(restored.GssUpdateProxyPrincipals);
         Assert.Empty(restored.UnsignedUpdateNetworks);
+        Assert.False(restored.AgingEnabled);
+        Assert.Equal(TimeSpan.FromDays(7), restored.AgingNoRefreshInterval);
+        Assert.Equal(TimeSpan.FromDays(7), restored.AgingRefreshInterval);
     }
 
     /// <summary>Checks for incomplete or mislabelled owner data before the restore can remove existing rows.</summary>
