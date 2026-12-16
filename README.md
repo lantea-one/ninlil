@@ -6304,8 +6304,12 @@ A build publishes nothing until lint and every test have passed (for a build of 
 `main`, the Windows tests included), and its release stays an invisible draft
 until every binary (and the Windows smoke test), both Arch Linux packages, the Deb and RPM packages (after they
 installed and started in Debian, Ubuntu, Rocky Linux and Fedora containers), the multi-architecture image, and every NuGet
-package have been uploaded. Each job that creates, reads or updates the draft uses its automatic
-Forgejo job token. The Linux and Windows build jobs also upload their binaries as run artifacts
+package have been uploaded. The jobs that create the draft and upload files use their automatic
+Forgejo job tokens. The final publish step uses the organization’s `CI_TOKEN` to download the
+draft checksums, combine them into `SHA256SUMS` and publish the release. The download URLs
+require a token with repository write access.
+
+The Linux and Windows build jobs also upload their binaries as run artifacts
 for two days. Packaging, the container image and the Windows smoke test fetch their inputs from
 that run. Draft releases and their assets are visible to repository writers.
 Registry pushes and pre-release cleanup use the organization Actions secrets `CI_TOKEN` and
