@@ -8,13 +8,10 @@ using Ninlil.Dns.Common.Wire.Records;
 namespace Ninlil.Benchmarks.Pipeline;
 
 /// <summary>
-///     This class is the upstream resolver of the pipeline benchmarks: a UDP socket on
-///     <c>127.0.0.1</c> and an OS-assigned port that answers every query with one A record
-///     (<see cref="AnswerAddress" />, TTL <see cref="AnswerTimeToLiveSeconds" />) for the queried
-///     name, after an optional fixed delay. It counts the queries it receives, so a benchmark
-///     can prove that a cache hit never reaches it. The seeded forwarder of
-///     <see cref="PipelineDataSet" /> is pointed at <see cref="Port" /> in each host's setup.
-///     No benchmark touches the internet.
+///     Serves synthetic DNS replies over UDP for in-process and standalone benchmarks.
+///     A queries get a fixed address and other query types get an empty answer with NOERROR.
+///     An optional delay simulates a slower upstream. Benchmarks use <see cref="ReceivedCount" />
+///     to check which queries reach the upstream.
 /// </summary>
 public sealed class FakeUpstreamDnsServer : IAsyncDisposable
 {
@@ -36,14 +33,31 @@ public sealed class FakeUpstreamDnsServer : IAsyncDisposable
     private long _received;
 
     /// <summary>
-    ///     This constructor binds the socket and starts the receive loop.
+    ///     Starts the upstream on IPv4 loopback with an OS-assigned port.
     /// </summary>
     /// <param name="delay">How long the server waits before it answers each query.</param>
     public FakeUpstreamDnsServer(TimeSpan delay = default)
+        : this(new IPEndPoint(IPAddress.Loopback, 0), delay) { }
+
+    /// <summary>
+    ///     Starts the upstream at a benchmark's chosen address and port.
+    /// </summary>
+    /// <param name="listenEndpoint">A local IPv4 or IPv6 endpoint. Port zero lets the OS choose.</param>
+    /// <param name="delay">How long the server waits before it answers each query.</param>
+    public FakeUpstreamDnsServer(IPEndPoint listenEndpoint, TimeSpan delay = default)
     {
         _delay = delay;
-        _socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
-        _socket.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+        _socket = new Socket(listenEndpoint.AddressFamily, SocketType.Dgram, ProtocolType.Udp);
+        try
+        {
+            _socket.Bind(listenEndpoint);
+        }
+        catch
+        {
+            _socket.Dispose();
+            _stopping.Dispose();
+            throw;
+        }
         Port = ((IPEndPoint)_socket.LocalEndPoint).Port;
         _loop = Task.Run(() => ReceiveLoopAsync(_stopping.Token));
     }
@@ -54,14 +68,19 @@ public sealed class FakeUpstreamDnsServer : IAsyncDisposable
     public int Port { get; }
 
     /// <summary>
-    ///     This property contains the number of queries received so far.
+    ///     The cumulative number of UDP datagrams received.
     /// </summary>
     public long ReceivedCount => Interlocked.Read(ref _received);
 
     private async Task ReceiveLoopAsync(CancellationToken stoppingToken)
     {
         byte[] buffer = new byte[4096];
-        EndPoint any = new IPEndPoint(IPAddress.Any, 0);
+        EndPoint any = new IPEndPoint(
+            _socket.AddressFamily == AddressFamily.InterNetworkV6
+                ? IPAddress.IPv6Any
+                : IPAddress.Any,
+            0
+        );
 
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -97,8 +116,10 @@ public sealed class FakeUpstreamDnsServer : IAsyncDisposable
         {
             DnsMessage request = DnsMessageReader.Read(query);
 
-            if (request.Questions.Count == 0)
+            if (request.IsResponse || request.Questions.Count == 0)
                 return;
+
+            DnsQuestion question = request.Questions[0];
 
             DnsMessage response = new()
             {
@@ -108,17 +129,18 @@ public sealed class FakeUpstreamDnsServer : IAsyncDisposable
                 RecursionDesired = request.RecursionDesired,
                 RecursionAvailable = true,
                 ResponseCode = DnsResponseCodeEnum.NoError,
-                Questions = { request.Questions[0] },
+                Questions = { question },
             };
-            response.Answers.Add(
-                new DnsResourceRecord(
-                    request.Questions[0].Name,
-                    DnsResourceRecordTypeEnum.A,
-                    DnsClassEnum.Internet,
-                    AnswerTimeToLiveSeconds,
-                    new ARecordDataCodec().Write(new ARecordData(AnswerAddress))
-                )
-            );
+            if (question.Type == DnsResourceRecordTypeEnum.A)
+                response.Answers.Add(
+                    new DnsResourceRecord(
+                        question.Name,
+                        DnsResourceRecordTypeEnum.A,
+                        DnsClassEnum.Internet,
+                        AnswerTimeToLiveSeconds,
+                        new ARecordDataCodec().Write(new ARecordData(AnswerAddress))
+                    )
+                );
 
             if (_delay > TimeSpan.Zero)
                 await Task.Delay(_delay, stoppingToken);
