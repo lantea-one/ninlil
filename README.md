@@ -1028,9 +1028,27 @@ records under `/api/zones/<zone-id>/records`. The console does the same under **
 
    Both answer `204`.
 
-**Accept dynamic updates (optional).** A client can change a zone's records with an RFC 2136
-dynamic update. Ninlil accepts an update only for a `Primary` or `CloudPrimary` zone that opts in,
-and only when the update is signed with a TSIG key that the zone lists.
+**Accept dynamic updates (optional).**
+
+Enable `dynamicUpdateEnabled` on a `Primary` or `CloudPrimary` zone to accept RFC 2136
+updates. Each zone also controls which senders may update it. HMAC keys must appear in
+`updateTsigKeyNames`. For Kerberos, enable `gssUpdateEnabled` and list the permitted
+principals in `gssUpdatePrincipals`. Patterns match the entire case-sensitive principal.
+An asterisk matches any sequence of characters, so `*@EXAMPLE.TEST` permits principals
+in that realm. A proxy must match both this list and `gssUpdateProxyPrincipals`.
+
+A Kerberos sender claims names it registers. Other principals cannot change a claimed name
+unless they are permitted proxies. A proxy preserves an existing claim. Deleting the
+last record at a name removes its claim. An authorized HMAC key can change any name
+in the zone.
+
+For unsigned updates, list IPv4 or IPv6 CIDR networks in `unsignedUpdateNetworks`.
+An allowed address can change only names without a Kerberos claim. Unsigned updates
+never create claims. Address checks cannot authenticate a sender. Restrict these networks
+to trusted clients and prevent source address spoofing at the network boundary.
+GSS updates are disabled by default and all sender lists default to empty. A valid
+signed request without permission gets a signed `REFUSED` reply. An invalid signature
+fails TSIG verification.
 
 Ninlil reads and writes TKEY records (RFC 2930) during DNS exchanges and excludes them
 from zones and DNS caches. Over UDP, TCP and TLS, a TKEY query with truncated key data in the
@@ -1044,12 +1062,29 @@ Set `DnsServer:Tsig:Gss:KeytabPath` to the absolute path of a keytab readable by
 Set `DnsServer:Tsig:Gss:Enable` to `true` and restart Ninlil. It defaults to `false`.
 
 Clients start negotiation with an unsigned TKEY query over TCP or UDP. For a truncated
-UDP reply, retry the same step over TCP from the same address within 60 seconds.
-Keep a client's exchanges on the same server. A restart drops negotiated keys. The server keeps up to 1,024 contexts by default
+UDP reply, retry the same step promptly over TCP from the same address.
+Keep a client's exchanges on the same server. A restart drops negotiated keys. The server keeps up
+to 1,024 contexts by default
 (`DnsServer:Tsig:Gss:MaxContexts`). Unfinished negotiations expire after 60 seconds and
 authenticated keys expire with the Kerberos security context. A GSS identity does not
 inherit the permissions of a configured HMAC key with the same name. Dynamic updates and
 zone transfers still require their own authorization.
+
+GSS and unsigned updates require transactional storage. Relational providers and
+transaction-capable MongoDB deployments support these updates. Standalone MongoDB
+returns `SERVFAIL` for GSS and unsigned updates. HMAC updates can still work when
+they do not change ownership claims.
+
+For example, enable a Kerberos realm and an update proxy for a zone through the API.
+Replace `<zone-id>` and `<token>` with the zone identifier and a token with
+`zones:write` permission. Configure the MIT keytab and service principal above before
+sending signed updates.
+
+   ```bash
+   curl -k -X PATCH 'https://127.0.0.1:18443/api/zones/<zone-id>' -H 'Authorization: Bearer <token>' -H 'Content-Type: application/json' -d '{"dynamicUpdateEnabled":true,"gssUpdateEnabled":true,"gssUpdatePrincipals":["*@EXAMPLE.TEST"],"gssUpdateProxyPrincipals":["dhcp@EXAMPLE.TEST"],"unsignedUpdateNetworks":[]}'
+   ```
+
+The HMAC example below uses a separate key.
 
 1. Create a TSIG key. Leave out `secret` and Ninlil generates one. The answer shows the secret
    once; copy it. The next steps call it `<secret>`:
@@ -1173,7 +1208,7 @@ of a zone into the matching reverse zone.
   §4.3.3, RFC 4034 §6.2), so one spelling must do the signing. At start, Ninlil lowercases a key
   that was saved with capitals. When two keys differ only in case, it leaves both as they are and
   writes a warning that names them to the log.
-- A TSIG key is not server-wide. Each zone lists the keys allowed to update it
+- HMAC keys are scoped to zones. Each zone lists the keys allowed to update it
   (`updateTsigKeyNames`) and the keys allowed to transfer it (`transferTsigKeyNames`). An empty list
   accepts no key. A request signed with a valid key that the zone does not list gets a signed
   `REFUSED`.
@@ -1190,9 +1225,8 @@ of a zone into the matching reverse zone.
   10 or 11 octets passes that rule but gets `BADTRUNC` (TSIG error 22), because Ninlil accepts no
   MAC shorter than 12 octets.
 - A dynamic update answers `NOTAUTH` when the zone section names a class other than `IN` or a
-  zone that Ninlil does not host. It answers `REFUSED` for an unsigned update, for a key the zone
-  does not list, for a zone type that is not `Primary` or `CloudPrimary` and for a zone that has
-  not opted in. A zone with no SOA record answers `SERVFAIL`.
+  zone that Ninlil does not host. It answers `REFUSED` when the sender lacks permission or the
+  zone has not opted in. A zone with no SOA record answers `SERVFAIL`.
 - PTR management is off unless `autoManagePtrRecords` is `true` on the zone or the server-wide
   default is on. It works for `Primary` and `CloudPrimary` zones only. `ptrIpv4PrefixLength` picks
   the size of each reverse zone: 24 (the default) means one reverse zone per third octet, and 25 to
@@ -1909,8 +1943,8 @@ secrets for one provider account. Several zones can share it.
 7. Wait for the next sync. The zone's records then match the provider's.
 
 **Accept dynamic updates on a `CloudPrimary` zone (optional).** Follow "Accept dynamic updates"
-in [Zones and records](#zones-and-records). The zone opts in, the update is signed with a TSIG key
-and the zone lists the key, as for a `Primary` zone.
+in [Zones and records](#zones-and-records). The same zone permissions apply as for a
+`Primary` zone.
 
 #### Check that it worked
 
@@ -1948,7 +1982,7 @@ Not run: the checks below need a provider account.
   An edit through the REST API or the console waits for the next interval. A dynamic update, and
   the ACME challenge record, start a push right away.
 - **Dynamic updates on a `CloudPrimary` zone.** The zone accepts RFC 2136 updates with the rules of
-  a `Primary` zone: the zone opts in, the update is TSIG-signed and the key is listed on the zone.
+  a `Primary` zone. The zone must opt in and authorize the sender.
   Ninlil stores an accepted update and answers it at once, then pushes the zone within moments. If
   the push fails, the zone's regular sync retries it and a `CloudDnsZoneSyncFailed` event is
   raised. An update that adds a record of a type the providers cannot hold (anything but A, AAAA,

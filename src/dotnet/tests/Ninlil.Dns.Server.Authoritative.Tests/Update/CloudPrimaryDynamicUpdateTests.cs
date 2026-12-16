@@ -28,7 +28,7 @@ namespace Ninlil.Dns.Server.Authoritative.Tests.Update;
 ///     <see cref="IZoneUpdateService" /> and a temporary SQLite database. A recording
 ///     <see cref="ICloudZoneSyncTrigger" /> shows when a push is requested.
 /// </summary>
-public sealed class CloudPrimaryDynamicUpdateTests : IAsyncLifetime
+public sealed partial class CloudPrimaryDynamicUpdateTests : IAsyncLifetime
 {
     private const string UpdateKey = "update-key";
     private const string CloudZone = "cloud-primary.example";
@@ -126,6 +126,7 @@ public sealed class CloudPrimaryDynamicUpdateTests : IAsyncLifetime
                     (CloudZoneDisabled, ZoneTypeEnum.CloudPrimary, false, true),
                     (PrimaryZone, ZoneTypeEnum.Primary, true, true),
                     (PrimaryZoneNoSoa, ZoneTypeEnum.Primary, true, false),
+                    (SecureZone, ZoneTypeEnum.Primary, true, true),
                 }
             )
             {
@@ -139,6 +140,10 @@ public sealed class CloudPrimaryDynamicUpdateTests : IAsyncLifetime
                         Type = type,
                         DynamicUpdateEnabled = enabled,
                         UpdateTsigKeyNames = [UpdateKey],
+                        GssUpdateEnabled = name == SecureZone,
+                        GssUpdatePrincipals = name == SecureZone ? ["*@EXAMPLE.TEST"] : [],
+                        GssUpdateProxyPrincipals = name == SecureZone ? [Proxy, "proxy@OTHER"] : [],
+                        UnsignedUpdateNetworks = name == SecureZone ? ["192.0.2.0/24"] : [],
                         CreatedAtUtc = DateTimeOffset.UtcNow,
                     }
                 );
@@ -277,6 +282,15 @@ public sealed class CloudPrimaryDynamicUpdateTests : IAsyncLifetime
         string keyName,
         string principal,
         params DnsResourceRecord[] updates
+    ) => await ResolveUpdateAsync(zoneName, keyName, principal, IPAddress.Loopback, updates);
+
+    private async Task<DnsResponseCodeEnum> ResolveUpdateAsync(
+        string zoneName,
+        string keyName,
+        string principal,
+        IPAddress remote,
+        DnsResourceRecord[] updates,
+        DnsResourceRecord prerequisite = null
     )
     {
         DnsMessage request = new()
@@ -293,35 +307,38 @@ public sealed class CloudPrimaryDynamicUpdateTests : IAsyncLifetime
             },
         };
         request.AuthorityRecords.AddRange(updates);
-        DnsTsigOptions tsig = new(
-            DnsName.Parse(keyName),
-            principal is null ? DnsTsigOptions.HmacSha256AlgorithmName : DnsName.Parse("gss-tsig"),
-            (ulong)DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
-            300,
-            [1],
-            request.Id,
-            DnsResponseCodeEnum.NoError,
-            []
-        );
+        if (prerequisite is not null)
+            request.Answers.Add(prerequisite);
+        DnsTsigOptions tsig = keyName is null
+            ? null
+            : new(
+                DnsName.Parse(keyName),
+                principal is null
+                    ? DnsTsigOptions.HmacSha256AlgorithmName
+                    : DnsName.Parse("gss-tsig"),
+                (ulong)DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+                300,
+                [1],
+                request.Id,
+                DnsResponseCodeEnum.NoError,
+                []
+            );
         request.Tsig = tsig;
 
         DnsQueryResolution resolution = await _resolver.TryResolveAsync(
             new DnsQueryContext(
                 request,
                 DnsTransportProtocolEnum.Udp,
-                IPAddress.Loopback,
+                remote,
                 DateTimeOffset.UtcNow
             )
             {
-                TransactionSignature = new DnsTransactionSignature(
-                    keyName,
-                    true,
-                    DnsResponseCodeEnum.NoError,
-                    tsig
-                )
-                {
-                    Principal = principal,
-                },
+                TransactionSignature = tsig is null
+                    ? null
+                    : new DnsTransactionSignature(keyName, true, DnsResponseCodeEnum.NoError, tsig)
+                    {
+                        Principal = principal,
+                    },
             }
         );
 

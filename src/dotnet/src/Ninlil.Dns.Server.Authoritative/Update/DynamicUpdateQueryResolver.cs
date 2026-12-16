@@ -3,7 +3,6 @@ using Microsoft.Extensions.Logging;
 using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Common.Wire;
 using Ninlil.Dns.Data.Abstractions.Entity;
-using Ninlil.Dns.Data.Abstractions.Repository;
 using Ninlil.Dns.Server.Authoritative.Cache;
 using Ninlil.Dns.Server.Authoritative.CloudSync;
 using Ninlil.Dns.Server.Authoritative.Journal;
@@ -16,12 +15,8 @@ namespace Ninlil.Dns.Server.Authoritative.Update;
 ///     This class is the <see cref="IDnsQueryResolver" /> for RFC 2136 dynamic update (the
 ///     UPDATE opcode). It answers FORMERR unless the Zone Section is one SOA/IN question, NOTAUTH
 ///     when this server does not host that zone or the name is not its apex, and REFUSED unless
-///     the zone is a Primary or CloudPrimary with <see cref="ZoneEntity.DynamicUpdateEnabled" /> and the request
-///     carries a TSIG signature that the pipeline verified
-///     (<see cref="DnsQueryContext.TransactionSignature" />) with a key listed in
-///     <see cref="ZoneEntity.UpdateTsigKeyNames" />. It then checks the prerequisites
-///     and prescans the update section with <see cref="DynamicUpdateProcessor" /> and applies
-///     the result through <see cref="IZoneUpdateService" />.
+///     the zone and sender permit the update. The primary data and ownership checks run
+///     together under the write lock in <see cref="IZoneUpdateService.ApplyDynamicUpdateAsync" />.
 ///     <para>
 ///         A CloudPrimary zone keeps its local records as the source of truth. An accepted update
 ///         is applied locally exactly as for a Primary zone and answered NOERROR at once; the
@@ -33,17 +28,6 @@ namespace Ninlil.Dns.Server.Authoritative.Update;
 ///         (<see cref="CloudZoneUpdatePolicy.IsPushable" />). The provider's own SOA serial is
 ///         unrelated to the local one, because the SOA is never pushed. Without an
 ///         <see cref="ICloudZoneSyncTrigger" /> the zone waits for its sync interval.
-///     </para>
-///     <para>
-///         An update to a zone without an SOA gets SERVFAIL and one warning, because the serial
-///         cannot be advanced.
-///     </para>
-///     <para>
-///         The enable flag and apex come from <see cref="AuthoritativeZoneCache" />, which may be
-///         briefly stale; that only moves the moment an update starts or stops being accepted.
-///         The records themselves are read from the repositories in a new scope, because
-///         prerequisites must be checked against current data and the cache is updated later
-///         through the event bus.
 ///     </para>
 ///     <para>
 ///         Replies are plain messages. The pipeline signs them as its last step
@@ -60,7 +44,7 @@ namespace Ninlil.Dns.Server.Authoritative.Update;
 ///     The trigger used to request a push after a CloudPrimary update, or <see langword="null" />
 ///     when the zone should wait for its regular sync.
 /// </param>
-/// <param name="logger">The logger for the no-SOA warning and the applied-update message.</param>
+/// <param name="logger">The logger for failed transactions and applied cloud zone updates.</param>
 public class DynamicUpdateQueryResolver(
     AuthoritativeZoneCache zoneCache,
     IServiceScopeFactory scopeFactory,
@@ -111,55 +95,26 @@ public class DynamicUpdateQueryResolver(
                 ErrorResponse(request, DnsResponseCodeEnum.NotAuthoritative)
             );
 
-        // Primary and CloudPrimary are the zone types this server originates. The other types are
-        // refused because their content comes from elsewhere, and forwarding an update to the
-        // primary (RFC 2136 §6) is not supported. A CloudPrimary zone needs the same opt-in and
-        // key binding as a Primary zone.
-        bool isCloudPrimary = zone.Zone.Type == ZoneTypeEnum.CloudPrimary;
-
-        if (
-            (zone.Zone.Type != ZoneTypeEnum.Primary && !isCloudPrimary)
-            || !zone.Zone.DynamicUpdateEnabled
-        )
+        // Reject ineligible senders before taking the writer lock. The service rechecks
+        // permission on the primary because revocation can precede a cache refresh.
+        if (DynamicUpdatePermission.Authorize(zone.Zone, context) is null)
             return DnsQueryResolution.Handled(ErrorResponse(request, DnsResponseCodeEnum.Refused));
 
-        // Dynamic update always requires TSIG; there is no address-based allowance, as for zone
-        // transfers. The pipeline verified the signature; without that outcome (no TSIG service
-        // registered) the update is refused rather than applied unauthenticated. RFC 2136 §3.3
-        // checks permission after the prerequisites; this check comes first on purpose, so a
-        // sender without a valid key learns nothing about the zone from prerequisite results.
-        if (
-            request.Tsig is null
-            || context.TransactionSignature is not { IsVerified: true, Principal: null }
-        )
-            return DnsQueryResolution.Handled(ErrorResponse(request, DnsResponseCodeEnum.Refused));
-
-        // The key must also be bound to this zone. The pipeline signs this REFUSED, because the
-        // request's signature verified.
-        if (
-            !ZoneTsigKeyBinding.IsAllowed(
-                zone.Zone.UpdateTsigKeyNames,
-                context.TransactionSignature.KeyName
-            )
-        )
-            return DnsQueryResolution.Handled(ErrorResponse(request, DnsResponseCodeEnum.Refused));
-
-        await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
-
-        IRecordRepository recordRepository =
-            scope.ServiceProvider.GetRequiredService<IRecordRepository>();
-        IReadOnlyList<RecordEntity> currentRecords = await recordRepository.ListByZoneIdAsync(
-            zone.Zone.Id,
-            stoppingToken
-        );
-
-        // Without an SOA the serial cannot be advanced and ApplyChangesAsync would throw. SERVFAIL
-        // (RFC 1035 §4.1.1: the server could not process the request) is the honest answer, and
-        // it comes after the TSIG checks, so an unauthenticated sender learns nothing.
-        if (!currentRecords.Any(record => record.Type == DnsResourceRecordTypeEnum.Soa))
+        DynamicUpdateResult result;
+        try
         {
+            await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
+            IZoneUpdateService service =
+                scope.ServiceProvider.GetRequiredService<IZoneUpdateService>();
+            result = await service.ApplyDynamicUpdateAsync(zone.Zone.Id, context, stoppingToken);
+        }
+        catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
+        {
+            // A conflicting database writer invalidates both the prerequisite check and the
+            // proposed ownership changes. The client can retry against the new zone contents.
             logger?.LogWarning(
-                "Zone '{ZoneName}' has no SOA record; add one before it can accept dynamic updates.",
+                exception,
+                "Could not commit a dynamic update to zone '{ZoneName}'.",
                 zone.Zone.Name
             );
             return DnsQueryResolution.Handled(
@@ -167,81 +122,21 @@ public class DynamicUpdateQueryResolver(
             );
         }
 
-        // The Prerequisite section is the Answer section; RFC 2136 §3.2 checks it against the
-        // zone before any update is applied.
-        DnsResponseCodeEnum prerequisiteResult = DynamicUpdateProcessor.CheckPrerequisites(
-            request.Answers,
-            currentRecords,
-            zone.ApexName
-        );
-
-        if (prerequisiteResult != DnsResponseCodeEnum.NoError)
-            return DnsQueryResolution.Handled(ErrorResponse(request, prerequisiteResult));
-
-        // The Update section is the request's Authority section (RFC 2136 §3.4.1 prescan).
-        DnsResponseCodeEnum prescanResult = DynamicUpdateProcessor.PrescanUpdateSection(
-            request.AuthorityRecords,
-            zoneSection.Class,
-            zone.ApexName
-        );
-
-        if (prescanResult != DnsResponseCodeEnum.NoError)
-            return DnsQueryResolution.Handled(ErrorResponse(request, prescanResult));
-
-        (List<RecordEntity> toAdd, List<RecordEntity> toRemove) =
-            DynamicUpdateProcessor.ComputeDiff(
-                request.AuthorityRecords,
-                currentRecords,
-                zone.Zone.Id,
-                zone.ApexName
-            );
-
-        // A CloudPrimary zone is served by the provider's servers too, so an added record the
-        // providers cannot hold would be answered locally and never publicly, while the client
-        // sees success. Refuse the whole update (RFC 2136 §3.4.2.1: a failed update is undone as
-        // a whole, so nothing is applied). Deletions are always allowed.
-        if (
-            isCloudPrimary
-            && toAdd.Find(record => !CloudZoneUpdatePolicy.IsPushable(record, zone.Zone.Name))
-                is { } unpushable
-        )
+        if (result.RequestCloudSync)
         {
-            logger?.LogDebug(
-                "Refused an update to cloud zone '{ZoneName}': a {RecordType} record cannot be pushed to the provider.",
+            logger?.LogInformation(
+                "Applied a dynamic update to cloud zone '{ZoneName}' ({Added} added, {Removed} removed). A push to the provider is requested.",
                 zone.Zone.Name,
-                unpushable.Type
+                result.Added,
+                result.Removed
             );
-            return DnsQueryResolution.Handled(ErrorResponse(request, DnsResponseCodeEnum.Refused));
+            cloudSync?.RequestSync(zone.Zone.Id);
         }
-
-        if (toAdd.Count > 0 || toRemove.Count > 0)
-        {
-            IZoneUpdateService zoneUpdateService =
-                scope.ServiceProvider.GetRequiredService<IZoneUpdateService>();
-            await zoneUpdateService.ApplyChangesAsync(
-                zone.Zone.Id,
-                toAdd,
-                toRemove,
-                null,
-                stoppingToken
-            );
-
-            // The change is committed locally, which is the point RFC 2136 §3.5 requires before
-            // the reply. The push is only requested: it does not delay the answer, and a failed
-            // push heals on the next pass.
-            if (isCloudPrimary)
-            {
-                logger?.LogInformation(
-                    "Applied a dynamic update to cloud zone '{ZoneName}' ({Added} added, {Removed} removed); a push to the provider is requested.",
-                    zone.Zone.Name,
-                    toAdd.Count,
-                    toRemove.Count
-                );
-                cloudSync?.RequestSync(zone.Zone.Id);
-            }
-        }
-
-        return DnsQueryResolution.Handled(SuccessResponse(request, zoneSection));
+        return DnsQueryResolution.Handled(
+            result.Code == DnsResponseCodeEnum.NoError
+                ? SuccessResponse(request, zoneSection)
+                : ErrorResponse(request, result.Code)
+        );
     }
 
     /// <summary>

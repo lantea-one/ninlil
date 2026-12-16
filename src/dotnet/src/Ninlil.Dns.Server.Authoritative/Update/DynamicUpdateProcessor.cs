@@ -192,8 +192,7 @@ public static class DynamicUpdateProcessor
 
     /// <summary>
     ///     This method applies the update section in order to a working copy of the zone's records
-    ///     and returns the net difference, which the caller passes to
-    ///     <see cref="Journal.IZoneUpdateService.ApplyChangesAsync" />.
+    ///     and returns the net difference, which <see cref="Journal.ZoneUpdateService" /> commits alongside name ownership.
     /// </summary>
     /// <param name="updates">The update section (the request's Authority section).</param>
     /// <param name="currentRecords">The zone's current records, before any update is applied.</param>
@@ -217,6 +216,10 @@ public static class DynamicUpdateProcessor
                 )
                 .Where(pair => pair.Item2 is not null),
         ];
+
+        // Rows the codec cannot represent never enter the working set. They cannot be
+        // removals, especially when the request has no permission to touch their names.
+        HashSet<Guid> originalIds = [.. working.Select(pair => pair.Entity.Id)];
 
         foreach (DnsResourceRecord update in updates)
         {
@@ -332,7 +335,6 @@ public static class DynamicUpdateProcessor
             }
         }
 
-        HashSet<Guid> originalIds = [.. currentRecords.Select(record => record.Id)];
         HashSet<Guid> finalIds = [.. working.Select(pair => pair.Entity.Id)];
 
         List<RecordEntity> toAdd =
@@ -343,7 +345,9 @@ public static class DynamicUpdateProcessor
         ];
         List<RecordEntity> toRemove =
         [
-            .. currentRecords.Where(record => !finalIds.Contains(record.Id)),
+            .. currentRecords.Where(record =>
+                originalIds.Contains(record.Id) && !finalIds.Contains(record.Id)
+            ),
         ];
 
         return (toAdd, toRemove);

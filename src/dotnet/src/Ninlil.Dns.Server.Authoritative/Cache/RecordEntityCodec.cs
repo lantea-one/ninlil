@@ -141,7 +141,7 @@ public static class RecordEntityCodec
         {
             Id = Guid.NewGuid(),
             ZoneId = zoneId,
-            Name = record.Name.ToString().TrimEnd('.'),
+            Name = record.Name.ToString()[..^1],
             Type = record.Type,
             Class = record.Class,
             TimeToLiveSeconds = record.TimeToLive,

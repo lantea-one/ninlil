@@ -13,9 +13,9 @@ namespace Ninlil.Web.Examples.Zones;
 public class ZoneWriteRequestExample : IMultipleExamplesProvider<ZoneWriteRequest>
 {
     /// <summary>
-    ///     This method returns the three most common zone shapes, which use different fields: a
-    ///     signed <see cref="ZoneTypeEnum.Primary" /> zone with DNSSEC, NOTIFY, CAA and PTR
-    ///     settings, an unsigned <see cref="ZoneTypeEnum.Secondary" /> zone that needs
+    ///     This method returns three zone shapes that use different fields: a signed
+    ///     <see cref="ZoneTypeEnum.Primary" /> zone with dynamic updates and record automation,
+    ///     an unsigned <see cref="ZoneTypeEnum.Secondary" /> zone that needs
     ///     <see cref="ZoneWriteRequest.PrimaryServerAddresses" /> instead, and a
     ///     <see cref="ZoneTypeEnum.Forwarder" /> zone with
     ///     <see cref="ZoneWriteRequest.ForwarderAddresses" /> and its DNSSEC validation switch.
@@ -25,7 +25,8 @@ public class ZoneWriteRequestExample : IMultipleExamplesProvider<ZoneWriteReques
             new()
             {
                 Name = "Primary, DNSSEC-signed zone",
-                Summary = "A self-hosted, signed zone with CAA/PTR automation enabled.",
+                Summary =
+                    "A self-hosted, signed zone with GSS-TSIG, scoped unsigned updates, and CAA/PTR automation.",
                 Value = new ZoneWriteRequest(
                     "example.com",
                     ZoneTypeEnum.Primary,
@@ -39,7 +40,7 @@ public class ZoneWriteRequestExample : IMultipleExamplesProvider<ZoneWriteReques
                     ForwarderAddresses: null,
                     NotifyAddresses: ["192.0.2.53", "192.0.2.54"],
                     TsigKeyName: "secondary-transfer-key",
-                    DynamicUpdateEnabled: false,
+                    DynamicUpdateEnabled: true,
                     Comments: "Primary authoritative zone for the example.com domain.",
                     CloudProviderCredentialId: null,
                     CloudProviderZoneId: null,
@@ -50,7 +51,11 @@ public class ZoneWriteRequestExample : IMultipleExamplesProvider<ZoneWriteReques
                     PtrIpv4PrefixLength: null,
                     PtrIpv6PrefixLength: null,
                     UpdateTsigKeyNames: ["example-update-key"],
-                    TransferTsigKeyNames: ["secondary-transfer-key"]
+                    TransferTsigKeyNames: ["secondary-transfer-key"],
+                    GssUpdateEnabled: true,
+                    GssUpdatePrincipals: ["*@EXAMPLE.COM"],
+                    GssUpdateProxyPrincipals: ["dhcp@EXAMPLE.COM"],
+                    UnsignedUpdateNetworks: ["192.0.2.0/25"]
                 ),
             },
             new()
