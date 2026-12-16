@@ -6,15 +6,24 @@
     </a>
     <h1>{{ zoneName() ?? 'Records' }}</h1>
   </div>
-  <a
-    *appIfPermission="'zones:write'"
-    cButton
-    color="primary"
-    [routerLink]="['/zones', zoneId, 'records', 'new']"
-  >
-    <svg cIcon name="cilPlus" size="sm"></svg>
-    Add record
-  </a>
+  <div *appIfPermission="'zones:write'" class="record-list-actions">
+    @if (zoneAllowsScavenging()) {
+      <button
+        cButton
+        color="secondary"
+        variant="outline"
+        type="button"
+        [disabled]="scavengingPending()"
+        (click)="scavenge()"
+      >
+        {{ scavengingPending() ? 'Scavenging…' : 'Scavenge now' }}
+      </button>
+    }
+    <a cButton color="primary" [routerLink]="['/zones', zoneId, 'records', 'new']">
+      <svg cIcon name="cilPlus" size="sm"></svg>
+      Add record
+    </a>
+  </div>
 </div>
 
 @if (errorMessage()) {
@@ -44,7 +53,15 @@
     <table cdk-table cTable hover [responsive]="true" [dataSource]="records()" class="record-table">
       <ng-container cdkColumnDef="name">
         <th cdk-header-cell *cdkHeaderCellDef>Name</th>
-        <td cdk-cell *cdkCellDef="let record">{{ record.name }}</td>
+        <td cdk-cell *cdkCellDef="let record">
+          {{ record.name }}
+          @if (record.dynamicRefreshedUtc; as refreshed) {
+            <span class="record-timestamp">
+              Dynamic, refreshed
+              <time [attr.datetime]="refreshed">{{ refreshed | date: 'medium' }}</time>
+            </span>
+          }
+        </td>
       </ng-container>
 
       <ng-container cdkColumnDef="type">

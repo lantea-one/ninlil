@@ -433,6 +433,127 @@
                     }
                     <p class="hint">With none ticked, no key can update this zone.</p>
                   </fieldset>
+                  <c-form-check [switch]="true" class="mb-3">
+                    <input
+                      cFormCheckInput
+                      id="zone-gss-update"
+                      type="checkbox"
+                      role="switch"
+                      formControlName="gssUpdateEnabled"
+                      aria-describedby="zone-gss-hint"
+                    />
+                    <label cFormCheckLabel for="zone-gss-update"
+                      >Allow Kerberos (GSS-TSIG) updates</label
+                    >
+                    <div cFormText id="zone-gss-hint">
+                      Requires dynamic updates and a configured Kerberos service.
+                    </div>
+                  </c-form-check>
+                  <div class="field-row">
+                    <div class="field">
+                      <label cLabel for="zone-gss-principals"
+                        >Allowed Kerberos principal patterns</label
+                      >
+                      <textarea
+                        cFormControl
+                        id="zone-gss-principals"
+                        formControlName="gssUpdatePrincipalsText"
+                        rows="2"
+                        placeholder="*@EXAMPLE.TEST"
+                        aria-describedby="zone-gss-principals-hint"
+                      ></textarea>
+                      <div cFormText id="zone-gss-principals-hint">
+                        One case-sensitive pattern per line. Spaces are significant.
+                        <code>*</code> matches any sequence of characters.
+                      </div>
+                    </div>
+                    <div class="field">
+                      <label cLabel for="zone-gss-proxies">Kerberos proxy principal patterns</label>
+                      <textarea
+                        cFormControl
+                        id="zone-gss-proxies"
+                        formControlName="gssUpdateProxyPrincipalsText"
+                        rows="2"
+                        aria-describedby="zone-gss-proxies-hint"
+                      ></textarea>
+                      <div cFormText id="zone-gss-proxies-hint">
+                        One pattern per line. Spaces are significant. A proxy can update names owned
+                        by other principals and must also match an allowed principal pattern.
+                      </div>
+                    </div>
+                  </div>
+                  <div class="field full-width">
+                    <label cLabel for="zone-unsigned-networks"
+                      >Networks allowed to send unsigned updates</label
+                    >
+                    <textarea
+                      cFormControl
+                      id="zone-unsigned-networks"
+                      formControlName="unsignedUpdateNetworksText"
+                      rows="2"
+                      aria-describedby="zone-unsigned-networks-hint"
+                    ></textarea>
+                    <div cFormText id="zone-unsigned-networks-hint">
+                      One IPv4 or IPv6 CIDR per line. Unsigned updates cannot change names that a
+                      Kerberos principal owns. Leave this list empty to reject unsigned updates.
+                    </div>
+                  </div>
+                  <c-form-check [switch]="true" class="mb-3">
+                    <input
+                      cFormCheckInput
+                      id="zone-aging"
+                      type="checkbox"
+                      role="switch"
+                      formControlName="agingEnabled"
+                      aria-describedby="zone-aging-hint"
+                    />
+                    <label cFormCheckLabel for="zone-aging"
+                      >Allow scavenging of stale dynamic records</label
+                    >
+                    <div cFormText id="zone-aging-hint">
+                      Scavenging can remove dynamic records once both intervals have elapsed since
+                      their last refresh. Static records are kept.
+                    </div>
+                  </c-form-check>
+                  <div class="field-row">
+                    <div class="field">
+                      <label cLabel for="zone-aging-no-refresh">No-refresh interval</label>
+                      <input
+                        cFormControl
+                        id="zone-aging-no-refresh"
+                        formControlName="agingNoRefreshInterval"
+                        aria-describedby="zone-aging-no-refresh-hint zone-aging-format"
+                      />
+                      <div cFormText id="zone-aging-no-refresh-hint">
+                        During this interval, an unchanged update keeps the existing refresh
+                        timestamp.
+                      </div>
+                    </div>
+                    <div class="field">
+                      <label cLabel for="zone-aging-refresh">Refresh interval</label>
+                      <input
+                        cFormControl
+                        id="zone-aging-refresh"
+                        formControlName="agingRefreshInterval"
+                        aria-describedby="zone-aging-refresh-hint zone-aging-format"
+                      />
+                      <div cFormText id="zone-aging-refresh-hint">
+                        An unchanged update can renew the timestamp during this additional interval.
+                      </div>
+                    </div>
+                  </div>
+                  <p class="hint" id="zone-aging-format">
+                    Use <code>d.hh:mm:ss</code> or <code>hh:mm:ss</code>. For seven days, enter
+                    <code>7.00:00:00</code>.
+                  </p>
+                  @if (
+                    form.controls.agingNoRefreshInterval.invalid ||
+                    form.controls.agingRefreshInterval.invalid
+                  ) {
+                    <div class="field-error">
+                      Enter an interval in the displayed format for each field.
+                    </div>
+                  }
                 }
                 <fieldset class="field full-width mb-3" id="zone-transfer-keys">
                   <legend class="form-label">

@@ -1,9 +1,14 @@
 <div class="zone-list-header">
   <h1>Zones</h1>
-  <a *appIfPermission="'zones:write'" cButton color="primary" routerLink="/zones/new">
-    <svg cIcon name="cilPlus" size="sm"></svg>
-    New zone
-  </a>
+  <div *appIfPermission="'zones:write'" class="zone-list-actions">
+    <a cButton color="secondary" variant="outline" routerLink="/zones/new-active-directory">
+      New Active Directory zone
+    </a>
+    <a cButton color="primary" routerLink="/zones/new">
+      <svg cIcon name="cilPlus" size="sm"></svg>
+      New zone
+    </a>
+  </div>
 </div>
 
 @if (errorMessage()) {

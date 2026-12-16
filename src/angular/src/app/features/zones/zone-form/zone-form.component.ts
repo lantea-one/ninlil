@@ -55,12 +55,26 @@ import {
 } from '../zone.model';
 import { AuthService } from '../../../core/auth/auth.service';
 
-/** This function splits one-address-per-line textarea text into trimmed, non-empty entries. */
-function splitAddressLines(text: string): string[] {
+/** This function splits one-entry-per-line textarea text into trimmed, non-empty entries. */
+function splitLines(text: string): string[] {
   return text
     .split('\n')
     .map((line) => line.trim())
     .filter((line) => line.length > 0);
+}
+
+/** The seven-day interval used for each phase of aging on a new zone. */
+const DEFAULT_AGING_INTERVAL = '7.00:00:00';
+
+/** The constant .NET TimeSpan format returned by the aging settings API. */
+const AGING_INTERVAL_FORMAT = /^(?:\d{1,4}\.)?(?:[01]?\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,7})?$/;
+
+/**
+ * Splits Kerberos patterns without changing literal spaces, which affect authorization.
+ * Accepts pasted CRLF and ignores blank lines.
+ */
+function splitPrincipalPatterns(text: string): string[] {
+  return text.split(/\r?\n/).filter((line) => line.trim().length > 0);
 }
 
 /**
@@ -86,10 +100,9 @@ const CUSTOM_CLOUD_CREDENTIAL_OPTION = '__custom__';
  * The type-specific sections (transfer source, forwarding, cloud sync, DNSSEC signing, dynamic
  * updates, automatic CAA/PTR records) show or hide with the selected {@link ZoneTypeEnum}, using
  * the helpers in `zone.model.ts`. Hidden fields stay in the `FormGroup`, so switching type and back
- * keeps what was typed, and every field is sent on save, with one exception: `dynamicUpdateEnabled`
- * is sent as `false` unless the type supports dynamic updates ({@link supportsDynamicUpdate}), so
- * a stored flag never survives on a type that ignores it. `ZonesController.ApplyWrite` stores the
- * fields; the server ignores the ones that do not apply to the zone's type.
+ * keeps what was typed. A type without dynamic updates sends `dynamicUpdateEnabled: false` and
+ * omits the hidden Kerberos, unsigned-update and aging policy fields. The API preserves their
+ * stored values on edit.
  *
  * In edit mode the page also manages RFC 9432 catalog membership and runs CAA and PTR
  * reconciliation on demand, through the `/api/zones/{id}/catalog-membership`,
@@ -186,6 +199,19 @@ export class ZoneFormComponent implements OnInit {
     // CUSTOM_TSIG_KEY_OPTION while the operator types a name into tsigKeyName.
     tsigKeySelection: [''],
     dynamicUpdateEnabled: [false],
+    gssUpdateEnabled: [false],
+    gssUpdatePrincipalsText: [''],
+    gssUpdateProxyPrincipalsText: [''],
+    unsignedUpdateNetworksText: [''],
+    agingEnabled: [false],
+    agingNoRefreshInterval: [
+      DEFAULT_AGING_INTERVAL,
+      [Validators.required, Validators.pattern(AGING_INTERVAL_FORMAT)],
+    ],
+    agingRefreshInterval: [
+      DEFAULT_AGING_INTERVAL,
+      [Validators.required, Validators.pattern(AGING_INTERVAL_FORMAT)],
+    ],
     isDnssecSigned: [false],
     dnssecAlgorithm: [DnssecAlgorithmEnum.Ecdsap256Sha256 as DnssecAlgorithmEnum],
     denialOfExistenceMode: [
@@ -370,7 +396,15 @@ export class ZoneFormComponent implements OnInit {
   });
 
   constructor() {
-    this.form.controls.type.valueChanges.subscribe((type) => this.selectedType.set(type));
+    this.form.controls.type.valueChanges.subscribe((type) => {
+      this.selectedType.set(type);
+      // Hidden intervals cannot block the save. Keep their values for a switch back to Primary.
+      const { agingNoRefreshInterval, agingRefreshInterval } = this.form.controls;
+      for (const interval of [agingNoRefreshInterval, agingRefreshInterval]) {
+        if (supportsDynamicUpdate(type)) interval.enable({ emitEvent: false });
+        else interval.disable({ emitEvent: false });
+      }
+    });
     // A listed key copies its name into tsigKeyName, the control that is saved, and "None" clears
     // it. The custom option leaves tsigKeyName alone so typed text is not overwritten.
     this.form.controls.tsigKeySelection.valueChanges.subscribe((selection) => {
@@ -457,19 +491,31 @@ export class ZoneFormComponent implements OnInit {
     this.errorMessage.set(null);
 
     const value = this.form.getRawValue();
+    const dynamicUpdatesSupported = supportsDynamicUpdate(value.type);
     const request = {
       name: value.name,
       type: value.type,
       isDisabled: value.isDisabled,
       comments: value.comments.trim().length > 0 ? value.comments : null,
-      primaryServerAddresses: splitAddressLines(value.primaryServerAddressesText),
+      primaryServerAddresses: splitLines(value.primaryServerAddressesText),
       transferTransport: value.transferTransport,
-      forwarderAddresses: splitAddressLines(value.forwarderAddressesText),
+      forwarderAddresses: splitLines(value.forwarderAddressesText),
       validateDnssec: value.validateDnssec,
-      notifyAddresses: splitAddressLines(value.notifyAddressesText),
+      notifyAddresses: splitLines(value.notifyAddressesText),
       tsigKeyName: value.tsigKeyName.trim().length > 0 ? value.tsigKeyName : null,
       // The resolver ignores the flag on other types, so a stored true must not survive them.
-      dynamicUpdateEnabled: supportsDynamicUpdate(value.type) && value.dynamicUpdateEnabled,
+      dynamicUpdateEnabled: dynamicUpdatesSupported && value.dynamicUpdateEnabled,
+      ...(dynamicUpdatesSupported
+        ? {
+            gssUpdateEnabled: value.gssUpdateEnabled,
+            gssUpdatePrincipals: splitPrincipalPatterns(value.gssUpdatePrincipalsText),
+            gssUpdateProxyPrincipals: splitPrincipalPatterns(value.gssUpdateProxyPrincipalsText),
+            unsignedUpdateNetworks: splitLines(value.unsignedUpdateNetworksText),
+            agingEnabled: value.agingEnabled,
+            agingNoRefreshInterval: value.agingNoRefreshInterval,
+            agingRefreshInterval: value.agingRefreshInterval,
+          }
+        : {}),
       updateTsigKeyNames: this.updateKeyNames(),
       transferTsigKeyNames: this.transferKeyNames(),
       isDnssecSigned: value.isDnssecSigned,
@@ -552,6 +598,13 @@ export class ZoneFormComponent implements OnInit {
       tsigKeyName,
       tsigKeySelection,
       dynamicUpdateEnabled: zone.dynamicUpdateEnabled ?? false,
+      gssUpdateEnabled: zone.gssUpdateEnabled ?? false,
+      gssUpdatePrincipalsText: (zone.gssUpdatePrincipals ?? []).join('\n'),
+      gssUpdateProxyPrincipalsText: (zone.gssUpdateProxyPrincipals ?? []).join('\n'),
+      unsignedUpdateNetworksText: (zone.unsignedUpdateNetworks ?? []).join('\n'),
+      agingEnabled: zone.agingEnabled ?? false,
+      agingNoRefreshInterval: zone.agingNoRefreshInterval ?? DEFAULT_AGING_INTERVAL,
+      agingRefreshInterval: zone.agingRefreshInterval ?? DEFAULT_AGING_INTERVAL,
       isDnssecSigned: zone.isDnssecSigned ?? false,
       // A zone stored with an algorithm the server no longer signs with shows the default, so
       // saving it does not send a value the API refuses.
