@@ -109,7 +109,12 @@ public sealed class RecursiveCache(
         IReadOnlyList<DnsResourceRecord> dnssecRecords
     )
     {
-        if (records.Count == 0)
+        // A TKEY belongs to a single exchange, even in a response to ANY (RFC 2930 §3).
+        if (
+            records.Count == 0
+            || type == DnsResourceRecordTypeEnum.TKey
+            || records.Any(record => record.Type == DnsResourceRecordTypeEnum.TKey)
+        )
             return;
 
         uint ttlSeconds = Math.Min(records.Min(record => record.TimeToLive), MaxLifetimeSeconds);
@@ -145,8 +150,9 @@ public sealed class RecursiveCache(
     )
     {
         if (
-            DnsRecordDataCodecRegistry.Decode(DnsResourceRecordTypeEnum.Soa, soa.Data)
-            is not SoaRecordData soaData
+            type == DnsResourceRecordTypeEnum.TKey
+            || DnsRecordDataCodecRegistry.Decode(DnsResourceRecordTypeEnum.Soa, soa.Data)
+                is not SoaRecordData soaData
         )
             return;
 

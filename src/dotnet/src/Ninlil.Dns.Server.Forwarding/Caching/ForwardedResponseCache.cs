@@ -358,7 +358,11 @@ public sealed class ForwardedResponseCache : IForwardedResponseCache, IDnsCache
         DateTimeOffset now
     )
     {
-        if (response.IsTruncated || response.Tsig is not null)
+        if (
+            response.IsTruncated
+            || response.Tsig is not null
+            || question.Type == DnsResourceRecordTypeEnum.TKey
+        )
             return null;
 
         if (
@@ -376,6 +380,10 @@ public sealed class ForwardedResponseCache : IForwardedResponseCache, IDnsCache
                 .Concat(response.AdditionalRecords)
                 .Where(record => record.Type != DnsResourceRecordTypeEnum.Opt),
         ];
+
+        // RFC 2930 §3 keeps TKEY out of caches, even when it accompanies another answer.
+        if (records.Exists(record => record.Type == DnsResourceRecordTypeEnum.TKey))
+            return null;
 
         bool answersQuestion =
             response.ResponseCode == DnsResponseCodeEnum.NoError

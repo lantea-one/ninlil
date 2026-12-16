@@ -185,6 +185,29 @@ public class ForwardedResponseCacheTests
 
     // --- Keys -------------------------------------------------------------------------------
 
+    /// <summary>Checks that a peer cannot make an exchange reusable by setting a positive TTL.</summary>
+    [Fact]
+    public void TryStore_TkeyInTheAnswerOrAdditionalSection_RefusesTheWholeMessage()
+    {
+        ForwardedResponseCache cache = CreateCache();
+        DnsMessage query = Query("key.example.", DnsResourceRecordTypeEnum.TKey);
+        DnsResourceRecord key = new(
+            query.Questions[0].Name,
+            DnsResourceRecordTypeEnum.TKey,
+            DnsClassEnum.Any,
+            600,
+            []
+        );
+        DnsMessage answer = new() { IsResponse = true, Answers = [key] };
+        Assert.False(cache.TryStore(Key(query), answer));
+
+        DnsMessage address = Query("www.example.");
+        answer.Answers.Clear();
+        answer.Answers.Add(A("www.example.", 300));
+        answer.AdditionalRecords.Add(key);
+        Assert.False(cache.TryStore(Key(address), answer));
+    }
+
     [Fact]
     public void Key_IgnoresNameCaseAndTheTransactionId()
     {
