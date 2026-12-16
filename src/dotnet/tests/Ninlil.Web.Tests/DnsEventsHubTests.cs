@@ -2,10 +2,12 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.DependencyInjection;
 using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Server.Core.Events;
+using Ninlil.Web.Hubs;
 using Ninlil.Web.Models;
 
 // Define our namespace.
@@ -25,55 +27,31 @@ public class DnsEventsHubTests(NinlilDnsWebApplicationFactory factory)
     [Fact]
     public async Task AnAuthenticatedClientReceivesAnEventPublishedThroughServerCoresOwnEventBus()
     {
-        HttpClient client = factory.CreateClient();
-
-        HttpResponseMessage loginResponse = await client.PostAsJsonAsync(
-            "/api/auth/login",
-            new LoginRequest(
+        await using HubConnection connection = CreateConnection(
+            await SignInAsync(
                 NinlilDnsWebApplicationFactory.AdminUserName,
                 NinlilDnsWebApplicationFactory.AdminPassword
             )
         );
-        loginResponse.EnsureSuccessStatusCode();
-        LoginResponse login = await loginResponse.Content.ReadFromJsonAsync<LoginResponse>();
-
-        // Long polling rather than the default WebSockets, since TestServer's in-memory transport
-        // handles plain HTTP requests but not a WebSocket upgrade. The connection still goes
-        // through the hub pipeline, authentication included.
-        await using HubConnection connection = new HubConnectionBuilder()
-            .WithUrl(
-                new Uri(factory.Server.BaseAddress, "/hubs/events"),
-                Microsoft.AspNetCore.Http.Connections.HttpTransportType.LongPolling,
-                options =>
-                {
-                    options.HttpMessageHandlerFactory = _ => factory.Server.CreateHandler();
-                    options.AccessTokenProvider = () => Task.FromResult(login.AccessToken);
-                }
-            )
-            .Build();
-
-        TaskCompletionSource<DnsZoneChangedEvent> received = new(
-            TaskCreationOptions.RunContinuationsAsynchronously
-        );
-        connection.On<DnsZoneChangedEvent>(
-            "DnsZoneChanged",
-            domainEvent => received.TrySetResult(domainEvent)
-        );
-
-        await connection.StartAsync();
-
         DnsZoneChangedEvent publishedEvent = new(
             DateTimeOffset.UtcNow,
             Guid.NewGuid(),
             "example.test"
         );
+        TaskCompletionSource<DnsZoneChangedEvent> received = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        connection.On<DnsZoneChangedEvent>(
+            "DnsZoneChanged",
+            domainEvent =>
+            {
+                if (domainEvent.ZoneId == publishedEvent.ZoneId)
+                    received.TrySetResult(domainEvent);
+            }
+        );
 
-        using (IServiceScope scope = factory.Services.CreateScope())
-        {
-            IDnsServerEventPublisher publisher =
-                scope.ServiceProvider.GetRequiredService<IDnsServerEventPublisher>();
-            publisher.Publish(publishedEvent);
-        }
+        await StartInGroupAsync(connection, DnsEventsHub.ZoneEventsPermission);
+        Publish(publishedEvent);
 
         DnsZoneChangedEvent receivedEvent = await received.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
@@ -103,12 +81,25 @@ public class DnsEventsHubTests(NinlilDnsWebApplicationFactory factory)
     [Fact]
     public async Task AUserWithoutQueryLogReadReceivesNoQueryEvents()
     {
-        // zones:read lets this user receive zone events, which the test uses to know the query
-        // event it published before them has been dispatched (and withheld) too.
         string accessToken = await CreateUserAndSignInAsync("zones:read");
         await using HubConnection connection = CreateConnection(accessToken);
+        await using HubConnection permitted = CreateConnection(
+            await SignInAsync(
+                NinlilDnsWebApplicationFactory.AdminUserName,
+                NinlilDnsWebApplicationFactory.AdminPassword
+            )
+        );
 
         string queriedName = $"{Guid.NewGuid():N}.hidden.test";
+        TaskCompletionSource control = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        permitted.On<JsonElement>(
+            "DnsQueryReceived",
+            payload =>
+            {
+                if (payload.GetProperty("queriedName").GetString() == queriedName)
+                    control.TrySetResult();
+            }
+        );
         List<string> receivedQueryNames = [];
         connection.On<JsonElement>(
             "DnsQueryReceived",
@@ -132,15 +123,17 @@ public class DnsEventsHubTests(NinlilDnsWebApplicationFactory factory)
             }
         );
 
-        await connection.StartAsync();
+        await StartInGroupAsync(connection, DnsEventsHub.ZoneEventsPermission);
+        await StartInGroupAsync(permitted, DnsEventsHub.QueryEventsPermission);
 
         Publish(CreateQueryReceivedEvent(queriedName));
         Publish(new DnsZoneChangedEvent(DateTimeOffset.UtcNow, zoneId, "visible.test"));
 
-        await zoneEventReceived.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        // The permission groups have independent sender loops. Confirm both deliveries
+        // before allowing time for an unexpected query to reach the restricted connection.
+        await Task.WhenAll(zoneEventReceived.Task, control.Task)
+            .WaitAsync(TimeSpan.FromSeconds(10));
 
-        // The events are dispatched in order, so the query event has already been handled by the
-        // time the zone event arrives; the grace period only covers delivery on the wire.
         await Task.Delay(TimeSpan.FromMilliseconds(500));
 
         lock (receivedQueryNames)
@@ -166,7 +159,7 @@ public class DnsEventsHubTests(NinlilDnsWebApplicationFactory factory)
             }
         );
 
-        await connection.StartAsync();
+        await StartInGroupAsync(connection, DnsEventsHub.QueryEventsPermission);
 
         Publish(CreateQueryReceivedEvent(queriedName));
 
@@ -220,7 +213,7 @@ public class DnsEventsHubTests(NinlilDnsWebApplicationFactory factory)
 
     /// <summary>
     ///     This method builds a long-polling hub connection that presents the given access token
-    ///     (see the first test for why long polling).
+    ///     because TestServer handles HTTP requests without a WebSocket upgrade.
     /// </summary>
     private HubConnection CreateConnection(string accessToken) =>
         new HubConnectionBuilder()
@@ -234,6 +227,33 @@ public class DnsEventsHubTests(NinlilDnsWebApplicationFactory factory)
                 }
             )
             .Build();
+
+    // The SignalR handshake can finish before OnConnectedAsync has authorized the viewer
+    // and joined its groups. Probe the expected group without replaying the event under test.
+    private async Task StartInGroupAsync(HubConnection connection, string permission)
+    {
+        Guid marker = Guid.NewGuid();
+        TaskCompletionSource ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        using IDisposable subscription = connection.On<Guid>(
+            "FeedReady",
+            id =>
+            {
+                if (id == marker)
+                    ready.TrySetResult();
+            }
+        );
+        using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+        await connection.StartAsync(deadline.Token);
+        IClientProxy group = factory
+            .Services.GetRequiredService<IHubContext<DnsEventsHub>>()
+            .Clients.Group(DnsEventsHub.GroupName(permission));
+        while (!ready.Task.IsCompleted)
+        {
+            deadline.Token.ThrowIfCancellationRequested();
+            await group.SendAsync("FeedReady", marker, deadline.Token);
+            await Task.WhenAny(ready.Task, Task.Delay(50, deadline.Token));
+        }
+    }
 
     private void Publish(IDnsServerEvent domainEvent)
     {

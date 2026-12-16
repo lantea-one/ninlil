@@ -49,6 +49,7 @@ public sealed class ZoneCacheBackstopTests : IAsyncLifetime
             options.UseNinlilDnsSqlite($"Data Source={_databasePath}")
         );
         services.AddScoped<IZoneRepository, ZoneRepository>();
+        services.AddScoped<IDnssecKeyRepository, DnssecKeyRepository>();
         services.AddScoped<IRecordRepository, RecordRepository>();
         services.AddScoped<IUnitOfWork, EntityFrameworkUnitOfWork>();
         services.AddScoped<IZoneSigningService>(_ => _signing);
@@ -260,6 +261,38 @@ public sealed class ZoneCacheBackstopTests : IAsyncLifetime
 
         Assert.Null(_zoneCache.FindZone(DnsName.Parse("one.gone.example")));
         Assert.Null(_signedZoneCache.GetSignedData(zoneId));
+    }
+
+    /// <summary>
+    ///     During an outage, another host creates one zone and deletes another. Reconnecting
+    ///     rebuilds both caches from storage without publishing a local signing event.
+    /// </summary>
+    [Fact]
+    public async Task PeerRefresh_AfterAGap_LoadsNewZonesAndDropsDeletedZonesSilently()
+    {
+        Guid deleted = await AddZoneAsync("old.example", "one");
+        await StartObserverAsync();
+        await using (AsyncServiceScope scope = _provider.CreateAsyncScope())
+        {
+            IZoneRepository zones = scope.ServiceProvider.GetRequiredService<IZoneRepository>();
+            zones.Remove(await zones.GetByIdAsync(deleted));
+            await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
+        }
+
+        Guid created = await AddZoneAsync("new.example", "two");
+        int initialEvents = _publisher.Published.Count;
+        PeerZoneCacheRefresh refresh = new(
+            _zoneCache,
+            _signedZoneCache,
+            _provider.GetRequiredService<IServiceScopeFactory>()
+        );
+        await refresh.ReloadAllAsync(CancellationToken.None);
+
+        Assert.NotNull(_zoneCache.FindZone(DnsName.Parse("two.new.example")));
+        Assert.NotNull(_signedZoneCache.GetSignedData(created));
+        Assert.Null(_zoneCache.FindZone(DnsName.Parse("one.old.example")));
+        Assert.Null(_signedZoneCache.GetSignedData(deleted));
+        Assert.Equal(initialEvents, _publisher.Published.Count);
     }
 
     [Fact]

@@ -384,7 +384,7 @@ public class DnsEventsHubBroadcasterTests
     ///     <see cref="FakeHubClients" />. Only <c>Clients.Group</c> is supported, which is all
     ///     the broadcaster uses.
     /// </summary>
-    private sealed class FakeHubContext : IHubContext<DnsEventsHub>
+    internal sealed class FakeHubContext : IHubContext<DnsEventsHub>
     {
         public FakeHubClients Fake { get; } = new();
 
@@ -398,7 +398,7 @@ public class DnsEventsHubBroadcasterTests
     ///     <see cref="FakeViewer" /> per SignalR group name, created on first use, so a test can
     ///     see exactly which group an event was sent to.
     /// </summary>
-    private sealed class FakeHubClients : IHubClients
+    internal sealed class FakeHubClients : IHubClients
     {
         private readonly Dictionary<string, FakeViewer> _viewers = [];
 
@@ -452,7 +452,7 @@ public class DnsEventsHubBroadcasterTests
     ///     <see cref="Release" /> or the send's token is cancelled, like a connection that
     ///     stopped reading.
     /// </summary>
-    private sealed class FakeViewer : IClientProxy
+    internal sealed class FakeViewer : IClientProxy
     {
         private readonly object _gate = new();
         private readonly List<(string Method, string Name)> _delivered = [];

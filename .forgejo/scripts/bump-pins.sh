@@ -81,6 +81,7 @@ image_files=(
     src/dotnet/tests/Ninlil.Dns.Data.EngineHosts/MySqlEngineHost.cs
     src/dotnet/tests/Ninlil.Dns.Data.EngineHosts/PostgreSqlEngineHost.cs
     src/dotnet/tests/Ninlil.Dns.Data.EngineHosts/SqlServerEngineHost.cs
+    src/dotnet/tests/Ninlil.Dns.Data.EngineHosts/ValkeyHost.cs
 )
 workflow_files=(.forgejo/workflows/*.yml)
 

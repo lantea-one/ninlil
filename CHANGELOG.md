@@ -34,6 +34,18 @@ outside Forgejo.
   operations list each option separately. See [REST API](./README.md#rest-api)
   ([#463](https://git.lantea.one/lantea-one/ninlil/issues/463)).
 
+- **The optional [Valkey connection](./README.md#valkey) reports its health on `GET /status`.**
+  It defaults to off. A configured server that cannot be reached leaves Ninlil running
+  with a degraded Valkey check ([#70](https://git.lantea.one/lantea-one/ninlil/issues/70)).
+
+- **Instances sharing a database can use [Valkey](./README.md#valkey) to refresh DNS caches.**
+  Notifications are on by default when a connection is configured. Periodic checks still run
+  if an update is missed ([#71](https://git.lantea.one/lantea-one/ninlil/issues/71)).
+
+- **The console can share live events through a [Valkey backplane](./README.md#valkey).**
+  The feed keeps its permission checks and continues serving local events during an outage
+  ([#72](https://git.lantea.one/lantea-one/ninlil/issues/72)).
+
 - **Forwarders send each TCP request in one write.** Plain DNS, DNS-over-TLS and DNSCrypt
   send the length with the payload so a delayed acknowledgement cannot hold up the query body.
   See [Forwarding and recursion](./README.md#forwarding-and-recursion)

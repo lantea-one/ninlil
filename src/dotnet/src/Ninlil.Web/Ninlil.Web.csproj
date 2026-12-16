@@ -36,6 +36,15 @@
   </ItemGroup>
   <!-- EndConditionalPackageProject:Ninlil.Common.Configuration -->
 
+  <!-- ConditionalPackageProject:Ninlil.Common.Valkey -->
+  <ItemGroup Condition="'$(USE_LOCAL_INCLUDES)' != 'false' And Exists('..\Ninlil.Common.Valkey\Ninlil.Common.Valkey.csproj')">
+    <ProjectReference Include="..\Ninlil.Common.Valkey\Ninlil.Common.Valkey.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(USE_LOCAL_INCLUDES)' == 'false' Or !Exists('..\Ninlil.Common.Valkey\Ninlil.Common.Valkey.csproj')">
+    <PackageReference Include="Ninlil.Common.Valkey" Version="*" />
+  </ItemGroup>
+  <!-- EndConditionalPackageProject:Ninlil.Common.Valkey -->
+
   <!-- ConditionalPackageProject:Ninlil.Dns.Common -->
   <ItemGroup Condition="'$(USE_LOCAL_INCLUDES)' != 'false' And Exists('..\Ninlil.Dns.Common\Ninlil.Dns.Common.csproj')">
     <ProjectReference Include="..\Ninlil.Dns.Common\Ninlil.Dns.Common.csproj" />

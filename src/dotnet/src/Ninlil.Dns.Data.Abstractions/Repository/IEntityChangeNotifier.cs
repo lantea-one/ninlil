@@ -8,8 +8,8 @@ namespace Ninlil.Dns.Data.Abstractions.Repository;
 ///     cache then marks its copy out of date (for example
 ///     <c>RefreshingSnapshot&lt;T&gt;.Expire</c>), so a write made through the API or any other
 ///     repository is visible to the next read in this process without each writer knowing which
-///     caches exist. It reports local writes only: a write made by another cluster node or a
-///     process outside this one does not raise it, which is why caches also keep a time-to-live.
+///     caches exist. An optional peer relay can also deliver invalidations. Caches keep a
+///     time-to-live for changes made outside this process that do not raise a notification.
 ///     <para>
 ///         The entity-framework engine raises it from a save interceptor, and the MongoDB engine
 ///         raises it from the unit of work; both register one singleton implementation.
@@ -34,9 +34,9 @@ public interface IEntityChangeNotifier
     ///     is built from rows of many kinds.
     /// </param>
     /// <param name="callback">
-    ///     Called with the watched types that changed in one save. It runs on the thread that
-    ///     saved, inside the request, so it must only mark state and return; it must not query
-    ///     the database or wait.
+    ///     Called with the watched types that changed. It runs on the caller's thread, which may
+    ///     be inside the save request, so it must mark state and return without waiting or querying
+    ///     the database.
     /// </param>
     /// <returns>A handle that removes the subscription when disposed.</returns>
     IDisposable Subscribe(

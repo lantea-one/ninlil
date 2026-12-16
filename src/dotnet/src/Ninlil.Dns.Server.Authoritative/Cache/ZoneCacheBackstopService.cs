@@ -10,10 +10,8 @@ namespace Ninlil.Dns.Server.Authoritative.Cache;
 
 /// <summary>
 ///     This hosted service is the time-to-live backstop of <see cref="AuthoritativeZoneCache" />
-///     and <see cref="SignedZoneCache" />. Both caches reload a zone only when
-///     <c>DnsZoneChangedEvent</c> reaches this instance, and an event made on another instance
-///     that shares the database never does. Every <see cref="PassInterval" /> this service
-///     compares the stored zones with the cached ones and reloads each zone that differs.
+///     and <see cref="SignedZoneCache" /> when this instance misses a zone change.
+///     Every <see cref="PassInterval" /> this service compares the stored zones with the cached ones and reloads each zone that differs.
 /// </summary>
 /// <param name="zoneCache">The zone cache to compare and reload.</param>
 /// <param name="signedZoneCache">The signed-zone cache to reload with it.</param>
@@ -139,7 +137,7 @@ public sealed class ZoneCacheBackstopService(
         try
         {
             await zoneCache.ReloadZoneAsync(zoneId, stoppingToken);
-            await signedZoneCache.ReloadZoneAsync(zoneId, stoppingToken);
+            await signedZoneCache.ReloadPeerZoneAsync(zoneId, fullRefresh: false, stoppingToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

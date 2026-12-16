@@ -119,6 +119,35 @@ public sealed class SecondaryZoneDnssecTransferCacheTests : IAsyncLifetime
     }
 
     /// <summary>
+    ///     A peer can commit a new transfer while this host is disconnected. If that transfer
+    ///     removed the zone's DNSKEYs, the old transferred signatures must leave the cache.
+    /// </summary>
+    [Fact]
+    public async Task PeerRefresh_AfterTransferredKeysDisappear_DropsOldSignedData()
+    {
+        await BootstrapSecondaryRecordsAsync(await PullSignedAxfrFromPrimaryAsync());
+        await _secondaryHost.StartAsync();
+        _secondaryHostStarted = true;
+        SignedZoneCache cache = _secondaryHost.Services.GetRequiredService<SignedZoneCache>();
+        Assert.NotNull(cache.GetSignedData(_zoneId));
+
+        await using AsyncServiceScope scope = _secondaryHost.Services.CreateAsyncScope();
+        IRecordRepository records = scope.ServiceProvider.GetRequiredService<IRecordRepository>();
+        foreach (
+            RecordEntity key in (await records.ListByZoneIdAsync(_zoneId)).Where(record =>
+                record.Type == DnsResourceRecordTypeEnum.DnsKey
+            )
+        )
+            records.Remove(key);
+        await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
+
+        await _secondaryHost
+            .Services.GetRequiredService<PeerZoneCacheRefresh>()
+            .ReloadAllAsync(CancellationToken.None);
+        Assert.Null(cache.GetSignedData(_zoneId));
+    }
+
+    /// <summary>
     ///     This test covers the live, event-driven path: the secondary starts with the zone
     ///     already configured as signed but empty (its very first transfer has not
     ///     completed yet), and only picks up the transferred content afterward -- through the

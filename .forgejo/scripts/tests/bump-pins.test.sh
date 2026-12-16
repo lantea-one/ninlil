@@ -64,6 +64,7 @@ set_image() {
     printf '{"mediaType":"%s","digest":"%s"}\n' "$3" "$2" > "${digests}/${name}"
 }
 index='application/vnd.oci.image.index.v1+json'
+valkey_image='docker.io/valkey/valkey:8.1-alpine'
 
 # The mirror: actions/checkout with tags v7.0.0 (lightweight), v7.0.1 (annotated), v7.1.0-rc1,
 # v6.9.9 and v8.0.0.
@@ -112,6 +113,9 @@ DOCKERFILE
     for engine in MongoDb MySql PostgreSql SqlServer; do
         : > "${tree}/src/dotnet/tests/Ninlil.Dns.Data.EngineHosts/${engine}EngineHost.cs"
     done
+    printf 'internal const string Image = "%s@%s";\n' "${valkey_image}" "${old_b}" \
+        > "${tree}/src/dotnet/tests/Ninlil.Dns.Data.EngineHosts/ValkeyHost.cs"
+    set_image "${valkey_image}" "${old_b}" "${index}"
     cat > "${tree}/.forgejo/workflows/one.yml" <<YAML
 steps:
   - uses: 'actions/checkout@${commit_old}' # v7.0.0
@@ -137,12 +141,14 @@ checksum() { (cd "${tree}" && find . -type f -print0 | sort -z | xargs -0 sha256
 write_tree
 set_image example.test/runtime:1.0 "${new_a}" "${index}"
 set_image example.test/fetch:2 "${old_b}" "${index}"
+set_image "${valkey_image}" "${new_b}" "${index}"
 before="$(checksum)"
 
 # --- Dry run -----------------------------------------------------------------------------------
 run_bump --dry-run
 assert_eq 'bump: dry run exits 0' 0 "${status}"
 assert_contains 'bump: dry run lists the changed image as old -> new' "${output}" "example.test/runtime:1.0: ${old_a} -> ${new_a}"
+assert_contains 'bump: dry run lists the Valkey move' "${output}" "${valkey_image}: ${old_b} -> ${new_b}"
 assert_contains 'bump: dry run lists the unchanged image' "${output}" "example.test/fetch:2: unchanged"
 assert_contains 'bump: dry run lists the checkout move' "${output}" "v7.0.0 ${commit_old} -> v7.0.1 ${commit_new}"
 assert_contains 'bump: dry run lists the upload action move' "${output}" "v4.3.0 ${commit_old} -> v4.3.1 ${commit_new}"
@@ -153,6 +159,7 @@ run_bump
 assert_eq 'bump: real run exits 0' 0 "${status}"
 assert_eq 'bump: every file holding the moved image is rewritten (including the smoke script)' 3 "$(grep -rlF "example.test/runtime:1.0@${new_a}" "${tree}" | wc -l)"
 assert_eq 'bump: the old digest of the moved image is gone' 0 "$(grep -rlF "${old_a}" "${tree}" | wc -l)"
+assert_contains 'bump: real run updates the Valkey host pin' "$(cat "${tree}/src/dotnet/tests/Ninlil.Dns.Data.EngineHosts/ValkeyHost.cs")" "${valkey_image}@${new_b}"
 assert_eq 'bump: the unchanged image keeps its digest in all three files' 3 "$(grep -rlF "example.test/fetch:2@${old_b}" "${tree}" | wc -l)"
 assert_eq 'bump: both workflows move to the annotated tag peeled commit' 2 "$(grep -rlF "actions/checkout@${commit_new}' # v7.0.1" "${tree}/.forgejo" | wc -l)"
 assert_eq 'bump: both workflows move the upload action to the newest tag of its major' 2 "$(grep -rlF "${upload_action}@${commit_new}' # v4.3.1" "${tree}/.forgejo" | wc -l)"

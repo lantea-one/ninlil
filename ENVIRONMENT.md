@@ -61,10 +61,10 @@ mapping, not from hand arithmetic.
 
 <!-- EnvironmentVariableDocumentationTests matches the "Total:" sentence with a regular expression
 (TotalsPattern). Keep its wording and change only the numbers. -->
-Total: **329 individual settings** across 60 bound configuration classes, plus **3 standalone**
+Total: **335 individual settings** across 61 bound configuration classes, plus **3 standalone**
 variables read directly by configuration key (the two bootstrap administrator credentials and
 `NINLIL_ALLOWED_HOSTS`), plus **7 framework-level** variables that redirect onto .NET's unprefixed
-equivalents, giving **339 environment variables in total**. The `NINLIL_DOTNET_*` runtime settings
+equivalents, giving **345 environment variables in total**. The `NINLIL_DOTNET_*` runtime settings
 in the [.NET runtime settings](#net-runtime-settings) section are recognized names, not part of that
 total.
 
@@ -76,6 +76,7 @@ total.
 - [How the names are built](#how-the-names-are-built)
 - [What keeps this file correct](#what-keeps-this-file-correct)
 - [Storage engine](#storage-engine)
+- [Valkey](#valkey)
 - [Identity, authentication & SSO](#identity-authentication--sso)
 - [DNS transports](#dns-transports)
 - [Authoritative DNS engine](#authoritative-dns-engine)
@@ -134,6 +135,20 @@ MongoDB).
 | `NINLIL_STORAGE_MONGODB_MAX_STALENESS_SECONDS` | MongoDB only. The driver's `maxStalenessSeconds` for that read preference. `0` leaves it unset; otherwise at least 90. | `0` |
 | `NINLIL_STORAGE_MONGODB_WRITE_CONCERN` | MongoDB only. `Majority`, `Acknowledged` (w:1) or `W2` to `W9`. When empty, `Majority` is used on a replica set and the connection string's value otherwise. | *(empty)* |
 | `NINLIL_STORAGE_MONGODB_JOURNAL` | MongoDB only. The write concern's journal flag (`j`). When empty, `true` is used with a write concern that Ninlil applies. | *(empty)* |
+
+## Valkey
+
+Restart Ninlil after changing these settings. Cache invalidation requires a shared database.
+The rate-limit and forwarded-cache switches are reserved for their respective features.
+
+| Variable | Controls | Default |
+|---|---|---|
+| `NINLIL_VALKEY_CONNECTION_STRING` | StackExchange.Redis connection string for the optional Valkey server. Leave empty to disable the connection. Protect this value if it contains credentials. | *(empty)* |
+| `NINLIL_VALKEY_KEY_PREFIX` | Prefix for keys and channels. Use a distinct value per deployment. An explicitly blank prefix disables sharing. | `ninlil` |
+| `NINLIL_VALKEY_ENABLE_CACHE_INVALIDATION` | Notify other instances using the same database and key prefix when cached data changes. | `true` |
+| `NINLIL_VALKEY_ENABLE_SIGNAL_R_BACKPLANE` | Share live events through Valkey across instances with the same nonempty prefix. The live feed ignores broker copies while this backplane is enabled. | `false` |
+| `NINLIL_VALKEY_ENABLE_SHARED_RATE_LIMIT` | Allow instances to share DNS and administrator sign-in rate limits. | `false` |
+| `NINLIL_VALKEY_ENABLE_SHARED_FORWARDED_CACHE` | Allow instances to share cached forwarded DNS answers. | `false` |
 
 <a id="identity-authentication--sso"></a>
 

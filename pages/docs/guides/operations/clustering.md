@@ -19,6 +19,42 @@ control rules, forwarders, global rewrites, five settings sections and deletion 
 copy zones and records (use [zone transfers](../dns/secondary-zones.md)), refresh and API tokens,
 webhook subscriptions, DHCP data, clients, TLS certificates or the JWT signing key.
 
+## Check the optional Valkey connection
+
+Leave `Valkey:ConnectionString` empty to run without Valkey. To check a server, set
+`NINLIL_VALKEY_CONNECTION_STRING` to its StackExchange.Redis connection string and restart Ninlil.
+Keep credentials in your deployment's secret store. Use a separate `Valkey:KeyPrefix` for each
+independent deployment. A blank prefix disables sharing.
+
+Call `GET /status` with `status:read` and find `valkey` in the components. It reports `Healthy`
+when disabled or connected and `Degraded` when configured but disconnected. Ninlil keeps
+serving requests while it reconnects.
+
+For instances sharing a database, use the same Valkey server and key prefix. Instances that sign
+the same zones need the same readable Data Protection key ring and matching certificate settings
+to decrypt the stored DNSSEC keys. By default a save
+on one instance notifies peers so they can refresh their DNS caches within a second or two.
+Set `NINLIL_VALKEY_ENABLE_CACHE_INVALIDATION=false` to disable the notifications. Peers reload
+from the primary database and refresh again after reconnecting. Periodic checks still run if
+a notification is missed.
+
+A cluster with separate databases uses the cluster channel to copy the supported data. Valkey
+cache notifications cannot synchronize separate databases.
+
+## Share the console's live feed through Valkey
+
+The SignalR backplane can carry live events without a broker. Use a common Valkey server and
+a nonempty key prefix for instances allowed to share event data. Set
+`NINLIL_VALKEY_ENABLE_SIGNAL_R_BACKPLANE=true` on each instance and restart Ninlil. Turn off
+cache invalidation if the instances use separate databases.
+Use a trusted Valkey server. A prefix separates traffic but grants no protection against
+other publishers or subscribers. Restrict channel access to trusted instances with Valkey ACLs.
+
+A signed-in viewer needs the same permission for local and remote events, such as `zones:read`
+for zone changes. When a broker is configured too, the feed ignores broker copies to avoid
+duplicates. If Valkey disconnects, viewers still see local events. Remote events resume on
+reconnection. Events missed while disconnected cannot be recovered.
+
 ## Before you start
 
 1. Two or more Ninlil servers, all on one version, each able to reach the web HTTPS port of the

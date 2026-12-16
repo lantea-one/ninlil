@@ -169,7 +169,7 @@ table, and [`LICENSE`](./LICENSE) for the MIT license text.
   change detection, built on CoreUI — covering every REST resource with a live dashboard, a
   SignalR real-time event feed, self-service account security, configurable branding, and both
   light and dark themes across five color palettes.
-- **A `GET /status` health endpoint** with ten independent subsystem checks.
+- **A `GET /status` health endpoint** with eleven independent subsystem checks.
 
 ## Quick start
 
@@ -4008,6 +4008,48 @@ mode, in 512-byte blocks. It is off by default and listens on UDP port `69`.
   [DHCP, DHCPv6 and Router Advertisement](#dhcp-dhcpv6-and-router-advertisement)), then start the
   server again with `POST /api/dhcp-services/Tftp/start`.
 
+### Valkey
+
+Ninlil can connect to an optional Valkey server. Leave `Valkey:ConnectionString` empty to
+keep the connection disabled. To check connectivity, set `NINLIL_VALKEY_CONNECTION_STRING`
+to a StackExchange.Redis connection string such as `valkey.internal:6379` and restart Ninlil.
+Supply credentials through your deployment's secret store. Use a distinct `Valkey:KeyPrefix`
+for each independent deployment. A blank prefix disables sharing.
+
+With `status:read`, inspect the `valkey` component of `GET /status`. It reports `Healthy` when
+disabled or connected and `Degraded` while a configured connection is unavailable. Ninlil starts
+without waiting for Valkey and reconnects in the background. See
+[Valkey settings](./ENVIRONMENT.md#valkey).
+
+**Cache invalidation for a shared database.** Give each instance the same Valkey server and
+key prefix. Instances that sign the same zones must also be able to decrypt the stored DNSSEC
+keys. Give them access to the same Data Protection key ring and matching certificate settings
+(see **Encrypt the key ring** under [Security](#security)).
+
+With `Valkey:EnableCacheInvalidation` enabled (the default), a save on one instance
+normally changes DNS answers on the others within a second or two. To turn this off, set
+`NINLIL_VALKEY_ENABLE_CACHE_INVALIDATION=false` and restart Ninlil.
+
+The `<prefix>:changes` channel carries a process identifier, entity type names and zone IDs.
+Each peer reads the changed data from the primary database. A zone refresh on a peer sends no
+extra NOTIFY, PTR sync or webhook. Peers refresh their caches on reconnect because Valkey
+does not replay missed notifications. The [periodic cache checks](#read-replicas-and-database-clusters)
+continue even when the channel is unavailable.
+
+**SignalR live feed.** The Valkey backplane is an alternative to the event broker for the
+console's live feed. Set `NINLIL_VALKEY_ENABLE_SIGNAL_R_BACKPLANE=true` on every participating
+instance, use the same Valkey server and nonempty key prefix, then restart Ninlil. Only share
+a prefix among instances whose administrators may see each other's events. A viewer still needs
+the matching permission on the instance where they sign in, such as `zones:read` for zone changes.
+If the instances use separate databases, turn off cache invalidation.
+Use a trusted Valkey server. A prefix separates traffic but grants no protection against
+other publishers or subscribers. Restrict channel access to trusted instances with Valkey ACLs.
+
+When both transports are configured, SignalR takes live events from the backplane and ignores
+their broker copies. The broker still carries events to other consumers. During a Valkey outage,
+viewers can connect and receive events from their own instance. Remote events resume after
+reconnection. Events missed while disconnected cannot be recovered.
+
 ### Clustering, events and webhooks
 
 #### What it does
@@ -4432,13 +4474,12 @@ Each command below runs on node A unless it says otherwise.
   account's refresh tokens, so a session opened on that node cannot refresh past the change.
 - **A user name is checked on the peers.** Creating a user asks every healthy peer whether the name
   exists and returns `409` if one has it. A peer that cannot be reached is skipped.
-- **A change on another node reaches DNS answers after a delay.** On the node where you make a
-  change, the answer changes at once. On the other nodes, filter and client settings, rewrites,
-  client schedules, forwarder zones, hosted zones and their records (also the DNSSEC signatures of
-  a signed zone) and access rules show up after at most 60 seconds, and the entries of a filter
-  list after at most 5 minutes. With a [read replica](#read-replicas-and-database-clusters), add
-  the replica's lag limit (`NINLIL_STORAGE_READ_REPLICA_MAX_LAG_SECONDS`, 5 seconds by default);
-  access rules always read the primary and need no such addition.
+- **A cluster with separate databases** applies each synchronized change locally when it
+  arrives. Only the data listed under [Clustering](#clustering-events-and-webhooks) travels this
+  way. Valkey cannot copy zones, clients or other data between independent databases.
+- **Instances sharing a database** can use [Valkey](#valkey) to refresh DNS caches within
+  a second or two of a save. Without a notification, the regular
+  [cache refresh intervals](#read-replicas-and-database-clusters) apply.
 - **Static address mappings and DHCP leases refresh every 30 seconds.** Ninlil keeps them in memory
   for client identification. A change another process makes in the same database (a second
   instance, a direct edit) reaches the in-memory copy within 30 seconds. A change made in this
@@ -4450,10 +4491,10 @@ Each command below runs on node A unless it says otherwise.
 - **Every event reaches the process that made it directly.** The broker adds the other
   instances. Each event carries the id of the instance that made it, and an instance drops the
   events the broker sends back to it. An instance acts only on events it made, with one
-  exception: the console's live feed also shows events from every instance that shares the
-  broker. A `DnsZoneChanged` from another instance, for example, does not trigger this
-  instance's webhooks, NOTIFY or cache reloads; the one-minute cache check described under DNS
-  caches picks the change up instead.
+  exception: the console's live feed also shows events from other instances sharing the
+  broker, unless the [Valkey backplane](#valkey) handles the feed. A `DnsZoneChanged` from another instance, for example, does not trigger this
+  instance's webhooks, NOTIFY or cache reloads. Instances sharing a database pick up the change
+  through Valkey or the one-minute zone check.
 - **The broker carries every event except settings sync.** The settings-sync event holds settings
   values, secrets included, so it never leaves the process. Cluster sync uses the cluster channel.
 - **Under load, per-query events are dropped first.** Per-query events (`DnsQueryReceived`,
@@ -5456,11 +5497,12 @@ replica that is that far behind could bring back data older than the cache alrea
 **DNS caches**
 
 The DNS server keeps its working data in memory. The first load and every reload that follows a
-change made on this node read the **primary**, so a change you make shows up in DNS answers at
-once. A reload that is only due to age (60 seconds for the client directory, filter configuration,
+local change or a [Valkey notification](#valkey) read the **primary**. On instances sharing
+a database, a save normally reaches peers through Valkey within a second or two. A reload
+that is only due to age (60 seconds for the client directory, filter configuration,
 rewrites, client schedules and forwarder zones, 5 minutes for the entries of a filter list, 30
-seconds for static address mappings) reads an eligible replica. A change made on **another**
-cluster node therefore reaches this node after at most the refresh interval plus the lag limit.
+seconds for static address mappings) reads an eligible replica. For a direct database edit
+or a missed notification, allow the refresh interval plus the replica lag limit.
 
 The zone and signed-zone caches check once a minute whether another node changed a zone or one of
 its records. The check reads an eligible replica, compares it with the cached zones and reloads
@@ -5899,6 +5941,7 @@ curl -k -s -o /dev/null -w '%{http_code}\n' https://127.0.0.1:18443/api/users -H
   wait longer for the next event. The queue holds 2,000 events and drops the oldest queued event
   when full. The server logs how many feed events it skipped, at most once per minute.
   DNS answering, query logging and the other permission groups continue independently.
+  To include other instances' events, use the [Valkey backplane](#valkey) or the event broker.
 - **The console is a client of the API.** Anything it does, you can do with `curl`. The
   [REST API](#rest-api) section shows how.
 

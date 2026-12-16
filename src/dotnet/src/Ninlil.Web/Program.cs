@@ -17,6 +17,8 @@ using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 using Ninlil.Common.Configuration;
 using Ninlil.Common.Serializer.Converter;
+using Ninlil.Common.Valkey;
+using Ninlil.Common.Valkey.Extension;
 using Ninlil.Dhcp.Data.Abstractions.Repository;
 using Ninlil.Dhcp.Data.EntityFrameworkCore.Extension;
 using Ninlil.Dhcp.Data.MongoDb.Extension;
@@ -102,6 +104,7 @@ using Ninlil.Web.Serialization;
 using Ninlil.Web.Services;
 using Ninlil.Web.Services.Storage;
 using Ninlil.Web.Startup;
+using Ninlil.Web.Valkey;
 using Swashbuckle.AspNetCore.Filters;
 
 // NINLIL_DOTNET_* runtime settings (server GC and similar) are read by the native runtime before
@@ -727,26 +730,41 @@ builder.Services.AddScoped<PasswordResetLinkSender>();
 // Scoped for the same reason. Builds and sends the self-service e-mail change messages.
 builder.Services.AddScoped<EmailChangeLinkSender>();
 
-// DnsEventsHubBroadcaster is one singleton, registered under its concrete type and under each
-// IDnsServerEventSubscriber<TEvent> it implements, all resolving to the same instance, as
-// DnsServerEventPublisher is. It is also a hosted service: its sender loops do the SignalR sends,
-// so the event dispatcher only queues an event and never waits on a viewer.
+// The broker and the backplane may carry the same event. With the backplane enabled
+// only the originating instance publishes it to Valkey. Every host delivers it locally.
+builder.Services.AddValkey(builder.Configuration);
+ValkeyOptions valkey = builder
+    .Configuration.GetSection(ValkeyOptions.SectionName)
+    .Get<ValkeyOptions>();
+bool useBackplane =
+    valkey is { EnableSignalRBackplane: true }
+    && !string.IsNullOrWhiteSpace(valkey.ConnectionString)
+    && !string.IsNullOrWhiteSpace(valkey.KeyPrefix);
 builder.Services.AddSingleton<DnsEventsHubBroadcaster>();
 builder.Services.AddHostedService(provider =>
     provider.GetRequiredService<DnsEventsHubBroadcaster>()
 );
-builder.Services.AddSingleton<IDnsServerEventSubscriber<DnsQueryReceivedEvent>>(provider =>
-    provider.GetRequiredService<DnsEventsHubBroadcaster>()
-);
-builder.Services.AddSingleton<IDnsServerEventSubscriber<DnsQueryAnsweredEvent>>(provider =>
-    provider.GetRequiredService<DnsEventsHubBroadcaster>()
-);
-builder.Services.AddSingleton<IDnsServerEventSubscriber<DnsZoneChangedEvent>>(provider =>
-    provider.GetRequiredService<DnsEventsHubBroadcaster>()
-);
-builder.Services.AddSingleton<IDnsServerEventSubscriber<DnsCacheEvictedEvent>>(provider =>
-    provider.GetRequiredService<DnsEventsHubBroadcaster>()
-);
+
+if (useBackplane)
+{
+    builder.Services.AddSingleton<ValkeyFeedRelay>();
+    builder.Services.AddHostedService(provider => provider.GetRequiredService<ValkeyFeedRelay>());
+}
+
+void SubscribeFeed<TEvent>()
+    where TEvent : class, IDnsServerEvent
+{
+    builder.Services.AddSingleton<IDnsServerEventSubscriber<TEvent>>(provider =>
+        useBackplane
+            ? provider.GetRequiredService<ValkeyFeedRelay>()
+            : provider.GetRequiredService<DnsEventsHubBroadcaster>()
+    );
+}
+
+SubscribeFeed<DnsQueryReceivedEvent>();
+SubscribeFeed<DnsQueryAnsweredEvent>();
+SubscribeFeed<DnsZoneChangedEvent>();
+SubscribeFeed<DnsCacheEvictedEvent>();
 
 // The hub's payloads need the IPAddress and enum handling the rest of the application uses:
 // System.Text.Json cannot write an IPAddress by itself (reading an IPv4 address's ScopeId
@@ -760,8 +778,26 @@ builder
         options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     });
 
-// The /status health endpoint: ten checks, one per subsystem, each reading state the subsystem
-// already tracks rather than adding another polling layer (see Ninlil.Web.HealthChecks and
+if (
+    valkey is { EnableCacheInvalidation: true }
+    && !string.IsNullOrWhiteSpace(valkey.ConnectionString)
+    && !string.IsNullOrWhiteSpace(valkey.KeyPrefix)
+)
+{
+    // Both storage engines expose the relay through the same singleton that receives commits.
+    builder.Services.AddSingleton(provider =>
+        (IEntityChangeRelaySource)provider.GetRequiredService<IEntityChangeNotifier>()
+    );
+    builder.Services.AddSingleton<ValkeyEntityChangeRelay>();
+    builder.Services.AddHostedService(provider =>
+        provider.GetRequiredService<ValkeyEntityChangeRelay>()
+    );
+    builder.Services.AddSingleton<IDnsServerEventSubscriber<DnsZoneChangedEvent>>(provider =>
+        provider.GetRequiredService<ValkeyEntityChangeRelay>()
+    );
+}
+
+// Each /status check reads state its subsystem already tracks (see Ninlil.Web.HealthChecks and
 // EndpointRouteBuilderStatusExtension.MapNinlilDnsStatus). For example, "cluster" reads the
 // peer registry as "forwarders" reads ForwarderHealthTracker, and "webhookDelivery" runs a cheap
 // query over the delivery-attempt history WebhookDeliveryRetrySweepService also reads.

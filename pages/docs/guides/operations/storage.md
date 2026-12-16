@@ -237,8 +237,10 @@ and key lookups. The full table is in the
   `NINLIL_STORAGE_READ_REPLICA_STICKY_AFTER_WRITE_SECONDS` (10), so you see your own change.
 - If the read string names the same hosts and database as the primary, Ninlil starts and logs
   `Storage:ReadReplica:ConnectionString names the same hosts and database as Storage:ConnectionString; reads gain nothing from the split.`
-- A change made on another cluster node reaches this node's DNS answers after at most the cache
-  refresh interval (60 seconds) plus the lag limit.
+- Instances sharing the database can use [Valkey](clustering.md#check-the-optional-valkey-connection)
+  to refresh DNS caches from the primary, normally within a second or two of a save.
+  Without a notification, allow 60 seconds for most caches or five minutes for filter-list
+  entries, plus the replica lag limit. Access rules always reload from the primary.
 
 ## Behaviour worth knowing
 
