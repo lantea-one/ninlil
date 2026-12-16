@@ -4808,6 +4808,14 @@ you out of every session, yours included; sign in again with a code from the app
   refresh. API tokens (`Authorization: ApiToken <token>`) use the owner's current permissions at
   each request, and stop working when revoked or when the owner is disabled. The lifetimes are
   [`NINLIL_JWT_*`](./ENVIRONMENT.md#identity-authentication--sso) settings.
+- **If a refresh response is lost, you may have to sign in again.** Ninlil revokes the old
+  refresh token before returning its replacement and stores only token hashes. There is no
+  grace-period setting. Accepting a used credential again would also let someone holding a copy
+  renew the session. Reusing that credential returns `401` and leaves the replacement valid.
+  If the browser loses the response before it receives the replacement cookie, or an API client
+  loses the response body containing the new token, sign in again. When two tabs refresh, the
+  console retries a `401` once and can recover if the browser has received the new cookie in
+  another tab. In a cluster, route refreshes to the node that issued the token.
 - **A password, e-mail address or two-factor change signs out every session of the account.** Each
   access token carries a digest of the account's security stamp, and Ninlil compares it at every
   request. These changes replace the stamp and revoke every refresh token of the account:

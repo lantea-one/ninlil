@@ -170,7 +170,13 @@ curl -k -s https://127.0.0.1:18443/api/auth/refresh -H 'Content-Type: applicatio
 
 The refresh token lasts 30 days
 ([`NINLIL_JWT_REFRESH_TOKEN_LIFETIME`](https://git.lantea.one/lantea-one/ninlil/src/branch/main/ENVIRONMENT.md#identity-authentication--sso)).
-A used, revoked or expired refresh token answers `401`.
+A used, revoked or expired refresh token answers `401`. Send refresh requests to the node that
+issued the token when the cluster uses separate databases.
+
+Keep the replacement from each successful response. If the server completes the refresh and
+the connection drops before you receive the replacement in the body (or the `Set-Cookie` header
+for cookie delivery), the old token is already revoked. Sign in again if refresh still returns
+`401` after connectivity returns. A rejected retry leaves an issued replacement valid.
 
 ### Use an API token for a script
 

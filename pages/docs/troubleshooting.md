@@ -149,6 +149,13 @@ retry-after: 167
 **A second factor is refused.** Five wrong codes in 15 minutes for an account answer `429`. Use a
 recovery code, or wait.
 
+**Refresh returns `401` after a network interruption.** The server may have completed the
+refresh before the browser received its replacement cookie. Once the connection is back,
+sign in again if refresh still returns `401`. The console retries a `401` once in case another
+tab has received the new cookie. A retry with the old cookie cannot recover the session.
+For a cluster with separate databases, check that your load balancer routes the client back
+to the node that issued the token. See [Renew the access token](rest-api.md#renew-the-access-token).
+
 #### I lost the password of the administrator
 
 Ninlil prints a generated bootstrap password once, in the log, and never again. With another
