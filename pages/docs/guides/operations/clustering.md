@@ -55,6 +55,19 @@ for zone changes. When a broker is configured too, the feed ignores broker copie
 duplicates. If Valkey disconnects, viewers still see local events. Remote events resume on
 reconnection. Events missed while disconnected cannot be recovered.
 
+## Share DNS rate limits
+
+Enable DNS rate limiting and set `NINLIL_VALKEY_ENABLE_SHARED_RATE_LIMIT=true` on each
+instance. Use the same prefix, settings and synchronized clocks. Restart Ninlil.
+Background checks combine each address's query count across instances and keep separate
+UDP and TCP totals for each subnet. Bursts between checks can exceed the shared budget.
+Each DNS query uses local state, so a Valkey outage leaves local limits in force.
+
+The same switch shares administrator sign-in and account recovery limits when enabled.
+Each policy has its own counter per IPv4 address or IPv6 /64. A node checks its local
+budget first and waits up to 250 ms for the shared counter. The local budget also applies
+during a Valkey outage.
+
 ## Before you start
 
 1. Two or more Ninlil servers, all on one version, each able to reach the web HTTPS port of the

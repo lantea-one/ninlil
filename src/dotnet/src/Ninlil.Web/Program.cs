@@ -48,6 +48,7 @@ using Ninlil.Dns.Data.MongoDb.Extension;
 using Ninlil.Dns.Data.MongoDb.Maintenance;
 using Ninlil.Dns.Identity.Extension;
 using Ninlil.Dns.Identity.Options;
+using Ninlil.Dns.Identity.RateLimiting;
 using Ninlil.Dns.Protocol.DnsCrypt.Extension;
 using Ninlil.Dns.Protocol.DnsOverHttps;
 using Ninlil.Dns.Protocol.DnsOverHttps.Extension;
@@ -777,6 +778,13 @@ builder
         options.PayloadSerializerOptions.Converters.Add(new IpAddressJsonConverter());
         options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     });
+
+if (
+    valkey is { EnableSharedRateLimit: true }
+    && !string.IsNullOrWhiteSpace(valkey.ConnectionString)
+    && !string.IsNullOrWhiteSpace(valkey.KeyPrefix)
+)
+    builder.Services.AddSingleton<IAdminLoginAttemptCounter, ValkeyAdminLoginAttemptCounter>();
 
 if (
     valkey is { EnableCacheInvalidation: true }

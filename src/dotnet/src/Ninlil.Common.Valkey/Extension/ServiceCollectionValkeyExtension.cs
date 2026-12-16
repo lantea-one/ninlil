@@ -23,6 +23,7 @@ public static class ServiceCollectionValkeyExtension
     {
         IConfigurationSection section = configuration.GetSection(ValkeyOptions.SectionName);
         services.Configure<ValkeyOptions>(section);
+        services.AddSingleton<IValkeyWindowCounter, ValkeyWindowCounter>();
         services.AddHealthChecks().AddCheck<ValkeyHealthCheck>("valkey");
 
         if (!string.IsNullOrWhiteSpace(section[nameof(ValkeyOptions.ConnectionString)]))

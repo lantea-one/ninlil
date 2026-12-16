@@ -9,26 +9,20 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Ninlil.Dns.Common.Net;
 using Ninlil.Dns.Identity.Options;
+using Ninlil.Dns.Identity.RateLimiting;
 
 // Define our namespace.
 namespace Ninlil.Dns.Identity.Extension;
 
 /// <summary>
-///     This class provides our <see cref="IServiceCollection" /> extension for the admin sign-in
-///     brute-force limiter, built on the ASP.NET Core <see cref="Microsoft.AspNetCore.RateLimiting" />
-///     middleware. It applies only to the sign-in endpoints (see
-///     <see cref="AuthenticationEndpointPolicyName" />) and the Forgot Password request (see
-///     <see cref="PasswordResetEndpointPolicyName" />), and is separate from the DNS query limiter
-///     in <c>Server.RateLimiting</c>; <see cref="AdminLoginRateLimitOptions" /> explains why it
-///     fails closed. The limiter counts per client network: the plain IPv4 address, or the /64
-///     of an IPv6 address (see <see cref="AddNinlilDnsAdminLoginRateLimiting" />).
+///     Registers the ASP.NET Core rate-limit policies for sign-in and account recovery. Each
+///     client IPv4 address or IPv6 /64 has a local budget for each policy. When a shared counter
+///     is registered, locally admitted attempts also count toward that policy's cluster budget.
 /// </summary>
 public static class ServiceCollectionAdminLoginRateLimitingExtension
 {
     /// <summary>
-    ///     This constant contains the policy name that <c>Web.Controllers.AuthController.Login</c> and
-    ///     <c>Web.Controllers.AuthController.TwoFactorLogin</c> apply with <c>[EnableRateLimiting]</c>.
-    ///     No other endpoint uses it.
+    ///     The password sign-in, second-factor sign-in and e-mail code endpoints share this policy.
     /// </summary>
     public const string AuthenticationEndpointPolicyName = "admin-login";
 
@@ -77,15 +71,20 @@ public static class ServiceCollectionAdminLoginRateLimitingExtension
 
         RateLimitWindowClock windowClock = new(options.Window);
 
-        instance.AddRateLimiter(rateLimiterOptions =>
+        instance.AddRateLimiter();
+        instance.AddOptions<RateLimiterOptions>().Configure<IServiceProvider>(ConfigurePolicies);
+        return instance;
+
+        void ConfigurePolicies(RateLimiterOptions rateLimiterOptions, IServiceProvider services)
         {
+            IAdminLoginAttemptCounter counter = services.GetService<IAdminLoginAttemptCounter>();
+            TimeProvider clock = services.GetService<TimeProvider>() ?? TimeProvider.System;
+
             // Set explicitly so a change in the library default cannot alter the response.
             rateLimiterOptions.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 
-            // RFC 6585 §4 says a 429 may carry Retry-After, and RFC 9110 §10.2.3 gives its form:
-            // whole seconds. The limiter's own retry time is the whole window length, so the
-            // time left comes from the window clock; the limiter's value is the fallback. Rounded
-            // up and at least one second, so a client never retries too early.
+            // Use the deadline of the budget that denied the request. RFC 9110 §10.2.3
+            // requires an integer number of seconds, rounded up to avoid an early retry.
             rateLimiterOptions.OnRejected = (context, _) =>
             {
                 string policyName = context
@@ -93,9 +92,17 @@ public static class ServiceCollectionAdminLoginRateLimitingExtension
                     ?.Metadata.GetMetadata<EnableRateLimitingAttribute>()
                     ?.PolicyName;
 
-                TimeSpan? retryAfter = policyName is null
-                    ? null
-                    : windowClock.Remaining(
+                TimeSpan? retryAfter = null;
+                if (
+                    context.Lease is SharedLimitLease
+                    && context.Lease.TryGetMetadata(
+                        MetadataName.RetryAfter,
+                        out TimeSpan sharedRemaining
+                    )
+                )
+                    retryAfter = sharedRemaining;
+                else if (policyName is not null)
+                    retryAfter = windowClock.Remaining(
                         policyName,
                         GetPartitionKey(context.HttpContext.Connection.RemoteIpAddress)
                     );
@@ -119,15 +126,15 @@ public static class ServiceCollectionAdminLoginRateLimitingExtension
             // Each policy keeps its own partitions, so the two counters are independent.
             rateLimiterOptions.AddPolicy(
                 AuthenticationEndpointPolicyName,
-                httpContext => GetPartition(AuthenticationEndpointPolicyName, httpContext)
+                httpContext =>
+                    GetPartition(AuthenticationEndpointPolicyName, httpContext, counter, clock)
             );
             rateLimiterOptions.AddPolicy(
                 PasswordResetEndpointPolicyName,
-                httpContext => GetPartition(PasswordResetEndpointPolicyName, httpContext)
+                httpContext =>
+                    GetPartition(PasswordResetEndpointPolicyName, httpContext, counter, clock)
             );
-        });
-
-        return instance;
+        }
 
         // Partitioned by client network, never by user name, so an attacker cannot lock a known
         // administrator out. An IPv4 client (including one on a dual-stack socket) is keyed by
@@ -150,29 +157,43 @@ public static class ServiceCollectionAdminLoginRateLimitingExtension
             return $"{new IPAddress(network)}/64";
         }
 
-        RateLimitPartition<string> GetPartition(string policyName, HttpContext httpContext)
+        RateLimitPartition<string> GetPartition(
+            string policyName,
+            HttpContext httpContext,
+            IAdminLoginAttemptCounter counter,
+            TimeProvider clock
+        )
         {
             string partitionKey = GetPartitionKey(httpContext.Connection.RemoteIpAddress);
+            if (!options.Enable)
+                return RateLimitPartition.GetNoLimiter(partitionKey);
 
-            return options.Enable
-                ? RateLimitPartition.GetFixedWindowLimiter(
+            FixedWindowRateLimiterOptions CreateOptions(string network)
+            {
+                windowClock.WindowStarted(policyName, network);
+                return new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = options.PermitLimit,
+                    Window = options.Window,
+                    QueueLimit = 0,
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                    // The partitioned limiter replenishes active partitions with its shared timer.
+                    AutoReplenishment = false,
+                };
+            }
+
+            return counter is null
+                ? RateLimitPartition.GetFixedWindowLimiter(partitionKey, CreateOptions)
+                : RateLimitPartition.Get(
                     partitionKey,
-                    _ =>
-                    {
-                        // Runs once when the partition's limiter is created, which is also when
-                        // its replenishment timer starts.
-                        windowClock.WindowStarted(policyName, partitionKey);
-
-                        return new FixedWindowRateLimiterOptions
-                        {
-                            PermitLimit = options.PermitLimit,
-                            Window = options.Window,
-                            QueueLimit = 0,
-                            QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
-                        };
-                    }
-                )
-                : RateLimitPartition.GetNoLimiter(partitionKey);
+                    network => new SharedAdminLoginRateLimiter(
+                        CreateOptions(network),
+                        counter,
+                        clock,
+                        policyName,
+                        network
+                    )
+                );
         }
     }
 }

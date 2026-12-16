@@ -7,8 +7,9 @@ namespace Ninlil.Dns.Server.Core.RateLimiting;
 ///     This interface is query rate limiting per client IP and per subnet.
 ///     <see cref="Pipeline.DnsQueryProcessingPipeline" /> calls it before decoding each query.
 ///     The implementation, <c>TokenBucketDnsRateLimiter</c> in
-///     <c>Ninlil.Dns.Server.RateLimiting</c>, keeps its token buckets in memory, so limits are
-///     per node and reset on restart.
+///     <c>Ninlil.Dns.Server.RateLimiting</c>, keeps local token buckets and subnet windows in
+///     memory. An optional background Valkey exchange adds shared budgets without waiting
+///     for network calls on the query path.
 /// </summary>
 public interface IDnsRateLimiter
 {

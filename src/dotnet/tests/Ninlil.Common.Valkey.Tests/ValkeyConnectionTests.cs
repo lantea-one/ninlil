@@ -110,6 +110,46 @@ public sealed class ValkeyConnectionTests
         Assert.Equal(HealthStatus.Healthy, await GetValkeyHealthAsync(host));
     }
 
+    /// <summary>Concurrent increments share a total and retain the expiry set by the first caller.</summary>
+    [Fact]
+    [Trait("Category", "RequiresDocker")]
+    public async Task WindowCounter_ConcurrentIncrements_KeepTheFirstExpiryAndReturnDistinctTotals()
+    {
+        await using ValkeyHost server = new();
+        using CancellationTokenSource deadline = new(TestTimeout);
+        await server.StartAsync(deadline.Token);
+        using IHost host = BuildHost(server.ConnectionString, "window");
+        await host.StartAsync(deadline.Token);
+        IValkeyConnection connection = host.Services.GetRequiredService<IValkeyConnection>();
+        await WaitForAsync(() => connection.IsConnected, "Valkey did not establish a connection.");
+        IValkeyWindowCounter counter = host.Services.GetRequiredService<IValkeyWindowCounter>();
+        const string suffix = "test:1";
+        string key = connection.Key(suffix);
+        TimeSpan window = TimeSpan.FromMinutes(5);
+        Assert.Equal(1L, await counter.IncrementAsync(suffix, window, deadline.Token));
+        Assert.InRange(
+            (await connection.Database.KeyTimeToLiveAsync(key)).Value,
+            TimeSpan.FromSeconds(1),
+            window
+        );
+
+        // Shorten the expiry so an incorrect unconditional reset on an increment is observable
+        // without waiting on the clock.
+        TimeSpan shortened = TimeSpan.FromSeconds(30);
+        Assert.True(await connection.Database.KeyExpireAsync(key, shortened));
+        long?[] totals = await Task.WhenAll(
+            Enumerable
+                .Range(0, 4)
+                .Select(_ => counter.IncrementAsync(suffix, window, deadline.Token))
+        );
+        Assert.Equal(new long?[] { 2L, 3L, 4L, 5L }, totals.Order().ToArray());
+        Assert.InRange(
+            (await connection.Database.KeyTimeToLiveAsync(key)).Value,
+            TimeSpan.Zero,
+            shortened
+        );
+    }
+
     private static IHost BuildHost(string connectionString = null, string keyPrefix = null)
     {
         IHostBuilder builder = new HostBuilder().ConfigureServices(

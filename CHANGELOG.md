@@ -46,6 +46,12 @@ outside Forgejo.
   The feed keeps its permission checks and continues serving local events during an outage
   ([#72](https://git.lantea.one/lantea-one/ninlil/issues/72)).
 
+- **Instances can share DNS rate limits through [Valkey](./README.md#valkey).**
+  Background checks combine IP and subnet counts without delaying queries ([#73](https://git.lantea.one/lantea-one/ninlil/issues/73)).
+
+- **Administrator sign-in and account recovery can share [Valkey](./README.md#valkey) limits.**
+  Each policy keeps its own budget across instances ([#74](https://git.lantea.one/lantea-one/ninlil/issues/74)).
+
 - **Forwarders send each TCP request in one write.** Plain DNS, DNS-over-TLS and DNSCrypt
   send the length with the payload so a delayed acknowledgement cannot hold up the query body.
   See [Forwarding and recursion](./README.md#forwarding-and-recursion)
