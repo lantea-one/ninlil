@@ -19,7 +19,8 @@
 #   libmsquic  -- the QUIC implementation System.Net.Quic loads for DNS-over-QUIC. Without it
 #                 the DoQ transport reports QuicListener.IsSupported == false and cannot start.
 #   libnuma1   -- a runtime dependency of libmsquic that the chiseled base image does not ship.
-#                 (libmsquic's other dependency, OpenSSL 3, is already part of the base image.)
+#   libgssapi-krb5-2 and dependencies -- MIT Kerberos for GSS-TSIG secure updates.
+# The chiseled base image already provides the C runtime and OpenSSL.
 #
 # Usage: fetch-native-libraries.sh <amd64|arm64> <output-directory>
 #
@@ -28,8 +29,8 @@
 #
 # Output: the libraries under <output-directory>/usr/lib/<multiarch triplet>/. Exits non-zero for
 # an unknown architecture, a package missing from the lock for that architecture, a failed
-# download or a checksum mismatch; nothing is extracted in the last two cases. Needs curl,
-# awk, sha256sum and dpkg-deb (buildpack-deps has them).
+# download or a checksum mismatch. A package is extracted only after its checksum passes.
+# Needs curl, awk, sha256sum and dpkg-deb (buildpack-deps has them).
 
 set -eu
 
@@ -92,5 +93,11 @@ fetch_package() {
 
 fetch_package 'libmsquic'
 fetch_package 'libnuma1'
+fetch_package 'libgssapi-krb5-2'
+fetch_package 'libkrb5-3'
+fetch_package 'libk5crypto3'
+fetch_package 'libkrb5support0'
+fetch_package 'libkeyutils1'
+fetch_package 'libcom-err2'
 
 ls -l "${output_directory}/${library_directory}"

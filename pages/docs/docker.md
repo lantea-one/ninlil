@@ -7,7 +7,9 @@ installations: the DNS and DHCP engines, the REST API and the admin console in o
 
 - **Small attack surface.** The base image is the chiseled .NET runtime-deps image: no shell and no
   package manager. It holds the libraries a self-contained .NET program needs, plus `libmsquic`
-  for DNS-over-QUIC and its dependency `libnuma1`.
+  for DNS-over-QUIC, its dependency `libnuma1` and the MIT Kerberos libraries for GSS-TSIG.
+  To use secure updates, mount the DNS service keytab read-only at the configured path
+  and grant user ID `1654` read access.
 - **Non-root.** The server runs as user ID `1654`. The application files are read-only to it. Only
   `/app/data` is writable.
 - **One volume.** `/app/data` holds the database (with the default SQLite engine), the Data

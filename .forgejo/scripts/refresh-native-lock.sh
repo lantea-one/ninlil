@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Computes a fresh docker/native-libraries.lock: the exact libmsquic and libnuma1 packages the
-# container image (Dockerfile, docker/fetch-native-libraries.sh) installs, per architecture.
+# Computes a fresh docker/native-libraries.lock for the QUIC and MIT Kerberos libraries the
+# container image installs (Dockerfile and docker/fetch-native-libraries.sh), per architecture.
 #
 # For every architecture and package it reads the Packages.gz index of each source below, takes
 # every stanza of that package, and keeps the one with the highest Debian version. Versions are
 # compared with `dpkg --compare-versions`, which knows epochs ("1:1.0" beats "2.0") and the tilde
 # ("2.0~rc1" sorts before "2.0"); sort -V gets both wrong. The sources are:
-#   libmsquic  Microsoft's Ubuntu 24.04 repository, suite noble (both architectures)
-#   libnuma1   Ubuntu noble, noble-updates and noble-security (archive.ubuntu.com for amd64,
-#              ports.ubuntu.com for arm64), so a security fix is picked up
+#   libmsquic comes from Microsoft's Ubuntu 24.04 repository, suite noble, on both architectures.
+#   libnuma1 and the Kerberos libraries come from Ubuntu noble, noble-updates and noble-security
+#   so the lock picks up security patches. Use the archive for amd64 and the ports mirror for arm64.
 # The index is only used to find the file name and its SHA-256. The lock then pins that sum in
 # git, so the image build trusts the reviewed lock, not whatever the server answers later.
 #
@@ -43,12 +43,16 @@ current="${NATIVE_LOCK_CURRENT:-docker/native-libraries.lock}"
 work="$(mktemp -d)"
 trap 'rm -rf "${work}"' EXIT
 
-# Prints "<version>\t<file name>\t<sha256>" for each stanza of a package in one index.
-# Arguments: repository URL, suite, architecture, package.
-list_stanzas() {
-    local url="$1" suite="$2" arch="$3" package="$4"
+# Downloads one index per suite and architecture so every package from the suite uses the same
+# snapshot. Arguments are index destination, repository URL, suite and architecture.
+download_index() {
     curl --fail --silent --show-error --location \
-        "${url}/dists/${suite}/main/binary-${arch}/Packages.gz" | gzip -d | awk -v wanted="${package}" '
+        "$2/dists/$3/main/binary-$4/Packages.gz" | gzip -d > "$1"
+}
+
+# Prints "<version>\t<file name>\t<sha256>" for each stanza of a package in one index.
+list_stanzas() {
+    awk -v wanted="$2" '
         /^Package: / { name = $2 }
         /^Version: / { version = $2 }
         /^Filename: / { filename = $2 }
@@ -58,18 +62,17 @@ list_stanzas() {
             name = ""; version = ""; filename = ""; sha = ""
         }
         END { if (name == wanted) printf "%s\t%s\t%s\n", version, filename, sha }
-    '
+    ' "$1"
 }
 
 # Prints the lock line for the highest version of a package across the given suites.
-# Arguments: repository URL, architecture, package, suite...
+# Arguments: repository URL, architecture, package, index...
 best_entry() {
-    local url="$1" arch="$2" package="$3" suite stanza version filename sha
+    local url="$1" arch="$2" package="$3" index stanza version filename sha
     local best_version='' best_filename='' best_sha=''
     shift 3
-    for suite in "$@"; do
-        # Not a process substitution: its failure would not stop the script.
-        stanza="$(list_stanzas "${url}" "${suite}" "${arch}" "${package}")"
+    for index in "$@"; do
+        stanza="$(list_stanzas "${index}" "${package}")"
         while IFS=$'\t' read -r version filename sha; do
             [[ -n "${version}" ]] || continue
             if [[ -z "${best_version}" ]] || dpkg --compare-versions "${version}" gt "${best_version}"; then
@@ -80,7 +83,7 @@ best_entry() {
         done <<< "${stanza}"
     done
     if [[ -z "${best_version}" ]]; then
-        echo "Package ${package} not found for ${arch} in ${url} (suites: $*)." >&2
+        echo "Package ${package} not found for ${arch} in ${url}." >&2
         return 1
     fi
     if [[ ! "${best_sha}" =~ ^[0-9a-f]{64}$ ]]; then
@@ -99,6 +102,16 @@ old_version() {
     printf '%s' "${found:-none}"
 }
 
+# Saves the chosen entry and reports a version change against the current lock.
+# Takes the same arguments as best_entry.
+append_entry() {
+    local line new_version
+    line="$(best_entry "$@")"
+    printf '%s\n' "${line}" >> "${work}/lock"
+    new_version="$(cut -f 3 <<< "${line}")"
+    echo "lock      $3 $2: $(old_version "$2" "$3") -> ${new_version}"
+}
+
 {
     cat <<'HEADER'
 # Native libraries the container image installs, pinned by version and SHA-256.
@@ -114,13 +127,16 @@ for arch in amd64 arm64; do
     else
         ubuntu="${ports_url}"
     fi
-    for entry in "libmsquic|${microsoft_url}|noble" "libnuma1|${ubuntu}|noble noble-updates noble-security"; do
-        IFS='|' read -r package url suites <<< "${entry}"
-        # shellcheck disable=SC2086  # the suite list is split on purpose
-        line="$(best_entry "${url}" "${arch}" "${package}" ${suites})"
-        printf '%s\n' "${line}" >> "${work}/lock"
-        new_version="$(cut -f 3 <<< "${line}")"
-        echo "lock      ${package} ${arch}: $(old_version "${arch}" "${package}") -> ${new_version}"
+    download_index "${work}/microsoft" "${microsoft_url}" noble "${arch}"
+    append_entry "${microsoft_url}" "${arch}" libmsquic "${work}/microsoft"
+    ubuntu_indexes=()
+    for suite in noble noble-updates noble-security; do
+        index="${work}/${suite}"
+        download_index "${index}" "${ubuntu}" "${suite}" "${arch}"
+        ubuntu_indexes+=("${index}")
+    done
+    for package in libnuma1 libgssapi-krb5-2 libkrb5-3 libk5crypto3 libkrb5support0 libkeyutils1 libcom-err2; do
+        append_entry "${ubuntu}" "${arch}" "${package}" "${ubuntu_indexes[@]}"
     done
 done
 

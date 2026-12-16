@@ -549,7 +549,9 @@ jobs:
           DOCKER_CONFIG="$(mktemp -d)"
           export DOCKER_CONFIG
           builder=''
+          smoke="ninlil-smoke:$(cat /proc/sys/kernel/random/uuid)"
           cleanup() {
+            docker image rm "${smoke}" >/dev/null 2>&1 || true
             if [[ -n "${builder}" ]]; then
               docker buildx rm "${builder}" || echo '::warning::Could not remove the temporary Buildx builder'
             fi
@@ -570,6 +572,14 @@ jobs:
           # its own BuildKit container without changing the runner's default builder.
           builder="$(docker buildx create --driver docker-container \
             --driver-opt image=moby/buildkit:buildx-stable-1@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c)"
+          # Verify the packaged acceptor with a private KDC before either architecture
+          # reaches the registry. Reuse this builder's layers for the combined index.
+          docker buildx build --builder "${builder}" --progress=plain \
+            --platform linux/amd64 --target runtime --build-context binaries=dist \
+            --build-arg "BUILD_VERSION=${BUILD_VERSION}" \
+            --build-arg "BUILD_REVISION=${COMMIT_SHA}" \
+            --tag "${smoke}" --provenance=false --load .
+          .forgejo/scripts/test-kerberos-image.sh "${smoke}"
           docker buildx build --builder "${builder}" --progress=plain \
             --platform "${PLATFORMS}" \
             --target runtime \

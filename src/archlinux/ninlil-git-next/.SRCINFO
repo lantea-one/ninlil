@@ -16,6 +16,7 @@ pkgbase = ninlil-git-next
 	depends = icu
 	depends = openssl
 	optdepends = msquic>=2.4.20: DNS-over-QUIC transport (older releases abort on some peers)
+	optdepends = krb5: GSS-TSIG secure dynamic updates
 	provides = ninlil
 	conflicts = ninlil
 	options = !strip

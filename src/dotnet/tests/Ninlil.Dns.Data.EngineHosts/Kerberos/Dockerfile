@@ -5,7 +5,7 @@ FROM docker.io/library/debian:bookworm-slim@sha256:99c0b25c46d0214d5a2091092e790
 
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-        bind9-dnsutils krb5-kdc krb5-admin-server krb5-user libicu72 libssl3 \
+        bind9-dnsutils curl krb5-kdc krb5-admin-server krb5-user libicu72 libssl3 \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=runtime /usr/share/dotnet /usr/share/dotnet

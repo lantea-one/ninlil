@@ -4,5 +4,17 @@
 # architecture, package, version, repository URL, file name below it, SHA-256 of the file.
 amd64	libmsquic	2.6.3	https://packages.microsoft.com/ubuntu/24.04/prod	pool/main/libm/libmsquic/libmsquic_2.6.3_amd64.deb	78eeed9bc0ef292a98951c17a2c8b181d2ef17d190312263f21cbdf8385195b2
 amd64	libnuma1	2.0.18-1ubuntu0.24.04.1	https://archive.ubuntu.com/ubuntu	pool/main/n/numactl/libnuma1_2.0.18-1ubuntu0.24.04.1_amd64.deb	f333b8edf6f0b705c19f2a67008194df66f7aab0fa2350dc98510569a033ff29
+amd64	libgssapi-krb5-2	1.20.1-6ubuntu2.12	https://archive.ubuntu.com/ubuntu	pool/main/k/krb5/libgssapi-krb5-2_1.20.1-6ubuntu2.12_amd64.deb	c55fd903e1906f38fc9ccf7ecc4f1f38c72a9a417ae2a4642cdcbfd53b3b7677
+amd64	libkrb5-3	1.20.1-6ubuntu2.12	https://archive.ubuntu.com/ubuntu	pool/main/k/krb5/libkrb5-3_1.20.1-6ubuntu2.12_amd64.deb	54b88e9bb6a98d6f4792948d6d87a1fdcfbcfef2b98498b59d71208c3cdf2c66
+amd64	libk5crypto3	1.20.1-6ubuntu2.12	https://archive.ubuntu.com/ubuntu	pool/main/k/krb5/libk5crypto3_1.20.1-6ubuntu2.12_amd64.deb	418e89e180a4869997c1e67c3a60c0288e47ff2c86da64a48acc6a2ae87a1622
+amd64	libkrb5support0	1.20.1-6ubuntu2.12	https://archive.ubuntu.com/ubuntu	pool/main/k/krb5/libkrb5support0_1.20.1-6ubuntu2.12_amd64.deb	f13093e6ef78a4af392ae67106a329783b2703fa51b5b32d25f7ec335fc15f76
+amd64	libkeyutils1	1.6.3-3build1	https://archive.ubuntu.com/ubuntu	pool/main/k/keyutils/libkeyutils1_1.6.3-3build1_amd64.deb	0679f198b0128179e46cdf956fb2022c23c758664c00bc8efa0382d509683a8a
+amd64	libcom-err2	1.47.0-2.4~exp1ubuntu4.1	https://archive.ubuntu.com/ubuntu	pool/main/e/e2fsprogs/libcom-err2_1.47.0-2.4~exp1ubuntu4.1_amd64.deb	7ab24d3057dabf86db8f771ad6e43f073ed86b6b950d6e8ba22cb9fe6707bbc9
 arm64	libmsquic	2.6.3	https://packages.microsoft.com/ubuntu/24.04/prod	pool/main/libm/libmsquic/libmsquic_2.6.3_arm64.deb	ed03cc5cced40a4cde170a43ef41550f31f6bb2b3dff0e5d1d41d926622f18e8
 arm64	libnuma1	2.0.18-1ubuntu0.24.04.1	https://ports.ubuntu.com/ubuntu-ports	pool/main/n/numactl/libnuma1_2.0.18-1ubuntu0.24.04.1_arm64.deb	fb1de2dbe2a22cb59753c2ec622575a408d1ade28a9b090acc4c59d247462eb4
+arm64	libgssapi-krb5-2	1.20.1-6ubuntu2.12	https://ports.ubuntu.com/ubuntu-ports	pool/main/k/krb5/libgssapi-krb5-2_1.20.1-6ubuntu2.12_arm64.deb	5e44d0198cac575e4b21bc95a43a91194749ae5717d4934b64f6e3aa1695dd16
+arm64	libkrb5-3	1.20.1-6ubuntu2.12	https://ports.ubuntu.com/ubuntu-ports	pool/main/k/krb5/libkrb5-3_1.20.1-6ubuntu2.12_arm64.deb	606a14a1ae216d02c4e1bdb326547ed3f2742a035fbed3924a23e89125f1cfdc
+arm64	libk5crypto3	1.20.1-6ubuntu2.12	https://ports.ubuntu.com/ubuntu-ports	pool/main/k/krb5/libk5crypto3_1.20.1-6ubuntu2.12_arm64.deb	f2ef096f8df6923b140d20d480a34d1727c1afe85b735cec51e2a8b1900d85a8
+arm64	libkrb5support0	1.20.1-6ubuntu2.12	https://ports.ubuntu.com/ubuntu-ports	pool/main/k/krb5/libkrb5support0_1.20.1-6ubuntu2.12_arm64.deb	8baf4d50b3777b44d8d29124850893110dcabe33574e747d51dc17d48b01c478
+arm64	libkeyutils1	1.6.3-3build1	https://ports.ubuntu.com/ubuntu-ports	pool/main/k/keyutils/libkeyutils1_1.6.3-3build1_arm64.deb	d141e94ed3b32ea6540f2e927a83b3d42cd4378256a1aad60cda583ffdbd78af
+arm64	libcom-err2	1.47.0-2.4~exp1ubuntu4.1	https://ports.ubuntu.com/ubuntu-ports	pool/main/e/e2fsprogs/libcom-err2_1.47.0-2.4~exp1ubuntu4.1_arm64.deb	7bc569801d708551dd1eb8bf41feaadbc6191344e65d17f26ecf73a6f5b701dd

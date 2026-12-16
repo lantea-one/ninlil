@@ -51,13 +51,16 @@ ubuntu="${work}/ubuntu"
 ports="${work}/ports"
 microsoft="${work}/microsoft"
 
+kerberos_packages=(libgssapi-krb5-2 libkrb5-3 libk5crypto3 libkrb5support0 libkeyutils1 libcom-err2)
+kerberos_stanzas=("${kerberos_packages[@]/%/:3.0}")
+
 # libnuma1 amd64: the epoch version sits in noble-security and must win over 2.0 and 2.0~rc1.
 write_index "${ubuntu}" noble amd64 libnuma1:2.0
 write_index "${ubuntu}" noble-updates amd64 libnuma1:2.0~rc1 libnuma-dev:9.9
-write_index "${ubuntu}" noble-security amd64 libnuma1:1:1.0
+write_index "${ubuntu}" noble-security amd64 libnuma1:1:1.0 "${kerberos_stanzas[@]}"
 # libnuma1 arm64: noble has the pre-release, noble-updates has the release.
 write_index "${ports}" noble arm64 libnuma1:2.0~rc1
-write_index "${ports}" noble-updates arm64 libnuma1:2.0
+write_index "${ports}" noble-updates arm64 libnuma1:2.0 "${kerberos_stanzas[@]}"
 write_index "${ports}" noble-security arm64 libnuma-dev:9.9
 # libmsquic: 2.10.0 beats 2.9.0 and 2.4.0 (a numeric, not a string, comparison).
 write_index "${microsoft}" noble amd64 libmsquic:2.4.0 libmsquic:2.10.0 libmsquic:2.9.0
@@ -82,13 +85,17 @@ assert_eq 'refresh: the epoch version from noble-security wins (amd64 libnuma1)'
 assert_eq 'refresh: 2.0 beats 2.0~rc1 from noble-updates (arm64 libnuma1)' '2.0' "$(lock_version arm64 libnuma1)"
 assert_eq 'refresh: 2.10.0 beats 2.9.0 (amd64 libmsquic)' '2.10.0' "$(lock_version amd64 libmsquic)"
 assert_eq 'refresh: arm64 libmsquic is present' '2.10.0' "$(lock_version arm64 libmsquic)"
-assert_eq 'refresh: four entries and a comment header' 4 "$(grep -vc '^#' "${work}/new.lock")"
+for package in "${kerberos_packages[@]}"; do
+    assert_eq "refresh: amd64 ${package} comes from noble-security" '3.0' "$(lock_version amd64 "${package}")"
+    assert_eq "refresh: arm64 ${package} comes from noble-updates" '3.0' "$(lock_version arm64 "${package}")"
+done
+assert_eq 'refresh: both architectures have eight entries and a comment header' 16 "$(grep -vc '^#' "${work}/new.lock")"
 assert_contains 'refresh: amd64 libnuma1 comes from the archive' "$(cat "${work}/new.lock")" "libnuma1	1:1.0	file://${ubuntu}	pool/main/libnuma1_1%3a1.0_amd64.deb"
 assert_contains 'refresh: arm64 libnuma1 comes from the ports mirror' "$(cat "${work}/new.lock")" "file://${ports}	pool/main/libnuma1_2.0_arm64.deb"
 assert_contains 'refresh: reports the old and new version' "${output}" 'libnuma1 amd64: 0.9 -> 1:1.0'
 assert_contains 'refresh: reports a package new to the lock' "${output}" 'libnuma1 arm64: none -> 2.0'
 assert_eq 'refresh: every entry has six tab-separated columns' 0 "$(grep -v '^#' "${work}/new.lock" | awk -F '\t' 'NF != 6' | wc -l)"
-assert_eq 'refresh: every sum is 64 hex digits' 4 "$(grep -cE '	[0-9a-f]{64}$' "${work}/new.lock")"
+assert_eq 'refresh: every sum is 64 hex digits' 16 "$(grep -cE '	[0-9a-f]{64}$' "${work}/new.lock")"
 
 # A package missing from an index fails and writes nothing.
 rm -f "${work}/new.lock"

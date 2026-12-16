@@ -547,7 +547,8 @@ commit). All three install a `ninlil` systemd service running as an unprivileged
 state in `/var/lib/ninlil`.
 
 DNS-over-QUIC needs `libmsquic` 2.4.20 or later. The package lists it as an optional dependency
-(`msquic`) and does not install it.
+(`msquic`) and does not install it. For GSS-TSIG secure dynamic updates, install the optional
+`krb5` package.
 
 #### Check that it worked
 
@@ -576,6 +577,9 @@ ICU) from your distribution. DNS-over-QUIC needs `libmsquic` 2.4.20 or later: th
 suggests it and does not install it, because an older release aborts the whole process when a
 QUIC peer advertises the minimum UDP payload size over IPv4. See
 [Microsoft's package repository](https://learn.microsoft.com/en-us/linux/packages) if you want it.
+
+For GSS-TSIG secure dynamic updates, install `libgssapi-krb5-2` on Debian or Ubuntu,
+or `krb5-libs` on Fedora, RHEL or Rocky Linux. The packages list these as suggestions.
 
 #### Steps
 
@@ -1055,7 +1059,10 @@ from zones and DNS caches. Over UDP, TCP and TLS, a TKEY query with truncated ke
 additional section gets a header-only `FORMERR` reply.
 
 On Linux with MIT Kerberos, you can enable GSS-TSIG (RFC 3645) for DNS message authentication.
-Install the MIT libraries `libgssapi_krb5.so.2` and `libkrb5.so.3`.
+The container image includes the MIT libraries `libgssapi_krb5.so.2` and `libkrb5.so.3`.
+On Linux hosts, install `libgssapi-krb5-2` (Debian or Ubuntu), `krb5-libs` (RPM) or
+`krb5` (Arch). For a container, mount the DNS service keytab read-only at the configured
+path and grant user ID `1654` read access.
 Set `DnsServer:Tsig:Gss:KeytabPath` to the absolute path of a keytab readable by Ninlil and
 `DnsServer:Tsig:Gss:ServicePrincipalName` to its DNS principal, for example
 `DNS/ns1.example.test@EXAMPLE.TEST`. Protect the keytab as a service credential.
@@ -6396,7 +6403,8 @@ built for a small attack surface:
 - **Chiseled base image** (`mcr.microsoft.com/dotnet/runtime-deps:10.0-noble-chiseled-extra`): no
   shell and no package manager. It holds the libraries a self-contained .NET program needs (C and
   C++ runtime, ICU, time-zone data, OpenSSL) plus `libmsquic` for DNS-over-QUIC and its
-  dependency `libnuma1`, which the image build adds from a pinned list
+  dependency `libnuma1`, plus the MIT Kerberos libraries for GSS-TSIG. The image build adds
+  these libraries from a pinned list
   ([`docker/native-libraries.lock`](./docker/native-libraries.lock) records the versions).
 - **Non-root**: the server runs as uid `1654`. The application files are read-only to it; only
   `/app/data` is writable.
@@ -6676,7 +6684,8 @@ commit decides what runs. `bump-pins.yml` runs
 so a bump goes through the normal build before it is merged. To bump by hand, run
 `.forgejo/scripts/bump-pins.sh --dry-run` to see what would change, then without the flag.
 
-**Native libraries.** The container image's `libmsquic` (DNS-over-QUIC) and `libnuma1` come from
+**Native libraries.** The container image's `libmsquic` (DNS-over-QUIC), `libnuma1`, and
+MIT Kerberos libraries (GSS-TSIG) come from
 [`docker/native-libraries.lock`](./docker/native-libraries.lock): per architecture, the exact
 package version, file and SHA-256. The image build downloads only those files and fails when a
 sum differs, so the reviewed lock, not the package server, is the trust anchor. The same weekly
@@ -6685,6 +6694,11 @@ bump rewrites the lock with
 Debian version from Ubuntu `noble`, `noble-updates` and `noble-security` (and Microsoft's
 `noble` repository for `libmsquic`). The Microsoft repository package that the CI toolchain image
 installs is pinned by SHA-256 in `docker/ci.Dockerfile` and bumped the same way.
+
+Before publishing the image, the Forgejo pipeline runs the amd64 executable in the
+chiseled image with a private Kerberos realm. It checks that the server refuses an
+unsigned registration, accepts the same update through `nsupdate -g`, and serves
+the registered address over DNS.
 
 ## Contributing
 

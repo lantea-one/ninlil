@@ -31,10 +31,9 @@ ARG RUNTIME_IMAGE=mcr.microsoft.com/dotnet/runtime-deps:10.0-noble-chiseled-extr
 ARG FETCH_IMAGE=buildpack-deps:noble-curl@sha256:3ab6b90f4548f9d46251032d848d90cbf963b2263d0772125caa2b22d4e8f0a5
 
 # ---------------------------------------------------------------------------------------------
-# native-libraries: libmsquic (DNS-over-QUIC) and its libnuma dependency for the target
-# architecture, plus the empty directories the shell-less runtime stage cannot create. It runs on
-# the build platform and downloads the target's packages named in native-libraries.lock (see
-# fetch-native-libraries.sh).
+# native-libraries: the target architecture's QUIC and Kerberos libraries, plus empty directories
+# the shell-less runtime stage cannot create. This stage runs on the build platform and downloads
+# packages for the target from native-libraries.lock (see fetch-native-libraries.sh).
 # ---------------------------------------------------------------------------------------------
 FROM --platform=$BUILDPLATFORM ${FETCH_IMAGE} AS native-libraries
 

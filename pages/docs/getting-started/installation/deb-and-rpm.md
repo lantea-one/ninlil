@@ -80,6 +80,9 @@ active
   `sudo rm -r /var/lib/ninlil` and the user with `sudo userdel ninlil`. The package never deletes
   your data.
 
+For GSS-TSIG secure dynamic updates, install `libgssapi-krb5-2` on Debian or Ubuntu,
+or `krb5-libs` on Fedora, RHEL or Rocky Linux. The packages list these as suggestions.
+
 DNS-over-QUIC needs `libmsquic` 2.4.20 or later. The package suggests it and does not install it.
 The README explains why under
 [Debian, Ubuntu, Fedora, RHEL and Rocky Linux](https://git.lantea.one/lantea-one/ninlil/src/branch/main/README.md#debian-ubuntu-fedora-rhel-and-rocky-linux).

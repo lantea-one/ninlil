@@ -3,7 +3,7 @@
 # through file:// URLs (the script uses curl, which treats them like any repository).
 #
 # Covers: with matching sums the shared objects are extracted under the right multiarch path, the
-# soname symlink is kept and the LTTng build is skipped; a wrong sum exits non-zero, names the
+# soname symlinks for QUIC and GSS are kept and the LTTng build is skipped. A wrong sum exits non-zero, names the
 # failing file and extracts nothing; a package missing from the lock for the target architecture,
 # an unknown architecture and an unreachable file also exit non-zero; the other architecture's
 # lock entries are never used.
@@ -54,15 +54,24 @@ build_deb libnuma1 usr/lib/x86_64-linux-gnu libnuma.so.1.0.0
 build_deb libmsquic usr/lib/aarch64-linux-gnu libmsquic.so.2.6.2 libmsquic.so.2
 build_deb libnuma1 usr/lib/aarch64-linux-gnu libnuma.so.1.0.0
 
+for directory in x86_64-linux-gnu aarch64-linux-gnu; do
+    build_deb libgssapi-krb5-2 "usr/lib/${directory}" libgssapi_krb5.so.2.6.2 libgssapi_krb5.so.2
+    build_deb libkrb5-3 "usr/lib/${directory}" libkrb5.so.3
+    build_deb libk5crypto3 "usr/lib/${directory}" libk5crypto.so.3
+    build_deb libkrb5support0 "usr/lib/${directory}" libkrb5support.so.0
+    build_deb libkeyutils1 "usr/lib/${directory}" libkeyutils.so.1
+    build_deb libcom-err2 "usr/lib/${directory}" libcom_err.so.2.6.2 libcom_err.so.2
+done
+
 sum_of() { local s; s="$(sha256sum "${repository}/pool/$1")"; printf '%s' "${s%% *}"; }
 
 # Writes the lock. Arguments: output file, then optionally a package name whose amd64 sum is wrong.
 write_lock() {
-    local lock="$1" wrong="${2:-}" package sum
+    local lock="$1" wrong="${2:-}" arch directory package sum
     {
         echo '# fixture lock'
         for arch in amd64 arm64; do
-            for package in libmsquic libnuma1; do
+            for package in libmsquic libnuma1 libgssapi-krb5-2 libkrb5-3 libk5crypto3 libkrb5support0 libkeyutils1 libcom-err2; do
                 if [[ "${arch}" == 'amd64' ]]; then directory='x86_64-linux-gnu'; else directory='aarch64-linux-gnu'; fi
                 sum="$(sum_of "${package}_${directory}.deb")"
                 if [[ "${package}" == "${wrong}" && "${arch}" == 'amd64' ]]; then sum="$(printf '%064d' 0)"; fi
@@ -85,15 +94,23 @@ listing() { (cd "$1" && find . -type f -o -type l | sort | tr '\n' ' '); }
 write_lock "${work}/good.lock"
 run_fetch "${work}/good.lock" amd64 "${work}/out-amd64"
 assert_eq 'fetch: matching sums exit 0' 0 "${status}"
-assert_eq 'fetch: amd64 extracts the libraries, the symlink and no LTTng build' \
-    './usr/lib/x86_64-linux-gnu/libmsquic.so.2 ./usr/lib/x86_64-linux-gnu/libmsquic.so.2.6.2 ./usr/lib/x86_64-linux-gnu/libnuma.so.1.0.0 ' \
-    "$(listing "${work}/out-amd64")"
-assert_eq 'fetch: the soname symlink points at the versioned file' 'libmsquic.so.2.6.2' "$(readlink "${work}/out-amd64/usr/lib/x86_64-linux-gnu/libmsquic.so.2")"
+# Only the shared objects shipped by the target architecture belong in the result.
+expected_listing() {
+    local directory="$1" library
+    for library in libcom_err.so.2 libcom_err.so.2.6.2 libgssapi_krb5.so.2 libgssapi_krb5.so.2.6.2 \
+        libk5crypto.so.3 libkeyutils.so.1 libkrb5.so.3 libkrb5support.so.0 libmsquic.so.2 libmsquic.so.2.6.2 libnuma.so.1.0.0; do
+        printf './usr/lib/%s/%s ' "${directory}" "${library}"
+    done
+}
+
+assert_eq 'fetch: amd64 extracts the QUIC and GSS libraries and skips LTTng' \
+    "$(expected_listing x86_64-linux-gnu)" "$(listing "${work}/out-amd64")"
+assert_eq 'fetch: the QUIC soname symlink points at the versioned file' 'libmsquic.so.2.6.2' "$(readlink "${work}/out-amd64/usr/lib/x86_64-linux-gnu/libmsquic.so.2")"
+assert_eq 'fetch: the GSS soname symlink points at the versioned file' 'libgssapi_krb5.so.2.6.2' "$(readlink "${work}/out-amd64/usr/lib/x86_64-linux-gnu/libgssapi_krb5.so.2")"
 run_fetch "${work}/good.lock" arm64 "${work}/out-arm64"
 assert_eq 'fetch: arm64 uses its own entries and multiarch path' 0 "${status}"
-assert_eq 'fetch: arm64 output holds only aarch64 libraries' \
-    './usr/lib/aarch64-linux-gnu/libmsquic.so.2 ./usr/lib/aarch64-linux-gnu/libmsquic.so.2.6.2 ./usr/lib/aarch64-linux-gnu/libnuma.so.1.0.0 ' \
-    "$(listing "${work}/out-arm64")"
+assert_eq 'fetch: arm64 uses only the aarch64 QUIC and GSS libraries' \
+    "$(expected_listing aarch64-linux-gnu)" "$(listing "${work}/out-arm64")"
 
 # --- A wrong sum -------------------------------------------------------------------------------
 write_lock "${work}/bad-msquic.lock" libmsquic

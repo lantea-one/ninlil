@@ -51,8 +51,10 @@ depends:
 # DNS-over-QUIC needs libmsquic 2.4.20 or later: older releases abort the whole process when a
 # QUIC peer advertises the minimum UDP payload size (1200 bytes) over IPv4. Deb and RPM write the
 # version constraint differently, so the RPM override repeats it in RPM syntax.
+# GSS-TSIG secure updates need the MIT Kerberos libraries.
 suggests:
   - libmsquic (>= 2.4.20)
+  - libgssapi-krb5-2
 overrides:
   rpm:
     depends:
@@ -62,6 +64,7 @@ overrides:
       - libicu
     suggests:
       - libmsquic >= 2.4.20
+      - krb5-libs
 
 contents:
   - src: ${NINLIL_BINARY}

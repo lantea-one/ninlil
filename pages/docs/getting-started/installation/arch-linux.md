@@ -36,6 +36,7 @@ curl http://localhost/status
 
 ## Behaviour worth knowing
 
+- For GSS-TSIG secure dynamic updates, install the optional `krb5` package.
 - The package lists `libmsquic` (the `msquic` package) as an optional dependency and does not
   install it. DNS-over-QUIC needs version 2.4.20 or later.
 - [`src/archlinux/`](https://git.lantea.one/lantea-one/ninlil/src/branch/main/src/archlinux) also
