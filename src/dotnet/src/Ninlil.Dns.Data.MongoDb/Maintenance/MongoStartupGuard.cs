@@ -2,6 +2,7 @@ using System.Reflection;
 using Microsoft.Extensions.Logging;
 using MongoDB.Bson;
 using MongoDB.Driver;
+using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Data.Abstractions.Exceptions;
 
 // Define our namespace.
@@ -30,6 +31,9 @@ public static class MongoStartupGuard
     ///     A recorded step is unknown to this build, a backfill failed, or the data blocks a
     ///     step (see <see cref="DhcpCustomOptionUniqueIndexes" />).
     /// </exception>
+    /// <exception cref="DatabaseStartupUnavailableException">
+    ///     No primary answers the initial schema-step read.
+    /// </exception>
     /// <exception cref="Abstractions.Routing.StorageReadOnlyException">
     ///     <paramref name="context" /> is the read-only replica view.
     /// </exception>
@@ -42,9 +46,23 @@ public static class MongoStartupGuard
         // The guard backfills and creates indexes: primary only.
         context.EnsureWritable("The MongoDB startup guard");
 
-        List<BsonDocument> storedSteps = await context
-            .SchemaSteps.Find(FilterDefinition<BsonDocument>.Empty)
-            .ToListAsync(stoppingToken);
+        List<BsonDocument> storedSteps;
+        try
+        {
+            storedSteps = await context
+                .SchemaSteps.Find(FilterDefinition<BsonDocument>.Empty)
+                .ToListAsync(stoppingToken);
+        }
+        catch (Exception exception)
+            when (exception
+                    is MongoConnectionException { IsNetworkException: true }
+                        or TimeoutException
+            )
+        {
+            // The driver reports server selection timeout on the first read, before backfills.
+            throw new DatabaseStartupUnavailableException(StorageEngineEnum.MongoDb);
+        }
+
         List<string> stored = storedSteps.Select(d => d["_id"].ToString()).ToList();
 
         List<string> unknown = stored
