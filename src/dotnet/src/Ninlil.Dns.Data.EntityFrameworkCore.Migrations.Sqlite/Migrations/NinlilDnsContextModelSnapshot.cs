@@ -1453,6 +1453,9 @@ partial class NinlilDnsContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("TEXT");
 
+                b.Property<long?>("DynamicRefreshedUtc")
+                    .HasColumnType("INTEGER");
+
                 b.Property<bool>("ExcludeFromSync")
                     .HasColumnType("INTEGER");
 
@@ -1488,6 +1491,8 @@ partial class NinlilDnsContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.HasIndex("ManagedByFeature", "Type");
+
+                b.HasIndex("ZoneId", "DynamicRefreshedUtc");
 
                 b.HasIndex("ZoneId", "Name", "Type");
 
@@ -2000,6 +2005,19 @@ partial class NinlilDnsContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("TEXT");
+
+                b.Property<bool>("AgingEnabled")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER")
+                    .HasDefaultValue(false);
+
+                b.Property<long>("AgingNoRefreshInterval")
+                    .HasColumnType("INTEGER")
+                    .HasDefaultValue(6048000000000L);
+
+                b.Property<long>("AgingRefreshInterval")
+                    .HasColumnType("INTEGER")
+                    .HasDefaultValue(6048000000000L);
 
                 b.Property<bool?>("AutoManageCaaRecords")
                     .HasColumnType("INTEGER");

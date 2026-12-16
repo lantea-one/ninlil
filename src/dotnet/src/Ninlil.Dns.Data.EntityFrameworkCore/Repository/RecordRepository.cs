@@ -75,4 +75,24 @@ public class RecordRepository(NinlilDnsContext context)
         Guid zoneId,
         CancellationToken stoppingToken = default
     ) => await Set.CountAsync(record => record.ZoneId == zoneId, stoppingToken);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<RecordEntity>> ListScavengeableAsync(
+        Guid zoneId,
+        DateTimeOffset olderThanUtc,
+        int max,
+        CancellationToken stoppingToken = default
+    )
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(max);
+
+        return await Set.Where(record =>
+                record.ZoneId == zoneId
+                && record.DynamicRefreshedUtc != null
+                && record.DynamicRefreshedUtc < olderThanUtc
+            )
+            .OrderBy(record => record.DynamicRefreshedUtc)
+            .Take(max)
+            .ToListAsync(stoppingToken);
+    }
 }

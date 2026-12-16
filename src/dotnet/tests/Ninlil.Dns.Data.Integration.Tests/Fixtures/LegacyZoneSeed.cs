@@ -23,14 +23,6 @@ internal static class LegacyZoneSeed
         string updateTsigKey = null
     )
     {
-        string Quote(string identifier) =>
-            engine switch
-            {
-                StorageEngineEnum.MySql => $"`{identifier}`",
-                StorageEngineEnum.SqlServer => $"[{identifier}]",
-                _ => $"\"{identifier}\"",
-            };
-
         string columns = string.Join(
             ", ",
             new[]
@@ -47,7 +39,7 @@ internal static class LegacyZoneSeed
                 "DenialOfExistenceMode",
                 "TransferTransport",
                 "UpdateTsigKeyNames",
-            }.Select(Quote)
+            }.Select(column => Quote(engine, column))
         );
 
         // PostgreSQL requires boolean literals here. Parameters keep the zone's values in the
@@ -56,7 +48,7 @@ internal static class LegacyZoneSeed
         string enabled = engine == StorageEngineEnum.PostgreSql ? "TRUE" : "1";
         string dynamicUpdateEnabled = updateTsigKey is null ? disabled : enabled;
         string sql =
-            $"INSERT INTO {Quote("NinlilDnsZones")} ({columns}) "
+            $"INSERT INTO {Quote(engine, "NinlilDnsZones")} ({columns}) "
             + $"VALUES ({{0}}, {{1}}, 'Primary', {{2}}, {disabled}, {disabled}, "
             + $"{dynamicUpdateEnabled}, {disabled}, 0, 0, 0, {{3}})";
         return context.Database.ExecuteSqlRawAsync(
@@ -67,4 +59,15 @@ internal static class LegacyZoneSeed
             updateTsigKey is null ? "[]" : JsonSerializer.Serialize(new[] { updateTsigKey })
         );
     }
+
+    /// <summary>
+    ///     Quotes a fixture's known table or column identifier for the selected engine.
+    /// </summary>
+    internal static string Quote(StorageEngineEnum engine, string identifier) =>
+        engine switch
+        {
+            StorageEngineEnum.MySql => $"`{identifier}`",
+            StorageEngineEnum.SqlServer => $"[{identifier}]",
+            _ => $"\"{identifier}\"",
+        };
 }

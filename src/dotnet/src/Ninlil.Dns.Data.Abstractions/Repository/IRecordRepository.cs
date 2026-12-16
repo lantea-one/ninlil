@@ -83,4 +83,19 @@ public interface IRecordRepository : IRepository<RecordEntity>
     /// <param name="stoppingToken">The token used to observe cancellation of the operation.</param>
     /// <returns>The total number of records in the zone.</returns>
     Task<int> CountByZoneIdAsync(Guid zoneId, CancellationToken stoppingToken = default);
+
+    /// <summary>
+    ///     Returns a bounded batch of dynamic records whose last refresh is strictly before the
+    ///     cutoff, oldest first. The caller computes the cutoff from the zone's aging settings.
+    /// </summary>
+    /// <param name="zoneId">The identifier of the zone to search.</param>
+    /// <param name="olderThanUtc">The exclusive cutoff instant.</param>
+    /// <param name="max">The maximum number of records. Must be positive.</param>
+    /// <param name="stoppingToken">The token used to observe cancellation of the operation.</param>
+    Task<IReadOnlyList<RecordEntity>> ListScavengeableAsync(
+        Guid zoneId,
+        DateTimeOffset olderThanUtc,
+        int max,
+        CancellationToken stoppingToken = default
+    );
 }
