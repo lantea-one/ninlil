@@ -455,6 +455,7 @@ model/zoneCatalogMembershipRequest.ts
 model/zoneDetail.ts
 model/zoneDetailPagedResult.ts
 model/zonePtrReconciliationResponse.ts
+model/zoneScavengeResponse.ts
 model/zoneSigningSettingsDetail.ts
 model/zoneTransferClientSettingsDetail.ts
 model/zoneTransferSettingsDetail.ts

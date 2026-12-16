@@ -17,6 +17,7 @@ import { ZoneCatalogMembershipRequest } from '../model/models';
 import { ZoneDetail } from '../model/models';
 import { ZoneDetailPagedResult } from '../model/models';
 import { ZonePtrReconciliationResponse } from '../model/models';
+import { ZoneScavengeResponse } from '../model/models';
 import { ZoneWriteRequest } from '../model/models';
 
 
@@ -64,6 +65,10 @@ export interface ApiZonesIdReconcileCaaPostRequestParams {
 }
 
 export interface ApiZonesIdReconcilePtrPostRequestParams {
+    id: string;
+}
+
+export interface ApiZonesIdScavengePostRequestParams {
     id: string;
 }
 
@@ -125,7 +130,7 @@ export interface ZonesServiceInterface {
     apiZonesIdGet(requestParameters: ApiZonesIdGetRequestParams, extraHttpRequestParams?: any): Observable<ZoneDetail>;
 
     /**
-     * This action updates a zone\&#39;s settings as an RFC 7396 merge patch: an absent field is unchanged, a JSON &#x60;null&#x60; clears a nullable field, and any other value replaces it. Returns 400 for an invalid name, PTR prefix length, NSEC3 iteration count (above 150), or an invalid update principal pattern or network. Returns 404 for an unknown id and 409 when a new name is taken. Requires &#x60;zones:write&#x60;.
+     * This action updates a zone\&#39;s settings as an RFC 7396 merge patch: an absent field is unchanged, a JSON &#x60;null&#x60; clears a nullable field, and any other value replaces it. Returns 400 for an invalid name, PTR prefix length, NSEC3 iteration count (above 150), an invalid update principal pattern or network, or an invalid aging duration. Returns 404 for an unknown id and 409 when a new name is taken. Requires &#x60;zones:write&#x60;.
      * 
      * @endpoint patch /api/zones/{id}
 * @param requestParameters
@@ -133,7 +138,7 @@ export interface ZonesServiceInterface {
     apiZonesIdPatch(requestParameters: ApiZonesIdPatchRequestParams, extraHttpRequestParams?: any): Observable<{}>;
 
     /**
-     * This action replaces a zone\&#39;s settings. Validation and errors are as for &#x60;POST /api/zones&#x60;, plus 404 for an unknown id. The GSS-TSIG and unsigned update policy fields keep their current values when omitted. Requires &#x60;zones:write&#x60;.
+     * This action replaces a zone\&#39;s settings. Validation and errors are as for &#x60;POST /api/zones&#x60;, plus 404 for an unknown id. GSS-TSIG, unsigned update policy and aging fields keep their current values when omitted. Requires &#x60;zones:write&#x60;.
      * 
      * @endpoint put /api/zones/{id}
 * @param requestParameters
@@ -157,7 +162,15 @@ export interface ZonesServiceInterface {
     apiZonesIdReconcilePtrPost(requestParameters: ApiZonesIdReconcilePtrPostRequestParams, extraHttpRequestParams?: any): Observable<ZonePtrReconciliationResponse>;
 
     /**
-     * This action creates a zone with no records, not even an SOA; add them through &#x60;/api/zones/{zoneId}/records&#x60;. Returns 400 for an invalid zone name, a PTR prefix length, an NSEC3 iteration count above 150, a TSIG key name that names a cluster key, or an invalid update principal pattern or network. Returns 409 when the name is taken. Requires &#x60;zones:write&#x60;.
+     * Scavenges stale dynamic records in the zone now. Returns the number removed, or zero when the zone cannot be scavenged or no records are stale. Returns 404 for an unknown zone. Requires &#x60;zones:write&#x60;.
+     * 
+     * @endpoint post /api/zones/{id}/scavenge
+* @param requestParameters
+     */
+    apiZonesIdScavengePost(requestParameters: ApiZonesIdScavengePostRequestParams, extraHttpRequestParams?: any): Observable<ZoneScavengeResponse>;
+
+    /**
+     * This action creates a zone with no records, not even an SOA; add them through &#x60;/api/zones/{zoneId}/records&#x60;. Returns 400 for an invalid zone name, a PTR prefix length, an NSEC3 iteration count above 150, a TSIG key name that names a cluster key, an invalid update principal pattern or network, or an invalid aging duration. Returns 409 when the name is taken. Requires &#x60;zones:write&#x60;.
      * 
      * @endpoint post /api/zones
 * @param requestParameters
