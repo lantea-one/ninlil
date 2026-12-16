@@ -18,7 +18,7 @@ public static class RecordEntityCodec
     /// </summary>
     /// <param name="records">The stored records to convert.</param>
     /// <param name="ownerName">The owner name to give every converted record.</param>
-    /// <returns>The converted records. A record whose type has no codec is skipped.</returns>
+    /// <returns>The converted records. A record whose type has no zone codec is skipped.</returns>
     public static List<DnsResourceRecord> ToWireRecords(
         IReadOnlyList<RecordEntity> records,
         DnsName ownerName
@@ -31,7 +31,7 @@ public static class RecordEntityCodec
 
     /// <summary>
     ///     This method converts one stored record to wire form: its JSON data is read into the
-    ///     typed model for its type and written as RDATA. A type with no registered codec returns
+    ///     typed model for its type and written as RDATA. A type with no zone codec returns
     ///     <see langword="null" /> rather than a malformed record or an exception.
     /// </summary>
     /// <param name="record">The stored record to convert.</param>
@@ -41,12 +41,12 @@ public static class RecordEntityCodec
     ///     name.
     /// </param>
     /// <returns>
-    ///     The converted record, or <see langword="null" /> if no codec is registered for
+    ///     The converted record, or <see langword="null" /> if no zone codec is registered for
     ///     <paramref name="record" />'s type.
     /// </returns>
     public static DnsResourceRecord ToWireRecord(RecordEntity record, DnsName ownerName)
     {
-        if (!DnsRecordDataCodecRegistry.TryGetCodec(record.Type, out IDnsRecordDataCodec codec))
+        if (!DnsRecordDataCodecRegistry.TryGetZoneCodec(record.Type, out IDnsRecordDataCodec codec))
             return null;
 
         return new DnsResourceRecord(
@@ -63,7 +63,7 @@ public static class RecordEntityCodec
     ///     naming the record when it cannot. A stored row can hold data the REST API would refuse
     ///     (a restore, a storage switch, a cluster sync or a hand edit put it there), and the
     ///     caller leaves such a row out instead of letting one row stop every query or transfer
-    ///     for its zone. A record whose type has no registered codec is also unwritable: it
+    ///     for its zone. A record whose type has no zone codec is also unwritable: it
     ///     cannot be served, and <see cref="ToWireRecord" /> would return <see langword="null" />
     ///     for it, so the caller leaves it out with the same Warning.
     /// </summary>
@@ -86,7 +86,7 @@ public static class RecordEntityCodec
         {
             if (ToWireRecord(record, DnsName.Parse(record.Name)) is null)
             {
-                LogUnwritable(record, zoneName, leftOutOf, logger, "no RDATA codec for the type");
+                LogUnwritable(record, zoneName, leftOutOf, logger, "no zone codec for the type");
                 return false;
             }
 
@@ -101,7 +101,7 @@ public static class RecordEntityCodec
 
     /// <summary>
     ///     This method writes the one Warning an unwritable record gets, whether its data is bad
-    ///     or its type has no codec.
+    ///     or its type has no zone codec.
     /// </summary>
     private static void LogUnwritable(
         RecordEntity record,
@@ -129,12 +129,12 @@ public static class RecordEntityCodec
     /// <param name="zoneId">The identifier of the zone this record belongs to.</param>
     /// <returns>
     ///     The new, unsaved entity (with a new <see cref="EntityBase.Id" />), or
-    ///     <see langword="null" /> if no codec is registered for
+    ///     <see langword="null" /> if no zone codec is registered for
     ///     <paramref name="record" />'s type.
     /// </returns>
     public static RecordEntity FromWireRecord(DnsResourceRecord record, Guid zoneId)
     {
-        if (!DnsRecordDataCodecRegistry.TryGetCodec(record.Type, out IDnsRecordDataCodec codec))
+        if (!DnsRecordDataCodecRegistry.TryGetZoneCodec(record.Type, out IDnsRecordDataCodec codec))
             return null;
 
         return new RecordEntity
@@ -162,11 +162,11 @@ public static class RecordEntityCodec
     /// </summary>
     /// <param name="record">The stored record to decode.</param>
     /// <returns>
-    ///     The decoded, strongly-typed record data, or <see langword="null" /> if no codec is
+    ///     The decoded, strongly-typed record data, or <see langword="null" /> if no zone codec is
     ///     registered for <paramref name="record" />'s type.
     /// </returns>
     public static IDnsRecordData DecodeTypedData(RecordEntity record) =>
-        DnsRecordDataCodecRegistry.TryGetCodec(record.Type, out IDnsRecordDataCodec codec)
+        DnsRecordDataCodecRegistry.TryGetZoneCodec(record.Type, out IDnsRecordDataCodec codec)
             ? (IDnsRecordData)
                 Ninlil.Common.Serializer.JsonSerializer.Deserialize(codec.DataType, record.DataJson)
             : null;

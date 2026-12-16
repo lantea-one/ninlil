@@ -47,7 +47,8 @@ namespace Ninlil.Dns.Server.Core.Pipeline;
 ///             truncated reply to push the client to TCP.</item>
 ///             <item>The client access check (<see cref="IDnsFilterEngine.EvaluateClientAsync" />),
 ///             also before decoding. A denied client is dropped without a reply.</item>
-///             <item>Decoding. A malformed message is dropped.</item>
+///             <item>Decoding. A TKEY query with malformed key data gets FORMERR.
+///             Other malformed messages are dropped.</item>
 ///             <item>TSIG (<see cref="IDnsTransactionSignatureService" />, RFC 8945): a signed
 ///             request is verified, and a failed one is answered with the TSIG error reply and
 ///             skips every step up to the final one.</item>
@@ -604,6 +605,16 @@ public sealed class DnsQueryProcessingPipeline(
         try
         {
             request = DnsMessageReader.Read(message.RequestBytes.Span, out tsigRecordStartOffset);
+        }
+        catch (DnsTkeyFormatException exception)
+        {
+            byte[] error = DnsMessageWriter.Write(exception.Response);
+            if (message.MaxResponseOctets is { } limit && error.Length > limit)
+                Drop(message, state, DnsQueryDropReasonEnum.ResponseTooLarge);
+            else
+                await RespondAsync(message, state, error, stoppingToken);
+
+            return;
         }
         catch (FormatException exception)
         {

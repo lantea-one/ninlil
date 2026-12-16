@@ -30,7 +30,7 @@ public static class RecordDataValidator
     ///     The canonical (PascalCase) JSON form of <paramref name="data" />, as stored.
     /// </returns>
     /// <exception cref="ValidationException">
-    ///     Thrown when <paramref name="type" /> has no registered codec, <paramref name="data" />
+    ///     Thrown when <paramref name="type" /> has no zone codec, <paramref name="data" />
     ///     is missing, or <paramref name="data" /> does not match the shape that codec expects.
     /// </exception>
     public static string EncodeDataOrThrow(DnsResourceRecordTypeEnum type, JsonElement data) =>
@@ -50,12 +50,12 @@ public static class RecordDataValidator
     ///     The canonical (PascalCase) JSON form of <paramref name="json" />, as stored.
     /// </returns>
     /// <exception cref="ValidationException">
-    ///     Thrown when <paramref name="type" /> has no registered codec, <paramref name="json" />
+    ///     Thrown when <paramref name="type" /> has no zone codec, <paramref name="json" />
     ///     is missing, or <paramref name="json" /> does not match the shape that codec expects.
     /// </exception>
     public static string EncodeDataFromJsonOrThrow(DnsResourceRecordTypeEnum type, string json)
     {
-        if (!DnsRecordDataCodecRegistry.TryGetCodec(type, out IDnsRecordDataCodec codec))
+        if (!DnsRecordDataCodecRegistry.TryGetZoneCodec(type, out IDnsRecordDataCodec codec))
             throw new ValidationException($"Record type '{type}' is not supported for storage.");
 
         if (string.IsNullOrWhiteSpace(json))

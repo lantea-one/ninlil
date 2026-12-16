@@ -248,6 +248,71 @@ public sealed class DnsQueryProcessingPipelineDropContractTests
         Assert.Empty(outcome.Responses);
     }
 
+    // One TKEY question and an additional TKEY with a complete header. The key length
+    // claims two bytes where only one remains, even when RDLENGTH fits the packet.
+    private const string TruncatedTkey =
+        "123401000001000000000001036B65790000F900FFC00C00F900FF000000000010"
+        + "000000000000000000000300000002AA";
+
+    /// <summary>Checks the reply when either the outer length or the embedded key overruns the record.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task EnqueueAsync_TruncatedTkeyData_AnswersFormatErrorWithoutEchoingTheKey(
+        int missing
+    )
+    {
+        byte[] query = Convert.FromHexString(TruncatedTkey);
+        Outcome outcome = await RunAsync(new ThrowingResolver(), query[..^missing]);
+
+        Assert.Empty(outcome.Drops);
+        byte[] reply = Assert.Single(outcome.Responses);
+        Assert.Equal(Convert.FromHexString("123481010000000000000000"), reply);
+    }
+
+    /// <summary>Checks that a broken response or unrelated question cannot elicit a reply.</summary>
+    [Theory]
+    [InlineData(2, 0x81)]
+    [InlineData(18, 1)]
+    public async Task EnqueueAsync_MalformedRecordOutsideATkeyQuery_DropsTheMessage(
+        int offset,
+        byte value
+    )
+    {
+        byte[] packet = Convert.FromHexString(TruncatedTkey);
+        packet[offset] = value;
+        Outcome outcome = await RunAsync(new ThrowingResolver(), packet);
+
+        Assert.Equal([DnsQueryDropReasonEnum.Malformed], outcome.Drops);
+        Assert.Empty(outcome.Responses);
+    }
+
+    /// <summary>Checks that even an error header must fit the transport.</summary>
+    [Fact]
+    public async Task EnqueueAsync_TkeyErrorExceedsTransportLimit_DropsTheReply()
+    {
+        Outcome outcome = await RunAsync(
+            new ThrowingResolver(),
+            Convert.FromHexString(TruncatedTkey),
+            configure: message => message with { MaxResponseOctets = 11 }
+        );
+        Assert.Equal([DnsQueryDropReasonEnum.ResponseTooLarge], outcome.Drops);
+        Assert.Empty(outcome.Responses);
+    }
+
+    /// <summary>Checks that client access rules run before a TKEY format error can reveal the server.</summary>
+    [Fact]
+    public async Task EnqueueAsync_DeniedClientWithMalformedTkey_DropsTheQuery()
+    {
+        Outcome outcome = await RunAsync(
+            new ThrowingResolver(),
+            Convert.FromHexString(TruncatedTkey),
+            filterEngine: new DenyingFilterEngine()
+        );
+        Assert.Equal([DnsQueryDropReasonEnum.ClientDenied], outcome.Drops);
+        Assert.Empty(outcome.Responses);
+    }
+
     [Fact]
     public async Task AMalformedMessageReportsMalformedOnceAndNeverResponds()
     {

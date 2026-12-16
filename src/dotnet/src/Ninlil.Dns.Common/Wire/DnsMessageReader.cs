@@ -133,7 +133,7 @@ public static class DnsMessageReader
         for (int i = 0; i < additionalCount; i++)
         {
             int recordStartOffset = offset;
-            DnsResourceRecord record = ReadResourceRecord(buffer, ref offset);
+            DnsResourceRecord record = ReadResourceRecord(buffer, ref offset, message);
 
             if (tsigRecordStartOffset >= 0)
                 throw new FormatException("A TSIG record must be the last record of the message.");
@@ -256,7 +256,11 @@ public static class DnsMessageReader
     /// <summary>
     ///     This method decodes a single resource record, including its owner name.
     /// </summary>
-    private static DnsResourceRecord ReadResourceRecord(ReadOnlySpan<byte> buffer, ref int offset)
+    private static DnsResourceRecord ReadResourceRecord(
+        ReadOnlySpan<byte> buffer,
+        ref int offset,
+        DnsMessage additionalSectionOf = null
+    )
     {
         DnsName name = ReadName(buffer, ref offset);
         ushort type = ReadUInt16(buffer, ref offset);
@@ -264,6 +268,33 @@ public static class DnsMessageReader
         uint timeToLive = ReadUInt32(buffer, ref offset);
         ushort dataLength = ReadUInt16(buffer, ref offset);
         int rdataStartOffset = offset;
+        if ((DnsResourceRecordTypeEnum)type == DnsResourceRecordTypeEnum.TKey)
+        {
+            try
+            {
+                if (dataLength > buffer.Length - offset)
+                    throw new FormatException("The TKEY record extends past the message.");
+
+                TkeyRecordDataCodec.Validate(buffer.Slice(offset, dataLength));
+            }
+            catch (FormatException exception)
+                when (additionalSectionOf
+                        is {
+                            IsResponse: false,
+                            Opcode: DnsOpcodeEnum.Query,
+                            Questions: [{ Type: DnsResourceRecordTypeEnum.TKey }],
+                            Answers.Count: 0,
+                            AuthorityRecords.Count: 0,
+                            Tsig: null,
+                        }
+                )
+            {
+                // Only a complete TKEY question and additional record header identify a
+                // failed exchange. Unrelated malformed traffic still gets no reply.
+                throw new DnsTkeyFormatException(additionalSectionOf, exception);
+            }
+        }
+
         byte[] data = buffer.Slice(offset, dataLength).ToArray();
         offset += dataLength;
 

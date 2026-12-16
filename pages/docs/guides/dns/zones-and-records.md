@@ -82,6 +82,11 @@ A client can change a zone's records with an RFC 2136 dynamic update. Ninlil acc
 for a `Primary` or `CloudPrimary` zone that opts in, and only when the update is signed with a TSIG
 key that the zone lists.
 
+Ninlil reads and writes TKEY records (RFC 2930) during DNS exchanges and excludes them
+from zones and DNS caches. Over UDP, TCP and TLS, a TKEY query with truncated key data in the
+additional section gets a header-only `FORMERR` reply. Dynamic updates require a configured
+TSIG key. Ninlil does not negotiate GSS-TSIG keys.
+
 1. Create a TSIG key. Leave out `secret` and Ninlil generates one. The answer shows the secret
    once; copy it as `<secret>`:
 
