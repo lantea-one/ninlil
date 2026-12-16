@@ -21,6 +21,17 @@ webhook subscriptions, DHCP data, clients, TLS certificates or the JWT signing k
 
 ## Check the optional Valkey connection
 
+Valkey helps several instances share work behind a load balancer or on one database.
+A single node can keep all its state locally. Valkey is never a source of truth.
+
+For a local Compose trial, uncomment `NINLIL_VALKEY_CONNECTION_STRING` on the bridge-network
+`ninlil` service and run `docker compose --profile valkey up --build`. Only the profile starts
+the example Valkey service. It accepts connections from the Compose network without a password
+and publishes no host port. To end the trial, run `docker compose --profile valkey stop valkey`,
+remove the connection setting and recreate Ninlil with `docker compose up --build`.
+For a deployment, use a trusted server with TLS and authentication.
+See [Shared state with Valkey](https://git.lantea.one/lantea-one/ninlil/src/branch/main/README.md#shared-state-with-valkey).
+
 Leave `Valkey:ConnectionString` empty to run without Valkey. To check a server, set
 `NINLIL_VALKEY_CONNECTION_STRING` to its StackExchange.Redis connection string and restart Ninlil.
 Keep credentials in your deployment's secret store. Use a separate `Valkey:KeyPrefix` for each
@@ -67,6 +78,13 @@ The same switch shares administrator sign-in and account recovery limits when en
 Each policy has its own counter per IPv4 address or IPv6 /64. A node checks its local
 budget first and waits up to 250 ms for the shared counter. The local budget also applies
 during a Valkey outage.
+
+## Share fresh forwarded answers
+
+Enable the forwarding cache and set `NINLIL_VALKEY_ENABLE_SHARED_FORWARDED_CACHE=true`.
+Use matching upstream and DNSSEC trust settings and restrict access to trusted instances.
+Restart Ninlil. A node checks its own cache first and waits up to 50 ms on a shared read.
+Expired or mismatched answers count as misses. Only local answers can be served stale.
 
 ## Before you start
 

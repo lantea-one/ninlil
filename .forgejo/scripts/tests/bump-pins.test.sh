@@ -107,6 +107,7 @@ DOCKERFILE
     printf 'amd64\tlibnuma1\t1.0\n' > "${work}/lock-answer"
     printf 'images=(example.test/runtime:1.0@%s)\n' "${old_a}" > "${tree}/.forgejo/scripts/linux-packages-smoke.sh"
     printf '    image: example.test/fetch:2@%s\n    image: other\n' "${old_b}" > "${tree}/docker-compose.yml"
+    printf '    image: %s@%s\n' "${valkey_image}" "${old_b}" >> "${tree}/docker-compose.yml"
     printf 'new PostgreSqlBuilder("example.test/fetch:2@%s")\n' "${old_b}" \
         > "${tree}/src/dotnet/tests/Ninlil.Dns.Server.QueryLog.Tests/QueryLogPostgreSqlTestHost.cs"
     # The shared database hosts hold pins too; the test needs the files to exist, not their content.
@@ -160,6 +161,7 @@ assert_eq 'bump: real run exits 0' 0 "${status}"
 assert_eq 'bump: every file holding the moved image is rewritten (including the smoke script)' 3 "$(grep -rlF "example.test/runtime:1.0@${new_a}" "${tree}" | wc -l)"
 assert_eq 'bump: the old digest of the moved image is gone' 0 "$(grep -rlF "${old_a}" "${tree}" | wc -l)"
 assert_contains 'bump: real run updates the Valkey host pin' "$(cat "${tree}/src/dotnet/tests/Ninlil.Dns.Data.EngineHosts/ValkeyHost.cs")" "${valkey_image}@${new_b}"
+assert_contains 'bump: Compose uses the same new Valkey image as the test host' "$(cat "${tree}/docker-compose.yml")" "${valkey_image}@${new_b}"
 assert_eq 'bump: the unchanged image keeps its digest in all three files' 3 "$(grep -rlF "example.test/fetch:2@${old_b}" "${tree}" | wc -l)"
 assert_eq 'bump: both workflows move to the annotated tag peeled commit' 2 "$(grep -rlF "actions/checkout@${commit_new}' # v7.0.1" "${tree}/.forgejo" | wc -l)"
 assert_eq 'bump: both workflows move the upload action to the newest tag of its major' 2 "$(grep -rlF "${upload_action}@${commit_new}' # v4.3.1" "${tree}/.forgejo" | wc -l)"

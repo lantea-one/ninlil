@@ -52,6 +52,9 @@ outside Forgejo.
 - **Administrator sign-in and account recovery can share [Valkey](./README.md#valkey) limits.**
   Each policy keeps its own budget across instances ([#74](https://git.lantea.one/lantea-one/ninlil/issues/74)).
 
+- **Instances can reuse fresh [forwarded answers](./README.md#valkey) through Valkey.**
+  Shared hits retain the original age and validation result ([#75](https://git.lantea.one/lantea-one/ninlil/issues/75)).
+
 - **Forwarders send each TCP request in one write.** Plain DNS, DNS-over-TLS and DNSCrypt
   send the length with the payload so a delayed acknowledgement cannot hold up the query body.
   See [Forwarding and recursion](./README.md#forwarding-and-recursion)
