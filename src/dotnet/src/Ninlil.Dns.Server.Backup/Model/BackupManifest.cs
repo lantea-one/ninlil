@@ -9,7 +9,7 @@ namespace Ninlil.Dns.Server.Backup.Model;
 /// <param name="FormatVersion">
 ///     The version of the payload layout of the archive. Compared with
 ///     <see cref="Ninlil.Dns.Server.Backup.SystemBackupService.CurrentPayloadFormatVersion" />
-///     during restore; a mismatch is rejected rather than guessed at.
+///     during restore to reject unsupported versions before changing data.
 /// </param>
 /// <param name="CreatedAtUtc">The UTC date and time this archive was created.</param>
 /// <param name="StorageEngine">

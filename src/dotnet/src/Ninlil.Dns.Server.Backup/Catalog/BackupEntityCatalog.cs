@@ -76,6 +76,7 @@ public static class BackupEntityCatalog
         BackupEntityDescriptor.For<ApiTokenEntity, IApiTokenRepository>("ApiTokens"),
         BackupEntityDescriptor.For<ZoneEntity, IZoneRepository>("Zones"),
         BackupEntityDescriptor.For<RecordEntity, IRecordRepository>("Records"),
+        BackupEntityDescriptor.For<DnsNameOwnerEntity, IDnsNameOwnerRepository>("DnsNameOwners"),
         BackupEntityDescriptor.For<TsigKeyEntity, ITsigKeyRepository>("TsigKeys"),
         BackupEntityDescriptor.For<ClusterNodeEntity, IClusterNodeRepository>("ClusterNodes"),
         BackupEntityDescriptor.For<

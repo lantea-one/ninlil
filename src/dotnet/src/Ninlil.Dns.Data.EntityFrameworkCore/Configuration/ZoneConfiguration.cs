@@ -57,6 +57,25 @@ public class ZoneConfiguration : IEntityTypeConfiguration<ZoneEntity>
             .Property(zone => zone.UpdateTsigKeyNames)
             .HasConversion(new JsonStringListValueConverter(), new JsonStringListValueComparer());
 
+        // Empty lists keep new and existing zones closed to those update paths.
+        builder
+            .Property(zone => zone.GssUpdatePrincipals)
+            .HasConversion(new JsonStringListValueConverter(), new JsonStringListValueComparer())
+            .IsRequired()
+            .HasDefaultValueSql("('[]')");
+
+        builder
+            .Property(zone => zone.GssUpdateProxyPrincipals)
+            .HasConversion(new JsonStringListValueConverter(), new JsonStringListValueComparer())
+            .IsRequired()
+            .HasDefaultValueSql("('[]')");
+
+        builder
+            .Property(zone => zone.UnsignedUpdateNetworks)
+            .HasConversion(new JsonStringListValueConverter(), new JsonStringListValueComparer())
+            .IsRequired()
+            .HasDefaultValueSql("('[]')");
+
         builder
             .Property(zone => zone.TransferTsigKeyNames)
             .HasConversion(new JsonStringListValueConverter(), new JsonStringListValueComparer());

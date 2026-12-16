@@ -71,6 +71,7 @@ public static class MongoClassMapRegistrar
             RegisterEntity<LogEntity>();
             RegisterEntity<MetricEntity>();
             RegisterEntity<ZoneEntity>();
+            RegisterEntity<DnsNameOwnerEntity>();
             RegisterEntity<RecordEntity>();
             RegisterEntity<DhcpScopeEntity>();
             RegisterEntity<DhcpReservationEntity>();

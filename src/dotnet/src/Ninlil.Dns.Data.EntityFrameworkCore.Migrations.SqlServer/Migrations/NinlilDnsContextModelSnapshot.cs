@@ -1169,6 +1169,36 @@ partial class NinlilDnsContextModelSnapshot : ModelSnapshot
                 b.ToTable("NinlilDnsForwarders", (string)null);
             });
 
+        modelBuilder.Entity("Ninlil.Dns.Data.Abstractions.Entity.DnsNameOwnerEntity", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<long>("CreatedAtUtc")
+                    .HasColumnType("bigint");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("nvarchar(255)")
+                    .UseCollation("Latin1_General_100_BIN2");
+
+                b.Property<string>("Principal")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<Guid>("ZoneId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ZoneId", "Name")
+                    .IsUnique();
+
+                b.ToTable("NinlilDnsNameOwners", (string)null);
+            });
+
         modelBuilder.Entity("Ninlil.Dns.Data.Abstractions.Entity.DnsQueryLogEntryEntity", b =>
             {
                 b.Property<Guid>("Id")
@@ -2020,6 +2050,21 @@ partial class NinlilDnsContextModelSnapshot : ModelSnapshot
                 b.Property<string>("ForwarderAddresses")
                     .HasColumnType("nvarchar(max)");
 
+                b.Property<bool>("GssUpdateEnabled")
+                    .HasColumnType("bit");
+
+                b.Property<string>("GssUpdatePrincipals")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("nvarchar(max)")
+                    .HasDefaultValueSql("('[]')");
+
+                b.Property<string>("GssUpdateProxyPrincipals")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("nvarchar(max)")
+                    .HasDefaultValueSql("('[]')");
+
                 b.Property<bool>("IsDisabled")
                     .HasColumnType("bit");
 
@@ -2069,6 +2114,12 @@ partial class NinlilDnsContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(32)
                     .HasColumnType("nvarchar(32)");
+
+                b.Property<string>("UnsignedUpdateNetworks")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("nvarchar(max)")
+                    .HasDefaultValueSql("('[]')");
 
                 b.Property<string>("UpdateTsigKeyNames")
                     .HasColumnType("nvarchar(max)");
@@ -2136,6 +2187,15 @@ partial class NinlilDnsContextModelSnapshot : ModelSnapshot
                 b.HasOne("Ninlil.Dns.Data.Abstractions.Entity.ClusterNodeEntity", null)
                     .WithMany()
                     .HasForeignKey("ClusterNodeId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Ninlil.Dns.Data.Abstractions.Entity.DnsNameOwnerEntity", b =>
+            {
+                b.HasOne("Ninlil.Dns.Data.Abstractions.Entity.ZoneEntity", null)
+                    .WithMany()
+                    .HasForeignKey("ZoneId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });

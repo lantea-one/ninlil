@@ -151,6 +151,7 @@ public static class ServiceCollectionMongoDbExtension
         instance.AddScoped<ILogRepository, LogMongoRepository>();
         instance.AddScoped<IMetricRepository, MetricMongoRepository>();
         instance.AddScoped<IZoneRepository, ZoneMongoRepository>();
+        instance.AddScoped<IDnsNameOwnerRepository, DnsNameOwnerMongoRepository>();
         instance.AddScoped<IRecordRepository, RecordMongoRepository>();
         instance.AddScoped<ITsigKeyRepository, TsigKeyMongoRepository>();
         instance.AddScoped<IZoneChangeJournalRepository, ZoneChangeJournalMongoRepository>();

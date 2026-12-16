@@ -81,6 +81,9 @@ public static class MongoStartupGuard
         {
             try
             {
+                if (step == MongoSchemaSteps.SecureDynamicUpdate)
+                    await MongoIndexCatalog.EnsureDnsNameOwnerIndexesAsync(context, stoppingToken);
+
                 int changed = step switch
                 {
                     MongoSchemaSteps.DnsClientAddressLegacyBackfill =>
