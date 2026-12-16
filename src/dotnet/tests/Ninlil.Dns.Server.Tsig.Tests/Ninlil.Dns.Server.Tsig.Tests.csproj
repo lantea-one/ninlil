@@ -24,6 +24,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Ninlil.Dns.Data.EngineHosts\Ninlil.Dns.Data.EngineHosts.csproj" />
     <ProjectReference Include="..\..\src\Ninlil.Dns.Common\Ninlil.Dns.Common.csproj" />
+    <ProjectReference Include="..\..\src\Ninlil.Dns.Protocol.Plain\Ninlil.Dns.Protocol.Plain.csproj" />
     <ProjectReference Include="..\..\src\Ninlil.Dns.Server.Tsig\Ninlil.Dns.Server.Tsig.csproj" />
     <ProjectReference Include="..\..\src\Ninlil.Dns.Data.Abstractions\Ninlil.Dns.Data.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Ninlil.Dns.Data.EntityFrameworkCore\Ninlil.Dns.Data.EntityFrameworkCore.csproj" />

@@ -270,6 +270,13 @@ public sealed class CloudPrimaryDynamicUpdateTests : IAsyncLifetime
         string zoneName,
         string keyName,
         params DnsResourceRecord[] updates
+    ) => await UpdateAsAsync(zoneName, keyName, null, updates);
+
+    private async Task<DnsResponseCodeEnum> UpdateAsAsync(
+        string zoneName,
+        string keyName,
+        string principal,
+        params DnsResourceRecord[] updates
     )
     {
         DnsMessage request = new()
@@ -288,7 +295,7 @@ public sealed class CloudPrimaryDynamicUpdateTests : IAsyncLifetime
         request.AuthorityRecords.AddRange(updates);
         DnsTsigOptions tsig = new(
             DnsName.Parse(keyName),
-            DnsTsigOptions.HmacSha256AlgorithmName,
+            principal is null ? DnsTsigOptions.HmacSha256AlgorithmName : DnsName.Parse("gss-tsig"),
             (ulong)DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
             300,
             [1],
@@ -311,7 +318,10 @@ public sealed class CloudPrimaryDynamicUpdateTests : IAsyncLifetime
                     true,
                     DnsResponseCodeEnum.NoError,
                     tsig
-                ),
+                )
+                {
+                    Principal = principal,
+                },
             }
         );
 
@@ -335,6 +345,21 @@ public sealed class CloudPrimaryDynamicUpdateTests : IAsyncLifetime
         return Ninlil
             .Common.Serializer.JsonSerializer.Deserialize<SoaRecordData>(soa.DataJson)
             .Serial;
+    }
+
+    /// <summary>Negotiating a key with an allowed HMAC name grants no rights to a GSS peer.</summary>
+    [Fact]
+    public async Task Update_GssPeerWithAnAllowedHmacKeyName_IsRefused()
+    {
+        uint before = await SerialOfAsync(PrimaryZone);
+        DnsResponseCodeEnum code = await UpdateAsAsync(
+            PrimaryZone,
+            UpdateKey,
+            "alice@EXAMPLE.TEST",
+            ARecord($"host.{PrimaryZone}", 10)
+        );
+        Assert.Equal(DnsResponseCodeEnum.Refused, code);
+        Assert.Equal(before, await SerialOfAsync(PrimaryZone));
     }
 
     [Fact]

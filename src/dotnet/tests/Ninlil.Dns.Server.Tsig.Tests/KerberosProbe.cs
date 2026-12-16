@@ -11,8 +11,8 @@ namespace Ninlil.Dns.Server.Tsig.Tests;
 /// </summary>
 internal static class KerberosProbe
 {
-    /// <summary>Completes a mutual Kerberos exchange and checks signatures in both directions.</summary>
-    public static void Main(string[] args)
+    /// <summary>Checks mutual authentication and integrity with the Kerberos clients inside the fixture.</summary>
+    public static async Task Main(string[] args)
     {
         // Running the test assembly directly outside the KDC must not use a developer's tickets.
         if (args is not ["--kerberos-probe"])
@@ -20,6 +20,8 @@ internal static class KerberosProbe
 
         Exchange("Kerberos");
         Exchange("Negotiate");
+        MitKerberosProbe.Verify();
+        await KerberosUpdateProbe.RunAsync();
         Console.WriteLine("Kerberos exchange verified");
     }
 

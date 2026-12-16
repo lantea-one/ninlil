@@ -6,7 +6,7 @@ using DotNet.Testcontainers.Images;
 namespace Ninlil.Dns.Data.EngineHosts;
 
 /// <summary>
-///     Runs a private MIT KDC and a .NET client and acceptor in one network namespace.
+///     Runs a private MIT KDC, the .NET probes and nsupdate in one network namespace.
 ///     The container creates all principals at startup and never exports the ticket cache or keytab.
 /// </summary>
 public sealed class KerberosKdcHost : IAsyncDisposable

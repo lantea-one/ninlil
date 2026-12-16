@@ -640,12 +640,6 @@ public sealed class DnsQueryProcessingPipeline(
             message.ClientId
         );
 
-        DnsMessage response = null;
-        bool alreadyDenied = false;
-        bool signatureFailed = false;
-
-        // A signed request is verified before anything else looks at it. The outcome rides on the
-        // context so a resolver that requires TSIG (dynamic update) can rely on it.
         if (request.Tsig is not null && transactionSignatureService is not null)
         {
             DnsTransactionSignature signature = await transactionSignatureService.VerifyAsync(
@@ -653,25 +647,59 @@ public sealed class DnsQueryProcessingPipeline(
                 stoppingToken
             );
             context = context with { TransactionSignature = signature };
+        }
 
-            if (!signature.IsVerified)
-            {
-                logger.LogDebug(
-                    "Rejecting a query from {RemoteAddress}: its TSIG signature failed with {Error}.",
-                    message.RemoteAddress,
-                    signature.Error
-                );
+        // Resolution can establish a new key even for an unsigned TKEY query. Release both
+        // references on every exit, including transport failure and cancellation.
+        using IDisposable requestLease = context.TransactionSignature?.SigningLease;
+        try
+        {
+            await ResolveAndReplyAsync(message, state, context, stoppingToken);
+        }
+        finally
+        {
+            using IDisposable replyLease = ReferenceEquals(
+                requestLease,
+                context.ResponseSignature?.SigningLease
+            )
+                ? null
+                : context.ResponseSignature?.SigningLease;
+            context.AbandonNegotiation?.Invoke();
+        }
+    }
 
-                // The service turns this placeholder into the RFC 8945 §5.3.2 reply when it signs.
-                response = WithResponseCode(
-                    request,
-                    signature.Error == DnsResponseCodeEnum.FormatError
-                        ? DnsResponseCodeEnum.FormatError
-                        : DnsResponseCodeEnum.NotAuthoritative
-                );
-                alreadyDenied = true;
-                signatureFailed = true;
-            }
+    /// <summary>
+    ///     Applies query policy and signs the final wire response while the pipeline owns
+    ///     the request and reply signing contexts.
+    /// </summary>
+    private async Task ResolveAndReplyAsync(
+        DnsInboundMessage message,
+        QueryState state,
+        DnsQueryContext context,
+        CancellationToken stoppingToken
+    )
+    {
+        DnsMessage request = context.Request;
+        DnsMessage response = null;
+        bool alreadyDenied = false;
+        bool signatureFailed = false;
+        if (context.TransactionSignature is { IsVerified: false } signature)
+        {
+            logger.LogDebug(
+                "Rejecting a query from {RemoteAddress}: its TSIG signature failed with {Error}.",
+                message.RemoteAddress,
+                signature.Error
+            );
+
+            // The service turns this placeholder into the RFC 8945 §5.3.2 reply when it signs.
+            response = WithResponseCode(
+                request,
+                signature.Error == DnsResponseCodeEnum.FormatError
+                    ? DnsResponseCodeEnum.FormatError
+                    : DnsResponseCodeEnum.NotAuthoritative
+            );
+            alreadyDenied = true;
+            signatureFailed = true;
         }
 
         DnsCookieOutcome cookieOutcome = cookieService?.Evaluate(request, message.RemoteAddress);
@@ -893,7 +921,7 @@ public sealed class DnsQueryProcessingPipeline(
 
         // The TSIG record is added last, so a datagram reply must leave room for it.
         DnsTransactionSignature replySignature = transactionSignatureService is not null
-            ? context.TransactionSignature
+            ? context.ResponseSignature ?? context.TransactionSignature
             : null;
         int signatureLength = replySignature is null
             ? 0
@@ -935,6 +963,11 @@ public sealed class DnsQueryProcessingPipeline(
                 truncatedResponse.AdditionalRecords.Clear();
                 truncatedResponse.IsTruncated = true;
                 response = truncatedResponse;
+                // An unsigned negotiation has no established request key. Its TC reply omits
+                // the acceptor token the client needs to verify the first MIC. Consume that
+                // sequence number only on the full, final TKEY answer (RFC 3645 §4.1.3).
+                if (context.ResponseSignature is not null && request.Tsig is null)
+                    replySignature = null;
                 responseBytes = DnsMessageWriter.Write(response);
             }
         }
@@ -968,7 +1001,24 @@ public sealed class DnsQueryProcessingPipeline(
             return;
         }
 
+        if (
+            context.AbandonNegotiation is not null
+            && (response.IsTruncated || response.ResponseCode != DnsResponseCodeEnum.NoError)
+        )
+        {
+            // A TCP retry can reach another worker as soon as the client sees TC.
+            if (
+                response.IsTruncated
+                && response.ResponseCode == DnsResponseCodeEnum.NoError
+                && context.RetainNegotiationForTcp is { } retain
+            )
+                retain();
+            else
+                context.AbandonNegotiation();
+            context.AbandonNegotiation = null;
+        }
         await RespondAsync(message, state, responseBytes, stoppingToken);
+        context.AbandonNegotiation = null;
     }
 
     /// <summary>
