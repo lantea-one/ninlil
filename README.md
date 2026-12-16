@@ -4059,6 +4059,17 @@ increments one shared counter. Sign-in and recovery have separate budgets. Share
 start at multiples of the configured window since the Unix epoch. A shared denial returns
 HTTP 429 with `Retry-After`. If Valkey cannot respond within 250 ms, the local limit applies.
 
+**Shared forwarded answers.** Enable the forwarding cache and set
+`NINLIL_VALKEY_ENABLE_SHARED_FORWARDED_CACHE=true` on each instance, then restart Ninlil.
+Use a trusted server with restricted key access. Share a prefix only among instances with
+the same upstream and DNSSEC trust settings. A writer can supply answers and their validation
+status, so treat it as part of the resolver's trust boundary.
+
+On a local miss, Ninlil checks Valkey for a fresh answer with the matching question and
+forwarding policy. A hit keeps its original age. If the shared read takes 50 ms, fails or
+returns an unusable answer, Ninlil asks its upstream. Only the local cache serves stale
+answers. Flushing a node's cache does not flush the caches on other nodes.
+
 ### Clustering, events and webhooks
 
 #### What it does

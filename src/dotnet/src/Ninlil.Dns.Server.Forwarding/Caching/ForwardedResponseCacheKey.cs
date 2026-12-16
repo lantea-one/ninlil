@@ -65,6 +65,9 @@ public readonly record struct ForwardedResponseCacheKey(
     string ClientSubnet
 )
 {
+    /// <summary>Trust anchors and Insecure domain policy for a shared validated answer.</summary>
+    public string ValidationPolicy { get; init; }
+
     /// <summary>
     ///     This method builds the key for one forwarded query.
     /// </summary>

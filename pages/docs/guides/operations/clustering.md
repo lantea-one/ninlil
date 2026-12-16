@@ -68,6 +68,13 @@ Each policy has its own counter per IPv4 address or IPv6 /64. A node checks its 
 budget first and waits up to 250 ms for the shared counter. The local budget also applies
 during a Valkey outage.
 
+## Share fresh forwarded answers
+
+Enable the forwarding cache and set `NINLIL_VALKEY_ENABLE_SHARED_FORWARDED_CACHE=true`.
+Use matching upstream and DNSSEC trust settings and restrict access to trusted instances.
+Restart Ninlil. A node checks its own cache first and waits up to 50 ms on a shared read.
+Expired or mismatched answers count as misses. Only local answers can be served stale.
+
 ## Before you start
 
 1. Two or more Ninlil servers, all on one version, each able to reach the web HTTPS port of the
