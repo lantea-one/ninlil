@@ -1,5 +1,6 @@
 using System.Data.Common;
 using System.IO.Compression;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -7,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using MySqlConnector;
 using Ninlil.Dhcp.Data.Abstractions.Entity;
 using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Data.Abstractions.Entity;
@@ -21,6 +23,7 @@ using Ninlil.Dns.Server.Backup.Crypto;
 using Ninlil.Dns.Server.Backup.Model;
 using Ninlil.Dns.Server.Backup.Options;
 using Ninlil.Dns.Server.Core.Certificates;
+using Npgsql;
 
 // Define our namespace.
 namespace Ninlil.Dns.Data.Integration.Tests;
@@ -158,26 +161,22 @@ public abstract class ServerMigrationSnapshotTestsBase(EngineFixtureBase fixture
         Guid zoneId = Guid.NewGuid();
         await LegacyZoneSeed.InsertAsync(context, fixture.Engine, zoneId, "snap.example");
 
+        for (int index = 0; index < 3; index++)
+            await LegacyRecordSeed.InsertAsync(
+                context,
+                fixture.Engine,
+                zoneId,
+                Guid.NewGuid(),
+                $"r{index}.snap.example",
+                """{"Address":"192.0.2.1"}"""
+            );
+
         await using (AsyncServiceScope scope = database.Services.CreateAsyncScope())
         {
             IServiceProvider services = scope.ServiceProvider;
             Guid roleId = Guid.NewGuid();
             Guid userId = Guid.NewGuid();
 
-            for (int index = 0; index < 3; index++)
-                await services
-                    .GetRequiredService<IRecordRepository>()
-                    .AddAsync(
-                        new RecordEntity
-                        {
-                            Id = Guid.NewGuid(),
-                            ZoneId = zoneId,
-                            Name = $"r{index}.snap.example",
-                            Type = DnsResourceRecordTypeEnum.A,
-                            DataJson = """{"Address":"192.0.2.1"}""",
-                            CreatedAtUtc = DateTimeOffset.UtcNow,
-                        }
-                    );
             await services
                 .GetRequiredService<IRoleRepository>()
                 .AddAsync(
@@ -423,23 +422,26 @@ public abstract class ServerMigrationSnapshotTestsBase(EngineFixtureBase fixture
                 Assert.Single(await store.ListAsync(default)).Status
             );
 
-            // A record whose zone does not exist is refused by the restored foreign key.
-            await using AsyncServiceScope scope = database.Services.CreateAsyncScope();
-            await scope
-                .ServiceProvider.GetRequiredService<IRecordRepository>()
-                .AddAsync(
-                    new RecordEntity
-                    {
-                        Id = Guid.NewGuid(),
-                        ZoneId = Guid.NewGuid(),
-                        Name = "orphan.example",
-                        Type = DnsResourceRecordTypeEnum.A,
-                        DataJson = """{"Address":"192.0.2.9"}""",
-                        CreatedAtUtc = DateTimeOffset.UtcNow,
-                    }
-                );
-            await Assert.ThrowsAnyAsync<Exception>(() =>
-                scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync()
+            // Check the constraint itself so a missing column or a malformed insert cannot pass.
+            DbException error = await Assert.ThrowsAnyAsync<DbException>(() =>
+                LegacyRecordSeed.InsertAsync(
+                    context,
+                    fixture.Engine,
+                    Guid.NewGuid(),
+                    Guid.NewGuid(),
+                    "orphan.example",
+                    """{"Address":"192.0.2.9"}"""
+                )
+            );
+            Assert.True(
+                error switch
+                {
+                    PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation } => true,
+                    SqlException { Number: 547 } => true,
+                    MySqlException mySql => (int)mySql.ErrorCode == 1452,
+                    _ => false,
+                },
+                error.Message
             );
 
             // Simulate an interrupted first run: the second run starts from damaged data.

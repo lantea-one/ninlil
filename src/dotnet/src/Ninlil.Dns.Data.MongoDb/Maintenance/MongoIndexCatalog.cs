@@ -139,7 +139,8 @@ public static class MongoIndexCatalog
             context.Records,
             new IndexSet<RecordEntity>()
                 .Asc(record => record.ZoneId, record => record.Name, record => record.Type)
-                .Asc(record => record.ManagedByFeature, record => record.Type),
+                .Asc(record => record.ManagedByFeature, record => record.Type)
+                .Asc(record => record.ZoneId, record => record.DynamicRefreshedUtc),
             logger,
             stoppingToken
         );

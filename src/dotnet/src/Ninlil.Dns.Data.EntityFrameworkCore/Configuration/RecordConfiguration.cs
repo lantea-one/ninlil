@@ -20,6 +20,16 @@ public class RecordConfiguration : IEntityTypeConfiguration<RecordEntity>
 
         builder.HasKey(record => record.Id);
 
+        // UTC ticks support indexed comparisons even on providers that cannot order
+        // DateTimeOffset values. A null marker keeps static records out of the aging query.
+        builder
+            .Property(record => record.DynamicRefreshedUtc)
+            .HasConversion(
+                value => value.HasValue ? value.Value.UtcTicks : (long?)null,
+                value => value.HasValue ? new DateTimeOffset(value.Value, TimeSpan.Zero) : null
+            );
+        builder.HasIndex(record => new { record.ZoneId, record.DynamicRefreshedUtc });
+
         builder.Property(record => record.Name).HasMaxLength(255).IsRequired();
 
         builder.Property(record => record.Type).HasConversion<string>().HasMaxLength(32);

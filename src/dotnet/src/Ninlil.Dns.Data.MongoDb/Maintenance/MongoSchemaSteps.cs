@@ -69,6 +69,12 @@ public static class MongoSchemaSteps
     public const string SecureDynamicUpdate = nameof(SecureDynamicUpdate);
 
     /// <summary>
+    ///     Marks the zone aging settings and record refresh timestamps. A build that ignores
+    ///     these fields can lose them when replacing a zone or record document.
+    /// </summary>
+    public const string RecordAging = nameof(RecordAging);
+
+    /// <summary>
     ///     This property contains every step this build knows, in the order they run.
     /// </summary>
     public static IReadOnlyList<string> Known { get; } =
@@ -80,5 +86,6 @@ public static class MongoSchemaSteps
         DhcpLeaseScopeIdBackfill,
         DhcpCustomOptionUniqueIndexes,
         SecureDynamicUpdate,
+        RecordAging,
     ];
 }

@@ -273,4 +273,21 @@ public class ZoneEntity : AuditableEntityBase
     ///     </para>
     /// </summary>
     public Guid? MemberOfCatalogZoneId { get; set; }
+
+    /// <summary>
+    ///     Enables record aging for the zone. Existing records remain static until they have a
+    ///     dynamic refresh timestamp.
+    /// </summary>
+    public bool AgingEnabled { get; set; }
+
+    /// <summary>
+    ///     The interval after a dynamic refresh during which an unchanged record keeps its timestamp.
+    /// </summary>
+    public TimeSpan AgingNoRefreshInterval { get; set; } = TimeSpan.FromDays(7);
+
+    /// <summary>
+    ///     The interval after the no-refresh period during which a dynamic refresh can renew a
+    ///     record before it becomes eligible for scavenging.
+    /// </summary>
+    public TimeSpan AgingRefreshInterval { get; set; } = TimeSpan.FromDays(7);
 }

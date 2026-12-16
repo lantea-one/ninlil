@@ -117,6 +117,7 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
         Guid recordId = Guid.NewGuid();
         Guid ownerId = Guid.NewGuid();
         DateTimeOffset claimedAt = DateTimeOffset.FromUnixTimeSeconds(1750000000);
+        DateTimeOffset refreshedAt = claimedAt.AddHours(1).AddTicks(7);
         Guid tsigKeyId = Guid.NewGuid();
         Guid roleId = Guid.NewGuid();
         Guid userId = Guid.NewGuid();
@@ -145,6 +146,9 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
                     Name = "backup-round-trip.example",
                     Type = ZoneTypeEnum.Primary,
                     GssUpdateEnabled = true,
+                    AgingEnabled = true,
+                    AgingNoRefreshInterval = TimeSpan.FromDays(3),
+                    AgingRefreshInterval = TimeSpan.FromDays(9),
                     GssUpdatePrincipals = ["*@EXAMPLE.TEST"],
                     GssUpdateProxyPrincipals = ["dhcp@EXAMPLE.TEST"],
                     UnsignedUpdateNetworks = ["192.0.2.0/24"],
@@ -155,6 +159,7 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
                 new RecordEntity
                 {
                     Id = recordId,
+                    DynamicRefreshedUtc = refreshedAt,
                     ZoneId = zoneId,
                     Name = "backup-round-trip.example",
                     Type = DnsResourceRecordTypeEnum.A,
@@ -274,6 +279,9 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
         Assert.NotNull(restoredZone);
         Assert.Equal("backup-round-trip.example", restoredZone.Name);
         Assert.True(restoredZone.GssUpdateEnabled);
+        Assert.True(restoredZone.AgingEnabled);
+        Assert.Equal(TimeSpan.FromDays(3), restoredZone.AgingNoRefreshInterval);
+        Assert.Equal(TimeSpan.FromDays(9), restoredZone.AgingRefreshInterval);
         Assert.Equal(["*@EXAMPLE.TEST"], restoredZone.GssUpdatePrincipals);
         Assert.Equal(["dhcp@EXAMPLE.TEST"], restoredZone.GssUpdateProxyPrincipals);
         Assert.Equal(["192.0.2.0/24"], restoredZone.UnsignedUpdateNetworks);
@@ -291,6 +299,7 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
             .GetByIdAsync(recordId);
         Assert.NotNull(restoredRecord);
         Assert.Equal(zoneId, restoredRecord.ZoneId);
+        Assert.Equal(refreshedAt, restoredRecord.DynamicRefreshedUtc);
 
         TsigKeyEntity restoredKey = await verifyScope
             .ServiceProvider.GetRequiredService<ITsigKeyRepository>()
