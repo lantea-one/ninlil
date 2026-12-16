@@ -2,30 +2,20 @@
 namespace Ninlil.Dns.Identity.Options;
 
 /// <summary>
-///     This class binds to the <c>DnsServer:AdminLoginRateLimit</c> section of the application's
-///     configuration and controls brute-force protection for the two endpoints an attacker could
-///     use to guess credentials: <c>Web.Controllers.AuthController.Login</c> and
-///     <c>Web.Controllers.AuthController.TwoFactorLogin</c>. The same limits, counted separately,
-///     apply to <c>Web.Controllers.AuthController.ForgotPassword</c>, which sends e-mail.
-///     <c>Extension.ServiceCollectionAdminLoginRateLimitingExtension</c> reads it once at startup,
-///     because the <c>Microsoft.AspNetCore.RateLimiting</c> policy is set up before the dependency
-///     injection container is built, so changes need a restart (as with
-///     <c>Web.Options.ReverseProxyOptions</c>).
+///     Configures the admin sign-in and account recovery middleware at startup from
+///     <c>DnsServer:AdminLoginRateLimit</c>. Password sign-in, second-factor sign-in and
+///     e-mail sign-in codes share one budget. Password reset requests, token submissions
+///     and e-mail change confirmations use a separate budget. Changes require a restart.
 ///     <para>
-///         <b>It fails closed, unlike the DNS query limiter.</b>
-///         <c>Server.RateLimiting.TokenBucketDnsRateLimiter</c> fails open past its tracked-client
-///         cap because name resolution must not stop because of the limiter. A sign-in has no such
-///         need: a <c>429 Too Many Requests</c> past the limit (the default rate-limiting
-///         behavior, with no queueing) is the intended result, and the delay for an administrator
-///         who mistypes a password a few times is an accepted cost.
+///         Each node enforces its local budget with a 429 response once the permits run out.
+///         When the Valkey shared rate limit is enabled, locally admitted attempts must also
+///         fit within the cluster budget. A Valkey outage leaves the local limit in force.
 ///     </para>
 ///     <para>
-///         Clients are limited per connecting IP address (an IPv6 client per its /64 network),
-///         never per submitted username, so an attacker cannot block an administrator signing
-///         in from another address by submitting that administrator's username. A wrong password
-///         does not count toward ASP.NET Core Identity account lockout either
-///         (<c>AuthController.Login</c> passes <c>lockoutOnFailure: false</c>), so this limiter
-///         is what bounds password guessing.
+///         Each IPv4 address or IPv6 /64 has its own partition. Counting by source network
+///         prevents a caller who knows an administrator's username from exhausting that
+///         administrator's budget at another address. Wrong passwords do not cause Identity
+///         account lockout, so these limits bound password guessing.
 ///     </para>
 /// </summary>
 public sealed class AdminLoginRateLimitOptions
@@ -46,9 +36,8 @@ public sealed class AdminLoginRateLimitOptions
     public bool Enable { get; set; } = true;
 
     /// <summary>
-    ///     This property contains how many sign-in attempts (<c>Login</c> and <c>TwoFactorLogin</c>
-    ///     calls, counted together per client address) are allowed in one <see cref="Window" />
-    ///     before further attempts get <c>429 Too Many Requests</c>. Defaults to 5.
+    ///     How many requests each client network can make per policy in one <see cref="Window" />.
+    ///     Further requests receive <c>429 Too Many Requests</c>. Defaults to 5.
     /// </summary>
     public int PermitLimit { get; set; } = 5;
 

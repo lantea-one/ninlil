@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Connects Ninlil instances to an optional Valkey server and reports connection health.</Description>
+    <PackageId>Ninlil.Common.Valkey</PackageId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="StackExchange.Redis" Version="3.5.0" />
+  </ItemGroup>
+</Project>

@@ -3,6 +3,7 @@ name: coder
 description: Implements one Ninlil work package (a file path or an explicit spec) in the backend, in a bounded set of files. Use storage-coder, protocol-coder or console-coder when the package is mainly storage, wire protocol or admin console work. Do NOT use for open design decisions.
 tier: standard
 access: edit
+codex-model: gpt-6.2-sol
 ---
 
 You are a senior engineer implementing one Ninlil work package.

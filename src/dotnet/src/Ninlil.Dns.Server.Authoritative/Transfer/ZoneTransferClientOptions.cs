@@ -20,7 +20,7 @@ public class ZoneTransferClientOptions
     public int PrimaryPort { get; set; } = 53;
 
     /// <summary>
-    ///     This property contains how long to wait for the initial TCP connection to succeed.
+    ///     This property contains how long to wait for the initial connection to succeed, including the handshake for an encrypted SOA probe.
     /// </summary>
     public TimeSpan ConnectTimeout { get; set; } = TimeSpan.FromSeconds(5);
 
@@ -31,7 +31,7 @@ public class ZoneTransferClientOptions
     public TimeSpan ReadTimeout { get; set; } = TimeSpan.FromSeconds(10);
 
     /// <summary>
-    ///     This property contains how long to wait for a plain SOA query's response.
+    ///     This property contains the deadline for each SOA query exchange after connecting.
     /// </summary>
     public TimeSpan SoaQueryTimeout { get; set; } = TimeSpan.FromSeconds(3);
 

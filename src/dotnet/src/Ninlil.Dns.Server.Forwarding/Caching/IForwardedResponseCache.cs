@@ -12,6 +12,28 @@ namespace Ninlil.Dns.Server.Forwarding.Caching;
 /// </summary>
 public interface IForwardedResponseCache
 {
+    /// <summary>Whether peer cache lookups are enabled on this instance.</summary>
+    bool SharesAnswers => false;
+
+    /// <summary>Checks the shared store after a coalesced local miss.</summary>
+    ValueTask<DnsMessage> TryGetSharedAsync(
+        ForwardedResponseCacheKey key,
+        DnsMessage request,
+        CancellationToken stoppingToken
+    ) => ValueTask.FromResult<DnsMessage>(null);
+
+    /// <summary>Stores an upstream answer locally and publishes a cacheable answer to peers.</summary>
+    ValueTask StoreAsync(
+        ForwardedResponseCacheKey key,
+        DnsMessage response,
+        bool isSecure,
+        CancellationToken stoppingToken
+    )
+    {
+        TryStore(key, response, isSecure);
+        return ValueTask.CompletedTask;
+    }
+
     /// <summary>
     ///     This method answers <paramref name="request" /> from a still-fresh cached answer, with
     ///     TTLs reduced by the time already spent in the cache.

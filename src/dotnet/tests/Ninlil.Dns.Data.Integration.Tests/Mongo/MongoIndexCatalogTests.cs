@@ -42,7 +42,13 @@ public sealed class MongoIndexCatalogTests(MongoDbEngineFixture fixture)
         ["NinlilDnsLogs"] = ["TimestampUtc:-1"],
         ["NinlilDnsMetrics"] = ["Category:1,Name:1,TimestampUtc:1"],
         ["NinlilDnsZones"] = ["Name:1"],
-        ["NinlilDnsRecords"] = ["ZoneId:1,Name:1,Type:1", "ManagedByFeature:1,Type:1"],
+        ["NinlilDnsNameOwners"] = ["ZoneId:1,Name:1"],
+        ["NinlilDnsRecords"] =
+        [
+            "ZoneId:1,Name:1,Type:1",
+            "ManagedByFeature:1,Type:1",
+            "ZoneId:1,DynamicRefreshedUtc:1",
+        ],
         ["NinlilDnsTsigKeys"] = ["Name:1"],
         ["NinlilDnsDnssecKeys"] = ["ZoneId:1"],
         ["NinlilDnsZoneChangeJournalEntries"] = ["ZoneId:1,OldSerial:1"],

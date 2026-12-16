@@ -8,8 +8,7 @@ namespace Ninlil.Web.Examples.Records;
 ///     This class supplies the Swagger examples for <see cref="RecordWriteRequest" />, the request
 ///     body of <see cref="Controllers.RecordsController.Create" /> and
 ///     <see cref="Controllers.RecordsController.Replace" />. There is one example for each of the
-///     37 record types <c>Ninlil.Dns.Common.Wire.Records.DnsRecordDataCodecRegistry</c> has a codec
-///     for, keyed by the type's mnemonic (<c>"A"</c>, <c>"TLSA"</c> and so on).
+///     record types supported for zone storage, keyed by the type's mnemonic (<c>"A"</c>, <c>"TLSA"</c> and so on).
 /// </summary>
 public class RecordWriteRequestExample : IMultipleExamplesProvider<RecordWriteRequest>
 {

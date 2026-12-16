@@ -130,6 +130,27 @@ public class ZoneEntity : AuditableEntityBase
     public List<string> UpdateTsigKeyNames { get; set; } = [];
 
     /// <summary>
+    ///     This property controls whether dynamic updates may authenticate with GSS-TSIG.
+    /// </summary>
+    public bool GssUpdateEnabled { get; set; }
+
+    /// <summary>
+    ///     This property contains the Kerberos principals eligible for GSS-TSIG updates in the zone.
+    /// </summary>
+    public List<string> GssUpdatePrincipals { get; set; } = [];
+
+    /// <summary>
+    ///     This property contains the Kerberos principals eligible to update names on behalf of
+    ///     other hosts.
+    /// </summary>
+    public List<string> GssUpdateProxyPrincipals { get; set; } = [];
+
+    /// <summary>
+    ///     This property contains the CIDR networks eligible to send unsigned updates to the zone.
+    /// </summary>
+    public List<string> UnsignedUpdateNetworks { get; set; } = [];
+
+    /// <summary>
     ///     This property contains the names of the TSIG keys allowed to transfer this zone
     ///     (AXFR and IXFR). Names are stored lowercase without a trailing dot and compared
     ///     case-insensitively. An empty list accepts no key, so a verified key that is not listed
@@ -252,4 +273,21 @@ public class ZoneEntity : AuditableEntityBase
     ///     </para>
     /// </summary>
     public Guid? MemberOfCatalogZoneId { get; set; }
+
+    /// <summary>
+    ///     Enables record aging for the zone. Existing records remain static until they have a
+    ///     dynamic refresh timestamp.
+    /// </summary>
+    public bool AgingEnabled { get; set; }
+
+    /// <summary>
+    ///     The interval after a dynamic refresh during which an unchanged record keeps its timestamp.
+    /// </summary>
+    public TimeSpan AgingNoRefreshInterval { get; set; } = TimeSpan.FromDays(7);
+
+    /// <summary>
+    ///     The interval after the no-refresh period during which a dynamic refresh can renew a
+    ///     record before it becomes eligible for scavenging.
+    /// </summary>
+    public TimeSpan AgingRefreshInterval { get; set; } = TimeSpan.FromDays(7);
 }

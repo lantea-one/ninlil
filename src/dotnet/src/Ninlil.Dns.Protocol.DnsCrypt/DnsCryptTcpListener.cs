@@ -68,6 +68,12 @@ public sealed class DnsCryptTcpListener(
     public bool IsListening { get; private set; }
 
     /// <summary>
+    ///     The port assigned to the first listening socket, or zero before a successful bind.
+    ///     The assigned port remains available after the listener stops.
+    /// </summary>
+    public int BoundPort => _listenSockets.BoundPort;
+
+    /// <summary>
     ///     This property lists every configured listen address this listener is not serving, each
     ///     as "address (reason)", for the health check.
     /// </summary>
@@ -189,10 +195,7 @@ public sealed class DnsCryptTcpListener(
     {
         IPEndPoint remoteEndpoint = (IPEndPoint)connection.RemoteEndPoint;
 
-        // Every write is a complete reply batch that a client is waiting for. With Nagle's
-        // algorithm on (it holds a small segment while earlier data is unacknowledged), the next
-        // batch of a pipelined connection waits for the client's delayed acknowledgement, which is
-        // tens of milliseconds.
+        // Send the single reply promptly before closing this connection.
         connection.NoDelay = true;
         bool lingeringClose = false;
 

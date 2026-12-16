@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Text;
+using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -97,6 +98,217 @@ public sealed class SystemBackupServiceArchiveValidationTests : IAsyncLifetime
         TemporaryFiles.DeleteDirectory(_rootDirectory);
 
         return Task.CompletedTask;
+    }
+
+    /// <summary>Checks that a restore cannot silently drop ownership when a current archive loses its owner file.</summary>
+    [Fact]
+    public async Task RestoreAsync_MissingNameOwners_RejectsBeforeWiping()
+    {
+        byte[] archive = EditArchive(
+            await CreateArchiveAsync(),
+            zip => zip.GetEntry("database/DnsNameOwners.json")?.Delete()
+        );
+        Snapshot before = await TakeSnapshotAsync();
+
+        BackupArchiveInvalidException error =
+            await Assert.ThrowsAsync<BackupArchiveInvalidException>(() => RestoreAsync(archive));
+
+        Assert.Contains("DnsNameOwners.json", error.Message);
+        await AssertUnchangedAsync(before);
+    }
+
+    /// <summary>Checks that an archive without secure update support imports with no claims or permissions.</summary>
+    [Fact]
+    public async Task RestoreAsync_FormatOne_ImportsZonesWithSecureUpdatesDisabled()
+    {
+        byte[] archive = EditArchive(
+            await CreateArchiveAsync(),
+            zip =>
+            {
+                JsonObject manifest = ReadJson(zip, "manifest.json").AsObject();
+                manifest["FormatVersion"] = 1;
+                manifest["EntityCounts"].AsObject().Remove("DnsNameOwners");
+                AddEntry(zip, "manifest.json", manifest.ToJsonString());
+                zip.GetEntry("database/DnsNameOwners.json")?.Delete();
+
+                JsonArray zones = ReadJson(zip, "database/Zones.json").AsArray();
+                JsonObject zone = Assert.Single(zones).AsObject();
+                foreach (
+                    string property in new[]
+                    {
+                        "GssUpdateEnabled",
+                        "GssUpdatePrincipals",
+                        "GssUpdateProxyPrincipals",
+                        "UnsignedUpdateNetworks",
+                        "AgingEnabled",
+                        "AgingNoRefreshInterval",
+                        "AgingRefreshInterval",
+                    }
+                )
+                    zone.Remove(property);
+                AddEntry(zip, "database/Zones.json", zones.ToJsonString());
+            }
+        );
+
+        var summary = await _host
+            .Services.GetRequiredService<IBackupService>()
+            .RestoreBackupAsync(new MemoryStream(archive), null);
+        Assert.Equal(0, summary.EntityCounts["DnsNameOwners"]);
+        await using AsyncServiceScope scope = _host.Services.CreateAsyncScope();
+        ZoneEntity restored = Assert.Single(
+            await scope.ServiceProvider.GetRequiredService<IZoneRepository>().ListAsync()
+        );
+        Assert.False(restored.GssUpdateEnabled);
+        Assert.Empty(restored.GssUpdatePrincipals);
+        Assert.Empty(restored.GssUpdateProxyPrincipals);
+        Assert.Empty(restored.UnsignedUpdateNetworks);
+        Assert.False(restored.AgingEnabled);
+        Assert.Equal(TimeSpan.FromDays(7), restored.AgingNoRefreshInterval);
+        Assert.Equal(TimeSpan.FromDays(7), restored.AgingRefreshInterval);
+    }
+
+    /// <summary>Checks for incomplete or mislabelled owner data before the restore can remove existing rows.</summary>
+    [Theory]
+    [InlineData(1, false, "format 1")]
+    [InlineData(1, true, "secure update settings")]
+    [InlineData(2, false, "owner count")]
+    [InlineData(3, false, "format version")]
+    public async Task RestoreAsync_InconsistentOwnershipMetadata_RejectsBeforeWiping(
+        int version,
+        bool removeOwners,
+        string message
+    )
+    {
+        byte[] archive = EditArchive(
+            await CreateArchiveAsync(),
+            zip =>
+            {
+                JsonObject manifest = ReadJson(zip, "manifest.json").AsObject();
+                manifest["FormatVersion"] = version;
+                JsonObject counts = manifest["EntityCounts"].AsObject();
+                if (removeOwners)
+                {
+                    counts.Remove("DnsNameOwners");
+                    zip.GetEntry("database/DnsNameOwners.json").Delete();
+                    JsonArray zones = ReadJson(zip, "database/Zones.json").AsArray();
+                    Assert.Single(zones)["GssUpdateEnabled"] = true;
+                    AddEntry(zip, "database/Zones.json", zones.ToJsonString());
+                }
+                else
+                    counts["DnsNameOwners"] = 1;
+                AddEntry(zip, "manifest.json", manifest.ToJsonString());
+            }
+        );
+        Snapshot before = await TakeSnapshotAsync();
+
+        BackupArchiveInvalidException error =
+            await Assert.ThrowsAsync<BackupArchiveInvalidException>(() => RestoreAsync(archive));
+
+        Assert.Contains(message, error.Message);
+        await AssertUnchangedAsync(before);
+    }
+
+    /// <summary>Checks that explicit nulls cannot bypass required zone lists during cross-engine restores.</summary>
+    [Theory]
+    [InlineData(1, "GssUpdatePrincipals")]
+    [InlineData(2, "GssUpdatePrincipals")]
+    [InlineData(2, "GssUpdateProxyPrincipals")]
+    [InlineData(2, "UnsignedUpdateNetworks")]
+    public async Task RestoreAsync_NullUpdateList_RejectsBeforeWiping(int version, string property)
+    {
+        byte[] archive = EditArchive(
+            await CreateArchiveAsync(),
+            zip =>
+            {
+                if (version == 1)
+                {
+                    JsonObject manifest = ReadJson(zip, "manifest.json").AsObject();
+                    manifest["FormatVersion"] = version;
+                    manifest["EntityCounts"].AsObject().Remove("DnsNameOwners");
+                    AddEntry(zip, "manifest.json", manifest.ToJsonString());
+                    zip.GetEntry("database/DnsNameOwners.json").Delete();
+                }
+
+                JsonArray zones = ReadJson(zip, "database/Zones.json").AsArray();
+                Assert.Single(zones)[property] = null;
+                AddEntry(zip, "database/Zones.json", zones.ToJsonString());
+            }
+        );
+        Snapshot before = await TakeSnapshotAsync();
+
+        BackupArchiveInvalidException error =
+            await Assert.ThrowsAsync<BackupArchiveInvalidException>(() => RestoreAsync(archive));
+
+        Assert.Contains("update list", error.Message);
+        await AssertUnchangedAsync(before);
+    }
+
+    /// <summary>Checks that invalid claims cannot leave a partially restored database.</summary>
+    [Theory]
+    [InlineData("missing zone")]
+    [InlineData("duplicate name")]
+    [InlineData("duplicate id")]
+    [InlineData("missing principal")]
+    [InlineData("missing name")]
+    public async Task RestoreAsync_InvalidNameClaim_RejectsBeforeWiping(string fault)
+    {
+        byte[] archive = EditArchive(
+            await CreateArchiveAsync(),
+            zip =>
+            {
+                JsonNode zone = Assert.Single(ReadJson(zip, "database/Zones.json").AsArray());
+                JsonObject owner = new()
+                {
+                    ["Id"] = Guid.NewGuid(),
+                    ["ZoneId"] = zone["Id"].DeepClone(),
+                    ["Name"] = "host.validation.example",
+                    ["Principal"] = "user@EXAMPLE",
+                };
+                JsonArray owners = [owner];
+                switch (fault)
+                {
+                    case "missing zone":
+                        owner["ZoneId"] = Guid.NewGuid();
+                        break;
+                    case "duplicate name":
+                    case "duplicate id":
+                        JsonObject second = owner.DeepClone().AsObject();
+                        if (fault == "duplicate name")
+                        {
+                            second["Id"] = Guid.NewGuid();
+                            second["Name"] = "HOST.validation.example.";
+                        }
+                        else
+                            second["Name"] = "other.validation.example";
+                        owners.Add(second);
+                        break;
+                    case "missing principal":
+                        owner.Remove("Principal");
+                        break;
+                    case "missing name":
+                        owner["Name"] = null;
+                        break;
+                }
+
+                JsonObject manifest = ReadJson(zip, "manifest.json").AsObject();
+                manifest["EntityCounts"]["DnsNameOwners"] = owners.Count;
+                AddEntry(zip, "manifest.json", manifest.ToJsonString());
+                AddEntry(zip, "database/DnsNameOwners.json", owners.ToJsonString());
+            }
+        );
+        Snapshot before = await TakeSnapshotAsync();
+
+        BackupArchiveInvalidException error =
+            await Assert.ThrowsAsync<BackupArchiveInvalidException>(() => RestoreAsync(archive));
+
+        Assert.Contains("DNS name claim", error.Message);
+        await AssertUnchangedAsync(before);
+    }
+
+    private static JsonNode ReadJson(ZipArchive zip, string name)
+    {
+        using Stream stream = zip.GetEntry(name).Open();
+        return JsonNode.Parse(stream);
     }
 
     [Theory]

@@ -5,6 +5,7 @@ using Ninlil.Dns.Common.Wire.Records;
 using Ninlil.Dns.Server.Core.Caching;
 using Ninlil.Dns.Server.Core.Events;
 using Ninlil.Dns.Server.Recursive;
+using StackExchange.Redis;
 
 // Define our namespace.
 namespace Ninlil.Dns.Server.Forwarding.Caching;
@@ -68,6 +69,16 @@ public sealed class ForwardedResponseCache : IForwardedResponseCache, IDnsCache
     /// </summary>
     public const uint StaleAnswerTtlSeconds = 30;
 
+    private readonly IForwardedResponseSharedStore _sharedStore;
+
+    // Bounds both the command backlog and the number of full-sized DNS messages retained
+    // while a Valkey server takes longer to answer than the query path can wait.
+    internal const int MaximumPendingSharedOperations = 32;
+    private int _pendingSharedOperations;
+    private static readonly TimeSpan SharedTimeout = TimeSpan.FromMilliseconds(50);
+    private readonly Lock _removalLock = new();
+    private readonly Dictionary<DnsName, long> _removedAt = new();
+    private long _flushedAt;
     private readonly IOptionsMonitor<ForwardingOptions> _forwardingOptions;
     private readonly IOptionsMonitor<RecursiveServerOptions> _recursiveOptions;
     private readonly DnsCacheStore<ForwardedResponseCacheKey, ForwardedResponseCacheEntry> _store;
@@ -86,13 +97,16 @@ public sealed class ForwardedResponseCache : IForwardedResponseCache, IDnsCache
     /// </param>
     /// <param name="eventPublisher">The publisher eviction events go out through.</param>
     /// <param name="timeProvider">The clock, replaceable in tests; the system clock by default.</param>
+    /// <param name="sharedStore">Optional shared cache for other forwarding instances.</param>
     public ForwardedResponseCache(
         IOptionsMonitor<ForwardingOptions> forwardingOptions,
         IOptionsMonitor<RecursiveServerOptions> recursiveOptions,
         IDnsServerEventPublisher eventPublisher,
-        TimeProvider timeProvider = null
+        TimeProvider timeProvider = null,
+        IForwardedResponseSharedStore sharedStore = null
     )
     {
+        _sharedStore = sharedStore;
         _forwardingOptions = forwardingOptions;
         _recursiveOptions = recursiveOptions;
         _store = new DnsCacheStore<ForwardedResponseCacheKey, ForwardedResponseCacheEntry>(
@@ -146,21 +160,162 @@ public sealed class ForwardedResponseCache : IForwardedResponseCache, IDnsCache
     }
 
     /// <inheritdoc />
-    public bool TryStore(ForwardedResponseCacheKey key, DnsMessage response, bool isSecure = false)
+    public bool TryStore(
+        ForwardedResponseCacheKey key,
+        DnsMessage response,
+        bool isSecure = false
+    ) => StoreLocal(key, response, isSecure, _store.UtcNow) is not null;
+
+    private TimeSpan? StoreLocal(
+        ForwardedResponseCacheKey key,
+        DnsMessage response,
+        bool isSecure,
+        DateTimeOffset now
+    )
     {
         if (!_forwardingOptions.CurrentValue.EnableCache)
-            return false;
+            return null;
 
         DnsQuestion question = new(key.Name, key.Type, key.Class);
 
-        DateTimeOffset now = _store.UtcNow;
-
         if (ComputeLifetime(question, response, now) is not { } lifetime)
-            return false;
+            return null;
 
         _store.Set(key, new ForwardedResponseCacheEntry(response, now, now + lifetime, isSecure));
-        return true;
+        return lifetime;
     }
+
+    /// <inheritdoc />
+    public bool SharesAnswers => _sharedStore is not null;
+
+    /// <inheritdoc />
+    public async ValueTask<DnsMessage> TryGetSharedAsync(
+        ForwardedResponseCacheKey key,
+        DnsMessage request,
+        CancellationToken stoppingToken
+    )
+    {
+        if (
+            !SharesAnswers
+            || !_forwardingOptions.CurrentValue.EnableCache
+            || !TryReserveSharedOperation()
+        )
+            return null;
+
+        Task<byte[]> read = null;
+        try
+        {
+            read = _sharedStore.GetAsync(key);
+            byte[] value = await read.WaitAsync(SharedTimeout, stoppingToken);
+            var entry = SharedForwardedAnswer.Decode(value, key, _store.UtcNow);
+            if (entry is null)
+                return null;
+
+            // Serialize admission with explicit invalidation. A response arriving after a
+            // flush cannot put an older answer back in this instance's local cache.
+            lock (_removalLock)
+            {
+                DateTimeOffset now = _store.UtcNow;
+                if (
+                    entry.StoredAtUtc.UtcTicks
+                        <= Math.Max(_flushedAt, _removedAt.GetValueOrDefault(key.Name))
+                    || entry.ExpiresAtUtc <= now
+                    || !_forwardingOptions.CurrentValue.EnableCache
+                )
+                    return null;
+                _store.Set(key, entry);
+                return entry.BuildResponse(request, now);
+            }
+        }
+        catch (Exception exception) when (IsSharedStoreFailure(exception))
+        {
+            return null;
+        }
+        finally
+        {
+            ReleaseWhenFinished(read);
+        }
+    }
+
+    /// <inheritdoc />
+    public async ValueTask StoreAsync(
+        ForwardedResponseCacheKey key,
+        DnsMessage response,
+        bool isSecure,
+        CancellationToken stoppingToken
+    )
+    {
+        DateTimeOffset now = _store.UtcNow;
+        if (
+            StoreLocal(key, response, isSecure, now) is not { } lifetime
+            || !SharesAnswers
+            || !TryReserveSharedOperation()
+        )
+            return;
+
+        Task write = null;
+        try
+        {
+            byte[] value = SharedForwardedAnswer.Encode(response, isSecure, now, now + lifetime);
+            if (value is not null)
+            {
+                write = _sharedStore.SetAsync(key, value, lifetime);
+                await write.WaitAsync(SharedTimeout, stoppingToken);
+            }
+        }
+        catch (Exception exception) when (IsSharedStoreFailure(exception))
+        {
+            // Local storage succeeded. A slow or disconnected peer cache cannot undo it.
+        }
+        finally
+        {
+            ReleaseWhenFinished(write);
+        }
+    }
+
+    private bool TryReserveSharedOperation()
+    {
+        if (Interlocked.Increment(ref _pendingSharedOperations) <= MaximumPendingSharedOperations)
+            return true;
+
+        Interlocked.Decrement(ref _pendingSharedOperations);
+        return false;
+    }
+
+    private void ReleaseWhenFinished(Task operation)
+    {
+        // WaitAsync only cancels the caller's wait. The Redis command still owns its slot
+        // until it completes, and a failure after the deadline still needs an observer.
+        if (operation is null || operation.IsCompleted)
+        {
+            _ = operation?.Exception;
+            Interlocked.Decrement(ref _pendingSharedOperations);
+            return;
+        }
+
+        _ = operation.ContinueWith(
+            static (completed, state) =>
+            {
+                _ = completed.Exception;
+                Interlocked.Decrement(ref ((ForwardedResponseCache)state)._pendingSharedOperations);
+            },
+            this,
+            CancellationToken.None,
+            TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default
+        );
+    }
+
+    private static bool IsSharedStoreFailure(Exception exception) =>
+        exception
+            is RedisException
+                or IOException
+                or TimeoutException
+                or InvalidOperationException
+                or FormatException
+                or OverflowException
+                or ArgumentException
+                or NotSupportedException;
 
     /// <summary>
     ///     This method decides whether an upstream answer may be cached at all and, if so, for
@@ -203,7 +358,11 @@ public sealed class ForwardedResponseCache : IForwardedResponseCache, IDnsCache
         DateTimeOffset now
     )
     {
-        if (response.IsTruncated || response.Tsig is not null)
+        if (
+            response.IsTruncated
+            || response.Tsig is not null
+            || question.Type == DnsResourceRecordTypeEnum.TKey
+        )
             return null;
 
         if (
@@ -221,6 +380,10 @@ public sealed class ForwardedResponseCache : IForwardedResponseCache, IDnsCache
                 .Concat(response.AdditionalRecords)
                 .Where(record => record.Type != DnsResourceRecordTypeEnum.Opt),
         ];
+
+        // RFC 2930 §3 keeps TKEY out of caches, even when it accompanies another answer.
+        if (records.Exists(record => record.Type == DnsResourceRecordTypeEnum.TKey))
+            return null;
 
         bool answersQuestion =
             response.ResponseCode == DnsResponseCodeEnum.NoError
@@ -287,10 +450,37 @@ public sealed class ForwardedResponseCache : IForwardedResponseCache, IDnsCache
     public DnsCacheStatistics GetStatistics() => _store.GetStatistics();
 
     /// <inheritdoc />
-    public int Flush() => _store.Flush();
+    public int Flush()
+    {
+        if (!SharesAnswers)
+            return _store.Flush();
+        lock (_removalLock)
+        {
+            _flushedAt = _store.UtcNow.UtcTicks;
+            _removedAt.Clear();
+            return _store.Flush();
+        }
+    }
 
     /// <inheritdoc />
-    public int Remove(DnsName name) => _store.RemoveName(name);
+    public int Remove(DnsName name)
+    {
+        if (!SharesAnswers)
+            return _store.RemoveName(name);
+        lock (_removalLock)
+        {
+            long now = _store.UtcNow.UtcTicks;
+            _removedAt[name] = now;
+            // Bound invalidation metadata even if an operator removes names that never existed.
+            // A global cutoff at capacity conservatively bypasses older peer entries.
+            if (_removedAt.Count > Math.Max(1, _forwardingOptions.CurrentValue.MaxCacheEntries))
+            {
+                _flushedAt = now;
+                _removedAt.Clear();
+            }
+            return _store.RemoveName(name);
+        }
+    }
 
     /// <inheritdoc />
     public int EvictExpiredAndOverCapacity() => _store.EvictExpiredAndOverCapacity();

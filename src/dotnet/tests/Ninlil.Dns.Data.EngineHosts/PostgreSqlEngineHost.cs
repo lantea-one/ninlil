@@ -10,7 +10,11 @@ namespace Ninlil.Dns.Data.EngineHosts;
 ///     This class runs one PostgreSQL 16 container for a PostgreSQL host. The image is
 ///     the one <c>Ninlil.Dns.Server.QueryLog.Tests</c> uses, pinned by digest.
 /// </summary>
-public sealed class PostgreSqlEngineHost : EngineHost
+/// <param name="pooling">
+///     Benchmarks reuse connections. Integration tests use a fresh database for each test, so
+///     keeping a separate pool per database can exhaust the container's connection slots.
+/// </param>
+public sealed class PostgreSqlEngineHost(bool pooling = true) : EngineHost
 {
     /// <summary>
     ///     This constant contains the pinned image, shared with
@@ -37,6 +41,7 @@ public sealed class PostgreSqlEngineHost : EngineHost
         new NpgsqlConnectionStringBuilder(_container.GetConnectionString())
         {
             Database = databaseName,
+            Pooling = pooling,
         }.ConnectionString;
 
     /// <inheritdoc />

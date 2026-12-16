@@ -9,6 +9,9 @@
 # then open https://localhost:8443 (a self-signed certificate is generated on first run, so the
 # browser warns about it) and sign in with the bootstrap administrator credentials set below.
 #
+# To try the optional Valkey service, uncomment NINLIL_VALKEY_CONNECTION_STRING on ninlil
+# and run docker compose --profile valkey up --build. The service has no published host port.
+#
 # To run a published image instead of building one, replace each `build:` block below with
 # `image: git.lantea.one/lantea-one/ninlil:latest` (or a specific version tag). For a deployment
 # of your own, copy this file and adjust the `environment:` blocks: every secret-shaped value
@@ -85,6 +88,8 @@ services:
       # section of ENVIRONMENT.md for the other engines (MySql, SqlServer, MongoDb).
       NINLIL_STORAGE_ENGINE: PostgreSql
       NINLIL_STORAGE_CONNECTION_STRING: "Host=postgres;Port=5432;Database=ninlil;Username=ninlil;Password=change-me-too"
+      # The valkey profile runs an unauthenticated server for this isolated example only.
+      # NINLIL_VALKEY_CONNECTION_STRING: "valkey:6379"
       # The bootstrap administrator, created on first start. Without a password here, a random
       # one is printed once to the container log, which is easy to miss in `docker compose up`
       # output. Change it, and consider disabling the account once you have created a scoped one
@@ -142,6 +147,13 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    restart: unless-stopped
+
+  # Shared caches and counters are disposable. Keep the example on the Compose network.
+  valkey:
+    profiles: ["valkey"]
+    image: docker.io/valkey/valkey:8.1-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f
+    command: ["valkey-server", "--save", "", "--appendonly", "no"]
     restart: unless-stopped
 
   # PostgreSQL for the `ninlil` service above and for `ninlil-host-network`, which reaches it on

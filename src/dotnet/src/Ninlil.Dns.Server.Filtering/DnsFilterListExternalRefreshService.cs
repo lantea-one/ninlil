@@ -32,7 +32,8 @@ namespace Ninlil.Dns.Server.Filtering;
 ///     would expire every list's index in <see cref="DnsFilterConfigurationCache" />. The service
 ///     silences that signal for its own replace and, after the commit, expires only the refreshed
 ///     list (<see cref="DnsFilterConfigurationCache.ExpireList" />), so the next query rebuilds one
-///     index and the other lists stay loaded.
+///     index and the other lists stay loaded. Peer caches receive a separate entry-change signal
+///     after the commit because they hold their own indexes.
 /// </summary>
 /// <param name="scopeFactory">The factory used to reach the scoped repositories, once per tick and once per refreshed list.</param>
 /// <param name="httpClientFactory">The factory used to fetch a list's subscription URL.</param>
@@ -419,7 +420,18 @@ public sealed class DnsFilterListExternalRefreshService(
         if (transaction is not null)
             await transaction.CommitAsync(stoppingToken);
 
-        cache?.ExpireList(list.Id);
+        if (cache is not null)
+        {
+            cache.ExpireList(list.Id);
+
+            // The list ID is available here. Peers only receive the entry type, so they expire all
+            // entry indexes while this instance keeps its other indexes loaded.
+            if (
+                scope.ServiceProvider.GetService<IEntityChangeNotifier>()
+                is IEntityChangeRelaySource relay
+            )
+                relay.NotifyChangedForPeers([typeof(DnsFilterListEntryEntity)]);
+        }
 
         // The skipped count matters: a list of mostly cosmetic or browser-only rules (such as
         // EasyList) would otherwise look fine while blocking far less than its size suggests.

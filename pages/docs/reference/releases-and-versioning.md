@@ -30,7 +30,9 @@ publishes a pre-release. Its version is `v<yyyy>.<mm>.<dd>.<increment>R<branch>+
 date is the build's UTC date and the increment is the next free one for that branch on that day.
 The pre-release, its tag, its container tag and its NuGet versions are all removed after 24 hours.
 Use a release for anything you keep. A feature branch has no push build: open the Actions page, pick
-the Build workflow, choose **Run workflow** and select the branch.
+the Build workflow, choose **Run workflow** and select the branch. The Linux **Test .NET** job
+runs the Docker-backed tests in a separate step. Its test-results artifact groups their TRX
+files under `docker/`.
 
 Pre-release forms: container tag `2026.09.24.3-develop-<short-sha>`, NuGet `2026.9.24.3-develop+<short-sha>`.
 A branch name is reduced to lower-case letters, digits and hyphens in these labels.
@@ -61,6 +63,14 @@ You need a web browser or `curl`, and a way to run `sha256sum` (Linux) or `Get-F
 | Container image | `git.lantea.one/lantea-one/ninlil`, tags `<yyyy>.<mm>.<dd>.<increment>` and `latest` ([Docker](../docker.md)) |
 | Libraries | One NuGet package for each library project, in the Forgejo package registry |
 
+Packaging and smoke tests download the binaries from the same workflow run. The Linux and Windows
+binaries are available in its Actions artifacts for two days.
+The jobs that create the draft and upload files use temporary Forgejo job tokens.
+The final publish step uses the organization’s `CI_TOKEN` to download the draft checksums,
+combine them into `SHA256SUMS` and publish the release. The download URLs require repository
+write access.
+The NuGet and container registries use the organization Actions secrets `CI_USER` and `CI_TOKEN`
+for publication and pre-release cleanup. The username must match the token owner.
 A release stays an invisible draft until every file, package, image and library is uploaded, so a
 visible release is complete. The installation guides say how to install each file
 ([Choose an installation](../getting-started/installation/index.md)).

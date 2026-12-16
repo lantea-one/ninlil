@@ -33,6 +33,8 @@ public sealed class RoleClusterConfigSyncApplierTests : IDisposable
     private static readonly Guid NodeA = Guid.Parse("aaaaaaaa-0000-0000-0000-000000000000");
     private static readonly Guid NodeB = Guid.Parse("bbbbbbbb-0000-0000-0000-000000000000");
 
+    private readonly FixedClusterOptionsMonitor _clusterOptions = new(NodeA);
+
     public RoleClusterConfigSyncApplierTests()
     {
         DbContextOptionsBuilder<NinlilDnsContext> optionsBuilder = new();
@@ -48,7 +50,8 @@ public sealed class RoleClusterConfigSyncApplierTests : IDisposable
             new ClusterSyncTombstoneRepository(_context),
             _unitOfWork,
             NullLogger<RoleClusterConfigSyncApplier>.Instance,
-            _revalidator
+            _revalidator,
+            _clusterOptions
         );
     }
 
@@ -284,5 +287,193 @@ public sealed class RoleClusterConfigSyncApplierTests : IDisposable
         Assert.Equal("Operators", holder.Name);
         Assert.StartsWith("Operators-conflict-", renamed.Name);
         Assert.NotNull(renamed.ClusterConflictNote);
+    }
+
+    private Task ApplyFromAsync(Guid id, string name, DateTimeOffset timestamp, Guid origin) =>
+        _applier.ApplyAsync(
+            new ClusterConfigSyncEnvelope(
+                RoleClusterConfigSyncApplier.EntityTypeName,
+                id.ToString(),
+                false,
+                Payload(name),
+                timestamp,
+                origin
+            ),
+            CancellationToken.None
+        );
+
+    /// <summary>
+    ///     This method stores a role written on this node: no recorded origin, like the bootstrap
+    ///     <c>Administrators</c> role.
+    /// </summary>
+    private async Task AddLocalRoleAsync(Guid id, string name, DateTimeOffset createdAt)
+    {
+        await _repository.AddAsync(
+            new RoleEntity
+            {
+                Id = id,
+                Name = name,
+                NormalizedName = name.ToUpperInvariant(),
+                CreatedAtUtc = createdAt,
+            }
+        );
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    /// <summary>
+    ///     This test covers the incoming role losing to a local role with no recorded origin: the
+    ///     renamed copy carries its recorded origin and role ID.
+    /// </summary>
+    [Fact]
+    public async Task ApplyAsync_IncomingRoleLosesToALocalRoleWithNoOrigin_IsNamedAfterTheSendingNode()
+    {
+        Guid localId = Guid.NewGuid();
+        Guid incomingId = Guid.NewGuid();
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        await AddLocalRoleAsync(localId, "Administrators", now);
+
+        await _applier.ApplyAsync(
+            new ClusterConfigSyncEnvelope(
+                RoleClusterConfigSyncApplier.EntityTypeName,
+                incomingId.ToString(),
+                IsDeleted: false,
+                Payload("Administrators"),
+                now.AddMinutes(-5),
+                NodeB
+            ),
+            CancellationToken.None
+        );
+
+        Assert.Equal("Administrators", (await _repository.GetByIdAsync(localId)).Name);
+        Assert.Equal(
+            $"Administrators-conflict-{NodeB:N}-{incomingId:N}",
+            (await _repository.GetByIdAsync(incomingId)).Name
+        );
+    }
+
+    /// <summary>
+    ///     This test covers a local role with no recorded origin losing to a newer incoming role:
+    ///     it was written on this node, so the renamed copy carries this node's id.
+    /// </summary>
+    [Fact]
+    public async Task ApplyAsync_LocalRoleWithNoOriginLosesToTheIncomingOne_IsNamedAfterThisNode()
+    {
+        Guid localId = Guid.NewGuid();
+        Guid incomingId = Guid.NewGuid();
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        await AddLocalRoleAsync(localId, "Administrators", now);
+
+        await _applier.ApplyAsync(
+            new ClusterConfigSyncEnvelope(
+                RoleClusterConfigSyncApplier.EntityTypeName,
+                incomingId.ToString(),
+                IsDeleted: false,
+                Payload("Administrators"),
+                now.AddMinutes(5),
+                NodeB
+            ),
+            CancellationToken.None
+        );
+
+        Assert.Equal("Administrators", (await _repository.GetByIdAsync(incomingId)).Name);
+        Assert.Equal(
+            $"Administrators-conflict-{NodeA:N}-{localId:N}",
+            (await _repository.GetByIdAsync(localId)).Name
+        );
+    }
+
+    /// <summary>The two holders exchange bootstrap rows with identical timestamps.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ApplyAsync_BootstrapNamesTie_BothHoldersChooseTheSameWinner(bool holdingNodeB)
+    {
+        Guid idA = Guid.Parse("10000000-0000-0000-0000-000000000001");
+        Guid idB = Guid.Parse("10000000-0000-0000-0000-000000000002");
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        _clusterOptions.CurrentValue.NodeId = holdingNodeB ? NodeB : NodeA;
+        await AddLocalRoleAsync(holdingNodeB ? idB : idA, "Operators", now);
+
+        await ApplyFromAsync(
+            holdingNodeB ? idA : idB,
+            "Operators",
+            now,
+            holdingNodeB ? NodeA : NodeB
+        );
+
+        Assert.Equal("Operators", (await _repository.GetByIdAsync(idB)).Name);
+        Assert.Equal(
+            $"Operators-conflict-{NodeA:N}-{idA:N}",
+            (await _repository.GetByIdAsync(idA)).Name
+        );
+    }
+
+    /// <summary>An echo of a local row carries the origin assigned by the sending node.</summary>
+    [Fact]
+    public async Task ApplyAsync_EchoOfLocalRowOnAnExactTie_PreservesTheLocalRow()
+    {
+        Guid id = Guid.NewGuid();
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        await AddLocalRoleAsync(id, "Operators", now);
+
+        await ApplyFromAsync(id, "unexpected", now, NodeA);
+
+        Assert.Equal("Operators", (await _repository.GetByIdAsync(id)).Name);
+        Assert.Null((await _repository.GetByIdAsync(id)).OriginatingNodeId);
+    }
+
+    /// <summary>Three rows from one origin collide at one instant, then the sender repeats them.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ApplyAsync_ThreeSameOriginNamesTie_IdsDetermineTheNamesInEitherOrder(
+        bool reverse
+    )
+    {
+        Guid[] ids =
+        [
+            Guid.Parse("10000000-0000-0000-0000-000000000001"),
+            Guid.Parse("10000000-0000-0000-0000-000000000002"),
+            Guid.Parse("10000000-0000-0000-0000-000000000003"),
+        ];
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        for (int pass = 0; pass < 2; pass++)
+        {
+            foreach (Guid id in reverse ? ids.Reverse() : ids)
+                await ApplyFromAsync(id, "Operators", now, NodeB);
+
+            Assert.Equal("Operators", (await _repository.GetByIdAsync(ids[2])).Name);
+            foreach (Guid loser in ids.Take(2))
+                Assert.Equal(
+                    $"Operators-conflict-{NodeB:N}-{loser:N}",
+                    (await _repository.GetByIdAsync(loser)).Name
+                );
+        }
+    }
+
+    /// <summary>A manually assigned name can match the generated name, whichever row loses.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ApplyAsync_RenamedValueBelongsToAThirdIdentity_PreservesAllStoredNames(
+        bool incomingWins
+    )
+    {
+        Guid incoming = Guid.NewGuid();
+        Guid local = Guid.NewGuid();
+        Guid occupant = Guid.NewGuid();
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        string reservedName =
+            $"Operators-conflict-{(incomingWins ? NodeA : NodeB):N}-{(incomingWins ? local : incoming):N}";
+        await AddLocalRoleAsync(occupant, reservedName, now);
+        await AddLocalRoleAsync(local, "Operators", now);
+
+        InvalidOperationException error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            ApplyFromAsync(incoming, "Operators", now.AddMinutes(incomingWins ? 1 : -1), NodeB)
+        );
+        Assert.Contains(reservedName, error.Message);
+        Assert.Equal("Operators", (await _repository.GetByIdAsync(local)).Name);
+        Assert.Equal(reservedName, (await _repository.GetByIdAsync(occupant)).Name);
+        Assert.Null(await _repository.GetByIdAsync(incoming));
     }
 }

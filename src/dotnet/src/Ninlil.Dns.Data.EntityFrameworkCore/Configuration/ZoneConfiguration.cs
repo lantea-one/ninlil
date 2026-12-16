@@ -20,6 +20,20 @@ public class ZoneConfiguration : IEntityTypeConfiguration<ZoneEntity>
         builder.ToTable("NinlilDnsZones");
 
         builder.HasKey(zone => zone.Id);
+        builder.Property(zone => zone.AgingEnabled).HasDefaultValue(false);
+
+        // SQL Server's time type cannot hold multiple days. Ticks preserve the whole span
+        // across providers, and EF writes explicit zeroes instead of substituting the default.
+        builder
+            .Property(zone => zone.AgingNoRefreshInterval)
+            .HasConversion<long>()
+            .HasDefaultValue(TimeSpan.FromDays(7))
+            .ValueGeneratedNever();
+        builder
+            .Property(zone => zone.AgingRefreshInterval)
+            .HasConversion<long>()
+            .HasDefaultValue(TimeSpan.FromDays(7))
+            .ValueGeneratedNever();
 
         // Zone names are capped at the 255-octet DNS limit and unique, since a server cannot hold
         // the same zone twice.
@@ -56,6 +70,25 @@ public class ZoneConfiguration : IEntityTypeConfiguration<ZoneEntity>
         builder
             .Property(zone => zone.UpdateTsigKeyNames)
             .HasConversion(new JsonStringListValueConverter(), new JsonStringListValueComparer());
+
+        // Empty lists keep new and existing zones closed to those update paths.
+        builder
+            .Property(zone => zone.GssUpdatePrincipals)
+            .HasConversion(new JsonStringListValueConverter(), new JsonStringListValueComparer())
+            .IsRequired()
+            .HasDefaultValueSql("('[]')");
+
+        builder
+            .Property(zone => zone.GssUpdateProxyPrincipals)
+            .HasConversion(new JsonStringListValueConverter(), new JsonStringListValueComparer())
+            .IsRequired()
+            .HasDefaultValueSql("('[]')");
+
+        builder
+            .Property(zone => zone.UnsignedUpdateNetworks)
+            .HasConversion(new JsonStringListValueConverter(), new JsonStringListValueComparer())
+            .IsRequired()
+            .HasDefaultValueSql("('[]')");
 
         builder
             .Property(zone => zone.TransferTsigKeyNames)

@@ -54,6 +54,7 @@ public static class DnsRecordDataCodecRegistry
             [DnsResourceRecordTypeEnum.Cds] = new CdsRecordDataCodec(),
             [DnsResourceRecordTypeEnum.DnsKey] = new DnsKeyRecordDataCodec(),
             [DnsResourceRecordTypeEnum.CdnsKey] = new CdnsKeyRecordDataCodec(),
+            [DnsResourceRecordTypeEnum.TKey] = new TkeyRecordDataCodec(),
             [DnsResourceRecordTypeEnum.RrSig] = new RrSigRecordDataCodec(),
             [DnsResourceRecordTypeEnum.Nsec] = new NsecRecordDataCodec(),
             [DnsResourceRecordTypeEnum.Nsec3] = new Nsec3RecordDataCodec(),
@@ -70,6 +71,22 @@ public static class DnsRecordDataCodecRegistry
         DnsResourceRecordTypeEnum recordType,
         out IDnsRecordDataCodec codec
     ) => Codecs.TryGetValue(recordType, out codec);
+
+    /// <summary>
+    ///     Looks up a codec for persistent zone data. TKEY carries key material for a single
+    ///     exchange and must stay out of zones and transfers (RFC 2930 §3).
+    /// </summary>
+    public static bool TryGetZoneCodec(
+        DnsResourceRecordTypeEnum recordType,
+        out IDnsRecordDataCodec codec
+    )
+    {
+        if (recordType != DnsResourceRecordTypeEnum.TKey)
+            return TryGetCodec(recordType, out codec);
+
+        codec = null;
+        return false;
+    }
 
     /// <summary>
     ///     This method decodes a record's RDATA into its typed model, if a codec is registered for

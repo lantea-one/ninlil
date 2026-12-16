@@ -40,6 +40,8 @@ public sealed class UserClusterConfigSyncApplierTests : IDisposable
     private static readonly Guid NodeA = Guid.Parse("aaaaaaaa-0000-0000-0000-000000000000");
     private static readonly Guid NodeB = Guid.Parse("bbbbbbbb-0000-0000-0000-000000000000");
 
+    private readonly FixedClusterOptionsMonitor _clusterOptions = new(NodeA);
+
     public UserClusterConfigSyncApplierTests()
     {
         DbContextOptionsBuilder<NinlilDnsContext> optionsBuilder = new();
@@ -59,7 +61,8 @@ public sealed class UserClusterConfigSyncApplierTests : IDisposable
             _dataProtectionProvider,
             NullLogger<UserClusterConfigSyncApplier>.Instance,
             _revalidator,
-            _jwtTokenService
+            _jwtTokenService,
+            _clusterOptions
         );
     }
 
@@ -690,5 +693,280 @@ public sealed class UserClusterConfigSyncApplierTests : IDisposable
         Assert.Equal("dave", renamed.UserName);
         Assert.NotEqual("dave", holder.UserName);
         Assert.NotNull(holder.ClusterConflictNote);
+    }
+
+    private static readonly Guid NodeC = Guid.Parse("cccccccc-0000-0000-0000-000000000000");
+
+    /// <summary>
+    ///     This method applies one account envelope from a peer node.
+    /// </summary>
+    private Task ApplyFromAsync(
+        Guid accountId,
+        string userName,
+        DateTimeOffset timestamp,
+        Guid originatingNodeId
+    ) =>
+        _applier.ApplyAsync(
+            new ClusterConfigSyncEnvelope(
+                UserClusterConfigSyncApplier.EntityTypeName,
+                accountId.ToString(),
+                IsDeleted: false,
+                Payload(userName),
+                timestamp,
+                originatingNodeId
+            ),
+            CancellationToken.None
+        );
+
+    /// <summary>
+    ///     This method stores an account written on this node: no recorded origin, like the
+    ///     bootstrap administrator.
+    /// </summary>
+    private async Task AddLocalAccountAsync(Guid id, string userName, DateTimeOffset createdAt)
+    {
+        await _userRepository.AddAsync(
+            new UserEntity
+            {
+                Id = id,
+                UserName = userName,
+                NormalizedUserName = userName.ToUpperInvariant(),
+                CreatedAtUtc = createdAt,
+            }
+        );
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    /// <summary>
+    ///     This test covers the bootstrap account, which has no recorded origin. The incoming
+    ///     account is older, so it loses to this node's account, and the renamed copy carries the
+    ///     recorded origin and the account ID.
+    /// </summary>
+    [Fact]
+    public async Task ApplyAsync_IncomingAccountLosesToALocalAccountWithNoOrigin_IsNamedAfterTheSendingNode()
+    {
+        Guid localId = Guid.NewGuid();
+        Guid incomingId = Guid.NewGuid();
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        await AddLocalAccountAsync(localId, "admin", now);
+
+        await ApplyFromAsync(incomingId, "admin", now.AddMinutes(-5), NodeB);
+
+        Assert.Equal("admin", (await _userRepository.GetByIdAsync(localId)).UserName);
+        Assert.Equal(
+            $"admin-conflict-{NodeB:N}-{incomingId:N}",
+            (await _userRepository.GetByIdAsync(incomingId)).UserName
+        );
+    }
+
+    /// <summary>
+    ///     This test covers the bootstrap account losing to a newer incoming account. A row with
+    ///     no recorded origin was written on this node, so the renamed copy carries this node's
+    ///     id.
+    /// </summary>
+    [Fact]
+    public async Task ApplyAsync_LocalAccountWithNoOriginLosesToTheIncomingOne_IsNamedAfterThisNode()
+    {
+        Guid localId = Guid.NewGuid();
+        Guid incomingId = Guid.NewGuid();
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        await AddLocalAccountAsync(localId, "admin", now);
+
+        await ApplyFromAsync(incomingId, "admin", now.AddMinutes(5), NodeB);
+
+        Assert.Equal("admin", (await _userRepository.GetByIdAsync(incomingId)).UserName);
+        UserEntity renamed = await _userRepository.GetByIdAsync(localId);
+        Assert.Equal($"admin-conflict-{NodeA:N}-{localId:N}", renamed.UserName);
+        Assert.Equal(
+            $"ADMIN-CONFLICT-{NodeA:N}-{localId:N}".ToUpperInvariant(),
+            renamed.NormalizedUserName
+        );
+    }
+
+    /// <summary>
+    ///     This test covers three nodes that each hold a bootstrap <c>admin</c> (no recorded
+    ///     origin on the holding node; the sender of a peer's account stamps its own id). This
+    ///     node is A; B's and C's accounts arrive in either order, and C's is the newest. The
+    ///     winner keeps <c>admin</c>. The recorded origin and row ID distinguish the losers, so the
+    ///     three names are distinct and do not depend on the arrival order. Applying the same
+    ///     envelopes again changes nothing. It covers one receiving node in both arrival orders;
+    ///     the other nodes apply the same rule to the same envelopes.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ApplyAsync_ThreeNodesEachHoldingAnAdmin_EndWithThreeDistinctStableNames(
+        bool nodeBArrivesFirst
+    )
+    {
+        Guid localId = Guid.NewGuid();
+        Guid fromBId = Guid.NewGuid();
+        Guid fromCId = Guid.NewGuid();
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        await AddLocalAccountAsync(localId, "admin", now);
+
+        Func<Task> fromB = () => ApplyFromAsync(fromBId, "admin", now.AddMinutes(1), NodeB);
+        Func<Task> fromC = () => ApplyFromAsync(fromCId, "admin", now.AddMinutes(2), NodeC);
+        foreach (Func<Task> apply in nodeBArrivesFirst ? new[] { fromB, fromC } : [fromC, fromB])
+            await apply();
+
+        async Task<string[]> NamesAsync() =>
+            [
+                (await _userRepository.GetByIdAsync(localId)).UserName,
+                (await _userRepository.GetByIdAsync(fromBId)).UserName,
+                (await _userRepository.GetByIdAsync(fromCId)).UserName,
+            ];
+
+        string[] expected =
+        [
+            $"admin-conflict-{NodeA:N}-{localId:N}",
+            $"admin-conflict-{NodeB:N}-{fromBId:N}",
+            "admin",
+        ];
+        Assert.Equal(expected, await NamesAsync());
+
+        // A repeated sync neither renames again nor creates a second renamed copy.
+        await fromB();
+        await fromC();
+        Assert.Equal(expected, await NamesAsync());
+        Assert.Equal(3, await _userRepository.CountAsync());
+    }
+
+    /// <summary>
+    ///     This test covers an installation that already holds <c>admin-conflict-</c> followed by
+    ///     an all-zero id. A new collision renames onto a different name, so it neither collides
+    ///     with that account nor renames it again.
+    /// </summary>
+    [Fact]
+    public async Task ApplyAsync_AnAccountNamedWithAnAllZeroIdAlreadyExists_StaysAsItIsAndDoesNotCollide()
+    {
+        Guid zeroId = Guid.NewGuid();
+        Guid localId = Guid.NewGuid();
+        Guid incomingId = Guid.NewGuid();
+        string zeroName = $"admin-conflict-{Guid.Empty:N}";
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        await AddLocalAccountAsync(zeroId, zeroName, now);
+        await AddLocalAccountAsync(localId, "admin", now);
+
+        await ApplyFromAsync(incomingId, "admin", now.AddMinutes(-5), NodeB);
+
+        Assert.Equal(zeroName, (await _userRepository.GetByIdAsync(zeroId)).UserName);
+        Assert.Equal("admin", (await _userRepository.GetByIdAsync(localId)).UserName);
+        Assert.Equal(
+            $"admin-conflict-{NodeB:N}-{incomingId:N}",
+            (await _userRepository.GetByIdAsync(incomingId)).UserName
+        );
+    }
+
+    /// <summary>The two holders exchange bootstrap rows with identical timestamps.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ApplyAsync_BootstrapNamesTie_BothHoldersChooseTheSameWinner(bool holdingNodeB)
+    {
+        Guid idA = Guid.Parse("10000000-0000-0000-0000-000000000001");
+        Guid idB = Guid.Parse("10000000-0000-0000-0000-000000000002");
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        _clusterOptions.CurrentValue.NodeId = holdingNodeB ? NodeB : NodeA;
+        await AddLocalAccountAsync(holdingNodeB ? idB : idA, "admin", now);
+
+        await ApplyFromAsync(holdingNodeB ? idA : idB, "admin", now, holdingNodeB ? NodeA : NodeB);
+
+        Assert.Equal("admin", (await _userRepository.GetByIdAsync(idB)).UserName);
+        Assert.Equal(
+            $"admin-conflict-{NodeA:N}-{idA:N}",
+            (await _userRepository.GetByIdAsync(idA)).UserName
+        );
+    }
+
+    /// <summary>An echo of a local row carries the origin assigned by the sending node.</summary>
+    [Fact]
+    public async Task ApplyAsync_EchoOfLocalRowOnAnExactTie_PreservesTheLocalRow()
+    {
+        Guid id = Guid.NewGuid();
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        await AddLocalAccountAsync(id, "admin", now);
+
+        await ApplyFromAsync(id, "unexpected", now, NodeA);
+
+        Assert.Equal("admin", (await _userRepository.GetByIdAsync(id)).UserName);
+        Assert.Null((await _userRepository.GetByIdAsync(id)).OriginatingNodeId);
+    }
+
+    /// <summary>Three rows from one origin collide at one instant, then the sender repeats them.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ApplyAsync_ThreeSameOriginNamesTie_IdsDetermineTheNamesInEitherOrder(
+        bool reverse
+    )
+    {
+        Guid[] ids =
+        [
+            Guid.Parse("10000000-0000-0000-0000-000000000001"),
+            Guid.Parse("10000000-0000-0000-0000-000000000002"),
+            Guid.Parse("10000000-0000-0000-0000-000000000003"),
+        ];
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        for (int pass = 0; pass < 2; pass++)
+        {
+            foreach (Guid id in reverse ? ids.Reverse() : ids)
+                await ApplyFromAsync(id, "admin", now, NodeB);
+
+            Assert.Equal("admin", (await _userRepository.GetByIdAsync(ids[2])).UserName);
+            foreach (Guid loser in ids.Take(2))
+                Assert.Equal(
+                    $"admin-conflict-{NodeB:N}-{loser:N}",
+                    (await _userRepository.GetByIdAsync(loser)).UserName
+                );
+        }
+    }
+
+    /// <summary>A manually assigned name can match the generated name, whichever row loses.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ApplyAsync_RenamedValueBelongsToAThirdIdentity_PreservesAllStoredNames(
+        bool incomingWins
+    )
+    {
+        Guid incoming = Guid.NewGuid();
+        Guid local = Guid.NewGuid();
+        Guid occupant = Guid.NewGuid();
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        string reservedName =
+            $"admin-conflict-{(incomingWins ? NodeA : NodeB):N}-{(incomingWins ? local : incoming):N}";
+        await AddLocalAccountAsync(occupant, reservedName, now);
+        await AddLocalAccountAsync(local, "admin", now);
+
+        InvalidOperationException error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            ApplyFromAsync(incoming, "admin", now.AddMinutes(incomingWins ? 1 : -1), NodeB)
+        );
+        Assert.Contains(reservedName, error.Message);
+        Assert.Equal("admin", (await _userRepository.GetByIdAsync(local)).UserName);
+        Assert.Equal(reservedName, (await _userRepository.GetByIdAsync(occupant)).UserName);
+        Assert.Null(await _userRepository.GetByIdAsync(incoming));
+    }
+
+    /// <summary>Distinct long names share a truncated prefix ending at a surrogate pair.</summary>
+    [Fact]
+    public async Task ApplyAsync_LongNamesFromOneOriginCollide_RenamesKeepWholeCharactersAndDistinctIds()
+    {
+        Guid loser1 = Guid.NewGuid();
+        Guid loser2 = Guid.NewGuid();
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        string prefix = new('x', 180);
+        string original = prefix + "🌙" + new string('x', 68);
+        await AddLocalAccountAsync(Guid.NewGuid(), original + "A", now);
+        await AddLocalAccountAsync(Guid.NewGuid(), original + "B", now);
+
+        await ApplyFromAsync(loser1, original + "A", now.AddMinutes(-1), NodeB);
+        await ApplyFromAsync(loser2, original + "B", now.AddMinutes(-1), NodeB);
+
+        foreach (Guid loser in new[] { loser1, loser2 })
+        {
+            UserEntity user = await _userRepository.GetByIdAsync(loser);
+            Assert.Equal($"{prefix}-conflict-{NodeB:N}-{loser:N}", user.UserName);
+            Assert.Equal(user.UserName.ToUpperInvariant(), user.NormalizedUserName);
+        }
     }
 }

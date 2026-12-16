@@ -110,6 +110,9 @@ export class UsersService extends BaseService implements UsersServiceInterface {
 
         let localVarHeaders = this.defaultHeaders;
 
+        // authentication (ApiToken) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('ApiToken', 'Authorization', localVarHeaders);
+
         // authentication (Bearer) required
         localVarHeaders = this.configuration.addCredentialToHeaders('Bearer', 'Authorization', localVarHeaders, 'Bearer ');
 
@@ -171,6 +174,9 @@ export class UsersService extends BaseService implements UsersServiceInterface {
 
         let localVarHeaders = this.defaultHeaders;
 
+        // authentication (ApiToken) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('ApiToken', 'Authorization', localVarHeaders);
+
         // authentication (Bearer) required
         localVarHeaders = this.configuration.addCredentialToHeaders('Bearer', 'Authorization', localVarHeaders, 'Bearer ');
 
@@ -229,6 +235,9 @@ export class UsersService extends BaseService implements UsersServiceInterface {
         }
 
         let localVarHeaders = this.defaultHeaders;
+
+        // authentication (ApiToken) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('ApiToken', 'Authorization', localVarHeaders);
 
         // authentication (Bearer) required
         localVarHeaders = this.configuration.addCredentialToHeaders('Bearer', 'Authorization', localVarHeaders, 'Bearer ');
@@ -290,6 +299,9 @@ export class UsersService extends BaseService implements UsersServiceInterface {
         const userPermissionRequest = requestParameters?.userPermissionRequest;
 
         let localVarHeaders = this.defaultHeaders;
+
+        // authentication (ApiToken) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('ApiToken', 'Authorization', localVarHeaders);
 
         // authentication (Bearer) required
         localVarHeaders = this.configuration.addCredentialToHeaders('Bearer', 'Authorization', localVarHeaders, 'Bearer ');
@@ -361,6 +373,9 @@ export class UsersService extends BaseService implements UsersServiceInterface {
 
         let localVarHeaders = this.defaultHeaders;
 
+        // authentication (ApiToken) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('ApiToken', 'Authorization', localVarHeaders);
+
         // authentication (Bearer) required
         localVarHeaders = this.configuration.addCredentialToHeaders('Bearer', 'Authorization', localVarHeaders, 'Bearer ');
 
@@ -431,6 +446,9 @@ export class UsersService extends BaseService implements UsersServiceInterface {
 
         let localVarHeaders = this.defaultHeaders;
 
+        // authentication (ApiToken) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('ApiToken', 'Authorization', localVarHeaders);
+
         // authentication (Bearer) required
         localVarHeaders = this.configuration.addCredentialToHeaders('Bearer', 'Authorization', localVarHeaders, 'Bearer ');
 
@@ -482,7 +500,8 @@ export class UsersService extends BaseService implements UsersServiceInterface {
     }
 
     /**
-     * This action resets an account\&#39;s password for an administrator, for an account that cannot supply its current password as &#x60;POST /api/users/me/change-password&#x60; requires. &#x60;AdminResetPasswordRequest.mode&#x60; picks one of two modes (see &#x60;AdminPasswordResetMode&#x60;). Requires &#x60;users:write&#x60;. &lt;list type&#x3D;\&quot;bullet\&quot;&gt;&lt;item&gt;&#x60;AutoGenerate&#x60; sets a generated strong         password at once, through a reset token, so Identity\&#39;s usual validation and         hashing apply, and returns it in this response only. It also replaces the         account\&#39;s security stamp and revokes every refresh token of the account, so         every access token issued before the reset answers 401 on its next request.     &lt;/item&gt;&lt;item&gt;&#x60;EmailLink&#x60; e-mails the account a link to         the admin console\&#39;s \&quot;set new password\&quot; page, which submits to         &#x60;POST /api/auth/reset-password&#x60;. The link carries an         Identity reset token, Base64Url-encoded for the query string (see         &#x60;ConfirmPasswordResetRequest&#x60;). The account must have an e-mail         address, and SMTP and the public base URL the link points at must be         configured (see &#x60;/api/smtp-settings&#x60;); otherwise this returns 400         with a clear message.     &lt;/item&gt;&lt;/list&gt;
+     * This action resets an account\&#39;s password for an administrator, for an account that cannot supply its current password as &#x60;POST /api/users/me/change-password&#x60; requires. &#x60;AdminResetPasswordRequest.mode&#x60; picks one of two modes (see &#x60;AdminPasswordResetMode&#x60;). Requires &#x60;users:write&#x60;.
+     * - &#x60;AutoGenerate&#x60; sets a strong password immediately through an Identity reset   token. Identity validates and hashes it. Only this response contains the password.   The reset replaces the security stamp and revokes all refresh tokens. Existing   access tokens receive 401 on their next request. - &#x60;EmailLink&#x60; sends a link to the console\&#39;s password reset page. The page submits   the Base64Url-encoded Identity reset token to &#x60;POST /api/auth/reset-password&#x60;   in a &#x60;ConfirmPasswordResetRequest&#x60;. The account needs an e-mail address.   Configure SMTP and the public base URL at &#x60;/api/smtp-settings&#x60;. A missing   prerequisite returns 400.
      * @endpoint post /api/users/{id}/reset-password
      * @param requestParameters
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
@@ -500,6 +519,9 @@ export class UsersService extends BaseService implements UsersServiceInterface {
         const adminResetPasswordRequest = requestParameters?.adminResetPasswordRequest;
 
         let localVarHeaders = this.defaultHeaders;
+
+        // authentication (ApiToken) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('ApiToken', 'Authorization', localVarHeaders);
 
         // authentication (Bearer) required
         localVarHeaders = this.configuration.addCredentialToHeaders('Bearer', 'Authorization', localVarHeaders, 'Bearer ');
@@ -571,6 +593,9 @@ export class UsersService extends BaseService implements UsersServiceInterface {
         const userRoleAssignmentRequest = requestParameters?.userRoleAssignmentRequest;
 
         let localVarHeaders = this.defaultHeaders;
+
+        // authentication (ApiToken) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('ApiToken', 'Authorization', localVarHeaders);
 
         // authentication (Bearer) required
         localVarHeaders = this.configuration.addCredentialToHeaders('Bearer', 'Authorization', localVarHeaders, 'Bearer ');
@@ -645,6 +670,9 @@ export class UsersService extends BaseService implements UsersServiceInterface {
 
         let localVarHeaders = this.defaultHeaders;
 
+        // authentication (ApiToken) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('ApiToken', 'Authorization', localVarHeaders);
+
         // authentication (Bearer) required
         localVarHeaders = this.configuration.addCredentialToHeaders('Bearer', 'Authorization', localVarHeaders, 'Bearer ');
 
@@ -701,6 +729,9 @@ export class UsersService extends BaseService implements UsersServiceInterface {
 
         let localVarHeaders = this.defaultHeaders;
 
+        // authentication (ApiToken) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('ApiToken', 'Authorization', localVarHeaders);
+
         // authentication (Bearer) required
         localVarHeaders = this.configuration.addCredentialToHeaders('Bearer', 'Authorization', localVarHeaders, 'Bearer ');
 
@@ -752,7 +783,8 @@ export class UsersService extends BaseService implements UsersServiceInterface {
     }
 
     /**
-     * This action changes the caller\&#39;s own e-mail address. It requires the current password; a wrong one returns 400 with Identity\&#39;s &#x60;PasswordMismatch&#x60; error. Wrong passwords are counted per account, together with those of the password change: once 5 have been submitted within 15 minutes, this returns 429 with a &#x60;Retry-After&#x60; header, even for the correct password, until the window ends. An invalid address or one another account uses returns 400 with Identity\&#39;s error. Requires only a signed-in caller. &lt;list type&#x3D;\&quot;bullet\&quot;&gt;&lt;item&gt;&lt;b&gt;Confirmation required&lt;/b&gt; (the         &#x60;Identity:EmailChange:RequireConfirmation&#x60; setting, the default): SMTP and         the public base URL must be configured, otherwise this returns 400 naming what         is missing. It e-mails a link to the new address and returns 202 with a body         whose &#x60;confirmationSent&#x60; is true. Nothing on the account changes until the         link is submitted to &#x60;POST /api/auth/confirm-email-change&#x60;, which         also marks the address confirmed.     &lt;/item&gt;&lt;item&gt;&lt;b&gt;Not required&lt;/b&gt;: the address changes at once and the response is 200 with         the profile. The account\&#39;s confirmed state stays as it was, as after an         administrator\&#39;s change in &#x60;PUT /api/users/{id}&#x60;, so a mistyped address can cut         off e-mailed two-factor codes, which go only to a confirmed address.     &lt;/item&gt;&lt;/list&gt; When the address changes, the security stamp is replaced and every refresh token is revoked, so every session of the account, the caller\&#39;s own included, must sign in again, and a notice goes to the old address if SMTP is configured.
+     * This action changes the caller\&#39;s own e-mail address. It requires the current password; a wrong one returns 400 with Identity\&#39;s &#x60;PasswordMismatch&#x60; error. Wrong passwords are counted per account, together with those of the password change: once 5 have been submitted within 15 minutes, this returns 429 with a &#x60;Retry-After&#x60; header, even for the correct password, until the window ends. An invalid address or one another account uses returns 400 with Identity\&#39;s error. Requires only a signed-in caller.
+     * - **Confirmation required** (the default for &#x60;Identity:EmailChange:RequireConfirmation&#x60;).   Set up SMTP and the public base URL first. If either is missing, the response is 400.   The server e-mails a link to the new address and returns 202 with   &#x60;confirmationSent&#x60; set to true. The address changes and becomes confirmed when   the user submits the link to &#x60;POST /api/auth/confirm-email-change&#x60;. - **Confirmation disabled**. The address changes immediately and the response is 200   with the profile. The account keeps its confirmation state, as with   &#x60;PUT /api/users/{id}&#x60;. Check the spelling because only confirmed addresses receive   two-factor codes.              Changing the address replaces the security stamp and revokes all refresh tokens. Every session must sign in again. If SMTP is configured, the old address gets a notice.
      * @endpoint post /api/users/me/email
      * @param requestParameters
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
@@ -766,6 +798,9 @@ export class UsersService extends BaseService implements UsersServiceInterface {
         const changeEmailRequest = requestParameters?.changeEmailRequest;
 
         let localVarHeaders = this.defaultHeaders;
+
+        // authentication (ApiToken) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('ApiToken', 'Authorization', localVarHeaders);
 
         // authentication (Bearer) required
         localVarHeaders = this.configuration.addCredentialToHeaders('Bearer', 'Authorization', localVarHeaders, 'Bearer ');
@@ -832,6 +867,9 @@ export class UsersService extends BaseService implements UsersServiceInterface {
 
         let localVarHeaders = this.defaultHeaders;
 
+        // authentication (ApiToken) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('ApiToken', 'Authorization', localVarHeaders);
+
         // authentication (Bearer) required
         localVarHeaders = this.configuration.addCredentialToHeaders('Bearer', 'Authorization', localVarHeaders, 'Bearer ');
 
@@ -888,6 +926,9 @@ export class UsersService extends BaseService implements UsersServiceInterface {
         const body = requestParameters?.body;
 
         let localVarHeaders = this.defaultHeaders;
+
+        // authentication (ApiToken) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('ApiToken', 'Authorization', localVarHeaders);
 
         // authentication (Bearer) required
         localVarHeaders = this.configuration.addCredentialToHeaders('Bearer', 'Authorization', localVarHeaders, 'Bearer ');
@@ -955,6 +996,9 @@ export class UsersService extends BaseService implements UsersServiceInterface {
         const createUserRequest = requestParameters?.createUserRequest;
 
         let localVarHeaders = this.defaultHeaders;
+
+        // authentication (ApiToken) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('ApiToken', 'Authorization', localVarHeaders);
 
         // authentication (Bearer) required
         localVarHeaders = this.configuration.addCredentialToHeaders('Bearer', 'Authorization', localVarHeaders, 'Bearer ');

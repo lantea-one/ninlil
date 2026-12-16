@@ -68,6 +68,8 @@ table, and [`LICENSE`](./LICENSE) for the MIT license text.
 - [Contributing](#contributing)
 - [License](#license)
 
+<a id="whats-in-the-box"></a>
+
 ## What's in the box
 
 ### DNS server
@@ -128,6 +130,8 @@ table, and [`LICENSE`](./LICENSE) for the MIT license text.
 - **Full-system, passphrase-encrypted backup and restore** (see [Backup and restore](#backup-and-restore)),
   and a self-update notifier that only checks a release feed you host (see [Self-update](#self-update)).
 
+<a id="dhcp-dhcpv6--router-advertisement"></a>
+
 ### DHCP, DHCPv6 & Router Advertisement
 
 - **A dual-stack DHCP service** in the same process as DNS. DHCPv4 answers DISCOVER, REQUEST,
@@ -150,6 +154,8 @@ table, and [`LICENSE`](./LICENSE) for the MIT license text.
 - Step by step: [DHCP, DHCPv6 and Router Advertisement](#dhcp-dhcpv6-and-router-advertisement) and
   [TFTP and PXE](#tftp-and-pxe).
 
+<a id="admin-api--console"></a>
+
 ### Admin API & console
 
 - **A complete REST API** (more than 80 controllers) covering full CRUD for every DNS/DHCP resource, every
@@ -163,7 +169,7 @@ table, and [`LICENSE`](./LICENSE) for the MIT license text.
   change detection, built on CoreUI — covering every REST resource with a live dashboard, a
   SignalR real-time event feed, self-service account security, configurable branding, and both
   light and dark themes across five color palettes.
-- **A `GET /status` health endpoint** with ten independent subsystem checks.
+- **A `GET /status` health endpoint** with eleven independent subsystem checks.
 
 ## Quick start
 
@@ -232,6 +238,8 @@ and asks the server for that record. It changes nothing outside the folder you r
    ```
 
    Copy the long `accessToken` value. The next commands call it `<token>`.
+   Copy it once and reuse it: every sign-in counts toward the sign-in limit, and the sixth from
+   one address within 5 minutes answers `429` (see [Security](#security)).
 5. Create a primary zone. The answer starts with the zone's `id`; copy it. The next commands call
    it `<zone-id>`:
 
@@ -313,6 +321,9 @@ single-file executable per platform. No .NET installation is needed: the runtime
 library and the admin console are inside the one file. The Windows download is a zip that also
 holds `msquic.dll`, the QUIC library for DNS-over-QUIC.
 
+To apply a .NET security fix, upgrade Ninlil to a release that includes the fix. Updating
+the system .NET runtime leaves the copy inside the executable unchanged.
+
 | Platform | File |
 |---|---|
 | Linux x86-64 | `ninlil-linux-amd64` |
@@ -340,11 +351,15 @@ holds `msquic.dll`, the QUIC library for DNS-over-QUIC.
 
 #### Steps
 
-1. Download the executable and the checksum list. Replace `<version>` with the release's version:
+1. Download the executable and the checksum list. Replace `<tag>` with the release's tag. Open the
+   [releases page](https://git.lantea.one/lantea-one/ninlil/releases): each release is named by its
+   tag, which has the form `v<yyyy>.<mm>.<dd>.<increment>R<short-sha>`, for example
+   `v2026.09.24.1Rab12cd3`. Keep the leading `v` and the `R<short-sha>` part: an address without
+   them answers 404.
 
    ```bash
-   curl -LO https://git.lantea.one/lantea-one/ninlil/releases/download/<version>/ninlil-linux-amd64
-   curl -LO https://git.lantea.one/lantea-one/ninlil/releases/download/<version>/SHA256SUMS
+   curl -LO https://git.lantea.one/lantea-one/ninlil/releases/download/<tag>/ninlil-linux-amd64
+   curl -LO https://git.lantea.one/lantea-one/ninlil/releases/download/<tag>/SHA256SUMS
    ```
 
 2. Check the download. The command must print `OK` for your file:
@@ -419,7 +434,7 @@ features rely on Linux kernel interfaces and are unavailable, as on macOS.
 #### Steps
 
 Try it from a console first (an administrator PowerShell, because the defaults use ports 53, 80, and
-443; or override the ports, see "Ports" below):
+443; or override the ports, see [Ports](#ports)):
 
 1. Remove the download mark from the zip, then unzip it into a new folder, so that
    `ninlil-windows-amd64.exe` and `msquic.dll` sit side by side:
@@ -517,8 +532,9 @@ Every release carries installable `ninlil` packages for `x86_64` and `aarch64`.
 
 #### Steps
 
-1. Install the package and start the service. Replace `<tag>` and `<pkgver>` with the release's
-   tag and version:
+1. Install the package and start the service. Replace `<tag>` with the release's tag
+   (see [Download a binary](#download-a-binary)) and `<pkgver>` with its date version, the tag
+   without the `v` and without `R<short-sha>`:
 
    ```bash
    sudo pacman -U https://git.lantea.one/lantea-one/ninlil/releases/download/<tag>/ninlil-<pkgver>-1-x86_64.pkg.tar.zst
@@ -574,9 +590,10 @@ QUIC peer advertises the minimum UDP payload size over IPv4. See
    | Fedora, RHEL, Rocky Linux, AlmaLinux | x86-64 | `ninlil-<version>-1.x86_64.rpm` |
    | Fedora, RHEL, Rocky Linux, AlmaLinux | ARM64 | `ninlil-<version>-1.aarch64.rpm` |
 
-   `<version>` is the date version, such as `2026.10.09.1`. A pre-release build's
-   version carries the branch and commit (`2026.10.09.3~develop.a1b2c3d` for a Deb,
-   `2026.10.09.3-0.develop.a1b2c3d` for an RPM); it sorts below the release it precedes.
+   `<version>` is the date version, such as `2026.10.09.1`: the tag without the `v` and without
+   `R<short-sha>`. `<tag>` below is the full tag, as in [Download a binary](#download-a-binary).
+   A pre-release build's version carries the branch and commit (`2026.10.09.3~develop.a1b2c3d`
+   for a Deb, `2026.10.09.3-0.develop.a1b2c3d` for an RPM); it sorts below the release it precedes.
 
 2. Download the package and the checksum list, then check the download. Replace `<tag>` with the
    release's tag and the file name with yours:
@@ -726,7 +743,7 @@ console, or `/documentation` for a browsable REST API reference.
 #### Check that it worked
 
 The data directory (see [The data directory](#the-data-directory)) holds these files. Your list
-can hold more:
+can hold more (for example SQLite's `-shm` and `-wal` files while Ninlil runs):
 
 ```text
 cluster-node-id.txt
@@ -1015,6 +1032,11 @@ records under `/api/zones/<zone-id>/records`. The console does the same under **
 dynamic update. Ninlil accepts an update only for a `Primary` or `CloudPrimary` zone that opts in,
 and only when the update is signed with a TSIG key that the zone lists.
 
+Ninlil reads and writes TKEY records (RFC 2930) during DNS exchanges and excludes them
+from zones and DNS caches. Over UDP, TCP and TLS, a TKEY query with truncated key data in the
+additional section gets a header-only `FORMERR` reply. Dynamic updates require a configured
+TSIG key. Ninlil does not negotiate GSS-TSIG keys.
+
 1. Create a TSIG key. Leave out `secret` and Ninlil generates one. The answer shows the secret
    once; copy it. The next steps call it `<secret>`:
 
@@ -1141,6 +1163,10 @@ of a zone into the matching reverse zone.
   (`updateTsigKeyNames`) and the keys allowed to transfer it (`transferTsigKeyNames`). An empty list
   accepts no key. A request signed with a valid key that the zone does not list gets a signed
   `REFUSED`.
+- A change to a TSIG key (create, change, disable or delete) applies to the next signed message on
+  the node that made it. A change made on another node, or directly in the database, shows after
+  about 10 seconds while the database answers. If the reload after a change fails or takes longer
+  than 30 seconds, Ninlil refuses every TSIG key until a reload succeeds.
 - The keys that clustering creates for its peers carry the label `isClusterKey`. They can be
   disabled but not renamed or deleted, they never sign or verify zone transfers or updates, and
   they go away when the peer is removed.
@@ -1697,9 +1723,11 @@ zone copies only the NS records (and glue) of the zone it names.
   the refusal is signed when the key verified. A secondary that has expired (see below) answers a
   transfer with a signed `SERVFAIL`, so it does not feed a copy of old data to another secondary.
 - **How a secondary refreshes.** The secondary waits the SOA Refresh time of its copy, asks the
-  primary for the SOA serial over UDP and pulls a transfer when the primary's serial is ahead
-  (RFC 1982 serial arithmetic). A NOTIFY from a configured primary address makes it check at
-  once. With several primaries it tries them in order. A zone with no copy yet asks for AXFR; a
+  primary for its SOA serial and pulls a transfer when the primary's serial is ahead
+  (RFC 1982 serial arithmetic). For plain transfers it asks over UDP, then retries once over TCP
+  if UDP yields no usable serial. For TLS or QUIC it asks over the configured encrypted transport
+  and port, using the same certificate policy as the transfer. A NOTIFY from a configured primary
+  address makes it check at once. With several primaries it tries them in order. A zone with no copy yet asks for AXFR; a
   zone with a copy asks for IXFR, and the primary falls back to a full transfer when its change
   history does not reach that serial.
 - **Whole transfers only.** A transfer ends with the zone's closing SOA record (RFC 5936 §2.2,
@@ -2259,15 +2287,19 @@ Ninlil validates DNSSEC for recursive and forwarded answers. See "Behaviour wort
    | `definitionString` | Meaning |
    |---|---|
    | `9.9.9.9` or `9.9.9.9:53` | Plain DNS over UDP, with TCP when an answer is truncated. `udp://` and `tcp://` in front mean the same. |
-   | `[2620:fe::fe]:53` | Plain DNS over IPv6. A port after an IPv6 address needs brackets. Without a port, `2620:fe::fe` also works. |
+   | `[2620:fe::fe]:53` | Plain DNS over IPv6. A port after an IPv6 address needs brackets. Without brackets the whole text is an address: `2620:fe::fe:53` is an IPv6 address on the default port, not address `2620:fe::fe` with port 53. |
    | `tls://dns.quad9.net` | DNS-over-TLS, port 853 unless you add `:<port>`. The host name is also the name Ninlil expects in the server's certificate. |
    | `https://dns.quad9.net/dns-query` | DNS-over-HTTPS. |
    | `quic://dns.example.net` | DNS-over-QUIC, port 853 unless you add `:<port>`. Needs `libmsquic` 2.4.20 or later on this host. |
    | `sdns://...` | A DNSCrypt stamp. See [Encrypted transports and DNS64](#encrypted-transports-and-dns64). |
 
+   For plain DNS over TCP, DNS-over-TLS and DNSCrypt over TCP, Ninlil sends the length and query
+   together. This avoids a delay when the upstream waits to acknowledge a small TCP segment.
+
    Ninlil checks the syntax when you save, and never looks a host name up at that point. A
-   definition it cannot parse answers `400` with the reason, for example `an IPv6 address with a
-   port must be written as [address]:port`.
+   definition it cannot parse answers `400` with the reason, for example `a malformed bracketed IPv6
+   address` for `[2620:fe::fe`, or `is not a valid IPv6 address; an IPv6 address with a port must be
+   written as [address]:port` for `2620:fe::fe::53`.
 
 **Forward one domain to its own servers (conditional forwarder zone).**
 
@@ -2738,7 +2770,7 @@ lists, schedules and rewrites.
    exception cancels the block. The Ninlil log shows how the fetch went:
 
    ```text
-   Refreshed block/allow list 'My subscription' (4 entries, 1 of them exceptions; 0 unsupported rules skipped) from 'http://127.0.0.1:18999/list.txt'.
+   Refreshed block/allow list 'My subscription' (3 entries, 1 of them exceptions; 0 unsupported rules skipped) from 'http://127.0.0.1:18999/list.txt'.
    ```
 
 3. Ask for the rewrites from step 16:
@@ -3069,8 +3101,8 @@ A records (RFC 6147 §5.1.2), and an answer that failed DNSSEC validation never 
    www.example.test.	3600	IN	A	192.0.2.10
    ```
 
-   Without `+tls-ca`, `dig` stops with `TLS peer certificate verification ... failed: self-signed
-   certificate`. That is the expected refusal of an untrusted certificate.
+   Always pass `+tls-ca` for a check. Without it `dig` (9.20) answers and does not verify the
+   certificate, so that answer proves nothing about the certificate.
 2. DNS-over-HTTPS. The `dns` parameter is the query in base64url. This one asks for `www.example.com`
    type A. The status line and the media type show a DNS answer:
 
@@ -3214,7 +3246,7 @@ A records (RFC 6147 §5.1.2), and an answer that failed DNSSEC validation never 
 
 #### When something goes wrong
 
-- *`dig +tls` says `self-signed certificate`.* Pass `+tls-ca=ninlil-cert.pem` as in the check, or
+- *A client says `self-signed certificate`.* Pass `+tls-ca=ninlil-cert.pem` as in the check, or
   use a certificate your clients trust (see "Certificates").
 - *A client says the certificate name does not match.* The self-signed certificate names only
   `localhost`. Set `certificate.selfSignedSubjectAlternativeNames` to the name clients use, delete
@@ -3805,8 +3837,8 @@ When a scope has a DNS zone, Ninlil also writes an `A` or `AAAA` record for each
   the device must send a host name. The log shows `DHCP->DNS registration refused` when the name is
   taken.
 - *The relay drops everything.* The log has `Dropping a DHCPv4 request this relay would otherwise
-  forward: no upstream server addresses are configured`. Save `upstreamServerAddresses` and
-  restart.
+  forward: no upstream server addresses are configured
+  (DhcpServer:Relay:Dhcpv4:UpstreamServerAddresses)`. Save `upstreamServerAddresses` and restart.
 - *A relayed device gets no reply.* No enabled scope on the upstream server covers `giaddr`
   (Debug log: `DHCPv4 request relayed from <address>, which no enabled scope covers; no reply`), or
   the upstream server answers from an address that is not in the list.
@@ -3981,6 +4013,93 @@ mode, in 512-byte blocks. It is off by default and listens on UDP port `69`.
   [DHCP, DHCPv6 and Router Advertisement](#dhcp-dhcpv6-and-router-advertisement)), then start the
   server again with `POST /api/dhcp-services/Tftp/start`.
 
+<a id="valkey"></a>
+
+### Shared state with Valkey
+
+Use Valkey to coordinate instances that share a database or serve clients behind a load
+balancer. A single instance can use its local caches and limits alone. Valkey is never a
+source of truth. It holds disposable counters and cached answers and carries notifications
+and live events. Losing it does not erase Ninlil's configuration or stop local service.
+
+Ninlil can connect to an optional Valkey server. Leave `Valkey:ConnectionString` empty to
+keep the connection disabled. To check connectivity, set `NINLIL_VALKEY_CONNECTION_STRING`
+to a StackExchange.Redis connection string such as `valkey.internal:6379` and restart Ninlil.
+For a TLS endpoint with password authentication, use a connection string such as
+`valkey.internal:6379,ssl=true,user=ninlil,password=<secret>` with a trusted server certificate.
+Supply the complete value through your deployment's secret store. Use a distinct `Valkey:KeyPrefix`
+for each independent deployment. A blank prefix disables sharing.
+
+With `status:read`, inspect the `valkey` component of `GET /status`. It reports `Healthy` when
+disabled or connected and `Degraded` while a configured connection is unavailable. Ninlil starts
+without waiting for Valkey and reconnects in the background. See
+[Valkey settings](./ENVIRONMENT.md#valkey).
+
+For a local trial on the Compose bridge network, uncomment
+`NINLIL_VALKEY_CONNECTION_STRING` under `ninlil` in [docker-compose.yml](./docker-compose.yml)
+and run `docker compose --profile valkey up --build`. The profile starts an unauthenticated
+Valkey service without publishing a host port. Use it only on a trusted test network.
+A fresh `docker compose up` leaves Valkey off. To end the trial, run
+`docker compose --profile valkey stop valkey`, remove the connection setting and run
+`docker compose up --build` to recreate Ninlil with its default configuration.
+
+**Cache invalidation for a shared database.** Give each instance the same Valkey server and
+key prefix. Instances that sign the same zones must also be able to decrypt the stored DNSSEC
+keys. Give them access to the same Data Protection key ring and matching certificate settings
+(see **Encrypt the key ring** under [Security](#security)).
+
+With `Valkey:EnableCacheInvalidation` enabled (the default), a save on one instance
+normally changes DNS answers on the others within a second or two. To turn this off, set
+`NINLIL_VALKEY_ENABLE_CACHE_INVALIDATION=false` and restart Ninlil.
+
+The `<prefix>:changes` channel carries a process identifier, entity type names and zone IDs.
+Each peer reads the changed data from the primary database. A zone refresh on a peer sends no
+extra NOTIFY, PTR sync or webhook. Peers refresh their caches on reconnect because Valkey
+does not replay missed notifications. The [periodic cache checks](#read-replicas-and-database-clusters)
+continue even when the channel is unavailable.
+
+**SignalR live feed.** The Valkey backplane is an alternative to the event broker for the
+console's live feed. Set `NINLIL_VALKEY_ENABLE_SIGNAL_R_BACKPLANE=true` on every participating
+instance, use the same Valkey server and nonempty key prefix, then restart Ninlil. Only share
+a prefix among instances whose administrators may see each other's events. A viewer still needs
+the matching permission on the instance where they sign in, such as `zones:read` for zone changes.
+If the instances use separate databases, turn off cache invalidation.
+Use a trusted Valkey server. A prefix separates traffic but grants no protection against
+other publishers or subscribers. Restrict channel access to trusted instances with Valkey ACLs.
+
+When both transports are configured, SignalR takes live events from the backplane and ignores
+their broker copies. The broker still carries events to other consumers. During a Valkey outage,
+viewers can connect and receive events from their own instance. Remote events resume after
+reconnection. Events missed while disconnected cannot be recovered.
+
+**Shared DNS limits.** Enable DNS rate limiting on every instance, then set
+`NINLIL_VALKEY_ENABLE_SHARED_RATE_LIMIT=true` and restart Ninlil. Keep the clocks, limits,
+subnet sizes and key prefix consistent. Each node still applies its own token buckets and
+subnet limits. DNS queries never wait for Valkey.
+
+Ninlil samples the combined per-address count every 100 ms against the sustained query
+rate in each UTC second. It samples UDP and TCP subnet totals separately every 200 ms
+over the configured subnet window. Once a node sees an overage, it applies the limit until
+the shared window ends. A burst can exceed the combined budget between samples.
+When Valkey is unavailable, each instance enforces its local limits alone.
+
+**Shared sign-in limits.** The same shared rate-limit switch also covers administrator
+sign-in and account recovery when their local limiter is enabled. A locally permitted attempt
+increments one shared counter. Sign-in and recovery have separate budgets. Shared windows
+start at multiples of the configured window since the Unix epoch. A shared denial returns
+HTTP 429 with `Retry-After`. If Valkey cannot respond within 250 ms, the local limit applies.
+
+**Shared forwarded answers.** Enable the forwarding cache and set
+`NINLIL_VALKEY_ENABLE_SHARED_FORWARDED_CACHE=true` on each instance, then restart Ninlil.
+Use a trusted server with restricted key access. Share a prefix only among instances with
+the same upstream and DNSSEC trust settings. A writer can supply answers and their validation
+status, so treat it as part of the resolver's trust boundary.
+
+On a local miss, Ninlil checks Valkey for a fresh answer with the matching question and
+forwarding policy. A hit keeps its original age. If the shared read takes 50 ms, fails or
+returns an unusable answer, Ninlil asks its upstream. Only the local cache serves stale
+answers. Flushing a node's cache does not flush the caches on other nodes.
+
 ### Clustering, events and webhooks
 
 #### What it does
@@ -4095,7 +4214,8 @@ not copy them either.
    ```
 
    If the HTTPS port is not 443, add `"advertisedPort":<port>`. The default `0` means the
-   web HTTPS port.
+   web HTTPS port. Wait a few seconds before step 3: Ninlil reloads its configuration file first,
+   and an invite sent at once can answer `Clustering is not enabled on this node`.
 3. On node A, create an invite:
 
    ```bash
@@ -4134,9 +4254,11 @@ not copy them either.
       administrator account exists on node B. Do not use node B's own token: it belongs to the
       account you delete.
    2. List the accounts and roles on node B. Node A's `admin` account and `Administrators` role
-      exist there next to node B's own. The pair that lost the newest-write comparison is
-      renamed to `<name>-conflict-<node-id>` (the node id has 32 hex digits and no dashes) and
-      has a `clusterConflictNote`. The renamed pair is node B's own or node A's, depending on which was written later.
+      exist there next to node B's own. A losing account or role gets a `clusterConflictNote`
+      and a name of the form `<name>-conflict-<origin-id>-<row-id>`. Both IDs have 32 hex digits
+      without dashes. The first identifies the recorded origin, or the holding node for a
+      bootstrap row. The second identifies the losing account or role. Use the IDs you recorded
+      to distinguish the pairs.
    3. Delete node B's own account and role by the ids you noted:
 
       ```bash
@@ -4148,7 +4270,7 @@ not copy them either.
    4. If node A's pair was the one renamed, it keeps its `-conflict-` name on node B. A user name
       and a role name cannot be edited (`PUT /api/users/<id>` changes the display name, email and
       disabled flag only, and `PUT /api/roles/<id>` the description only). Sign in on node B as
-      `admin-conflict-<node-id>` with node A's password, or create an account with the plain name
+      the listed conflict name with node A's password, or create an account with the plain name
       and move the roles to it.
 
 **Switch on an event broker** (optional). Do this on every node that should share events.
@@ -4334,14 +4456,18 @@ Each command below runs on node A unless it says otherwise.
     the heartbeat interval times 2 to the power `n-1`, at most 1 hour. With the default 30-second
     heartbeat the waits are 30, 60 and 120 seconds, and so on, up to 1 hour.
   - Another missed change does not shorten the wait. A pass that succeeds resets it.
-- **Newer wins, and a tie settles the same way on every node.** The receiving node compares each
-  item's last-change time and, on a tie, the id of the node that made the change. Data the joining
-  node already holds merges under the same rule. A user or role with the same name but another id
-  is not merged: the one that loses the newest-write comparison (only an exact tie uses the node
-  id) is renamed to `<name>-conflict-<node-id>`, with the id as 32 hex digits and no dashes, and
-  carries a `clusterConflictNote`. The renamed name stays. A fresh node holds its bootstrap `admin` account and `Administrators`
-  role, so every join renames one pair. Delete node B's own pair after the join, as in step 6 of
-  "Form a cluster".
+- **The newest change wins.** The receiving node compares last-change times, then origin
+  IDs on a tie. For a user or role without a recorded origin, the comparison uses the ID of
+  the node that holds it, matching the origin that node sends to peers.
+- **When different users or roles claim one name**, the winner keeps the name. If the
+  timestamps and origin IDs match, the greater row ID wins. The other row receives a
+  `clusterConflictNote` and the name `<name>-conflict-<origin-id>-<row-id>`. The suffix
+  distinguishes rows from the same origin even when a long name must be shortened to fit the
+  256-character column. Existing conflict names stay valid. If another identity already owns
+  the generated name, the receiver logs its ID and skips the envelope. Review permissions and
+  ownership before freeing the generated name, then save the source identity again.
+  A fresh node holds its own bootstrap `admin` account and `Administrators` role. For the
+  steps to identify and remove the joining node's pair, see step 6 of "Form a cluster".
 - **Settings come from the inviter's runtime configuration file.** A section is sent when it was
   saved on that node at least once, and only the keys the file holds. A value an environment
   variable pins on node A is not sent unless the file holds it, and a value pinned on node B stays
@@ -4398,13 +4524,12 @@ Each command below runs on node A unless it says otherwise.
   account's refresh tokens, so a session opened on that node cannot refresh past the change.
 - **A user name is checked on the peers.** Creating a user asks every healthy peer whether the name
   exists and returns `409` if one has it. A peer that cannot be reached is skipped.
-- **A change on another node reaches DNS answers after a delay.** On the node where you make a
-  change, the answer changes at once. On the other nodes, filter and client settings, rewrites,
-  client schedules, forwarder zones, hosted zones and their records (also the DNSSEC signatures of
-  a signed zone) and access rules show up after at most 60 seconds, and the entries of a filter
-  list after at most 5 minutes. With a [read replica](#read-replicas-and-database-clusters), add
-  the replica's lag limit (`NINLIL_STORAGE_READ_REPLICA_MAX_LAG_SECONDS`, 5 seconds by default);
-  access rules always read the primary and need no such addition.
+- **A cluster with separate databases** applies each synchronized change locally when it
+  arrives. Only the data listed under [Clustering](#clustering-events-and-webhooks) travels this
+  way. Valkey cannot copy zones, clients or other data between independent databases.
+- **Instances sharing a database** can use [Valkey](#valkey) to refresh DNS caches within
+  a second or two of a save. The 60-second checks for zones and access rules still run.
+  Other data follows its [cache refresh interval](#read-replicas-and-database-clusters).
 - **Static address mappings and DHCP leases refresh every 30 seconds.** Ninlil keeps them in memory
   for client identification. A change another process makes in the same database (a second
   instance, a direct edit) reaches the in-memory copy within 30 seconds. A change made in this
@@ -4416,10 +4541,10 @@ Each command below runs on node A unless it says otherwise.
 - **Every event reaches the process that made it directly.** The broker adds the other
   instances. Each event carries the id of the instance that made it, and an instance drops the
   events the broker sends back to it. An instance acts only on events it made, with one
-  exception: the console's live feed also shows events from every instance that shares the
-  broker. A `DnsZoneChanged` from another instance, for example, does not trigger this
-  instance's webhooks, NOTIFY or cache reloads; the one-minute cache check described under DNS
-  caches picks the change up instead.
+  exception: the console's live feed also shows events from other instances sharing the
+  broker, unless the [Valkey backplane](#valkey) handles the feed. A `DnsZoneChanged` from another instance, for example, does not trigger this
+  instance's webhooks, NOTIFY or cache reloads. Instances sharing a database pick up the change
+  through Valkey or the one-minute zone check.
 - **The broker carries every event except settings sync.** The settings-sync event holds settings
   values, secrets included, so it never leaves the process. Cluster sync uses the cluster channel.
 - **Under load, per-query events are dropped first.** Per-query events (`DnsQueryReceived`,
@@ -4747,7 +4872,8 @@ you out of every session, yours included; sign in again with a code from the app
   administrator out by guessing. The `lockout` fields of `/api/identity-settings` are deprecated
   and have no effect; a later release removes them. The OpenAPI document marks them `deprecated`,
   and the console's Identity page does not show them. Password guessing is limited by the sign-in
-  limit instead.
+  limit instead. The sign-in answers `423` only for an account whose stored lockout end date lies in
+  the future. No setting and no API sets that date, so the answer does not occur in normal use.
 - **The sign-in limit counts per client address.** It allows 5 attempts in 5 minutes for the
   password sign-in and the second-factor sign-in together, and returns `429 Too Many Requests` after
   that. An IPv6 client counts by its /64 network, so an attacker cannot rotate through addresses of
@@ -4756,6 +4882,8 @@ you out of every session, yours included; sign in again with a code from the app
   client that reaches the limit waits until the window ends, and the `429` carries a `Retry-After`
   header with the seconds that are left. The settings are read at startup, so a change needs a
   restart ([`NINLIL_DNS_SERVER_ADMIN_LOGIN_RATE_LIMIT_*`](./ENVIRONMENT.md#identity-authentication--sso)).
+  When [Valkey](#valkey) is configured with `EnableSharedRateLimit`, sign-in and recovery
+  also count across instances. The local limits remain active if Valkey is unreachable.
 - **Two-factor codes have separate limits, kept per node in memory.** Five wrong codes in 15
   minutes block that account's second-factor checks (`429`), whichever address they come from. An
   e-mailed code can be requested once a minute, and a pending sign-in may ask for three. A pending
@@ -4775,6 +4903,14 @@ you out of every session, yours included; sign in again with a code from the app
   refresh. API tokens (`Authorization: ApiToken <token>`) use the owner's current permissions at
   each request, and stop working when revoked or when the owner is disabled. The lifetimes are
   [`NINLIL_JWT_*`](./ENVIRONMENT.md#identity-authentication--sso) settings.
+- **If a refresh response is lost, you may have to sign in again.** Ninlil revokes the old
+  refresh token before returning its replacement and stores only token hashes. There is no
+  grace-period setting. Accepting a used credential again would also let someone holding a copy
+  renew the session. Reusing that credential returns `401` and leaves the replacement valid.
+  If the browser loses the response before it receives the replacement cookie, or an API client
+  loses the response body containing the new token, sign in again. When two tabs refresh, the
+  console retries a `401` once and can recover if the browser has received the new cookie in
+  another tab. In a cluster, route refreshes to the node that issued the token.
 - **A password, e-mail address or two-factor change signs out every session of the account.** Each
   access token carries a digest of the account's security stamp, and Ninlil compares it at every
   request. These changes replace the stamp and revoke every refresh token of the account:
@@ -5146,9 +5282,9 @@ the schema, and on MySQL drop every table that starts with `nsnap_<id>__`.
 
 #### When the start is refused (exit code 78)
 
-Whenever Ninlil must not run on the database it finds, or the storage settings contradict each
-other, it logs a critical entry that begins with `Startup refused:`, explains what to do, and exits with
-**exit code 78**. The causes are:
+When a startup check finds a configuration or database state that needs operator action, Ninlil
+logs a critical entry that begins with `Startup refused:` and exits with **exit code 78**. The
+message identifies what needs attention.
 
 | Message mentions | Meaning | What to do |
 |---|---|---|
@@ -5158,6 +5294,7 @@ other, it logs a critical entry that begins with `Startup refused:`, explains wh
 | The snapshot before the migration could not be taken | Disk space or permissions. | Fix them, or set `NINLIL_STORAGE_MIGRATION_SAFETY_TAKE_SNAPSHOT=false`. |
 | There is no snapshot ... to restore | The restore setting names an id that does not exist. | Correct or remove the setting; the message lists the ids that exist. |
 | The MySQL server ... has read_only set | The connection string reaches a replica. | Point it at the writable primary. |
+| The web certificate ... could not be loaded | The configured PFX cannot be read or opened. | Check the file and its permissions, then check `NINLIL_DNS_SERVER_WEB_CERTIFICATE_PFX_PATH` and `NINLIL_DNS_SERVER_WEB_CERTIFICATE_PFX_PASSWORD`. |
 | A setting under `Storage:` is wrong | A storage cluster or replica setting is out of range or contradicts the connection string. | Fix the setting the message names. |
 | MongoDB: unknown schema step, or a backfill failed | See [MongoDB](#mongodb). | |
 | MongoDB: DHCP custom options that share a tag on one scope or tag rule | Two documents in `NinlilDhcpScopeCustomOptions` (same `ScopeId` and `OptionTag`) or in `NinlilDhcpTagRuleOptions` (same `TagRuleId` and `OptionTag`). Ninlil needs a unique index on each pair, as the other engines have, and will not choose which document to keep. Nothing was deleted. | The message lists every group with its collection, scope or tag rule id, tag and document ids. Delete all but one document of each group (for example `db.NinlilDhcpScopeCustomOptions.deleteOne({_id: UUID("<id>")})` in `mongosh`), then start again. |
@@ -5173,6 +5310,16 @@ The systemd units that ship with Ninlil (the Deb, RPM and Arch packages and
 policies such as `unless-stopped` (as in the example `docker-compose.yml`) and the Windows
 service recovery actions restart the program whatever its exit code. The refusal then repeats on
 every try and does not change the database further, so read the log and fix the cause.
+
+#### When the primary database cannot be reached at startup (exit code 1)
+
+If an initial database check finds an unreachable server or cannot open the SQLite file, Ninlil
+logs `Startup failed: <engine> storage could not be reached` and exits with **exit code 1**. The
+message names `NINLIL_STORAGE_CONNECTION_STRING` without logging its value. For PostgreSQL,
+MySQL, SQL Server and MongoDB, check that the primary is accepting connections from the Ninlil
+host. For SQLite, check the configured path, its parent directory and the service account's access.
+The shipped systemd units retry this exit code, so a database that is still starting can come up
+before a later attempt. Failures applying migrations still use the refusal path above.
 
 #### MongoDB
 
@@ -5402,11 +5549,12 @@ replica that is that far behind could bring back data older than the cache alrea
 **DNS caches**
 
 The DNS server keeps its working data in memory. The first load and every reload that follows a
-change made on this node read the **primary**, so a change you make shows up in DNS answers at
-once. A reload that is only due to age (60 seconds for the client directory, filter configuration,
+local change or a [Valkey notification](#valkey) read the **primary**. On instances sharing
+a database, a save normally reaches peers through Valkey within a second or two. A reload
+that is only due to age (60 seconds for the client directory, filter configuration,
 rewrites, client schedules and forwarder zones, 5 minutes for the entries of a filter list, 30
-seconds for static address mappings) reads an eligible replica. A change made on **another**
-cluster node therefore reaches this node after at most the refresh interval plus the lag limit.
+seconds for static address mappings) reads an eligible replica. For a direct database edit
+or a missed notification, allow the refresh interval plus the replica lag limit.
 
 The zone and signed-zone caches check once a minute whether another node changed a zone or one of
 its records. The check reads an eligible replica, compares it with the cached zones and reloads
@@ -5480,6 +5628,15 @@ cluster sync tombstones. It also leaves out the JWT signing key, the cluster nod
 anchor file and the ACME certificate files. A restore replaces all stored data with the content
 of the file. There is no partial or merged restore. Ninlil takes no backups by itself; run the
 backup when you want one.
+
+Backup payload format 2 preserves zone update settings and the principal that owns each
+dynamically registered DNS name. Servers that only understand format 1 refuse these backups.
+You can still restore a format 1 backup on this server. Its zones start with no name owners,
+GSS updates disabled and no networks allowed to send unsigned updates.
+
+Backups include each zone's aging settings and each dynamic record's last refresh time.
+When you restore a backup without these fields, aging stays off, both the no-refresh and
+refresh intervals default to seven days, and records without a refresh time are static.
 
 A backup taken before DHCP leases referred to their scope by id still restores. The restore
 relinks each lease to the scope in the file with the same name and drops the leases whose scope
@@ -5840,7 +5997,12 @@ curl -k -s -o /dev/null -w '%{http_code}\n' https://127.0.0.1:18443/api/users -H
 - **The live feed.** The dashboard receives events through SignalR at `/hubs/events`. An account
   sees an event type only when it holds the permission that reads the same data in the REST API
   (`querylog:read` for queries). The permission is read when the connection opens, so a change
-  applies at the next reconnect, which happens when the access token expires.
+  applies at the next reconnect, which happens when the access token expires. All viewers in a
+  permission group share one queue. If a viewer stops reading, other viewers in that group can
+  wait longer for the next event. The queue holds 2,000 events and drops the oldest queued event
+  when full. The server logs how many feed events it skipped, at most once per minute.
+  DNS answering, query logging and the other permission groups continue independently.
+  To include other instances' events, use the [Valkey backplane](#valkey) or the event broker.
 - **The console is a client of the API.** Anything it does, you can do with `curl`. The
   [REST API](#rest-api) section shows how.
 
@@ -6013,8 +6175,21 @@ curl -k -s -o /dev/null -w '%{http_code}\n' https://127.0.0.1:18443/api/zones
 401
 ```
 
-Open `https://127.0.0.1:18443/swagger` in a browser, choose **Authorize**, paste the access token
-(without the word `Bearer`) and try a call.
+Open `https://127.0.0.1:18443/swagger` in a browser, choose **Authorize** and try a call. For
+**Bearer**, paste the access token (without the word `Bearer`). For **ApiToken**, type the whole
+header value: the word `ApiToken`, a space and the raw token. Swagger UI sends that field as typed,
+so a raw token without the prefix answers `401`. The two fields are alternatives: fill only one.
+Swagger UI sends one `Authorization` header, and with both filled the value of the **ApiToken**
+field is the one sent, so a mistyped token there makes protected calls answer `401`, even though the
+access token is valid.
+
+Swagger UI offers these credentials on operations that require an administrator or a signed-in
+user. Public operations such as login and the basic health check require neither. Cluster peers
+sign requests with their TSIG key.
+
+If you use the generated Angular client outside the console, supply the full header value,
+including the `ApiToken ` prefix, in `apiKeys['ApiToken']` or its fallback `apiKeys['Authorization']`.
+The console uses its HTTP interceptor to attach the signed-in user's bearer token.
 
 #### Behaviour worth knowing
 
@@ -6037,7 +6212,8 @@ Open `https://127.0.0.1:18443/swagger` in a browser, choose **Authorize**, paste
 - **`PATCH` ignores a field it does not know.** A misspelled name in a `PATCH` body is skipped and
   the answer is still `204`. Check the result with a `GET`.
 - **A settings `PATCH` answers with a note.** The note says whether the change is live or needs a
-  restart, as on the console. A live change reaches the running server within about a second.
+  restart, as on the console. A live change reaches the running server within about a second, so
+  a `GET` straight after the `PATCH` can still return the old values. Read again after a moment.
 - **Lists page by offset.** `take` defaults to 50, and a value above 500 is cut to 500. A
   negative `skip` counts as 0, and a `take` of 0 or less counts as 50.
 - **`GET /status` has two views.** Without a credential, or without the `status:read` permission, it
@@ -6073,8 +6249,9 @@ built for a small attack surface:
 
 - **Chiseled base image** (`mcr.microsoft.com/dotnet/runtime-deps:10.0-noble-chiseled-extra`): no
   shell and no package manager. It holds the libraries a self-contained .NET program needs (C and
-  C++ runtime, ICU, time-zone data, OpenSSL) plus `libmsquic` 2.6.2 for DNS-over-QUIC and its
-  dependency `libnuma1`, which the image build adds from a pinned list.
+  C++ runtime, ICU, time-zone data, OpenSSL) plus `libmsquic` for DNS-over-QUIC and its
+  dependency `libnuma1`, which the image build adds from a pinned list
+  ([`docker/native-libraries.lock`](./docker/native-libraries.lock) records the versions).
 - **Non-root**: the server runs as uid `1654`. The application files are read-only to it; only
   `/app/data` is writable.
 - **Everything persistent in one volume**: `/app/data` holds the database (with the default SQLite
@@ -6149,6 +6326,8 @@ a container by default, so the command above adds none, and `NET_ADMIN` is not n
 start the container with `--cap-drop ALL`, add `--cap-add NET_RAW --cap-add NET_BIND_SERVICE`
 back. Without `NET_RAW` the Router Advertisement service logs `could not bind its socket:
 Permission denied` and the other services keep running.
+
+<a id="a-fuller-example-docker-composeyml"></a>
 
 ### A fuller example: `docker-compose.yml`
 
@@ -6234,8 +6413,8 @@ pre-release versions (`2026.9.24.3-develop`) that are removed after 24 hours; de
 
 ### The pipeline
 
-The workflows live in [`.forgejo/workflows/`](./.forgejo/workflows/) and run only on the project's
-own Forgejo runner `asgard`, which needs only Docker with buildx (and binfmt emulation for the arm64
+The workflows live in [`.forgejo/workflows/`](./.forgejo/workflows/) and select the `asgard-ci`
+runner label for Linux jobs. The runner needs Docker with buildx (and binfmt emulation for the arm64
 builds), `git`, `curl`, and `jq`. Every build and test step runs in a throwaway container of one of
 the toolchains in [`docker/ci.Dockerfile`](./docker/ci.Dockerfile) (.NET SDK; Node.js with Java and
 Chromium; `makepkg`; shellcheck and actionlint; nFPM) with just the checkout mounted, through
@@ -6256,19 +6435,29 @@ containers and at every boot: `qemu-user-static-binfmt`, or
 | Workflow | Runs on | Does |
 |---|---|---|
 | `build.yml` | Every push to `develop`, `main` or a `hotfix/**` branch, or by hand on any branch | Tests, then builds and publishes a pre-release |
-| `pull-request.yml` | Pull requests into `develop`/`main` | Tests and lint only (`verify`): no version, binaries, packages, image or publish. Also named `Build`, so the status reads `Build / Pipeline (pull_request)` |
+| `pull-request.yml` | Pull requests into `develop`/`main` | Tests, lint and a strict wiki build (`verify`). No version, binaries, packages, image or publish. Also named `Build`, so the status reads `Build / Pipeline (pull_request)` |
 | `release.yml` | Every push to a `v<yyyy>.<mm>.<dd>.<increment>` branch | Tests, then builds and publishes a release |
 | `pipeline.yml` | Called by the three above | The shared jobs: version; lint with the script self-tests; .NET and admin console tests; then, in parallel, one job per binary and one per NuGet package family; the Arch Linux packages, the install-tested Deb and RPM packages and the multi-architecture image from the Linux binaries; the Windows smoke test; the whole .NET test suite natively on Windows (builds of `develop` and `main` only; Docker tests excluded; the image, the NuGet packages and publish wait for it); and finally publish |
 | `cleanup.yml` | Hourly | Removes pre-release releases, tags, container tags, and NuGet versions older than 24 hours |
-| `bump-pins.yml` | Mondays, or by hand | Refreshes the image digests and the checkout and upload-artifact commits (below) and opens a pull request into `develop` (by hand, any branch) |
+| `bump-pins.yml` | Mondays, or by hand | Refreshes the image digests and the checkout and artifact action commits (below) and opens a pull request into `develop` (by hand, any branch) |
 
 A build publishes nothing until lint and every test have passed (for a build of `develop` or
 `main`, the Windows tests included), and its release stays an invisible draft
 until every binary (and the Windows smoke test), both Arch Linux packages, the Deb and RPM packages (after they
 installed and started in Debian, Ubuntu, Rocky Linux and Fedora containers), the multi-architecture image, and every NuGet
-package have been uploaded. The pipeline needs a `NINLIL_CI_TOKEN` secret (a Forgejo access token
-with repository and package write access) and a `NINLIL_CI_USER` variable (that token's user name)
-on the repository.
+package have been uploaded. The jobs that create the draft and upload files use their automatic
+Forgejo job tokens. The final publish step uses the organization’s `CI_TOKEN` to download the
+draft checksums, combine them into `SHA256SUMS` and publish the release. The download URLs
+require a token with repository write access.
+
+The Linux and Windows build jobs also upload their binaries as run artifacts
+for two days. Packaging, the container image and the Windows smoke test fetch their inputs from
+that run. Draft releases and their assets are visible to repository writers.
+Registry pushes and pre-release cleanup use the organization Actions secrets `CI_TOKEN` and
+`CI_USER`. Set `CI_TOKEN` to a Forgejo access token with repository and package write access
+and `CI_USER` to its owner's username. The pin update job uses `CI_TOKEN` to push its branch
+and open a pull request. The workflows pass these values to the scripts as `NINLIL_CI_TOKEN`
+and `NINLIL_CI_USER`.
 
 The `test-windows` job builds the admin console and runs the whole solution's tests natively on
 `lofnheim`, for the Windows socket, file-system and process behaviour the Linux containers cannot
@@ -6300,21 +6489,22 @@ pushing again; see [A run stays waiting](./CONTRIBUTING.md#a-run-stays-waiting).
 **Pull requests.** A pull request runs `pull-request.yml`, which passes the literal kind `verify`
 to the pipeline: the lint job, `test-dotnet` and `test-admin-console` run, and the version, draft,
 binary, package, image, smoke-test and publish jobs show as skipped. The `Build / Pipeline
-(pull_request)` status therefore covers lint and the Linux tests only; the Windows tests, the
-builds and the packages run in the push build of `develop` after the merge. The builds and the
-packages also run on a branch when the Build workflow is started by hand; the Windows tests run
-only for `develop` and `main`.
+(pull_request)` status covers lint, the [strict wiki build](./CONTRIBUTING.md#change-the-wiki)
+and the Linux tests. Windows tests and packaging run on the push to `develop` after the merge.
+Starting the Build workflow by hand also builds and packages the selected branch. Windows tests
+run only for `develop` and `main`.
 Only the kinds `prerelease` and `release` open those jobs, so an unknown kind publishes nothing and
 gets no Docker socket. No secrets are passed to a pull-request run.
 
-**Pull requests and the Docker socket.** A pull-request build (`verify`) runs code nobody has
-reviewed yet, so its test job gets no Docker socket (it is root-equivalent on the runner host) and
-runs with `--filter "Category!=RequiresDocker"`, which skips the PostgreSQL query-log tests. A
-same-repo branch has no push build, so those tests run in the `develop` build after the merge, or
-on the branch when the Build workflow is started by hand.
+**Pull requests and the Docker socket.** Pull-request tests run in a toolchain container without
+the Docker socket and skip the `RequiresDocker` category. Pre-release and release builds run that
+category in a separate step. On `asgard-ci`, the step reaches the Testcontainers resource reaper
+and its fixtures on ports published on the rootless Docker daemon's private loopback. The step
+checks that the daemon owns the network namespace before running tests there. A feature branch
+gets these tests in the `develop` build after merge or when a maintainer starts its Build workflow.
 Mark any new test that starts a container with `[Trait("Category", "RequiresDocker")]`.
 
-**Fork pull requests.** The runners (`asgard` and `lofnheim`) run steps on the host as a user in the
+**Fork pull requests.** The runners (`asgard-ci` and `lofnheim`) run steps on the host as a user in the
 Docker group, and a pull request from a fork runs its own copy of every workflow, so the rule above
 cannot stop a malicious fork by itself. Workflow runs from fork pull requests wait for a
 maintainer's approval, and the maintainer reads the diff of `.forgejo/` and every script it runs
@@ -6330,8 +6520,9 @@ variables) and run `.forgejo/scripts/linux-packages-smoke.sh dist`.
 
 **Pins.** Every base image is `name:tag@sha256:<multi-architecture index digest>` (the
 [`Dockerfile`](./Dockerfile), [`docker/ci.Dockerfile`](./docker/ci.Dockerfile),
-[`docker-compose.yml`](./docker-compose.yml) and the PostgreSQL test host), and every
-`actions/checkout` and `forgejo/upload-artifact` is a commit with its tag in a comment. The tag
+[`docker-compose.yml`](./docker-compose.yml), the database and Valkey test hosts and the
+[Kerberos test image](./src/dotnet/tests/Ninlil.Dns.Data.EngineHosts/Kerberos/Dockerfile)), and every
+`actions/checkout`, `forgejo/upload-artifact` and `forgejo/download-artifact` is a commit with its tag in a comment. The tag
 is for readers; the digest or
 commit decides what runs. `bump-pins.yml` runs
 [`.forgejo/scripts/bump-pins.sh`](./.forgejo/scripts/bump-pins.sh) weekly and

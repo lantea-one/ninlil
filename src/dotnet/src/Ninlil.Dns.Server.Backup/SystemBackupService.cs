@@ -78,7 +78,7 @@ public sealed partial class SystemBackupService(
     ///     class writes and can import. It changes only when the layout changes in a way an older
     ///     importer could not read.
     /// </summary>
-    public const int CurrentPayloadFormatVersion = 1;
+    public const int CurrentPayloadFormatVersion = 2;
 
     private const string ManifestEntryName = "manifest.json";
     private const string IdentityRelationshipsEntryName = "database/identity-relationships.json";
@@ -254,19 +254,33 @@ public sealed partial class SystemBackupService(
         RestoreReadBudget budget = new(backupOptions.Value.MaximumRestoredPayloadBytes);
 
         BackupManifest manifest = ReadManifest(archive, budget);
-        if (manifest.FormatVersion != CurrentPayloadFormatVersion)
+        if (manifest.FormatVersion is not (1 or CurrentPayloadFormatVersion))
             throw new BackupArchiveInvalidException(
-                $"This archive was produced by a format version ({manifest.FormatVersion}) this "
-                    + $"server does not know how to import (it knows version {CurrentPayloadFormatVersion})."
+                $"Unsupported backup format version {manifest.FormatVersion}. This server imports versions 1 and {CurrentPayloadFormatVersion}."
             );
 
         Dictionary<string, string> entityJsonByName = new(StringComparer.OrdinalIgnoreCase);
         foreach (BackupEntityDescriptor descriptor in BackupEntityCatalog.Entries)
-            entityJsonByName[descriptor.Name] = ReadRequiredEntryText(
-                archive,
-                $"database/{descriptor.Name}.json",
-                budget
-            );
+        {
+            string path = $"database/{descriptor.Name}.json";
+            // Format 1 has no ownership table. A format 2 reader must never silently
+            // turn a missing owner file into permission to claim existing names.
+            if (manifest.FormatVersion == 1 && descriptor.EntityType == typeof(DnsNameOwnerEntity))
+            {
+                if (
+                    archive.GetEntry(path) is not null
+                    || manifest.EntityCounts?.ContainsKey(descriptor.Name) == true
+                )
+                    throw new BackupArchiveInvalidException(
+                        "A format 1 backup cannot contain DNS name owners."
+                    );
+
+                entityJsonByName[descriptor.Name] = "[]";
+                continue;
+            }
+
+            entityJsonByName[descriptor.Name] = ReadRequiredEntryText(archive, path, budget);
+        }
 
         string identityRelationshipsJson = ReadRequiredEntryText(
             archive,
@@ -298,6 +312,8 @@ public sealed partial class SystemBackupService(
                 $"database/{descriptor.Name}.json",
                 () => descriptor.Parse(entityJsonByName[descriptor.Name])
             );
+
+        ValidateNameOwnership(manifest, parsedByName);
 
         BackupIdentityRelationships identityRelationships = ParseOrThrow(
             IdentityRelationshipsEntryName,
@@ -468,6 +484,75 @@ public sealed partial class SystemBackupService(
 
             if (configurationLocked)
                 configurationLock.Release();
+        }
+    }
+
+    /// <summary>
+    ///     Checks claims before the restore clears any data. MongoDB cannot enforce the zone
+    ///     foreign key, and standalone servers cannot roll back a partial restore.
+    /// </summary>
+    private static void ValidateNameOwnership(
+        BackupManifest manifest,
+        IReadOnlyDictionary<string, IReadOnlyList<EntityBase>> parsedByName
+    )
+    {
+        foreach (ZoneEntity zone in parsedByName["Zones"])
+        {
+            if (
+                zone.GssUpdatePrincipals is null
+                || zone.GssUpdateProxyPrincipals is null
+                || zone.UnsignedUpdateNetworks is null
+                || zone.GssUpdatePrincipals.Contains(null)
+                || zone.GssUpdateProxyPrincipals.Contains(null)
+                || zone.UnsignedUpdateNetworks.Contains(null)
+            )
+                throw new BackupArchiveInvalidException(
+                    "A zone contains a null secure update list or list entry."
+                );
+
+            if (
+                manifest.FormatVersion == 1
+                && (
+                    zone.GssUpdateEnabled
+                    || zone.GssUpdatePrincipals.Count > 0
+                    || zone.GssUpdateProxyPrincipals.Count > 0
+                    || zone.UnsignedUpdateNetworks.Count > 0
+                )
+            )
+                throw new BackupArchiveInvalidException(
+                    "A format 1 backup cannot contain secure update settings."
+                );
+        }
+
+        if (manifest.FormatVersion == 1)
+            return;
+
+        if (
+            manifest.EntityCounts?.GetValueOrDefault("DnsNameOwners", -1)
+            != parsedByName["DnsNameOwners"].Count
+        )
+            throw new BackupArchiveInvalidException(
+                "The DNS name owner count does not match the backup manifest."
+            );
+
+        if (parsedByName["DnsNameOwners"].Count == 0)
+            return;
+
+        HashSet<Guid> zones = parsedByName["Zones"].Select(zone => zone.Id).ToHashSet();
+        HashSet<Guid> ids = [];
+        HashSet<(Guid ZoneId, string Name)> names = [];
+        foreach (DnsNameOwnerEntity owner in parsedByName["DnsNameOwners"])
+        {
+            if (
+                !zones.Contains(owner.ZoneId)
+                || string.IsNullOrWhiteSpace(owner.Principal)
+                || owner.Name is null or { Length: > 255 }
+                || !ids.Add(owner.Id)
+                || !names.Add((owner.ZoneId, owner.Name))
+            )
+                throw new BackupArchiveInvalidException(
+                    "The archive contains an invalid or duplicate DNS name claim."
+                );
         }
     }
 

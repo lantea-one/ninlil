@@ -1,12 +1,14 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Data.Abstractions.Repository;
 using Ninlil.Dns.Identity;
 using Ninlil.Dns.Identity.Authentication;
 using Ninlil.Dns.Identity.Store;
 using Ninlil.Dns.Identity.Token;
+using Ninlil.Dns.Server.Cluster.Options;
 using Ninlil.Dns.Server.ClusterSync.Shared;
 using Ninlil.Dns.Server.Core.ClusterSync;
 
@@ -30,15 +32,11 @@ namespace Ninlil.Dns.Server.ClusterSync.Identity;
 ///         stored, so sign-in on this node can decrypt them.
 ///     </para>
 ///     <para>
-///         <b>Username collisions.</b> For an id this node has not seen, it first checks whether
-///         another local user already has the same <see cref="UserSyncPayload.NormalizedUserName" />,
-///         which is what happens when two nodes each create "the same" account. The
-///         <see cref="ClusterSyncConflictResolver.IncomingWins" /> rule decides which account
-///         keeps the name; the other is renamed and given a note by
-///         <see cref="ClusterCollisionRenamer" /> (see <see cref="UserEntity.ClusterConflictNote" />),
-///         never dropped or merged. Every node applies the same rule to the same timestamps and
-///         node ids, so all pick the same winner; a test checks this. An update that renames an
-///         account onto a name another local account holds is resolved the same way.
+///         <b>Username collisions.</b> When two account IDs claim the same normalized username,
+///         <see cref="ClusterCollisionRenamer" /> uses timestamp, recorded origin and row ID
+///         to choose the winner. It gives the losing account a distinct name and an explanation
+///         in <see cref="UserEntity.ClusterConflictNote" />. The same rule applies during
+///         creation and updates.
 ///     </para>
 ///     <para>
 ///         <b>Security stamp.</b> A password or two-factor change replaces the account's security
@@ -67,6 +65,10 @@ namespace Ninlil.Dns.Server.ClusterSync.Identity;
 ///     Revokes the account's refresh tokens on this node when an update carries a new security
 ///     stamp (see the class summary).
 /// </param>
+/// <param name="clusterOptions">
+///     The cluster settings, read for this node's id, which names a renamed account that has no
+///     recorded origin (see <see cref="ClusterCollisionRenamer" />).
+/// </param>
 public class UserClusterConfigSyncApplier(
     IUserRepository userRepository,
     IRoleRepository roleRepository,
@@ -75,7 +77,8 @@ public class UserClusterConfigSyncApplier(
     IDataProtectionProvider dataProtectionProvider,
     ILogger<UserClusterConfigSyncApplier> logger,
     IAccessTokenRevalidator accessTokenRevalidator,
-    IJwtTokenService jwtTokenService
+    IJwtTokenService jwtTokenService,
+    IOptionsMonitor<ClusterOptions> clusterOptions
 ) : IClusterConfigSyncApplier
 {
     /// <summary>
@@ -149,7 +152,7 @@ public class UserClusterConfigSyncApplier(
         // duplicate envelope is ignored.
         bool incomingWins = ClusterSyncConflictResolver.IncomingWins(
             local.GetLastModifiedUtc(),
-            local.OriginatingNodeId,
+            local.OriginatingNodeId ?? clusterOptions.CurrentValue.NodeId,
             envelope.LastModifiedUtc,
             envelope.OriginatingNodeId
         );
@@ -266,84 +269,42 @@ public class UserClusterConfigSyncApplier(
         CancellationToken stoppingToken
     )
     {
-        string effectiveUserName = payload.UserName;
-        string effectiveNormalizedUserName = payload.NormalizedUserName;
-        string conflictNote = null;
-
-        // A collision is a different local id holding the same normalized username.
         UserEntity conflicting = await userRepository.FindByNormalizedUserNameAsync(
             payload.NormalizedUserName,
             stoppingToken
         );
+        if (conflicting is null || conflicting.Id == id)
+            return (payload.UserName, payload.NormalizedUserName, null);
 
-        if (conflicting is not null && conflicting.Id != id)
-        {
-            bool incomingWinsTheCollision = ClusterSyncConflictResolver.IncomingWins(
-                conflicting.GetLastModifiedUtc(),
-                conflicting.OriginatingNodeId,
-                envelope.LastModifiedUtc,
-                envelope.OriginatingNodeId
+        (bool incomingWins, string renamedValue, string note) =
+            await ClusterCollisionRenamer.ResolveAsync(
+                conflicting,
+                conflicting.UserName,
+                clusterOptions.CurrentValue.NodeId,
+                envelope,
+                id,
+                payload.UserName,
+                userRepository.FindByNormalizedUserNameAsync,
+                stoppingToken
             );
+        string normalizedValue = renamedValue.ToUpperInvariant();
+        logger.LogWarning(
+            "Cluster username collision on '{OriginalName}'. Identity {LoserId} is being renamed to '{RenamedValue}'.",
+            payload.UserName,
+            incomingWins ? conflicting.Id : id,
+            renamedValue
+        );
 
-            if (incomingWinsTheCollision)
-            {
-                // The local account loses: rename and flag it, freeing the name for the incoming
-                // account created below.
-                string renamedUserName = ClusterCollisionRenamer.BuildRenamedValue(
-                    conflicting.UserName,
-                    envelope.OriginatingNodeId
-                );
+        if (!incomingWins)
+            return (renamedValue, normalizedValue, note);
 
-                logger.LogWarning(
-                    "Cluster username collision on '{OriginalUserName}': the already-existing "
-                        + "local account {ExistingId} is being renamed to '{RenamedUserName}' "
-                        + "because an incoming account from node {NodeId} is newer.",
-                    conflicting.UserName,
-                    conflicting.Id,
-                    renamedUserName,
-                    envelope.OriginatingNodeId
-                );
-
-                conflicting.ClusterConflictNote = ClusterCollisionRenamer.BuildConflictNote(
-                    conflicting.UserName,
-                    envelope.OriginatingNodeId,
-                    envelope.LastModifiedUtc
-                );
-                conflicting.UserName = renamedUserName;
-                conflicting.NormalizedUserName = renamedUserName.ToUpperInvariant();
-
-                userRepository.Update(conflicting);
-                await unitOfWork.SaveChangesAsync(stoppingToken);
-            }
-            else
-            {
-                // The incoming account loses: create it under a renamed, flagged name; the local
-                // account keeps its name.
-                effectiveUserName = ClusterCollisionRenamer.BuildRenamedValue(
-                    payload.UserName,
-                    conflicting.OriginatingNodeId ?? Guid.Empty
-                );
-                effectiveNormalizedUserName = effectiveUserName.ToUpperInvariant();
-                conflictNote = ClusterCollisionRenamer.BuildConflictNote(
-                    payload.UserName,
-                    conflicting.OriginatingNodeId ?? Guid.Empty,
-                    conflicting.GetLastModifiedUtc()
-                );
-
-                logger.LogWarning(
-                    "Cluster username collision on '{OriginalUserName}': the incoming account "
-                        + "{IncomingId} from node {NodeId} is being created locally as "
-                        + "'{RenamedUserName}' because the already-existing local account is "
-                        + "newer.",
-                    payload.UserName,
-                    id,
-                    envelope.OriginatingNodeId,
-                    effectiveUserName
-                );
-            }
-        }
-
-        return (effectiveUserName, effectiveNormalizedUserName, conflictNote);
+        // Release the unique name before the caller saves the winning row.
+        conflicting.UserName = renamedValue;
+        conflicting.NormalizedUserName = normalizedValue;
+        conflicting.ClusterConflictNote = note;
+        userRepository.Update(conflicting);
+        await unitOfWork.SaveChangesAsync(stoppingToken);
+        return (payload.UserName, payload.NormalizedUserName, null);
     }
 
     /// <summary>

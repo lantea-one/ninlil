@@ -2,13 +2,13 @@
 """Writes each AI coding assistant's agent definitions from the tool-neutral roles in src/agents/.
 
 What it does
-  Every role in src/agents/<name>.md (front matter: name, description, tier, access; body: the
-  role's instructions) becomes one agent definition per supported assistant, in the folder and
-  format that assistant reads:
+  Each src/agents/<name>.md file specifies a name, description, tier, access and optional
+  codex-model in its front matter. Its body holds the role's instructions. The script writes
+  one definition per supported assistant, in the folder and format that assistant reads:
     .claude/agents/<name>.md   Claude Code (model alias, permission mode, tool list)
     .gemini/agents/<name>.md   Gemini CLI (turn and time limits; tools and model inherited)
     .agents/agents/<name>.md   Antigravity (model tier)
-    .codex/agents/<name>.toml  Codex (reasoning effort; instructions in developer_instructions)
+    .codex/agents/<name>.toml  Codex (reasoning effort, optional model, developer_instructions)
   The body is copied unchanged after a comment that names the source, so the roles read the
   same in every assistant. A generated file that no longer has a source role is deleted.
 
@@ -110,6 +110,7 @@ def render(fields, body):
     script = "src/script/development/sync-agent-definitions.py"
     notice = f"<!-- Generated from {source} by {script}. Edit the source and run the script. -->"
     description = quote(fields["description"])
+    codex_model = f'model = {quote(fields["codex-model"])}\n' if "codex-model" in fields else ""
     max_turns, timeout_minutes = GEMINI_LIMITS[access]
     return {
         f".claude/agents/{name}.md": markdown_agent(
@@ -146,6 +147,7 @@ def render(fields, body):
             f"# Generated from {source} by {script}. Edit the source and run the script.\n"
             f"name = {quote(name)}\n"
             f"description = {description}\n"
+            f"{codex_model}"
             f"model_reasoning_effort = {quote(CODEX_EFFORT[tier])}\n"
             f"developer_instructions = '''\n{body}'''\n"
         ),

@@ -70,8 +70,19 @@ public static class MongoClassMapRegistrar
             RegisterEntity<ApiTokenEntity>();
             RegisterEntity<LogEntity>();
             RegisterEntity<MetricEntity>();
-            RegisterEntity<ZoneEntity>();
-            RegisterEntity<RecordEntity>();
+            // A zone document without aging fields has the same defaults as a migrated SQL row.
+            RegisterEntity<ZoneEntity>(map =>
+            {
+                map.GetMemberMap(zone => zone.AgingNoRefreshInterval)
+                    .SetDefaultValue(TimeSpan.FromDays(7));
+                map.GetMemberMap(zone => zone.AgingRefreshInterval)
+                    .SetDefaultValue(TimeSpan.FromDays(7));
+            });
+            RegisterEntity<DnsNameOwnerEntity>();
+            RegisterEntity<RecordEntity>(map =>
+                map.GetMemberMap(record => record.DynamicRefreshedUtc)
+                    .SetSerializer(new NullableSerializer<DateTimeOffset>(new UtcTicksSerializer()))
+            );
             RegisterEntity<DhcpScopeEntity>();
             RegisterEntity<DhcpReservationEntity>();
             RegisterEntity<LeaseEntity>();

@@ -155,6 +155,7 @@ namespace Ninlil.Dns.Server.Forwarding;
 ///     <see cref="RecursiveServerOptions.EnableRecursion" /> is off (see
 ///     <see cref="RecursionPermission" />). <see langword="null" /> (the default) grants nothing.
 /// </param>
+/// <param name="trustAnchors">Current root trust anchors used to separate shared validated answers.</param>
 public sealed class ForwarderQueryResolver(
     ForwarderSetCache forwarderSets,
     IEnumerable<IUpstreamForwarderClient> clients,
@@ -167,7 +168,8 @@ public sealed class ForwarderQueryResolver(
     EdnsClientSubnetService clientSubnetService = null,
     IForwardedResponseCache responseCache = null,
     InsecureDomainPolicy insecureDomains = null,
-    IDnsAccessControlEngine accessControlEngine = null
+    IDnsAccessControlEngine accessControlEngine = null,
+    ITrustAnchorStore trustAnchors = null
 ) : IDnsQueryResolver
 {
     private string _seenInsecureDomains;
@@ -262,6 +264,9 @@ public sealed class ForwarderQueryResolver(
                 )
                 : null;
 
+        if (cacheKey is { Validated: true } validatedKey && responseCache.SharesAnswers)
+            cacheKey = validatedKey with { ValidationPolicy = ValidationPolicyFingerprint() };
+
         if (cacheKey is not { } lookupKey)
             return await AttemptAsync(
                 context,
@@ -302,6 +307,18 @@ public sealed class ForwarderQueryResolver(
                 if (responseCache.TryGet(lookupKey, context.Request) is { } stored)
                     return DnsQueryResolution.Handled(stored);
 
+                if (
+                    responseCache.SharesAnswers
+                    && await responseCache.TryGetSharedAsync(
+                        lookupKey,
+                        context.Request,
+                        stoppingToken
+                    )
+                        is { } shared
+                    && MatchesCurrentValidationPolicy(lookupKey)
+                )
+                    return DnsQueryResolution.Handled(shared);
+
                 return await AttemptAsync(
                     context,
                     set,
@@ -314,7 +331,7 @@ public sealed class ForwarderQueryResolver(
             finally
             {
                 // Remove exactly this entry (key and task), then wake the followers. The answer is
-                // in the cache before the entry goes (Answer stores first), so a query arriving
+                // in the cache before the entry goes (the leader stores first), so a query arriving
                 // after the removal finds it there.
                 _inFlight.TryRemove(
                     new KeyValuePair<ForwardedResponseCacheKey, Task>(lookupKey, flight.Task)
@@ -530,8 +547,18 @@ public sealed class ForwarderQueryResolver(
             response.Id = context.Request.Id;
 
             if (!validationEnabled)
-                return Answer(cacheKey, response, context.Request, isSecure: false);
+                return await AnswerAsync(
+                    cacheKey,
+                    response,
+                    context.Request,
+                    isSecure: false,
+                    stoppingToken
+                );
 
+            // Settings can change while the upstream or validator is answering. If the key
+            // no longer describes the active policy, only the current caller gets the answer.
+            if (cacheKey is { } validatingKey && !MatchesCurrentValidationPolicy(validatingKey))
+                cacheKey = null;
             DnssecValidationStateEnum state = await ValidateAsync(
                 question,
                 response,
@@ -553,7 +580,13 @@ public sealed class ForwarderQueryResolver(
                 // validate. It is returned without AD and not cached, so a client without CD
                 // asking for the same name never sees it.
                 if (context.Request.CheckingDisabled)
-                    return Answer(cacheKey: null, response, context.Request, isSecure: false);
+                    return await AnswerAsync(
+                        cacheKey: null,
+                        response,
+                        context.Request,
+                        isSecure: false,
+                        stoppingToken
+                    );
 
                 healthTracker.RecordResult(definition, succeeded: false);
                 logger.LogWarning(
@@ -564,11 +597,12 @@ public sealed class ForwarderQueryResolver(
                 continue;
             }
 
-            return Answer(
+            return await AnswerAsync(
                 cacheKey,
                 response,
                 context.Request,
-                isSecure: state == DnssecValidationStateEnum.Secure
+                isSecure: state == DnssecValidationStateEnum.Secure,
+                stoppingToken
             );
         }
 
@@ -597,20 +631,44 @@ public sealed class ForwarderQueryResolver(
     ///     <see cref="ForwardedResponseShaper" />). The cache takes a copy of the answer as
     ///     received, so what one client's reply drops or changes never reaches the next.
     /// </summary>
-    private DnsQueryResolution Answer(
+    private async ValueTask<DnsQueryResolution> AnswerAsync(
         ForwardedResponseCacheKey? cacheKey,
         DnsMessage response,
         DnsMessage request,
-        bool isSecure
+        bool isSecure,
+        CancellationToken stoppingToken
     )
     {
-        if (cacheKey is { } key)
-            responseCache.TryStore(key, response, isSecure);
+        if (cacheKey is { } key && MatchesCurrentValidationPolicy(key))
+            await responseCache.StoreAsync(key, response, isSecure, stoppingToken);
 
         return DnsQueryResolution.Handled(
             ForwardedResponseShaper.Shape(response, request, isSecure, _ => null)
         );
     }
+
+    // A validated entry belongs to the root trust anchors and negative trust anchors
+    // effective during validation, including keys accepted through rollover.
+    private string ValidationPolicyFingerprint()
+    {
+        string anchors = string.Join(
+            ';',
+            (
+                trustAnchors?.GetValidAnchors()
+                ?? RootTrustAnchors.Resolve(recursiveOptions.CurrentValue)
+            )
+                .Select(anchor =>
+                    FormattableString.Invariant(
+                        $"{anchor.KeyTag}/{(int)anchor.Algorithm}/{anchor.DigestType}/{Convert.ToHexString(anchor.Digest)}"
+                    )
+                )
+                .Order(StringComparer.Ordinal)
+        );
+        return anchors + "|" + insecureDomains?.Fingerprint;
+    }
+
+    private bool MatchesCurrentValidationPolicy(ForwardedResponseCacheKey key) =>
+        key.ValidationPolicy is null || key.ValidationPolicy == ValidationPolicyFingerprint();
 
     /// <summary>
     ///     This method empties the response cache when the Insecure domain list differs from the

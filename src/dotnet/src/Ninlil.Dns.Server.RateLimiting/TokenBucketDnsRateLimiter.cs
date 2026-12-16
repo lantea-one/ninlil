@@ -26,7 +26,8 @@ namespace Ninlil.Dns.Server.RateLimiting;
 ///             catches a flood spread over many addresses in one network.
 ///         </item>
 ///     </list>
-///     All state is in memory and resets on restart, which is harmless for a limiter. A client
+///     Local buckets reset on restart. An optional synchroniser also checks the budgets shared
+///     through Valkey. A client
 ///     granted <see cref="DnsAccessControlCapabilityEnum.RateLimitBypass" /> by an access-control
 ///     rule skips both layers. <see cref="DnsRateLimitCleanupService" /> evicts idle entries.
 /// </summary>
@@ -57,6 +58,20 @@ public sealed class TokenBucketDnsRateLimiter(
     /// </summary>
     private readonly Func<double> _randomSource =
         randomSource ?? (() => Random.Shared.NextDouble());
+
+    private static readonly TimeSpan SharedIpWindow = TimeSpan.FromSeconds(1);
+    private readonly SharedDnsRateLimitState sharedLimits;
+
+    /// <summary>Creates a local limiter that also spends against shared Valkey windows.</summary>
+    internal TokenBucketDnsRateLimiter(
+        IOptions<DnsRateLimitOptions> options,
+        IDnsAccessControlEngine accessControlEngine,
+        SharedDnsRateLimitState sharedLimits
+    )
+        : this(options, accessControlEngine)
+    {
+        this.sharedLimits = sharedLimits;
+    }
 
     /// <summary>
     ///     This property contains the bucket of every tracked client IP, keyed by source address.
@@ -219,6 +234,16 @@ public sealed class TokenBucketDnsRateLimiter(
             if (bucket.Tokens < 1)
                 return false;
 
+            if (
+                sharedLimits is not null
+                && !sharedLimits.TrySpend(
+                    ref bucket.SharedWindow,
+                    SharedIpWindow,
+                    options.Value.QueriesPerSecond
+                )
+            )
+                return false;
+
             bucket.Tokens -= 1;
             return true;
         }
@@ -293,7 +318,17 @@ public sealed class TokenBucketDnsRateLimiter(
             {
                 window.UdpCount++;
 
-                if (window.UdpCount <= options.Value.SubnetUdpQueryLimit)
+                if (
+                    window.UdpCount <= options.Value.SubnetUdpQueryLimit
+                    && (
+                        sharedLimits is null
+                        || sharedLimits.TrySpend(
+                            ref window.SharedUdpWindow,
+                            options.Value.SubnetSampleWindow,
+                            options.Value.SubnetUdpQueryLimit
+                        )
+                    )
+                )
                     return DnsSubnetRateLimitDecisionEnum.Allow;
 
                 // Past the limit, a random draw against SubnetTruncatePercentage decides whether
@@ -308,7 +343,16 @@ public sealed class TokenBucketDnsRateLimiter(
             // to.
             window.TcpCount++;
 
-            return window.TcpCount <= options.Value.SubnetTcpQueryLimit
+            return
+                window.TcpCount <= options.Value.SubnetTcpQueryLimit
+                && (
+                    sharedLimits is null
+                    || sharedLimits.TrySpend(
+                        ref window.SharedTcpWindow,
+                        options.Value.SubnetSampleWindow,
+                        options.Value.SubnetTcpQueryLimit
+                    )
+                )
                 ? DnsSubnetRateLimitDecisionEnum.Allow
                 : DnsSubnetRateLimitDecisionEnum.Drop;
         }
@@ -458,6 +502,9 @@ public sealed class TokenBucketDnsRateLimiter(
     /// </summary>
     public sealed class SubnetWindow(long windowStartTimestamp)
     {
+        internal SharedDnsRateLimitWindow SharedUdpWindow;
+        internal SharedDnsRateLimitWindow SharedTcpWindow;
+
         /// <summary>
         ///     This field contains the <see cref="Stopwatch" /> timestamp this window last reset
         ///     at.
@@ -484,6 +531,8 @@ public sealed class TokenBucketDnsRateLimiter(
     /// </summary>
     public sealed class Bucket(double initialTokens)
     {
+        internal SharedDnsRateLimitWindow SharedWindow;
+
         /// <summary>
         ///     This field contains the tokens available to spend, one per query let through. It
         ///     refills up to <see cref="DnsRateLimitOptions.BurstSize" />.

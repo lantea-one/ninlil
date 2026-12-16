@@ -15,8 +15,7 @@ namespace Ninlil.Dns.Server.Authoritative.Transfer;
 ///     zones.
 ///     <para>
 ///         It always queries over UDP first, falling back to TCP when the answer is truncated,
-///         whatever the zone's <c>ZoneEntity.TransferTransport</c>, like the SOA check in
-///         <see cref="ZoneTransferPullCodec.QuerySoaSerialOverUdpAsync" />.
+///         whatever the zone's <c>ZoneEntity.TransferTransport</c>.
 ///     </para>
 /// </summary>
 public static class StubZoneNsPuller

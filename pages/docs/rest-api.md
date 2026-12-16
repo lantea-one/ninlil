@@ -123,6 +123,9 @@ That is safe only on the machine that runs Ninlil; see [Self-signed certificate]
     {"note":"Written to the configuration file. This setting is read live, so it takes effect immediately -- no restart required."}
     ```
 
+    A live change reaches the running server within about a second. A `GET` straight after the
+    `PATCH` can still return the old values, so read again after a moment.
+
 An enum field, such as `type` here, takes one of the names the OpenAPI document lists. Case does not
 matter. A number, a digit string or an unknown name answers `400` and the message lists the valid
 names.
@@ -167,7 +170,13 @@ curl -k -s https://127.0.0.1:18443/api/auth/refresh -H 'Content-Type: applicatio
 
 The refresh token lasts 30 days
 ([`NINLIL_JWT_REFRESH_TOKEN_LIFETIME`](https://git.lantea.one/lantea-one/ninlil/src/branch/main/ENVIRONMENT.md#identity-authentication--sso)).
-A used, revoked or expired refresh token answers `401`.
+A used, revoked or expired refresh token answers `401`. Send refresh requests to the node that
+issued the token when the cluster uses separate databases.
+
+Keep the replacement from each successful response. If the server completes the refresh and
+the connection drops before you receive the replacement in the body (or the `Set-Cookie` header
+for cookie delivery), the old token is already revoked. Sign in again if refresh still returns
+`401` after connectivity returns. A rejected retry leaves an issued replacement valid.
 
 ### Use an API token for a script
 
@@ -289,6 +298,12 @@ token. A permission you gain or lose applies after the next reconnect. The serve
 connection when its access token expires, so a client must reconnect with a fresh token. The
 browser client does so automatically.
 
+Clients with the same event permission share a queue. For example, if one query viewer stops
+reading, other query viewers can wait longer for their next event. Zone and cache events have
+separate queues, and query logging continues independently. Each queue holds 2,000 events.
+When a queue fills, the server drops the oldest queued event for everyone in that group.
+A warning reports the total number of skipped feed events at most once per minute.
+
 ## Check that it worked
 
 A call without a token is refused:
@@ -301,9 +316,25 @@ curl -k -s -o /dev/null -w '%{http_code}\n' https://127.0.0.1:18443/api/zones
 401
 ```
 
-Open `https://127.0.0.1:18443/swagger` in a browser, choose **Authorize**, paste the access token
-without the word `Bearer`, and try a call. The Authorize button supports the access token only. To
-test an API token, use `curl`.
+Open `https://127.0.0.1:18443/swagger` in a browser, choose **Authorize** and try a call. The dialog
+offers two schemes:
+
+- **Bearer**: paste the access token without the word `Bearer`.
+- **ApiToken**: type the whole header value, the word `ApiToken`, a space and the raw token (for
+  example `ApiToken 7f2e...`). Swagger UI sends this field as typed, so the prefix has to be part
+  of it. A raw token without the prefix answers `401`.
+
+The two fields are alternatives: fill only one. Swagger UI sends one `Authorization` header, and
+with both filled the value of the **ApiToken** field is the one sent. A mistyped token there makes
+protected calls answer `401`, even though the access token is valid.
+
+Swagger UI offers these credentials on operations that require an administrator or a signed-in
+user. Public operations such as login and the basic health check require neither. Cluster peers
+sign requests with their TSIG key.
+
+If you use the generated Angular client outside the console, supply the full header value,
+including the `ApiToken ` prefix, in `apiKeys['ApiToken']` or its fallback `apiKeys['Authorization']`.
+The console uses its HTTP interceptor to attach the signed-in user's bearer token.
 
 ## Common mistakes
 

@@ -177,6 +177,42 @@ public sealed class SignedZoneCache(
     public IReadOnlyCollection<Guid> CachedZoneIds =>
         [.. _signedZonesByZoneId.Keys.Union(_unsignableZoneIds.Keys)];
 
+    /// <summary>All tracked zones, including transferred signatures and outstanding DS updates.</summary>
+    internal IEnumerable<Guid> TrackedZoneIds =>
+        CachedZoneIds
+            .Union(_transferredSignedZonesByZoneId.Keys)
+            .Union(_delegationDsStateByZoneId.Keys);
+
+    /// <summary>
+    ///     Reads the signed data committed on another node. A full refresh visits every parent
+    ///     separately, so it only needs to record the child's current delegation keys.
+    /// </summary>
+    internal async Task ReloadPeerZoneAsync(
+        Guid zoneId,
+        bool fullRefresh,
+        CancellationToken stoppingToken
+    )
+    {
+        if (
+            !await ReloadZoneCoreAsync(
+                zoneId,
+                stoppingToken,
+                fullRefresh ? ReloadReason.Reconnect : ReloadReason.Peer
+            )
+        )
+            throw new InvalidOperationException(
+                $"Could not refresh signed data for zone '{zoneId}'."
+            );
+    }
+
+    /// <summary>Distinguishes an originating change, a peer notification and a full reconciliation.</summary>
+    private enum ReloadReason
+    {
+        Local,
+        Peer,
+        Reconnect,
+    }
+
     /// <summary>
     ///     This method reloads one zone: it re-signs a Primary or CloudPrimary zone, or re-reads a
     ///     secondary's transferred DNSSEC records (as after a completed AXFR/IXFR). A zone that no
@@ -199,14 +235,21 @@ public sealed class SignedZoneCache(
         await ReloadZoneCoreAsync(zoneId, stoppingToken);
 
     /// <summary>
-    ///     This method does the work of <see cref="ReloadZoneAsync" /> and reports whether it
-    ///     fully succeeded: the zone was signed (or loaded) and, when its DS records changed, its
-    ///     local parent was bumped and signed. Failures are logged here, never thrown (except
-    ///     cancellation).
+    ///     This method does the work of <see cref="ReloadZoneAsync" /> and reports whether
+    ///     the zone data and affected parent data are current. Originating changes advance the
+    ///     parent serial, while a peer reads the serial committed on the shared primary.
     /// </summary>
-    private async Task<bool> ReloadZoneCoreAsync(Guid zoneId, CancellationToken stoppingToken)
+    private async Task<bool> ReloadZoneCoreAsync(
+        Guid zoneId,
+        CancellationToken stoppingToken,
+        ReloadReason reason = ReloadReason.Local
+    )
     {
-        DelegationDsState pending = await ReloadSingleZoneAsync(zoneId, stoppingToken);
+        DelegationDsState pending = await ReloadSingleZoneAsync(
+            zoneId,
+            stoppingToken,
+            publishCompletion: reason == ReloadReason.Local
+        );
 
         if (pending is null)
             return false;
@@ -224,7 +267,7 @@ public sealed class SignedZoneCache(
 
         bool parentsUpToDate = true;
 
-        if (changed && zoneCache is not null)
+        if (changed && zoneCache is not null && reason != ReloadReason.Reconnect)
         {
             try
             {
@@ -241,6 +284,21 @@ public sealed class SignedZoneCache(
                         parentIds.Add(parentId);
 
                 foreach (Guid parentId in parentIds)
+                {
+                    if (reason == ReloadReason.Peer)
+                    {
+                        // The originating node advances the parent serial. Read that serial and
+                        // rebuild its signed DS set in memory on this node.
+                        await zoneCache.ReloadZoneAsync(parentId, stoppingToken);
+                        DelegationDsState parent = await ReloadSingleZoneAsync(
+                            parentId,
+                            stoppingToken,
+                            publishCompletion: false
+                        );
+                        parentsUpToDate &= parent?.Reloaded == true;
+                        continue;
+                    }
+
                     parentsUpToDate &= await BumpSerialAndResignAsync(
                         parentId,
                         exception =>
@@ -252,6 +310,7 @@ public sealed class SignedZoneCache(
                             ),
                         stoppingToken
                     );
+                }
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
@@ -282,7 +341,8 @@ public sealed class SignedZoneCache(
     /// </returns>
     private async Task<DelegationDsState> ReloadSingleZoneAsync(
         Guid zoneId,
-        CancellationToken stoppingToken
+        CancellationToken stoppingToken,
+        bool publishCompletion
     )
     {
         await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
@@ -303,7 +363,12 @@ public sealed class SignedZoneCache(
         {
             // The zone's type may have changed, so drop any entry in the other dictionary.
             _transferredSignedZonesByZoneId.TryRemove(zoneId, out _);
-            reloaded = await TrySignAndStoreAsync(zoneId, zone.Name, stoppingToken);
+            reloaded = await TrySignAndStoreAsync(
+                zoneId,
+                zone.Name,
+                stoppingToken,
+                publishCompletion
+            );
         }
         else if (
             zone is not null
@@ -314,7 +379,12 @@ public sealed class SignedZoneCache(
         {
             _signedZonesByZoneId.TryRemove(zoneId, out _);
             _unsignableZoneIds.TryRemove(zoneId, out _);
-            await TryLoadTransferredSignedDataAsync(zoneId, zone.Name, stoppingToken);
+            reloaded = await TryLoadTransferredSignedDataAsync(
+                zoneId,
+                zone.Name,
+                stoppingToken,
+                clearMissing: !publishCompletion
+            );
         }
         else
         {
@@ -406,7 +476,7 @@ public sealed class SignedZoneCache(
     }
 
     /// <summary>
-    ///     This method signs one zone, stores the result and publishes
+    ///     Signs one zone and caches the result. A local signing also publishes
     ///     <see cref="DnssecZoneResigningCompletedEvent" />. A failure (a storage error, for
     ///     example) is logged, not thrown, and the previous signed data is kept. When the signing
     ///     service returns <see langword="null" /> (no key can sign, or no key is left), the zone's signed data is
@@ -421,7 +491,8 @@ public sealed class SignedZoneCache(
     private async Task<bool> TrySignAndStoreAsync(
         Guid zoneId,
         string zoneName,
-        CancellationToken stoppingToken
+        CancellationToken stoppingToken,
+        bool publishCompletion = true
     )
     {
         try
@@ -450,15 +521,16 @@ public sealed class SignedZoneCache(
             _signedZonesByZoneId[zoneId] = signedData;
             _unsignableZoneIds.TryRemove(zoneId, out _);
 
-            // Published only after a successful sign.
-            eventPublisher?.Publish(
-                new DnssecZoneResigningCompletedEvent(
-                    DateTimeOffset.UtcNow,
-                    zoneId,
-                    zoneName,
-                    signedData.SignatureExpiresAtUtc
-                )
-            );
+            // A peer refresh only reconciles the local copy of the originator's change.
+            if (publishCompletion)
+                eventPublisher?.Publish(
+                    new DnssecZoneResigningCompletedEvent(
+                        DateTimeOffset.UtcNow,
+                        zoneId,
+                        zoneName,
+                        signedData.SignatureExpiresAtUtc
+                    )
+                );
 
             return true;
         }
@@ -546,10 +618,11 @@ public sealed class SignedZoneCache(
     ///     <see cref="DnssecZoneResigningCompletedEvent" />, since this server did not sign the
     ///     zone.
     /// </summary>
-    private async Task TryLoadTransferredSignedDataAsync(
+    private async Task<bool> TryLoadTransferredSignedDataAsync(
         Guid zoneId,
         string zoneName,
-        CancellationToken stoppingToken
+        CancellationToken stoppingToken,
+        bool clearMissing = false
     )
     {
         try
@@ -568,10 +641,13 @@ public sealed class SignedZoneCache(
                 storedRecords
             );
 
-            // Null means no DNSSEC records have arrived yet (before the first transfer), so keep
-            // what is cached. ReloadZoneAsync removes zones that no longer qualify.
             if (signedData is not null)
                 _transferredSignedZonesByZoneId[zoneId] = signedData;
+            else if (clearMissing)
+                // A peer can replace transferred content with unsigned records during a gap.
+                _transferredSignedZonesByZoneId.TryRemove(zoneId, out _);
+
+            return true;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -580,6 +656,7 @@ public sealed class SignedZoneCache(
                 "Failed to load transferred DNSSEC content for zone '{ZoneId}'.",
                 zoneId
             );
+            return false;
         }
     }
 

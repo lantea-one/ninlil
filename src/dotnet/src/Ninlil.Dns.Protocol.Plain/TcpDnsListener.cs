@@ -247,8 +247,8 @@ public sealed class TcpDnsListener(
     ///     This method decodes one TCP-framed message and routes it: an AXFR or IXFR query is
     ///     answered here, as a sequence of messages, through <see cref="IZoneTransferService" />;
     ///     every other query is enqueued onto <see cref="DnsQueryProcessingPipeline" />, like a UDP
-    ///     query, with the session's reply and drop callbacks. A message that does not decode is
-    ///     logged and dropped.
+    ///     query, with the session's reply and drop callbacks. The pipeline handles malformed key data in TKEY queries.
+    ///     Other malformed messages are logged and dropped.
     /// </summary>
     /// <returns>
     ///     <see cref="FrameOutcomeEnum.CloseAfterDrain" /> if the connection just served a zone
@@ -270,6 +270,12 @@ public sealed class TcpDnsListener(
         {
             request = DnsMessageReader.Read(messageBytes, out tsigRecordStartOffset);
         }
+        catch (DnsTkeyFormatException)
+        {
+            // This is not a transfer. Let the pipeline check client access before it sends FORMERR.
+            request = null;
+            tsigRecordStartOffset = -1;
+        }
         catch (FormatException exception)
         {
             // A malformed message has no reliable ID to answer with, so it is not answered, as in
@@ -283,7 +289,7 @@ public sealed class TcpDnsListener(
         }
 
         DnsResourceRecordTypeEnum? questionType =
-            request.Questions.Count > 0 ? request.Questions[0].Type : null;
+            request?.Questions.Count > 0 ? request.Questions[0].Type : null;
 
         if (questionType is DnsResourceRecordTypeEnum.Axfr or DnsResourceRecordTypeEnum.Ixfr)
         {

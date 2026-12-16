@@ -77,4 +77,10 @@ public class RecordEntity : AuditableEntityBase
     ///     updates or removes records it created, and uses this field to tell them apart.
     /// </summary>
     public RecordManagedByFeatureEnum? ManagedByFeature { get; set; }
+
+    /// <summary>
+    ///     The UTC instant when a dynamic update last refreshed this record. A null timestamp marks
+    ///     a static record, which is never scavenged.
+    /// </summary>
+    public DateTimeOffset? DynamicRefreshedUtc { get; set; }
 }

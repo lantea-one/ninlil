@@ -84,7 +84,6 @@ internal sealed class ClusterSyncTestHost : IDisposable
     public void Dispose()
     {
         Services.Dispose();
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
 
         TemporaryFiles.DeleteSqliteDatabase(_databasePath);
     }

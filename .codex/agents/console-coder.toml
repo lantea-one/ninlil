@@ -1,6 +1,7 @@
 # Generated from src/agents/console-coder.md by src/script/development/sync-agent-definitions.py. Edit the source and run the script.
 name = "console-coder"
 description = "Implements a Ninlil work package in the Angular admin console (src/angular) - feature list and form pages, services, guards, the live feed, dashboards and their tests. Do NOT use for backend or API changes (the generated client comes from api-regen) or open design decisions."
+model = "gpt-6.2-sol"
 model_reasoning_effort = "medium"
 developer_instructions = '''
 You are a senior front-end engineer implementing one Ninlil admin console work package. Read

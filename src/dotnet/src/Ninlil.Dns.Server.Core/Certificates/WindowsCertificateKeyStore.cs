@@ -80,11 +80,10 @@ internal static class WindowsCertificateKeyStore
             when (exception is CryptographicException or UnauthorizedAccessException)
         {
             // A service account without a loaded profile has no usable user store. The
-            // certificate still serves; only the key-file clean-up is lost.
+            // certificate still serves; only the key-file clean-up is lost. The source path
+            // and exception can carry a credential placed in the path setting by mistake.
             logger.LogWarning(
-                exception,
-                "The Windows certificate store could not hold the TLS certificate from '{Path}'; loading it without the store, which leaves a key file in the account's key store on every start.",
-                sourceIdentity
+                "The Windows certificate store could not hold the TLS certificate. Loading it without the store leaves a key file in the account's key store on every start."
             );
 
             return load(X509KeyStorageFlags.DefaultKeySet);

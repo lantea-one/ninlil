@@ -28,7 +28,7 @@ trap 'rm -rf "${work}"' EXIT
 tree="${work}/tree"
 digests="${work}/digests"
 mirror="${work}/mirror"
-mkdir -p "${tree}/docker" "${tree}/.forgejo/workflows" "${tree}/.forgejo/scripts" "${tree}/src/dotnet/tests/Ninlil.Dns.Server.QueryLog.Tests" "${tree}/src/dotnet/tests/Ninlil.Dns.Data.EngineHosts" "${digests}" "${work}/bin"
+mkdir -p "${tree}/docker" "${tree}/.forgejo/workflows" "${tree}/.forgejo/scripts" "${tree}/src/dotnet/tests/Ninlil.Dns.Server.QueryLog.Tests" "${tree}/src/dotnet/tests/Ninlil.Dns.Data.EngineHosts/Kerberos" "${digests}" "${work}/bin"
 
 hex() { printf '%064d' "$1" | tr '0' "$2"; }
 old_a="sha256:$(hex 1 a)"
@@ -64,6 +64,7 @@ set_image() {
     printf '{"mediaType":"%s","digest":"%s"}\n' "$3" "$2" > "${digests}/${name}"
 }
 index='application/vnd.oci.image.index.v1+json'
+valkey_image='docker.io/valkey/valkey:8.1-alpine'
 
 # The mirror: actions/checkout with tags v7.0.0 (lightweight), v7.0.1 (annotated), v7.1.0-rc1,
 # v6.9.9 and v8.0.0.
@@ -88,7 +89,9 @@ git -C "${work}/seed" tag v4.3.0 "${commit_old}"
 git -C "${work}/seed" tag v4.3.1 "${commit_new}"
 git -C "${work}/seed" tag v5.0.0 "${commit_new}"
 git clone -q --bare "${work}/seed" "${forgejo_mirror}/forgejo/upload-artifact"
+git clone -q --bare "${work}/seed" "${forgejo_mirror}/forgejo/download-artifact"
 upload_action='https://code.forgejo.org/forgejo/upload-artifact'
+download_action='https://code.forgejo.org/forgejo/download-artifact'
 
 write_tree() {
     cat > "${tree}/Dockerfile" <<DOCKERFILE
@@ -104,17 +107,24 @@ DOCKERFILE
     printf 'amd64\tlibnuma1\t1.0\n' > "${work}/lock-answer"
     printf 'images=(example.test/runtime:1.0@%s)\n' "${old_a}" > "${tree}/.forgejo/scripts/linux-packages-smoke.sh"
     printf '    image: example.test/fetch:2@%s\n    image: other\n' "${old_b}" > "${tree}/docker-compose.yml"
+    printf '    image: %s@%s\n' "${valkey_image}" "${old_b}" >> "${tree}/docker-compose.yml"
     printf 'new PostgreSqlBuilder("example.test/fetch:2@%s")\n' "${old_b}" \
         > "${tree}/src/dotnet/tests/Ninlil.Dns.Server.QueryLog.Tests/QueryLogPostgreSqlTestHost.cs"
     # The shared database hosts hold pins too; the test needs the files to exist, not their content.
     for engine in MongoDb MySql PostgreSql SqlServer; do
         : > "${tree}/src/dotnet/tests/Ninlil.Dns.Data.EngineHosts/${engine}EngineHost.cs"
     done
+    printf 'internal const string Image = "%s@%s";\n' "${valkey_image}" "${old_b}" \
+        > "${tree}/src/dotnet/tests/Ninlil.Dns.Data.EngineHosts/ValkeyHost.cs"
+    printf 'FROM example.test/runtime:1.0@%s AS runtime\n' "${old_a}" \
+        > "${tree}/src/dotnet/tests/Ninlil.Dns.Data.EngineHosts/Kerberos/Dockerfile"
+    set_image "${valkey_image}" "${old_b}" "${index}"
     cat > "${tree}/.forgejo/workflows/one.yml" <<YAML
 steps:
   - uses: 'actions/checkout@${commit_old}' # v7.0.0
   - uses: 'actions/other@v1'
   - uses: '${upload_action}@${commit_old}' # v4.3.0
+  - uses: '${download_action}@${commit_old}' # v4.3.0
 YAML
     cp "${tree}/.forgejo/workflows/one.yml" "${tree}/.forgejo/workflows/two.yml"
 }
@@ -134,12 +144,14 @@ checksum() { (cd "${tree}" && find . -type f -print0 | sort -z | xargs -0 sha256
 write_tree
 set_image example.test/runtime:1.0 "${new_a}" "${index}"
 set_image example.test/fetch:2 "${old_b}" "${index}"
+set_image "${valkey_image}" "${new_b}" "${index}"
 before="$(checksum)"
 
 # --- Dry run -----------------------------------------------------------------------------------
 run_bump --dry-run
 assert_eq 'bump: dry run exits 0' 0 "${status}"
 assert_contains 'bump: dry run lists the changed image as old -> new' "${output}" "example.test/runtime:1.0: ${old_a} -> ${new_a}"
+assert_contains 'bump: dry run lists the Valkey move' "${output}" "${valkey_image}: ${old_b} -> ${new_b}"
 assert_contains 'bump: dry run lists the unchanged image' "${output}" "example.test/fetch:2: unchanged"
 assert_contains 'bump: dry run lists the checkout move' "${output}" "v7.0.0 ${commit_old} -> v7.0.1 ${commit_new}"
 assert_contains 'bump: dry run lists the upload action move' "${output}" "v4.3.0 ${commit_old} -> v4.3.1 ${commit_new}"
@@ -148,11 +160,14 @@ assert_eq 'bump: dry run edits no file' "${before}" "$(checksum)"
 # --- Real run ----------------------------------------------------------------------------------
 run_bump
 assert_eq 'bump: real run exits 0' 0 "${status}"
-assert_eq 'bump: every file holding the moved image is rewritten (including the smoke script)' 3 "$(grep -rlF "example.test/runtime:1.0@${new_a}" "${tree}" | wc -l)"
+assert_eq 'bump: every file holding the moved image is rewritten (including the KDC and smoke test)' 4 "$(grep -rlF "example.test/runtime:1.0@${new_a}" "${tree}" | wc -l)"
 assert_eq 'bump: the old digest of the moved image is gone' 0 "$(grep -rlF "${old_a}" "${tree}" | wc -l)"
+assert_contains 'bump: real run updates the Valkey host pin' "$(cat "${tree}/src/dotnet/tests/Ninlil.Dns.Data.EngineHosts/ValkeyHost.cs")" "${valkey_image}@${new_b}"
+assert_contains 'bump: Compose uses the same new Valkey image as the test host' "$(cat "${tree}/docker-compose.yml")" "${valkey_image}@${new_b}"
 assert_eq 'bump: the unchanged image keeps its digest in all three files' 3 "$(grep -rlF "example.test/fetch:2@${old_b}" "${tree}" | wc -l)"
 assert_eq 'bump: both workflows move to the annotated tag peeled commit' 2 "$(grep -rlF "actions/checkout@${commit_new}' # v7.0.1" "${tree}/.forgejo" | wc -l)"
 assert_eq 'bump: both workflows move the upload action to the newest tag of its major' 2 "$(grep -rlF "${upload_action}@${commit_new}' # v4.3.1" "${tree}/.forgejo" | wc -l)"
+assert_eq 'bump: both workflows move the download action to the newest tag of its major' 2 "$(grep -rlF "${download_action}@${commit_new}' # v4.3.1" "${tree}/.forgejo" | wc -l)"
 assert_eq 'bump: unrelated lines are untouched' 'image: other' "$(grep -o 'image: other' "${tree}/docker-compose.yml")"
 assert_eq 'bump: an unrelated action is untouched' 2 "$(grep -rlF "actions/other@v1" "${tree}/.forgejo" | wc -l)"
 
@@ -208,7 +223,7 @@ rm -rf "${mirror}/actions/checkout"
 git clone -q --bare "${work}/seed" "${mirror}/actions/checkout"
 # Pin the checkout to the newest tag so only the lock and the sum can move.
 sed -i -e "s/actions\/checkout@${commit_old}' # v7.0.0/actions\/checkout@${commit_new}' # v7.0.1/" \
-    -e "s/upload-artifact@${commit_old}' # v4.3.0/upload-artifact@${commit_new}' # v4.3.1/" "${tree}/.forgejo/workflows/"*.yml
+    -e "s/artifact@${commit_old}' # v4.3.0/artifact@${commit_new}' # v4.3.1/" "${tree}/.forgejo/workflows/"*.yml
 run_bump
 assert_contains 'bump: an identical lock is unchanged' "${output}" 'docker/native-libraries.lock: unchanged'
 assert_contains 'bump: an identical sum is unchanged' "${output}" 'packages-microsoft-prod.deb: unchanged'

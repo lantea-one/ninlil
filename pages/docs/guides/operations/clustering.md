@@ -19,6 +19,73 @@ control rules, forwarders, global rewrites, five settings sections and deletion 
 copy zones and records (use [zone transfers](../dns/secondary-zones.md)), refresh and API tokens,
 webhook subscriptions, DHCP data, clients, TLS certificates or the JWT signing key.
 
+## Check the optional Valkey connection
+
+Valkey helps several instances share work behind a load balancer or on one database.
+A single node can keep all its state locally. Valkey is never a source of truth.
+
+For a local Compose trial, uncomment `NINLIL_VALKEY_CONNECTION_STRING` on the bridge-network
+`ninlil` service and run `docker compose --profile valkey up --build`. Only the profile starts
+the example Valkey service. It accepts connections from the Compose network without a password
+and publishes no host port. To end the trial, run `docker compose --profile valkey stop valkey`,
+remove the connection setting and recreate Ninlil with `docker compose up --build`.
+For a deployment, use a trusted server with TLS and authentication.
+See [Shared state with Valkey](https://git.lantea.one/lantea-one/ninlil/src/branch/main/README.md#shared-state-with-valkey).
+
+Leave `Valkey:ConnectionString` empty to run without Valkey. To check a server, set
+`NINLIL_VALKEY_CONNECTION_STRING` to its StackExchange.Redis connection string and restart Ninlil.
+Keep credentials in your deployment's secret store. Use a separate `Valkey:KeyPrefix` for each
+independent deployment. A blank prefix disables sharing.
+
+Call `GET /status` with `status:read` and find `valkey` in the components. It reports `Healthy`
+when disabled or connected and `Degraded` when configured but disconnected. Ninlil keeps
+serving requests while it reconnects.
+
+For instances sharing a database, use the same Valkey server and key prefix. Instances that sign
+the same zones need the same readable Data Protection key ring and matching certificate settings
+to decrypt the stored DNSSEC keys. By default a save
+on one instance notifies peers so they can refresh their DNS caches within a second or two.
+Set `NINLIL_VALKEY_ENABLE_CACHE_INVALIDATION=false` to disable the notifications. Peers reload
+from the primary database and refresh again after reconnecting. Periodic checks still run if
+a notification is missed.
+
+A cluster with separate databases uses the cluster channel to copy the supported data. Valkey
+cache notifications cannot synchronize separate databases.
+
+## Share the console's live feed through Valkey
+
+The SignalR backplane can carry live events without a broker. Use a common Valkey server and
+a nonempty key prefix for instances allowed to share event data. Set
+`NINLIL_VALKEY_ENABLE_SIGNAL_R_BACKPLANE=true` on each instance and restart Ninlil. Turn off
+cache invalidation if the instances use separate databases.
+Use a trusted Valkey server. A prefix separates traffic but grants no protection against
+other publishers or subscribers. Restrict channel access to trusted instances with Valkey ACLs.
+
+A signed-in viewer needs the same permission for local and remote events, such as `zones:read`
+for zone changes. When a broker is configured too, the feed ignores broker copies to avoid
+duplicates. If Valkey disconnects, viewers still see local events. Remote events resume on
+reconnection. Events missed while disconnected cannot be recovered.
+
+## Share DNS rate limits
+
+Enable DNS rate limiting and set `NINLIL_VALKEY_ENABLE_SHARED_RATE_LIMIT=true` on each
+instance. Use the same prefix, settings and synchronized clocks. Restart Ninlil.
+Background checks combine each address's query count across instances and keep separate
+UDP and TCP totals for each subnet. Bursts between checks can exceed the shared budget.
+Each DNS query uses local state, so a Valkey outage leaves local limits in force.
+
+The same switch shares administrator sign-in and account recovery limits when enabled.
+Each policy has its own counter per IPv4 address or IPv6 /64. A node checks its local
+budget first and waits up to 250 ms for the shared counter. The local budget also applies
+during a Valkey outage.
+
+## Share fresh forwarded answers
+
+Enable the forwarding cache and set `NINLIL_VALKEY_ENABLE_SHARED_FORWARDED_CACHE=true`.
+Use matching upstream and DNSSEC trust settings and restrict access to trusted instances.
+Restart Ninlil. A node checks its own cache first and waits up to 50 ms on a shared read.
+Expired or mismatched answers count as misses. Only local answers can be served stale.
+
 ## Before you start
 
 1. Two or more Ninlil servers, all on one version, each able to reach the web HTTPS port of the
@@ -120,11 +187,18 @@ Node A invites, node B joins.
     curl -k -X DELETE https://<node-b>/api/roles/<bootstrap-role-id> -H 'Authorization: Bearer <token-a>'
     ```
 
-    Each answers `204`. Before the delete, node B lists both pairs: the pair that lost the
-    newest-write comparison is renamed to `admin-conflict-<node-id>` (and `Administrators-conflict-<node-id>`)
-    and carries a `clusterConflictNote`. If node A's pair was the one renamed, it keeps that name on node
-    B. A user name cannot be edited, so sign in as the renamed account with node A's password, or create
-    an account with the plain name and move the roles to it.
+    Each answers `204`. Before the delete, node B lists both pairs. When different users or roles
+    claim one name, the later timestamp wins. On an exact tie, the greater recorded origin ID
+    wins. A bootstrap row uses its holding node's ID. If both timestamp and origin match,
+    the greater row ID wins.
+
+    The losing row carries a `clusterConflictNote`. Its new name is
+    `<name>-conflict-<origin-id>-<row-id>`. Each ID has 32 hex digits without dashes.
+    For example, node A's renamed administrator account carries node A's ID and the account's ID.
+    Use the name shown in the user list and node A's password to sign in. Existing conflict
+    names stay valid. If a different identity already owns the generated name, the receiver
+    logs its ID and skips that envelope. Review permissions and ownership before freeing the
+    generated name, then save the source identity again.
 
 ### Check that it worked
 

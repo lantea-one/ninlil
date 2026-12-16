@@ -6,6 +6,7 @@ using Ninlil.Dns.Server.Core.Events;
 using Ninlil.Dns.Server.Recursive.Caching;
 using Ninlil.Dns.Server.Recursive.Tests.Fakes;
 
+// Define our namespace.
 namespace Ninlil.Dns.Server.Recursive.Tests;
 
 /// <summary>
@@ -66,6 +67,36 @@ public class RecursiveCacheTests
                 )
             )
         );
+
+    /// <summary>Checks both positive and negative entries for the same transient exchange name.</summary>
+    [Fact]
+    public void Store_TkeyWithNonzeroLifetime_DoesNotCacheAnExchange()
+    {
+        RecursiveCache cache = CreateCache();
+        DnsName name = DnsName.Parse("key.example.");
+        DnsResourceRecord key = new(
+            name,
+            DnsResourceRecordTypeEnum.TKey,
+            DnsClassEnum.Any,
+            600,
+            []
+        );
+        cache.StorePositive(name, key.Type, key.Class, [key], []);
+        Assert.Null(cache.TryGet(name, key.Type, key.Class));
+
+        cache.StoreNegative(
+            name,
+            key.Type,
+            key.Class,
+            DnsResponseCodeEnum.NxDomain,
+            BuildSoaRecord(name, 300),
+            []
+        );
+        Assert.Null(cache.TryGet(name, key.Type, key.Class));
+
+        cache.StorePositive(name, DnsResourceRecordTypeEnum.Any, key.Class, [key], []);
+        Assert.Null(cache.TryGet(name, DnsResourceRecordTypeEnum.Any, key.Class));
+    }
 
     [Fact]
     public void TryGetReturnsNullForAnUnknownEntry()

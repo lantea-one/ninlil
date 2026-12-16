@@ -115,6 +115,9 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
         // ring, and a role, a user, a role assignment and a direct claim.
         Guid zoneId = Guid.NewGuid();
         Guid recordId = Guid.NewGuid();
+        Guid ownerId = Guid.NewGuid();
+        DateTimeOffset claimedAt = DateTimeOffset.FromUnixTimeSeconds(1750000000);
+        DateTimeOffset refreshedAt = claimedAt.AddHours(1).AddTicks(7);
         Guid tsigKeyId = Guid.NewGuid();
         Guid roleId = Guid.NewGuid();
         Guid userId = Guid.NewGuid();
@@ -142,6 +145,13 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
                     Id = zoneId,
                     Name = "backup-round-trip.example",
                     Type = ZoneTypeEnum.Primary,
+                    GssUpdateEnabled = true,
+                    AgingEnabled = true,
+                    AgingNoRefreshInterval = TimeSpan.FromDays(3),
+                    AgingRefreshInterval = TimeSpan.FromDays(9),
+                    GssUpdatePrincipals = ["*@EXAMPLE.TEST"],
+                    GssUpdateProxyPrincipals = ["dhcp@EXAMPLE.TEST"],
+                    UnsignedUpdateNetworks = ["192.0.2.0/24"],
                     CreatedAtUtc = DateTimeOffset.UtcNow,
                 }
             );
@@ -149,6 +159,7 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
                 new RecordEntity
                 {
                     Id = recordId,
+                    DynamicRefreshedUtc = refreshedAt,
                     ZoneId = zoneId,
                     Name = "backup-round-trip.example",
                     Type = DnsResourceRecordTypeEnum.A,
@@ -157,6 +168,18 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
                     CreatedAtUtc = DateTimeOffset.UtcNow,
                 }
             );
+            await seedScope
+                .ServiceProvider.GetRequiredService<IDnsNameOwnerRepository>()
+                .SetAsync(
+                    new DnsNameOwnerEntity
+                    {
+                        Id = ownerId,
+                        ZoneId = zoneId,
+                        Name = "backup-round-trip.example",
+                        Principal = "host@EXAMPLE.TEST",
+                        CreatedAtUtc = claimedAt,
+                    }
+                );
             await tsigKeyRepository.AddAsync(
                 new TsigKeyEntity
                 {
@@ -243,6 +266,7 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
         Assert.True(summary.TotalEntitiesImported > 0);
         Assert.Equal(1, summary.EntityCounts["Zones"]);
         Assert.Equal(1, summary.EntityCounts["Records"]);
+        Assert.Equal(1, summary.EntityCounts["DnsNameOwners"]);
         Assert.Equal(1, summary.EntityCounts["TsigKeys"]);
         Assert.Equal(1, summary.EntityCounts["Roles"]);
         Assert.Equal(1, summary.EntityCounts["Users"]);
@@ -254,12 +278,28 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
             .GetByIdAsync(zoneId);
         Assert.NotNull(restoredZone);
         Assert.Equal("backup-round-trip.example", restoredZone.Name);
+        Assert.True(restoredZone.GssUpdateEnabled);
+        Assert.True(restoredZone.AgingEnabled);
+        Assert.Equal(TimeSpan.FromDays(3), restoredZone.AgingNoRefreshInterval);
+        Assert.Equal(TimeSpan.FromDays(9), restoredZone.AgingRefreshInterval);
+        Assert.Equal(["*@EXAMPLE.TEST"], restoredZone.GssUpdatePrincipals);
+        Assert.Equal(["dhcp@EXAMPLE.TEST"], restoredZone.GssUpdateProxyPrincipals);
+        Assert.Equal(["192.0.2.0/24"], restoredZone.UnsignedUpdateNetworks);
+
+        DnsNameOwnerEntity restoredOwner = await verifyScope
+            .ServiceProvider.GetRequiredService<IDnsNameOwnerRepository>()
+            .GetAsync(zoneId, restoredZone.Name);
+        Assert.NotNull(restoredOwner);
+        Assert.Equal(ownerId, restoredOwner.Id);
+        Assert.Equal("host@EXAMPLE.TEST", restoredOwner.Principal);
+        Assert.Equal(claimedAt, restoredOwner.CreatedAtUtc);
 
         RecordEntity restoredRecord = await verifyScope
             .ServiceProvider.GetRequiredService<IRecordRepository>()
             .GetByIdAsync(recordId);
         Assert.NotNull(restoredRecord);
         Assert.Equal(zoneId, restoredRecord.ZoneId);
+        Assert.Equal(refreshedAt, restoredRecord.DynamicRefreshedUtc);
 
         TsigKeyEntity restoredKey = await verifyScope
             .ServiceProvider.GetRequiredService<ITsigKeyRepository>()

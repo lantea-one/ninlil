@@ -18,7 +18,7 @@ namespace Ninlil.Dns.Server.Authoritative.Transfer;
 ///     goes on one bidirectional stream and every response message comes back on it, as RFC
 ///     9250 §4.2 allows for zone transfers. It needs the native <c>libmsquic</c> library, like
 ///     <c>DnsOverQuicListener</c>; <see cref="PullAsync" /> checks
-///     <see cref="QuicConnection.IsSupported" />. The SOA check goes over plain UDP.
+///     <see cref="QuicConnection.IsSupported" />. The SOA check uses a separate QUIC query stream.
 ///     <para>
 ///         Every message on a QUIC connection has ID 0 (RFC 9250 §4.2.1), so the query is sent
 ///         with ID 0 and signed with original ID 0 (the TSIG MAC covers the ID as sent, RFC
@@ -59,22 +59,119 @@ public class QuicZoneTransferClient(
     public ZoneTransferTransportEnum Transport => ZoneTransferTransportEnum.Quic;
 
     /// <inheritdoc />
-    public Task<uint?> QuerySoaSerialAsync(
+    public async Task<uint?> QuerySoaSerialAsync(
         IPAddress primaryAddress,
         DnsName zoneName,
         string tsigKeyName,
         CancellationToken stoppingToken = default
-    ) =>
-        ZoneTransferPullCodec.QuerySoaSerialOverUdpAsync(
-            primaryAddress,
+    )
+    {
+        stoppingToken.ThrowIfCancellationRequested();
+        if (!QuicConnection.IsSupported)
+            return null;
+        ZoneTransferClientOptions settings = options.CurrentValue;
+        DnsMessage query = await ZoneTransferPullCodec.BuildSoaQueryAsync(
             zoneName,
+            QuicMessageId,
             tsigKeyName,
-            options.CurrentValue.PrimaryPort,
-            options.CurrentValue.SoaQueryTimeout,
             tsigService,
-            stoppingToken,
-            logger
+            stoppingToken
         );
+        try
+        {
+            using CancellationTokenSource connect = CancellationTokenSource.CreateLinkedTokenSource(
+                stoppingToken
+            );
+            connect.CancelAfter(settings.ConnectTimeout);
+            await using QuicConnection connection = await QuicConnection.ConnectAsync(
+                ConnectionOptions(primaryAddress, settings),
+                connect.Token
+            );
+            using CancellationTokenSource exchange =
+                CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
+            exchange.CancelAfter(settings.SoaQueryTimeout);
+            await using QuicStream stream = await connection.OpenOutboundStreamAsync(
+                QuicStreamType.Bidirectional,
+                exchange.Token
+            );
+            await ZoneTransferPullCodec.WriteFramedMessageAsync(
+                stream,
+                DnsMessageWriter.Write(query),
+                exchange.Token
+            );
+            await CompleteQueryAsync(stream, primaryAddress, exchange.Token);
+            uint? serial = await ZoneTransferPullCodec.ReadStreamSoaSerialAsync(
+                stream,
+                primaryAddress,
+                query,
+                tsigKeyName,
+                tsigService,
+                logger,
+                exchange.Token
+            );
+            // An ordinary SOA exchange carries one answer followed by the server's FIN (RFC 9250 §4.2).
+            return serial.HasValue && await stream.ReadAsync(new byte[1], exchange.Token) == 0
+                ? serial
+                : null;
+        }
+        catch (Exception exception) when (ZoneTransferPullCodec.IsSoaExchangeFailure(exception))
+        {
+            stoppingToken.ThrowIfCancellationRequested();
+            return null;
+        }
+    }
+
+    private static QuicClientConnectionOptions ConnectionOptions(
+        IPAddress primaryAddress,
+        ZoneTransferClientOptions settings
+    )
+    {
+        return new QuicClientConnectionOptions()
+        {
+            RemoteEndPoint = new IPEndPoint(primaryAddress, settings.PrimaryQuicPort),
+            DefaultCloseErrorCode = 0,
+            DefaultStreamErrorCode = 0,
+            ClientAuthenticationOptions = new SslClientAuthenticationOptions
+            {
+                ApplicationProtocols = [DoqApplicationProtocol],
+                TargetHost = primaryAddress.ToString(),
+                // See ZoneTransferClientOptions.ValidateServerCertificate.
+                RemoteCertificateValidationCallback = settings.ValidateServerCertificate
+                    ? null
+                    : (_, _, _, _) => true,
+            },
+        };
+    }
+
+    private async Task CompleteQueryAsync(
+        QuicStream stream,
+        IPAddress primaryAddress,
+        CancellationToken stoppingToken
+    )
+    {
+        // RFC 9250 §4.2: the client MUST close its write side after the query, so the write
+        // is always attempted. Only its failure is tolerated: a primary may answer and drop
+        // the stream without reading this end of stream, and its STOP_SENDING (RFC 9000
+        // §3.5) then fails the write although the answer is on its way. That is safe because
+        // the query is already written and the response read below decides: it reports an
+        // absent or incomplete answer as a failure.
+        try
+        {
+            await stream.WriteAsync(
+                ReadOnlyMemory<byte>.Empty,
+                completeWrites: true,
+                stoppingToken
+            );
+        }
+        catch (QuicException exception)
+        {
+            logger?.LogDebug(
+                exception,
+                "Primary {Primary} stopped reading the QUIC stream before the end of stream was sent; reading the response anyway.",
+                primaryAddress
+            );
+        }
+    }
 
     /// <inheritdoc />
     public async Task<ZoneTransferPullResult> PullAsync(
@@ -103,30 +200,19 @@ public class QuicZoneTransferClient(
         byte[] requestMac = query.Tsig?.Mac;
         byte[] queryBytes = DnsMessageWriter.Write(query);
 
-        QuicClientConnectionOptions connectionOptions = new()
-        {
-            RemoteEndPoint = new IPEndPoint(primaryAddress, options.CurrentValue.PrimaryQuicPort),
-            DefaultCloseErrorCode = 0,
-            DefaultStreamErrorCode = 0,
-            ClientAuthenticationOptions = new SslClientAuthenticationOptions
-            {
-                ApplicationProtocols = [DoqApplicationProtocol],
-                TargetHost = primaryAddress.ToString(),
-                // See ZoneTransferClientOptions.ValidateServerCertificate.
-                RemoteCertificateValidationCallback = options.CurrentValue.ValidateServerCertificate
-                    ? null
-                    : (_, _, _, _) => true,
-            },
-        };
-
+        ZoneTransferClientOptions settings = options.CurrentValue;
         QuicConnection connection;
 
         try
         {
-            connection = await QuicConnection
-                .ConnectAsync(connectionOptions, stoppingToken)
-                .AsTask()
-                .WaitAsync(options.CurrentValue.ConnectTimeout, stoppingToken);
+            using CancellationTokenSource connect = CancellationTokenSource.CreateLinkedTokenSource(
+                stoppingToken
+            );
+            connect.CancelAfter(settings.ConnectTimeout);
+            connection = await QuicConnection.ConnectAsync(
+                ConnectionOptions(primaryAddress, settings),
+                connect.Token
+            );
         }
         catch (Exception exception)
             when (exception
@@ -152,28 +238,7 @@ public class QuicZoneTransferClient(
 
             await OnQueryWrittenAsync(stream, stoppingToken);
 
-            // RFC 9250 §4.2: the client MUST close its write side after the query, so the write
-            // is always attempted. Only its failure is tolerated: a primary may answer and drop
-            // the stream without reading this end of stream, and its STOP_SENDING (RFC 9000
-            // §3.5) then fails the write although the answer is on its way. That is safe because
-            // the query is already written and the response read below decides: it reports an
-            // absent or incomplete answer as a failure.
-            try
-            {
-                await stream.WriteAsync(
-                    ReadOnlyMemory<byte>.Empty,
-                    completeWrites: true,
-                    stoppingToken
-                );
-            }
-            catch (QuicException exception)
-            {
-                logger?.LogDebug(
-                    exception,
-                    "Primary {Primary} stopped reading the QUIC stream before the end of stream was sent; reading the response anyway.",
-                    primaryAddress
-                );
-            }
+            await CompleteQueryAsync(stream, primaryAddress, stoppingToken);
 
             try
             {

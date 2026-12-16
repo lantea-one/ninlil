@@ -45,18 +45,17 @@ if [[ -n "${SMOKE_IMAGES:-}" ]]; then
     read -r -a images <<< "${SMOKE_IMAGES}"
 fi
 
-mounts=(
-    --volume "${packages}:/packages:ro"
-    --volume "${here}/linux-packages-smoke-container.sh:/smoke.sh:ro"
-)
+package_mount="$("${here}/checkout-mount.sh" "${packages}" /packages readonly)"
+mounts=(--mount "${package_mount}")
 if [[ -n "${SMOKE_OLD_PACKAGES:-}" ]]; then
-    mounts+=(--volume "$(cd "${SMOKE_OLD_PACKAGES}" && pwd):/old-packages:ro")
+    old_mount="$("${here}/checkout-mount.sh" "${SMOKE_OLD_PACKAGES}" /old-packages readonly)"
+    mounts+=(--mount "${old_mount}")
 fi
 
 failed=()
 for image in "${images[@]}"; do
     echo "=== ${image}"
-    if ! docker run --rm --platform "linux/${arch}" "${mounts[@]}" "${image}" bash /smoke.sh; then
+    if ! docker run --rm --interactive --platform "linux/${arch}" "${mounts[@]}" "${image}" bash -s < "${here}/linux-packages-smoke-container.sh"; then
         failed+=("${image}")
     fi
 done

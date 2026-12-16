@@ -1,6 +1,9 @@
 using System.Text.Json;
 using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Common.Exceptions;
+using Ninlil.Dns.Common.Wire;
+using Ninlil.Dns.Data.Abstractions.Entity;
+using Ninlil.Dns.Server.Authoritative.Cache;
 using Ninlil.Dns.Server.Authoritative.Journal;
 using Xunit;
 
@@ -14,6 +17,25 @@ namespace Ninlil.Dns.Server.Authoritative.Tests.Journal;
 /// </summary>
 public sealed class RecordDataValidatorTests
 {
+    /// <summary>Checks that a well-formed TKEY exchange cannot enter or leave the zone through a transfer.</summary>
+    [Fact]
+    public void RecordEntityCodec_ForTkey_KeepsKeyMaterialOutOfZoneData()
+    {
+        DnsName name = DnsName.Parse("key.example.");
+        DnsResourceRecord exchange = new(
+            name,
+            DnsResourceRecordTypeEnum.TKey,
+            DnsClassEnum.Any,
+            0,
+            Convert.FromHexString("086773732D74736967000000000000000000000300000001AA0000")
+        );
+
+        Assert.Null(RecordEntityCodec.FromWireRecord(exchange, Guid.NewGuid()));
+        RecordEntity stored = new() { Type = DnsResourceRecordTypeEnum.TKey, DataJson = "{}" };
+        Assert.Null(RecordEntityCodec.DecodeTypedData(stored));
+        Assert.Null(RecordEntityCodec.ToWireRecord(stored, name));
+    }
+
     [Fact]
     public void EncodeDataOrThrow_WithDataMatchingItsDeclaredType_ReturnsCanonicalPascalCaseJson()
     {
@@ -62,17 +84,15 @@ public sealed class RecordDataValidatorTests
         Assert.Equal("'data' is required.", exception.Message);
     }
 
-    [Fact]
-    public void EncodeDataOrThrow_ForARecordTypeWithNoRegisteredCodec_ThrowsValidationException()
+    /// <summary>Checks that message metadata cannot be saved as zone records through the API.</summary>
+    [Theory]
+    [InlineData(DnsResourceRecordTypeEnum.Opt)]
+    [InlineData(DnsResourceRecordTypeEnum.TKey)]
+    public void EncodeDataOrThrow_ForAMetaRecord_RefusesStorage(DnsResourceRecordTypeEnum type)
     {
         JsonElement data = JsonDocument.Parse("{}").RootElement;
-
-        // DnsResourceRecordTypeEnum.Opt has no registered codec at all -- confirmed directly
-        // against DnsRecordDataCodecRegistry rather than assumed -- so this exercises the
-        // "not supported for storage" branch a real, currently-unimplemented record type
-        // triggers.
         ValidationException exception = Assert.Throws<ValidationException>(() =>
-            RecordDataValidator.EncodeDataOrThrow(DnsResourceRecordTypeEnum.Opt, data)
+            RecordDataValidator.EncodeDataOrThrow(type, data)
         );
 
         Assert.Contains(

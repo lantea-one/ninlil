@@ -17,6 +17,8 @@ using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 using Ninlil.Common.Configuration;
 using Ninlil.Common.Serializer.Converter;
+using Ninlil.Common.Valkey;
+using Ninlil.Common.Valkey.Extension;
 using Ninlil.Dhcp.Data.Abstractions.Repository;
 using Ninlil.Dhcp.Data.EntityFrameworkCore.Extension;
 using Ninlil.Dhcp.Data.MongoDb.Extension;
@@ -46,6 +48,7 @@ using Ninlil.Dns.Data.MongoDb.Extension;
 using Ninlil.Dns.Data.MongoDb.Maintenance;
 using Ninlil.Dns.Identity.Extension;
 using Ninlil.Dns.Identity.Options;
+using Ninlil.Dns.Identity.RateLimiting;
 using Ninlil.Dns.Protocol.DnsCrypt.Extension;
 using Ninlil.Dns.Protocol.DnsOverHttps;
 using Ninlil.Dns.Protocol.DnsOverHttps.Extension;
@@ -102,6 +105,7 @@ using Ninlil.Web.Serialization;
 using Ninlil.Web.Services;
 using Ninlil.Web.Services.Storage;
 using Ninlil.Web.Startup;
+using Ninlil.Web.Valkey;
 using Swashbuckle.AspNetCore.Filters;
 
 // NINLIL_DOTNET_* runtime settings (server GC and similar) are read by the native runtime before
@@ -303,11 +307,20 @@ ILogger kestrelCertificateLogger = LoggerFactory
     .Create(logging => logging.AddConsole())
     .CreateLogger("Ninlil.Web.Kestrel.Tls");
 
-ReloadableTlsCertificateProvider kestrelCertificateProvider = new(
-    webListenOptions.Certificate,
-    kestrelCertificateLogger,
-    webListenOptions.Certificate.CertificateReloadPollInterval
-);
+ReloadableTlsCertificateProvider kestrelCertificateProvider;
+try
+{
+    kestrelCertificateProvider = WebCertificateStartup.Load(
+        webListenOptions.Certificate,
+        kestrelCertificateLogger
+    );
+}
+catch (DatabaseStartupRefusedException refusal)
+{
+    StartupRefusalReporter.Report(null, "Ninlil.Web.Kestrel.Tls", refusal);
+    Environment.ExitCode = DatabaseStartupRefusedException.ExitCode;
+    return;
+}
 
 // Registered so TlsCertificateFreshnessHealthCheck (the /status endpoint) reuses this provider,
 // the certificate Kestrel, DNS-over-TLS and DNS-over-QUIC share, instead of polling a second one.
@@ -718,22 +731,41 @@ builder.Services.AddScoped<PasswordResetLinkSender>();
 // Scoped for the same reason. Builds and sends the self-service e-mail change messages.
 builder.Services.AddScoped<EmailChangeLinkSender>();
 
-// DnsEventsHubBroadcaster is one singleton, registered under its concrete type and under each
-// IDnsServerEventSubscriber<TEvent> it implements, all resolving to the same instance, as
-// DnsServerEventPublisher is.
+// The broker and the backplane may carry the same event. With the backplane enabled
+// only the originating instance publishes it to Valkey. Every host delivers it locally.
+builder.Services.AddValkey(builder.Configuration);
+ValkeyOptions valkey = builder
+    .Configuration.GetSection(ValkeyOptions.SectionName)
+    .Get<ValkeyOptions>();
+bool useBackplane =
+    valkey is { EnableSignalRBackplane: true }
+    && !string.IsNullOrWhiteSpace(valkey.ConnectionString)
+    && !string.IsNullOrWhiteSpace(valkey.KeyPrefix);
 builder.Services.AddSingleton<DnsEventsHubBroadcaster>();
-builder.Services.AddSingleton<IDnsServerEventSubscriber<DnsQueryReceivedEvent>>(provider =>
+builder.Services.AddHostedService(provider =>
     provider.GetRequiredService<DnsEventsHubBroadcaster>()
 );
-builder.Services.AddSingleton<IDnsServerEventSubscriber<DnsQueryAnsweredEvent>>(provider =>
-    provider.GetRequiredService<DnsEventsHubBroadcaster>()
-);
-builder.Services.AddSingleton<IDnsServerEventSubscriber<DnsZoneChangedEvent>>(provider =>
-    provider.GetRequiredService<DnsEventsHubBroadcaster>()
-);
-builder.Services.AddSingleton<IDnsServerEventSubscriber<DnsCacheEvictedEvent>>(provider =>
-    provider.GetRequiredService<DnsEventsHubBroadcaster>()
-);
+
+if (useBackplane)
+{
+    builder.Services.AddSingleton<ValkeyFeedRelay>();
+    builder.Services.AddHostedService(provider => provider.GetRequiredService<ValkeyFeedRelay>());
+}
+
+void SubscribeFeed<TEvent>()
+    where TEvent : class, IDnsServerEvent
+{
+    builder.Services.AddSingleton<IDnsServerEventSubscriber<TEvent>>(provider =>
+        useBackplane
+            ? provider.GetRequiredService<ValkeyFeedRelay>()
+            : provider.GetRequiredService<DnsEventsHubBroadcaster>()
+    );
+}
+
+SubscribeFeed<DnsQueryReceivedEvent>();
+SubscribeFeed<DnsQueryAnsweredEvent>();
+SubscribeFeed<DnsZoneChangedEvent>();
+SubscribeFeed<DnsCacheEvictedEvent>();
 
 // The hub's payloads need the IPAddress and enum handling the rest of the application uses:
 // System.Text.Json cannot write an IPAddress by itself (reading an IPv4 address's ScopeId
@@ -747,8 +779,33 @@ builder
         options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     });
 
-// The /status health endpoint: ten checks, one per subsystem, each reading state the subsystem
-// already tracks rather than adding another polling layer (see Ninlil.Web.HealthChecks and
+if (
+    valkey is { EnableSharedRateLimit: true }
+    && !string.IsNullOrWhiteSpace(valkey.ConnectionString)
+    && !string.IsNullOrWhiteSpace(valkey.KeyPrefix)
+)
+    builder.Services.AddSingleton<IAdminLoginAttemptCounter, ValkeyAdminLoginAttemptCounter>();
+
+if (
+    valkey is { EnableCacheInvalidation: true }
+    && !string.IsNullOrWhiteSpace(valkey.ConnectionString)
+    && !string.IsNullOrWhiteSpace(valkey.KeyPrefix)
+)
+{
+    // Both storage engines expose the relay through the same singleton that receives commits.
+    builder.Services.AddSingleton(provider =>
+        (IEntityChangeRelaySource)provider.GetRequiredService<IEntityChangeNotifier>()
+    );
+    builder.Services.AddSingleton<ValkeyEntityChangeRelay>();
+    builder.Services.AddHostedService(provider =>
+        provider.GetRequiredService<ValkeyEntityChangeRelay>()
+    );
+    builder.Services.AddSingleton<IDnsServerEventSubscriber<DnsZoneChangedEvent>>(provider =>
+        provider.GetRequiredService<ValkeyEntityChangeRelay>()
+    );
+}
+
+// Each /status check reads state its subsystem already tracks (see Ninlil.Web.HealthChecks and
 // EndpointRouteBuilderStatusExtension.MapNinlilDnsStatus). For example, "cluster" reads the
 // peer registry as "forwarders" reads ForwarderHealthTracker, and "webhookDelivery" runs a cheap
 // query over the delivery-attempt history WebhookDeliveryRetrySweepService also reads.
@@ -843,10 +900,27 @@ builder.Services.AddSwaggerGen(options =>
             Description = "A JSON Web Token access token issued by POST /api/auth/login.",
         }
     );
-    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
-    {
-        { new OpenApiSecuritySchemeReference("Bearer", document), [] },
-    });
+
+    // An API token travels in the same Authorization header as the JWT, behind the prefix
+    // "ApiToken " (ApiTokenAuthenticationHandler). OpenAPI has no HTTP scheme with a custom
+    // prefix that Swagger UI sends as written, so the scheme is an apiKey in that header and the
+    // user types the prefix as part of the value. Swagger UI then sends the value unchanged. The
+    // description holds no angle brackets: Swagger UI renders it as Markdown and drops them.
+    options.AddSecurityDefinition(
+        "ApiToken",
+        new OpenApiSecurityScheme
+        {
+            Name = "Authorization",
+            Type = SecuritySchemeType.ApiKey,
+            In = ParameterLocation.Header,
+            Description =
+                "An API token created by POST /api/api-tokens. Type the word ApiToken, a space, "
+                + "then the token. Example: ApiToken 0123456789abcdef (not a real token). Fill "
+                + "only one of the two fields, Bearer or ApiToken.",
+        }
+    );
+
+    options.OperationFilter<OperationSecurityFilter>();
 });
 
 WebApplication app = builder.Build();
@@ -916,76 +990,65 @@ ILogger topologyLogger = app
 foreach (string warning in app.Services.GetRequiredService<StorageConnectionStrings>().Warnings)
     topologyLogger.LogWarning("{Message}", warning);
 
-// Apply pending relational migrations at startup, so a fresh installation works without a
-// separate migration step, as the auto-generated SQLite connection string of
-// AddNinlilDnsEntityFrameworkCore intends. MongoDB is schemaless and has no migrations.
-if (storageOptions.Engine != StorageEngineEnum.MongoDb)
+// Apply pending migrations or MongoDB schema steps before any service writes to storage.
+// A migration or backfill refusal keeps the database safety exit code. Unavailable storage
+// at the initial read exits with a retryable code so a supervisor can restart the host.
+ILogger storageStartupLogger = app
+    .Services.GetRequiredService<ILoggerFactory>()
+    .CreateLogger(
+        storageOptions.Engine == StorageEngineEnum.MongoDb
+            ? typeof(MongoStartupGuard).FullName
+            : typeof(RelationalStartupMigrator).FullName
+    );
+try
 {
-    await using AsyncServiceScope migrationScope = app.Services.CreateAsyncScope();
-    NinlilDnsContext dbContext =
-        migrationScope.ServiceProvider.GetRequiredService<NinlilDnsContext>();
-    try
+    await using AsyncServiceScope startupScope = app.Services.CreateAsyncScope();
+    if (storageOptions.Engine == StorageEngineEnum.MongoDb)
     {
+        await MongoStartupGuard.RunAsync(
+            startupScope.ServiceProvider.GetRequiredService<NinlilDnsMongoContext>(),
+            storageStartupLogger,
+            app.Lifetime.ApplicationStopping
+        );
+
+        // Multi-document transactions need a replica set; say so once when the server has none.
+        if (
+            !await app
+                .Services.GetRequiredService<MongoTransactionSupport>()
+                .DetectAsync(app.Lifetime.ApplicationStopping)
+        )
+            storageStartupLogger.LogWarning(
+                "MongoDB is a standalone server, so a save that writes several documents is not atomic; "
+                    + "run a replica set (a single-node one is enough) for all-or-nothing saves."
+            );
+    }
+    else
+    {
+        NinlilDnsContext dbContext = RelationalStartupMigrator.ResolveStartupContext(
+            startupScope.ServiceProvider,
+            storageOptions.Engine
+        );
         await RelationalStartupMigrator.RunAsync(
             dbContext,
             storageOptions,
-            app.Services.GetRequiredService<ILoggerFactory>()
-                .CreateLogger(typeof(RelationalStartupMigrator).FullName),
+            storageStartupLogger,
             app.Lifetime.ApplicationStopping
         );
-    }
-    catch (DatabaseStartupRefusedException refusal)
-    {
-        // The database is in a state this version must not run on. Exit 78 (EX_CONFIG) so the
-        // systemd units, which list it in RestartPreventExitStatus, do not restart in a loop.
-        StartupRefusalReporter.Report(
-            app.Services.GetRequiredService<ILoggerFactory>()
-                .CreateLogger(typeof(RelationalStartupMigrator).FullName),
-            null,
-            refusal
-        );
-        await migrationScope.DisposeAsync();
-        await app.DisposeAsync();
-        Environment.ExitCode = DatabaseStartupRefusedException.ExitCode;
-        return;
     }
 }
-else
+catch (DatabaseStartupRefusedException refusal)
 {
-    // MongoDB has no migrations. The guard refuses a database a newer version has upgraded,
-    // then runs the idempotent backfills and records them (see MongoStartupGuard).
-    await using AsyncServiceScope backfillScope = app.Services.CreateAsyncScope();
-    ILogger mongoGuardLogger = app
-        .Services.GetRequiredService<ILoggerFactory>()
-        .CreateLogger(typeof(MongoStartupGuard).FullName);
-    try
-    {
-        await MongoStartupGuard.RunAsync(
-            backfillScope.ServiceProvider.GetRequiredService<NinlilDnsMongoContext>(),
-            mongoGuardLogger,
-            app.Lifetime.ApplicationStopping
-        );
-    }
-    catch (DatabaseStartupRefusedException refusal)
-    {
-        // Same exit path as the relational guard: 78 stops the systemd restart loop.
-        StartupRefusalReporter.Report(mongoGuardLogger, null, refusal);
-        await backfillScope.DisposeAsync();
-        await app.DisposeAsync();
-        Environment.ExitCode = DatabaseStartupRefusedException.ExitCode;
-        return;
-    }
-
-    // Multi-document transactions need a replica set; say so once when the server has none.
-    if (
-        !await app
-            .Services.GetRequiredService<MongoTransactionSupport>()
-            .DetectAsync(app.Lifetime.ApplicationStopping)
-    )
-        mongoGuardLogger.LogWarning(
-            "MongoDB is a standalone server, so a save that writes several documents is not atomic; "
-                + "run a replica set (a single-node one is enough) for all-or-nothing saves."
-        );
+    StartupRefusalReporter.Report(storageStartupLogger, null, refusal);
+    await app.DisposeAsync();
+    Environment.ExitCode = DatabaseStartupRefusedException.ExitCode;
+    return;
+}
+catch (DatabaseStartupUnavailableException unavailable)
+{
+    storageStartupLogger.LogCritical("Startup failed: {Message}", unavailable.Message);
+    await app.DisposeAsync();
+    Environment.ExitCode = DatabaseStartupUnavailableException.ExitCode;
+    return;
 }
 
 // A storage switch the operator requested is applied now: the configured database has been

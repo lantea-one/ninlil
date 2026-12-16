@@ -170,6 +170,12 @@ public class NinlilDnsMongoContext(
         Collection<DhcpTagRuleOptionEntity>("NinlilDhcpTagRuleOptions");
 
     /// <summary>
+    ///     This property contains the claims secure dynamic updates use to identify each DNS name's owner.
+    /// </summary>
+    public IMongoCollection<DnsNameOwnerEntity> DnsNameOwners =>
+        Collection<DnsNameOwnerEntity>("NinlilDnsNameOwners");
+
+    /// <summary>
     ///     This property contains every pre-shared TSIG key.
     /// </summary>
     public IMongoCollection<TsigKeyEntity> TsigKeys =>

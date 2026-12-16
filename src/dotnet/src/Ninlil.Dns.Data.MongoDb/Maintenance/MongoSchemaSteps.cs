@@ -63,6 +63,18 @@ public static class MongoSchemaSteps
     public const string DhcpCustomOptionUniqueIndexes = nameof(DhcpCustomOptionUniqueIndexes);
 
     /// <summary>
+    ///     This constant marks zones with secure dynamic update settings and DNS name claims.
+    ///     A build that ignores either can lose zone settings or leave claims behind on zone deletion.
+    /// </summary>
+    public const string SecureDynamicUpdate = nameof(SecureDynamicUpdate);
+
+    /// <summary>
+    ///     Marks the zone aging settings and record refresh timestamps. A build that ignores
+    ///     these fields can lose them when replacing a zone or record document.
+    /// </summary>
+    public const string RecordAging = nameof(RecordAging);
+
+    /// <summary>
     ///     This property contains every step this build knows, in the order they run.
     /// </summary>
     public static IReadOnlyList<string> Known { get; } =
@@ -73,5 +85,7 @@ public static class MongoSchemaSteps
         FilterListAppliesToAllClients,
         DhcpLeaseScopeIdBackfill,
         DhcpCustomOptionUniqueIndexes,
+        SecureDynamicUpdate,
+        RecordAging,
     ];
 }

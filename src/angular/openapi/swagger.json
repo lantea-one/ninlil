@@ -43,7 +43,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -198,7 +206,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/acme-settings/certificates": {
@@ -251,7 +267,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/acme-settings/certificates/{domain}/issue": {
@@ -292,7 +316,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/admin-login-rate-limit-settings": {
@@ -318,7 +350,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -463,7 +503,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/api-tokens": {
@@ -507,7 +555,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -552,7 +608,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/api-tokens/{id}": {
@@ -577,7 +641,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/appearance-settings": {
@@ -602,7 +674,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -634,7 +714,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/appearance-settings/me": {
@@ -661,7 +749,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -696,7 +792,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/auth/forgot-password": {
@@ -740,7 +844,7 @@
         "tags": [
           "Auth"
         ],
-        "summary": "This action checks a username and password. It returns the tokens of a completed sign-in\nor, for an account with two-factor authentication, a challenge token to submit to\n`POST /api/auth/login/two-factor`. Returns 401 for a wrong password or a disabled or unknown\naccount and 423 while the account is locked out. Wrong passwords do not lock an account,\nbecause that would let anyone who knows a username lock it out; the per-address rate\nlimit slows guessing instead. Only an administrator's or the system's lockout gives 423. Allows anonymous callers and is rate\nlimited.",
+        "summary": "This action checks a username and password. It returns the tokens of a completed sign-in\nor, for an account with two-factor authentication, a challenge token to submit to\n`POST /api/auth/login/two-factor`. Returns 401 for a wrong password or a disabled or unknown\naccount and 423 for an account with lockout enabled and a stored lockout end date in the\nfuture. Wrong passwords do not lock an account, because that would let anyone who knows\na username lock it out; the per-address rate limit slows guessing instead. Nothing in\nthe API sets a lockout end date, so 423 appears only for a date written to the user\nstore directly or by cluster synchronization. Allows anonymous callers and is rate\nlimited.",
         "operationId": "apiAuthLoginPost",
         "requestBody": {
           "content": {
@@ -989,7 +1093,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/backup/restore": {
@@ -1080,7 +1192,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/blocked-services": {
@@ -1140,7 +1260,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/blocked-services/{key}": {
@@ -1195,7 +1323,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -1233,7 +1369,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/branding-settings": {
@@ -1261,7 +1405,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -1408,7 +1560,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/branding-settings/effective": {
@@ -1433,7 +1593,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/clients/{clientId}/activity": {
@@ -1515,7 +1683,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/clients/{clientId}/addresses": {
@@ -1585,7 +1761,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -1641,7 +1825,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/clients/{clientId}/addresses/{id}": {
@@ -1695,7 +1887,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -1727,7 +1927,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/client-groups/{groupId}/list-assignments": {
@@ -1796,7 +2004,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -1844,7 +2060,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/client-groups/{groupId}/list-assignments/{id}": {
@@ -1891,7 +2115,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -1923,7 +2155,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/client-groups/{groupId}/networks": {
@@ -1994,7 +2234,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -2088,7 +2336,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/client-groups/{groupId}/networks/{id}": {
@@ -2161,7 +2417,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "put": {
         "tags": [
@@ -2225,7 +2489,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -2257,7 +2529,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/client-groups": {
@@ -2325,7 +2605,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -2399,7 +2687,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/client-groups/{id}": {
@@ -2459,7 +2755,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "put": {
         "tags": [
@@ -2509,7 +2813,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -2542,7 +2854,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -2565,7 +2885,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/client-groups/{id}/pause": {
@@ -2654,7 +2982,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/client-groups/{id}/resume": {
@@ -2714,7 +3050,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/client-groups/{groupId}/schedules": {
@@ -2783,7 +3127,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -2842,7 +3194,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/client-groups/{groupId}/schedules/{id}": {
@@ -2895,7 +3255,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "put": {
         "tags": [
@@ -2944,7 +3312,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -2976,7 +3352,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/clients/{clientId}/list-assignments": {
@@ -3045,7 +3429,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -3093,7 +3485,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/clients/{clientId}/list-assignments/{id}": {
@@ -3140,7 +3540,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -3172,7 +3580,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/client-presence-settings": {
@@ -3199,7 +3615,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -3345,7 +3769,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/clients": {
@@ -3494,7 +3926,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -3608,7 +4048,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/clients/summary": {
@@ -3649,7 +4097,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/clients/{id}": {
@@ -3757,7 +4213,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "put": {
         "tags": [
@@ -3797,7 +4261,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -3831,7 +4303,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -3854,7 +4334,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/clients/{id}/pause": {
@@ -3991,7 +4479,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/clients/{id}/resume": {
@@ -4099,7 +4595,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/clients/{clientId}/schedules": {
@@ -4180,7 +4684,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -4239,7 +4751,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/clients/{clientId}/schedules/{id}": {
@@ -4292,7 +4812,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "put": {
         "tags": [
@@ -4341,7 +4869,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -4373,7 +4909,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/client-subnet-settings": {
@@ -4400,7 +4944,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -4545,7 +5097,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/cloud-provider-credentials": {
@@ -4611,7 +5171,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -4703,7 +5271,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/cloud-provider-credentials/{id}": {
@@ -4744,7 +5320,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "put": {
         "tags": [
@@ -4803,7 +5387,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -4836,7 +5428,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -4859,7 +5459,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/cluster/nodes": {
@@ -4937,7 +5545,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/cluster/nodes/{id}": {
@@ -4984,7 +5600,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -5020,7 +5644,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -5043,7 +5675,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/cluster/nodes/invite": {
@@ -5068,7 +5708,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/cluster/nodes/join": {
@@ -5117,7 +5765,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/cluster/nodes/stats": {
@@ -5170,7 +5826,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/cluster/channel/heartbeat": {
@@ -5179,6 +5843,7 @@
           "ClusterChannel"
         ],
         "summary": "This action answers a peer's heartbeat with 200, after checking that the body names the\npeer the key belongs to and storing a newly announced certificate thumbprint. Each\nnode's cluster heartbeat job sets a peer's status from whether its own probe of that\npeer succeeded, so each node trusts its own view of a peer's health rather than\nanything the peer reports. An invite key cannot reach this action.",
+        "description": "This call requires a TSIG signature in the `X-Ninlil-Cluster-Signature` header.",
         "operationId": "apiClusterChannelHeartbeatPost",
         "requestBody": {
           "content": {
@@ -5202,6 +5867,7 @@
           "ClusterChannel"
         ],
         "summary": "This action receives the joining node's callback, the second half of the join handshake\n(the join itself is `POST /api/cluster/nodes/join`). The TSIG key name comes from the\nidentity the cluster channel's TSIG authentication established, never from the request\nbody. It is the one action an unused, unexpired invite key may sign.",
+        "description": "This call requires a TSIG signature in the `X-Ninlil-Cluster-Signature` header.",
         "operationId": "apiClusterChannelJoinCompletePost",
         "requestBody": {
           "content": {
@@ -5225,6 +5891,7 @@
           "ClusterChannel"
         ],
         "summary": "This action receives one config-sync envelope from a peer and passes it to the\nconfig-sync handler registered for the envelope's entity type. Every synced kind of data\n(filter lists and entries, access-control rules, rewrites, forwarders, users, roles,\nsettings sections) comes through this one endpoint.\n\nIt always returns 200, even for an entity type this node does not know (logged and\n    ignored), so a newer peer sending a kind an older node cannot handle does not look\n    like a channel failure. Accepting, rejecting and last-write-wins are decided by that\n    handler.",
+        "description": "This call requires a TSIG signature in the `X-Ninlil-Cluster-Signature` header.",
         "operationId": "apiClusterChannelConfigSyncPost",
         "requestBody": {
           "content": {
@@ -5248,6 +5915,7 @@
           "ClusterChannel"
         ],
         "summary": "This action tells a peer whether a username exists on this node. A peer calls it when it\ncreates a user. It is a plain lookup with no lock or reservation, so two nodes creating\nthe same name within moments of each other can both succeed; the cluster user sync\nresolves and flags that collision once the nodes sync.",
+        "description": "This call requires a TSIG signature in the `X-Ninlil-Cluster-Signature` header.",
         "operationId": "apiClusterChannelUsernameCheckPost",
         "requestBody": {
           "content": {
@@ -5278,6 +5946,7 @@
           "ClusterChannel"
         ],
         "summary": "This action returns this node's query counts (last hour, last 24 hours, all retained)\nfor the cluster dashboard. A peer's cluster query statistics collection calls it when an\noperator opens that peer's Cluster page. The counts are computed from the query log on\nevery call and not cached; a dashboard load can afford that. They are read through a\nscope of their own that uses a read replica when one is eligible: a count that is a few\nseconds old is invisible next to a query log the writer batches for up to a second.\nThe request scope cannot choose a replica because the peer authentication has already\nread the registry there.",
+        "description": "This call requires a TSIG signature in the `X-Ninlil-Cluster-Signature` header.",
         "operationId": "apiClusterChannelQueryStatsPost",
         "requestBody": {
           "content": {
@@ -5330,7 +5999,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -5476,7 +6153,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/dhcp-leases": {
@@ -5546,7 +6231,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/dhcp-leases/{id}": {
@@ -5592,7 +6285,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/dhcp-leases/{id}/release": {
@@ -5638,7 +6339,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/dhcp-option-catalog": {
@@ -5702,7 +6411,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/dhcp-scopes/{scopeId}/reservations": {
@@ -5770,7 +6487,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -5827,7 +6552,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/dhcp-scopes/{scopeId}/reservations/{id}": {
@@ -5879,7 +6612,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "put": {
         "tags": [
@@ -5927,7 +6668,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -5959,7 +6708,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/dhcp-scopes/{scopeId}/custom-options": {
@@ -6027,7 +6784,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -6084,7 +6849,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/dhcp-scopes/{scopeId}/custom-options/{id}": {
@@ -6136,7 +6909,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "put": {
         "tags": [
@@ -6184,7 +6965,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -6216,7 +7005,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/dhcp-scopes": {
@@ -6289,7 +7086,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -6364,7 +7169,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/dhcp-scopes/{id}": {
@@ -6421,7 +7234,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "put": {
         "tags": [
@@ -6475,7 +7296,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -6509,7 +7338,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -6532,7 +7369,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/dhcp-scopes/{id}/statistics": {
@@ -6575,7 +7420,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/dhcp-services": {
@@ -6621,7 +7474,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/dhcp-services/{kind}/start": {
@@ -6658,7 +7519,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/dhcp-services/{kind}/stop": {
@@ -6695,7 +7564,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/dhcp-settings/core": {
@@ -6722,7 +7599,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -6867,7 +7752,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/dhcp-settings/protocol": {
@@ -6893,7 +7786,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -7038,7 +7939,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/dhcp-settings/dhcpv6-protocol": {
@@ -7064,7 +7973,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -7209,7 +8126,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/dhcp-settings/relay": {
@@ -7238,7 +8163,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -7386,7 +8319,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/dhcp-settings/dhcpv6-relay": {
@@ -7414,7 +8355,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -7562,7 +8511,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/dhcp-settings/tftp": {
@@ -7591,7 +8548,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -7737,7 +8702,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/dhcp-settings/ra-protocol": {
@@ -7763,7 +8736,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -7908,7 +8889,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/dhcp-settings/ra": {
@@ -7971,7 +8960,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -8136,7 +9133,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/dhcp-tag-rules/{tagRuleId}/options": {
@@ -8201,7 +9206,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -8253,7 +9266,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/dhcp-tag-rules/{tagRuleId}/options/{id}": {
@@ -8302,7 +9323,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "put": {
         "tags": [
@@ -8348,7 +9377,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -8380,7 +9417,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/dhcp-tag-rules": {
@@ -8446,7 +9491,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -8507,7 +9560,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/dhcp-tag-rules/{id}": {
@@ -8557,7 +9618,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "put": {
         "tags": [
@@ -8604,7 +9673,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -8637,7 +9714,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -8660,7 +9745,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/dns64-settings": {
@@ -8685,7 +9778,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -8830,7 +9931,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/access-control-rules": {
@@ -8903,7 +10012,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -8989,7 +10106,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/access-control-rules/{id}": {
@@ -9054,7 +10179,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "put": {
         "tags": [
@@ -9111,7 +10244,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -9134,7 +10275,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/dns-cache": {
@@ -9181,7 +10330,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -9213,7 +10370,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/dns-cache/entries/{name}": {
@@ -9256,7 +10421,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/client-static-address-mappings": {
@@ -9314,7 +10487,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -9359,7 +10540,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/client-static-address-mappings/{id}": {
@@ -9401,7 +10590,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "put": {
         "tags": [
@@ -9440,7 +10637,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -9463,7 +10668,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/dns-cookie-settings": {
@@ -9491,7 +10704,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -9636,7 +10857,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/dns-pipeline-settings": {
@@ -9665,7 +10894,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -9810,7 +11047,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/dns-rewrites": {
@@ -9884,7 +11129,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -9931,7 +11184,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/dns-rewrites/{id}": {
@@ -9976,7 +11237,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "put": {
         "tags": [
@@ -10014,7 +11283,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -10047,7 +11324,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -10070,7 +11355,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/dnssec-key-rollover-settings": {
@@ -10096,7 +11389,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -10241,7 +11542,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/zones/{zoneId}/dnssec-keys": {
@@ -10336,7 +11645,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -10441,7 +11758,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/zones/{zoneId}/dnssec-keys/{id}": {
@@ -10528,7 +11853,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "put": {
         "tags": [
@@ -10573,7 +11906,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -10615,7 +11956,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -10647,7 +11996,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/zones/{zoneId}/dnssec-keys/{id}/roll": {
@@ -10747,7 +12104,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/zones/{zoneId}/dnssec-keys/{id}/confirm-parent-ds-updated": {
@@ -10781,7 +12146,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/dnssec-policy-settings": {
@@ -10809,7 +12182,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -10958,7 +12339,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/event-broker-settings": {
@@ -10995,7 +12384,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -11147,7 +12544,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/filtering-settings": {
@@ -11177,7 +12582,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -11322,7 +12735,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/filter-lists/{listId}/entries": {
@@ -11412,7 +12833,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -11535,7 +12964,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/filter-lists/{listId}/entries/{id}": {
@@ -11634,7 +13071,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "put": {
         "tags": [
@@ -11701,7 +13146,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -11733,7 +13186,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/filter-lists": {
@@ -11811,7 +13272,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -11905,7 +13374,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/filter-lists/{id}": {
@@ -11975,7 +13452,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "put": {
         "tags": [
@@ -12035,7 +13520,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -12069,7 +13562,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -12092,7 +13593,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/filter-pattern-preview": {
@@ -12173,7 +13682,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/forwarders": {
@@ -12257,7 +13774,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -12364,7 +13889,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/forwarders/{id}": {
@@ -12443,7 +13976,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "put": {
         "tags": [
@@ -12507,7 +14048,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -12541,7 +14090,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -12564,7 +14121,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/forwarding-settings": {
@@ -12593,7 +14158,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -12738,7 +14311,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/identity-settings": {
@@ -12771,7 +14352,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -12918,7 +14507,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/mac-vendor-settings": {
@@ -12960,7 +14557,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -13106,7 +14711,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/mac-vendor-settings/refresh": {
@@ -13140,7 +14753,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/documentation": {
@@ -13200,7 +14821,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -13345,7 +14974,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/sso-settings": {
@@ -13365,7 +15002,7 @@
                 },
                 "example": {
                   "enable": true,
-                  "displayName": "Sign in with Authelia",
+                  "displayName": "Single Sign-On",
                   "authority": "https://auth.example.com",
                   "clientId": "ninlil-dns",
                   "clientSecretConfigured": true,
@@ -13380,7 +15017,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -13394,7 +15039,7 @@
               "schema": { },
               "example": {
                 "enable": true,
-                "displayName": "Sign in with Authelia",
+                "displayName": "Single Sign-On",
                 "authority": "https://auth.example.com",
                 "clientId": "ninlil-dns",
                 "clientSecret": "correct-horse-battery-staple",
@@ -13534,7 +15179,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/outbound-query-settings": {
@@ -13560,7 +15213,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -13707,7 +15368,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/permissions": {
@@ -13746,7 +15415,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/presets": {
@@ -13802,7 +15479,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/presets/{name}/apply": {
@@ -13838,7 +15523,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/ptr-sync-settings": {
@@ -13864,7 +15557,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -14010,7 +15711,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/query-log": {
@@ -14148,7 +15857,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -14170,7 +15887,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/query-logging-settings": {
@@ -14198,7 +15923,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -14344,7 +16077,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/rate-limiting-settings": {
@@ -14382,7 +16123,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -14529,7 +16278,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/zones/{zoneId}/records": {
@@ -14641,7 +16398,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -16174,7 +17939,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/zones/{zoneId}/records/{id}": {
@@ -17036,7 +18809,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "put": {
         "tags": [
@@ -17750,7 +19531,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -17793,7 +19582,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -17825,7 +19622,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/recursive-settings": {
@@ -17883,7 +19688,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -18028,7 +19841,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/reverse-proxy-settings": {
@@ -18067,7 +19888,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -18225,7 +20054,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/rewrite-settings": {
@@ -18252,7 +20089,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -18397,7 +20242,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/roles": {
@@ -18472,7 +20325,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -18518,7 +20379,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/roles/{id}": {
@@ -18564,7 +20433,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "put": {
         "tags": [
@@ -18599,7 +20476,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -18622,7 +20507,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/roles/{id}/permissions": {
@@ -18659,7 +20552,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -18694,7 +20595,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/safe-search": {
@@ -18754,7 +20663,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/safe-search/{key}": {
@@ -18809,7 +20726,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -18847,7 +20772,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/secondary-zone-refresh-settings": {
@@ -18872,7 +20805,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -19017,7 +20958,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/self-update": {
@@ -19049,7 +20998,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/self-update/check": {
@@ -19081,7 +21038,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/self-update-settings": {
@@ -19107,7 +21072,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -19252,7 +21225,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/services": {
@@ -19318,7 +21299,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/services/{name}/start": {
@@ -19355,7 +21344,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/services/{name}/stop": {
@@ -19392,7 +21389,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/services/{name}/restart": {
@@ -19429,7 +21434,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/smtp-settings": {
@@ -19462,7 +21475,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -19614,7 +21635,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/auth/sso": {
@@ -19634,7 +21663,7 @@
                 },
                 "example": {
                   "enabled": true,
-                  "displayName": "Sign in with Authelia"
+                  "displayName": "Single Sign-On"
                 }
               }
             }
@@ -19724,7 +21753,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/storage/switch": {
@@ -19776,7 +21813,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -19788,7 +21833,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/transport-settings/plain": {
@@ -19815,7 +21868,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -19965,7 +22026,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/transport-settings/dns-over-tls": {
@@ -20002,7 +22071,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -20147,7 +22224,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/transport-settings/dns-over-https": {
@@ -20173,7 +22258,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -20318,7 +22411,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/transport-settings/dns-over-quic": {
@@ -20356,7 +22457,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -20501,7 +22610,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/transport-settings/dnscrypt": {
@@ -20537,7 +22654,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -20683,7 +22808,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/tsig-keys": {
@@ -20761,7 +22894,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -20809,7 +22950,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/tsig-keys/{id}": {
@@ -20851,7 +23000,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "put": {
         "tags": [
@@ -20889,7 +23046,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -20922,7 +23087,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -20945,7 +23118,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/tsig-settings": {
@@ -20969,7 +23150,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -21114,7 +23303,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/auth/two-factor/status": {
@@ -21141,7 +23338,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/auth/two-factor/authenticator/setup": {
@@ -21178,7 +23383,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/auth/two-factor/authenticator/enable": {
@@ -21204,7 +23417,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/auth/two-factor/disable": {
@@ -21230,7 +23451,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/auth/two-factor/email/send": {
@@ -21244,7 +23473,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/auth/two-factor/recovery-codes/generate": {
@@ -21279,7 +23516,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/users": {
@@ -21359,7 +23604,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -21410,7 +23663,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/users/{id}": {
@@ -21459,7 +23720,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "put": {
         "tags": [
@@ -21496,7 +23765,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -21519,7 +23796,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/users/{id}/roles": {
@@ -21556,7 +23841,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/users/{id}/roles/{roleName}": {
@@ -21589,7 +23882,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/users/{id}/permissions": {
@@ -21626,7 +23927,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -21661,7 +23970,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/users/me": {
@@ -21690,7 +24007,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -21728,7 +24053,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/users/me/change-password": {
@@ -21755,7 +24088,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/users/me/email": {
@@ -21763,7 +24104,8 @@
         "tags": [
           "Users"
         ],
-        "summary": "This action changes the caller's own e-mail address. It requires the current password; a\nwrong one returns 400 with Identity's `PasswordMismatch` error. Wrong passwords are\ncounted per account, together with those of the password change: once 5 have been\nsubmitted within 15 minutes, this returns 429 with a `Retry-After` header, even\nfor the correct password, until the window ends. An invalid address\nor one another account uses returns 400 with Identity's error. Requires only a\nsigned-in caller.\n<list type=\"bullet\"><item><b>Confirmation required</b> (the\n        `Identity:EmailChange:RequireConfirmation` setting, the default): SMTP and\n        the public base URL must be configured, otherwise this returns 400 naming what\n        is missing. It e-mails a link to the new address and returns 202 with a body\n        whose `confirmationSent` is true. Nothing on the account changes until the\n        link is submitted to `POST /api/auth/confirm-email-change`, which\n        also marks the address confirmed.\n    </item><item><b>Not required</b>: the address changes at once and the response is 200 with\n        the profile. The account's confirmed state stays as it was, as after an\n        administrator's change in `PUT /api/users/{id}`, so a mistyped address can cut\n        off e-mailed two-factor codes, which go only to a confirmed address.\n    </item></list>\nWhen the address changes, the security stamp is replaced and every refresh token is\nrevoked, so every session of the account, the caller's own included, must sign in\nagain, and a notice goes to the old address if SMTP is configured.",
+        "summary": "This action changes the caller's own e-mail address. It requires the current password; a\nwrong one returns 400 with Identity's `PasswordMismatch` error. Wrong passwords are\ncounted per account, together with those of the password change: once 5 have been\nsubmitted within 15 minutes, this returns 429 with a `Retry-After` header, even\nfor the correct password, until the window ends. An invalid address\nor one another account uses returns 400 with Identity's error. Requires only a\nsigned-in caller.",
+        "description": "- **Confirmation required** (the default for `Identity:EmailChange:RequireConfirmation`).\n  Set up SMTP and the public base URL first. If either is missing, the response is 400.\n  The server e-mails a link to the new address and returns 202 with\n  `confirmationSent` set to true. The address changes and becomes confirmed when\n  the user submits the link to `POST /api/auth/confirm-email-change`.\n- **Confirmation disabled**. The address changes immediately and the response is 200\n  with the profile. The account keeps its confirmation state, as with\n  `PUT /api/users/{id}`. Check the spelling because only confirmed addresses receive\n  two-factor codes.\n            \nChanging the address replaces the security stamp and revokes all refresh tokens.\nEvery session must sign in again. If SMTP is configured, the old address gets a notice.",
         "operationId": "apiUsersMeEmailPost",
         "requestBody": {
           "content": {
@@ -21810,7 +24152,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/users/{id}/reset-password": {
@@ -21818,7 +24168,8 @@
         "tags": [
           "Users"
         ],
-        "summary": "This action resets an account's password for an administrator, for an account that\ncannot supply its current password as `POST /api/users/me/change-password` requires.\n`AdminResetPasswordRequest.mode` picks one of two modes (see\n`AdminPasswordResetMode`). Requires `users:write`.\n<list type=\"bullet\"><item>`AutoGenerate` sets a generated strong\n        password at once, through a reset token, so Identity's usual validation and\n        hashing apply, and returns it in this response only. It also replaces the\n        account's security stamp and revokes every refresh token of the account, so\n        every access token issued before the reset answers 401 on its next request.\n    </item><item>`EmailLink` e-mails the account a link to\n        the admin console's \"set new password\" page, which submits to\n        `POST /api/auth/reset-password`. The link carries an\n        Identity reset token, Base64Url-encoded for the query string (see\n        `ConfirmPasswordResetRequest`). The account must have an e-mail\n        address, and SMTP and the public base URL the link points at must be\n        configured (see `/api/smtp-settings`); otherwise this returns 400\n        with a clear message.\n    </item></list>",
+        "summary": "This action resets an account's password for an administrator, for an account that\ncannot supply its current password as `POST /api/users/me/change-password` requires.\n`AdminResetPasswordRequest.mode` picks one of two modes (see\n`AdminPasswordResetMode`). Requires `users:write`.",
+        "description": "- `AutoGenerate` sets a strong password immediately through an Identity reset\n  token. Identity validates and hashes it. Only this response contains the password.\n  The reset replaces the security stamp and revokes all refresh tokens. Existing\n  access tokens receive 401 on their next request.\n- `EmailLink` sends a link to the console's password reset page. The page submits\n  the Base64Url-encoded Identity reset token to `POST /api/auth/reset-password`\n  in a `ConfirmPasswordResetRequest`. The account needs an e-mail address.\n  Configure SMTP and the public base URL at `/api/smtp-settings`. A missing\n  prerequisite returns 400.",
         "operationId": "apiUsersIdResetPasswordPost",
         "parameters": [
           {
@@ -21858,7 +24209,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/webhook-delivery-settings": {
@@ -21884,7 +24243,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -22029,7 +24396,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/webhooks": {
@@ -22109,7 +24484,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -22176,7 +24559,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/webhooks/{id}": {
@@ -22224,7 +24615,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "put": {
         "tags": [
@@ -22272,7 +24671,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -22306,7 +24713,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -22329,7 +24744,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/webhooks/{id}/delivery-attempts": {
@@ -22418,7 +24841,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/web-listen-settings": {
@@ -22453,7 +24884,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -22599,7 +25038,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/zones": {
@@ -22723,7 +25170,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -22943,7 +25398,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/zones/{id}": {
@@ -23059,7 +25522,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "put": {
         "tags": [
@@ -23199,7 +25670,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -23232,7 +25711,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -23255,7 +25742,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/zones/{id}/catalog-members": {
@@ -23293,7 +25788,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/zones/{id}/catalog-membership": {
@@ -23330,7 +25833,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -23353,7 +25864,15 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/zones/{id}/reconcile-caa": {
@@ -23391,7 +25910,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/zones/{id}/reconcile-ptr": {
@@ -23430,7 +25957,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/zone-signing-settings": {
@@ -23457,7 +25992,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -23602,7 +26145,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/zone-transfer-client-settings": {
@@ -23629,7 +26180,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -23774,7 +26333,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     },
     "/api/zone-transfer-settings": {
@@ -23798,7 +26365,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -23943,7 +26518,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
       }
     }
   },
@@ -32083,14 +34666,15 @@
         "description": "A JSON Web Token access token issued by POST /api/auth/login.",
         "scheme": "Bearer",
         "bearerFormat": "JWT"
+      },
+      "ApiToken": {
+        "type": "apiKey",
+        "description": "An API token created by POST /api/api-tokens. Type the word ApiToken, a space, then the token. Example: ApiToken 0123456789abcdef (not a real token). Fill only one of the two fields, Bearer or ApiToken.",
+        "name": "Authorization",
+        "in": "header"
       }
     }
   },
-  "security": [
-    {
-      "Bearer": [ ]
-    }
-  ],
   "tags": [
     {
       "name": "AcmeSettings"

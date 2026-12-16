@@ -150,6 +150,7 @@ public static class ServiceCollectionAuthoritativeExtension
         // registered after both caches, because the host starts hosted services in registration
         // order and the first pass compares with what they loaded.
         instance.AddHostedService<ZoneCacheBackstopService>();
+        instance.AddSingleton<PeerZoneCacheRefresh>();
 
         // Re-sign a zone when it changes.
         instance.AddScoped<

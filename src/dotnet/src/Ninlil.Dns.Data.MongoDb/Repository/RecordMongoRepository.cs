@@ -81,4 +81,25 @@ public class RecordMongoRepository(NinlilDnsMongoContext context, MongoChangeTra
                 record => record.ZoneId == zoneId,
                 cancellationToken: stoppingToken
             );
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<RecordEntity>> ListScavengeableAsync(
+        Guid zoneId,
+        DateTimeOffset olderThanUtc,
+        int max,
+        CancellationToken stoppingToken = default
+    )
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(max);
+
+        return await Collection
+            .Find(record =>
+                record.ZoneId == zoneId
+                && record.DynamicRefreshedUtc != null
+                && record.DynamicRefreshedUtc < olderThanUtc
+            )
+            .SortBy(record => record.DynamicRefreshedUtc)
+            .Limit(max)
+            .ToListAsync(stoppingToken);
+    }
 }

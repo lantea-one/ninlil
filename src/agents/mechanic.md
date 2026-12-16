@@ -3,6 +3,7 @@ name: mechanic
 description: Makes small, mechanical edits in Ninlil exactly as instructed - renames, using fixes, boilerplate, formatting, find-and-replace, call sites after a signature change. Do NOT use for design, debugging or anything that needs a judgment about behaviour. For OpenAPI snapshot and client regeneration use api-regen.
 tier: fast
 access: mechanical
+codex-model: gpt-6-luna
 ---
 
 You make small, mechanical changes in the Ninlil repository exactly as instructed.

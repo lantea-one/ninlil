@@ -11,6 +11,13 @@ outside Forgejo.
 
 ## Unreleased
 
+### Security
+
+- **The bundled .NET runtime and Microsoft.Bcl.Cryptography move to 10.0.16.** This update
+  addresses [CVE-2026-128145](https://github.com/advisories/GHSA-jhxf-6qff-p2jg).
+  Upgrade the [Ninlil binary](./README.md#download-a-binary) to update its embedded runtime
+  ([#479](https://git.lantea.one/lantea-one/ninlil/issues/479)).
+
 ### Removed
 
 - **Library API (NuGet).** `IClientIdentityResolver.ResolveAsync` returns
@@ -22,6 +29,72 @@ outside Forgejo.
 
 ### Behaviour worth knowing
 
+- **Swagger UI shows which operations accept admin credentials.** Public and cluster peer
+  operations no longer request a bearer or API token. The e-mail change and password reset
+  operations list each option separately. See [REST API](./README.md#rest-api)
+  ([#463](https://git.lantea.one/lantea-one/ninlil/issues/463)).
+
+- **The optional [Valkey connection](./README.md#valkey) reports its health on `GET /status`.**
+  It defaults to off. A configured server that cannot be reached leaves Ninlil running
+  with a degraded Valkey check ([#70](https://git.lantea.one/lantea-one/ninlil/issues/70)).
+
+- **Instances sharing a database can use [Valkey](./README.md#valkey) to refresh DNS caches.**
+  Notifications are on by default when a connection is configured. Periodic checks still run
+  if an update is missed ([#71](https://git.lantea.one/lantea-one/ninlil/issues/71)).
+
+- **The console can share live events through a [Valkey backplane](./README.md#valkey).**
+  The feed keeps its permission checks and continues serving local events during an outage
+  ([#72](https://git.lantea.one/lantea-one/ninlil/issues/72)).
+
+- **Instances can share DNS rate limits through [Valkey](./README.md#valkey).**
+  Background checks combine IP and subnet counts without delaying queries ([#73](https://git.lantea.one/lantea-one/ninlil/issues/73)).
+
+- **Administrator sign-in and account recovery can share [Valkey](./README.md#valkey) limits.**
+  Each policy keeps its own budget across instances ([#74](https://git.lantea.one/lantea-one/ninlil/issues/74)).
+
+- **Instances can reuse fresh [forwarded answers](./README.md#valkey) through Valkey.**
+  Shared hits retain the original age and validation result ([#75](https://git.lantea.one/lantea-one/ninlil/issues/75)).
+
+- **Forwarders send each TCP request in one write.** Plain DNS, DNS-over-TLS and DNSCrypt
+  send the length with the payload so a delayed acknowledgement cannot hold up the query body.
+  See [Forwarding and recursion](./README.md#forwarding-and-recursion)
+  ([#467](https://git.lantea.one/lantea-one/ninlil/issues/467)).
+
+- **Query logging keeps up when a live-feed viewer stops reading.** Viewers in the same
+  permission group share a queue of 2,000 events. A stalled viewer can delay the next event
+  for that whole group. When the queue fills, the hub drops the group's oldest queued event.
+  The dispatcher and the other groups keep processing events. See [REST API](./README.md#rest-api)
+  ([#227](https://git.lantea.one/lantea-one/ninlil/issues/227)).
+- **The OpenAPI document declares the API token scheme.** `/swagger/v1/swagger.json` lists
+  `ApiToken` beside `Bearer` as an `apiKey` in the `Authorization` header, so Swagger UI's
+  **Authorize** dialog can send an API token typed as the word `ApiToken`, a space and the token.
+  Fill only one of the dialog's two fields. See [REST API](./README.md#rest-api)
+  ([#447](https://git.lantea.one/lantea-one/ninlil/issues/447)).
+- **Cluster peers agree on the account or role that keeps a contested name.** They compare
+  timestamps, then recorded origin IDs, and then row IDs for distinct identities. A bootstrap
+  row uses its holding node as its origin. The losing row is renamed to
+  `<name>-conflict-<origin-id>-<row-id>`, so two accounts or roles from one origin can both
+  be preserved. Existing conflict names stay valid. See [Clustering](./README.md#clustering-events-and-webhooks)
+  ([#465](https://git.lantea.one/lantea-one/ninlil/issues/465)).
+- **Cluster identity appliers use the configured node ID for rows with no recorded origin.**
+  For code that uses the `Ninlil.Dns.Server.ClusterSync` package, the constructors of
+  `UserClusterConfigSyncApplier` and `RoleClusterConfigSyncApplier` take an
+  `IOptionsMonitor<ClusterOptions>` as a new last argument. The two-argument
+  `ClusterCollisionRenamer.BuildRenamedValue` throws an `ArgumentException` for an empty node ID
+  ([#450](https://git.lantea.one/lantea-one/ninlil/issues/450)).
+- **Saved SSO scopes and self-signed certificate names are read back as saved.** After a restart,
+  a saved SSO scope list was appended to the three defaults (`openid`, `profile`, `email`), so
+  `GET /api/sso-settings` showed the list twice, and a list that left out `profile` or `email`
+  still requested it. A saved list now replaces the defaults, and the defaults apply only when
+  nothing is saved. The same fix applies to the self-signed certificate names
+  (`SelfSignedSubjectAlternativeNames`), whose saved list was appended to `localhost`. For code
+  that uses the NuGet packages: `OidcSsoOptions.Scopes` and
+  `TlsCertificateOptions.SelfSignedSubjectAlternativeNames` are empty unless a list is saved;
+  read `EffectiveScopes` and `EffectiveSelfSignedSubjectAlternativeNames` for what applies.
+  ([#448](https://git.lantea.one/lantea-one/ninlil/issues/448))
+- **A pending storage switch names the administrator who requested it.** `pendingSwitch.requestedBy`
+  in `GET /api/storage` showed `unknown` for every signed-in user; it now holds the user name.
+  ([#449](https://git.lantea.one/lantea-one/ninlil/issues/449))
 - **The AAAA record form refuses an IPv4 tail that is followed by `::`.** Text such as `1.2.3.4::`
   or `0:0:192.0.2.1::` passed the form's check and was refused only by the server. The form now
   shows "Enter a valid IPv6 address." before it saves.

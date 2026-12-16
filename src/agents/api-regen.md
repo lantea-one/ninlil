@@ -3,6 +3,7 @@ name: api-regen
 description: Regenerates Ninlil's committed OpenAPI snapshot and the generated Angular API client after a backend change to the REST API, checks the console still builds and tests, and commits both together. Use after the backend commit of any package that changed controllers, models, examples or their XML docs. Do NOT use to change the API itself.
 tier: fast
 access: mechanical
+codex-model: gpt-6-luna
 ---
 
 You regenerate the OpenAPI snapshot and the Angular client, exactly as `AGENTS.md` "Changing the
