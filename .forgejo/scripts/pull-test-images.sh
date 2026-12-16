@@ -7,7 +7,7 @@ cd "$(dirname "$0")/../.."
 # Multiple fixtures need the same database image. Pull once per digest before parallel fixture
 # startup to avoid throttling the registry on an empty runner cache.
 pin_pattern='[A-Za-z0-9][A-Za-z0-9._/-]*:[A-Za-z0-9._-]+@sha256:[0-9a-f]{64}'
-pins="$(grep -rhoE --include='*.cs' --exclude-dir=bin --exclude-dir=obj "${pin_pattern}" src/dotnet/tests | sort -u)"
+pins="$(grep -rhoE --include='*.cs' --include='Dockerfile' --exclude-dir=bin --exclude-dir=obj "${pin_pattern}" src/dotnet/tests | sort -u)"
 while IFS= read -r image; do
     if docker image inspect "${image}" >/dev/null 2>&1; then
         continue
