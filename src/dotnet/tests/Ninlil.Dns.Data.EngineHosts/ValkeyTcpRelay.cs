@@ -2,13 +2,13 @@ using System.Net;
 using System.Net.Sockets;
 
 // Define our namespace.
-namespace Ninlil.Common.Valkey.Tests;
+namespace Ninlil.Dns.Data.EngineHosts;
 
 /// <summary>
 ///     Keeps the client's loopback endpoint stable when Docker assigns a different host port
 ///     to the Valkey container after a restart.
 /// </summary>
-internal sealed class ValkeyTcpRelay : IAsyncDisposable
+public sealed class ValkeyTcpRelay : IAsyncDisposable
 {
     private readonly TcpListener listener = new(IPAddress.Loopback, 0);
     private readonly CancellationTokenSource shutdown = new();

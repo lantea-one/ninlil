@@ -39,7 +39,21 @@ from the primary database and refresh again after reconnecting. Periodic checks 
 a notification is missed.
 
 A cluster with separate databases uses the cluster channel to copy the supported data. Valkey
-carries only change notifications and cannot synchronize separate databases.
+cache notifications cannot synchronize separate databases.
+
+## Share the console's live feed through Valkey
+
+The SignalR backplane can carry live events without a broker. Use a common Valkey server and
+a nonempty key prefix for instances allowed to share event data. Set
+`NINLIL_VALKEY_ENABLE_SIGNAL_R_BACKPLANE=true` on each instance and restart Ninlil. Turn off
+cache invalidation if the instances use separate databases.
+Use a trusted Valkey server. A prefix separates traffic but grants no protection against
+other publishers or subscribers. Restrict channel access to trusted instances with Valkey ACLs.
+
+A signed-in viewer needs the same permission for local and remote events, such as `zones:read`
+for zone changes. When a broker is configured too, the feed ignores broker copies to avoid
+duplicates. If Valkey disconnects, viewers still see local events. Remote events resume on
+reconnection. Events missed while disconnected cannot be recovered.
 
 ## Before you start
 

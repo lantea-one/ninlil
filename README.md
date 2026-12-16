@@ -4028,6 +4028,20 @@ extra NOTIFY, PTR sync or webhook. Peers refresh their caches on reconnect becau
 does not replay missed notifications. The [periodic cache checks](#read-replicas-and-database-clusters)
 continue even when the channel is unavailable.
 
+**SignalR live feed.** The Valkey backplane is an alternative to the event broker for the
+console's live feed. Set `NINLIL_VALKEY_ENABLE_SIGNAL_R_BACKPLANE=true` on every participating
+instance, use the same Valkey server and nonempty key prefix, then restart Ninlil. Only share
+a prefix among instances whose administrators may see each other's events. A viewer still needs
+the matching permission on the instance where they sign in, such as `zones:read` for zone changes.
+If the instances use separate databases, turn off cache invalidation.
+Use a trusted Valkey server. A prefix separates traffic but grants no protection against
+other publishers or subscribers. Restrict channel access to trusted instances with Valkey ACLs.
+
+When both transports are configured, SignalR takes live events from the backplane and ignores
+their broker copies. The broker still carries events to other consumers. During a Valkey outage,
+viewers can connect and receive events from their own instance. Remote events resume after
+reconnection. Events missed while disconnected cannot be recovered.
+
 ### Clustering, events and webhooks
 
 #### What it does
@@ -4469,8 +4483,8 @@ Each command below runs on node A unless it says otherwise.
 - **Every event reaches the process that made it directly.** The broker adds the other
   instances. Each event carries the id of the instance that made it, and an instance drops the
   events the broker sends back to it. An instance acts only on events it made, with one
-  exception: the console's live feed also shows events from every instance that shares the
-  broker. A `DnsZoneChanged` from another instance, for example, does not trigger this
+  exception: the console's live feed also shows events from other instances sharing the
+  broker, unless the [Valkey backplane](#valkey) handles the feed. A `DnsZoneChanged` from another instance, for example, does not trigger this
   instance's webhooks, NOTIFY or cache reloads. Instances sharing a database pick up the change
   through Valkey or the one-minute zone check.
 - **The broker carries every event except settings sync.** The settings-sync event holds settings
@@ -5900,6 +5914,7 @@ curl -k -s -o /dev/null -w '%{http_code}\n' https://127.0.0.1:18443/api/users -H
   wait longer for the next event. The queue holds 2,000 events and drops the oldest queued event
   when full. The server logs how many feed events it skipped, at most once per minute.
   DNS answering, query logging and the other permission groups continue independently.
+  To include other instances' events, use the [Valkey backplane](#valkey) or the event broker.
 - **The console is a client of the API.** Anything it does, you can do with `curl`. The
   [REST API](#rest-api) section shows how.
 

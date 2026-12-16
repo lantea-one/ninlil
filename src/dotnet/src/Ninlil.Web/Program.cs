@@ -721,26 +721,41 @@ builder.Services.AddScoped<PasswordResetLinkSender>();
 // Scoped for the same reason. Builds and sends the self-service e-mail change messages.
 builder.Services.AddScoped<EmailChangeLinkSender>();
 
-// DnsEventsHubBroadcaster is one singleton, registered under its concrete type and under each
-// IDnsServerEventSubscriber<TEvent> it implements, all resolving to the same instance, as
-// DnsServerEventPublisher is. It is also a hosted service: its sender loops do the SignalR sends,
-// so the event dispatcher only queues an event and never waits on a viewer.
+// The broker and the backplane may carry the same event. With the backplane enabled
+// only the originating instance publishes it to Valkey. Every host delivers it locally.
+builder.Services.AddValkey(builder.Configuration);
+ValkeyOptions valkey = builder
+    .Configuration.GetSection(ValkeyOptions.SectionName)
+    .Get<ValkeyOptions>();
+bool useBackplane =
+    valkey is { EnableSignalRBackplane: true }
+    && !string.IsNullOrWhiteSpace(valkey.ConnectionString)
+    && !string.IsNullOrWhiteSpace(valkey.KeyPrefix);
 builder.Services.AddSingleton<DnsEventsHubBroadcaster>();
 builder.Services.AddHostedService(provider =>
     provider.GetRequiredService<DnsEventsHubBroadcaster>()
 );
-builder.Services.AddSingleton<IDnsServerEventSubscriber<DnsQueryReceivedEvent>>(provider =>
-    provider.GetRequiredService<DnsEventsHubBroadcaster>()
-);
-builder.Services.AddSingleton<IDnsServerEventSubscriber<DnsQueryAnsweredEvent>>(provider =>
-    provider.GetRequiredService<DnsEventsHubBroadcaster>()
-);
-builder.Services.AddSingleton<IDnsServerEventSubscriber<DnsZoneChangedEvent>>(provider =>
-    provider.GetRequiredService<DnsEventsHubBroadcaster>()
-);
-builder.Services.AddSingleton<IDnsServerEventSubscriber<DnsCacheEvictedEvent>>(provider =>
-    provider.GetRequiredService<DnsEventsHubBroadcaster>()
-);
+
+if (useBackplane)
+{
+    builder.Services.AddSingleton<ValkeyFeedRelay>();
+    builder.Services.AddHostedService(provider => provider.GetRequiredService<ValkeyFeedRelay>());
+}
+
+void SubscribeFeed<TEvent>()
+    where TEvent : class, IDnsServerEvent
+{
+    builder.Services.AddSingleton<IDnsServerEventSubscriber<TEvent>>(provider =>
+        useBackplane
+            ? provider.GetRequiredService<ValkeyFeedRelay>()
+            : provider.GetRequiredService<DnsEventsHubBroadcaster>()
+    );
+}
+
+SubscribeFeed<DnsQueryReceivedEvent>();
+SubscribeFeed<DnsQueryAnsweredEvent>();
+SubscribeFeed<DnsZoneChangedEvent>();
+SubscribeFeed<DnsCacheEvictedEvent>();
 
 // The hub's payloads need the IPAddress and enum handling the rest of the application uses:
 // System.Text.Json cannot write an IPAddress by itself (reading an IPv4 address's ScopeId
@@ -754,11 +769,6 @@ builder
         options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     });
 
-// AddValkey registers the health check even when this host has no connection configured.
-builder.Services.AddValkey(builder.Configuration);
-ValkeyOptions valkey = builder
-    .Configuration.GetSection(ValkeyOptions.SectionName)
-    .Get<ValkeyOptions>();
 if (
     valkey is { EnableCacheInvalidation: true }
     && !string.IsNullOrWhiteSpace(valkey.ConnectionString)

@@ -12,9 +12,9 @@ namespace Ninlil.Web.Hubs;
 ///     subscribes (<see cref="IDnsServerEventSubscriber{TEvent}" />) to each event type the hub
 ///     carries and forwards each event unchanged to the connected clients whose user holds the
 ///     permission that event type requires (see <see cref="DnsEventsHub" />). It implements
-///     <see cref="IDnsServerRemoteEventSubscriber" />, so with a broker transport the live feed
-///     shows the events of every instance that shares the broker; this process's own events
-///     always arrive directly, whatever <c>DnsServer:Events:Transport</c> is.
+///     <see cref="IDnsServerRemoteEventSubscriber" /> so the broker can carry peer events.
+///     With the Valkey backplane, <see cref="ValkeyFeedRelay" /> subscribes in its place and
+///     routes both local and peer events through these queues, ignoring broker copies.
 ///     <para>
 ///         <strong>The dispatcher never waits on a viewer.</strong>
 ///         <see cref="DnsServerEventDispatcher" /> delivers events one at a time, and a SignalR
@@ -53,13 +53,7 @@ public sealed class DnsEventsHubBroadcaster(
     IHubContext<DnsEventsHub> hubContext,
     ILogger<DnsEventsHubBroadcaster> logger,
     int queueCapacity = DnsEventsHubBroadcaster.QueueCapacity
-)
-    : BackgroundService,
-        IDnsServerRemoteEventSubscriber,
-        IDnsServerEventSubscriber<DnsQueryReceivedEvent>,
-        IDnsServerEventSubscriber<DnsQueryAnsweredEvent>,
-        IDnsServerEventSubscriber<DnsZoneChangedEvent>,
-        IDnsServerEventSubscriber<DnsCacheEvictedEvent>
+) : BackgroundService, IDnsServerRemoteEventSubscriber, IDnsServerEventSubscriber<IDnsServerEvent>
 {
     /// <summary>
     ///     Each permission group buffers up to 2,000 events. At 2,000 to 4,000 queries per
@@ -89,35 +83,41 @@ public sealed class DnsEventsHubBroadcaster(
 
     /// <summary>
     ///     This property contains one bounded queue per permission group, created on first use. The drop
-    ///     callback runs on the thread that writes (the dispatcher) and is the only place a drop
+    ///     callback runs on the thread that writes and is the only place a drop
     ///     is visible.
     /// </summary>
     private Dictionary<string, Channel<FeedMessage>> Queues =>
         LazyInitializer.EnsureInitialized(ref _queuesByPermission, CreateQueues);
 
     /// <inheritdoc />
-    public ValueTask HandleAsync(
-        DnsQueryReceivedEvent domainEvent,
-        CancellationToken stoppingToken
-    ) => Enqueue("DnsQueryReceived", DnsEventsHub.QueryEventsPermission, domainEvent);
+    public ValueTask HandleAsync(IDnsServerEvent domainEvent, CancellationToken stoppingToken)
+    {
+        Enqueue(domainEvent);
+        return ValueTask.CompletedTask;
+    }
 
-    /// <inheritdoc />
-    public ValueTask HandleAsync(
-        DnsQueryAnsweredEvent domainEvent,
-        CancellationToken stoppingToken
-    ) => Enqueue("DnsQueryAnswered", DnsEventsHub.QueryEventsPermission, domainEvent);
-
-    /// <inheritdoc />
-    public ValueTask HandleAsync(
-        DnsZoneChangedEvent domainEvent,
-        CancellationToken stoppingToken
-    ) => Enqueue("DnsZoneChanged", DnsEventsHub.ZoneEventsPermission, domainEvent);
-
-    /// <inheritdoc />
-    public ValueTask HandleAsync(
-        DnsCacheEvictedEvent domainEvent,
-        CancellationToken stoppingToken
-    ) => Enqueue("DnsCacheEvicted", DnsEventsHub.CacheEventsPermission, domainEvent);
+    /// <summary>
+    ///     Selects the group and client method locally. Even a backplane message cannot supply
+    ///     a group, choose a method or address an individual connection.
+    /// </summary>
+    internal void Enqueue(IDnsServerEvent domainEvent)
+    {
+        switch (domainEvent)
+        {
+            case DnsQueryReceivedEvent:
+                Enqueue("DnsQueryReceived", DnsEventsHub.QueryEventsPermission, domainEvent);
+                break;
+            case DnsQueryAnsweredEvent:
+                Enqueue("DnsQueryAnswered", DnsEventsHub.QueryEventsPermission, domainEvent);
+                break;
+            case DnsZoneChangedEvent:
+                Enqueue("DnsZoneChanged", DnsEventsHub.ZoneEventsPermission, domainEvent);
+                break;
+            case DnsCacheEvictedEvent:
+                Enqueue("DnsCacheEvicted", DnsEventsHub.CacheEventsPermission, domainEvent);
+                break;
+        }
+    }
 
     /// <inheritdoc />
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -133,11 +133,9 @@ public sealed class DnsEventsHubBroadcaster(
     ///     This method puts one event on the queue of <paramref name="permission" />'s group and
     ///     returns at once. It never waits: when the queue is full the oldest event is dropped.
     /// </summary>
-    private ValueTask Enqueue<TEvent>(string methodName, string permission, TEvent domainEvent)
+    private void Enqueue(string methodName, string permission, IDnsServerEvent domainEvent)
     {
         Queues[permission].Writer.TryWrite(new FeedMessage(methodName, domainEvent));
-
-        return ValueTask.CompletedTask;
     }
 
     private Dictionary<string, Channel<FeedMessage>> CreateQueues() =>
