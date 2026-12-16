@@ -189,6 +189,17 @@ Each batch contains at most 100 records and advances the SOA serial once when re
 are removed. A claim is removed when its last record disappears. A timestamp-only
 refresh leaves the SOA serial unchanged.
 
+In **Zones**, edit a primary zone and open **Dynamic updates & transfers**.
+For secure registrations, enable dynamic updates and **Allow Kerberos (GSS-TSIG)
+updates**. Enter one principal pattern per line. Leave the unsigned networks list
+empty unless specific networks need access to unowned names.
+
+To age records, select **Allow scavenging of stale dynamic records**. Enter the
+no-refresh and refresh intervals as `d.hh:mm:ss`, such as `7.00:00:00` for seven
+days, and save. The zone's records page shows when each dynamic record was last
+refreshed. With `zones:write`, select **Scavenge now** and confirm to remove
+expired records from that zone.
+
 To enable aging for a zone, send a PATCH with a token that has `zones:write` permission.
 Replace `<zone-id>` and `<token>` with the zone identifier and token. The example uses
 seven days for each interval.
@@ -226,6 +237,10 @@ with the token. The example creates static locator and address records for one d
 controller. Each controller must have a distinct fully qualified hostname beneath the
 domain and at least one IPv4 or IPv6 address when `addLocatorRecords` is `true`.
 The forest-root template assumes every listed controller is a global catalog.
+In the console, open **Zones** and select **New Active Directory zone**.
+Enter the domain and case-sensitive realm. Select **Add DC locator records**
+only when you want to supply static controller records. Enter each controller's
+host name and addresses, then submit the form.
 Omit `domainControllers` and `addLocatorRecords` to create the zones for dynamic
 registration alone. The realm is a literal, case-sensitive Kerberos realm.
 

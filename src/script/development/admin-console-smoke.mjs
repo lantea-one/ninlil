@@ -882,6 +882,12 @@ function buildAdminPages(ids, api, options) {
   });
 
   add('zones-list', '/zones');
+  add('zone-active-directory', '/zones/new-active-directory', {
+    variants: ['dynamic', 'static'],
+    prepare: async (page, variant) => {
+      if (variant === 'static') await page.click('#ad-add-locators');
+    },
+  });
   add('zone-new', '/zones/new', {
     variants: ['Primary', 'Secondary', 'Stub', 'Forwarder', 'SecondaryForwarder', 'Catalog', 'SecondaryCatalog', 'CloudPrimary', 'CloudSecondary'],
     prepare: (page, variant) => page.selectValue('#zone-type', variant),

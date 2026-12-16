@@ -1,7 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { DnsResourceRecordTypeEnum, RecordsService, ZonesService } from '../../../../api-client';
+import {
+  DnsResourceRecordTypeEnum,
+  RecordsService,
+  ZoneTypeEnum,
+  ZonesService,
+} from '../../../../api-client';
+import { AuthService } from '../../../../core/auth/auth.service';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 import { RecordListComponent } from './record-list.component';
 
@@ -22,19 +28,22 @@ describe('RecordListComponent', () => {
     apiZonesZoneIdRecordsIdPatch: jasmine.Spy;
     apiZonesZoneIdRecordsIdDelete: jasmine.Spy;
   };
-  let zonesApiSpy: { apiZonesIdGet: jasmine.Spy };
+  let zonesApiSpy: { apiZonesIdGet: jasmine.Spy; apiZonesIdScavengePost: jasmine.Spy };
   let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
 
-  async function createComponent() {
+  /** Loads an aging-enabled primary zone with one static and one dynamic record. */
+  async function createComponent(canWrite = true) {
     recordsApiSpy = jasmine.createSpyObj('RecordsService', [
       'apiZonesZoneIdRecordsGet',
       'apiZonesZoneIdRecordsIdPatch',
       'apiZonesZoneIdRecordsIdDelete',
     ]);
-    zonesApiSpy = jasmine.createSpyObj('ZonesService', ['apiZonesIdGet']);
+    zonesApiSpy = jasmine.createSpyObj('ZonesService', ['apiZonesIdGet', 'apiZonesIdScavengePost']);
     notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
 
-    zonesApiSpy.apiZonesIdGet.and.returnValue(of({ id: 'zone-1', name: 'example.com' }));
+    zonesApiSpy.apiZonesIdGet.and.returnValue(
+      of({ id: 'zone-1', name: 'example.com', agingEnabled: true, type: ZoneTypeEnum.Primary }),
+    );
     recordsApiSpy.apiZonesZoneIdRecordsGet.and.returnValue(
       of({
         items: [
@@ -52,6 +61,7 @@ describe('RecordListComponent', () => {
             name: 'www',
             type: DnsResourceRecordTypeEnum.A,
             timeToLiveSeconds: 300,
+            dynamicRefreshedUtc: '2026-01-02T12:00:00Z',
             isDisabled: false,
           },
         ],
@@ -75,12 +85,49 @@ describe('RecordListComponent', () => {
       ],
     }).compileComponents();
 
+    spyOn(TestBed.inject(AuthService), 'hasPermission').and.callFake(
+      (permission) => permission !== 'zones:write' || canWrite,
+    );
     const fixture = TestBed.createComponent(RecordListComponent);
     fixture.detectChanges();
     await flushMicrotasks();
     fixture.detectChanges();
     return fixture;
   }
+
+  it('shows the refresh timestamp only for the dynamic record', async () => {
+    const fixture = await createComponent(false);
+    const element: HTMLElement = fixture.nativeElement;
+    const timestamp = element.querySelector('time');
+    expect(element.querySelectorAll('time').length).toBe(1);
+    expect(timestamp?.getAttribute('datetime')).toBe('2026-01-02T12:00:00Z');
+    expect(timestamp?.closest('td')?.textContent).toContain('Dynamic, refreshed');
+  });
+
+  it('hides and rejects scavenging for a caller without zones:write', async () => {
+    const fixture = await createComponent(false);
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.textContent).not.toContain('Scavenge now');
+    await fixture.componentInstance.scavenge();
+    expect(zonesApiSpy.apiZonesIdScavengePost).not.toHaveBeenCalled();
+  });
+
+  it('scavenges only after confirmation and reloads the list when records are removed', async () => {
+    const fixture = await createComponent();
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.textContent).toContain('Scavenge now');
+    zonesApiSpy.apiZonesIdScavengePost.and.returnValue(of({ deletedRecords: 1 }));
+    recordsApiSpy.apiZonesZoneIdRecordsGet.calls.reset();
+
+    const request = fixture.componentInstance.scavenge();
+    expect(zonesApiSpy.apiZonesIdScavengePost).not.toHaveBeenCalled();
+    fixture.componentInstance.onConfirmDialogResolved(true);
+    await request;
+
+    expect(zonesApiSpy.apiZonesIdScavengePost).toHaveBeenCalledOnceWith({ id: 'zone-1' });
+    expect(recordsApiSpy.apiZonesZoneIdRecordsGet).toHaveBeenCalledTimes(1);
+    expect(notificationSpy.success).toHaveBeenCalledWith('Removed 1 stale record.');
+  });
 
   it('loads the zone name and the first page of records on init', async () => {
     const fixture = await createComponent();

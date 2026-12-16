@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { CdkTableModule } from '@angular/cdk/table';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -30,13 +31,16 @@ import { NotificationService } from '../../../../shared/notification/notificatio
 import { IfPermissionDirective } from '../../../../shared/if-permission/if-permission.directive';
 import { HasPermissionPipe } from '../../../../shared/if-permission/has-permission.pipe';
 import { DEFAULT_PAGE_SIZE } from '../../../../shared/pagination/default-page-size';
+import { AuthService } from '../../../../core/auth/auth.service';
+import { supportsDynamicUpdate } from '../../zone.model';
 
 /**
  * This component is a zone's records page (`/zones/:zoneId/records`). It lists the zone's records
  * a page at a time through `GET /api/zones/{zoneId}/records` with server-side `skip`/`take`, and
  * shows the zone name from `GET /api/zones/{id}`. Reading needs `zones:read`. With `zones:write`
  * the operator can add and edit records (`RecordFormComponent`), enable or disable one (a
- * one-field `PATCH`) and delete one. `RecordsController.Delete` refuses to delete the SOA with a
+ * one-field `PATCH`), delete one and scavenge expired dynamic records in aging-enabled zones.
+ * `RecordsController.Delete` refuses to delete the SOA with a
  * 409, so the SOA row's delete button is disabled with a tooltip saying why.
  */
 @Component({
@@ -46,6 +50,7 @@ import { DEFAULT_PAGE_SIZE } from '../../../../shared/pagination/default-page-si
     HasPermissionPipe,
     RouterLink,
     CdkTableModule,
+    DatePipe,
     BadgeComponent,
     ButtonDirective,
     SpinnerComponent,
@@ -64,6 +69,13 @@ export class RecordListComponent {
   private readonly recordsApi = inject(RecordsService);
   private readonly zonesApi = inject(ZonesService);
   private readonly notification = inject(NotificationService);
+  private readonly authService = inject(AuthService);
+
+  /** Whether this saved zone supports on-demand scavenging. */
+  readonly zoneAllowsScavenging = signal(false);
+
+  /** Whether a scavenging confirmation or request is pending. */
+  readonly scavengingPending = signal(false);
 
   /** Whether {@link ConfirmDialogComponent} is currently shown for this list's pending record delete. */
   readonly confirmDialogVisible = signal(false);
@@ -90,7 +102,7 @@ export class RecordListComponent {
   readonly errorMessage = signal<string | null>(null);
 
   constructor() {
-    void this.loadZoneName();
+    void this.loadZone();
     void this.loadPage();
   }
 
@@ -120,9 +132,49 @@ export class RecordListComponent {
     }
   }
 
+  /** Confirms the removal of stale dynamic records and calls the zone's scavenge endpoint. */
+  async scavenge(): Promise<void> {
+    if (
+      !this.authService.hasPermission('zones:write') ||
+      !this.zoneAllowsScavenging() ||
+      this.scavengingPending() ||
+      this.confirmDialogVisible()
+    )
+      return;
+
+    this.scavengingPending.set(true);
+    try {
+      const confirmed = await this.confirm({
+        title: 'Scavenge stale records now?',
+        message:
+          'This permanently removes dynamic records past both aging intervals. Static records are kept.',
+        confirmLabel: 'Scavenge now',
+      });
+      if (!confirmed) return;
+
+      const result = await firstValueFrom(
+        this.zonesApi.apiZonesIdScavengePost({ id: this.zoneId }),
+      );
+      const deleted = result.deletedRecords ?? 0;
+      if (deleted > 0) {
+        this.pageIndex.set(0);
+        await this.loadPage();
+      }
+      this.notification.success(
+        deleted === 0
+          ? 'No stale records removed.'
+          : `Removed ${deleted} stale ${deleted === 1 ? 'record' : 'records'}.`,
+      );
+    } catch (error) {
+      this.notification.error(extractErrorMessage(error, 'Could not scavenge stale records.'));
+    } finally {
+      this.scavengingPending.set(false);
+    }
+  }
+
   /** This method asks for confirmation, then deletes a record. It ignores the SOA, which the server will not delete. */
   async deleteRecord(record: RecordDetail): Promise<void> {
-    if (!record.id || record.type === this.soaType) return;
+    if (!record.id || record.type === this.soaType || this.confirmDialogVisible()) return;
 
     const confirmed = await this.confirm({
       title: `Delete this ${record.type} record?`,
@@ -161,12 +213,15 @@ export class RecordListComponent {
     this.confirmResolve = null;
   }
 
-  private async loadZoneName(): Promise<void> {
+  private async loadZone(): Promise<void> {
     try {
       const zone = await firstValueFrom(this.zonesApi.apiZonesIdGet({ id: this.zoneId }));
       this.zoneName.set(zone.name ?? null);
+      this.zoneAllowsScavenging.set(
+        !!zone.agingEnabled && !!zone.type && supportsDynamicUpdate(zone.type),
+      );
     } catch {
-      // The zone name only feeds the heading; the record list load reports a missing zone.
+      // The record list load reports a missing zone.
     }
   }
 

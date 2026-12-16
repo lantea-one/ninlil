@@ -103,6 +103,14 @@ export const routes: Routes = [
             canActivate: [permissionGuard('zones:write')],
           },
           {
+            path: 'new-active-directory',
+            loadComponent: () =>
+              import('./features/zones/ad-zone-form/ad-zone-form.component').then(
+                (m) => m.AdZoneFormComponent,
+              ),
+            canActivate: [permissionGuard('zones:write')],
+          },
+          {
             path: ':zoneId/edit',
             loadComponent: () =>
               import('./features/zones/zone-form/zone-form.component').then(

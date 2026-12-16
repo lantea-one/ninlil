@@ -1,0 +1,29 @@
+.template-form-card {
+  max-width: var(--ninlil-form-max-width);
+  margin: var(--ninlil-space-5) auto;
+}
+
+.template-fields,
+.controller-fields {
+  display: grid;
+  gap: var(--ninlil-space-3);
+}
+
+.controller-fields {
+  min-width: 0;
+  padding: var(--ninlil-space-3);
+  border: 1px solid var(--cui-border-color);
+  border-radius: var(--cui-card-border-radius);
+  justify-items: start;
+
+  > div {
+    width: 100%;
+  }
+}
+
+.template-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: var(--ninlil-space-2);
+}

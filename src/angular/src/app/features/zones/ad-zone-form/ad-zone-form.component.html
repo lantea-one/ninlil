@@ -1,0 +1,114 @@
+<c-card class="template-form-card">
+  <c-card-header><h1>New Active Directory zone</h1></c-card-header>
+  <form cForm [formGroup]="form" (ngSubmit)="save()">
+    <c-card-body class="template-fields">
+      @if (errorMessage()) {
+        <c-alert color="danger" [dismissible]="false" role="alert">{{ errorMessage() }}</c-alert>
+      }
+      <p>
+        Creates the domain and its separate <code>_msdcs</code> zone with Kerberos updates and
+        record aging enabled.
+      </p>
+      <div>
+        <label cLabel for="ad-domain">Domain name</label>
+        <input
+          cFormControl
+          id="ad-domain"
+          formControlName="domain"
+          placeholder="corp.example"
+          required
+        />
+      </div>
+      <div>
+        <label cLabel for="ad-realm">Kerberos realm</label>
+        <input
+          cFormControl
+          id="ad-realm"
+          formControlName="realm"
+          placeholder="CORP.EXAMPLE"
+          aria-describedby="ad-realm-hint"
+          required
+        />
+        <div cFormText id="ad-realm-hint">
+          The realm is case-sensitive. Principals in this realm can register DNS names.
+        </div>
+      </div>
+      <c-form-check>
+        <input
+          cFormCheckInput
+          id="ad-add-locators"
+          type="checkbox"
+          formControlName="addLocatorRecords"
+          aria-describedby="ad-locators-hint"
+        />
+        <label cFormCheckLabel for="ad-add-locators">Add DC locator records</label>
+        <div cFormText id="ad-locators-hint">
+          Add static records for controllers that provide the global catalog. Leave unchecked if the
+          controllers register their own records.
+        </div>
+      </c-form-check>
+      @if (showControllers()) {
+        <div formArrayName="domainControllers" class="template-fields">
+          @for (row of form.controls.domainControllers.controls; track row; let i = $index) {
+            <fieldset [formGroupName]="i" class="controller-fields">
+              <legend class="form-label">Domain controller {{ i + 1 }}</legend>
+              <div>
+                <label cLabel [for]="'ad-controller-host-' + i">Controller hostname</label>
+                <input
+                  cFormControl
+                  [id]="'ad-controller-host-' + i"
+                  formControlName="hostName"
+                  placeholder="dc1.corp.example"
+                  required
+                />
+              </div>
+              <div>
+                <label cLabel [for]="'ad-controller-addresses-' + i">Controller addresses</label>
+                <textarea
+                  cFormControl
+                  [id]="'ad-controller-addresses-' + i"
+                  formControlName="addresses"
+                  rows="2"
+                  [attr.aria-describedby]="'ad-controller-addresses-hint-' + i"
+                  required
+                ></textarea>
+                <div cFormText [id]="'ad-controller-addresses-hint-' + i">
+                  Enter one IPv4 or IPv6 address per line.
+                </div>
+              </div>
+              @if (form.controls.domainControllers.length > 1) {
+                <button
+                  cButton
+                  color="danger"
+                  variant="outline"
+                  type="button"
+                  (click)="removeController(i)"
+                  [attr.aria-label]="'Remove domain controller ' + (i + 1)"
+                >
+                  Remove controller
+                </button>
+              }
+            </fieldset>
+          }
+          <div>
+            <button
+              cButton
+              color="secondary"
+              variant="outline"
+              type="button"
+              (click)="addController()"
+            >
+              Add controller
+            </button>
+          </div>
+        </div>
+      }
+    </c-card-body>
+    <c-card-footer class="template-actions">
+      <a cButton color="secondary" variant="ghost" routerLink="/zones">Cancel</a>
+      <button cButton color="primary" type="submit" [disabled]="form.invalid || submitting()">
+        {{ submitting() ? 'Creating zones…' : 'Create zones' }}
+      </button>
+    </c-card-footer>
+  </form>
+</c-card>

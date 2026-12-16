@@ -7,6 +7,18 @@
   margin: var(--ninlil-space-5) var(--ninlil-space-5) var(--ninlil-space-2);
 }
 
+.record-list-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ninlil-space-2);
+}
+
+.record-timestamp {
+  display: block;
+  color: var(--cui-secondary-color);
+  font-size: var(--ninlil-font-size-xs);
+}
+
 .back-link {
   display: inline-flex;
   align-items: center;

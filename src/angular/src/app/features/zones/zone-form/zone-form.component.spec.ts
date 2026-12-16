@@ -126,6 +126,111 @@ describe('ZoneFormComponent', () => {
     expect(fixture.componentInstance.form.controls.nsec3Iterations.hasError('max')).toBeFalse();
   });
 
+  it('sends the secure update rules and age intervals for a new zone', async () => {
+    const fixture = await createComponent(null);
+    const element: HTMLElement = fixture.nativeElement;
+    zonesApiSpy.apiZonesPost.and.returnValue(of({ id: 'new-zone' }));
+    fixture.componentInstance.form.controls.name.setValue('example.test');
+
+    const toggle = (id: string) => element.querySelector<HTMLInputElement>(`#${id}`)?.click();
+    const enter = (id: string, value: string) => {
+      const input = element.querySelector<HTMLInputElement>(`#${id}`);
+      if (!input) return;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    };
+    toggle('zone-dynamic-update');
+    toggle('zone-gss-update');
+    toggle('zone-aging');
+    enter('zone-gss-principals', '*@EXAMPLE.TEST\n DC1@EXAMPLE.TEST ');
+    enter('zone-gss-proxies', 'DNS/dhcp.example.test@EXAMPLE.TEST');
+    enter('zone-unsigned-networks', '192.0.2.0/24\n2001:db8::/64');
+    enter('zone-aging-refresh', '3.12:00:00');
+    await fixture.componentInstance.save();
+
+    expect(zonesApiSpy.apiZonesPost).toHaveBeenCalledWith({
+      zoneWriteRequest: jasmine.objectContaining({
+        gssUpdateEnabled: true,
+        gssUpdatePrincipals: ['*@EXAMPLE.TEST', ' DC1@EXAMPLE.TEST '],
+        gssUpdateProxyPrincipals: ['DNS/dhcp.example.test@EXAMPLE.TEST'],
+        unsignedUpdateNetworks: ['192.0.2.0/24', '2001:db8::/64'],
+        agingEnabled: true,
+        agingNoRefreshInterval: '7.00:00:00',
+        agingRefreshInterval: '3.12:00:00',
+      }),
+    });
+  });
+
+  it('preserves stored update and aging settings when another field changes', async () => {
+    const settings = {
+      gssUpdateEnabled: true,
+      gssUpdatePrincipals: ['host/dc.example.test@EXAMPLE.TEST '],
+      gssUpdateProxyPrincipals: [' *@EXAMPLE.TEST'],
+      unsignedUpdateNetworks: ['192.0.2.0/24'],
+      agingEnabled: false,
+      agingNoRefreshInterval: '01:00:00',
+      agingRefreshInterval: '00:20:00.5000000',
+    };
+    const fixture = await createComponent('zone-1', () => {
+      zonesApiSpy.apiZonesIdGet.and.returnValue(
+        of({ ...settings, name: 'example.test', type: ZoneTypeEnum.Primary }),
+      );
+    });
+    zonesApiSpy.apiZonesIdPut.and.returnValue(of(undefined));
+    fixture.componentInstance.form.controls.comments.setValue('Edited');
+    await fixture.componentInstance.save();
+
+    expect(zonesApiSpy.apiZonesIdPut).toHaveBeenCalledWith({
+      id: 'zone-1',
+      zoneWriteRequest: jasmine.objectContaining(settings),
+    });
+  });
+
+  for (const mode of ['create', 'edit'] as const) {
+    it(`${mode} mode ignores hidden aging controls and restores validation on return to Primary`, async () => {
+      const zoneId = mode === 'edit' ? 'zone-1' : null;
+      const fixture = await createComponent(zoneId, () => {
+        zonesApiSpy.apiZonesIdGet.and.returnValue(
+          of({ name: 'example.test', type: ZoneTypeEnum.Primary, gssUpdateEnabled: true }),
+        );
+        zonesApiSpy.apiZonesPost.and.returnValue(of({ id: 'zone-1' }));
+        zonesApiSpy.apiZonesIdPut.and.returnValue(of(undefined));
+      });
+      const { form } = fixture.componentInstance;
+      form.patchValue({
+        name: 'example.test',
+        primaryServerAddressesText: '192.0.2.1',
+        agingNoRefreshInterval: '',
+        agingRefreshInterval: '3651.00:00:00',
+      });
+      expect(form.invalid).toBeTrue();
+
+      form.controls.type.setValue(ZoneTypeEnum.Secondary);
+      expect(form.valid).toBeTrue();
+      form.controls.type.setValue(ZoneTypeEnum.Primary);
+      expect(form.controls.agingNoRefreshInterval.value).toBe('');
+      expect(form.invalid).toBeTrue();
+
+      form.controls.type.setValue(ZoneTypeEnum.Secondary);
+      await fixture.componentInstance.save();
+      const write = mode === 'edit' ? zonesApiSpy.apiZonesIdPut : zonesApiSpy.apiZonesPost;
+      expect(write).toHaveBeenCalledTimes(1);
+      const request = write.calls.mostRecent()?.args[0].zoneWriteRequest;
+      expect(request).toEqual(jasmine.objectContaining({ type: ZoneTypeEnum.Secondary }));
+      for (const field of [
+        'gssUpdateEnabled',
+        'gssUpdatePrincipals',
+        'gssUpdateProxyPrincipals',
+        'unsignedUpdateNetworks',
+        'agingEnabled',
+        'agingNoRefreshInterval',
+        'agingRefreshInterval',
+      ]) {
+        expect(Object.keys(request ?? {})).not.toContain(field);
+      }
+    });
+  }
+
   it('a new zone starts at 0 NSEC3 iterations', async () => {
     const fixture = await createComponent(null);
 

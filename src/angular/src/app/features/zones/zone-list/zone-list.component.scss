@@ -7,6 +7,12 @@
   margin: var(--ninlil-space-5) var(--ninlil-space-5) var(--ninlil-space-2);
 }
 
+.zone-list-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ninlil-space-2);
+}
+
 .table-card {
   margin: 0 var(--ninlil-space-5) var(--ninlil-space-5);
   background: var(--cui-card-bg, transparent);
