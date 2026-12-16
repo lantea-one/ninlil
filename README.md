@@ -6511,7 +6511,8 @@ variables) and run `.forgejo/scripts/linux-packages-smoke.sh dist`.
 
 **Pins.** Every base image is `name:tag@sha256:<multi-architecture index digest>` (the
 [`Dockerfile`](./Dockerfile), [`docker/ci.Dockerfile`](./docker/ci.Dockerfile),
-[`docker-compose.yml`](./docker-compose.yml) and the PostgreSQL test host), and every
+[`docker-compose.yml`](./docker-compose.yml), the database and Valkey test hosts and the
+[Kerberos test image](./src/dotnet/tests/Ninlil.Dns.Data.EngineHosts/Kerberos/Dockerfile)), and every
 `actions/checkout`, `forgejo/upload-artifact` and `forgejo/download-artifact` is a commit with its tag in a comment. The tag
 is for readers; the digest or
 commit decides what runs. `bump-pins.yml` runs
