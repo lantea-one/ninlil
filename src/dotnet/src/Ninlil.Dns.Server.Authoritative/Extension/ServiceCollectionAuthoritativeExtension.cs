@@ -14,6 +14,7 @@ using Ninlil.Dns.Server.Authoritative.Ptr;
 using Ninlil.Dns.Server.Authoritative.Refresh;
 using Ninlil.Dns.Server.Authoritative.Resolution;
 using Ninlil.Dns.Server.Authoritative.Scavenging;
+using Ninlil.Dns.Server.Authoritative.Templates;
 using Ninlil.Dns.Server.Authoritative.Transfer;
 using Ninlil.Dns.Server.Authoritative.Update;
 using Ninlil.Dns.Server.Core.Events;
@@ -126,6 +127,7 @@ public static class ServiceCollectionAuthoritativeExtension
 
         // Scoped, because it uses the scoped repositories and unit of work.
         instance.AddScoped<IZoneUpdateService, ZoneUpdateService>();
+        instance.AddScoped<ActiveDirectoryZoneTemplateService>();
         instance
             .AddOptions<DnsScavengingOptions>()
             .Bind(configuration.GetSection(DnsScavengingOptions.SectionName))

@@ -126,6 +126,31 @@ public partial class ZoneUpdateService(
                 $"Zone '{zone.Name}' already has records; it cannot be bootstrapped again."
             );
 
+        await StageBootstrapAsync(
+            zone,
+            records,
+            recordRepository,
+            journalRepository,
+            stoppingToken
+        );
+
+        await unitOfWork.SaveChangesAsync(stoppingToken);
+
+        eventPublisher.Publish(new DnsZoneChangedEvent(DateTimeOffset.UtcNow, zoneId, zone.Name));
+    }
+
+    /// <summary>
+    ///     Stages a new zone's contents and initial journal together. A template stages every
+    ///     zone before its single save so no reader sees a partial delegation.
+    /// </summary>
+    internal static async Task StageBootstrapAsync(
+        ZoneEntity zone,
+        IReadOnlyList<RecordEntity> records,
+        IRecordRepository recordRepository,
+        IZoneChangeJournalRepository journalRepository,
+        CancellationToken stoppingToken
+    )
+    {
         RecordEntity soaRecord =
             records.FirstOrDefault(record => record.Type == DnsResourceRecordTypeEnum.Soa)
             ?? throw new InvalidOperationException(
@@ -134,7 +159,7 @@ public partial class ZoneUpdateService(
 
         if (RecordEntityCodec.DecodeTypedData(soaRecord) is not SoaRecordData soaData)
             throw new InvalidOperationException(
-                $"Zone '{zone.Name}''s SOA record could not be decoded."
+                $"The SOA record for zone '{zone.Name}' could not be decoded."
             );
 
         foreach (RecordEntity record in records)
@@ -144,7 +169,7 @@ public partial class ZoneUpdateService(
             new ZoneChangeJournalEntryEntity
             {
                 Id = Guid.NewGuid(),
-                ZoneId = zoneId,
+                ZoneId = zone.Id,
                 // 0 stands for "no previous serial" in the journal.
                 OldSerial = 0,
                 NewSerial = soaData.Serial,
@@ -159,10 +184,6 @@ public partial class ZoneUpdateService(
             },
             stoppingToken
         );
-
-        await unitOfWork.SaveChangesAsync(stoppingToken);
-
-        eventPublisher.Publish(new DnsZoneChangedEvent(DateTimeOffset.UtcNow, zoneId, zone.Name));
     }
 
     /// <inheritdoc />

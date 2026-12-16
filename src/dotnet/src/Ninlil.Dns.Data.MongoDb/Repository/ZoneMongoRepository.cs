@@ -37,9 +37,9 @@ public class ZoneMongoRepository(NinlilDnsMongoContext context, MongoChangeTrack
         int take,
         CancellationToken stoppingToken = default
     ) =>
-        await Collection
-            .Find(FilterDefinition<ZoneEntity>.Empty)
+        await Find(zone => true)
             .SortBy(zone => zone.Name)
+            .ThenBy(zone => zone.Id)
             .Skip(skip)
             .Limit(take)
             .ToListAsync(stoppingToken);
