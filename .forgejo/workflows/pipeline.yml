@@ -541,7 +541,14 @@ jobs:
           # never in the runner user's ~/.docker, which every other job on this host shares.
           DOCKER_CONFIG="$(mktemp -d)"
           export DOCKER_CONFIG
-          trap 'rm -rf "${DOCKER_CONFIG}"' EXIT
+          builder=''
+          cleanup() {
+            if [[ -n "${builder}" ]]; then
+              docker buildx rm "${builder}" || echo '::warning::Could not remove the temporary Buildx builder'
+            fi
+            rm -rf "${DOCKER_CONFIG}"
+          }
+          trap cleanup EXIT
           printf '%s' "${NINLIL_CI_TOKEN}" \
             | docker login "${REGISTRY}" --username "${NINLIL_CI_USER}" --password-stdin
 
@@ -552,7 +559,11 @@ jobs:
             tags+=(--tag "${IMAGE}:latest")
           fi
 
-          docker buildx build --progress=plain \
+          # The runner's Docker driver cannot export a multi-platform index. Give this job
+          # its own BuildKit container without changing the runner's default builder.
+          builder="$(docker buildx create --driver docker-container \
+            --driver-opt image=moby/buildkit:buildx-stable-1@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c)"
+          docker buildx build --builder "${builder}" --progress=plain \
             --platform "${PLATFORMS}" \
             --target runtime \
             --build-context binaries=dist \
