@@ -307,11 +307,20 @@ ILogger kestrelCertificateLogger = LoggerFactory
     .Create(logging => logging.AddConsole())
     .CreateLogger("Ninlil.Web.Kestrel.Tls");
 
-ReloadableTlsCertificateProvider kestrelCertificateProvider = new(
-    webListenOptions.Certificate,
-    kestrelCertificateLogger,
-    webListenOptions.Certificate.CertificateReloadPollInterval
-);
+ReloadableTlsCertificateProvider kestrelCertificateProvider;
+try
+{
+    kestrelCertificateProvider = WebCertificateStartup.Load(
+        webListenOptions.Certificate,
+        kestrelCertificateLogger
+    );
+}
+catch (DatabaseStartupRefusedException refusal)
+{
+    StartupRefusalReporter.Report(null, "Ninlil.Web.Kestrel.Tls", refusal);
+    Environment.ExitCode = DatabaseStartupRefusedException.ExitCode;
+    return;
+}
 
 // Registered so TlsCertificateFreshnessHealthCheck (the /status endpoint) reuses this provider,
 // the certificate Kestrel, DNS-over-TLS and DNS-over-QUIC share, instead of polling a second one.
@@ -780,6 +789,7 @@ if (
 if (
     valkey is { EnableCacheInvalidation: true }
     && !string.IsNullOrWhiteSpace(valkey.ConnectionString)
+    && !string.IsNullOrWhiteSpace(valkey.KeyPrefix)
 )
 {
     // Both storage engines expose the relay through the same singleton that receives commits.
@@ -910,17 +920,7 @@ builder.Services.AddSwaggerGen(options =>
         }
     );
 
-    // Two separate requirements are alternatives: a request needs either credential. The default
-    // authentication scheme picks the handler from the header prefix, so every endpoint that
-    // requires authentication accepts both.
-    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
-    {
-        { new OpenApiSecuritySchemeReference("Bearer", document), [] },
-    });
-    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
-    {
-        { new OpenApiSecuritySchemeReference("ApiToken", document), [] },
-    });
+    options.OperationFilter<OperationSecurityFilter>();
 });
 
 WebApplication app = builder.Build();
@@ -990,76 +990,65 @@ ILogger topologyLogger = app
 foreach (string warning in app.Services.GetRequiredService<StorageConnectionStrings>().Warnings)
     topologyLogger.LogWarning("{Message}", warning);
 
-// Apply pending relational migrations at startup, so a fresh installation works without a
-// separate migration step, as the auto-generated SQLite connection string of
-// AddNinlilDnsEntityFrameworkCore intends. MongoDB is schemaless and has no migrations.
-if (storageOptions.Engine != StorageEngineEnum.MongoDb)
+// Apply pending migrations or MongoDB schema steps before any service writes to storage.
+// A migration or backfill refusal keeps the database safety exit code. Unavailable storage
+// at the initial read exits with a retryable code so a supervisor can restart the host.
+ILogger storageStartupLogger = app
+    .Services.GetRequiredService<ILoggerFactory>()
+    .CreateLogger(
+        storageOptions.Engine == StorageEngineEnum.MongoDb
+            ? typeof(MongoStartupGuard).FullName
+            : typeof(RelationalStartupMigrator).FullName
+    );
+try
 {
-    await using AsyncServiceScope migrationScope = app.Services.CreateAsyncScope();
-    NinlilDnsContext dbContext =
-        migrationScope.ServiceProvider.GetRequiredService<NinlilDnsContext>();
-    try
+    await using AsyncServiceScope startupScope = app.Services.CreateAsyncScope();
+    if (storageOptions.Engine == StorageEngineEnum.MongoDb)
     {
+        await MongoStartupGuard.RunAsync(
+            startupScope.ServiceProvider.GetRequiredService<NinlilDnsMongoContext>(),
+            storageStartupLogger,
+            app.Lifetime.ApplicationStopping
+        );
+
+        // Multi-document transactions need a replica set; say so once when the server has none.
+        if (
+            !await app
+                .Services.GetRequiredService<MongoTransactionSupport>()
+                .DetectAsync(app.Lifetime.ApplicationStopping)
+        )
+            storageStartupLogger.LogWarning(
+                "MongoDB is a standalone server, so a save that writes several documents is not atomic; "
+                    + "run a replica set (a single-node one is enough) for all-or-nothing saves."
+            );
+    }
+    else
+    {
+        NinlilDnsContext dbContext = RelationalStartupMigrator.ResolveStartupContext(
+            startupScope.ServiceProvider,
+            storageOptions.Engine
+        );
         await RelationalStartupMigrator.RunAsync(
             dbContext,
             storageOptions,
-            app.Services.GetRequiredService<ILoggerFactory>()
-                .CreateLogger(typeof(RelationalStartupMigrator).FullName),
+            storageStartupLogger,
             app.Lifetime.ApplicationStopping
         );
-    }
-    catch (DatabaseStartupRefusedException refusal)
-    {
-        // The database is in a state this version must not run on. Exit 78 (EX_CONFIG) so the
-        // systemd units, which list it in RestartPreventExitStatus, do not restart in a loop.
-        StartupRefusalReporter.Report(
-            app.Services.GetRequiredService<ILoggerFactory>()
-                .CreateLogger(typeof(RelationalStartupMigrator).FullName),
-            null,
-            refusal
-        );
-        await migrationScope.DisposeAsync();
-        await app.DisposeAsync();
-        Environment.ExitCode = DatabaseStartupRefusedException.ExitCode;
-        return;
     }
 }
-else
+catch (DatabaseStartupRefusedException refusal)
 {
-    // MongoDB has no migrations. The guard refuses a database a newer version has upgraded,
-    // then runs the idempotent backfills and records them (see MongoStartupGuard).
-    await using AsyncServiceScope backfillScope = app.Services.CreateAsyncScope();
-    ILogger mongoGuardLogger = app
-        .Services.GetRequiredService<ILoggerFactory>()
-        .CreateLogger(typeof(MongoStartupGuard).FullName);
-    try
-    {
-        await MongoStartupGuard.RunAsync(
-            backfillScope.ServiceProvider.GetRequiredService<NinlilDnsMongoContext>(),
-            mongoGuardLogger,
-            app.Lifetime.ApplicationStopping
-        );
-    }
-    catch (DatabaseStartupRefusedException refusal)
-    {
-        // Same exit path as the relational guard: 78 stops the systemd restart loop.
-        StartupRefusalReporter.Report(mongoGuardLogger, null, refusal);
-        await backfillScope.DisposeAsync();
-        await app.DisposeAsync();
-        Environment.ExitCode = DatabaseStartupRefusedException.ExitCode;
-        return;
-    }
-
-    // Multi-document transactions need a replica set; say so once when the server has none.
-    if (
-        !await app
-            .Services.GetRequiredService<MongoTransactionSupport>()
-            .DetectAsync(app.Lifetime.ApplicationStopping)
-    )
-        mongoGuardLogger.LogWarning(
-            "MongoDB is a standalone server, so a save that writes several documents is not atomic; "
-                + "run a replica set (a single-node one is enough) for all-or-nothing saves."
-        );
+    StartupRefusalReporter.Report(storageStartupLogger, null, refusal);
+    await app.DisposeAsync();
+    Environment.ExitCode = DatabaseStartupRefusedException.ExitCode;
+    return;
+}
+catch (DatabaseStartupUnavailableException unavailable)
+{
+    storageStartupLogger.LogCritical("Startup failed: {Message}", unavailable.Message);
+    await app.DisposeAsync();
+    Environment.ExitCode = DatabaseStartupUnavailableException.ExitCode;
+    return;
 }
 
 // A storage switch the operator requested is applied now: the configured database has been

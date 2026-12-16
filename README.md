@@ -68,6 +68,8 @@ table, and [`LICENSE`](./LICENSE) for the MIT license text.
 - [Contributing](#contributing)
 - [License](#license)
 
+<a id="whats-in-the-box"></a>
+
 ## What's in the box
 
 ### DNS server
@@ -128,6 +130,8 @@ table, and [`LICENSE`](./LICENSE) for the MIT license text.
 - **Full-system, passphrase-encrypted backup and restore** (see [Backup and restore](#backup-and-restore)),
   and a self-update notifier that only checks a release feed you host (see [Self-update](#self-update)).
 
+<a id="dhcp-dhcpv6--router-advertisement"></a>
+
 ### DHCP, DHCPv6 & Router Advertisement
 
 - **A dual-stack DHCP service** in the same process as DNS. DHCPv4 answers DISCOVER, REQUEST,
@@ -149,6 +153,8 @@ table, and [`LICENSE`](./LICENSE) for the MIT license text.
   records (see [Zones and records](#zones-and-records)).
 - Step by step: [DHCP, DHCPv6 and Router Advertisement](#dhcp-dhcpv6-and-router-advertisement) and
   [TFTP and PXE](#tftp-and-pxe).
+
+<a id="admin-api--console"></a>
 
 ### Admin API & console
 
@@ -1712,9 +1718,11 @@ zone copies only the NS records (and glue) of the zone it names.
   the refusal is signed when the key verified. A secondary that has expired (see below) answers a
   transfer with a signed `SERVFAIL`, so it does not feed a copy of old data to another secondary.
 - **How a secondary refreshes.** The secondary waits the SOA Refresh time of its copy, asks the
-  primary for the SOA serial over UDP and pulls a transfer when the primary's serial is ahead
-  (RFC 1982 serial arithmetic). A NOTIFY from a configured primary address makes it check at
-  once. With several primaries it tries them in order. A zone with no copy yet asks for AXFR; a
+  primary for its SOA serial and pulls a transfer when the primary's serial is ahead
+  (RFC 1982 serial arithmetic). For plain transfers it asks over UDP, then retries once over TCP
+  if UDP yields no usable serial. For TLS or QUIC it asks over the configured encrypted transport
+  and port, using the same certificate policy as the transfer. A NOTIFY from a configured primary
+  address makes it check at once. With several primaries it tries them in order. A zone with no copy yet asks for AXFR; a
   zone with a copy asks for IXFR, and the primary falls back to a full transfer when its change
   history does not reach that serial.
 - **Whole transfers only.** A transfer ends with the zone's closing SOA record (RFC 5936 §2.2,
@@ -4015,7 +4023,7 @@ to a StackExchange.Redis connection string such as `valkey.internal:6379` and re
 For a TLS endpoint with password authentication, use a connection string such as
 `valkey.internal:6379,ssl=true,user=ninlil,password=<secret>` with a trusted server certificate.
 Supply the complete value through your deployment's secret store. Use a distinct `Valkey:KeyPrefix`
-for each independent deployment.
+for each independent deployment. A blank prefix disables sharing.
 
 With `status:read`, inspect the `valkey` component of `GET /status`. It reports `Healthy` when
 disabled or connected and `Degraded` while a configured connection is unavailable. Ninlil starts
@@ -4890,6 +4898,14 @@ you out of every session, yours included; sign in again with a code from the app
   refresh. API tokens (`Authorization: ApiToken <token>`) use the owner's current permissions at
   each request, and stop working when revoked or when the owner is disabled. The lifetimes are
   [`NINLIL_JWT_*`](./ENVIRONMENT.md#identity-authentication--sso) settings.
+- **If a refresh response is lost, you may have to sign in again.** Ninlil revokes the old
+  refresh token before returning its replacement and stores only token hashes. There is no
+  grace-period setting. Accepting a used credential again would also let someone holding a copy
+  renew the session. Reusing that credential returns `401` and leaves the replacement valid.
+  If the browser loses the response before it receives the replacement cookie, or an API client
+  loses the response body containing the new token, sign in again. When two tabs refresh, the
+  console retries a `401` once and can recover if the browser has received the new cookie in
+  another tab. In a cluster, route refreshes to the node that issued the token.
 - **A password, e-mail address or two-factor change signs out every session of the account.** Each
   access token carries a digest of the account's security stamp, and Ninlil compares it at every
   request. These changes replace the stamp and revoke every refresh token of the account:
@@ -5261,9 +5277,9 @@ the schema, and on MySQL drop every table that starts with `nsnap_<id>__`.
 
 #### When the start is refused (exit code 78)
 
-Whenever Ninlil must not run on the database it finds, or the storage settings contradict each
-other, it logs a critical entry that begins with `Startup refused:`, explains what to do, and exits with
-**exit code 78**. The causes are:
+When a startup check finds a configuration or database state that needs operator action, Ninlil
+logs a critical entry that begins with `Startup refused:` and exits with **exit code 78**. The
+message identifies what needs attention.
 
 | Message mentions | Meaning | What to do |
 |---|---|---|
@@ -5273,6 +5289,7 @@ other, it logs a critical entry that begins with `Startup refused:`, explains wh
 | The snapshot before the migration could not be taken | Disk space or permissions. | Fix them, or set `NINLIL_STORAGE_MIGRATION_SAFETY_TAKE_SNAPSHOT=false`. |
 | There is no snapshot ... to restore | The restore setting names an id that does not exist. | Correct or remove the setting; the message lists the ids that exist. |
 | The MySQL server ... has read_only set | The connection string reaches a replica. | Point it at the writable primary. |
+| The web certificate ... could not be loaded | The configured PFX cannot be read or opened. | Check the file and its permissions, then check `NINLIL_DNS_SERVER_WEB_CERTIFICATE_PFX_PATH` and `NINLIL_DNS_SERVER_WEB_CERTIFICATE_PFX_PASSWORD`. |
 | A setting under `Storage:` is wrong | A storage cluster or replica setting is out of range or contradicts the connection string. | Fix the setting the message names. |
 | MongoDB: unknown schema step, or a backfill failed | See [MongoDB](#mongodb). | |
 | MongoDB: DHCP custom options that share a tag on one scope or tag rule | Two documents in `NinlilDhcpScopeCustomOptions` (same `ScopeId` and `OptionTag`) or in `NinlilDhcpTagRuleOptions` (same `TagRuleId` and `OptionTag`). Ninlil needs a unique index on each pair, as the other engines have, and will not choose which document to keep. Nothing was deleted. | The message lists every group with its collection, scope or tag rule id, tag and document ids. Delete all but one document of each group (for example `db.NinlilDhcpScopeCustomOptions.deleteOne({_id: UUID("<id>")})` in `mongosh`), then start again. |
@@ -5288,6 +5305,16 @@ The systemd units that ship with Ninlil (the Deb, RPM and Arch packages and
 policies such as `unless-stopped` (as in the example `docker-compose.yml`) and the Windows
 service recovery actions restart the program whatever its exit code. The refusal then repeats on
 every try and does not change the database further, so read the log and fix the cause.
+
+#### When the primary database cannot be reached at startup (exit code 1)
+
+If an initial database check finds an unreachable server or cannot open the SQLite file, Ninlil
+logs `Startup failed: <engine> storage could not be reached` and exits with **exit code 1**. The
+message names `NINLIL_STORAGE_CONNECTION_STRING` without logging its value. For PostgreSQL,
+MySQL, SQL Server and MongoDB, check that the primary is accepting connections from the Ninlil
+host. For SQLite, check the configured path, its parent directory and the service account's access.
+The shipped systemd units retry this exit code, so a database that is still starting can come up
+before a later attempt. Failures applying migrations still use the refusal path above.
 
 #### MongoDB
 
@@ -6139,8 +6166,16 @@ Open `https://127.0.0.1:18443/swagger` in a browser, choose **Authorize** and tr
 header value: the word `ApiToken`, a space and the raw token. Swagger UI sends that field as typed,
 so a raw token without the prefix answers `401`. The two fields are alternatives: fill only one.
 Swagger UI sends one `Authorization` header, and with both filled the value of the **ApiToken**
-field is the one sent, so a mistyped token there makes every call answer `401`, even though the
+field is the one sent, so a mistyped token there makes protected calls answer `401`, even though the
 access token is valid.
+
+Swagger UI offers these credentials on operations that require an administrator or a signed-in
+user. Public operations such as login and the basic health check require neither. Cluster peers
+sign requests with their TSIG key.
+
+If you use the generated Angular client outside the console, supply the full header value,
+including the `ApiToken ` prefix, in `apiKeys['ApiToken']` or its fallback `apiKeys['Authorization']`.
+The console uses its HTTP interceptor to attach the signed-in user's bearer token.
 
 #### Behaviour worth knowing
 
@@ -6278,6 +6313,8 @@ start the container with `--cap-drop ALL`, add `--cap-add NET_RAW --cap-add NET_
 back. Without `NET_RAW` the Router Advertisement service logs `could not bind its socket:
 Permission denied` and the other services keep running.
 
+<a id="a-fuller-example-docker-composeyml"></a>
+
 ### A fuller example: `docker-compose.yml`
 
 [`docker-compose.yml`](./docker-compose.yml) at the repository root demonstrates a more realistic
@@ -6384,7 +6421,7 @@ containers and at every boot: `qemu-user-static-binfmt`, or
 | Workflow | Runs on | Does |
 |---|---|---|
 | `build.yml` | Every push to `develop`, `main` or a `hotfix/**` branch, or by hand on any branch | Tests, then builds and publishes a pre-release |
-| `pull-request.yml` | Pull requests into `develop`/`main` | Tests and lint only (`verify`): no version, binaries, packages, image or publish. Also named `Build`, so the status reads `Build / Pipeline (pull_request)` |
+| `pull-request.yml` | Pull requests into `develop`/`main` | Tests, lint and a strict wiki build (`verify`). No version, binaries, packages, image or publish. Also named `Build`, so the status reads `Build / Pipeline (pull_request)` |
 | `release.yml` | Every push to a `v<yyyy>.<mm>.<dd>.<increment>` branch | Tests, then builds and publishes a release |
 | `pipeline.yml` | Called by the three above | The shared jobs: version; lint with the script self-tests; .NET and admin console tests; then, in parallel, one job per binary and one per NuGet package family; the Arch Linux packages, the install-tested Deb and RPM packages and the multi-architecture image from the Linux binaries; the Windows smoke test; the whole .NET test suite natively on Windows (builds of `develop` and `main` only; Docker tests excluded; the image, the NuGet packages and publish wait for it); and finally publish |
 | `cleanup.yml` | Hourly | Removes pre-release releases, tags, container tags, and NuGet versions older than 24 hours |
@@ -6394,8 +6431,12 @@ A build publishes nothing until lint and every test have passed (for a build of 
 `main`, the Windows tests included), and its release stays an invisible draft
 until every binary (and the Windows smoke test), both Arch Linux packages, the Deb and RPM packages (after they
 installed and started in Debian, Ubuntu, Rocky Linux and Fedora containers), the multi-architecture image, and every NuGet
-package have been uploaded. Each job that creates, reads or updates the draft uses its automatic
-Forgejo job token. The Linux and Windows build jobs also upload their binaries as run artifacts
+package have been uploaded. The jobs that create the draft and upload files use their automatic
+Forgejo job tokens. The final publish step uses the organization’s `CI_TOKEN` to download the
+draft checksums, combine them into `SHA256SUMS` and publish the release. The download URLs
+require a token with repository write access.
+
+The Linux and Windows build jobs also upload their binaries as run artifacts
 for two days. Packaging, the container image and the Windows smoke test fetch their inputs from
 that run. Draft releases and their assets are visible to repository writers.
 Registry pushes and pre-release cleanup use the organization Actions secrets `CI_TOKEN` and
@@ -6434,10 +6475,10 @@ pushing again; see [A run stays waiting](./CONTRIBUTING.md#a-run-stays-waiting).
 **Pull requests.** A pull request runs `pull-request.yml`, which passes the literal kind `verify`
 to the pipeline: the lint job, `test-dotnet` and `test-admin-console` run, and the version, draft,
 binary, package, image, smoke-test and publish jobs show as skipped. The `Build / Pipeline
-(pull_request)` status therefore covers lint and the Linux tests only; the Windows tests, the
-builds and the packages run in the push build of `develop` after the merge. The builds and the
-packages also run on a branch when the Build workflow is started by hand; the Windows tests run
-only for `develop` and `main`.
+(pull_request)` status covers lint, the [strict wiki build](./CONTRIBUTING.md#change-the-wiki)
+and the Linux tests. Windows tests and packaging run on the push to `develop` after the merge.
+Starting the Build workflow by hand also builds and packages the selected branch. Windows tests
+run only for `develop` and `main`.
 Only the kinds `prerelease` and `release` open those jobs, so an unknown kind publishes nothing and
 gets no Docker socket. No secrets are passed to a pull-request run.
 

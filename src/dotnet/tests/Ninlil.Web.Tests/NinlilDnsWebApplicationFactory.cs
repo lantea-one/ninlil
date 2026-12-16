@@ -326,8 +326,7 @@ public sealed class NinlilDnsWebApplicationFactory : WebApplicationFactory<Progr
     ///     This method returns a port number that is free on loopback for both TCP and UDP, by
     ///     briefly holding it with one socket of each kind. The Plain DNS and DNSCrypt transports
     ///     listen on the same number over both protocols, so a number that is free for TCP alone
-    ///     is not enough. <see cref="StartupRefusalProcessTests" /> uses it for its child process
-    ///     as well.
+    ///     is not enough.
     ///     <para>
     ///         The port is picked at random from the dynamic range (RFC 6335 §6, 49152 to 65535)
     ///         and bound explicitly, not taken from a port-0 bind. Windows keeps separate excluded

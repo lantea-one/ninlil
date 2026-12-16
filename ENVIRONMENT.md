@@ -143,11 +143,13 @@ Restart Ninlil after changing these settings. Cache invalidation requires a shar
 | Variable | Controls | Default |
 |---|---|---|
 | `NINLIL_VALKEY_CONNECTION_STRING` | StackExchange.Redis connection string for the optional Valkey server. Leave empty to disable the connection. Protect this value if it contains credentials. | *(empty)* |
-| `NINLIL_VALKEY_KEY_PREFIX` | Prefix for keys and channels. Use a distinct value for each independent deployment. | `ninlil` |
+| `NINLIL_VALKEY_KEY_PREFIX` | Prefix for keys and channels. Use a distinct value per deployment. An explicitly blank prefix disables sharing. | `ninlil` |
 | `NINLIL_VALKEY_ENABLE_CACHE_INVALIDATION` | Notify other instances using the same database and key prefix when cached data changes. | `true` |
 | `NINLIL_VALKEY_ENABLE_SIGNAL_R_BACKPLANE` | Share live events through Valkey across instances with the same nonempty prefix. The live feed ignores broker copies while this backplane is enabled. | `false` |
 | `NINLIL_VALKEY_ENABLE_SHARED_RATE_LIMIT` | Share DNS query, administrator sign-in and account recovery counts across instances. Enable the corresponding local limiters too. Local limits still apply during an outage. | `false` |
 | `NINLIL_VALKEY_ENABLE_SHARED_FORWARDED_CACHE` | Check Valkey for fresh forwarded answers on a local cache miss. Requires the forwarding cache. Serve-stale uses only local entries. | `false` |
+
+<a id="identity-authentication--sso"></a>
 
 ## Identity, authentication & SSO
 
@@ -274,12 +276,12 @@ and key rollover, RFC 9432 Catalog Zone sync, and CAA/PTR reconciliation timing.
 | `NINLIL_DNS_SERVER_AUTHORITATIVE_VERSION_STRING` | The version string returned by a CHAOS `version.bind`/`version.server` query. | `Ninlil` |
 | `NINLIL_DNS_SERVER_AUTHORITATIVE_ENABLE_CHAOS_VERSION_QUERIES` | Whether CHAOS-class version queries are answered at all. | `false` |
 | `NINLIL_DNS_SERVER_AUTHORITATIVE_ZONE_TRANSFER_RECORDS_PER_MESSAGE` | How many records are packed into each AXFR/IXFR response message. | `100` |
-| `NINLIL_DNS_SERVER_AUTHORITATIVE_ZONE_TRANSFER_CLIENT_CONNECT_TIMEOUT` | Connect timeout when this server pulls a zone transfer as a secondary. | `00:00:05` |
+| `NINLIL_DNS_SERVER_AUTHORITATIVE_ZONE_TRANSFER_CLIENT_CONNECT_TIMEOUT` | Connection timeout for secondary transfers and SOA probes. For encrypted SOA probes this includes the handshake. | `00:00:05` |
 | `NINLIL_DNS_SERVER_AUTHORITATIVE_ZONE_TRANSFER_CLIENT_READ_TIMEOUT` | Read timeout during an in-progress transfer pull. | `00:00:10` |
-| `NINLIL_DNS_SERVER_AUTHORITATIVE_ZONE_TRANSFER_CLIENT_SOA_QUERY_TIMEOUT` | Timeout for the preliminary SOA-serial check before a transfer is attempted. | `00:00:03` |
-| `NINLIL_DNS_SERVER_AUTHORITATIVE_ZONE_TRANSFER_CLIENT_PRIMARY_PORT` | Default port used to reach a primary for plain TCP transfers, for the UDP SOA serial check that every transfer type (plain, TLS, QUIC) starts with, and for stub zone NS pulls. | `53` |
-| `NINLIL_DNS_SERVER_AUTHORITATIVE_ZONE_TRANSFER_CLIENT_PRIMARY_TLS_PORT` | Default port used to reach a primary over TLS-wrapped transfer. | `853` |
-| `NINLIL_DNS_SERVER_AUTHORITATIVE_ZONE_TRANSFER_CLIENT_PRIMARY_QUIC_PORT` | Default port used to reach a primary over QUIC-wrapped transfer. | `853` |
+| `NINLIL_DNS_SERVER_AUTHORITATIVE_ZONE_TRANSFER_CLIENT_SOA_QUERY_TIMEOUT` | Deadline for each SOA query exchange. A plain check retries an unusable UDP result over TCP with a fresh deadline. | `00:00:03` |
+| `NINLIL_DNS_SERVER_AUTHORITATIVE_ZONE_TRANSFER_CLIENT_PRIMARY_PORT` | Primary port for plain transfers, their UDP and TCP SOA checks, and stub zone NS queries. | `53` |
+| `NINLIL_DNS_SERVER_AUTHORITATIVE_ZONE_TRANSFER_CLIENT_PRIMARY_TLS_PORT` | Primary TLS port for SOA checks and zone transfers. | `853` |
+| `NINLIL_DNS_SERVER_AUTHORITATIVE_ZONE_TRANSFER_CLIENT_PRIMARY_QUIC_PORT` | Primary QUIC port for SOA checks and zone transfers. | `853` |
 | `NINLIL_DNS_SERVER_AUTHORITATIVE_ZONE_TRANSFER_CLIENT_VALIDATE_SERVER_CERTIFICATE` | Whether a TLS/QUIC transfer validates the primary's own certificate chain. | `true` |
 | `NINLIL_DNS_SERVER_AUTHORITATIVE_NOTIFY_MAX_ATTEMPTS` | Max RFC 1996 NOTIFY delivery attempts per secondary. | `5` |
 | `NINLIL_DNS_SERVER_AUTHORITATIVE_NOTIFY_RETRY_DELAY` | Delay between NOTIFY retry attempts. | `00:00:03` |
@@ -298,6 +300,8 @@ and key rollover, RFC 9432 Catalog Zone sync, and CAA/PTR reconciliation timing.
 | `NINLIL_DNS_SERVER_AUTHORITATIVE_PTR_SYNC_DEFAULT_ENABLED` | The global default for whether a new zone auto-manages PTR records (a zone can override this). | `false` |
 | `NINLIL_DNS_SERVER_AUTHORITATIVE_PTR_SYNC_DEFAULT_IPV4_REVERSE_ZONE_PREFIX_BITS` | Default IPv4 reverse-zone grouping granularity (a zone can override, `25`-`30` enabling RFC 2317 classless delegation). | `24` |
 | `NINLIL_DNS_SERVER_AUTHORITATIVE_PTR_SYNC_DEFAULT_IPV6_REVERSE_ZONE_PREFIX_BITS` | Default IPv6 reverse-zone grouping granularity. | `64` |
+
+<a id="query-pipeline--cross-cutting-dns-behavior"></a>
 
 ## Query pipeline & cross-cutting DNS behavior
 
@@ -355,6 +359,8 @@ and RFC 5011 automated trust-anchor rollover.
 | `NINLIL_DNS_SERVER_RECURSIVE_TRUST_ANCHOR_REMOVE_HOLD_DOWN_DURATION` | RFC 5011's hold-down duration before a revoked trust anchor is fully removed. | `30.00:00:00` |
 | `NINLIL_DNS_SERVER_RECURSIVE_TRUST_ANCHOR_STATE_FILE_PATH` | Where the current trust-anchor rollover state is persisted across restarts. | `data/recursive-trust-anchors.json` |
 
+<a id="dnssec-acme--caa"></a>
+
 ## DNSSEC, ACME & CAA
 
 Algorithm policy for newly generated DNSSEC keys, the RFC 8555 ACME DNS-01 client, and automated
@@ -406,6 +412,8 @@ when `NINLIL_DNS_SERVER_EVENTS_TRANSPORT` selects one of them).
 | `NINLIL_DNS_SERVER_EVENTS_ACTIVE_MQ_INITIAL_RECONNECT_DELAY` | Initial delay before a reconnect attempt. | `00:00:01` |
 | `NINLIL_DNS_SERVER_EVENTS_ACTIVE_MQ_MAX_RECONNECT_DELAY` | Maximum backoff delay between reconnect attempts. | `00:00:30` |
 
+<a id="filtering-rewrites-rate-limiting--query-log"></a>
+
 ## Filtering, rewrites, rate limiting & query log
 
 Block/allow-list filtering, DNS rewrites, per-client-IP abuse rate limiting, and the persistent
@@ -453,6 +461,8 @@ General upstream forwarding with health-checked failover — independent of the 
 | `NINLIL_DNS_SERVER_FORWARDING_ENABLE_CACHE` | Whether forwarded answers are cached until their TTL runs out (negative answers per RFC 2308, capped at 3 hours; no answer outlives its RRSIG expiration). Filtering and rewrites still apply per client on a cached answer. Serve-stale follows `NINLIL_DNS_SERVER_RECURSIVE_ENABLE_SERVE_STALE`. | `true` |
 | `NINLIL_DNS_SERVER_FORWARDING_MAX_CACHE_ENTRIES` | Upper bound on how many forwarded answers are cached; the soonest-to-expire are evicted first. | `10000` |
 
+<a id="client-presence--mac-vendor-lookup"></a>
+
 ## Client presence & MAC vendor lookup
 
 Passive known-client presence (never active scanning) and MAC vendor lookup against the IEEE
@@ -471,6 +481,8 @@ the settings below govern only its automatic refresh from the IEEE's own publish
 | `NINLIL_DNS_SERVER_MAC_VENDOR_LOOKUP_MA_M_REGISTRY_URL` | Where the MA-M (28-bit) registry CSV is downloaded from. | `https://standards-oui.ieee.org/oui28/mam.csv` |
 | `NINLIL_DNS_SERVER_MAC_VENDOR_LOOKUP_MA_S_REGISTRY_URL` | Where the MA-S (36-bit) registry CSV is downloaded from. | `https://standards-oui.ieee.org/oui36/oui36.csv` |
 | `NINLIL_DNS_SERVER_MAC_VENDOR_LOOKUP_DATA_FILE_PATH` | Where refreshed vendor data is persisted (plus a `.state.json` bookkeeping file beside it); read once at startup. | `data/mac-vendors.snapshot.br` |
+
+<a id="webhooks-backup-self-update--clustering"></a>
 
 ## Webhooks, backup, self-update & clustering
 
@@ -496,6 +508,8 @@ self-update service, and multi-node clustering.
 | `NINLIL_CLUSTER_HEARTBEAT_INTERVAL` | How often this node sends a heartbeat to its peers. | `00:00:30` |
 | `NINLIL_CLUSTER_HEARTBEAT_TIMEOUT` | How long to wait for a peer's heartbeat response. | `00:00:10` |
 | `NINLIL_CLUSTER_MISSED_HEARTBEAT_THRESHOLD` | Consecutive missed heartbeats before a peer is considered down. | `3` |
+
+<a id="dhcp-dhcpv6-router-advertisement--tftp"></a>
 
 ## DHCP, DHCPv6, Router Advertisement & TFTP
 

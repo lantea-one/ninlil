@@ -35,7 +35,7 @@ See [Shared state with Valkey](https://git.lantea.one/lantea-one/ninlil/src/bran
 Leave `Valkey:ConnectionString` empty to run without Valkey. To check a server, set
 `NINLIL_VALKEY_CONNECTION_STRING` to its StackExchange.Redis connection string and restart Ninlil.
 Keep credentials in your deployment's secret store. Use a separate `Valkey:KeyPrefix` for each
-independent deployment.
+independent deployment. A blank prefix disables sharing.
 
 Call `GET /status` with `status:read` and find `valkey` in the components. It reports `Healthy`
 when disabled or connected and `Degraded` when configured but disconnected. Ninlil keeps
