@@ -26,8 +26,8 @@ namespace Ninlil.Dns.Server.Forwarding.Tests;
 ///     in for a third-party DNSCrypt resolver. The round trip uses sockets, X25519 and Ed25519
 ///     crypto and certificate discovery, with no mocks; a fixed-answer dispatcher sits behind the
 ///     listener. The truncation and receive-loop tests also run a <see cref="DnsCryptTcpListener" />
-///     on the same port, reached through a <see cref="LoopbackRelay" /> that counts accepted TCP
-///     connections and can inject garbage datagrams before the real UDP reply.
+///     on its own port. A <see cref="LoopbackRelay" /> exposes both listeners on one port,
+///     counts TCP connections and can inject garbage datagrams before the real UDP reply.
 /// </summary>
 public class DnsCryptForwarderClientTests
 {
@@ -283,11 +283,14 @@ public class DnsCryptForwarderClientTests
     {
         private readonly Socket udp;
         private readonly TcpListener tcp;
-        private readonly IPEndPoint upstream;
+        private readonly IPEndPoint udpUpstream;
+        private readonly IPEndPoint tcpUpstream;
         private readonly bool garbageBeforeUdpReplies;
         private readonly CancellationTokenSource stop = new();
         private readonly ConcurrentDictionary<EndPoint, Socket> sessions = new();
-        private readonly List<Task> tasks = [];
+        private readonly ConcurrentBag<Task> workers = [];
+        private readonly Task udpLoop;
+        private readonly Task tcpLoop;
         private readonly RelayFaultEnum fault;
         private readonly ConcurrentQueue<int> udpPacketLengths = new();
         private readonly ConcurrentQueue<int> tcpFrameLengths = new();
@@ -297,53 +300,64 @@ public class DnsCryptForwarderClientTests
 
         /// <summary>
         ///     This constructor binds the relay's UDP and TCP sockets to one free loopback port and
-        ///     starts forwarding to the listeners at <paramref name="upstream" />.
+        ///     forwards each transport to its own listener.
         /// </summary>
-        /// <param name="upstream">The real listeners' loopback endpoint.</param>
+        /// <param name="udpUpstream">The UDP listener's loopback endpoint.</param>
+        /// <param name="tcpUpstream">The TCP listener's loopback endpoint.</param>
         /// <param name="garbageBeforeUdpReplies">
         ///     Whether to send garbage ahead of each real UDP reply to the forwarded query.
         /// </param>
         /// <param name="fault">What to do to the first datagram the client sends.</param>
         public LoopbackRelay(
-            IPEndPoint upstream,
+            IPEndPoint udpUpstream,
+            IPEndPoint tcpUpstream,
             bool garbageBeforeUdpReplies,
             RelayFaultEnum fault = RelayFaultEnum.None
         )
         {
-            this.upstream = upstream;
+            this.udpUpstream = udpUpstream;
+            this.tcpUpstream = tcpUpstream;
             this.garbageBeforeUdpReplies = garbageBeforeUdpReplies;
             this.fault = fault;
 
-            // UDP and TCP share the stamp's one port: bind UDP to 0, then TCP to that port, and try
-            // again when another process took the TCP side in between.
-            for (int attempt = 0; ; attempt++)
+            // A stamp has one port. Windows can exclude a whole range of UDP-assigned ports
+            // for TCP, so let TCP choose first and keep it open while binding the UDP side.
+            for (int attempt = 1; ; attempt++)
             {
+                TcpListener listener = new(IPAddress.Loopback, 0);
                 Socket candidate = new(
                     AddressFamily.InterNetwork,
                     SocketType.Dgram,
                     ProtocolType.Udp
                 );
-                candidate.Bind(new IPEndPoint(IPAddress.Loopback, 0));
-                int port = ((IPEndPoint)candidate.LocalEndPoint).Port;
-                TcpListener listener = new(IPAddress.Loopback, port);
-
                 try
                 {
                     listener.Start();
+                    candidate.Bind(listener.LocalEndpoint);
+                    udp = candidate;
+                    tcp = listener;
+                    break;
                 }
-                catch (SocketException) when (attempt < 10)
+                catch (SocketException exception)
+                    when (attempt < 10
+                        && exception.SocketErrorCode
+                            is SocketError.AddressAlreadyInUse
+                                or SocketError.AccessDenied
+                    )
                 {
                     candidate.Dispose();
-                    continue;
+                    listener.Stop();
                 }
-
-                udp = candidate;
-                tcp = listener;
-                break;
+                catch
+                {
+                    candidate.Dispose();
+                    listener.Stop();
+                    throw;
+                }
             }
 
-            tasks.Add(Task.Run(() => UdpLoopAsync(stop.Token)));
-            tasks.Add(Task.Run(() => TcpLoopAsync(stop.Token)));
+            udpLoop = Task.Run(() => UdpLoopAsync(stop.Token));
+            tcpLoop = Task.Run(() => TcpLoopAsync(stop.Token));
         }
 
         /// <summary>
@@ -421,7 +435,7 @@ public class DnsCryptForwarderClientTests
                         toUpstream.Bind(new IPEndPoint(IPAddress.Loopback, 0));
                         sessions[client] = toUpstream;
                         Socket session = toUpstream;
-                        tasks.Add(
+                        workers.Add(
                             Task.Run(() =>
                                 UdpRepliesAsync(session, client, injectGarbage, stoppingToken)
                             )
@@ -430,7 +444,7 @@ public class DnsCryptForwarderClientTests
 
                     await toUpstream.SendToAsync(
                         buffer.AsMemory(0, received.ReceivedBytes),
-                        upstream,
+                        udpUpstream,
                         stoppingToken
                     );
                 }
@@ -488,7 +502,7 @@ public class DnsCryptForwarderClientTests
                 {
                     TcpClient client = await tcp.AcceptTcpClientAsync(stoppingToken);
                     Interlocked.Increment(ref acceptedTcpConnections);
-                    tasks.Add(Task.Run(() => PipeAsync(client, stoppingToken)));
+                    workers.Add(Task.Run(() => PipeAsync(client, stoppingToken)));
                 }
             }
             catch (Exception exception) when (EndedByStop(exception, stoppingToken)) { }
@@ -502,7 +516,7 @@ public class DnsCryptForwarderClientTests
             try
             {
                 using TcpClient toUpstream = new();
-                await toUpstream.ConnectAsync(upstream, stoppingToken);
+                await toUpstream.ConnectAsync(tcpUpstream, stoppingToken);
                 Task one = ForwardFramesAsync(
                     client.GetStream(),
                     toUpstream.GetStream(),
@@ -571,17 +585,27 @@ public class DnsCryptForwarderClientTests
             tcp.Stop();
             udp.Dispose();
 
-            foreach (Socket socket in sessions.Values)
-                socket.Dispose();
+            // Both loops start workers. Join them before taking the final session and worker
+            // snapshots so a late accept cannot outlive this test.
+            try
+            {
+                await Task.WhenAll(udpLoop, tcpLoop).WaitAsync(TimeSpan.FromSeconds(5));
+            }
+            finally
+            {
+                foreach (Socket socket in sessions.Values)
+                    socket.Dispose();
 
-            await Task.WhenAll(tasks.ToArray()).WaitAsync(TimeSpan.FromSeconds(5));
+                await Task.WhenAll(workers).WaitAsync(TimeSpan.FromSeconds(5));
+                stop.Dispose();
+            }
         }
     }
 
     /// <summary>
     ///     This class runs the real certificate store, rotation service, pipeline, and one
-    ///     <see cref="DnsCryptUdpListener" /> and <see cref="DnsCryptTcpListener" /> on the same
-    ///     loopback port, behind a <see cref="LoopbackRelay" />, and builds the stamp definition a
+    ///     <see cref="DnsCryptUdpListener" /> and <see cref="DnsCryptTcpListener" /> on independent
+    ///     loopback ports behind a <see cref="LoopbackRelay" />, and builds the stamp definition a
     ///     client uses to reach the relay.
     /// </summary>
     private sealed class DnsCryptHarness : IAsyncDisposable
@@ -623,8 +647,16 @@ public class DnsCryptForwarderClientTests
         )
         {
             DnsCryptHarness harness = new();
-            await harness.InitializeAsync(answerCount, garbageBeforeUdpReplies, fault);
-            return harness;
+            try
+            {
+                await harness.InitializeAsync(answerCount, garbageBeforeUdpReplies, fault);
+                return harness;
+            }
+            catch
+            {
+                await harness.DisposeAsync();
+                throw;
+            }
         }
 
         /// <summary>
@@ -638,103 +670,78 @@ public class DnsCryptForwarderClientTests
         )
         {
             Dispatcher = new RecordingDispatcher(answerCount);
-            DnsCryptOptions options = null;
-            DnsCryptUdpListener udp = null;
-            DnsCryptTcpListener tcp = null;
-            FileDnsCryptCertificateStore store = null;
-
-            // The listeners' UDP and TCP sockets must share one port, because the stamp has one.
-            // UDP binds port 0 and reports the port the operating system chose; TCP then binds
-            // that port, and another process can take it first, so the whole start repeats a
-            // bounded number of times. Listener bind failures are logged, not thrown, so
-            // IsListening tells whether a listener got its port.
-            for (int attempt = 0; ; attempt++)
+            // Only the relay appears in the DNSCrypt stamp. Each upstream listener can
+            // keep the port its own transport assigns without competing for the other one.
+            DnsCryptOptions options = new()
             {
-                options = new DnsCryptOptions
-                {
-                    Enable = true,
-                    Port = 0,
-                    ProviderName = "test.example",
-                    CertificateStateFilePath = statePath,
-                    EnabledEsVersions = [DnsCryptEsVersion.XChaCha20Poly1305],
-                    CertificateRotationInterval = TimeSpan.FromMinutes(10),
-                    CertificateValidityDuration = TimeSpan.FromMinutes(20),
-                    CertificateClockSkewTolerance = TimeSpan.Zero,
-                };
-                IOptionsMonitor<DnsCryptOptions> optionsMonitor =
-                    new StaticOptionsMonitor<DnsCryptOptions>(options);
+                Enable = true,
+                ListenAddresses = IPAddress.Loopback.ToString(),
+                Port = 0,
+                ProviderName = "test.example",
+                CertificateStateFilePath = statePath,
+                EnabledEsVersions = [DnsCryptEsVersion.XChaCha20Poly1305],
+                CertificateRotationInterval = TimeSpan.FromMinutes(10),
+                CertificateValidityDuration = TimeSpan.FromMinutes(20),
+                CertificateClockSkewTolerance = TimeSpan.Zero,
+            };
+            IOptionsMonitor<DnsCryptOptions> optionsMonitor =
+                new StaticOptionsMonitor<DnsCryptOptions>(options);
+            FileDnsCryptCertificateStore store = new(
+                Options.Create(options),
+                NullLogger<FileDnsCryptCertificateStore>.Instance
+            );
+            rotationService = new DnsCryptCertificateRotationService(
+                store,
+                optionsMonitor,
+                NullLogger<DnsCryptCertificateRotationService>.Instance
+            );
+            await rotationService.StartAsync(CancellationToken.None);
+            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(30));
+            while (store.Entries.Count == 0 && !rotationService.ExecuteTask.IsCompleted)
+                await Task.Delay(10, deadline.Token);
+            Assert.NotEmpty(store.Entries);
 
-                store ??= new FileDnsCryptCertificateStore(
-                    Options.Create(options),
-                    NullLogger<FileDnsCryptCertificateStore>.Instance
-                );
-                rotationService ??= new DnsCryptCertificateRotationService(
-                    store,
-                    optionsMonitor,
-                    NullLogger<DnsCryptCertificateRotationService>.Instance
-                );
-
-                if (pipeline is null)
-                {
-                    await rotationService.StartAsync(CancellationToken.None);
-
-                    for (int wait = 0; wait < 40 && store.Entries.Count < 1; wait++)
-                        await Task.Delay(50);
-
-                    Assert.NotEmpty(store.Entries);
-
-                    pipeline = new DnsQueryProcessingPipeline(
-                        Dispatcher,
-                        new StaticOptionsMonitor<DnsQueryProcessingPipelineOptions>(
-                            new DnsQueryProcessingPipelineOptions()
-                        ),
-                        NullLogger<DnsQueryProcessingPipeline>.Instance
-                    );
-                    await pipeline.StartAsync(CancellationToken.None);
-                }
-
-                udp = new DnsCryptUdpListener(
-                    pipeline,
-                    store,
-                    optionsMonitor,
-                    NullLogger<DnsCryptUdpListener>.Instance
-                );
-                tcp = new DnsCryptTcpListener(
-                    pipeline,
-                    store,
-                    optionsMonitor,
-                    NullLogger<DnsCryptTcpListener>.Instance
-                );
-                await udp.StartAsync(CancellationToken.None);
-
-                // The hosted services bind on their own task, so wait for them to report.
-                for (int wait = 0; wait < 40 && !udp.IsListening; wait++)
-                    await Task.Delay(25);
-
-                if (udp.IsListening)
-                {
-                    // The options object is shared by reference with the monitor the TCP
-                    // listener reads when it starts.
-                    options.Port = udp.BoundPort;
-                    await tcp.StartAsync(CancellationToken.None);
-
-                    for (int wait = 0; wait < 40 && !tcp.IsListening; wait++)
-                        await Task.Delay(25);
-                }
-
-                if ((udp.IsListening && tcp.IsListening) || attempt >= 10)
-                    break;
-
-                await udp.StopAsync(CancellationToken.None);
-                await tcp.StopAsync(CancellationToken.None);
-            }
-
-            udpListener = udp;
-            tcpListener = tcp;
-            Assert.True(udp.IsListening && tcp.IsListening);
+            pipeline = new DnsQueryProcessingPipeline(
+                Dispatcher,
+                new StaticOptionsMonitor<DnsQueryProcessingPipelineOptions>(
+                    new DnsQueryProcessingPipelineOptions()
+                ),
+                NullLogger<DnsQueryProcessingPipeline>.Instance
+            );
+            await pipeline.StartAsync(CancellationToken.None);
+            udpListener = new DnsCryptUdpListener(
+                pipeline,
+                store,
+                optionsMonitor,
+                NullLogger<DnsCryptUdpListener>.Instance
+            );
+            tcpListener = new DnsCryptTcpListener(
+                pipeline,
+                store,
+                optionsMonitor,
+                NullLogger<DnsCryptTcpListener>.Instance
+            );
+            await udpListener.StartAsync(CancellationToken.None);
+            await tcpListener.StartAsync(CancellationToken.None);
+            while (
+                (!udpListener.IsListening && !udpListener.ExecuteTask.IsCompleted)
+                || (!tcpListener.IsListening && !tcpListener.ExecuteTask.IsCompleted)
+            )
+                await Task.Delay(10, deadline.Token);
+            Assert.True(
+                udpListener.IsListening,
+                string.Join(", ", udpListener.FailedListenAddresses)
+            );
+            Assert.True(
+                tcpListener.IsListening,
+                string.Join(", ", tcpListener.FailedListenAddresses)
+            );
+            Assert.InRange(udpListener.BoundPort, 1, 65535);
+            Assert.InRange(tcpListener.BoundPort, 1, 65535);
 
             Relay = new LoopbackRelay(
-                new IPEndPoint(IPAddress.Loopback, options.Port),
+                new IPEndPoint(IPAddress.Loopback, udpListener.BoundPort),
+                new IPEndPoint(IPAddress.Loopback, tcpListener.BoundPort),
                 garbageBeforeUdpReplies,
                 fault
             );

@@ -174,7 +174,10 @@ That is safe only on the machine that runs Ninlil; see [Self-signed certificate]
 - The primary accepts a transfer only over TCP, TLS or QUIC, with a TSIG signature that verifies,
   for the zone's apex, and with a key from the zone's `transferTsigKeyNames`. Anything else gets
   `REFUSED`.
-- The secondary waits the SOA Refresh time of its copy, asks for the serial over UDP and transfers
+- A plain serial check tries UDP and then TCP on the primary port if UDP yields no usable answer.
+  TLS and QUIC serial checks use the configured encrypted port and certificate policy from the
+  first query. When a TSIG key is configured, the secondary signs each query and verifies each answer with it.
+- The secondary waits the SOA Refresh time of its copy, asks for the serial and transfers
   when the primary's serial is ahead. A NOTIFY from a configured primary makes it check at once.
   After a failure it retries after the SOA Retry time, and after the SOA Expire time without a
   success it answers `SERVFAIL` for the zone.

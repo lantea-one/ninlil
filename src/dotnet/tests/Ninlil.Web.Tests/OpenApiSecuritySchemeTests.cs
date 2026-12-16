@@ -52,40 +52,41 @@ public class OpenApiSecuritySchemeTests(NinlilDnsWebApplicationFactory factory)
         Assert.DoesNotContain(">", description);
     }
 
-    [Fact]
-    public async Task Document_Requirements_OfferBearerAndApiTokenAsAlternatives()
+    /// <summary>Permission policies and plain sign-in checks accept either admin credential.</summary>
+    [Theory]
+    [InlineData("/api/zones", "get")]
+    [InlineData("/api/users/me/email", "post")]
+    [InlineData("/api/auth/two-factor/status", "get")]
+    public async Task Document_ProtectedOperation_OffersEitherCredential(string path, string method)
     {
-        JsonArray requirements = (await GetDocumentAsync())["security"].AsArray();
-
-        // Two entries are alternatives (either credential works); one entry with two keys would
-        // demand both at once.
-        List<string> offered = [];
-        foreach (JsonNode requirement in requirements)
-        {
-            JsonObject keys = requirement.AsObject();
-            Assert.Single(keys);
-            offered.Add(keys.First().Key);
-        }
-
-        Assert.Contains("Bearer", offered);
-        Assert.Contains("ApiToken", offered);
+        JsonNode document = await GetDocumentAsync();
+        Assert.Null(document["security"]);
+        JsonArray requirements = document["paths"][path][method]["security"].AsArray();
+        Assert.Equal(2, requirements.Count);
+        Assert.Equal(
+            ["ApiToken", "Bearer"],
+            requirements.Select(r => Assert.Single(r.AsObject()).Key).Order().ToArray()
+        );
     }
 
-    [Fact]
-    public async Task Document_Operations_InheritTheDocumentRequirementsWithoutOverridingThem()
+    /// <summary>Public operations and TSIG-only peer calls must not request admin credentials.</summary>
+    [Theory]
+    [InlineData("/status", "get")]
+    [InlineData("/documentation", "get")]
+    [InlineData("/api/auth/login", "post")]
+    [InlineData("/api/auth/refresh", "post")]
+    [InlineData("/api/auth/forgot-password", "post")]
+    [InlineData("/api/auth/sso", "get")]
+    [InlineData("/api/cluster/channel/config-sync", "post")]
+    public async Task Document_OperationWithoutAdminAuthentication_RequestsNoAdminCredentials(
+        string path,
+        string method
+    )
     {
-        JsonNode paths = (await GetDocumentAsync())["paths"];
-
-        // The requirements are document-wide, so an operation that overrode them with its own
-        // list would drop the ApiToken scheme for that operation.
-        foreach ((string path, JsonNode item) in paths.AsObject())
-        foreach ((string method, JsonNode operation) in item.AsObject())
-        {
-            if (operation is JsonObject body)
-                Assert.False(
-                    body.ContainsKey("security"),
-                    $"{method.ToUpperInvariant()} {path} overrides the document requirements."
-                );
-        }
+        JsonNode document = await GetDocumentAsync();
+        Assert.Null(document["security"]);
+        JsonNode operation = document["paths"][path][method];
+        Assert.NotNull(operation);
+        Assert.Null(operation["security"]);
     }
 }

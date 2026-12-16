@@ -1,13 +1,18 @@
 using System.Diagnostics;
+using System.Net.Sockets;
+using Microsoft.Data.SqlClient;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using MySqlConnector;
 using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Data.Abstractions.Exceptions;
 using Ninlil.Dns.Data.Abstractions.Options;
+using Npgsql;
 
 // Define our namespace.
 namespace Ninlil.Dns.Data.EntityFrameworkCore.Maintenance;
@@ -20,12 +25,36 @@ namespace Ninlil.Dns.Data.EntityFrameworkCore.Maintenance;
 ///     migrations this build does not know (a newer Ninlil upgraded the database, and running
 ///     older code on it is unsafe), a migration fails (the message says whether the database
 ///     was left unchanged), and the MySQL server has <c>read_only</c> set (see
-///     <see cref="MySqlPrimaryCheck" />). A connection failure is not a refusal; it throws as
-///     is, so a supervisor retries while the database is still starting.
+///     <see cref="MySqlPrimaryCheck" />). An unreachable primary during the initial probes produces a
+///     <see cref="DatabaseStartupUnavailableException" />, so the supervisor can retry.
 /// </summary>
 public static class RelationalStartupMigrator
 {
     private const string SettingsPrefix = "NINLIL_STORAGE_MIGRATION_SAFETY_";
+
+    /// <summary>
+    ///     Resolves the primary startup context. MySQL version detection can open a connection
+    ///     while DI constructs the context, before migration checks can run.
+    /// </summary>
+    /// <param name="services">The scoped services for the startup migration.</param>
+    /// <param name="engine">The configured storage engine.</param>
+    /// <returns>The context used by <see cref="RunAsync" />.</returns>
+    /// <exception cref="DatabaseStartupUnavailableException">MySQL could not be reached.</exception>
+    public static NinlilDnsContext ResolveStartupContext(
+        IServiceProvider services,
+        StorageEngineEnum engine
+    )
+    {
+        try
+        {
+            return services.GetRequiredService<NinlilDnsContext>();
+        }
+        catch (MySqlException exception)
+            when (engine == StorageEngineEnum.MySql && IsConnectionFailure(exception))
+        {
+            throw new DatabaseStartupUnavailableException(engine);
+        }
+    }
 
     /// <summary>
     ///     This method restores the snapshot named in the settings (if any), checks the database
@@ -44,6 +73,9 @@ public static class RelationalStartupMigrator
     ///     failed-migration marker, a snapshot or restore could not be done, or applying
     ///     migrations failed.
     /// </exception>
+    /// <exception cref="DatabaseStartupUnavailableException">
+    ///     An initial connection check could not reach the database.
+    /// </exception>
     /// <exception cref="Ninlil.Dns.Data.Abstractions.Routing.StorageReadOnlyException">
     ///     <paramref name="context" /> reads from a replica.
     /// </exception>
@@ -57,7 +89,14 @@ public static class RelationalStartupMigrator
         // Migrations, snapshots and restores run on the primary; a context built for a replica
         // would migrate or snapshot the wrong server.
         context.EnsureWritable("The startup migration");
-        await EnsureMySqlPrimaryWritableAsync(context, storageOptions, stoppingToken);
+        try
+        {
+            await EnsureMySqlPrimaryWritableAsync(context, storageOptions, stoppingToken);
+        }
+        catch (MySqlException exception) when (IsConnectionFailure(exception))
+        {
+            throw new DatabaseStartupUnavailableException(StorageEngineEnum.MySql);
+        }
 
         await ApplyMigrationsAsync(context, storageOptions, logger, stoppingToken);
 
@@ -152,15 +191,23 @@ public static class RelationalStartupMigrator
 
         List<string> known = [.. context.Database.GetMigrations()];
 
-        // A connection failure throws here, as it should: no marker is written and the process
-        // exits non-zero so a supervisor retries once the database is up.
-        (List<string> applied, bool databaseMissing) = await ReadAppliedMigrationsAsync(
-            context,
-            storageOptions,
-            known,
-            logger,
-            stoppingToken
-        );
+        List<string> applied;
+        bool databaseMissing;
+        try
+        {
+            (applied, databaseMissing) = await ReadAppliedMigrationsAsync(
+                context,
+                storageOptions,
+                known,
+                logger,
+                stoppingToken
+            );
+        }
+        catch (Exception exception) when (IsConnectionFailure(exception))
+        {
+            // No migration has started. Leave startup retryable without logging driver details.
+            throw new DatabaseStartupUnavailableException(storageOptions.Engine);
+        }
 
         // A newer version applied migrations this build has never heard of. Its schema may differ
         // in ways this build's queries do not expect, so this build must not run on it.
@@ -280,8 +327,8 @@ public static class RelationalStartupMigrator
     ///     failure. <c>IRelationalDatabaseCreator.ExistsAsync</c> opens its connection with
     ///     errors expected (EF Core logs at Debug), so asking it first avoids the Error lines.
     ///     Any other failure, such as an unreachable server, still throws from here. SQLite
-    ///     creates its file on the first open and never logs an error for it, so it is read
-    ///     directly.
+    ///     opens its file directly because its existence check treats an inaccessible file
+    ///     like a missing one.
     /// </summary>
     private static async Task<(
         List<string> Applied,
@@ -294,7 +341,25 @@ public static class RelationalStartupMigrator
         CancellationToken stoppingToken
     )
     {
-        if (storageOptions.Engine != StorageEngineEnum.Sqlite)
+        if (storageOptions.Engine == StorageEngineEnum.Sqlite)
+        {
+            // Verify the first open separately so an inaccessible file cannot look like a
+            // failed migration. EF creates the file here on a fresh, writable installation.
+            IRelationalConnection connection = context.GetService<IRelationalConnection>();
+            await connection.OpenAsync(stoppingToken, errorsExpected: true);
+            try
+            {
+                return (
+                    [.. await context.Database.GetAppliedMigrationsAsync(stoppingToken)],
+                    false
+                );
+            }
+            finally
+            {
+                await connection.CloseAsync();
+            }
+        }
+        else
         {
             IRelationalDatabaseCreator creator = context.GetService<IRelationalDatabaseCreator>();
             if (!await creator.ExistsAsync(stoppingToken))
@@ -307,10 +372,46 @@ public static class RelationalStartupMigrator
                 );
                 return ([], true);
             }
-        }
 
-        return ([.. await context.Database.GetAppliedMigrationsAsync(stoppingToken)], false);
+            return ([.. await context.Database.GetAppliedMigrationsAsync(stoppingToken)], false);
+        }
     }
+
+    private static bool IsConnectionFailure(Exception exception) =>
+        exception switch
+        {
+            // Server responses such as failed authentication or an invalid catalog belong
+            // to the provider. PostgreSQL also explicitly reports that it is starting.
+            PostgresException postgres => postgres.SqlState == PostgresErrorCodes.CannotConnectNow,
+            NpgsqlException { InnerException: AggregateException aggregate } => aggregate
+                .InnerExceptions
+                .Count > 0
+                && aggregate.InnerExceptions.All(failure =>
+                    failure is NpgsqlException && IsConnectionFailure(failure)
+                ),
+            NpgsqlException => exception.InnerException
+                is IOException
+                    or SocketException
+                    or TimeoutException,
+            MySqlException mySql => mySql.ErrorCode is MySqlErrorCode.UnableToConnectToHost,
+            // Native SNI can report OS error codes. When managed SNI cannot open a socket,
+            // it can report a client-side fatal error with no SQL number or connection ID.
+            SqlException { Number: 0, State: 0, Class: 20 } clientError =>
+                clientError.ClientConnectionId == Guid.Empty,
+            SqlException sqlServer => sqlServer.InnerException is SocketException
+                || sqlServer.Number
+                    is -2
+                        or 2
+                        or 53
+                        or 258
+                        or 10051
+                        or 10060
+                        or 10061
+                        or 10065
+                        or 11001,
+            SqliteException sqlite => sqlite.SqliteErrorCode == 14, // SQLITE_CANTOPEN
+            _ => false,
+        };
 
     /// <summary>
     ///     This method returns the database name of the context's connection for log messages,

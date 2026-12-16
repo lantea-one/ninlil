@@ -107,17 +107,72 @@ public class TlsZoneTransferClientTests
         return X509CertificateLoader.LoadPkcs12(ephemeral.Export(X509ContentType.Pfx), null);
     }
 
+    /// <summary>An untrusted primary cannot supply a TLS serial or trigger a plaintext retry.</summary>
     [Fact]
-    public async Task PullAsync_AgainstARealTlsPrimary_CompletesTheHandshakeAndPullsTheTransfer()
+    public async Task QuerySoaSerialAsync_WithAnUntrustedTlsPrimary_RejectsItWithoutQueryingUdp()
+    {
+        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(15));
+        using X509Certificate2 certificate = CreateSelfSignedCertificate();
+        using TcpListener listener = new(IPAddress.Loopback, 0);
+        listener.Start();
+        using UdpClient plainPort = new(new IPEndPoint(IPAddress.Loopback, 0));
+        TlsZoneTransferClient client = new(
+            new NoOpTsigService(),
+            new StaticOptionsMonitor<ZoneTransferClientOptions>(
+                new()
+                {
+                    PrimaryPort = ((IPEndPoint)plainPort.Client.LocalEndPoint).Port,
+                    PrimaryTlsPort = ((IPEndPoint)listener.LocalEndpoint).Port,
+                    SoaQueryTimeout = TimeSpan.FromSeconds(1),
+                }
+            )
+        );
+        Task<uint?> probe = client.QuerySoaSerialAsync(
+            IPAddress.Loopback,
+            Zone,
+            null,
+            timeout.Token
+        );
+        Task<TcpClient> acceptance = listener.AcceptTcpClientAsync(timeout.Token).AsTask();
+        await Task.WhenAny(acceptance, probe);
+        Assert.True(
+            acceptance.IsCompletedSuccessfully,
+            "The primary must receive a TLS connection."
+        );
+        using TcpClient accepted = await acceptance;
+        await using SslStream stream = new(accepted.GetStream());
+        try
+        {
+            await stream.AuthenticateAsServerAsync(
+                new SslServerAuthenticationOptions { ServerCertificate = certificate },
+                timeout.Token
+            );
+            Assert.Equal(0, await stream.ReadAsync(new byte[1], timeout.Token));
+        }
+        catch (Exception exception)
+            when (exception is IOException or System.Security.Authentication.AuthenticationException
+            )
+        {
+            // The client can send its rejection before the server returns from the handshake.
+        }
+        Assert.Null(await probe);
+        Assert.Equal(0, plainPort.Available);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TransferClient_OverTls_ReadsTheSerialOrPullsTheTransfer(bool probe)
     {
         using CancellationTokenSource cts = new(TimeSpan.FromSeconds(10));
         using X509Certificate2 certificate = CreateSelfSignedCertificate();
 
-        TcpListener listener = new(IPAddress.Loopback, 0);
+        using UdpClient plainPort = new(new IPEndPoint(IPAddress.Loopback, 0));
+        using TcpListener listener = new(IPAddress.Loopback, 0);
         listener.Start();
         int port = ((IPEndPoint)listener.LocalEndpoint).Port;
 
-        _ = Task.Run(async () =>
+        Task serving = Task.Run(async () =>
         {
             using TcpClient accepted = await listener.AcceptTcpClientAsync(cts.Token);
             await using SslStream sslStream = new(
@@ -165,8 +220,6 @@ public class TlsZoneTransferClientTests
             ];
             await sslStream.WriteAsync(responseLengthPrefix, cts.Token);
             await sslStream.WriteAsync(responseBytes, cts.Token);
-
-            listener.Stop();
         });
 
         TlsZoneTransferClient client = new(
@@ -175,6 +228,8 @@ public class TlsZoneTransferClientTests
                 new ZoneTransferClientOptions
                 {
                     PrimaryTlsPort = port,
+                    PrimaryPort = ((IPEndPoint)plainPort.Client.LocalEndPoint).Port,
+                    SoaQueryTimeout = TimeSpan.FromSeconds(1),
                     ConnectTimeout = TimeSpan.FromSeconds(5),
                     ReadTimeout = TimeSpan.FromSeconds(5),
                     ValidateServerCertificate = false,
@@ -182,17 +237,29 @@ public class TlsZoneTransferClientTests
             )
         );
 
-        ZoneTransferPullResult result = await client.PullAsync(
-            IPAddress.Loopback,
-            Zone,
-            10,
-            null,
-            cts.Token
-        );
+        if (probe)
+        {
+            Assert.Equal(
+                (uint)10,
+                await client.QuerySoaSerialAsync(IPAddress.Loopback, Zone, null, cts.Token)
+            );
+            Assert.Equal(0, plainPort.Available);
+        }
+        else
+        {
+            ZoneTransferPullResult result = await client.PullAsync(
+                IPAddress.Loopback,
+                Zone,
+                10,
+                null,
+                cts.Token
+            );
 
-        Assert.True(result.Succeeded, result.FailureReason);
-        Assert.True(result.IsAlreadyCurrent);
-        Assert.Equal((uint)10, result.FinalSerial);
+            Assert.True(result.Succeeded, result.FailureReason);
+            Assert.True(result.IsAlreadyCurrent);
+            Assert.Equal((uint)10, result.FinalSerial);
+        }
+        await serving;
     }
 
     [Fact]

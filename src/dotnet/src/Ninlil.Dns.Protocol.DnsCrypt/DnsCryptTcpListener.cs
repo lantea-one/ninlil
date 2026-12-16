@@ -68,6 +68,12 @@ public sealed class DnsCryptTcpListener(
     public bool IsListening { get; private set; }
 
     /// <summary>
+    ///     The port assigned to the first listening socket, or zero before a successful bind.
+    ///     The assigned port remains available after the listener stops.
+    /// </summary>
+    public int BoundPort => _listenSockets.BoundPort;
+
+    /// <summary>
     ///     This property lists every configured listen address this listener is not serving, each
     ///     as "address (reason)", for the health check.
     /// </summary>

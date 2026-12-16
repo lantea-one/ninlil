@@ -517,27 +517,21 @@ public class UsersController(
     ///     for the correct password, until the window ends. An invalid address
     ///     or one another account uses returns 400 with Identity's error. Requires only a
     ///     signed-in caller.
-    ///     <list type="bullet">
-    ///         <item>
-    ///             <b>Confirmation required</b> (the
-    ///             <c>Identity:EmailChange:RequireConfirmation</c> setting, the default): SMTP and
-    ///             the public base URL must be configured, otherwise this returns 400 naming what
-    ///             is missing. It e-mails a link to the new address and returns 202 with a body
-    ///             whose <c>confirmationSent</c> is true. Nothing on the account changes until the
-    ///             link is submitted to <see cref="AuthController.ConfirmEmailChange" />, which
-    ///             also marks the address confirmed.
-    ///         </item>
-    ///         <item>
-    ///             <b>Not required</b>: the address changes at once and the response is 200 with
-    ///             the profile. The account's confirmed state stays as it was, as after an
-    ///             administrator's change in <see cref="Update" />, so a mistyped address can cut
-    ///             off e-mailed two-factor codes, which go only to a confirmed address.
-    ///         </item>
-    ///     </list>
-    ///     When the address changes, the security stamp is replaced and every refresh token is
-    ///     revoked, so every session of the account, the caller's own included, must sign in
-    ///     again, and a notice goes to the old address if SMTP is configured.
     /// </summary>
+    /// <remarks>
+    ///     - **Confirmation required** (the default for <c>Identity:EmailChange:RequireConfirmation</c>).
+    ///       Set up SMTP and the public base URL first. If either is missing, the response is 400.
+    ///       The server e-mails a link to the new address and returns 202 with
+    ///       <c>confirmationSent</c> set to true. The address changes and becomes confirmed when
+    ///       the user submits the link to <see cref="AuthController.ConfirmEmailChange" />.
+    ///     - **Confirmation disabled**. The address changes immediately and the response is 200
+    ///       with the profile. The account keeps its confirmation state, as with
+    ///       <see cref="Update" />. Check the spelling because only confirmed addresses receive
+    ///       two-factor codes.
+    ///
+    ///     Changing the address replaces the security stamp and revokes all refresh tokens.
+    ///     Every session must sign in again. If SMTP is configured, the old address gets a notice.
+    /// </remarks>
     [HttpPost("me/email")]
     [Authorize]
     [SwaggerRequestExample(typeof(ChangeEmailRequest), typeof(ChangeEmailRequestExample))]
@@ -633,26 +627,18 @@ public class UsersController(
     ///     cannot supply its current password as <see cref="ChangeMyPassword" /> requires.
     ///     <c>AdminResetPasswordRequest.mode</c> picks one of two modes (see
     ///     <see cref="AdminPasswordResetMode" />). Requires <c>users:write</c>.
-    ///     <list type="bullet">
-    ///         <item>
-    ///             <c>AutoGenerate</c> sets a generated strong
-    ///             password at once, through a reset token, so Identity's usual validation and
-    ///             hashing apply, and returns it in this response only. It also replaces the
-    ///             account's security stamp and revokes every refresh token of the account, so
-    ///             every access token issued before the reset answers 401 on its next request.
-    ///         </item>
-    ///         <item>
-    ///             <c>EmailLink</c> e-mails the account a link to
-    ///             the admin console's "set new password" page, which submits to
-    ///             <see cref="Controllers.AuthController.ResetPassword" />. The link carries an
-    ///             Identity reset token, Base64Url-encoded for the query string (see
-    ///             <see cref="ConfirmPasswordResetRequest" />). The account must have an e-mail
-    ///             address, and SMTP and the public base URL the link points at must be
-    ///             configured (see <c>/api/smtp-settings</c>); otherwise this returns 400
-    ///             with a clear message.
-    ///         </item>
-    ///     </list>
     /// </summary>
+    /// <remarks>
+    ///     - <c>AutoGenerate</c> sets a strong password immediately through an Identity reset
+    ///       token. Identity validates and hashes it. Only this response contains the password.
+    ///       The reset replaces the security stamp and revokes all refresh tokens. Existing
+    ///       access tokens receive 401 on their next request.
+    ///     - <c>EmailLink</c> sends a link to the console's password reset page. The page submits
+    ///       the Base64Url-encoded Identity reset token to <see cref="AuthController.ResetPassword" />
+    ///       in a <see cref="ConfirmPasswordResetRequest" />. The account needs an e-mail address.
+    ///       Configure SMTP and the public base URL at <c>/api/smtp-settings</c>. A missing
+    ///       prerequisite returns 400.
+    /// </remarks>
     [HttpPost("{id:guid}/reset-password")]
     [RequirePermission("users:write")]
     [SwaggerRequestExample(

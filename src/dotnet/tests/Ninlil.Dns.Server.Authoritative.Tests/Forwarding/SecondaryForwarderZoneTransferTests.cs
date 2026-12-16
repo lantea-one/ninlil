@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Sockets;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,7 +10,6 @@ using Ninlil.Dns.Data.Abstractions.Repository;
 using Ninlil.Dns.Data.EntityFrameworkCore;
 using Ninlil.Dns.Data.EntityFrameworkCore.Extension;
 using Ninlil.Dns.Protocol.Plain;
-using Ninlil.Dns.Protocol.Plain.Extension;
 using Ninlil.Dns.Server.Authoritative.Extension;
 using Ninlil.Dns.Server.Authoritative.Forwarding;
 using Ninlil.Dns.Server.Authoritative.Refresh;
@@ -28,7 +26,7 @@ namespace Ninlil.Dns.Server.Authoritative.Tests.Forwarding;
 
 /// <summary>
 ///     This class tests a <see cref="ZoneTypeEnum.Forwarder" /> zone with two upstream addresses on
-///     one host, whose apex SOA and TXT records <see cref="ForwarderZoneContentSyncService" />
+///     one TCP-only host, whose apex SOA and TXT records <see cref="ForwarderZoneContentSyncService" />
 ///     maintains, being pulled over loopback TCP by a <see cref="ZoneTypeEnum.SecondaryForwarder" />
 ///     zone on a second host with its own SQLite database and
 ///     <see cref="SecondaryZoneRefreshOptions" />-driven poll, and the forwarder addresses
@@ -54,12 +52,6 @@ public sealed class SecondaryForwarderZoneTransferTests : IAsyncLifetime
         $"ninlil-dns-secondaryforwarder-secondary-{Guid.NewGuid()}.sqlite3"
     );
 
-    /// <summary>
-    ///     This constant is how many times <see cref="InitializeAsync" /> starts the primary host
-    ///     on a new port when a listener could not bind the reserved one.
-    /// </summary>
-    private const int MaximumPrimaryStarts = 10;
-
     private IHost _primaryHost;
     private IHost _secondaryHost;
     private Guid _primaryZoneId;
@@ -70,41 +62,18 @@ public sealed class SecondaryForwarderZoneTransferTests : IAsyncLifetime
         byte[] rawTsigSecret = new byte[32];
         Random.Shared.NextBytes(rawTsigSecret);
 
-        // The primary's listeners do not expose the port they bound, and the secondary needs one
-        // port number for both the UDP SOA check and the TCP transfer, so a port is reserved and
-        // released first. Another process can take it in between, so the primary starts again on
-        // a new port a bounded number of times when a listener could not bind.
-        int tcpPort = 0;
-        bool primaryListening = false;
-
-        for (int attempt = 1; attempt <= MaximumPrimaryStarts && !primaryListening; attempt++)
-        {
-            tcpPort = GetFreeTcpAndUdpPort();
-
-            _primaryHost = BuildPrimaryHost(tcpPort);
-            await SeedPrimaryAsync(rawTsigSecret);
-
-            // Starts AuthoritativeZoneCache's initial load and the listeners' real socket
-            // binds, so the secondary host below has a real, already-listening primary to pull
-            // from the moment it starts.
-            await _primaryHost.StartAsync();
-            primaryListening = await WaitForPrimaryListenerBindOutcomeAsync();
-
-            if (!primaryListening)
-            {
-                await _primaryHost.StopAsync();
-                _primaryHost.Dispose();
-                _primaryHost = null;
-                TemporaryFiles.DeleteSqliteDatabase(_primaryDatabasePath);
-            }
-        }
-
-        Assert.True(
-            primaryListening,
-            "The primary host's TcpDnsListener and UdpDnsListener never both bound."
-        );
-
-        _secondaryHost = BuildSecondaryHost(tcpPort);
+        _primaryHost = BuildPrimaryHost();
+        await SeedPrimaryAsync(rawTsigSecret);
+        await _primaryHost.StartAsync();
+        TcpDnsListener listener = _primaryHost
+            .Services.GetServices<IHostedService>()
+            .OfType<TcpDnsListener>()
+            .Single();
+        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(30));
+        while (listener.BoundPort == 0 && listener.FailedListenAddresses.Count == 0)
+            await Task.Delay(20, timeout.Token);
+        Assert.True(listener.BoundPort > 0, "The TCP-only primary could not start.");
+        _secondaryHost = BuildSecondaryHost(listener.BoundPort);
         await SeedSecondaryAsync(rawTsigSecret);
 
         // SecondaryZoneRefreshService's ExecuteAsync checks every due zone once, immediately,
@@ -283,117 +252,12 @@ public sealed class SecondaryForwarderZoneTransferTests : IAsyncLifetime
         return last;
     }
 
-    /// <summary>
-    ///     This method waits for the primary host's real <see cref="TcpDnsListener" /> and
-    ///     <see cref="UdpDnsListener" /> to report the outcome of their socket binds --
-    ///     <see cref="BackgroundService.StartAsync" /> (which <see cref="IHost.StartAsync" /> does
-    ///     await) only starts <c>ExecuteAsync</c> running in the background rather than waiting
-    ///     for its first statements (the real socket bind) to complete, so this closes that small
-    ///     window rather than leaving the secondary host's very first pull attempt to race it. It
-    ///     returns <see langword="true" /> when both listeners are accepting and
-    ///     <see langword="false" /> when either bind failed. The UDP listener matters because
-    ///     <c>ZoneTransferPullCodec</c> sends its SOA check over UDP to the same port number as
-    ///     the TCP transfer, and a failed UDP bind leaves every pull without an answer.
-    /// </summary>
-    private async Task<bool> WaitForPrimaryListenerBindOutcomeAsync()
-    {
-        TcpDnsListener tcpListener = _primaryHost
-            .Services.GetServices<IHostedService>()
-            .OfType<TcpDnsListener>()
-            .Single();
-        UdpDnsListener udpListener = _primaryHost
-            .Services.GetServices<IHostedService>()
-            .OfType<UdpDnsListener>()
-            .Single();
-
-        DateTimeOffset deadline = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(30);
-
-        while (DateTimeOffset.UtcNow < deadline)
-        {
-            if (
-                tcpListener.FailedListenAddresses.Count > 0
-                || udpListener.FailedListenAddresses.Count > 0
-            )
-                return false;
-
-            if (tcpListener.IsListening && udpListener.IsListening)
-                return true;
-
-            await Task.Delay(TimeSpan.FromMilliseconds(20));
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    ///     This constant is how many random ports <see cref="GetFreeTcpAndUdpPort" /> tries
-    ///     before it gives up.
-    /// </summary>
-    private const int PortSearchLimit = 2000;
-
-    /// <summary>
-    ///     This method returns a port number that is free for both TCP and UDP, by briefly
-    ///     holding it with dual-stack wildcard sockets, the addresses the plain listeners bind.
-    ///     <para>
-    ///         The port is picked at random from the dynamic range (RFC 6335 §6, 49152 to 65535)
-    ///         and bound explicitly, not taken from a port-0 bind. Windows hands out port-0 ports
-    ///         one after the other from a machine-wide counter per protocol, and keeps separate
-    ///         excluded port ranges for TCP and UDP
-    ///         (<c>netsh int ipv4 show excludedportrange protocol=udp</c>). A TCP port inside a
-    ///         UDP-excluded block is refused (error 10013) for UDP, and so is every following
-    ///         port until the counter leaves the block, which can be hundreds of ports. Random
-    ///         picks spread over the whole range, so a refused pick costs one attempt.
-    ///         <see cref="InitializeAsync" /> retries the primary when the port is taken before
-    ///         the listeners bind it.
-    ///     </para>
-    /// </summary>
-    private static int GetFreeTcpAndUdpPort()
-    {
-        IPAddress wildcard = Socket.OSSupportsIPv6 ? IPAddress.IPv6Any : IPAddress.Any;
-
-        for (int attempt = 1; attempt <= PortSearchLimit; attempt++)
-        {
-            int port = Random.Shared.Next(49152, 65536);
-
-            try
-            {
-                using Socket tcpSocket = CreateWildcardSocket(SocketType.Stream, ProtocolType.Tcp);
-                tcpSocket.Bind(new IPEndPoint(wildcard, port));
-
-                using Socket udpSocket = CreateWildcardSocket(SocketType.Dgram, ProtocolType.Udp);
-                udpSocket.Bind(new IPEndPoint(wildcard, port));
-
-                return port;
-            }
-            catch (SocketException)
-            {
-                // In use, or excluded for one of the two protocols: pick another.
-            }
-        }
-
-        throw new InvalidOperationException("No port was free for both TCP and UDP.");
-    }
-
-    private static Socket CreateWildcardSocket(SocketType socketType, ProtocolType protocolType)
-    {
-        bool dualStack = Socket.OSSupportsIPv6;
-        Socket socket = new(
-            dualStack ? AddressFamily.InterNetworkV6 : AddressFamily.InterNetwork,
-            socketType,
-            protocolType
-        );
-
-        if (dualStack)
-            socket.DualMode = true;
-
-        return socket;
-    }
-
-    private IHost BuildPrimaryHost(int tcpPort)
+    private IHost BuildPrimaryHost()
     {
         HostApplicationBuilder builder = Host.CreateApplicationBuilder();
         builder.Configuration["Storage:ConnectionString"] = $"Data Source={_primaryDatabasePath}";
-        builder.Configuration["DnsServer:Protocol:Plain:Port"] = tcpPort.ToString();
+        builder.Configuration["DnsServer:Protocol:Plain:Port"] = "0";
+        builder.Configuration["DnsServer:Protocol:Plain:ListenAddresses"] = "127.0.0.1";
 
         builder.Services.AddNinlilDnsEntityFrameworkCore(builder.Configuration);
         builder.Services.AddNinlilDnsServerCore(builder.Configuration);
@@ -403,7 +267,10 @@ public sealed class SecondaryForwarderZoneTransferTests : IAsyncLifetime
         builder.Services.AddNinlilDnsServerTsig(builder.Configuration);
         builder.Services.AddNinlilDnsServerDnssec();
         builder.Services.AddNinlilDnsServerAuthoritative(builder.Configuration);
-        builder.Services.AddNinlilDnsProtocolPlain(builder.Configuration);
+        builder.Services.Configure<PlainProtocolOptions>(
+            builder.Configuration.GetSection(PlainProtocolOptions.SectionName)
+        );
+        builder.Services.AddHostedService<TcpDnsListener>();
 
         return builder.Build();
     }
@@ -417,6 +284,8 @@ public sealed class SecondaryForwarderZoneTransferTests : IAsyncLifetime
         // own doc comment names this exact scenario as why it is configurable at all.
         builder.Configuration["DnsServer:Authoritative:ZoneTransferClient:PrimaryPort"] =
             primaryTcpPort.ToString();
+        builder.Configuration["DnsServer:Authoritative:ZoneTransferClient:SoaQueryTimeout"] =
+            "00:00:00.5";
         // A short poll interval so a retry (should the very first attempt race the primary's own
         // startup) happens quickly rather than this test needing to wait out the 15-second default.
         builder.Configuration["DnsServer:Authoritative:SecondaryZoneRefresh:PollInterval"] =
@@ -492,7 +361,8 @@ public sealed class SecondaryForwarderZoneTransferTests : IAsyncLifetime
                 Id = _secondaryZoneId,
                 Name = ZoneName,
                 Type = ZoneTypeEnum.SecondaryForwarder,
-                PrimaryServerAddresses = ["127.0.0.1"],
+                // The first loopback address has no primary, so refresh also exercises failover.
+                PrimaryServerAddresses = ["127.0.0.2", "127.0.0.1"],
                 TsigKeyName = TsigKeyName,
                 CreatedAtUtc = DateTimeOffset.UtcNow,
             }

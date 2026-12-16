@@ -10,8 +10,8 @@ For each tracked *.md file (git ls-files, minus anything under node_modules) it 
     is relative to the file that holds the link; a leading `/` is relative to the repository
     root.
   * `#anchor` fragments, in the same file and in other Markdown files, against the target's
-    heading slugs (GitHub and Forgejo rules: lowercase, punctuation dropped except `-` and `_`,
-    spaces become `-`, a repeated slug gets `-1`, `-2`, ...) and against explicit
+    Forgejo heading slugs (lowercase, runs of punctuation and spaces become one hyphen,
+    underscores stay, a repeated slug gets `-1`, `-2`, ...) and against explicit
     `<a id="x">` / `<a name="x">` anchors. Anchors on non-Markdown targets are not checked.
 Fenced code blocks (``` and ~~~), inline code spans and HTML comments are ignored when finding
 links. Indented code blocks are not: nested list content uses the same indentation, and telling
@@ -20,7 +20,8 @@ A link to a file of this repository on the Forgejo web interface, such as
 `https://git.lantea.one/lantea-one/ninlil/src/branch/main/README.md#ports`, is checked like a
 root-relative link against the working tree: the file must exist and the anchor must match a
 heading. The wiki under pages/docs/ uses these links to reach files outside its own folder, which
-MkDocs cannot link to by path.
+MkDocs cannot link to by path. Other repository file URLs and fragments on non-Markdown
+files get notices because the working tree cannot verify them.
 Other links with a scheme (https:, mailto:, ...) are skipped unless external checking is on.
 
 Usage: python3 -I .forgejo/scripts/check-markdown-links.py [--external]
@@ -28,7 +29,7 @@ Inputs: run from inside the git repository (it works on the repository root). `-
   NINLIL_LINK_CHECK_EXTERNAL=true, also fetches each distinct http(s) URL with curl (20 second
   limit, redirects followed) and reports the ones that fail. This needs network access and can
   fail because of a remote outage, so the lint job leaves it off.
-Outputs: one line `file:line: message` per problem, then a summary line with the counts.
+Outputs: one line `file:line: message` per notice or problem, then a summary line with the counts.
 Exit status: 0 when no problem was found, 1 otherwise, 2 when git cannot list the files.
 """
 
@@ -51,21 +52,14 @@ REFERENCE_DEFINITION = re.compile(r"^ {0,3}\[[^\]]+\]:\s*<?(\S+?)>?(?:\s|$)")
 HTML_LINK = re.compile(r"""\b(?:href|src)\s*=\s*["']([^"']+)["']""")
 # A file of this repository on the Forgejo web interface, on a long-lived branch.
 FORGE_FILE = re.compile(r"^https://git\.lantea\.one/lantea-one/ninlil/src/branch/(?:main|develop)/(.*)$")
+FORGE_SOURCE = re.compile(r"^https://git\.lantea\.one/lantea-one/ninlil/(?:src|blob|raw)/")
 HTML_ANCHOR = re.compile(r"""<a\s[^>]*?\b(?:id|name)\s*=\s*["']([^"']+)["']""")
 
 
 def slugify(heading):
-    """Returns the GitHub-style anchor slug of a heading's Markdown text."""
-    text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", heading)  # links keep their text
-    text = CODE_SPAN.sub(r"\2", text)
-    text = re.sub(r"<[^>]+>", "", text)
-    text = text.replace("*", "")
-    text = re.sub(r"(?<!\w)__(.+?)__(?!\w)", r"\1", text)
-    # Underscores around a word are emphasis, so they are not part of the rendered text.
-    text = re.sub(r"(?<!\w)_(.+?)_(?!\w)", r"\1", text)
-    text = text.strip().lower()
-    text = re.sub(r"[^\w\- ]", "", text)
-    return text.replace(" ", "-")
+    """Approximates Forgejo's heading IDs before its user-content prefix."""
+    # Forgejo takes the raw heading, so a period inside inline code separates words too.
+    return re.sub(r"[^\w]+", "-", heading.lower()).strip("-")
 
 
 class MarkdownFile:
@@ -185,6 +179,7 @@ def main(arguments):
             parsed[relative] = MarkdownFile(os.path.join(root, relative))
         return parsed[relative]
 
+    notices = []
     problems = []
     link_count = 0
     anchor_count = 0
@@ -197,6 +192,8 @@ def main(arguments):
             forge_file = FORGE_FILE.match(target)
             if forge_file:
                 target = "/" + forge_file.group(1)
+            elif FORGE_SOURCE.match(target):
+                notices.append((name, number, f"unchecked repository link: {target}"))
             if SCHEME.match(target) or target.startswith("//"):
                 if external and target.lower().startswith(("http:", "https:")):
                     external_urls.setdefault(target, []).append((name, number))
@@ -224,11 +221,15 @@ def main(arguments):
                 anchor_count += 1
                 if fragment.lower() not in load(resolved).anchors:
                     problems.append((name, number, f"anchor not found in {resolved}: #{fragment}"))
+            elif fragment:
+                notices.append((name, number, f"unchecked fragment in {resolved}: #{fragment}"))
     if external:
         for url, reason in check_external(external_urls).items():
             for name, number in external_urls[url]:
                 problems.append((name, number, f"external link failed ({reason}): {url}"))
 
+    for name, number, message in sorted(notices):
+        print(f"{name}:{number}: notice: {message}")
     for name, number, message in sorted(problems):
         print(f"{name}:{number}: {message}")
     print(
