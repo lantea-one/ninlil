@@ -862,9 +862,11 @@ jobs:
           clean: true
           ref: '${{ forgejo.sha }}'
       ##
+      # Forgejo requires a repository writer's token for draft checksum download URLs.
+      # The automatic job token can list the assets but gets HTTP 404 on those URLs.
       - name: 'Publish the Draft Release'
         env:
-          NINLIL_CI_TOKEN: '${{ forgejo.token }}'
+          NINLIL_CI_TOKEN: '${{ secrets.CI_TOKEN }}'
           RELEASE_TAG: '${{ needs.version.outputs.version }}'
         run: |-
           ./.forgejo/scripts/release.sh publish
