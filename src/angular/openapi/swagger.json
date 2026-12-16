@@ -26392,6 +26392,75 @@
         ]
       }
     },
+    "/api/zones/templates/active-directory": {
+      "post": {
+        "tags": [
+          "ZoneTemplates"
+        ],
+        "summary": "Creates the domain and its `_msdcs` zone with secure dynamic updates and aging.\nReturns 400 for invalid settings and 409 if either zone exists or the storage\nengine cannot create the zones atomically. Requires `zones:write`.",
+        "operationId": "apiZonesTemplatesActiveDirectoryPost",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActiveDirectoryZoneTemplateRequest"
+              },
+              "examples": {
+                "Zones for dynamic registration": {
+                  "summary": "Creates the primary zones so clients can register their records.",
+                  "value": {
+                    "domain": "corp.example",
+                    "realm": "CORP.EXAMPLE",
+                    "domainControllers": null,
+                    "addLocatorRecords": false
+                  }
+                },
+                "Zones with static locator records": {
+                  "summary": "Creates both zones and adds service locator records for the supplied controller.",
+                  "value": {
+                    "domain": "corp.example",
+                    "realm": "CORP.EXAMPLE",
+                    "domainControllers": [
+                      {
+                        "hostName": "dc1.corp.example",
+                        "addresses": [
+                          "192.0.2.10"
+                        ]
+                      }
+                    ],
+                    "addLocatorRecords": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActiveDirectoryZoneTemplateResponse"
+                },
+                "example": {
+                  "domainZoneId": "04d5d7be-e8e4-4f8a-873a-18b20f53175a",
+                  "msdcsZoneId": "1bb79c52-eb15-4db6-9dc9-131c60e3bfb5"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
+      }
+    },
     "/api/zone-transfer-client-settings": {
       "get": {
         "tags": [
@@ -26862,6 +26931,72 @@
         },
         "additionalProperties": false,
         "description": "This record is the REST shape of the ACME certificate settings (configuration section\n`DnsServer:Acme`) that `GET /api/acme-settings` returns. The server-wide CAA\ndefaults (configuration section `DnsServer:Acme:CaaAutoManagement`) are nested under\n`caaAutoManagement`; the per-zone override lives on the zone itself\n(`/api/zones`). The ACME account's private key is never exposed over REST, so a\n`PATCH` to the same endpoint accepts the same fields this record has."
+      },
+      "ActiveDirectoryControllerRequest": {
+        "type": "object",
+        "properties": {
+          "hostName": {
+            "type": "string",
+            "description": "A fully qualified controller hostname beneath the new domain.",
+            "nullable": true
+          },
+          "addresses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "IPv4 or IPv6 addresses. Static locator targets require at least one address.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Supplies a domain controller's DNS hostname and optional addresses for the\nActive Directory zone template."
+      },
+      "ActiveDirectoryZoneTemplateRequest": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string",
+            "description": "The fully qualified domain name for the new primary zone.",
+            "nullable": true
+          },
+          "realm": {
+            "type": "string",
+            "description": "The Kerberos realm whose principals can register their DNS records.",
+            "nullable": true
+          },
+          "domainControllers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActiveDirectoryControllerRequest"
+            },
+            "description": "The optional domain controller hosts and addresses.",
+            "nullable": true
+          },
+          "addLocatorRecords": {
+            "type": "boolean",
+            "description": "Whether to add static service locator records for the specified domain controllers.\nDefaults to false."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Selects the zones and optional static locator records for\n`POST /api/zones/templates/active-directory`."
+      },
+      "ActiveDirectoryZoneTemplateResponse": {
+        "type": "object",
+        "properties": {
+          "domainZoneId": {
+            "type": "string",
+            "description": "The identifier of the domain zone.",
+            "format": "uuid"
+          },
+          "msdcsZoneId": {
+            "type": "string",
+            "description": "The identifier of the separate `_msdcs` zone.",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Identifies both zones created by `POST /api/zones/templates/active-directory`."
       },
       "ActiveMqBrokerSettingsDetail": {
         "type": "object",
@@ -35280,6 +35415,9 @@
     },
     {
       "name": "ZoneSigningSettings"
+    },
+    {
+      "name": "ZoneTemplates"
     },
     {
       "name": "ZoneTransferClientSettings"
