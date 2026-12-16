@@ -13,7 +13,8 @@ namespace Ninlil.Dns.Data.Abstractions.Repository;
 ///     sees the exception.
 /// </param>
 public sealed class EntityChangeNotifier(Action<Exception> onCallbackError = null)
-    : IEntityChangeNotifier
+    : IEntityChangeNotifier,
+        IEntityChangeRelaySource
 {
     /// <summary>
     ///     This field guards writes to <see cref="_subscriptions" />.
@@ -43,8 +44,27 @@ public sealed class EntityChangeNotifier(Action<Exception> onCallbackError = nul
                 return;
         }
 
+        Deliver(entityTypes, Recipients.Caches | Recipients.Peers);
+    }
+
+    /// <inheritdoc />
+    public void NotifyChangedFromRemote(IReadOnlyCollection<Type> entityTypes) =>
+        Deliver(entityTypes, Recipients.Caches);
+
+    /// <inheritdoc />
+    public void NotifyChangedForPeers(IReadOnlyCollection<Type> entityTypes) =>
+        Deliver(entityTypes, Recipients.Peers);
+
+    private void Deliver(IReadOnlyCollection<Type> entityTypes, Recipients recipients)
+    {
+        if (entityTypes is null || entityTypes.Count == 0)
+            return;
+
         foreach (Subscription subscription in _subscriptions)
         {
+            if ((subscription.Recipient & recipients) == 0)
+                continue;
+
             IReadOnlyCollection<Type> matching = subscription.Match(entityTypes);
 
             if (matching.Count == 0)
@@ -72,12 +92,22 @@ public sealed class EntityChangeNotifier(Action<Exception> onCallbackError = nul
     public IDisposable Subscribe(
         IReadOnlyCollection<Type> entityTypes,
         Action<IReadOnlyCollection<Type>> callback
+    ) => Subscribe(entityTypes, callback, Recipients.Caches);
+
+    /// <inheritdoc />
+    public IDisposable SubscribeLocalChanges(Action<IReadOnlyCollection<Type>> callback) =>
+        Subscribe([], callback, Recipients.Peers);
+
+    private IDisposable Subscribe(
+        IReadOnlyCollection<Type> entityTypes,
+        Action<IReadOnlyCollection<Type>> callback,
+        Recipients recipient
     )
     {
         ArgumentNullException.ThrowIfNull(entityTypes);
         ArgumentNullException.ThrowIfNull(callback);
 
-        Subscription subscription = new(this, [.. entityTypes], callback);
+        Subscription subscription = new(this, [.. entityTypes], callback, recipient);
 
         lock (_gate)
             _subscriptions = [.. _subscriptions, subscription];
@@ -95,14 +125,31 @@ public sealed class EntityChangeNotifier(Action<Exception> onCallbackError = nul
     }
 
     /// <summary>
+    ///     Identifies which kind of subscriber may receive a notification.
+    /// </summary>
+    [Flags]
+    private enum Recipients
+    {
+        Caches = 1,
+        Peers = 2,
+    }
+
+    /// <summary>
     ///     This class is one registered callback and the handle that removes it.
     /// </summary>
     private sealed class Subscription(
         EntityChangeNotifier owner,
         HashSet<Type> types,
-        Action<IReadOnlyCollection<Type>> callback
+        Action<IReadOnlyCollection<Type>> callback,
+        Recipients recipient
     ) : IDisposable
     {
+        /// <summary>
+        ///     Determines whether the callback consumes cache invalidations or publishes changes
+        ///     made on this instance.
+        /// </summary>
+        public Recipients Recipient { get; } = recipient;
+
         /// <summary>
         ///     This property is the callback to run.
         /// </summary>

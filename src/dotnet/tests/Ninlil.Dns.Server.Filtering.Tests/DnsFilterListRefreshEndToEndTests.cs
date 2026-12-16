@@ -95,7 +95,7 @@ public sealed class DnsFilterListRefreshEndToEndTests : IAsyncLifetime
         public readonly EntityChangeNotifier Notifier = new();
         public readonly DnsFilterConfigurationCache Cache;
 
-        public Harness()
+        public Harness(IUnitOfWorkTransactionFactory transactionFactory = null)
         {
             ServiceCollection services = new();
             services.AddSingleton<IDnsFilterListRepository>(Lists);
@@ -106,6 +106,9 @@ public sealed class DnsFilterListRefreshEndToEndTests : IAsyncLifetime
             );
             services.AddSingleton<IDnsClientGroupListAssignmentRepository>(Assignments);
             services.AddSingleton<IUnitOfWork>(new NoOpUnitOfWork());
+            services.AddSingleton<IEntityChangeNotifier>(Notifier);
+            if (transactionFactory is not null)
+                services.AddSingleton(transactionFactory);
             services.AddHttpClient();
             Provider = services.BuildServiceProvider();
             Entries.Notifier = Notifier;
@@ -445,6 +448,55 @@ public sealed class DnsFilterListRefreshEndToEndTests : IAsyncLifetime
             message => message.StartsWith("Refreshed block/allow list", StringComparison.Ordinal)
         );
         Assert.Null(list.LastFetchedAtUtc);
+    }
+
+    /// <summary>
+    ///     A subscribed-list refresh announces the replaced entries to peers once the
+    ///     transaction commits. The generic entry signal must stay suppressed locally.
+    /// </summary>
+    [Fact]
+    public async Task Refresh_WithTheCache_AnnouncesTheEntryChangeToPeersAfterCommit()
+    {
+        CommitProbe transaction = new();
+        Harness harness = new(transaction);
+        DnsFilterListEntity list = harness.Subscribe(ListUrl, DnsFilterListActionEnum.Block);
+        IEntityChangeRelaySource relay = harness.Notifier;
+        List<IReadOnlyCollection<Type>> localNotifications = [];
+        List<bool> commitStates = [];
+        using IDisposable local = harness.Notifier.Subscribe(
+            [typeof(DnsFilterListEntryEntity)],
+            localNotifications.Add
+        );
+        using IDisposable peers = relay.SubscribeLocalChanges(types =>
+        {
+            if (types.Contains(typeof(DnsFilterListEntryEntity)))
+                commitStates.Add(transaction.Committed);
+        });
+
+        await harness.RefreshAsync(list);
+
+        Assert.True(transaction.Committed);
+        Assert.Empty(localNotifications);
+        Assert.Equal([true], commitStates);
+    }
+
+    /// <summary>
+    ///     Records the commit point so the test can check when the relay callback runs.
+    /// </summary>
+    private sealed class CommitProbe : IUnitOfWorkTransactionFactory, IUnitOfWorkTransaction
+    {
+        public bool Committed { get; private set; }
+
+        public Task<IUnitOfWorkTransaction> BeginAsync(CancellationToken stoppingToken = default) =>
+            Task.FromResult<IUnitOfWorkTransaction>(this);
+
+        public Task CommitAsync(CancellationToken stoppingToken = default)
+        {
+            Committed = true;
+            return Task.CompletedTask;
+        }
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
     private sealed class AnsweringResolver : IDnsQueryResolver
