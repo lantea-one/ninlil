@@ -32,12 +32,9 @@ public class RoleEntity : AuditableEntityBase
     public string ConcurrencyStamp { get; set; }
 
     /// <summary>
-    ///     This property mirrors <see cref="UserEntity.ClusterConflictNote" /> for a role. It is
-    ///     <see langword="null" /> for an ordinary role. Cluster identity federation sets it when two
-    ///     nodes created a role with the same <see cref="Name" /> during a network partition and this
-    ///     role lost the last-write-wins tie-break: the role is renamed with a
-    ///     <c>-conflict-&lt;node-id&gt;</c> suffix (the id of the node that created it) and flagged
-    ///     here instead of being dropped or merged. The API shows it as <c>RoleSummary.ClusterConflictNote</c>.
+    ///     The API and console show this note when cluster sync renames the role after a
+    ///     name collision. As with <see cref="UserEntity.ClusterConflictNote" />, the suffix
+    ///     identifies the recorded origin (or the holding node) and the row ID.
     /// </summary>
     public string ClusterConflictNote { get; set; }
 }

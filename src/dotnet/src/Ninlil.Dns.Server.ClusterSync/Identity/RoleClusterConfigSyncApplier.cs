@@ -100,7 +100,7 @@ public class RoleClusterConfigSyncApplier(
         // duplicate envelope is ignored.
         bool incomingWins = ClusterSyncConflictResolver.IncomingWins(
             local.GetLastModifiedUtc(),
-            local.OriginatingNodeId,
+            local.OriginatingNodeId ?? clusterOptions.CurrentValue.NodeId,
             envelope.LastModifiedUtc,
             envelope.OriginatingNodeId
         );
@@ -208,86 +208,42 @@ public class RoleClusterConfigSyncApplier(
         CancellationToken stoppingToken
     )
     {
-        string effectiveName = payload.Name;
-        string effectiveNormalizedName = payload.NormalizedName;
-        string conflictNote = null;
-
-        // The renamed account or role is named after the node that created it, so the loser's name
-        // is the same on every node and two losers of one name differ. A row with no recorded
-        // origin (the bootstrap account, or one written before clustering was switched on) was
-        // written on the node that holds it: the sender stamps its own id on such a row, and this
-        // node does the same for its own.
-        Guid ownNodeId = clusterOptions.CurrentValue.NodeId;
-
-        // A collision is a different local id holding the same normalized name.
         RoleEntity conflicting = await roleRepository.FindByNormalizedNameAsync(
             payload.NormalizedName,
             stoppingToken
         );
+        if (conflicting is null || conflicting.Id == id)
+            return (payload.Name, payload.NormalizedName, null);
 
-        if (conflicting is not null && conflicting.Id != id)
-        {
-            bool incomingWinsTheCollision = ClusterSyncConflictResolver.IncomingWins(
-                conflicting.GetLastModifiedUtc(),
-                conflicting.OriginatingNodeId,
-                envelope.LastModifiedUtc,
-                envelope.OriginatingNodeId
+        (bool incomingWins, string renamedValue, string note) =
+            await ClusterCollisionRenamer.ResolveAsync(
+                conflicting,
+                conflicting.Name,
+                clusterOptions.CurrentValue.NodeId,
+                envelope,
+                id,
+                payload.Name,
+                roleRepository.FindByNormalizedNameAsync,
+                stoppingToken
             );
+        string normalizedValue = renamedValue.ToUpperInvariant();
+        logger.LogWarning(
+            "Cluster role name collision on '{OriginalName}'. Identity {LoserId} is being renamed to '{RenamedValue}'.",
+            payload.Name,
+            incomingWins ? conflicting.Id : id,
+            renamedValue
+        );
 
-            if (incomingWinsTheCollision)
-            {
-                string renamedName = ClusterCollisionRenamer.BuildRenamedValue(
-                    conflicting.Name,
-                    conflicting.OriginatingNodeId ?? ownNodeId
-                );
+        if (!incomingWins)
+            return (renamedValue, normalizedValue, note);
 
-                logger.LogWarning(
-                    "Cluster role-name collision on '{OriginalName}': the already-existing "
-                        + "local role {ExistingId} is being renamed to '{RenamedName}' because "
-                        + "an incoming role from node {NodeId} is newer.",
-                    conflicting.Name,
-                    conflicting.Id,
-                    renamedName,
-                    envelope.OriginatingNodeId
-                );
-
-                conflicting.ClusterConflictNote = ClusterCollisionRenamer.BuildConflictNote(
-                    conflicting.Name,
-                    envelope.OriginatingNodeId,
-                    envelope.LastModifiedUtc
-                );
-                conflicting.Name = renamedName;
-                conflicting.NormalizedName = renamedName.ToUpperInvariant();
-
-                roleRepository.Update(conflicting);
-                await unitOfWork.SaveChangesAsync(stoppingToken);
-            }
-            else
-            {
-                effectiveName = ClusterCollisionRenamer.BuildRenamedValue(
-                    payload.Name,
-                    envelope.OriginatingNodeId
-                );
-                effectiveNormalizedName = effectiveName.ToUpperInvariant();
-                conflictNote = ClusterCollisionRenamer.BuildConflictNote(
-                    payload.Name,
-                    conflicting.OriginatingNodeId ?? ownNodeId,
-                    conflicting.GetLastModifiedUtc()
-                );
-
-                logger.LogWarning(
-                    "Cluster role-name collision on '{OriginalName}': the incoming role "
-                        + "{IncomingId} from node {NodeId} is being created locally as "
-                        + "'{RenamedName}' because the already-existing local role is newer.",
-                    payload.Name,
-                    id,
-                    envelope.OriginatingNodeId,
-                    effectiveName
-                );
-            }
-        }
-
-        return (effectiveName, effectiveNormalizedName, conflictNote);
+        // Release the unique name before the caller saves the winning row.
+        conflicting.Name = renamedValue;
+        conflicting.NormalizedName = normalizedValue;
+        conflicting.ClusterConflictNote = note;
+        roleRepository.Update(conflicting);
+        await unitOfWork.SaveChangesAsync(stoppingToken);
+        return (payload.Name, payload.NormalizedName, null);
     }
 
     /// <summary>
