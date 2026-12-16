@@ -25,11 +25,6 @@ on:
 concurrency:
   group: 'pages-publish'
   cancel-in-progress: false
-##
-## The upload authenticates with the run's token, which is given write access to the repository.
-##
-permissions:
-  contents: write
 jobs:
   ##
   ## Builds and uploads. The condition keeps every other branch from publishing.
