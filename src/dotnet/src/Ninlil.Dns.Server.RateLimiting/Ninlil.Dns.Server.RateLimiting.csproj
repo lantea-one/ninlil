@@ -2,11 +2,24 @@
   <PropertyGroup>
     <Description>
             This library is Ninlil's per-client query rate limiter: an in-memory token bucket per
-            client address plus a counter per subnet. It implements the storage-free IDnsRateLimiter
+            client address plus a counter per subnet, with optional shared Valkey windows. It implements the storage-free IDnsRateLimiter
             contract of Ninlil.Dns.Server.Core, so that Server.Core does not depend on storage.
         </Description>
     <PackageId>Ninlil.Dns.Server.RateLimiting</PackageId>
   </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ninlil.Dns.Server.RateLimiting.Tests" />
+  </ItemGroup>
+
+  <!-- ConditionalPackageProject:Ninlil.Common.Valkey -->
+  <ItemGroup Condition="'$(USE_LOCAL_INCLUDES)' != 'false' And Exists('..\Ninlil.Common.Valkey\Ninlil.Common.Valkey.csproj')">
+    <ProjectReference Include="..\Ninlil.Common.Valkey\Ninlil.Common.Valkey.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(USE_LOCAL_INCLUDES)' == 'false' Or !Exists('..\Ninlil.Common.Valkey\Ninlil.Common.Valkey.csproj')">
+    <PackageReference Include="Ninlil.Common.Valkey" Version="*" />
+  </ItemGroup>
+  <!-- EndConditionalPackageProject:Ninlil.Common.Valkey -->
 
   <!-- ConditionalPackageProject:Ninlil.Dns.Common -->
   <ItemGroup Condition="'$(USE_LOCAL_INCLUDES)' != 'false' And Exists('..\Ninlil.Dns.Common\Ninlil.Dns.Common.csproj')">

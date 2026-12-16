@@ -4042,6 +4042,17 @@ their broker copies. The broker still carries events to other consumers. During 
 viewers can connect and receive events from their own instance. Remote events resume after
 reconnection. Events missed while disconnected cannot be recovered.
 
+**Shared DNS limits.** Enable DNS rate limiting on every instance, then set
+`NINLIL_VALKEY_ENABLE_SHARED_RATE_LIMIT=true` and restart Ninlil. Keep the clocks, limits,
+subnet sizes and key prefix consistent. Each node still applies its own token buckets and
+subnet limits. DNS queries never wait for Valkey.
+
+Ninlil samples the combined per-address count every 100 ms against the sustained query
+rate in each UTC second. It samples UDP and TCP subnet totals separately every 200 ms
+over the configured subnet window. Once a node sees an overage, it applies the limit until
+the shared window ends. A burst can exceed the combined budget between samples.
+When Valkey is unavailable, each instance enforces its local limits alone.
+
 ### Clustering, events and webhooks
 
 #### What it does

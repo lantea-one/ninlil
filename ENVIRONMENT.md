@@ -139,7 +139,7 @@ MongoDB).
 ## Valkey
 
 Restart Ninlil after changing these settings. Cache invalidation requires a shared database.
-The rate-limit and forwarded-cache switches are reserved for their respective features.
+The shared forwarded cache switch is reserved.
 
 | Variable | Controls | Default |
 |---|---|---|
@@ -147,7 +147,7 @@ The rate-limit and forwarded-cache switches are reserved for their respective fe
 | `NINLIL_VALKEY_KEY_PREFIX` | Prefix for keys and channels. Use a distinct value for each independent deployment. | `ninlil` |
 | `NINLIL_VALKEY_ENABLE_CACHE_INVALIDATION` | Notify other instances using the same database and key prefix when cached data changes. | `true` |
 | `NINLIL_VALKEY_ENABLE_SIGNAL_R_BACKPLANE` | Share live events through Valkey across instances with the same nonempty prefix. The live feed ignores broker copies while this backplane is enabled. | `false` |
-| `NINLIL_VALKEY_ENABLE_SHARED_RATE_LIMIT` | Allow instances to share DNS and administrator sign-in rate limits. | `false` |
+| `NINLIL_VALKEY_ENABLE_SHARED_RATE_LIMIT` | Share DNS query counts across instances. DNS rate limiting must also be enabled. Local limits still apply during an outage. | `false` |
 | `NINLIL_VALKEY_ENABLE_SHARED_FORWARDED_CACHE` | Allow instances to share cached forwarded DNS answers. | `false` |
 
 ## Identity, authentication & SSO

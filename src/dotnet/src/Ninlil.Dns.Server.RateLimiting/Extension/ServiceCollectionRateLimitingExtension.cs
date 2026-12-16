@@ -1,5 +1,8 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Ninlil.Common.Valkey;
+using Ninlil.Dns.Server.Core.AccessControl;
 using Ninlil.Dns.Server.Core.RateLimiting;
 
 // Define our namespace.
@@ -31,7 +34,28 @@ public static class ServiceCollectionRateLimitingExtension
             configuration.GetSection(DnsRateLimitOptions.SectionName)
         );
 
-        instance.AddSingleton<TokenBucketDnsRateLimiter>();
+        ValkeyOptions valkey =
+            configuration.GetSection(ValkeyOptions.SectionName).Get<ValkeyOptions>() ?? new();
+        if (
+            valkey.EnableSharedRateLimit
+            && !string.IsNullOrWhiteSpace(valkey.ConnectionString)
+            && !string.IsNullOrWhiteSpace(valkey.KeyPrefix)
+        )
+        {
+            instance.AddSingleton(provider => new SharedDnsRateLimitState(
+                provider.GetService<TimeProvider>() ?? TimeProvider.System
+            ));
+            instance.AddSingleton(provider => new TokenBucketDnsRateLimiter(
+                provider.GetRequiredService<IOptions<DnsRateLimitOptions>>(),
+                provider.GetService<IDnsAccessControlEngine>(),
+                provider.GetRequiredService<SharedDnsRateLimitState>()
+            ));
+            instance.AddHostedService<ValkeyRateLimitSynchroniser>();
+        }
+        else
+        {
+            instance.AddSingleton<TokenBucketDnsRateLimiter>();
+        }
         instance.AddSingleton<IDnsRateLimiter>(provider =>
             provider.GetRequiredService<TokenBucketDnsRateLimiter>()
         );
