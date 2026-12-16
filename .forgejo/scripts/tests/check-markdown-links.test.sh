@@ -2,13 +2,13 @@
 # Tests check-markdown-links.py against a throwaway git repository.
 #
 # The fixture holds one good file link, one good anchor, one anchor on a duplicate heading
-# (GitHub slugs the second one with "-1"), one broken file link, one broken anchor, a reference
+# (Forgejo slugs the second one with "-1"), one broken file link, one broken anchor, a reference
 # definition, links whose paths hold a space (<angle brackets>) or parentheses, a heading with
 # __bold__ emphasis, and broken-looking links inside a code fence, an inline code span and
 # HTML comments (one line and several lines) that the checker must ignore. A second phase adds
 # links in the Forgejo web form (https://git.lantea.one/lantea-one/ninlil/src/branch/main/<path>),
 # which the checker resolves against the working tree: one good file and anchor, one missing
-# file and one missing anchor.
+# file and one missing anchor. Unsupported repository links and source line anchors get notices.
 #
 # Usage: .forgejo/scripts/tests/check-markdown-links.test.sh
 # Needs: bash, git, python3. Writes only to a temporary directory it removes on exit.
@@ -59,7 +59,7 @@ An inline `[ignored span](docs/span-missing.md)` is skipped too.
 [ignored long comment](docs/long-comment-missing.md)
 -->
 Space and parentheses: [spaced](<docs/a b.md>) and [paren](docs/c(1).md).
-Bold heading: [bold](docs/guide.md#a_b_c-and-bold-name).
+Bold heading: [bold](docs/guide.md#a_b_c-and-__bold__-name).
 
 [r1]: docs/guide.md
 MARKDOWN
@@ -105,9 +105,36 @@ cat >> "${repo}/README.md" <<'MARKDOWN'
 Forge file and anchor: [guide](https://git.lantea.one/lantea-one/ninlil/src/branch/main/docs/guide.md#the-section).
 Forge directory: [docs](https://git.lantea.one/lantea-one/ninlil/src/branch/develop/docs).
 MARKDOWN
+touch "${repo}/example.cs"
+cat >> "${repo}/docs/guide.md" <<'MARKDOWN'
+
+<a id="whats-in-the-box"></a>
+
+## What's in the box
+
+## Admin API & console
+
+## A fuller example: `docker-compose.yml`
+MARKDOWN
+cat >> "${repo}/README.md" <<'MARKDOWN'
+[apostrophe](docs/guide.md#what-s-in-the-box)
+[explicit alias](docs/guide.md#whats-in-the-box)
+[ampersand](docs/guide.md#admin-api-console)
+[inline code](docs/guide.md#a-fuller-example-docker-compose-yml)
+[other branch](https://git.lantea.one/lantea-one/ninlil/src/branch/other/README.md)
+[tag](https://git.lantea.one/lantea-one/ninlil/src/tag/v1/README.md)
+[blob](https://git.lantea.one/lantea-one/ninlil/blob/main/README.md)
+[raw](https://git.lantea.one/lantea-one/ninlil/raw/branch/main/README.md)
+[line](https://git.lantea.one/lantea-one/ninlil/src/branch/main/example.cs#L10)
+MARKDOWN
 output="$(cd "${repo}" && python3 -I "${script}" 2>&1)"
 status=$?
 assert_eq "good forge links: exit code" 0 "${status}"
+for path in src/branch/other src/tag/v1 blob/main raw/branch/main; do
+    assert_contains "notice for ${path}" "${output}" "unchecked repository link: https://git.lantea.one/lantea-one/ninlil/${path}/README.md"
+done
+assert_contains "notice for source line" "${output}" "unchecked fragment in example.cs: #L10"
+assert_contains "notices do not count as errors" "${output}" "0 problems"
 
 cat >> "${repo}/README.md" <<'MARKDOWN'
 Forge missing file: [gone](https://git.lantea.one/lantea-one/ninlil/src/branch/main/docs/missing.md).

@@ -679,7 +679,10 @@ so MkDocs needs no installation on your machine.
    outside `pages/docs/`, so link to the README, `ENVIRONMENT.md` and other repository files by
    their web address, for example
    `https://git.lantea.one/lantea-one/ninlil/src/branch/main/README.md#ports`. The lint job checks
-   such a link against the working tree.
+   links to `src/branch/main/` and `src/branch/develop/` against the working tree. It reports
+   other repository file URLs and fragments on non-Markdown files as unchecked. Check these
+   manually. Forgejo treats punctuation and adjacent spaces as one hyphen in heading IDs.
+   Keep an explicit HTML anchor when a heading has a published link with a different spelling.
 4. Preview the result in a browser:
 
    ```bash
@@ -696,8 +699,27 @@ so MkDocs needs no installation on your machine.
 #### Check that it worked
 
 The build ends with `Documentation built in <n> seconds` and no `WARNING` line, and the link check
-ends with `0 problems.`. A push to `main` that changes `pages/**` publishes the site
-(`.forgejo/workflows/pages.yml`).
+ends with `0 problems.`. The lint job runs the strict build on every pull request, including
+changes to the docs image and the build script. It does not upload the result.
+
+#### Publish and maintain the wiki
+
+A push to `main` that changes `pages/**` or `.forgejo/workflows/pages.yml` publishes the site.
+The workflow also accepts a manual run on `main`. Its branch check prevents mistakes. Anyone
+who can edit and dispatch a workflow on another branch can change that check there, so restrict
+dispatch access and protect `main`.
+
+The publisher uses the pinned git-pages action with the run's temporary write token. This
+requires trust in the image publisher and the runner administrators. The action pulls
+`git-pages-cli:1.13.0` by mutable tag and passes the token as a process argument, visible to
+anyone who can inspect that process or container. Keep publication on trusted runners, keep
+command tracing off and never substitute a long-lived token. Review the action and its image
+manually when updating the publisher. The weekly pin job does not cover them.
+
+Plan the theme migration before Material's May 2027 end of support. Trial Zensical in a separate
+pinned docs image with the same Markdown and configuration. Compare navigation, search, anchors,
+offline assets and URL paths with `pages/site/`, then check that broken links still fail the
+pull-request build before switching the publishing job.
 
 ## Build the binaries and packages
 
@@ -886,14 +908,16 @@ The workflows are in [`.forgejo/workflows/`](./.forgejo/workflows/). The README'
 [pipeline section](./README.md#the-pipeline) describes them in full.
 
 - **A pull request** into `develop` or `main` runs `verify` ([`pull-request.yml`](./.forgejo/workflows/pull-request.yml)),
-  which is three jobs: the C# format check, a Release build and every test project; the console's
-  lint, format check and unit tests; and the lint job. It gets no Docker socket and skips the tests
-  marked `RequiresDocker`. Every other job (version, draft, binaries, packages, image, smoke test,
+  which has three jobs. The first checks C# formatting, builds in Release mode and runs every
+  test project. The second checks console lint and formatting and runs its unit tests. The lint
+  job checks scripts, workflows and links and builds the wiki in strict mode. The tests have no
+  Docker socket and skip those marked `RequiresDocker`. Every other job (version, draft, binaries, packages, image, smoke test,
   publish, Windows tests) shows as skipped, so a pull request leaves no pre-release behind.
-  If a pull-request run shows a running build job, the run is wrong: stop it and report it.
+  Stop and report any pull-request run that starts a release-producing job.
 - **A push** to `develop`, `main` or a `hotfix/*` branch ([`build.yml`](./.forgejo/workflows/build.yml))
-  runs the same checks, gives only the `RequiresDocker` test step the Docker socket, then runs the
-  packaging, the image and the smoke test, and publishes a pre-release build that expires after
+  runs those checks except the wiki build. Only the `RequiresDocker` test step gets the Docker
+  socket during testing. The pipeline builds the packages and image, runs smoke tests and
+  publishes a pre-release build that expires after
   24 hours. The whole .NET suite on Windows runs only in a build of `develop` or `main`, so a
   hotfix push or a hand-started build of another branch skips it.
 - **A feature branch** has no push build: it gets its pull-request run only. The Docker-backed
