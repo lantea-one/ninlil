@@ -567,7 +567,7 @@ public class RecordsController(
     /// </summary>
     private static string ToCamelCaseDataJson(DnsResourceRecordTypeEnum type, string dataJson)
     {
-        if (!DnsRecordDataCodecRegistry.TryGetCodec(type, out IDnsRecordDataCodec codec))
+        if (!DnsRecordDataCodecRegistry.TryGetZoneCodec(type, out IDnsRecordDataCodec codec))
             return dataJson;
 
         object typedData = Ninlil.Common.Serializer.JsonSerializer.Deserialize(

@@ -151,9 +151,7 @@ internal static class RecordExampleCatalog
         System.Text.Json.JsonSerializer.SerializeToElement(value);
 
     /// <summary>
-    ///     This property contains the 37 example records, one for each record type
-    ///     <c>Ninlil.Dns.Common.Wire.Records.DnsRecordDataCodecRegistry</c> has a codec for, in the
-    ///     registry's order.
+    ///     The examples cover the record types supported for zone storage in codec registry order.
     /// </summary>
     public static IReadOnlyList<RecordExampleEntry> Entries { get; } =
     [
