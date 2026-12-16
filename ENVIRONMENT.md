@@ -262,12 +262,12 @@ and key rollover, RFC 9432 Catalog Zone sync, and CAA/PTR reconciliation timing.
 | `NINLIL_DNS_SERVER_AUTHORITATIVE_VERSION_STRING` | The version string returned by a CHAOS `version.bind`/`version.server` query. | `Ninlil` |
 | `NINLIL_DNS_SERVER_AUTHORITATIVE_ENABLE_CHAOS_VERSION_QUERIES` | Whether CHAOS-class version queries are answered at all. | `false` |
 | `NINLIL_DNS_SERVER_AUTHORITATIVE_ZONE_TRANSFER_RECORDS_PER_MESSAGE` | How many records are packed into each AXFR/IXFR response message. | `100` |
-| `NINLIL_DNS_SERVER_AUTHORITATIVE_ZONE_TRANSFER_CLIENT_CONNECT_TIMEOUT` | Connect timeout when this server pulls a zone transfer as a secondary. | `00:00:05` |
+| `NINLIL_DNS_SERVER_AUTHORITATIVE_ZONE_TRANSFER_CLIENT_CONNECT_TIMEOUT` | Connection timeout for secondary transfers and SOA probes. For encrypted SOA probes this includes the handshake. | `00:00:05` |
 | `NINLIL_DNS_SERVER_AUTHORITATIVE_ZONE_TRANSFER_CLIENT_READ_TIMEOUT` | Read timeout during an in-progress transfer pull. | `00:00:10` |
-| `NINLIL_DNS_SERVER_AUTHORITATIVE_ZONE_TRANSFER_CLIENT_SOA_QUERY_TIMEOUT` | Timeout for the preliminary SOA-serial check before a transfer is attempted. | `00:00:03` |
-| `NINLIL_DNS_SERVER_AUTHORITATIVE_ZONE_TRANSFER_CLIENT_PRIMARY_PORT` | Default port used to reach a primary for plain TCP transfers, for the UDP SOA serial check that every transfer type (plain, TLS, QUIC) starts with, and for stub zone NS pulls. | `53` |
-| `NINLIL_DNS_SERVER_AUTHORITATIVE_ZONE_TRANSFER_CLIENT_PRIMARY_TLS_PORT` | Default port used to reach a primary over TLS-wrapped transfer. | `853` |
-| `NINLIL_DNS_SERVER_AUTHORITATIVE_ZONE_TRANSFER_CLIENT_PRIMARY_QUIC_PORT` | Default port used to reach a primary over QUIC-wrapped transfer. | `853` |
+| `NINLIL_DNS_SERVER_AUTHORITATIVE_ZONE_TRANSFER_CLIENT_SOA_QUERY_TIMEOUT` | Deadline for each SOA query exchange. A plain check retries an unusable UDP result over TCP with a fresh deadline. | `00:00:03` |
+| `NINLIL_DNS_SERVER_AUTHORITATIVE_ZONE_TRANSFER_CLIENT_PRIMARY_PORT` | Primary port for plain transfers, their UDP and TCP SOA checks, and stub zone NS queries. | `53` |
+| `NINLIL_DNS_SERVER_AUTHORITATIVE_ZONE_TRANSFER_CLIENT_PRIMARY_TLS_PORT` | Primary TLS port for SOA checks and zone transfers. | `853` |
+| `NINLIL_DNS_SERVER_AUTHORITATIVE_ZONE_TRANSFER_CLIENT_PRIMARY_QUIC_PORT` | Primary QUIC port for SOA checks and zone transfers. | `853` |
 | `NINLIL_DNS_SERVER_AUTHORITATIVE_ZONE_TRANSFER_CLIENT_VALIDATE_SERVER_CERTIFICATE` | Whether a TLS/QUIC transfer validates the primary's own certificate chain. | `true` |
 | `NINLIL_DNS_SERVER_AUTHORITATIVE_NOTIFY_MAX_ATTEMPTS` | Max RFC 1996 NOTIFY delivery attempts per secondary. | `5` |
 | `NINLIL_DNS_SERVER_AUTHORITATIVE_NOTIFY_RETRY_DELAY` | Delay between NOTIFY retry attempts. | `00:00:03` |
