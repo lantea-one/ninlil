@@ -93,6 +93,20 @@ namespace Ninlil.Web.Models;
 ///     The IPv4 and IPv6 CIDR networks allowed to send unsigned updates to names with no Kerberos
 ///     owner. An empty list allows no unsigned updates. On PUT, omit the list to keep it.
 /// </param>
+/// <param name="AgingEnabled">
+///     Whether the zone allows scavenging of stale dynamically registered records. Defaults to
+///     false on create. On PUT, omit it to keep the current setting.
+/// </param>
+/// <param name="AgingNoRefreshInterval">
+///     How long an unchanged dynamic update leaves the existing refresh timestamp alone.
+///     A positive duration of up to 3650 days. Defaults to seven days on create. On PUT,
+///     omit it to keep the current setting.
+/// </param>
+/// <param name="AgingRefreshInterval">
+///     The additional time a dynamic record has to refresh after the no-refresh interval.
+///     A positive duration of up to 3650 days. Defaults to seven days on create. On PUT,
+///     omit it to keep the current setting.
+/// </param>
 /// <remarks>
 ///     There is no <c>memberOfCatalogZoneId</c> field. RFC 9432 catalog membership is set and
 ///     cleared only through <c>POST</c> and <c>DELETE /api/zones/{id}/catalog-membership</c>,
@@ -128,7 +142,10 @@ public record ZoneWriteRequest(
     bool? GssUpdateEnabled = null,
     IReadOnlyList<string> GssUpdatePrincipals = null,
     IReadOnlyList<string> GssUpdateProxyPrincipals = null,
-    IReadOnlyList<string> UnsignedUpdateNetworks = null
+    IReadOnlyList<string> UnsignedUpdateNetworks = null,
+    bool? AgingEnabled = null,
+    TimeSpan? AgingNoRefreshInterval = null,
+    TimeSpan? AgingRefreshInterval = null
 );
 
 /// <summary>
@@ -212,6 +229,9 @@ public record ZoneWriteRequest(
 /// <param name="GssUpdatePrincipals">The allowed case-sensitive GSS-TSIG principal patterns.</param>
 /// <param name="GssUpdateProxyPrincipals">The GSS-TSIG proxy principal patterns.</param>
 /// <param name="UnsignedUpdateNetworks">The IPv4 and IPv6 CIDR networks allowed to update names without a Kerberos owner.</param>
+/// <param name="AgingEnabled">Whether the zone allows scavenging of stale dynamic records.</param>
+/// <param name="AgingNoRefreshInterval">The interval before an unchanged dynamic record can renew its timestamp.</param>
+/// <param name="AgingRefreshInterval">The interval after the no-refresh period before stale records become eligible for scavenging.</param>
 public record ZoneDetail(
     Guid Id,
     string Name,
@@ -247,8 +267,15 @@ public record ZoneDetail(
     bool GssUpdateEnabled,
     IReadOnlyList<string> GssUpdatePrincipals,
     IReadOnlyList<string> GssUpdateProxyPrincipals,
-    IReadOnlyList<string> UnsignedUpdateNetworks
+    IReadOnlyList<string> UnsignedUpdateNetworks,
+    bool AgingEnabled,
+    TimeSpan AgingNoRefreshInterval,
+    TimeSpan AgingRefreshInterval
 );
+
+/// <summary>The result of one on-demand scavenging pass for <c>POST /api/zones/{id}/scavenge</c>.</summary>
+/// <param name="DeletedRecords">The number of stale dynamic records removed from the zone.</param>
+public record ZoneScavengeResponse(int DeletedRecords);
 
 /// <summary>
 ///     This record is the response of <c>POST /api/zones/{id}/reconcile-caa</c>: what one

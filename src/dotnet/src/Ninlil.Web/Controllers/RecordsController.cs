@@ -108,6 +108,7 @@ public class RecordsController(
     ///     type (an APL item must be in canonical form, RFC 3123 §4), 404 for an unknown zone, and
     ///     409 for a second SOA or a zone that has records but no SOA at its apex. The
     ///     owner name "@" means the zone's own name (RFC 1035 §5.1) and is stored as that name.
+    ///     Records created here are static and do not expire through scavenging.
     ///     Requires <c>zones:write</c>.
     /// </summary>
     [HttpPost]
@@ -184,7 +185,7 @@ public class RecordsController(
     ///     the record type (an APL item must be in canonical form, RFC 3123 §4), 404 when the
     ///     record does not exist or belongs to another zone, and 409 when the edit would change the
     ///     type to or from SOA or rename the SOA record (a zone has exactly one SOA). Requires
-    ///     <c>zones:write</c>.
+    ///     <c>zones:write</c>. The saved record is static and does not expire through scavenging.
     /// </summary>
     [HttpPut("{id:guid}")]
     [RequirePermission("zones:write")]
@@ -220,6 +221,8 @@ public class RecordsController(
                     record.IsDisabled = request.IsDisabled;
                     record.Comments = request.Comments;
                     record.ExcludeFromSync = request.ExcludeFromSync;
+                    // An operator edit makes the record static instead of letting scavenging remove it.
+                    record.DynamicRefreshedUtc = null;
                 },
                 stoppingToken
             );
@@ -239,7 +242,8 @@ public class RecordsController(
     ///     Changing <c>type</c> without new <c>data</c> re-checks the existing data against the new
     ///     type and returns 400 if it does not fit (as does new APL data that is not in canonical
     ///     form, RFC 3123 §4), and 409 when the patch would change the type to or from SOA or
-    ///     rename the SOA record. Requires <c>zones:write</c>.
+    ///     rename the SOA record. The saved record is static and does not expire through scavenging.
+    ///     Requires <c>zones:write</c>.
     /// </summary>
     [HttpPatch("{id:guid}")]
     [RequirePermission("zones:write")]
@@ -331,6 +335,8 @@ public class RecordsController(
                         )
                     )
                         record.ExcludeFromSync = excludeFromSync.GetBoolean();
+
+                    record.DynamicRefreshedUtc = null;
                 },
                 stoppingToken
             );
@@ -604,7 +610,8 @@ public class RecordsController(
             record.Comments,
             record.ExcludeFromSync,
             record.CreatedAtUtc,
-            record.UpdatedAtUtc
+            record.UpdatedAtUtc,
+            record.DynamicRefreshedUtc
         );
     }
 }

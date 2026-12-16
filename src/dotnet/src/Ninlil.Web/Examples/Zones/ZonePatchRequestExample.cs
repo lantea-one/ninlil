@@ -13,11 +13,13 @@ namespace Ninlil.Web.Examples.Zones;
 public class ZonePatchRequestExample : IExamplesProvider<JsonElement>
 {
     /// <summary>
-    ///     Returns a patch that inherits the CAA default and removes the zone's allowance for
-    ///     unsigned updates, without changing its other update settings.
+    ///     Returns a patch that changes the refresh interval without changing whether the zone
+    ///     allows aging. It also inherits the CAA default and removes the unsigned update allowance.
     /// </summary>
     public JsonElement GetExamples() =>
         JsonDocument
-            .Parse("""{ "autoManageCaaRecords": null, "unsignedUpdateNetworks": [] }""")
+            .Parse(
+                """{ "autoManageCaaRecords": null, "unsignedUpdateNetworks": [], "agingRefreshInterval": "10.00:00:00" }"""
+            )
             .RootElement.Clone();
 }

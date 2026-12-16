@@ -54,7 +54,10 @@ public class ZoneDetailPagedResultExample : IExamplesProvider<PagedResult<ZoneDe
                     GssUpdateEnabled: true,
                     GssUpdatePrincipals: ["*@EXAMPLE.COM"],
                     GssUpdateProxyPrincipals: ["dhcp@EXAMPLE.COM"],
-                    UnsignedUpdateNetworks: ["192.0.2.0/25"]
+                    UnsignedUpdateNetworks: ["192.0.2.0/25"],
+                    AgingEnabled: true,
+                    AgingNoRefreshInterval: TimeSpan.FromDays(7),
+                    AgingRefreshInterval: TimeSpan.FromDays(7)
                 ),
                 new ZoneDetail(
                     Guid.Parse("9f8e7d6c-5b4a-4392-81c0-f0e1d2c3b4a5"),
@@ -91,7 +94,10 @@ public class ZoneDetailPagedResultExample : IExamplesProvider<PagedResult<ZoneDe
                     GssUpdateEnabled: false,
                     GssUpdatePrincipals: [],
                     GssUpdateProxyPrincipals: [],
-                    UnsignedUpdateNetworks: []
+                    UnsignedUpdateNetworks: [],
+                    AgingEnabled: false,
+                    AgingNoRefreshInterval: TimeSpan.FromDays(7),
+                    AgingRefreshInterval: TimeSpan.FromDays(7)
                 ),
             ],
             0,

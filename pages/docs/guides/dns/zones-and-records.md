@@ -163,6 +163,49 @@ The HMAC example below uses a separate key.
 
     `nsupdate` prints nothing when the update succeeds.
 
+### Age and scavenge dynamic records (optional)
+
+Record aging removes stale records created by dynamic updates. Enable `agingEnabled` on a
+`Primary` or `CloudPrimary` zone to allow scavenging. It defaults to `false`. Each zone has
+an `agingNoRefreshInterval` and an `agingRefreshInterval`, both seven days by default.
+
+An unchanged dynamic registration renews its timestamp after the no-refresh interval.
+Before then, the timestamp stays unchanged. A record becomes eligible for removal when
+its last refresh is older than the sum of both intervals. Static records, SOA records,
+apex NS records and records managed by a feature are exempt. Creating or editing a record through the
+REST API makes it static. The read-only `dynamicRefreshedUtc` field shows the last
+dynamic refresh, or `null` for a static record.
+
+Scheduled sweeps run by default. Ninlil waits one hour before the first sweep and
+between completed sweeps. Set `DnsServer:Scavenging:Enable` to `false` to stop scheduled
+sweeps. Set `DnsServer:Scavenging:Interval` to change the delay. An on-demand pass remains
+available when scheduled sweeps are off. See the
+[scavenging settings](https://git.lantea.one/lantea-one/ninlil/src/branch/main/ENVIRONMENT.md#authoritative-dns-engine) for environment variables.
+
+Scavenging requires transactional storage. Relational providers and MongoDB deployments
+that support transactions can remove stale records and their ownership claims together.
+Standalone MongoDB cannot run a scavenging pass on an aging-enabled primary zone.
+Each batch contains at most 100 records and advances the SOA serial once when records
+are removed. A claim is removed when its last record disappears. A timestamp-only
+refresh leaves the SOA serial unchanged.
+
+To enable aging for a zone, send a PATCH with a token that has `zones:write` permission.
+Replace `<zone-id>` and `<token>` with the zone identifier and token. The example uses
+seven days for each interval.
+
+```bash
+curl -k -X PATCH 'https://127.0.0.1:18443/api/zones/<zone-id>' -H 'Authorization: Bearer <token>' -H 'Content-Type: application/json' -d '{"agingEnabled":true,"agingNoRefreshInterval":"7.00:00:00","agingRefreshInterval":"7.00:00:00"}'
+```
+
+Run a pass immediately for the same zone. A successful request returns
+`{"deletedRecords":0}` when no records were removed. The count can be higher. Zones with
+aging disabled or a type other than `Primary` or `CloudPrimary` return zero. An unknown
+zone returns 404.
+
+```bash
+curl -k -X POST 'https://127.0.0.1:18443/api/zones/<zone-id>/scavenge' -H 'Authorization: Bearer <token>'
+```
+
 ### Keep PTR records in step (optional)
 
 Ninlil can write a PTR record for every A and AAAA record of a zone into the matching reverse zone.

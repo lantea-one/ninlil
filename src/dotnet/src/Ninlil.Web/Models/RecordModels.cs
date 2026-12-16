@@ -43,9 +43,24 @@ public record RecordWriteRequest(
 
 /// <summary>
 ///     This class carries a record, as returned by the list, get and write endpoints under
-///     <c>/api/zones/{zoneId}/records</c>. The fields mean what they mean in
-///     <see cref="RecordWriteRequest" />.
+///     <c>/api/zones/{zoneId}/records</c>.
 /// </summary>
+/// <param name="Id">The record identifier used for edits and deletion.</param>
+/// <param name="ZoneId">The zone that contains the record.</param>
+/// <param name="Name">The record's full owner name.</param>
+/// <param name="Type">The resource record type that determines the shape of <paramref name="Data" />.</param>
+/// <param name="Class">The DNS class.</param>
+/// <param name="TimeToLiveSeconds">The time a resolver can cache this record, in seconds.</param>
+/// <param name="Data">The type-specific record data.</param>
+/// <param name="IsDisabled">Whether Ninlil omits the record from DNS answers.</param>
+/// <param name="Comments">The operator's notes.</param>
+/// <param name="ExcludeFromSync">Whether the record stays local during zone transfers and cloud sync.</param>
+/// <param name="CreatedAtUtc">The UTC instant the record was stored.</param>
+/// <param name="UpdatedAtUtc">The UTC instant of the latest edit, when available.</param>
+/// <param name="DynamicRefreshedUtc">
+///     The last refresh by dynamic update in UTC. A null value marks a static record, which
+///     never expires through scavenging. This field is read-only.
+/// </param>
 public record RecordDetail(
     Guid Id,
     Guid ZoneId,
@@ -58,5 +73,6 @@ public record RecordDetail(
     string Comments,
     bool ExcludeFromSync,
     DateTimeOffset CreatedAtUtc,
-    DateTimeOffset? UpdatedAtUtc
+    DateTimeOffset? UpdatedAtUtc,
+    DateTimeOffset? DynamicRefreshedUtc
 );

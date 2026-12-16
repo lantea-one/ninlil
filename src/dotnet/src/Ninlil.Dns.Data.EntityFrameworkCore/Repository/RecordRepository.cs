@@ -66,6 +66,7 @@ public class RecordRepository(NinlilDnsContext context)
             .Where(record => record.ZoneId == zoneId)
             .OrderBy(record => record.Name)
             .ThenBy(record => record.Type)
+            .ThenBy(record => record.Id)
             .Skip(skip)
             .Take(take)
             .ToListAsync(stoppingToken);
@@ -88,6 +89,8 @@ public class RecordRepository(NinlilDnsContext context)
 
         return await Set.Where(record =>
                 record.ZoneId == zoneId
+                && record.ManagedByFeature == null
+                && record.Type != DnsResourceRecordTypeEnum.Soa
                 && record.DynamicRefreshedUtc != null
                 && record.DynamicRefreshedUtc < olderThanUtc
             )

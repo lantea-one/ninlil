@@ -92,11 +92,15 @@ public partial class ZoneUpdateService
         if (result != DnsResponseCodeEnum.NoError)
             return new(result);
 
+        DateTimeOffset now = clock.GetUtcNow();
+        HashSet<Guid> repeatedAdds = [];
         (List<RecordEntity> added, List<RecordEntity> removed) = DynamicUpdateProcessor.ComputeDiff(
             request.AuthorityRecords,
             current,
             zoneId,
-            question.Name
+            question.Name,
+            repeatedAdds,
+            now
         );
         bool cloud = zone.Type == ZoneTypeEnum.CloudPrimary;
         if (cloud && added.Any(record => !CloudZoneUpdatePolicy.IsPushable(record, zone.Name)))
@@ -130,7 +134,7 @@ public partial class ZoneUpdateService
                         ZoneId = zoneId,
                         Name = name.ToString(),
                         Principal = permission.Principal,
-                        CreatedAtUtc = DateTimeOffset.UtcNow,
+                        CreatedAtUtc = now,
                     },
                     stoppingToken
                 );
@@ -138,11 +142,29 @@ public partial class ZoneUpdateService
             }
         }
 
-        // An identical secure registration can claim an unowned record without changing
-        // any DNS answer. Only an answer change needs an SOA increment and a journal entry.
+        // Only surviving, already dynamic records can be refreshed. A later operation in
+        // the same RFC 2136 message may have removed a record that an earlier add repeated.
+        bool refreshed = false;
+        foreach (RecordEntity record in current)
+        {
+            if (
+                repeatedAdds.Contains(record.Id)
+                && !removedIds.Contains(record.Id)
+                && record.ManagedByFeature is null
+                && record.DynamicRefreshedUtc is { } previous
+                && now - previous >= zone.AgingNoRefreshInterval
+            )
+            {
+                record.DynamicRefreshedUtc = now;
+                recordRepository.Update(record);
+                refreshed = true;
+            }
+        }
+
+        // Neither an ownership change nor a refresh changes a DNS answer.
         if (added.Count == 0 && removed.Count == 0)
         {
-            if (ownershipChanged)
+            if (ownershipChanged || refreshed)
                 await SaveAsync(transaction, stoppingToken);
             return new(DnsResponseCodeEnum.NoError);
         }

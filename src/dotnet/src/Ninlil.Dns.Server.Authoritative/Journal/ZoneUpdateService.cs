@@ -26,6 +26,7 @@ namespace Ninlil.Dns.Server.Authoritative.Journal;
 /// </param>
 /// <param name="owners">Stores authenticated ownership claims in the record writer's scope.</param>
 /// <param name="transactions">Serializes ownership decisions across database writers.</param>
+/// <param name="timeProvider">The clock for dynamic record aging and name claims.</param>
 public partial class ZoneUpdateService(
     IZoneRepository zoneRepository,
     IRecordRepository recordRepository,
@@ -34,9 +35,12 @@ public partial class ZoneUpdateService(
     IDnsServerEventPublisher eventPublisher,
     IZoneWriteSerializer zoneWriteSerializer,
     IDnsNameOwnerRepository owners = null,
-    IZoneWriteTransactionFactory transactions = null
+    IZoneWriteTransactionFactory transactions = null,
+    TimeProvider timeProvider = null
 ) : IZoneUpdateService
 {
+    private readonly TimeProvider clock = timeProvider ?? TimeProvider.System;
+
     /// <inheritdoc />
     public async Task ApplyChangesAsync(
         Guid zoneId,
