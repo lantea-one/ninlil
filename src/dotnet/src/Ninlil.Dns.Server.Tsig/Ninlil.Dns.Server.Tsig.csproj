@@ -8,6 +8,10 @@
     <PackageId>Ninlil.Dns.Server.Tsig</PackageId>
   </PropertyGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ninlil.Dns.Server.Tsig.Tests" />
+  </ItemGroup>
+
   <!--
       This is a plain class library, not an ASP.NET Core Web project, but it needs
       Microsoft.AspNetCore.DataProtection, which ships inside the ASP.NET Core shared framework

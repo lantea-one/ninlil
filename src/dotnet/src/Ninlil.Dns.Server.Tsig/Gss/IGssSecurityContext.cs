@@ -21,6 +21,12 @@ public interface IGssSecurityContext : IDisposable
     string RemotePrincipal { get; }
 
     /// <summary>
+    ///     Gets the established context's expiration from the security provider. A provider
+    ///     without lifetime information cannot supply a context for the server's key store.
+    /// </summary>
+    DateTimeOffset? ExpiresAtUtc => null;
+
+    /// <summary>
     ///     Processes one incoming token. Any output token accompanies the result of the step,
     ///     including the final step.
     /// </summary>

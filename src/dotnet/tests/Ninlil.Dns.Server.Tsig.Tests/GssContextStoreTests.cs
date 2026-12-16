@@ -1,0 +1,310 @@
+using System.Collections.Concurrent;
+using System.Security.Authentication;
+using Microsoft.Extensions.Logging.Abstractions;
+using Ninlil.Dns.Common.Wire;
+using Ninlil.Dns.Server.Tsig.Gss;
+
+// Define our namespace.
+namespace Ninlil.Dns.Server.Tsig.Tests;
+
+/// <summary>
+///     Tests GSS negotiation, expiry and reply signing with disposable fake acceptors and a
+///     manual clock. The tests identify a signing context by its unique one-byte MIC.
+/// </summary>
+public sealed class GssContextStoreTests
+{
+    private static readonly DateTimeOffset Start = DateTimeOffset.UnixEpoch;
+    private static readonly DnsName Key = DnsName.Parse("key.example.");
+    private readonly ManualTimeProvider clock = new(Start);
+    private readonly Provider provider = new();
+
+    private GssContextStore CreateStore(int capacity) =>
+        new(provider, clock, capacity, NullLogger<GssContextStore>.Instance);
+
+    [Fact]
+    public void Step_WithContinuation_ExposesOnlyTheCompletedIdentityAndResponseToken()
+    {
+        using GssContextStore store = CreateStore(2);
+        GssStepResult first = store.Step(Key, [0]);
+        Assert.Equal(GssStepStatus.Continue, first.Status);
+        Assert.Equal(new byte[] { 42 }, first.Token);
+        Assert.Null(first.Lease);
+        Assert.False(store.TryVerify(Key, [3], [1], out var unfinished));
+        Assert.Null(unfinished);
+
+        using GssReplyLease lease = Establish(store, Key);
+        Assert.Equal("peer/1", lease.Principal);
+        Assert.Equal(new byte[] { 1 }, lease.GetMic([3]));
+        Assert.Equal(GssStepStatus.NameInUse, store.Step(Key, [1]).Status);
+        Assert.False(store.TryVerify(Key, [3], [99], out var invalid));
+        Assert.Null(invalid);
+        Assert.False(store.TryVerify(Key, [3], [255], out var rejectedByProvider));
+        Assert.Null(rejectedByProvider);
+        Assert.True(store.TryVerify(Key, [3], [1], out var verified));
+        using (verified)
+            Assert.Equal("peer/1", verified.Principal);
+        Assert.Single(provider.Contexts);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void Step_WithoutRemainingProviderLifetime_RejectsAndReleasesTheContext(int? seconds)
+    {
+        provider.Expiry = seconds.HasValue ? Start.AddSeconds(seconds.Value) : null;
+        using GssContextStore store = CreateStore(1);
+        Assert.Equal(GssStepStatus.Continue, store.Step(Key, [0]).Status);
+        GssStepResult completed = store.Step(Key, [1], Start.AddHours(1));
+        Assert.Equal(GssStepStatus.Rejected, completed.Status);
+        Assert.Null(completed.Lease);
+        Assert.Equal(1, Assert.Single(provider.Contexts).Disposals);
+    }
+
+    [Theory]
+    [InlineData(5, 11)]
+    [InlineData(11, 5)]
+    public void GetMic_AtTheEarlierExpiry_RejectsSigningEvenThroughAPinnedLease(
+        int providerSeconds,
+        int capSeconds
+    )
+    {
+        provider.Expiry = Start.AddSeconds(providerSeconds);
+        using GssContextStore store = CreateStore(1);
+        Assert.Equal(
+            GssStepStatus.Continue,
+            store.Step(Key, [0], Start.AddSeconds(capSeconds)).Status
+        );
+        using GssReplyLease lease = Establish(store, Key);
+        clock.Advance(TimeSpan.FromSeconds(4));
+        Assert.Equal(new byte[] { 1 }, lease.GetMic([]));
+        clock.Advance(TimeSpan.FromSeconds(1));
+        Assert.Throws<AuthenticationException>(() => lease.GetMic([]));
+        clock.Set(Start);
+        Assert.Throws<AuthenticationException>(() => lease.GetMic([]));
+        Assert.False(store.TryVerify(Key, [], [1], out _));
+        Assert.Equal(0, Assert.Single(provider.Contexts).Disposals);
+        lease.Dispose();
+        Assert.Equal(1, Assert.Single(provider.Contexts).Disposals);
+    }
+
+    [Fact]
+    public void Step_HalfOpenContextAgesFromItsCreation_ExpiresIdleWithoutAnotherLookup()
+    {
+        using GssContextStore store = CreateStore(1);
+        Assert.Equal(GssStepStatus.Continue, store.Step(Key, [0]).Status);
+        Context original = Assert.Single(provider.Contexts);
+        clock.Advance(TimeSpan.FromSeconds(59));
+        Assert.Equal(GssStepStatus.Continue, store.Step(Key, [0]).Status);
+        Assert.Equal(0, original.Disposals);
+        clock.Advance(TimeSpan.FromSeconds(1));
+        Assert.Equal(1, original.Disposals);
+        using GssReplyLease replacement = Establish(store, Key);
+        Assert.Equal("peer/2", replacement.Principal);
+    }
+
+    [Fact]
+    public void Step_TooManyContinuationsOrProviderRejection_DropsTheNegotiation()
+    {
+        using GssContextStore store = CreateStore(1);
+        for (int i = 0; i < 10; i++)
+            Assert.Equal(GssStepStatus.Continue, store.Step(Key, [0]).Status);
+        Assert.Equal(GssStepStatus.Rejected, store.Step(Key, [1]).Status);
+        Assert.Equal(1, Assert.Single(provider.Contexts).Disposals);
+        Assert.Equal(GssStepStatus.Rejected, store.Step(Key, [255]).Status);
+        Assert.All(provider.Contexts, c => Assert.Equal(1, c.Disposals));
+    }
+
+    [Fact]
+    public void Retire_AfterNameReuse_SignsTheOriginalReplyAndLeavesTheReplacementAlone()
+    {
+        using GssContextStore store = CreateStore(2);
+        using GssReplyLease original = Establish(store, Key);
+        Assert.True(store.TryVerify(Key, [], [1], out var request));
+        using (request)
+        {
+            Assert.True(store.Retire(request));
+            Assert.False(store.TryVerify(Key, [], [1], out _));
+            using GssReplyLease replacement = Establish(store, Key);
+            Assert.False(store.Retire(request));
+            Assert.Equal(new byte[] { 1 }, request.GetMic([]));
+            Assert.Equal(new byte[] { 2 }, replacement.GetMic([]));
+            Assert.Equal(GssStepStatus.Capacity, store.Step(DnsName.Root, [0]).Status);
+        }
+        original.Dispose();
+        original.Dispose();
+        Assert.Equal(1, provider.Contexts.First().Disposals);
+        Assert.Throws<ObjectDisposedException>(() => original.GetMic([]));
+    }
+
+    [Fact]
+    public void Step_AtCapacity_EvictsTheOldestUnpinnedContext()
+    {
+        using GssContextStore store = CreateStore(2);
+        Establish(store, Key).Dispose();
+        using GssReplyLease second = Establish(store, DnsName.Root);
+        Assert.True(store.TryVerify(Key, [], [1], out var request));
+        request.Dispose();
+        Assert.Equal(GssStepStatus.Continue, store.Step(DnsName.Parse("new"), [0]).Status);
+        Assert.False(store.TryVerify(Key, [], [1], out _));
+        Assert.Equal(1, provider.Contexts.First().Disposals);
+        Assert.Equal(GssStepStatus.Capacity, store.Step(DnsName.Parse("later"), [0]).Status);
+        Assert.Equal(new byte[] { 2 }, second.GetMic([]));
+    }
+
+    [Fact]
+    public void Step_UsesPrivateCaseInsensitiveLabels_PreservesLabelBoundaries()
+    {
+        using GssContextStore store = CreateStore(2);
+        byte[] label = [(byte)'A', (byte)'.', (byte)'B'];
+        DnsName name = new([label]);
+        Establish(store, name).Dispose();
+        label[0] = (byte)'X';
+        Assert.True(store.TryVerify(DnsName.Parse(@"a\.b"), [], [1], out var verified));
+        verified.Dispose();
+        Assert.False(store.TryVerify(DnsName.Parse("a.b"), [], [1], out _));
+        using GssReplyLease distinct = Establish(store, DnsName.Parse("a.b"));
+        Assert.Equal("peer/2", distinct.Principal);
+    }
+
+    [Fact]
+    public async Task TryVerify_ConcurrentOperations_SerializesOnePeerAndAllowsOthersToProgress()
+    {
+        using GssContextStore store = CreateStore(2);
+        Establish(store, Key).Dispose();
+        Context context = Assert.Single(provider.Contexts);
+        using ManualResetEventSlim entered = new();
+        using ManualResetEventSlim proceed = new();
+        context.Verifying = () =>
+        {
+            entered.Set();
+            Assert.True(proceed.Wait(TimeSpan.FromSeconds(10)));
+        };
+        Task verify = Task.Run(() =>
+        {
+            Assert.True(store.TryVerify(Key, [], [1], out var lease));
+            lease.Dispose();
+        });
+        try
+        {
+            Assert.True(entered.Wait(TimeSpan.FromSeconds(10)));
+            Task sameKey = Task.Run(() =>
+            {
+                Assert.True(store.TryVerify(Key, [], [1], out var lease));
+                lease.Dispose();
+            });
+            using GssReplyLease other = await Task.Run(() => Establish(store, DnsName.Root))
+                .WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal("peer/2", other.Principal);
+            proceed.Set();
+            await Task.WhenAll(verify, sameKey);
+            Assert.Equal(1, context.MaximumVerifiers);
+        }
+        finally
+        {
+            proceed.Set();
+            await verify;
+        }
+    }
+
+    /// <summary>One provider failure must not escape the cleanup timer or strand other expired handles.</summary>
+    [Fact]
+    public void Sweep_WhenOneProviderFailsToDispose_ReleasesTheRestAndRestoresCapacity()
+    {
+        using GssContextStore store = CreateStore(2);
+        Assert.Equal(GssStepStatus.Continue, store.Step(Key, [0]).Status);
+        Assert.Equal(GssStepStatus.Continue, store.Step(DnsName.Root, [0]).Status);
+        provider.Contexts.First().FailDisposal = true;
+
+        clock.Advance(TimeSpan.FromSeconds(60));
+
+        Assert.All(provider.Contexts, context => Assert.Equal(1, context.Disposals));
+        using GssReplyLease first = Establish(store, Key);
+        using GssReplyLease second = Establish(store, DnsName.Root);
+    }
+
+    [Fact]
+    public void Dispose_WithAnOutstandingReply_StopsSigningAndReleasesEachContextOnce()
+    {
+        using GssContextStore store = CreateStore(2);
+        using GssReplyLease lease = Establish(store, Key);
+        Assert.Equal(GssStepStatus.Continue, store.Step(DnsName.Root, [0]).Status);
+        store.Dispose();
+        store.Dispose();
+        Assert.Throws<ObjectDisposedException>(() => lease.GetMic([]));
+        lease.Dispose();
+        Assert.All(provider.Contexts, c => Assert.Equal(1, c.Disposals));
+    }
+
+    private static GssReplyLease Establish(GssContextStore store, DnsName name)
+    {
+        GssStepResult result = store.Step(name, [1]);
+        Assert.Equal(GssStepStatus.Established, result.Status);
+        Assert.Equal(new byte[] { 43 }, result.Token);
+        return Assert.IsAssignableFrom<GssReplyLease>(result.Lease);
+    }
+
+    /// <summary>Issues individually identifiable acceptors with a configurable provider lifetime.</summary>
+    private sealed class Provider : IGssSecurityContextFactory
+    {
+        private int sequence;
+        public ConcurrentQueue<Context> Contexts { get; } = new();
+        public DateTimeOffset? Expiry { get; set; } = Start.AddHours(1);
+
+        public IGssSecurityContext Create()
+        {
+            Context context = new((byte)Interlocked.Increment(ref sequence), Expiry);
+            Contexts.Enqueue(context);
+            return context;
+        }
+    }
+
+    /// <summary>Simulates native state and records concurrent provider use and disposal.</summary>
+    private sealed class Context(byte id, DateTimeOffset? expiry) : IGssSecurityContext
+    {
+        private int verifying;
+        public bool IsComplete { get; private set; }
+        public string RemotePrincipal => IsComplete ? $"peer/{id}" : null;
+        public DateTimeOffset? ExpiresAtUtc => expiry;
+        public int Disposals { get; private set; }
+        public int MaximumVerifiers { get; private set; }
+        public Action Verifying { get; set; }
+
+        public bool Step(byte[] token, out byte[] outToken)
+        {
+            if (token[0] == 255)
+                throw new AuthenticationException();
+            IsComplete = token[0] == 1;
+            outToken = [IsComplete ? (byte)43 : (byte)42];
+            return IsComplete;
+        }
+
+        public byte[] GetMic(ReadOnlySpan<byte> message) => [id];
+
+        public bool VerifyMic(ReadOnlySpan<byte> message, ReadOnlySpan<byte> mic)
+        {
+            int active = Interlocked.Increment(ref verifying);
+            try
+            {
+                MaximumVerifiers = Math.Max(active, MaximumVerifiers);
+                Verifying?.Invoke();
+                if (mic.Length == 1 && mic[0] == 255)
+                    throw new AuthenticationException("The security provider rejected the MIC.");
+                return mic.Length == 1 && mic[0] == id;
+            }
+            finally
+            {
+                Interlocked.Decrement(ref verifying);
+            }
+        }
+
+        public bool FailDisposal { get; set; }
+
+        public void Dispose()
+        {
+            Disposals++;
+            if (FailDisposal)
+                throw new InvalidOperationException("The provider failed to release its context.");
+        }
+    }
+}
