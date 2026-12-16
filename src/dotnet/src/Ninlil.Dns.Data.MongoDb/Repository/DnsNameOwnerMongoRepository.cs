@@ -27,8 +27,7 @@ public class DnsNameOwnerMongoRepository(
     )
     {
         string normalized = DnsNameOwnerEntity.NormalizeName(name);
-        return Collection
-            .Find(owner => owner.ZoneId == zoneId && owner.Name == normalized)
+        return Find(owner => owner.ZoneId == zoneId && owner.Name == normalized)
             .FirstOrDefaultAsync(stoppingToken);
     }
 

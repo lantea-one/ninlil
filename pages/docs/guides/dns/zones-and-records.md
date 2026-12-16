@@ -78,9 +78,25 @@ That is safe only on the machine that runs Ninlil; see [Self-signed certificate]
 
 ### Accept dynamic updates (optional)
 
-A client can change a zone's records with an RFC 2136 dynamic update. Ninlil accepts an update only
-for a `Primary` or `CloudPrimary` zone that opts in, and only when the update is signed with a TSIG
-key that the zone lists.
+Enable `dynamicUpdateEnabled` on a `Primary` or `CloudPrimary` zone to accept RFC 2136
+updates. Each zone also controls which senders may update it. HMAC keys must appear in
+`updateTsigKeyNames`. For Kerberos, enable `gssUpdateEnabled` and list the permitted
+principals in `gssUpdatePrincipals`. Patterns match the entire case-sensitive principal.
+An asterisk matches any sequence of characters, so `*@EXAMPLE.TEST` permits principals
+in that realm. A proxy must match both this list and `gssUpdateProxyPrincipals`.
+
+A Kerberos sender claims names it registers. Other principals cannot change a claimed name
+unless they are permitted proxies. A proxy preserves an existing claim. Deleting the
+last record at a name removes its claim. An authorized HMAC key can change any name
+in the zone.
+
+For unsigned updates, list IPv4 or IPv6 CIDR networks in `unsignedUpdateNetworks`.
+An allowed address can change only names without a Kerberos claim. Unsigned updates
+never create claims. Address checks cannot authenticate a sender. Restrict these networks
+to trusted clients and prevent source address spoofing at the network boundary.
+GSS updates are disabled by default and all sender lists default to empty. A valid
+signed request without permission gets a signed `REFUSED` reply. An invalid signature
+fails TSIG verification.
 
 Ninlil reads and writes TKEY records (RFC 2930) during DNS exchanges and excludes them
 from zones and DNS caches. Over UDP, TCP and TLS, a TKEY query with truncated key data in the
@@ -94,12 +110,29 @@ Set `DnsServer:Tsig:Gss:KeytabPath` to the absolute path of a keytab readable by
 Set `DnsServer:Tsig:Gss:Enable` to `true` and restart Ninlil. It defaults to `false`.
 
 Clients start negotiation with an unsigned TKEY query over TCP or UDP. For a truncated
-UDP reply, retry the same step over TCP from the same address within 60 seconds.
-Keep a client's exchanges on the same server. A restart drops negotiated keys. The server keeps up to 1,024 contexts by default
+UDP reply, retry the same step promptly over TCP from the same address.
+Keep a client's exchanges on the same server. A restart drops negotiated keys. The server keeps up
+to 1,024 contexts by default
 (`DnsServer:Tsig:Gss:MaxContexts`). Unfinished negotiations expire after 60 seconds and
 authenticated keys expire with the Kerberos security context. A GSS identity does not
 inherit the permissions of a configured HMAC key with the same name. Dynamic updates and
 zone transfers still require their own authorization.
+
+GSS and unsigned updates require transactional storage. Relational providers and
+transaction-capable MongoDB deployments support these updates. Standalone MongoDB
+returns `SERVFAIL` for GSS and unsigned updates. HMAC updates can still work when
+they do not change ownership claims.
+
+For example, enable a Kerberos realm and an update proxy for a zone through the API.
+Replace `<zone-id>` and `<token>` with the zone identifier and a token with
+`zones:write` permission. Configure the MIT keytab and service principal above before
+sending signed updates.
+
+    ```bash
+    curl -k -X PATCH 'https://127.0.0.1:18443/api/zones/<zone-id>' -H 'Authorization: Bearer <token>' -H 'Content-Type: application/json' -d '{"dynamicUpdateEnabled":true,"gssUpdateEnabled":true,"gssUpdatePrincipals":["*@EXAMPLE.TEST"],"gssUpdateProxyPrincipals":["dhcp@EXAMPLE.TEST"],"unsignedUpdateNetworks":[]}'
+    ```
+
+The HMAC example below uses a separate key.
 
 1. Create a TSIG key. Leave out `secret` and Ninlil generates one. The answer shows the secret
    once; copy it as `<secret>`:
@@ -205,7 +238,7 @@ Ninlil can write a PTR record for every A and AAAA record of a zone into the mat
 - A disabled record is kept but never answered. A disabled zone answers queries with `REFUSED` and updates with `NOTAUTH`.
 - A record with `excludeFromSync` set stays on this server: zone transfers and cloud pushes never
   send it.
-- Each zone lists its own TSIG keys: `updateTsigKeyNames` for updates and `transferTsigKeyNames` for
+- Each zone lists its own HMAC TSIG keys: `updateTsigKeyNames` for updates and `transferTsigKeyNames` for
   transfers. A key is not valid for a zone that does not list it.
 - A change to a TSIG key (create, change, disable or delete) applies to the next signed message on
   the node that made it. A change made on another node, or directly in the database, shows after

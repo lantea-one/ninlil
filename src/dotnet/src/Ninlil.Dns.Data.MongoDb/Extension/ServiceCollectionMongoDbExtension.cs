@@ -143,6 +143,7 @@ public static class ServiceCollectionMongoDbExtension
         // Scoped, so every repository in one request shares the same pending writes.
         instance.AddScoped<MongoChangeTracker>();
         instance.AddScoped<IUnitOfWork, MongoUnitOfWork>();
+        instance.AddScoped<IZoneWriteTransactionFactory, MongoZoneWriteTransactionFactory>();
 
         instance.AddScoped<IUserRepository, UserMongoRepository>();
         instance.AddScoped<IRoleRepository, RoleMongoRepository>();

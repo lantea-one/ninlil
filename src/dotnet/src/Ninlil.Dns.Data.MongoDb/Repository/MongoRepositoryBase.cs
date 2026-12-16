@@ -34,23 +34,28 @@ public abstract class MongoRepositoryBase<TEntity>(
     /// </summary>
     protected MongoChangeTracker ChangeTracker { get; } = changeTracker;
 
+    /// <summary>Reads through the protected zone write's snapshot when one is active.</summary>
+    protected IFindFluent<TEntity, TEntity> Find(Expression<Func<TEntity, bool>> predicate) =>
+        ChangeTracker.ZoneWriteSession is { } session
+            ? Collection.Find(session, predicate)
+            : Collection.Find(predicate);
+
     /// <inheritdoc />
     public virtual Task<TEntity> GetByIdAsync(Guid id, CancellationToken stoppingToken = default) =>
-        Collection.Find(entity => entity.Id == id).FirstOrDefaultAsync(stoppingToken);
+        Find(entity => entity.Id == id).FirstOrDefaultAsync(stoppingToken);
 
     /// <inheritdoc />
     public virtual async Task<IReadOnlyList<TEntity>> ListAsync(
         Expression<Func<TEntity, bool>> predicate = null,
         CancellationToken stoppingToken = default
-    ) => await Collection.Find(predicate ?? (_ => true)).ToListAsync(stoppingToken);
+    ) => await Find(predicate ?? (_ => true)).ToListAsync(stoppingToken);
 
     /// <inheritdoc />
     public virtual async Task<IReadOnlyList<Guid>> ListIdsAsync(
         Expression<Func<TEntity, bool>> predicate = null,
         CancellationToken stoppingToken = default
     ) =>
-        await Collection
-            .Find(predicate ?? (_ => true))
+        await Find(predicate ?? (_ => true))
             .Project(entity => entity.Id)
             .ToListAsync(stoppingToken);
 

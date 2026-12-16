@@ -129,6 +129,22 @@ export interface ZoneDetail {
      * True when this zone is marked signed and enabled, is a Primary or CloudPrimary zone, and the node that answered is currently serving it unsigned because no key can sign it (none exists, every key is Removed, or every remaining key uses an algorithm prohibited for signing). The value comes from this node\'s in-memory signing cache, so each node of a cluster reports for itself, and right after a key change it can lag the reload that the change triggers by moments. Always false for a zone of any other type: a secondary\'s DNSSEC data arrives by zone transfer.
      */
     dnssecServedUnsigned?: boolean;
+    /**
+     * Whether dynamic updates can use GSS-TSIG.
+     */
+    gssUpdateEnabled?: boolean;
+    /**
+     * The allowed case-sensitive GSS-TSIG principal patterns.
+     */
+    gssUpdatePrincipals?: Array<string> | null;
+    /**
+     * The GSS-TSIG proxy principal patterns.
+     */
+    gssUpdateProxyPrincipals?: Array<string> | null;
+    /**
+     * The IPv4 and IPv6 CIDR networks allowed to update names without a Kerberos owner.
+     */
+    unsignedUpdateNetworks?: Array<string> | null;
 }
 export namespace ZoneDetail {
 }

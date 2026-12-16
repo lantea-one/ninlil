@@ -1,5 +1,7 @@
+using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Common.Wire;
 using Ninlil.Dns.Data.Abstractions.Entity;
+using Ninlil.Dns.Server.Core.Resolution;
 
 // Define our namespace.
 namespace Ninlil.Dns.Server.Authoritative.Journal;
@@ -15,6 +17,16 @@ namespace Ninlil.Dns.Server.Authoritative.Journal;
 /// </summary>
 public interface IZoneUpdateService
 {
+    /// <summary>
+    ///     Checks authorization, name ownership and prerequisites on the primary under the zone
+    ///     lock, then applies an RFC 2136 UPDATE and its ownership changes in one unit of work.
+    /// </summary>
+    Task<DynamicUpdateResult> ApplyDynamicUpdateAsync(
+        Guid zoneId,
+        DnsQueryContext context,
+        CancellationToken stoppingToken = default
+    ) => throw new NotSupportedException("This implementation does not accept RFC 2136 updates.");
+
     /// <summary>
     ///     This method applies record additions and removals as one change: the SOA serial is
     ///     advanced, a journal entry records what changed, and after saving
@@ -117,3 +129,11 @@ public interface IZoneUpdateService
     /// </exception>
     Task BumpSerialForDnssecResignAsync(Guid zoneId, CancellationToken stoppingToken = default);
 }
+
+/// <summary>Reports the DNS result and whether a committed change needs a cloud provider push.</summary>
+public readonly record struct DynamicUpdateResult(
+    DnsResponseCodeEnum Code,
+    bool RequestCloudSync = false,
+    int Added = 0,
+    int Removed = 0
+);

@@ -24,13 +24,17 @@ namespace Ninlil.Dns.Server.Authoritative.Journal;
 ///     The per-zone lock that keeps two changes to the same zone from interleaving (see
 ///     <see cref="IZoneWriteSerializer" />).
 /// </param>
-public class ZoneUpdateService(
+/// <param name="owners">Stores authenticated ownership claims in the record writer's scope.</param>
+/// <param name="transactions">Serializes ownership decisions across database writers.</param>
+public partial class ZoneUpdateService(
     IZoneRepository zoneRepository,
     IRecordRepository recordRepository,
     IZoneChangeJournalRepository journalRepository,
     IUnitOfWork unitOfWork,
     IDnsServerEventPublisher eventPublisher,
-    IZoneWriteSerializer zoneWriteSerializer
+    IZoneWriteSerializer zoneWriteSerializer,
+    IDnsNameOwnerRepository owners = null,
+    IZoneWriteTransactionFactory transactions = null
 ) : IZoneUpdateService
 {
     /// <inheritdoc />
@@ -47,6 +51,27 @@ public class ZoneUpdateService(
         // read the same serial and both would write the same increment.
         using IDisposable zoneLock = await zoneWriteSerializer.AcquireAsync(zoneId, stoppingToken);
 
+        await ApplyLockedAsync(
+            zoneId,
+            recordsToAdd,
+            recordsToRemove,
+            explicitNewSerial,
+            stoppingToken,
+            replacementSoa
+        );
+    }
+
+    // Callers already hold the zone lock across any reads used to plan this change.
+    private async Task ApplyLockedAsync(
+        Guid zoneId,
+        IReadOnlyList<RecordEntity> recordsToAdd,
+        IReadOnlyList<RecordEntity> recordsToRemove,
+        uint? explicitNewSerial,
+        CancellationToken stoppingToken,
+        DnsResourceRecord replacementSoa = null,
+        IUnitOfWorkTransaction transaction = null
+    )
+    {
         (ZoneEntity zone, RecordEntity soaRecord, long oldSerial, RecordEntity oldSoaSnapshot) =
             await LoadSoaAsync(zoneId, stoppingToken);
 
@@ -67,7 +92,8 @@ public class ZoneUpdateService(
             recordsToAdd,
             recordsToRemove,
             stoppingToken,
-            replacementSoa
+            replacementSoa,
+            transaction
         );
     }
 
@@ -326,7 +352,8 @@ public class ZoneUpdateService(
         IReadOnlyList<RecordEntity> added,
         IReadOnlyList<RecordEntity> removed,
         CancellationToken stoppingToken,
-        DnsResourceRecord replacementSoa = null
+        DnsResourceRecord replacementSoa = null,
+        IUnitOfWorkTransaction transaction = null
     )
     {
         if (RecordEntityCodec.DecodeTypedData(soaRecord) is not SoaRecordData soaData)
@@ -377,8 +404,17 @@ public class ZoneUpdateService(
             stoppingToken
         );
 
-        await unitOfWork.SaveChangesAsync(stoppingToken);
-
+        await SaveAsync(transaction, stoppingToken);
         eventPublisher.Publish(new DnsZoneChangedEvent(DateTimeOffset.UtcNow, zone.Id, zone.Name));
+    }
+
+    private async Task SaveAsync(
+        IUnitOfWorkTransaction transaction,
+        CancellationToken stoppingToken
+    )
+    {
+        await unitOfWork.SaveChangesAsync(stoppingToken);
+        if (transaction is not null)
+            await transaction.CommitAsync(stoppingToken);
     }
 }

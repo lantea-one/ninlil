@@ -1,4 +1,5 @@
 using System.Net;
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -16,6 +17,7 @@ using Ninlil.Dns.Server.Core.Pipeline;
 using Ninlil.Dns.Server.Dnssec.Extension;
 using Ninlil.Dns.Server.Tsig;
 using Ninlil.Dns.Server.Tsig.Extension;
+using Ninlil.Dns.Server.Tsig.Gss;
 using Xunit;
 
 // Define our namespace.
@@ -96,6 +98,8 @@ public sealed class SignedMessagePipelineTests : IAsyncLifetime
         builder.Services.AddSingleton<IDataProtectionProvider>(
             new EphemeralDataProtectionProvider()
         );
+        builder.Configuration["DnsServer:Tsig:Gss:Enable"] = "true";
+        builder.Services.AddSingleton<IGssSecurityContextFactory, FakeAcceptorFactory>();
         builder.Services.AddNinlilDnsServerTsig(builder.Configuration);
         builder.Services.AddNinlilDnsServerDnssec();
         builder.Services.AddNinlilDnsServerAuthoritative(builder.Configuration);
@@ -129,6 +133,8 @@ public sealed class SignedMessagePipelineTests : IAsyncLifetime
                 Type = ZoneTypeEnum.Primary,
                 DynamicUpdateEnabled = true,
                 UpdateTsigKeyNames = [_keyName.ToUpperInvariant()],
+                GssUpdateEnabled = true,
+                GssUpdatePrincipals = ["*@EXAMPLE.TEST"],
                 CreatedAtUtc = DateTimeOffset.UtcNow,
             }
         );
@@ -318,6 +324,134 @@ public sealed class SignedMessagePipelineTests : IAsyncLifetime
                 ),
             },
         };
+
+    /// <summary>Negotiates two independent keys through the wire pipeline and checks their signed results.</summary>
+    [Fact]
+    public async Task UpdateAuthorization_NegotiatesTwoPrincipals_OnlyTheClaimantCanUpdate()
+    {
+        string name = $"claimed.{ZoneName}";
+        DnsName algorithm = DnsName.Parse("gss-tsig");
+        foreach (byte peer in new byte[] { 1, 2, 1 })
+        {
+            DnsName key = DnsName.Parse($"session-{Guid.NewGuid():N}.example");
+            DnsMessage negotiation = new()
+            {
+                Id = 33,
+                Questions = [new(key, DnsResourceRecordTypeEnum.TKey, DnsClassEnum.Any)],
+                AdditionalRecords =
+                [
+                    new(
+                        key,
+                        DnsResourceRecordTypeEnum.TKey,
+                        DnsClassEnum.Any,
+                        0,
+                        new TkeyRecordDataCodec().Write(
+                            new TkeyRecordData(
+                                algorithm,
+                                0,
+                                0,
+                                TkeyModeEnum.GssApiNegotiation,
+                                DnsResponseCodeEnum.NoError,
+                                [peer],
+                                []
+                            )
+                        )
+                    ),
+                ],
+            };
+            DnsMessage accepted = DnsMessageReader.Read(
+                await SendAsync(DnsMessageWriter.Write(negotiation))
+            );
+            Assert.Equal(key, accepted.Tsig.KeyName);
+
+            DnsMessage request = BuildUpdate(name, peer);
+            DnsTsigOptions unsigned = new(
+                key,
+                algorithm,
+                (ulong)_clock.GetUtcNow().ToUnixTimeSeconds(),
+                300,
+                [],
+                request.Id,
+                DnsResponseCodeEnum.NoError,
+                []
+            );
+            byte[] input = TsigCodec.BuildDigestInput(
+                TsigDigestKindEnum.Request,
+                DnsMessageWriter.Write(request),
+                unsigned,
+                null,
+                null
+            );
+            byte[] mac = HMACSHA256.HashData(new byte[] { peer }, input);
+            request.Tsig = new(
+                key,
+                algorithm,
+                unsigned.TimeSigned,
+                300,
+                mac,
+                request.Id,
+                DnsResponseCodeEnum.NoError,
+                []
+            );
+            DnsMessage reply = DnsMessageReader.Read(
+                await SendAsync(DnsMessageWriter.Write(request))
+            );
+            Assert.Equal(
+                peer == 1 ? DnsResponseCodeEnum.NoError : DnsResponseCodeEnum.Refused,
+                reply.ResponseCode
+            );
+            DnsTsigOptions signature = reply.Tsig;
+            reply.Tsig = null;
+            byte[] digest = TsigCodec.BuildDigestInput(
+                TsigDigestKindEnum.FirstResponse,
+                DnsMessageWriter.Write(reply),
+                signature,
+                mac,
+                null
+            );
+            Assert.Equal(HMACSHA256.HashData(new byte[] { peer }, digest), signature.Mac);
+        }
+
+        await using AsyncServiceScope scope = _host.Services.CreateAsyncScope();
+        IDnsNameOwnerRepository owners =
+            scope.ServiceProvider.GetRequiredService<IDnsNameOwnerRepository>();
+        Assert.Equal("peer1@EXAMPLE.TEST", (await owners.GetAsync(_zoneId, name)).Principal);
+        Assert.Single(
+            await scope
+                .ServiceProvider.GetRequiredService<IRecordRepository>()
+                .FindByNameAsync(_zoneId, name, DnsResourceRecordTypeEnum.A)
+        );
+    }
+
+    /// <summary>Creates a fresh deterministic acceptor for each key exchange in the test host.</summary>
+    private sealed class FakeAcceptorFactory : IGssSecurityContextFactory
+    {
+        public IGssSecurityContext Create() => new FakeAcceptor();
+    }
+
+    /// <summary>Uses the single-byte input to identify a peer and sign test messages without a KDC.</summary>
+    private sealed class FakeAcceptor : IGssSecurityContext
+    {
+        private byte peer;
+        public bool IsComplete => peer != 0;
+        public string RemotePrincipal => $"peer{peer}@EXAMPLE.TEST";
+        public DateTimeOffset? ExpiresAtUtc => DateTimeOffset.UtcNow.AddMinutes(10);
+
+        public bool Step(byte[] token, out byte[] outToken)
+        {
+            peer = token.Single();
+            outToken = [peer];
+            return true;
+        }
+
+        public byte[] GetMic(ReadOnlySpan<byte> message) =>
+            HMACSHA256.HashData(new byte[] { peer }, message);
+
+        public bool VerifyMic(ReadOnlySpan<byte> message, ReadOnlySpan<byte> mic) =>
+            GetMic(message).AsSpan().SequenceEqual(mic);
+
+        public void Dispose() { }
+    }
 
     [Fact]
     public async Task SignedSoaQuery_GetsAnAnswerWhoseTsigVerifiesAgainstTheRequestMac()

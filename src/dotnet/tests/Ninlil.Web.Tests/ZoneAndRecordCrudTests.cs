@@ -25,7 +25,8 @@ namespace Ninlil.Web.Tests;
 ///     PUT and PATCH, while an ordinary key's name is accepted. The per-zone
 ///     <c>updateTsigKeyNames</c> and <c>transferTsigKeyNames</c> lists round-trip through create,
 ///     GET, PUT and PATCH, are stored lowercase without duplicates, and reject a cluster key or a
-///     malformed name with 400; a name that matches no key is accepted.
+///     malformed name with 400; a name that matches no key is accepted. The GSS-TSIG and unsigned
+///     update policy fields round-trip and survive a PUT that omits them.
 /// </summary>
 [Collection(WebTestCollection.Name)]
 public class ZoneAndRecordCrudTests(NinlilDnsWebApplicationFactory factory)
@@ -1103,6 +1104,138 @@ public class ZoneAndRecordCrudTests(NinlilDnsWebApplicationFactory factory)
         fetched = await client.GetFromJsonAsync<ZoneDetail>($"/api/zones/{created.Id}");
         Assert.Empty(fetched.UpdateTsigKeyNames);
         Assert.Empty(fetched.TransferTsigKeyNames);
+    }
+
+    [Fact]
+    public async Task Zone_UpdatePolicies_RoundTripAndSurviveAReplaceThatOmitsThem()
+    {
+        using HttpClient client = await CreateAuthenticatedClientAsync();
+        string name = $"policy-{Guid.NewGuid():N}.example.com";
+        using HttpResponseMessage create = await client.PostAsJsonAsync(
+            "/api/zones",
+            new
+            {
+                name,
+                type = "Primary",
+                dynamicUpdateEnabled = true,
+                gssUpdateEnabled = true,
+                gssUpdatePrincipals = new[] { "*@EXAMPLE.COM", "*@EXAMPLE.COM", "*@example.com" },
+                gssUpdateProxyPrincipals = new[] { "dhcp@EXAMPLE.COM" },
+                unsignedUpdateNetworks = new[]
+                {
+                    "192.0.2.0/24",
+                    "2001:0db8::/32",
+                    "2001:db8::/32",
+                },
+            }
+        );
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+        JsonElement created = await create.Content.ReadFromJsonAsync<JsonElement>();
+        AssertPolicy(created);
+        string url = $"/api/zones/{created.GetProperty("id").GetGuid()}";
+        AssertPolicy(await client.GetFromJsonAsync<JsonElement>(url));
+
+        // A client that edits other settings through PUT need not send this policy again.
+        using HttpResponseMessage replace = await client.PutAsJsonAsync(
+            url,
+            new
+            {
+                name,
+                type = "Primary",
+                dynamicUpdateEnabled = true,
+            }
+        );
+        Assert.Equal(HttpStatusCode.NoContent, replace.StatusCode);
+        AssertPolicy(await client.GetFromJsonAsync<JsonElement>(url));
+
+        using HttpResponseMessage patch = await client.SendAsync(
+            PatchRequest(
+                url,
+                new { gssUpdateEnabled = false, gssUpdateProxyPrincipals = Array.Empty<string>() }
+            )
+        );
+        Assert.Equal(HttpStatusCode.NoContent, patch.StatusCode);
+        JsonElement patched = await client.GetFromJsonAsync<JsonElement>(url);
+        Assert.False(patched.GetProperty("gssUpdateEnabled").GetBoolean());
+        Assert.Empty(patched.GetProperty("gssUpdateProxyPrincipals").EnumerateArray());
+        Assert.Equal(2, patched.GetProperty("gssUpdatePrincipals").GetArrayLength());
+        Assert.Equal(2, patched.GetProperty("unsignedUpdateNetworks").GetArrayLength());
+
+        using HttpResponseMessage clear = await client.PutAsJsonAsync(
+            url,
+            new
+            {
+                name,
+                type = "Primary",
+                dynamicUpdateEnabled = true,
+                gssUpdateEnabled = false,
+                gssUpdatePrincipals = Array.Empty<string>(),
+                unsignedUpdateNetworks = Array.Empty<string>(),
+            }
+        );
+        Assert.Equal(HttpStatusCode.NoContent, clear.StatusCode);
+        JsonElement cleared = await client.GetFromJsonAsync<JsonElement>(url);
+        Assert.False(cleared.GetProperty("gssUpdateEnabled").GetBoolean());
+        Assert.Empty(cleared.GetProperty("gssUpdatePrincipals").EnumerateArray());
+        Assert.Empty(cleared.GetProperty("unsignedUpdateNetworks").EnumerateArray());
+
+        static void AssertPolicy(JsonElement zone)
+        {
+            Assert.True(zone.GetProperty("dynamicUpdateEnabled").GetBoolean());
+            Assert.True(zone.TryGetProperty("gssUpdateEnabled", out JsonElement gssUpdateEnabled));
+            Assert.True(gssUpdateEnabled.GetBoolean());
+            Assert.Equal(
+                ["*@EXAMPLE.COM", "*@example.com"],
+                zone.GetProperty("gssUpdatePrincipals").Deserialize<string[]>()
+            );
+            Assert.Equal(
+                ["dhcp@EXAMPLE.COM"],
+                zone.GetProperty("gssUpdateProxyPrincipals").Deserialize<string[]>()
+            );
+            Assert.Equal(
+                ["192.0.2.0/24", "2001:db8::/32"],
+                zone.GetProperty("unsignedUpdateNetworks").Deserialize<string[]>()
+            );
+            Assert.Empty(zone.GetProperty("updateTsigKeyNames").EnumerateArray());
+        }
+    }
+
+    [Theory]
+    [InlineData("gssUpdatePrincipals", "  ")]
+    [InlineData("gssUpdateProxyPrincipals", "\t")]
+    [InlineData("unsignedUpdateNetworks", "192.0.2.0/33")]
+    [InlineData("unsignedUpdateNetworks", "192.0.2.7")]
+    public async Task Zone_InvalidUpdatePolicy_ReturnsBadRequest(string field, string entry)
+    {
+        using HttpClient client = await CreateAuthenticatedClientAsync();
+        string name = $"invalid-policy-{Guid.NewGuid():N}.example.com";
+        Dictionary<string, object> body = new()
+        {
+            ["name"] = name,
+            ["type"] = "Primary",
+            [field] = new[] { entry },
+        };
+        using HttpResponseMessage badCreate = await client.PostAsJsonAsync("/api/zones", body);
+        Assert.Equal(HttpStatusCode.BadRequest, badCreate.StatusCode);
+
+        using HttpResponseMessage create = await client.PostAsJsonAsync(
+            "/api/zones",
+            new { name, type = "Primary" }
+        );
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+        JsonElement zone = await create.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.False(zone.GetProperty("gssUpdateEnabled").GetBoolean());
+        Assert.Empty(zone.GetProperty("gssUpdatePrincipals").EnumerateArray());
+        Assert.Empty(zone.GetProperty("gssUpdateProxyPrincipals").EnumerateArray());
+        Assert.Empty(zone.GetProperty("unsignedUpdateNetworks").EnumerateArray());
+        string url = $"/api/zones/{zone.GetProperty("id").GetGuid()}";
+
+        using HttpResponseMessage badReplace = await client.PutAsJsonAsync(url, body);
+        Assert.Equal(HttpStatusCode.BadRequest, badReplace.StatusCode);
+        using HttpResponseMessage badPatch = await client.SendAsync(
+            PatchRequest(url, new Dictionary<string, object> { [field] = new[] { entry } })
+        );
+        Assert.Equal(HttpStatusCode.BadRequest, badPatch.StatusCode);
     }
 
     [Fact]

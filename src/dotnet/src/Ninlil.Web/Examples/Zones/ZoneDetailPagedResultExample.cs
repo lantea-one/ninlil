@@ -33,7 +33,7 @@ public class ZoneDetailPagedResultExample : IExamplesProvider<PagedResult<ZoneDe
                     null,
                     ["192.0.2.53", "192.0.2.54"],
                     "secondary-transfer-key",
-                    false,
+                    true,
                     ["example-update-key"],
                     ["secondary-transfer-key"],
                     "Primary authoritative zone for the example.com domain.",
@@ -50,7 +50,11 @@ public class ZoneDetailPagedResultExample : IExamplesProvider<PagedResult<ZoneDe
                     ZoneTransferTransportEnum.Plain,
                     null,
                     false,
-                    false
+                    false,
+                    GssUpdateEnabled: true,
+                    GssUpdatePrincipals: ["*@EXAMPLE.COM"],
+                    GssUpdateProxyPrincipals: ["dhcp@EXAMPLE.COM"],
+                    UnsignedUpdateNetworks: ["192.0.2.0/25"]
                 ),
                 new ZoneDetail(
                     Guid.Parse("9f8e7d6c-5b4a-4392-81c0-f0e1d2c3b4a5"),
@@ -83,7 +87,11 @@ public class ZoneDetailPagedResultExample : IExamplesProvider<PagedResult<ZoneDe
                     ZoneTransferTransportEnum.Tls,
                     null,
                     false,
-                    false
+                    false,
+                    GssUpdateEnabled: false,
+                    GssUpdatePrincipals: [],
+                    GssUpdateProxyPrincipals: [],
+                    UnsignedUpdateNetworks: []
                 ),
             ],
             0,

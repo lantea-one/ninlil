@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Ninlil.Dns.Common.Enum;
@@ -23,9 +24,9 @@ namespace Ninlil.Web.Controllers;
 
 /// <summary>
 ///     This controller manages the DNS zones this server hosts or refers to: creating, updating
-///     and deleting a zone's settings (name, type, DNSSEC, transfer, forwarding, cloud sync, CAA
-///     and PTR management), catalog-zone membership, and on-demand CAA and PTR reconciliation. A
-///     zone's records are managed through <see cref="RecordsController" />. Reads need
+///     and deleting a zone's settings (name, type, DNSSEC, transfer, update policy, forwarding,
+///     cloud sync, CAA and PTR management), catalog-zone membership, and on-demand CAA and PTR
+///     reconciliation. <see cref="RecordsController" /> manages a zone's records. Reads need
 ///     <c>zones:read</c> and changes need <c>zones:write</c>. Every change publishes a
 ///     <see cref="DnsZoneChangedEvent" />.
 /// </summary>
@@ -131,8 +132,9 @@ public class ZonesController(
     /// <summary>
     ///     This action creates a zone with no records, not even an SOA; add them through
     ///     <c>/api/zones/{zoneId}/records</c>. Returns 400 for an invalid zone name, a PTR prefix
-    ///     length, an NSEC3 iteration count above 150 or a TSIG key name that names a cluster key,
-    ///     and 409 when the name is taken. Requires <c>zones:write</c>.
+    ///     length, an NSEC3 iteration count above 150, a TSIG key name that names a cluster key,
+    ///     or an invalid update principal pattern or network. Returns 409 when the name is taken.
+    ///     Requires <c>zones:write</c>.
     /// </summary>
     [HttpPost]
     [RequirePermission("zones:write")]
@@ -180,7 +182,8 @@ public class ZonesController(
 
     /// <summary>
     ///     This action replaces a zone's settings. Validation and errors are as for
-    ///     <see cref="Create" />, plus 404 for an unknown id. Requires <c>zones:write</c>.
+    ///     <see cref="Create" />, plus 404 for an unknown id. The GSS-TSIG and unsigned update
+    ///     policy fields keep their current values when omitted. Requires <c>zones:write</c>.
     /// </summary>
     [HttpPut("{id:guid}")]
     [RequirePermission("zones:write")]
@@ -234,8 +237,9 @@ public class ZonesController(
     /// <summary>
     ///     This action updates a zone's settings as an RFC 7396 merge patch: an absent field is
     ///     unchanged, a JSON <c>null</c> clears a nullable field, and any other value replaces it.
-    ///     Returns 400 for an invalid name, PTR prefix length or NSEC3 iteration count (above 150),
-    ///     404 for an unknown id and 409 when a new name is taken. Requires <c>zones:write</c>.
+    ///     Returns 400 for an invalid name, PTR prefix length, NSEC3 iteration count (above 150),
+    ///     or an invalid update principal pattern or network. Returns 404 for an unknown id and
+    ///     409 when a new name is taken. Requires <c>zones:write</c>.
     /// </summary>
     [HttpPatch("{id:guid}")]
     [RequirePermission("zones:write")]
@@ -344,6 +348,42 @@ public class ZonesController(
             )
         )
             zone.DynamicUpdateEnabled = dynamicUpdateEnabled.GetBoolean();
+
+        if (patch.TryGetMergePatchBoolean("gssUpdateEnabled", out bool gssUpdateEnabled))
+            zone.GssUpdateEnabled = gssUpdateEnabled;
+
+        if (
+            patch.TryGetMergePatchStringList(
+                "gssUpdatePrincipals",
+                out List<string> gssUpdatePrincipals,
+                allowNull: true
+            )
+        )
+            zone.GssUpdatePrincipals = NormalizePrincipalPatterns(
+                gssUpdatePrincipals,
+                "gssUpdatePrincipals"
+            );
+
+        if (
+            patch.TryGetMergePatchStringList(
+                "gssUpdateProxyPrincipals",
+                out List<string> gssUpdateProxyPrincipals,
+                allowNull: true
+            )
+        )
+            zone.GssUpdateProxyPrincipals = NormalizePrincipalPatterns(
+                gssUpdateProxyPrincipals,
+                "gssUpdateProxyPrincipals"
+            );
+
+        if (
+            patch.TryGetMergePatchStringList(
+                "unsignedUpdateNetworks",
+                out List<string> unsignedUpdateNetworks,
+                allowNull: true
+            )
+        )
+            zone.UnsignedUpdateNetworks = NormalizeUnsignedUpdateNetworks(unsignedUpdateNetworks);
 
         if (patch.TryGetMergePatchField("validateDnssec", out JsonElement validateDnssec))
             zone.ValidateDnssec = validateDnssec.GetBoolean();
@@ -734,9 +774,54 @@ public class ZonesController(
         return normalized;
     }
 
+    private static List<string> NormalizePrincipalPatterns(
+        IReadOnlyList<string> patterns,
+        string fieldName
+    )
+    {
+        List<string> normalized = [];
+        HashSet<string> seen = new(StringComparer.Ordinal);
+        foreach (string pattern in patterns ?? [])
+        {
+            // Use the configured spelling as-is because Kerberos principal names are case-sensitive.
+            if (string.IsNullOrWhiteSpace(pattern) || pattern.Any(char.IsControl))
+                throw new ValidationException(
+                    $"'{fieldName}' requires nonempty principal patterns without control characters."
+                );
+            if (seen.Add(pattern))
+                normalized.Add(pattern);
+        }
+
+        return normalized;
+    }
+
+    private static List<string> NormalizeUnsignedUpdateNetworks(IReadOnlyList<string> networks)
+    {
+        List<string> normalized = [];
+        HashSet<string> seen = new(StringComparer.Ordinal);
+        foreach (string entry in networks ?? [])
+        {
+            string value = entry?.Trim();
+            // A scope index refers to a local interface and cannot constrain the client ACL.
+            if (
+                string.IsNullOrEmpty(value)
+                || value.Contains('%')
+                || !IPNetwork.TryParse(value, out IPNetwork network)
+            )
+                throw new ValidationException(
+                    "'unsignedUpdateNetworks' requires IPv4 or IPv6 CIDR networks."
+                );
+            string canonical = network.ToString();
+            if (seen.Add(canonical))
+                normalized.Add(canonical);
+        }
+
+        return normalized;
+    }
+
     /// <summary>
-    ///     This method copies every writable field from a write request onto a zone entity. A
-    ///     missing <c>cloudSyncInterval</c> defaults to five minutes.
+    ///     Copies a write request onto a zone entity. A missing <c>cloudSyncInterval</c> defaults
+    ///     to five minutes. An omitted GSS-TSIG or unsigned update policy field keeps its value.
     /// </summary>
     private static void ApplyWrite(
         ZoneEntity zone,
@@ -759,6 +844,25 @@ public class ZonesController(
         zone.TsigKeyName = request.TsigKeyName;
         zone.DynamicUpdateEnabled = request.DynamicUpdateEnabled;
         zone.UpdateTsigKeyNames = updateTsigKeyNames;
+
+        // Clients may replace other zone settings without knowing these policy fields.
+        if (request.GssUpdateEnabled is bool gssUpdateEnabled)
+            zone.GssUpdateEnabled = gssUpdateEnabled;
+        if (request.GssUpdatePrincipals is not null)
+            zone.GssUpdatePrincipals = NormalizePrincipalPatterns(
+                request.GssUpdatePrincipals,
+                "gssUpdatePrincipals"
+            );
+        if (request.GssUpdateProxyPrincipals is not null)
+            zone.GssUpdateProxyPrincipals = NormalizePrincipalPatterns(
+                request.GssUpdateProxyPrincipals,
+                "gssUpdateProxyPrincipals"
+            );
+        if (request.UnsignedUpdateNetworks is not null)
+            zone.UnsignedUpdateNetworks = NormalizeUnsignedUpdateNetworks(
+                request.UnsignedUpdateNetworks
+            );
+
         zone.TransferTsigKeyNames = transferTsigKeyNames;
         zone.Comments = request.Comments;
         zone.CloudProviderCredentialId = request.CloudProviderCredentialId;
@@ -817,6 +921,10 @@ public class ZonesController(
                     IsDisabled: false,
                     Type: ZoneTypeEnum.Primary or ZoneTypeEnum.CloudPrimary,
                 }
-                && signedZoneCache.GetSignedData(zone.Id) is null
+                && signedZoneCache.GetSignedData(zone.Id) is null,
+            zone.GssUpdateEnabled,
+            zone.GssUpdatePrincipals,
+            zone.GssUpdateProxyPrincipals,
+            zone.UnsignedUpdateNetworks
         );
 }

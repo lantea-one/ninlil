@@ -75,6 +75,24 @@ namespace Ninlil.Web.Models;
 ///     validation setting must also be on, and names on the Insecure domain list are never
 ///     validated.
 /// </param>
+/// <param name="GssUpdateEnabled">
+///     Whether dynamic updates can use GSS-TSIG. Defaults to false on create. On PUT, omit it
+///     to keep the current setting or send false to disable GSS-TSIG updates.
+/// </param>
+/// <param name="GssUpdatePrincipals">
+///     The case-sensitive principal patterns allowed to use GSS-TSIG for this zone. A pattern
+///     matches the entire principal, with <c>*</c> matching any sequence of characters. On PUT,
+///     omit the list to keep it or send an empty list to clear it.
+/// </param>
+/// <param name="GssUpdateProxyPrincipals">
+///     The principal patterns allowed to update names in this zone on behalf of other principals.
+///     A proxy must also match a pattern in <c>gssUpdatePrincipals</c>. On PUT, omit the list to
+///     keep it or send an empty list to clear it.
+/// </param>
+/// <param name="UnsignedUpdateNetworks">
+///     The IPv4 and IPv6 CIDR networks allowed to send unsigned updates to names with no Kerberos
+///     owner. An empty list allows no unsigned updates. On PUT, omit the list to keep it.
+/// </param>
 /// <remarks>
 ///     There is no <c>memberOfCatalogZoneId</c> field. RFC 9432 catalog membership is set and
 ///     cleared only through <c>POST</c> and <c>DELETE /api/zones/{id}/catalog-membership</c>,
@@ -106,7 +124,11 @@ public record ZoneWriteRequest(
     ZoneTransferTransportEnum TransferTransport = ZoneTransferTransportEnum.Plain,
     IReadOnlyList<string> UpdateTsigKeyNames = null,
     IReadOnlyList<string> TransferTsigKeyNames = null,
-    bool ValidateDnssec = false
+    bool ValidateDnssec = false,
+    bool? GssUpdateEnabled = null,
+    IReadOnlyList<string> GssUpdatePrincipals = null,
+    IReadOnlyList<string> GssUpdateProxyPrincipals = null,
+    IReadOnlyList<string> UnsignedUpdateNetworks = null
 );
 
 /// <summary>
@@ -186,6 +208,10 @@ public record ZoneWriteRequest(
 ///     change triggers by moments. Always false for a zone of any other type: a secondary's
 ///     DNSSEC data arrives by zone transfer.
 /// </param>
+/// <param name="GssUpdateEnabled">Whether dynamic updates can use GSS-TSIG.</param>
+/// <param name="GssUpdatePrincipals">The allowed case-sensitive GSS-TSIG principal patterns.</param>
+/// <param name="GssUpdateProxyPrincipals">The GSS-TSIG proxy principal patterns.</param>
+/// <param name="UnsignedUpdateNetworks">The IPv4 and IPv6 CIDR networks allowed to update names without a Kerberos owner.</param>
 public record ZoneDetail(
     Guid Id,
     string Name,
@@ -217,7 +243,11 @@ public record ZoneDetail(
     ZoneTransferTransportEnum TransferTransport,
     Guid? MemberOfCatalogZoneId,
     bool ValidateDnssec,
-    bool DnssecServedUnsigned
+    bool DnssecServedUnsigned,
+    bool GssUpdateEnabled,
+    IReadOnlyList<string> GssUpdatePrincipals,
+    IReadOnlyList<string> GssUpdateProxyPrincipals,
+    IReadOnlyList<string> UnsignedUpdateNetworks
 );
 
 /// <summary>

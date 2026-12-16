@@ -109,6 +109,22 @@ export interface ZoneWriteRequest {
      * Whether answers forwarded for a forwarder zone are validated with DNSSEC. Off by default, because a private zone has no chain of trust from the public root. The global DNSSEC validation setting must also be on, and names on the Insecure domain list are never validated.
      */
     validateDnssec?: boolean;
+    /**
+     * Whether dynamic updates can use GSS-TSIG. Defaults to false on create. On PUT, omit it to keep the current setting or send false to disable GSS-TSIG updates.
+     */
+    gssUpdateEnabled?: boolean | null;
+    /**
+     * The case-sensitive principal patterns allowed to use GSS-TSIG for this zone. A pattern matches the entire principal, with `*` matching any sequence of characters. On PUT, omit the list to keep it or send an empty list to clear it.
+     */
+    gssUpdatePrincipals?: Array<string> | null;
+    /**
+     * The principal patterns allowed to update names in this zone on behalf of other principals. A proxy must also match a pattern in `gssUpdatePrincipals`. On PUT, omit the list to keep it or send an empty list to clear it.
+     */
+    gssUpdateProxyPrincipals?: Array<string> | null;
+    /**
+     * The IPv4 and IPv6 CIDR networks allowed to send unsigned updates to names with no Kerberos owner. An empty list allows no unsigned updates. On PUT, omit the list to keep it.
+     */
+    unsignedUpdateNetworks?: Array<string> | null;
 }
 export namespace ZoneWriteRequest {
 }

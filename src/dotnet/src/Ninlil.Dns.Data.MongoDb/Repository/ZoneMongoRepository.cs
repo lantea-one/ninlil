@@ -29,7 +29,7 @@ public class ZoneMongoRepository(NinlilDnsMongoContext context, MongoChangeTrack
     public Task<ZoneEntity> FindByNameAsync(
         string name,
         CancellationToken stoppingToken = default
-    ) => Collection.Find(zone => zone.Name == name).FirstOrDefaultAsync(stoppingToken);
+    ) => Find(zone => zone.Name == name).FirstOrDefaultAsync(stoppingToken);
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<ZoneEntity>> SearchAsync(

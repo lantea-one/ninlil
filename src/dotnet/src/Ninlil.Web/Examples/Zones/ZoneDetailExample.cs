@@ -22,7 +22,8 @@ public class ZoneDetailExample : IMultipleExamplesProvider<ZoneDetail>
             new()
             {
                 Name = "Primary, DNSSEC-signed zone",
-                Summary = "A self-hosted, signed zone with CAA/PTR automation enabled.",
+                Summary =
+                    "A self-hosted, signed zone with GSS-TSIG, scoped unsigned updates, and CAA/PTR automation.",
                 Value = new ZoneDetail(
                     Guid.Parse("1a2b3c4d-5e6f-4708-9182-a3b4c5d6e7f8"),
                     "example.com",
@@ -37,7 +38,7 @@ public class ZoneDetailExample : IMultipleExamplesProvider<ZoneDetail>
                     null,
                     ["192.0.2.53", "192.0.2.54"],
                     "secondary-transfer-key",
-                    false,
+                    true,
                     ["example-update-key"],
                     ["secondary-transfer-key"],
                     "Primary authoritative zone for the example.com domain.",
@@ -54,7 +55,11 @@ public class ZoneDetailExample : IMultipleExamplesProvider<ZoneDetail>
                     ZoneTransferTransportEnum.Plain,
                     null,
                     false,
-                    false
+                    false,
+                    GssUpdateEnabled: true,
+                    GssUpdatePrincipals: ["*@EXAMPLE.COM"],
+                    GssUpdateProxyPrincipals: ["dhcp@EXAMPLE.COM"],
+                    UnsignedUpdateNetworks: ["192.0.2.0/25"]
                 ),
             },
             new()
@@ -92,7 +97,11 @@ public class ZoneDetailExample : IMultipleExamplesProvider<ZoneDetail>
                     ZoneTransferTransportEnum.Tls,
                     null,
                     false,
-                    false
+                    false,
+                    GssUpdateEnabled: false,
+                    GssUpdatePrincipals: [],
+                    GssUpdateProxyPrincipals: [],
+                    UnsignedUpdateNetworks: []
                 ),
             },
         ];

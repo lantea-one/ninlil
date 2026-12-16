@@ -7,7 +7,7 @@ namespace Ninlil.Dns.Server.Authoritative.Update;
 
 /// <summary>
 ///     This class holds the rule that decides which records an RFC 2136 dynamic update may add to a
-///     <see cref="ZoneTypeEnum.CloudPrimary" /> zone. <see cref="DynamicUpdateQueryResolver" />
+///     <see cref="ZoneTypeEnum.CloudPrimary" /> zone. <see cref="Journal.ZoneUpdateService" />
 ///     applies it to the records an update would add, and its tests call it directly.
 /// </summary>
 internal static class CloudZoneUpdatePolicy

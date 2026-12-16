@@ -25103,7 +25103,7 @@
                         "192.0.2.54"
                       ],
                       "tsigKeyName": "secondary-transfer-key",
-                      "dynamicUpdateEnabled": false,
+                      "dynamicUpdateEnabled": true,
                       "updateTsigKeyNames": [
                         "example-update-key"
                       ],
@@ -25124,7 +25124,17 @@
                       "transferTransport": "Plain",
                       "memberOfCatalogZoneId": null,
                       "validateDnssec": false,
-                      "dnssecServedUnsigned": false
+                      "dnssecServedUnsigned": false,
+                      "gssUpdateEnabled": true,
+                      "gssUpdatePrincipals": [
+                        "*@EXAMPLE.COM"
+                      ],
+                      "gssUpdateProxyPrincipals": [
+                        "dhcp@EXAMPLE.COM"
+                      ],
+                      "unsignedUpdateNetworks": [
+                        "192.0.2.0/25"
+                      ]
                     },
                     {
                       "id": "9f8e7d6c-5b4a-4392-81c0-f0e1d2c3b4a5",
@@ -25160,7 +25170,11 @@
                       "transferTransport": "Tls",
                       "memberOfCatalogZoneId": null,
                       "validateDnssec": false,
-                      "dnssecServedUnsigned": false
+                      "dnssecServedUnsigned": false,
+                      "gssUpdateEnabled": false,
+                      "gssUpdatePrincipals": [ ],
+                      "gssUpdateProxyPrincipals": [ ],
+                      "unsignedUpdateNetworks": [ ]
                     }
                   ],
                   "skip": 0,
@@ -25184,7 +25198,7 @@
         "tags": [
           "Zones"
         ],
-        "summary": "This action creates a zone with no records, not even an SOA; add them through\n`/api/zones/{zoneId}/records`. Returns 400 for an invalid zone name, a PTR prefix\nlength, an NSEC3 iteration count above 150 or a TSIG key name that names a cluster key,\nand 409 when the name is taken. Requires `zones:write`.",
+        "summary": "This action creates a zone with no records, not even an SOA; add them through\n`/api/zones/{zoneId}/records`. Returns 400 for an invalid zone name, a PTR prefix\nlength, an NSEC3 iteration count above 150, a TSIG key name that names a cluster key,\nor an invalid update principal pattern or network. Returns 409 when the name is taken.\nRequires `zones:write`.",
         "operationId": "apiZonesPost",
         "requestBody": {
           "content": {
@@ -25194,7 +25208,7 @@
               },
               "examples": {
                 "Primary, DNSSEC-signed zone": {
-                  "summary": "A self-hosted, signed zone with CAA/PTR automation enabled.",
+                  "summary": "A self-hosted, signed zone with GSS-TSIG, scoped unsigned updates, and CAA/PTR automation.",
                   "value": {
                     "name": "example.com",
                     "type": "Primary",
@@ -25211,7 +25225,7 @@
                       "192.0.2.54"
                     ],
                     "tsigKeyName": "secondary-transfer-key",
-                    "dynamicUpdateEnabled": false,
+                    "dynamicUpdateEnabled": true,
                     "comments": "Primary authoritative zone for the example.com domain.",
                     "cloudProviderCredentialId": null,
                     "cloudProviderZoneId": null,
@@ -25228,7 +25242,17 @@
                     "transferTsigKeyNames": [
                       "secondary-transfer-key"
                     ],
-                    "validateDnssec": false
+                    "validateDnssec": false,
+                    "gssUpdateEnabled": true,
+                    "gssUpdatePrincipals": [
+                      "*@EXAMPLE.COM"
+                    ],
+                    "gssUpdateProxyPrincipals": [
+                      "dhcp@EXAMPLE.COM"
+                    ],
+                    "unsignedUpdateNetworks": [
+                      "192.0.2.0/25"
+                    ]
                   }
                 },
                 "Secondary zone": {
@@ -25262,7 +25286,11 @@
                     "transferTransport": "Plain",
                     "updateTsigKeyNames": null,
                     "transferTsigKeyNames": null,
-                    "validateDnssec": false
+                    "validateDnssec": false,
+                    "gssUpdateEnabled": null,
+                    "gssUpdatePrincipals": null,
+                    "gssUpdateProxyPrincipals": null,
+                    "unsignedUpdateNetworks": null
                   }
                 },
                 "Conditional forwarder zone": {
@@ -25296,7 +25324,11 @@
                     "transferTransport": "Plain",
                     "updateTsigKeyNames": null,
                     "transferTsigKeyNames": null,
-                    "validateDnssec": false
+                    "validateDnssec": false,
+                    "gssUpdateEnabled": null,
+                    "gssUpdatePrincipals": null,
+                    "gssUpdateProxyPrincipals": null,
+                    "unsignedUpdateNetworks": null
                   }
                 }
               }
@@ -25313,7 +25345,7 @@
                 },
                 "examples": {
                   "Primary, DNSSEC-signed zone": {
-                    "summary": "A self-hosted, signed zone with CAA/PTR automation enabled.",
+                    "summary": "A self-hosted, signed zone with GSS-TSIG, scoped unsigned updates, and CAA/PTR automation.",
                     "value": {
                       "id": "1a2b3c4d-5e6f-4708-9182-a3b4c5d6e7f8",
                       "name": "example.com",
@@ -25331,7 +25363,7 @@
                         "192.0.2.54"
                       ],
                       "tsigKeyName": "secondary-transfer-key",
-                      "dynamicUpdateEnabled": false,
+                      "dynamicUpdateEnabled": true,
                       "updateTsigKeyNames": [
                         "example-update-key"
                       ],
@@ -25352,7 +25384,17 @@
                       "transferTransport": "Plain",
                       "memberOfCatalogZoneId": null,
                       "validateDnssec": false,
-                      "dnssecServedUnsigned": false
+                      "dnssecServedUnsigned": false,
+                      "gssUpdateEnabled": true,
+                      "gssUpdatePrincipals": [
+                        "*@EXAMPLE.COM"
+                      ],
+                      "gssUpdateProxyPrincipals": [
+                        "dhcp@EXAMPLE.COM"
+                      ],
+                      "unsignedUpdateNetworks": [
+                        "192.0.2.0/25"
+                      ]
                     }
                   },
                   "Secondary zone": {
@@ -25391,7 +25433,11 @@
                       "transferTransport": "Tls",
                       "memberOfCatalogZoneId": null,
                       "validateDnssec": false,
-                      "dnssecServedUnsigned": false
+                      "dnssecServedUnsigned": false,
+                      "gssUpdateEnabled": false,
+                      "gssUpdatePrincipals": [ ],
+                      "gssUpdateProxyPrincipals": [ ],
+                      "unsignedUpdateNetworks": [ ]
                     }
                   }
                 }
@@ -25437,7 +25483,7 @@
                 },
                 "examples": {
                   "Primary, DNSSEC-signed zone": {
-                    "summary": "A self-hosted, signed zone with CAA/PTR automation enabled.",
+                    "summary": "A self-hosted, signed zone with GSS-TSIG, scoped unsigned updates, and CAA/PTR automation.",
                     "value": {
                       "id": "1a2b3c4d-5e6f-4708-9182-a3b4c5d6e7f8",
                       "name": "example.com",
@@ -25455,7 +25501,7 @@
                         "192.0.2.54"
                       ],
                       "tsigKeyName": "secondary-transfer-key",
-                      "dynamicUpdateEnabled": false,
+                      "dynamicUpdateEnabled": true,
                       "updateTsigKeyNames": [
                         "example-update-key"
                       ],
@@ -25476,7 +25522,17 @@
                       "transferTransport": "Plain",
                       "memberOfCatalogZoneId": null,
                       "validateDnssec": false,
-                      "dnssecServedUnsigned": false
+                      "dnssecServedUnsigned": false,
+                      "gssUpdateEnabled": true,
+                      "gssUpdatePrincipals": [
+                        "*@EXAMPLE.COM"
+                      ],
+                      "gssUpdateProxyPrincipals": [
+                        "dhcp@EXAMPLE.COM"
+                      ],
+                      "unsignedUpdateNetworks": [
+                        "192.0.2.0/25"
+                      ]
                     }
                   },
                   "Secondary zone": {
@@ -25515,7 +25571,11 @@
                       "transferTransport": "Tls",
                       "memberOfCatalogZoneId": null,
                       "validateDnssec": false,
-                      "dnssecServedUnsigned": false
+                      "dnssecServedUnsigned": false,
+                      "gssUpdateEnabled": false,
+                      "gssUpdatePrincipals": [ ],
+                      "gssUpdateProxyPrincipals": [ ],
+                      "unsignedUpdateNetworks": [ ]
                     }
                   }
                 }
@@ -25536,7 +25596,7 @@
         "tags": [
           "Zones"
         ],
-        "summary": "This action replaces a zone's settings. Validation and errors are as for\n`POST /api/zones`, plus 404 for an unknown id. Requires `zones:write`.",
+        "summary": "This action replaces a zone's settings. Validation and errors are as for\n`POST /api/zones`, plus 404 for an unknown id. The GSS-TSIG and unsigned update\npolicy fields keep their current values when omitted. Requires `zones:write`.",
         "operationId": "apiZonesIdPut",
         "parameters": [
           {
@@ -25557,7 +25617,7 @@
               },
               "examples": {
                 "Primary, DNSSEC-signed zone": {
-                  "summary": "A self-hosted, signed zone with CAA/PTR automation enabled.",
+                  "summary": "A self-hosted, signed zone with GSS-TSIG, scoped unsigned updates, and CAA/PTR automation.",
                   "value": {
                     "name": "example.com",
                     "type": "Primary",
@@ -25574,7 +25634,7 @@
                       "192.0.2.54"
                     ],
                     "tsigKeyName": "secondary-transfer-key",
-                    "dynamicUpdateEnabled": false,
+                    "dynamicUpdateEnabled": true,
                     "comments": "Primary authoritative zone for the example.com domain.",
                     "cloudProviderCredentialId": null,
                     "cloudProviderZoneId": null,
@@ -25591,7 +25651,17 @@
                     "transferTsigKeyNames": [
                       "secondary-transfer-key"
                     ],
-                    "validateDnssec": false
+                    "validateDnssec": false,
+                    "gssUpdateEnabled": true,
+                    "gssUpdatePrincipals": [
+                      "*@EXAMPLE.COM"
+                    ],
+                    "gssUpdateProxyPrincipals": [
+                      "dhcp@EXAMPLE.COM"
+                    ],
+                    "unsignedUpdateNetworks": [
+                      "192.0.2.0/25"
+                    ]
                   }
                 },
                 "Secondary zone": {
@@ -25625,7 +25695,11 @@
                     "transferTransport": "Plain",
                     "updateTsigKeyNames": null,
                     "transferTsigKeyNames": null,
-                    "validateDnssec": false
+                    "validateDnssec": false,
+                    "gssUpdateEnabled": null,
+                    "gssUpdatePrincipals": null,
+                    "gssUpdateProxyPrincipals": null,
+                    "unsignedUpdateNetworks": null
                   }
                 },
                 "Conditional forwarder zone": {
@@ -25659,7 +25733,11 @@
                     "transferTransport": "Plain",
                     "updateTsigKeyNames": null,
                     "transferTsigKeyNames": null,
-                    "validateDnssec": false
+                    "validateDnssec": false,
+                    "gssUpdateEnabled": null,
+                    "gssUpdatePrincipals": null,
+                    "gssUpdateProxyPrincipals": null,
+                    "unsignedUpdateNetworks": null
                   }
                 }
               }
@@ -25684,7 +25762,7 @@
         "tags": [
           "Zones"
         ],
-        "summary": "This action updates a zone's settings as an RFC 7396 merge patch: an absent field is\nunchanged, a JSON `null` clears a nullable field, and any other value replaces it.\nReturns 400 for an invalid name, PTR prefix length or NSEC3 iteration count (above 150),\n404 for an unknown id and 409 when a new name is taken. Requires `zones:write`.",
+        "summary": "This action updates a zone's settings as an RFC 7396 merge patch: an absent field is\nunchanged, a JSON `null` clears a nullable field, and any other value replaces it.\nReturns 400 for an invalid name, PTR prefix length, NSEC3 iteration count (above 150),\nor an invalid update principal pattern or network. Returns 404 for an unknown id and\n409 when a new name is taken. Requires `zones:write`.",
         "operationId": "apiZonesIdPatch",
         "parameters": [
           {
@@ -25702,7 +25780,8 @@
             "application/json": {
               "schema": { },
               "example": {
-                "autoManageCaaRecords": null
+                "autoManageCaaRecords": null,
+                "unsignedUpdateNetworks": [ ]
               }
             }
           }
@@ -34361,6 +34440,34 @@
           "dnssecServedUnsigned": {
             "type": "boolean",
             "description": "True when this zone is marked signed and enabled, is a Primary or CloudPrimary zone, and\nthe node that answered is currently serving it unsigned because no key can sign it (none\nexists, every key is Removed, or every remaining key uses an algorithm prohibited for\nsigning). The value comes from this node's in-memory signing cache, so each node of a\ncluster reports for itself, and right after a key change it can lag the reload that the\nchange triggers by moments. Always false for a zone of any other type: a secondary's\nDNSSEC data arrives by zone transfer."
+          },
+          "gssUpdateEnabled": {
+            "type": "boolean",
+            "description": "Whether dynamic updates can use GSS-TSIG."
+          },
+          "gssUpdatePrincipals": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The allowed case-sensitive GSS-TSIG principal patterns.",
+            "nullable": true
+          },
+          "gssUpdateProxyPrincipals": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The GSS-TSIG proxy principal patterns.",
+            "nullable": true
+          },
+          "unsignedUpdateNetworks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The IPv4 and IPv6 CIDR networks allowed to update names without a Kerberos owner.",
+            "nullable": true
           }
         },
         "additionalProperties": false,
@@ -34654,6 +34761,35 @@
           "validateDnssec": {
             "type": "boolean",
             "description": "Whether answers forwarded for a forwarder zone are validated with DNSSEC. Off by default,\nbecause a private zone has no chain of trust from the public root. The global DNSSEC\nvalidation setting must also be on, and names on the Insecure domain list are never\nvalidated."
+          },
+          "gssUpdateEnabled": {
+            "type": "boolean",
+            "description": "Whether dynamic updates can use GSS-TSIG. Defaults to false on create. On PUT, omit it\nto keep the current setting or send false to disable GSS-TSIG updates.",
+            "nullable": true
+          },
+          "gssUpdatePrincipals": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The case-sensitive principal patterns allowed to use GSS-TSIG for this zone. A pattern\nmatches the entire principal, with `*` matching any sequence of characters. On PUT,\nomit the list to keep it or send an empty list to clear it.",
+            "nullable": true
+          },
+          "gssUpdateProxyPrincipals": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The principal patterns allowed to update names in this zone on behalf of other principals.\nA proxy must also match a pattern in `gssUpdatePrincipals`. On PUT, omit the list to\nkeep it or send an empty list to clear it.",
+            "nullable": true
+          },
+          "unsignedUpdateNetworks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The IPv4 and IPv6 CIDR networks allowed to send unsigned updates to names with no Kerberos\nowner. An empty list allows no unsigned updates. On PUT, omit the list to keep it.",
+            "nullable": true
           }
         },
         "additionalProperties": false,

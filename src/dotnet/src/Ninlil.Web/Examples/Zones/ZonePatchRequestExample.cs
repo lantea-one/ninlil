@@ -13,10 +13,11 @@ namespace Ninlil.Web.Examples.Zones;
 public class ZonePatchRequestExample : IExamplesProvider<JsonElement>
 {
     /// <summary>
-    ///     This method returns a patch that sets <c>autoManageCaaRecords</c> to JSON <c>null</c>,
-    ///     so the zone goes back to inheriting the server-wide CAA default; a nullable field is
-    ///     cleared this way.
+    ///     Returns a patch that inherits the CAA default and removes the zone's allowance for
+    ///     unsigned updates, without changing its other update settings.
     /// </summary>
     public JsonElement GetExamples() =>
-        JsonDocument.Parse("""{ "autoManageCaaRecords": null }""").RootElement.Clone();
+        JsonDocument
+            .Parse("""{ "autoManageCaaRecords": null, "unsignedUpdateNetworks": [] }""")
+            .RootElement.Clone();
 }
