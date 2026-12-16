@@ -63,6 +63,11 @@ Background checks combine each address's query count across instances and keep s
 UDP and TCP totals for each subnet. Bursts between checks can exceed the shared budget.
 Each DNS query uses local state, so a Valkey outage leaves local limits in force.
 
+The same switch shares administrator sign-in and account recovery limits when enabled.
+Each policy has its own counter per IPv4 address or IPv6 /64. A node checks its local
+budget first and waits up to 250 ms for the shared counter. The local budget also applies
+during a Valkey outage.
+
 ## Before you start
 
 1. Two or more Ninlil servers, all on one version, each able to reach the web HTTPS port of the

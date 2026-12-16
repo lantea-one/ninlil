@@ -4053,6 +4053,12 @@ over the configured subnet window. Once a node sees an overage, it applies the l
 the shared window ends. A burst can exceed the combined budget between samples.
 When Valkey is unavailable, each instance enforces its local limits alone.
 
+**Shared sign-in limits.** The same shared rate-limit switch also covers administrator
+sign-in and account recovery when their local limiter is enabled. A locally permitted attempt
+increments one shared counter. Sign-in and recovery have separate budgets. Shared windows
+start at multiples of the configured window since the Unix epoch. A shared denial returns
+HTTP 429 with `Retry-After`. If Valkey cannot respond within 250 ms, the local limit applies.
+
 ### Clustering, events and webhooks
 
 #### What it does
@@ -4835,6 +4841,8 @@ you out of every session, yours included; sign in again with a code from the app
   client that reaches the limit waits until the window ends, and the `429` carries a `Retry-After`
   header with the seconds that are left. The settings are read at startup, so a change needs a
   restart ([`NINLIL_DNS_SERVER_ADMIN_LOGIN_RATE_LIMIT_*`](./ENVIRONMENT.md#identity-authentication--sso)).
+  When [Valkey](#valkey) is configured with `EnableSharedRateLimit`, sign-in and recovery
+  also count across instances. The local limits remain active if Valkey is unreachable.
 - **Two-factor codes have separate limits, kept per node in memory.** Five wrong codes in 15
   minutes block that account's second-factor checks (`429`), whichever address they come from. An
   e-mailed code can be requested once a minute, and a pending sign-in may ask for three. A pending

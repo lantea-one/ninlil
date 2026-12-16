@@ -1,10 +1,13 @@
+using System.Collections.Concurrent;
 using System.Net;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Ninlil.Dns.Identity.Extension;
+using Ninlil.Dns.Identity.RateLimiting;
 
 // Define our namespace.
 namespace Ninlil.Dns.Identity.Tests;
@@ -52,7 +55,8 @@ public class AdminLoginRateLimitingTests
     private static async Task<(WebApplication App, HttpClient Client)> StartHostAsync(
         bool enable,
         int permitLimit,
-        TimeSpan window
+        TimeSpan window,
+        IAdminLoginAttemptCounter counter = null
     )
     {
         WebApplicationBuilder builder = WebApplication.CreateBuilder();
@@ -62,6 +66,11 @@ public class AdminLoginRateLimitingTests
         builder.Configuration["DnsServer:AdminLoginRateLimit:PermitLimit"] = permitLimit.ToString();
         builder.Configuration["DnsServer:AdminLoginRateLimit:Window"] = window.ToString();
 
+        if (counter is not null)
+        {
+            builder.Services.AddSingleton(counter);
+            builder.Services.AddSingleton<TimeProvider>(new TestClock());
+        }
         builder.Services.AddNinlilDnsAdminLoginRateLimiting(builder.Configuration);
 
         WebApplication app = builder.Build();
@@ -279,15 +288,18 @@ public class AdminLoginRateLimitingTests
     ///     can sign in again without intervention; the lockout lasts
     ///     <see cref="Ninlil.Dns.Identity.Options.AdminLoginRateLimitOptions.Window" />.
     /// </summary>
-    [Fact]
-    public async Task Login_AfterTheWindowRollsOver_SucceedsAgain()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Login_AfterTheWindowRollsOver_SucceedsAgain(bool withCounter)
     {
         (WebApplication app, HttpClient client) = await StartHostAsync(
             enable: true,
             permitLimit: 1,
             // Long enough that the first two requests cannot straddle a roll-over when the
             // machine stalls for a few hundred milliseconds between them.
-            window: TimeSpan.FromSeconds(2)
+            window: TimeSpan.FromSeconds(2),
+            counter: withCounter ? new RecordingCounter(1) : null
         );
 
         try
@@ -326,13 +338,16 @@ public class AdminLoginRateLimitingTests
     ///     and the endpoint does not fail for referencing an unregistered policy (see
     ///     <see cref="ServiceCollectionAdminLoginRateLimitingExtension.AddNinlilDnsAdminLoginRateLimiting" />).
     /// </summary>
-    [Fact]
-    public async Task Login_WhenDisabled_NeverRejectsRegardlessOfAttemptCount()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Login_WhenDisabled_NeverRejectsRegardlessOfAttemptCount(bool withCounter)
     {
         (WebApplication app, HttpClient client) = await StartHostAsync(
             enable: false,
             permitLimit: 1,
-            window: TimeSpan.FromMinutes(5)
+            window: TimeSpan.FromMinutes(5),
+            counter: withCounter ? new RecordingCounter(100) : null
         );
 
         try
@@ -435,5 +450,101 @@ public class AdminLoginRateLimitingTests
         {
             await app.StopAsync();
         }
+    }
+
+    /// <summary>One shared denial on a fresh node uses the remaining cluster window in Retry-After.</summary>
+    [Fact]
+    public async Task Login_WhenTheClusterHasSpentTheWindow_RejectsOnceWithAlignedRetryAfter()
+    {
+        RecordingCounter counter = new(6);
+        (WebApplication app, HttpClient client) = await StartHostAsync(
+            true,
+            5,
+            TimeSpan.FromMinutes(5),
+            counter
+        );
+        await using (app)
+        using (client)
+        using (HttpResponseMessage response = await client.PostAsync("/login", null))
+        {
+            Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
+            Assert.Equal(TimeSpan.FromSeconds(47), response.Headers.RetryAfter?.Delta);
+            Assert.Equal(new[] { "admin-login/unknown:1" }, counter.Keys);
+        }
+    }
+
+    /// <summary>A disconnected counter still consumes all five local permits and the sixth never reaches it.</summary>
+    [Fact]
+    public async Task Login_WithAnUnavailableCounter_StopsAtTheLocalLimit()
+    {
+        RecordingCounter counter = new(null);
+        (WebApplication app, HttpClient client) = await StartHostAsync(
+            true,
+            5,
+            TimeSpan.FromMinutes(5),
+            counter
+        );
+        await using (app)
+        using (client)
+        {
+            for (int attempt = 0; attempt < 5; attempt++)
+                Assert.Equal(HttpStatusCode.OK, await PostFromAsync(client, "/login", "192.0.2.3"));
+            Assert.Equal(
+                HttpStatusCode.TooManyRequests,
+                await PostFromAsync(client, "/login", "192.0.2.3")
+            );
+            Assert.Equal(5, counter.Keys.Count);
+        }
+    }
+
+    /// <summary>Both policies keep separate shared budgets for the same normalized IPv6 network.</summary>
+    [Fact]
+    public async Task LoginAndRecovery_WithASharedCounter_UseIndependentPolicyKeys()
+    {
+        RecordingCounter counter = new(1);
+        (WebApplication app, HttpClient client) = await StartHostAsync(
+            true,
+            5,
+            TimeSpan.FromMinutes(5),
+            counter
+        );
+        await using (app)
+        using (client)
+        {
+            Assert.Equal(HttpStatusCode.OK, await PostFromAsync(client, "/login", "2001:db8::1"));
+            Assert.Equal(
+                HttpStatusCode.OK,
+                await PostFromAsync(client, "/forgot-password", "2001:db8::2")
+            );
+            Assert.Equal(
+                new[] { "admin-login/2001:db8::/64:1", "password-reset/2001:db8::/64:1" },
+                counter.Keys
+            );
+        }
+    }
+
+    /// <summary>Records every shared increment so the synchronous middleware probe cannot spend a permit twice.</summary>
+    private sealed class RecordingCounter(long? count) : IAdminLoginAttemptCounter
+    {
+        /// <summary>The policy and window keys passed to the shared counter.</summary>
+        public ConcurrentQueue<string> Keys { get; } = new();
+
+        /// <inheritdoc />
+        public ValueTask<long?> CountAttemptAsync(
+            string policyName,
+            string partitionKey,
+            CancellationToken stoppingToken
+        )
+        {
+            Keys.Enqueue($"{policyName}/{partitionKey}");
+            return ValueTask.FromResult(count);
+        }
+    }
+
+    /// <summary>Pins the clock 47 seconds before the second five-minute window ends.</summary>
+    private sealed class TestClock : TimeProvider
+    {
+        /// <inheritdoc />
+        public override DateTimeOffset GetUtcNow() => DateTimeOffset.UnixEpoch.AddSeconds(553);
     }
 }
