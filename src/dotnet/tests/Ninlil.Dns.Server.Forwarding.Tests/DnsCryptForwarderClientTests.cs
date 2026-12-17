@@ -281,6 +281,12 @@ public class DnsCryptForwarderClientTests
     /// </summary>
     private sealed class LoopbackRelay : IAsyncDisposable
     {
+        /// <summary>
+        ///     Bound the search for a port the relay can hold on both transports. Windows can
+        ///     assign hundreds of consecutive TCP ports that it excludes from UDP binds.
+        /// </summary>
+        private const int PortSearchLimit = 2000;
+
         private readonly Socket udp;
         private readonly TcpListener tcp;
         private readonly IPEndPoint udpUpstream;
@@ -339,7 +345,7 @@ public class DnsCryptForwarderClientTests
                     break;
                 }
                 catch (SocketException exception)
-                    when (attempt < 10
+                    when (attempt < PortSearchLimit
                         && exception.SocketErrorCode
                             is SocketError.AddressAlreadyInUse
                                 or SocketError.AccessDenied
