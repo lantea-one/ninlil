@@ -1,4 +1,4 @@
-# Local DNS benchmark services. The runner supplies a temporary administrator password.
+# Local DNS benchmark services. The runner supplies temporary credentials and selects the storage profile.
 # Only containers on this internal bridge can use the listeners. No host ports are published.
 x-load: &load
   build:
@@ -7,6 +7,14 @@ x-load: &load
   image: ninlil-bench-load
   pull_policy: never
   mem_limit: 512m
+
+x-postgres: &postgres
+  cpuset: "4"
+  mem_limit: 2g
+  environment:
+    POSTGRES_USER: ninlil
+    POSTGRES_DB: ninlil
+    POSTGRES_PASSWORD: ${BENCH_DATABASE_PASSWORD:-}
 
 networks:
   lab:
@@ -18,6 +26,8 @@ networks:
 volumes:
   lists:
   tls:
+  postgres-data:
+  timescaledb-data:
 
 services:
   upstream:
@@ -70,7 +80,8 @@ services:
     volumes:
       - tls:/tls:ro
     environment:
-      NINLIL_STORAGE_ENGINE: Sqlite
+      NINLIL_STORAGE_ENGINE: ${BENCH_STORAGE_ENGINE:-Sqlite}
+      NINLIL_STORAGE_CONNECTION_STRING: ${BENCH_STORAGE_CONNECTION_STRING:-}
       NINLIL_IDENTITY_BOOTSTRAP_ADMINISTRATOR_USER_NAME: *admin
       NINLIL_IDENTITY_BOOTSTRAP_ADMINISTRATOR_PASSWORD: *password
       NINLIL_DNS_SERVER_WEB_HTTPS_PORT: *api
@@ -85,3 +96,22 @@ services:
       NINLIL_DNS_SERVER_FORWARDING_FAILOVER_STRATEGY: TryInOrder
       NINLIL_DNS_SERVER_FILTERING_ENABLE: "true"
       NINLIL_DNS_SERVER_RATE_LIMITING_ENABLE: "false"
+
+  postgres:
+    <<: *postgres
+    image: postgres:16-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab
+    profiles: ["postgres"]
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      lab:
+        ipv4_address: 172.29.91.5
+  timescaledb:
+    <<: *postgres
+    image: timescale/timescaledb:latest-pg16@sha256:753531ae62fe50d3c9c0820b495521fac46652da6b6f21de634ab081114a8f7b
+    profiles: ["timescaledb"]
+    volumes:
+      - timescaledb-data:/var/lib/postgresql/data
+    networks:
+      lab:
+        ipv4_address: 172.29.91.6

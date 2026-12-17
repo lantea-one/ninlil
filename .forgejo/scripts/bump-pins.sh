@@ -7,7 +7,7 @@
 #   - Container images are written as `name:tag@sha256:<index digest>` in the Dockerfile,
 #     docker/ci.Dockerfile (which includes the nFPM image the packages toolchain copies nfpm
 #     from), docker-compose.yml, QueryLogPostgreSqlTestHost.cs, the test hosts and KDC Dockerfile in
-#     src/dotnet/tests/Ninlil.Dns.Data.EngineHosts, the benchmark Dockerfiles
+#     src/dotnet/tests/Ninlil.Dns.Data.EngineHosts, the benchmark Dockerfiles and Compose file
 #     and linux-packages-smoke.sh (the
 #     distribution images the Deb and RPM packages are install-tested in). The tag is for
 #     readers; the digest decides what is pulled. This script re-resolves the tag and rewrites
@@ -86,6 +86,7 @@ image_files=(
     src/dotnet/tests/Ninlil.Dns.Data.EngineHosts/Kerberos/Dockerfile
     src/script/benchmark/alternatives/fake-upstream.Dockerfile
     src/script/benchmark/alternatives/load.Dockerfile
+    src/script/benchmark/alternatives/compose.yaml
 )
 workflow_files=(.forgejo/workflows/*.yml)
 

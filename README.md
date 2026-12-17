@@ -767,6 +767,21 @@ cd src/script/benchmark/alternatives
 ./run.sh ninlil --config N-SQLite S1
 ```
 
+To test PostgreSQL or TimescaleDB, use logical CPUs 0 through 4 and select
+the corresponding configuration from the same directory.
+
+```bash
+./run.sh ninlil --config N-PG S1 S3
+./run.sh ninlil --config N-TS S1 S3
+```
+
+Both configurations start with an empty database and use Ninlil's PostgreSQL
+schema. The TimescaleDB configuration stores the query log in a regular table.
+The report includes the database image, CPU assignment and memory limit.
+Each repetition records the largest sampled sum of process RSS in the database
+container. Shared pages can count more than once in this sum. Before writing
+the report, the runner verifies that the query log contains benchmark names.
+
 The first run builds the load generator and fake upstream. Setup waits for
 Ninlil to download 100,000 synthetic domains from the local HTTP server.
 The internal `ninlil-bench` bridge uses `172.29.91.0/24` and publishes no

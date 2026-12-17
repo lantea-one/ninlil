@@ -17,6 +17,7 @@ import time
 
 from metrics import parse, summarize
 
+DATABASES = {"N-SQLite": None, "N-PG": "postgres", "N-TS": "timescaledb"}
 MODES = {"S1": "udp", "S2": "udp", "S3": "udp", "S4": "tcp", "S5": "dot"}
 SECONDS = 10
 FIXED_RATE = 100
@@ -26,10 +27,23 @@ RATES = (500, 1000, 2000, 4000, 8000, 16000, 32000, 64000, 128000)
 class Lab:
     """Scope every container and volume to this invocation and retain its command history."""
 
-    def __init__(self):
+    def __init__(self, config):
         self.project = "ninlil-bench-" + secrets.token_hex(5)
         self.commands = []
         self.env = dict(os.environ, BENCH_PASSWORD=secrets.token_urlsafe(30) + "aA2!")
+        self.database = DATABASES[config]
+        self.storage_engine = "Sqlite"
+        self.env.update(BENCH_STORAGE_CONNECTION_STRING="", BENCH_DATABASE_PASSWORD="")
+        if self.database:
+            password = secrets.token_hex(32)
+            self.storage_engine = "PostgreSql"
+            self.env.update(
+                BENCH_DATABASE_PASSWORD=password,
+                BENCH_STORAGE_CONNECTION_STRING=(
+                    f"Host={self.database};Database=ninlil;Username=ninlil;Password={password}"
+                ),
+            )
+        self.env["BENCH_STORAGE_ENGINE"] = self.storage_engine
         self.ids = {}
 
     def run(self, *args, timeout=120):
@@ -40,8 +54,9 @@ class Lab:
         ).stdout.strip()
 
     def compose(self, *args, timeout=120):
+        profile = ("--profile", self.database) if self.database else ()
         return self.run("docker", "compose", "-p", self.project, "-f", "compose.yaml",
-                        *args, timeout=timeout)
+                        *profile, *args, timeout=timeout)
 
     def load(self, *args, timeout=120):
         return self.run("docker", "exec", self.ids["load"], *args, timeout=timeout)
@@ -51,14 +66,51 @@ class Lab:
         self.compose("up", "-d", "--no-build", "upstream", "load")
         self.compose("exec", "-T", "-u", "0", "load", "bash", "-ec",
                      "fixtures/make-blocklist.sh /lists; fixtures/certs.sh /tls")
+        services = ("upstream", "load", "lists", target)
+        if self.database:
+            self.compose("up", "-d", "--no-build", self.database, timeout=600)
+            # The init server listens only on a Unix socket. Probe TCP before load so
+            # health checks cannot add database processes to the RSS samples.
+            ready = ('for attempt in $(seq 1 90); do '
+                     'pg_isready -q -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -t 1 '
+                     '&& exit 0; sleep 1; done; '
+                     'echo "Timed out waiting for PostgreSQL." >&2; exit 1')
+            self.compose("exec", "-T", self.database, "sh", "-ec", ready, timeout=200)
+            services += (self.database,)
         self.compose("up", "-d", "--no-build", "lists", target, timeout=600)
-        for service in ("upstream", "load", "lists", target):
+        for service in services:
             self.ids[service] = self.compose("ps", "-q", service)
             if not self.ids[service]:
                 raise RuntimeError(f"{service} failed to start.")
         self.server = self.ids[target]
         self.ip, self.port, self.dot = self.load("printenv", "TARGET_IP", "DNS_PORT", "DOT_PORT").splitlines()
         self.load(f"targets/{target}/configure.sh", timeout=300)
+
+    def database_query(self, sql):
+        """Query the active database over TCP using its temporary credentials."""
+        command = ('PGPASSWORD="$POSTGRES_PASSWORD" exec psql -h 127.0.0.1 '
+                   '-U "$POSTGRES_USER" -d "$POSTGRES_DB" -XAtq -v ON_ERROR_STOP=1 -c "$1"')
+        return self.run("docker", "exec", self.ids[self.database], "sh", "-ec", command,
+                        "database-query", sql)
+
+    def database_report(self):
+        """Require persisted test queries and report the database version and schema mode."""
+        sql = ("SELECT count(*) FROM \"NinlilDnsQueryLogEntries\" "
+               "WHERE rtrim(\"QueriedName\", '.') LIKE '%.bench.test'")
+        rows = int(self.database_query(sql))
+        if rows < 1:
+            raise RuntimeError("The database query log contains no benchmark names.")
+        report = {
+            "service": self.database,
+            "server_version": self.database_query("SHOW server_version"),
+            "benchmark_query_log_rows": rows,
+        }
+        if self.database == "timescaledb":
+            report["query_log_hypertable_setting_available"] = False
+            report["timescaledb_extension_version"] = self.database_query(
+                "SELECT extversion FROM pg_extension WHERE extname = 'timescaledb'"
+            ) or None
+        return report
 
     def metadata(self):
         containers = {}
@@ -69,6 +121,7 @@ class Lab:
             containers[name] = dict(image=image, image_id=digest, cpuset=cpus, memory_bytes=int(memory))
         return {
             "containers": containers,
+            "storage_engine": self.storage_engine,
             "cpu": json.loads(self.run("lscpu", "-J")),
             "kernel": self.run("uname", "-r"),
             "docker": self.run("docker", "version", "--format", "{{.Server.Version}}"),
@@ -92,12 +145,13 @@ class Lab:
             time.sleep(1)
         raise RuntimeError("No fresh fake-upstream counter sample.")
 
-    def rss(self):
+    def rss(self, container):
+        """Sum the current resident set sizes of the processes in a container."""
         # docker stats includes nonresident accounting such as kernel memory. Sum the
         # RSS column separately so the result has the same unit for every service.
-        rows = self.run("docker", "top", self.server, "-eo", "pid,rss").splitlines()[1:]
+        rows = self.run("docker", "top", container, "-eo", "pid,rss").splitlines()[1:]
         if not rows:
-            raise RuntimeError("No server processes to measure.")
+            raise RuntimeError("No container processes to measure.")
         return sum(int(row.split()[1]) for row in rows)
 
 
@@ -136,6 +190,7 @@ def repetition(lab, scenario, batch, full):
     before = lab.next_count()
     steps = []
     peak = 0
+    database_peak = 0
     with ThreadPoolExecutor(max_workers=1) as worker:
         for rate in (FIXED_RATE, *RATES) if full else (FIXED_RATE,):
             verbose = rate == FIXED_RATE
@@ -146,7 +201,9 @@ def repetition(lab, scenario, batch, full):
                 flags.extend(["-n", "1"])
             load = worker.submit(lab.load, *command, "-Q", str(rate), "-l", str(SECONDS), *flags)
             while not load.done():
-                peak = max(peak, lab.rss())
+                peak = max(peak, lab.rss(lab.server))
+                if lab.database:
+                    database_peak = max(database_peak, lab.rss(lab.ids[lab.database]))
                 time.sleep(1)
             step = parse(load.result(), rate, SECONDS, check["rcode"], verbose)
             steps.append(step)
@@ -159,15 +216,18 @@ def repetition(lab, scenario, batch, full):
             raise RuntimeError("No forwarded misses reached the upstream.")
     elif delta != 0:
         raise RuntimeError(f"{scenario} sent {delta} unexpected upstream queries.")
-    return dict(answer_check=check, upstream_queries=delta, latency=steps[0], steps=steps,
-                peak_rss_kib=peak, docker_stats=lab.run(
-                    "docker", "stats", "--no-stream", "--format", "{{.MemUsage}}", lab.server))
+    report = dict(answer_check=check, upstream_queries=delta, latency=steps[0], steps=steps,
+                  peak_rss_kib=peak, docker_stats=lab.run(
+                      "docker", "stats", "--no-stream", "--format", "{{.MemUsage}}", lab.server))
+    if lab.database:
+        report["database_peak_rss_kib"] = database_peak
+    return report
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", choices=["ninlil"])
-    parser.add_argument("--config", default="N-SQLite", choices=["N-SQLite"])
+    parser.add_argument("--config", default="N-SQLite", choices=DATABASES)
     parser.add_argument("--full", action="store_true", help="five rate sweeps instead of a 10 s check")
     parser.add_argument("scenarios", nargs="*", metavar="S1..S5")
     args = parser.parse_intermixed_args()
@@ -175,7 +235,7 @@ def main():
     if set(scenarios) - MODES.keys() or len(set(scenarios)) != len(scenarios):
         parser.error("Specify each scenario at most once and choose from S1 to S5.")
 
-    lab = Lab()
+    lab = Lab(args.config)
     if lab.run("docker", "network", "ls", "-q", "--filter", "name=^ninlil-bench$"):
         parser.error("The ninlil-bench network is in use. Run only one benchmark at a time.")
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -193,6 +253,8 @@ def main():
                 print(f"Checking {scenario}, run {index + 1}", flush=True)
                 runs.append(repetition(lab, scenario, f"{scenario}-{index}", args.full))
             result["scenarios"][scenario] = dict(runs=runs, summary=summarize(runs))
+        if lab.database:
+            result["database"] = lab.database_report()
     finally:
         lab.compose("down", "--timeout", "2", "--volumes")
 
