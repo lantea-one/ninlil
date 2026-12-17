@@ -135,4 +135,10 @@ public sealed record DnsFilterList(
     Guid Id,
     DnsFilterListKindEnum Kind,
     DnsFilterListActionEnum Action
-);
+)
+{
+    /// <summary>
+    ///     The list's name, copied into a denied decision so callers can identify the match.
+    /// </summary>
+    public string Name { get; init; }
+}

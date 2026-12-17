@@ -158,7 +158,12 @@ public partial class DnsFilterEngineTests
             DefaultClient
         );
 
-        Assert.True(decision.IsDenied);
+        AssertFilterMatch(
+            decision,
+            DnsFilterMatchKindEnum.DomainList,
+            strictList,
+            "cdn.tracker.example"
+        );
     }
 
     [Fact]
@@ -187,7 +192,12 @@ public partial class DnsFilterEngineTests
             DefaultClient
         );
 
-        Assert.True(decision.IsDenied);
+        AssertFilterMatch(
+            decision,
+            DnsFilterMatchKindEnum.CnameTarget,
+            fixture.Lists.Items[0],
+            target
+        );
         Assert.Contains(target, decision.Reason);
     }
 

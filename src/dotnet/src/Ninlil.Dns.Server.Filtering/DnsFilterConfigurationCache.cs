@@ -348,7 +348,7 @@ public sealed class DnsFilterConfigurationCache : IDisposable
 
         Dictionary<Guid, DnsFilterList> enabledLists = lists.ToDictionary(
             list => list.Id,
-            list => new DnsFilterList(list.Id, list.Kind, list.Action)
+            list => new DnsFilterList(list.Id, list.Kind, list.Action) { Name = list.Name }
         );
 
         foreach ((Guid ListId, DnsFilterListKindEnum Kind) key in _entries.Keys)

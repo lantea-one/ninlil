@@ -215,11 +215,16 @@ public sealed class DnsClientScheduleEngineTests
         | DnsScheduleDayOfWeekEnum.Wednesday
         | DnsScheduleDayOfWeekEnum.Thursday;
 
+    /// <summary>
+    ///     Checks that the direct schedule takes priority over an active group schedule.
+    /// </summary>
     [Fact]
-    public async Task EvaluateAsync_ClientWithActiveDirectSchedule_ReturnsBlocked()
+    public async Task EvaluateAsync_DirectAndGroupSchedulesBothActive_IdentifiesDirectSchedule()
     {
         Fixture fixture = new(new FakeClientIdentityResolver(ClientAddress, Resolution));
-        DnsClientEntity client = fixture.AddClient();
+        Guid groupId = Guid.NewGuid();
+        DnsClientEntity client = fixture.AddClient(groupId);
+        fixture.AddGroupSchedule(groupId, SchoolNights(), new TimeOnly(21, 0), new TimeOnly(7, 0));
         fixture.AddClientSchedule(
             client.Id,
             SchoolNights(),
@@ -233,8 +238,14 @@ public sealed class DnsClientScheduleEngineTests
         );
 
         Assert.True(decision.IsBlocked);
+        Assert.Equal(DnsClientScheduleMatchKindEnum.Schedule, decision.Kind);
+        Assert.Equal(client.Id, decision.ClientId);
+        Assert.Null(decision.ClientGroupId);
     }
 
+    /// <summary>
+    ///     Checks that an inactive schedule returns the shared allowed decision.
+    /// </summary>
     [Fact]
     public async Task EvaluateAsync_ClientWithScheduleOutsideWindow_ReturnsAllowed()
     {
@@ -252,7 +263,11 @@ public sealed class DnsClientScheduleEngineTests
             TuesdayMiddayTokyo
         );
 
+        Assert.Same(DnsClientScheduleDecision.Allowed, decision);
         Assert.False(decision.IsBlocked);
+        Assert.Null(decision.Kind);
+        Assert.Null(decision.ClientId);
+        Assert.Null(decision.ClientGroupId);
     }
 
     [Fact]
@@ -276,8 +291,11 @@ public sealed class DnsClientScheduleEngineTests
         Assert.False(decision.IsBlocked);
     }
 
+    /// <summary>
+    ///     Checks that an active group schedule identifies the group.
+    /// </summary>
     [Fact]
-    public async Task EvaluateAsync_ClientResolvedToGroupWithActiveSchedule_ReturnsBlocked()
+    public async Task EvaluateAsync_ClientResolvedToGroupWithActiveSchedule_IdentifiesGroupSchedule()
     {
         Guid groupId = Guid.NewGuid();
         Fixture fixture = new(new FakeClientIdentityResolver(ClientAddress, Resolution));
@@ -290,6 +308,9 @@ public sealed class DnsClientScheduleEngineTests
         );
 
         Assert.True(decision.IsBlocked);
+        Assert.Equal(DnsClientScheduleMatchKindEnum.Schedule, decision.Kind);
+        Assert.Null(decision.ClientId);
+        Assert.Equal(groupId, decision.ClientGroupId);
     }
 
     /// <summary>
@@ -401,7 +422,7 @@ public sealed class DnsClientScheduleEngineTests
     public async Task EvaluateAsync_ClientWithFuturePause_ReturnsBlockedRegardlessOfSchedule()
     {
         Fixture fixture = new(new FakeClientIdentityResolver(ClientAddress, Resolution));
-        fixture.AddClient(pausedUntilUtc: TuesdayMiddayTokyo.AddHours(1));
+        DnsClientEntity client = fixture.AddClient(pausedUntilUtc: TuesdayMiddayTokyo.AddHours(1));
 
         DnsClientScheduleDecision decision = await fixture.Engine.EvaluateAsync(
             ClientAddress,
@@ -409,6 +430,9 @@ public sealed class DnsClientScheduleEngineTests
         );
 
         Assert.True(decision.IsBlocked);
+        Assert.Equal(DnsClientScheduleMatchKindEnum.ClientPause, decision.Kind);
+        Assert.Equal(client.Id, decision.ClientId);
+        Assert.Null(decision.ClientGroupId);
     }
 
     [Fact]
@@ -440,22 +464,31 @@ public sealed class DnsClientScheduleEngineTests
     }
 
     /// <summary>
-    ///     This test checks that a group pause blocks a member that has no pause of its own.
+    ///     This test checks that a group pause takes priority over a direct schedule.
     /// </summary>
     [Fact]
-    public async Task EvaluateAsync_ClientResolvedToPausedGroup_ReturnsBlocked()
+    public async Task EvaluateAsync_GroupPauseAndDirectScheduleBothActive_IdentifiesGroupPause()
     {
         Guid groupId = Guid.NewGuid();
         Fixture fixture = new(new FakeClientIdentityResolver(ClientAddress, Resolution));
-        fixture.AddClient(groupId);
-        fixture.AddGroup(groupId, TuesdayMiddayTokyo.AddHours(1));
+        DnsClientEntity client = fixture.AddClient(groupId);
+        fixture.AddGroup(groupId, MondayNightTokyo.AddHours(1));
+        fixture.AddClientSchedule(
+            client.Id,
+            SchoolNights(),
+            new TimeOnly(21, 0),
+            new TimeOnly(7, 0)
+        );
 
         DnsClientScheduleDecision decision = await fixture.Engine.EvaluateAsync(
             ClientAddress,
-            TuesdayMiddayTokyo
+            MondayNightTokyo
         );
 
         Assert.True(decision.IsBlocked);
+        Assert.Equal(DnsClientScheduleMatchKindEnum.GroupPause, decision.Kind);
+        Assert.Null(decision.ClientId);
+        Assert.Equal(groupId, decision.ClientGroupId);
     }
 
     /// <summary>
@@ -533,15 +566,19 @@ public sealed class DnsClientScheduleEngineTests
     }
 
     /// <summary>
-    ///     This test checks that a pause is reported ahead of an active schedule. The DNS answer
-    ///     is the same either way; <see cref="DnsClientScheduleDecision.Reason" /> shows which
-    ///     check ran first.
+    ///     This test identifies the client pause when the group pause and direct schedule also
+    ///     block.
     /// </summary>
     [Fact]
-    public async Task EvaluateAsync_PauseAndScheduleBothActive_PauseReasonWins()
+    public async Task EvaluateAsync_BothPausesAndDirectScheduleActive_IdentifiesClientPause()
     {
         Fixture fixture = new(new FakeClientIdentityResolver(ClientAddress, Resolution));
-        DnsClientEntity client = fixture.AddClient(pausedUntilUtc: MondayNightTokyo.AddHours(1));
+        Guid groupId = Guid.NewGuid();
+        DnsClientEntity client = fixture.AddClient(
+            groupId,
+            pausedUntilUtc: MondayNightTokyo.AddHours(1)
+        );
+        fixture.AddGroup(groupId, MondayNightTokyo.AddHours(1));
         fixture.AddClientSchedule(
             client.Id,
             SchoolNights(),
@@ -555,6 +592,9 @@ public sealed class DnsClientScheduleEngineTests
         );
 
         Assert.True(decision.IsBlocked);
+        Assert.Equal(DnsClientScheduleMatchKindEnum.ClientPause, decision.Kind);
+        Assert.Equal(client.Id, decision.ClientId);
+        Assert.Null(decision.ClientGroupId);
         Assert.Contains("paused", decision.Reason, StringComparison.OrdinalIgnoreCase);
     }
 
