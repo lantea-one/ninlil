@@ -3,6 +3,7 @@ using BenchmarkDotNet.Running;
 using Microsoft.Data.SqlClient;
 using MongoDB.Driver;
 using MySqlConnector;
+using Ninlil.Benchmarks.Pipeline;
 using Ninlil.Benchmarks.Seeding;
 using Ninlil.Benchmarks.Storage;
 using Ninlil.Dns.Common.Enum;
@@ -57,6 +58,9 @@ namespace Ninlil.Benchmarks;
 ///     </list>
 ///     Every other argument (for example <c>--filter '*QueryLog*'</c> or <c>--list flat</c>) goes
 ///     to BenchmarkDotNet.
+///     The <c>fake-upstream</c> command runs a standalone UDP responder for external benchmarks.
+///     Its options are <c>--listen &lt;address:port&gt;</c> (default <c>0.0.0.0:53</c>) and
+///     <c>--delay-ms &lt;milliseconds&gt;</c> (default zero).
 /// </summary>
 public static class Program
 {
@@ -74,6 +78,9 @@ public static class Program
     /// </summary>
     public static async Task<int> Main(string[] args)
     {
+        if (args is ["fake-upstream", ..])
+            return await FakeUpstreamCommand.RunAsync(args[1..]);
+
         // A child process BenchmarkDotNet starts runs the benchmark class directly.
         if (args.Any(arg => arg == "--anonymousPipes" || arg == "--benchmarkName"))
             return Run(args);

@@ -61,6 +61,7 @@
     <Project Path="src\dotnet\tests\Ninlil.Dns.Data.EngineHosts\Ninlil.Dns.Data.EngineHosts.csproj" />
     <Project Path="src\dotnet\tests\Ninlil.Dns.Identity.Tests\Ninlil.Dns.Identity.Tests.csproj" />
     <Project Path="src\dotnet\tests\Ninlil.Web.Tests\Ninlil.Web.Tests.csproj" />
+    <Project Path="src\dotnet\tests\Ninlil.Benchmarks.Tests\Ninlil.Benchmarks.Tests.csproj" />
     <Project Path="src\dotnet\tests\Ninlil.Dns.Common.Tests\Ninlil.Dns.Common.Tests.csproj" />
     <Project Path="src\dotnet\tests\Ninlil.Common.Extension.Tests\Ninlil.Common.Extension.Tests.csproj" />
     <Project Path="src\dotnet\tests\Ninlil.Common.Serializer.Tests\Ninlil.Common.Serializer.Tests.csproj" />

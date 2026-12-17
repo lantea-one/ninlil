@@ -156,6 +156,9 @@ dotnet run -c Release --project src/dotnet/benchmarks/Ninlil.Benchmarks -- \
   file is reused). Every other argument (`--filter`, `--list flat`) goes to BenchmarkDotNet.
 - Containers are removed when the run ends, so the next run seeds again. Copy results into the
   work-package notes; do not commit `BenchmarkDotNet.Artifacts/`.
+- For a shared UDP upstream, run
+  `dotnet run -c Release --project src/dotnet/benchmarks/Ninlil.Benchmarks -- fake-upstream --listen 127.0.0.1:15399`
+  and read the cumulative query count from the log every ten seconds.
 - Changing the data-set generator (`Seeding/BenchmarkDataSet.cs`) means bumping its `Version`; the
   same holds for `Pipeline/PipelineDataSet.cs`.
 

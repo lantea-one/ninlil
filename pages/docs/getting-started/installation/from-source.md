@@ -57,3 +57,32 @@ and copies it into the project's `wwwroot/`. When `npm` is not on your `PATH`, t
 warning and skips that step: the engines and the REST API work, and the admin console is missing.
 To change the code, follow
 [CONTRIBUTING.md](https://git.lantea.one/lantea-one/ninlil/src/branch/main/CONTRIBUTING.md).
+
+## Test a forwarder with a local upstream
+
+To test a forwarder without contacting an external resolver, run the benchmark
+program's UDP upstream from the repository root. Use an isolated test network.
+Without `--listen` the server binds all IPv4 interfaces on port 53.
+
+```bash
+dotnet run -c Release --project src/dotnet/benchmarks/Ninlil.Benchmarks -- fake-upstream --listen 127.0.0.1:15399 --delay-ms 0
+```
+
+In another terminal, run `dig @127.0.0.1 -p 15399 x.miss.bench.test A +short`.
+Expect `192.0.2.77` with a 300-second TTL. Other query types return `NOERROR`
+with an empty answer section. The server logs its bound endpoint and cumulative
+query count every ten seconds. Subtract two counts to measure requests during a
+scenario. Stop the server with Ctrl+C or SIGTERM.
+
+For a container, build from the repository root and create an isolated bridge.
+Connect the forwarder to the same network and use `upstream` on UDP port 53.
+The arguments after the image name go to `fake-upstream`.
+
+```bash
+docker build -f src/script/benchmark/alternatives/fake-upstream.Dockerfile -t ninlil-upstream .
+docker network create --internal ninlil-upstream-test
+docker run --rm --network ninlil-upstream-test --name upstream ninlil-upstream --delay-ms 0
+```
+
+After stopping the containers, remove the test network with
+`docker network rm ninlil-upstream-test`.

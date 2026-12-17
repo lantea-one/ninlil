@@ -7,7 +7,8 @@
 #   - Container images are written as `name:tag@sha256:<index digest>` in the Dockerfile,
 #     docker/ci.Dockerfile (which includes the nFPM image the packages toolchain copies nfpm
 #     from), docker-compose.yml, QueryLogPostgreSqlTestHost.cs, the test hosts and KDC Dockerfile in
-#     src/dotnet/tests/Ninlil.Dns.Data.EngineHosts and linux-packages-smoke.sh (the
+#     src/dotnet/tests/Ninlil.Dns.Data.EngineHosts, the benchmark upstream Dockerfile
+#     and linux-packages-smoke.sh (the
 #     distribution images the Deb and RPM packages are install-tested in). The tag is for
 #     readers; the digest decides what is pulled. This script re-resolves the tag and rewrites
 #     the digest. It uses the multi-architecture index digest (never a single-architecture
@@ -22,7 +23,7 @@
 #     keeps the major version in the comment and moves to the newest vX.Y.Z tag of that major,
 #     pinned by the commit the tag points at (an annotated tag is peeled to its commit).
 #
-#   - docker/native-libraries.lock (libmsquic and libnuma1 per architecture, version and SHA-256)
+#   - docker/native-libraries.lock (QUIC and Kerberos packages, versions and SHA-256)
 #     is recomputed by refresh-native-lock.sh, which needs dpkg for Debian version ordering and so
 #     runs in the lint toolchain through in-container.sh.
 #   - docker/ci.Dockerfile pins packages-microsoft-prod.deb by SHA-256 (ARG
@@ -83,6 +84,7 @@ image_files=(
     src/dotnet/tests/Ninlil.Dns.Data.EngineHosts/SqlServerEngineHost.cs
     src/dotnet/tests/Ninlil.Dns.Data.EngineHosts/ValkeyHost.cs
     src/dotnet/tests/Ninlil.Dns.Data.EngineHosts/Kerberos/Dockerfile
+    src/script/benchmark/alternatives/fake-upstream.Dockerfile
 )
 workflow_files=(.forgejo/workflows/*.yml)
 
