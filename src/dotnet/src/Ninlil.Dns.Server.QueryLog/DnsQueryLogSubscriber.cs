@@ -18,7 +18,7 @@ namespace Ninlil.Dns.Server.QueryLog;
 ///         <strong>Only the answered event is used</strong>, not <see cref="DnsQueryReceivedEvent" />.
 ///         <c>DnsQueryProcessingPipeline</c> publishes the answered event once per answered query,
 ///         with the timestamp, protocol, client address and question plus the outcome (response
-///         code and answer count). Using both events would log each query twice or need them
+///         code, answer count, and resolution details). Using both events would log each query twice or need them
 ///         correlated. Queries that are never answered (rate-limited, denied clients, malformed
 ///         messages) are not logged.
 ///     </para>
@@ -34,7 +34,8 @@ namespace Ninlil.Dns.Server.QueryLog;
 ///         written</b>, not when it is read. A field the level removes is never stored, so no later
 ///         read can recover it. The level is read through <see cref="IOptionsMonitor{TOptions}" />,
 ///         so a change made through <c>QueryLoggingSettingsController</c> applies to the next query
-///         without a restart. A separate "anonymize IPs" switch is not needed: that is
+///         without a restart. Rule and answer text can repeat the queried name, so they share
+///         its privacy level. A separate "anonymize IPs" switch is not needed: that is
 ///         <see cref="QueryLogPrivacyLevelEnum.ClientAnonymized" /> on the same scale.
 ///     </para>
 ///     <para>
@@ -145,9 +146,40 @@ public sealed class DnsQueryLogSubscriber(
             AnswerCount = domainEvent.AnswerCount,
             ClientIdentifier = resolution?.ClientIdentifier,
             ClientProtocolVersion = resolution?.ProtocolVersion,
+            Opcode = domainEvent.Opcode,
+            AnswerSource = domainEvent.AnswerSource,
+            Upstream = NormalizeUpstreamLabel(domainEvent.Upstream),
+            ElapsedMicroseconds = domainEvent.ElapsedMicroseconds,
+            IsAuthenticData = domainEvent.IsAuthenticData,
+            BlockKind = domainEvent.BlockKind,
+            BlockListId = domainEvent.BlockListId,
+            BlockListName = LimitText(domainEvent.BlockListName, 255),
+            BlockRule = redactDomain ? null : LimitText(domainEvent.BlockRule, 512),
+            AnswerSummary = redactDomain ? null : LimitText(domainEvent.AnswerSummary, 512),
         };
 
         return entry;
+    }
+
+    /// <summary>
+    ///     Returns the stored form of an upstream label for both query-log entries and search.
+    /// </summary>
+    /// <param name="label">The configured upstream label or <see langword="null" />.</param>
+    /// <returns>The bounded label, or <see langword="null" /> if it is blank.</returns>
+    public static string NormalizeUpstreamLabel(string label) =>
+        string.IsNullOrWhiteSpace(label) ? null : LimitText(label, 255);
+
+    private static string LimitText(string value, int limit)
+    {
+        if (string.IsNullOrEmpty(value))
+            return value;
+
+        int length = Math.Min(value.Length, limit);
+        // A UTF-16 cap can land between the halves of a supplementary character.
+        if (char.IsHighSurrogate(value[length - 1]))
+            length--;
+
+        return value[..length];
     }
 
     /// <summary>

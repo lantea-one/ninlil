@@ -20,16 +20,15 @@ namespace Ninlil.Dns.Common.Enum;
 public enum QueryLogPrivacyLevelEnum : byte
 {
     /// <summary>
-    ///     Full detail, and the default. Every field of a query log entry (client address, queried
-    ///     name, queried type, response code, answer count) is stored as observed.
+    ///     The default level retains the queried name, client details, matched rule and
+    ///     answer preview when available.
     /// </summary>
     [System.Runtime.Serialization.EnumMember(Value = "Full")]
     Full = 0,
 
     /// <summary>
-    ///     Domain names are redacted. The queried name is not written at all (not hashed or
-    ///     truncated). Every other field, including the client address and record type, is stored as
-    ///     observed, so per-type and per-response-code statistics still work.
+    ///     Omits the queried name, matched rule and answer preview. The log retains the
+    ///     client address, record type, response code and policy and upstream labels.
     /// </summary>
     [System.Runtime.Serialization.EnumMember(Value = "DomainRedacted")]
     DomainRedacted = 1,
@@ -44,9 +43,9 @@ public enum QueryLogPrivacyLevelEnum : byte
     ClientAnonymized = 2,
 
     /// <summary>
-    ///     Fully anonymous. Neither the queried name nor any form of the client address is stored.
-    ///     Only the fields needed for aggregate counts remain: time, transport, record type,
-    ///     response code and answer count.
+    ///     Omits the client address entirely, along with the client identifier and all fields
+    ///     hidden by <see cref="DomainRedacted" />. The log retains resolution metadata,
+    ///     including the answer source, elapsed time and policy and upstream labels.
     /// </summary>
     [System.Runtime.Serialization.EnumMember(Value = "FullyAnonymous")]
     FullyAnonymous = 3,

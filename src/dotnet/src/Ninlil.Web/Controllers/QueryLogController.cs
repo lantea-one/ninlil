@@ -7,6 +7,7 @@ using Ninlil.Dns.Common.Exceptions;
 using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Data.Abstractions.Repository;
 using Ninlil.Dns.Identity.Authorization;
+using Ninlil.Dns.Server.QueryLog;
 using Ninlil.Web.Examples.QueryLog;
 using Ninlil.Web.Models;
 using Ninlil.Web.Routing;
@@ -33,8 +34,7 @@ public class QueryLogController(IDnsQueryLogRepository queryLogRepository) : Con
 {
     /// <summary>
     ///     This action searches the query log, newest first, one page at a time, narrowed by any of
-    ///     the filters given. Returns 400 for an unknown record type, response code or protocol
-    ///     version. Requires <c>querylog:read</c>.
+    ///     the filters given. Returns 400 for an invalid filter value. Requires <c>querylog:read</c>.
     /// </summary>
     /// <param name="clientAddress">An exact match on the client address.</param>
     /// <param name="domain">A case-insensitive substring match on the queried name.</param>
@@ -54,6 +54,11 @@ public class QueryLogController(IDnsQueryLogRepository queryLogRepository) : Con
     ///     <c>"IPv6"</c>), which picks which of the two identifier spaces
     ///     <paramref name="clientIdentifier" /> belongs to.
     /// </param>
+    /// <param name="answerSource">An exact match on the source of the final reply, for example <c>Cache</c> or <c>Forwarder</c>.</param>
+    /// <param name="blocked">Pass <see langword="true" /> for blocked entries or <see langword="false" /> for other entries. Omit it to include both.</param>
+    /// <param name="blockListId">An exact match on the identifier of the matching block list.</param>
+    /// <param name="upstream">A case-sensitive match on the upstream label, using the same length limit as the stored label.</param>
+    /// <param name="opcode">An exact match on the operation, for example <c>Query</c> or <c>Update</c>.</param>
     /// <param name="pagination">The offset and limit of the page to return.</param>
     /// <param name="stoppingToken">The token used to observe cancellation of the operation.</param>
     [HttpGet]
@@ -72,6 +77,11 @@ public class QueryLogController(IDnsQueryLogRepository queryLogRepository) : Con
         [FromQuery] DateTimeOffset? toUtc,
         [FromQuery] string clientIdentifier,
         [FromQuery] string clientProtocolVersion,
+        [FromQuery] string answerSource,
+        [FromQuery] bool? blocked,
+        [FromQuery] Guid? blockListId,
+        [FromQuery] string upstream,
+        [FromQuery] string opcode,
         [FromQuery] PaginationQuery pagination,
         CancellationToken stoppingToken
     )
@@ -103,6 +113,18 @@ public class QueryLogController(IDnsQueryLogRepository queryLogRepository) : Con
         )
             throw new ValidationException(clientProtocolVersionError);
 
+        if (
+            !TryParseOptionalEnum(
+                answerSource,
+                out DnsAnswerSourceEnum? parsedAnswerSource,
+                out string answerSourceError
+            )
+        )
+            throw new ValidationException(answerSourceError);
+
+        if (!TryParseOptionalEnum(opcode, out DnsOpcodeEnum? parsedOpcode, out string opcodeError))
+            throw new ValidationException(opcodeError);
+
         DnsQueryLogSearchCriteria criteria = new(
             string.IsNullOrWhiteSpace(clientAddress) ? null : clientAddress,
             string.IsNullOrWhiteSpace(domain) ? null : domain,
@@ -111,7 +133,12 @@ public class QueryLogController(IDnsQueryLogRepository queryLogRepository) : Con
             fromUtc,
             toUtc,
             string.IsNullOrWhiteSpace(clientIdentifier) ? null : clientIdentifier,
-            parsedClientProtocolVersion
+            parsedClientProtocolVersion,
+            AnswerSource: parsedAnswerSource,
+            BlockedOnly: blocked,
+            BlockListId: blockListId,
+            Upstream: DnsQueryLogSubscriber.NormalizeUpstreamLabel(upstream),
+            Opcode: parsedOpcode
         );
 
         (int skip, int take) = (pagination ?? new PaginationQuery()).Normalize();
@@ -215,6 +242,16 @@ public class QueryLogController(IDnsQueryLogRepository queryLogRepository) : Con
             entry.ResponseCode,
             entry.AnswerCount,
             entry.ClientIdentifier,
-            entry.ClientProtocolVersion
+            entry.ClientProtocolVersion,
+            entry.Opcode.ToString(),
+            entry.AnswerSource,
+            entry.Upstream,
+            entry.ElapsedMicroseconds,
+            entry.IsAuthenticData,
+            entry.BlockKind,
+            entry.BlockListId,
+            entry.BlockListName,
+            entry.BlockRule,
+            entry.AnswerSummary
         );
 }

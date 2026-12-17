@@ -13,9 +13,8 @@ public class DnsQueryLogEntryDetailPagedResultExample
     : IExamplesProvider<PagedResult<DnsQueryLogEntryDetail>>
 {
     /// <summary>
-    ///     This method returns two entries from one client: an answered A query, with the client's
-    ///     resolved identifier, and an NXDOMAIN for a name the server does not host, with no
-    ///     identifier.
+    ///     Returns an A query answered by a block list and a successful dynamic update from
+    ///     the same client.
     /// </summary>
     public PagedResult<DnsQueryLogEntryDetail> GetExamples() =>
         new(
@@ -25,24 +24,44 @@ public class DnsQueryLogEntryDetailPagedResultExample
                     DateTimeOffset.Parse("2026-08-31T14:03:12.481+00:00"),
                     "198.51.100.23",
                     DnsTransportProtocolEnum.Udp,
-                    "printer.internal.example.com",
+                    "ads.example.net",
                     DnsResourceRecordTypeEnum.A,
                     DnsResponseCodeEnum.NoError,
                     1,
                     "AA:BB:CC:DD:EE:FF",
-                    InternetProtocolVersionEnum.IPv4
+                    InternetProtocolVersionEnum.IPv4,
+                    Opcode: "Query",
+                    AnswerSource: DnsAnswerSourceEnum.Blocked,
+                    Upstream: null,
+                    ElapsedMicroseconds: 420,
+                    IsAuthenticData: false,
+                    BlockKind: DnsBlockKindEnum.DomainList,
+                    BlockListId: Guid.Parse("acdc0cae-86e3-498e-8bba-054804dca673"),
+                    BlockListName: "Advertising",
+                    BlockRule: "ads.example.net",
+                    AnswerSummary: "ads.example.net. 60 IN A 0.0.0.0"
                 ),
                 new DnsQueryLogEntryDetail(
                     Guid.Parse("2b3c4d5e-6f70-4819-ab0c-2d3e4f506172"),
                     DateTimeOffset.Parse("2026-08-31T14:03:09.117+00:00"),
                     "198.51.100.23",
                     DnsTransportProtocolEnum.Udp,
-                    "this-host-does-not-exist.example.com",
-                    DnsResourceRecordTypeEnum.A,
-                    DnsResponseCodeEnum.NxDomain,
+                    "internal.example.com",
+                    DnsResourceRecordTypeEnum.Soa,
+                    DnsResponseCodeEnum.NoError,
                     0,
-                    null,
-                    null
+                    "AA:BB:CC:DD:EE:FF",
+                    InternetProtocolVersionEnum.IPv4,
+                    Opcode: "Update",
+                    AnswerSource: DnsAnswerSourceEnum.Authoritative,
+                    Upstream: null,
+                    ElapsedMicroseconds: 1860,
+                    IsAuthenticData: false,
+                    BlockKind: null,
+                    BlockListId: null,
+                    BlockListName: null,
+                    BlockRule: null,
+                    AnswerSummary: null
                 ),
             ],
             0,

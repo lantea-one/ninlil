@@ -147,13 +147,45 @@ curl -k -s "https://127.0.0.1:18443/api/zones?skip=1&take=1" -H "Authorization: 
 - A negative `skip` becomes 0. A `skip` that is not a number answers `400`.
 - There is no general `search` parameter. A list route that can be filtered has its own named
   parameters. The query log takes `clientAddress`, `domain`, `queriedType`, `responseCode`,
-  `fromUtc`, `toUtc`, `clientIdentifier` and `clientProtocolVersion`:
+  `fromUtc`, `toUtc`, `clientIdentifier`, `clientProtocolVersion`, `answerSource`, `blocked`,
+  `blockListId`, `upstream` and `opcode`. This example finds two entries by domain.
 
     ```bash
     curl -k -s "https://127.0.0.1:18443/api/query-log?domain=one.test&take=2" -H "Authorization: Bearer $TOKEN"
     ```
 
   Swagger UI shows the parameters of every route.
+
+### Search the query log
+
+Use an account with `querylog:read`. To find a denial and identify the policy behind it, run
+
+```bash
+curl -k -s "https://127.0.0.1:18443/api/query-log?blocked=true&take=10" -H "Authorization: Bearer $TOKEN"
+```
+
+Look at `blockKind`. A list match can include `blockListId`, `blockListName` and
+`blockRule`. A client pause or schedule needs no list. Set `blocked=false` to exclude
+denials, or leave the filter out for all sources. Combine filters to narrow the result.
+
+| To find | Query parameters |
+|---|---|
+| Dynamic updates, even with an SOA question | `opcode=Update` |
+| Cache hits | `answerSource=Cache` |
+| Replies from the forwarder named Primary | `answerSource=Forwarder&upstream=Primary` |
+| Denials from a particular list | `blocked=true&blockListId=<list-uuid>` |
+
+The upstream filter compares the first 255 UTF-16 code units of the label, preserving whole
+characters and matching case. A recursive lookup uses `recursive`. Cached
+replies have no upstream. Each entry reports the answer source, opcode, processing
+time in microseconds and whether the answer carried the AD flag. A zero time means
+no measurement was recorded. Older entries without an opcode read as `Query`.
+
+At full detail, `answerSummary` can contain up to 512 characters of answer records.
+At `DomainRedacted` or a stricter privacy level, the server removes the queried name,
+matching rule and answer summary before writing new entries. This setting leaves
+existing records unchanged. Policy and upstream labels remain visible. Avoid putting
+client details in these labels.
 
 ### Renew the access token
 
