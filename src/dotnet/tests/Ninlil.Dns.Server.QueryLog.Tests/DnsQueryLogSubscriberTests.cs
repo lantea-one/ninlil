@@ -118,6 +118,100 @@ public sealed class DnsQueryLogSubscriberTests : IAsyncLifetime
         Assert.Equal(1, entry.AnswerCount);
     }
 
+    /// <summary>
+    ///     The stored row keeps the numeric diagnostics and bounded text from the answered event.
+    /// </summary>
+    [Fact]
+    public async Task HandleAsync_AtFullLevel_PersistsOutcomeWithinFieldLimits()
+    {
+        DnsQueryLogSubscriber subscriber = new(
+            _queue,
+            new StaticOptionsMonitor<QueryLoggingOptions>(
+                new QueryLoggingOptions
+                {
+                    Enable = true,
+                    PrivacyLevel = QueryLogPrivacyLevelEnum.Full,
+                }
+            ),
+            NullLogger<DnsQueryLogSubscriber>.Instance
+        );
+
+        // Each supplementary character straddles the corresponding UTF-16 storage limit.
+        string label = new('l', 254);
+        string record = new('r', 511);
+        DnsQueryAnsweredEvent domainEvent = NewAnsweredEvent() with
+        {
+            Opcode = DnsOpcodeEnum.Update,
+            AnswerSource = DnsAnswerSourceEnum.Blocked,
+            Upstream = label + "😀",
+            ElapsedMicroseconds = 42,
+            IsAuthenticData = true,
+            BlockKind = DnsBlockKindEnum.DomainList,
+            BlockListId = Guid.NewGuid(),
+            BlockListName = label + "😀",
+            BlockRule = record + "😀",
+            AnswerSummary = record + "😀",
+        };
+        await subscriber.HandleAsync(domainEvent, CancellationToken.None);
+
+        DnsQueryLogEntryEntity entry = Assert.Single(
+            await WaitForEntriesAsync(_testHost.Host.Services)
+        );
+        Assert.Equal(domainEvent.Opcode, entry.Opcode);
+        Assert.Equal(domainEvent.AnswerSource, entry.AnswerSource);
+        Assert.Equal(label, entry.Upstream);
+        Assert.Equal(domainEvent.ElapsedMicroseconds, entry.ElapsedMicroseconds);
+        Assert.True(entry.IsAuthenticData);
+        Assert.Equal(domainEvent.BlockKind, entry.BlockKind);
+        Assert.Equal(domainEvent.BlockListId, entry.BlockListId);
+        Assert.Equal(label, entry.BlockListName);
+        Assert.Equal(record, entry.BlockRule);
+        Assert.Equal(record, entry.AnswerSummary);
+    }
+
+    /// <summary>
+    ///     Any level that hides a queried name also hides answer text and matching rule text
+    ///     that could identify it. The policy and operation remain searchable.
+    /// </summary>
+    [Theory]
+    [InlineData(QueryLogPrivacyLevelEnum.DomainRedacted)]
+    [InlineData(QueryLogPrivacyLevelEnum.ClientAnonymized)]
+    [InlineData(QueryLogPrivacyLevelEnum.FullyAnonymous)]
+    public async Task HandleAsync_WithNameRedaction_OmitsRuleAndAnswerText(
+        QueryLogPrivacyLevelEnum privacyLevel
+    )
+    {
+        DnsQueryLogSubscriber subscriber = new(
+            _queue,
+            new StaticOptionsMonitor<QueryLoggingOptions>(
+                new QueryLoggingOptions { Enable = true, PrivacyLevel = privacyLevel }
+            ),
+            NullLogger<DnsQueryLogSubscriber>.Instance
+        );
+
+        DnsQueryAnsweredEvent domainEvent = NewAnsweredEvent() with
+        {
+            AnswerSource = DnsAnswerSourceEnum.Blocked,
+            BlockKind = DnsBlockKindEnum.DomainList,
+            BlockListId = Guid.NewGuid(),
+            BlockListName = "Advertising",
+            BlockRule = "host.example.test",
+            AnswerSummary = "host.example.test. 60 IN A 0.0.0.0",
+        };
+        await subscriber.HandleAsync(domainEvent, CancellationToken.None);
+
+        DnsQueryLogEntryEntity entry = Assert.Single(
+            await WaitForEntriesAsync(_testHost.Host.Services)
+        );
+        Assert.Null(entry.QueriedName);
+        Assert.Null(entry.BlockRule);
+        Assert.Null(entry.AnswerSummary);
+        Assert.Equal(domainEvent.AnswerSource, entry.AnswerSource);
+        Assert.Equal(domainEvent.BlockKind, entry.BlockKind);
+        Assert.Equal(domainEvent.BlockListId, entry.BlockListId);
+        Assert.Equal(domainEvent.BlockListName, entry.BlockListName);
+    }
+
     [Fact]
     public async Task HandleAsync_WhenDisabled_PersistsNothingAtAll()
     {

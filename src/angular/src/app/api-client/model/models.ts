@@ -116,6 +116,8 @@ export * from './dns64SettingsDetail';
 export * from './dnsAccessControlRuleDetail';
 export * from './dnsAccessControlRuleDetailPagedResult';
 export * from './dnsAccessControlRuleWriteRequest';
+export * from './dnsAnswerSourceEnum';
+export * from './dnsBlockKindEnum';
 export * from './dnsCacheDetail';
 export * from './dnsCacheRemovalResult';
 export * from './dnsClassEnum';

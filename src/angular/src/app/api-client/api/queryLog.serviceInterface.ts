@@ -27,6 +27,11 @@ export interface ApiQueryLogGetRequestParams {
     toUtc?: string;
     clientIdentifier?: string;
     clientProtocolVersion?: string;
+    answerSource?: string;
+    blocked?: boolean;
+    blockListId?: string;
+    upstream?: string;
+    opcode?: string;
     skip?: number;
     take?: number;
 }
@@ -44,7 +49,7 @@ export interface QueryLogServiceInterface {
     apiQueryLogDelete(extraHttpRequestParams?: any): Observable<QueryLogClearResult>;
 
     /**
-     * This action searches the query log, newest first, one page at a time, narrowed by any of the filters given. Returns 400 for an unknown record type, response code or protocol version. Requires &#x60;querylog:read&#x60;.
+     * This action searches the query log, newest first, one page at a time, narrowed by any of the filters given. Returns 400 for an invalid filter value. Requires &#x60;querylog:read&#x60;.
      * 
      * @endpoint get /api/query-log
 * @param requestParameters

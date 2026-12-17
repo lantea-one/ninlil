@@ -119,9 +119,9 @@ table, and [`LICENSE`](./LICENSE) for the MIT license text.
 - **DNS rewrites** (lightweight domain-to-address/CNAME overrides), general **rate limiting**, and
   **RFC 7873 DNS Cookies** for abuse hardening.
 - **A persistent, searchable query log** with configurable privacy levels and a per-client activity
-  view. The log schema keeps the opcode separate from the question type so it can distinguish
-  an UPDATE from an SOA lookup. Entries without an opcode read as `Query`. An upgrade cannot
-  recover the operation or timing of those older entries.
+  view. The log records an UPDATE as `Update` even when its question type is SOA. Entries
+  without an opcode read as `Query`. An upgrade cannot recover the operation or timing of
+  those older entries. See [Search the query log](#search-the-query-log).
 - **Outbound subscribable webhooks** for zone changes, cache evictions, DNSSEC re-signing, ACME
   renewal outcomes, cloud sync failures, and trust-anchor rollovers, with persisted delivery retry
   that survives a restart. See [Clustering, events and webhooks](#clustering-events-and-webhooks).
@@ -6516,6 +6516,21 @@ Two credentials work. An **access token** (a JSON Web Token, JWT) comes from sig
 15 minutes. An **API token** is a long-lived secret you create for a program. Both carry the
 permissions of the account behind them, and each call needs the permission its route names, such as
 `zones:write`.
+
+#### Search the query log
+
+With `querylog:read`, use `GET /api/query-log?blocked=true` to find denials. Check
+`blockKind` for the reason and `blockListName` and `blockRule` for the matching list and
+rule when available. Pauses and schedules can block a query without a list. Use
+`blocked=false` to exclude denials, or omit it to see both. Combine filters with `&`.
+For example, `GET /api/query-log?opcode=Update&take=10` returns up to ten DNS updates.
+
+You can also filter by `answerSource`, `blockListId` or the exact, case-sensitive `upstream`
+label. Results show processing time in `elapsedMicroseconds`, the AD flag in
+`isAuthenticData` and up to 512 characters of answer records in `answerSummary` when
+available. At `DomainRedacted`, `ClientAnonymized` and `FullyAnonymous`, new log entries
+omit the queried name, matching rule and answer text. Changing privacy does not rewrite
+existing entries.
 
 #### Before you start
 
