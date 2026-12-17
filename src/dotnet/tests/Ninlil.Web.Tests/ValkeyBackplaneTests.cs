@@ -274,8 +274,11 @@ public sealed class ValkeyBackplaneTests(NinlilDnsWebApplicationFactory factory)
         try
         {
             await WaitForMarkerAsync(writer, viewer.FirstSendEntered, query);
+            // The counter includes every permission group since startup. An earlier drop
+            // cannot show that the queue behind this stalled send has filled.
+            long dropsAtStall = feed.DroppedCount;
             using CancellationTokenSource deadline = new(DeliveryTimeout);
-            while (feed.DroppedCount == 0)
+            while (feed.DroppedCount == dropsAtStall)
             {
                 Publish(writer, query);
                 await Task.Delay(10, deadline.Token);
