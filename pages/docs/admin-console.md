@@ -145,6 +145,21 @@ event type only when it holds the permission that reads the same data through th
 for cache evictions. The server reads the permissions when the connection opens, so a change takes
 effect after the next reconnect.
 
+### Find out why a query was blocked
+
+1. Open **Query Log** with an account that has `querylog:read`. Enter part of the
+   domain and select blocked queries. You can open the same search from a link such
+   as `/query-log?name=example.com&blocked=true`.
+2. Check the status and response time. A **Blocked** badge identifies a policy
+   decision even if the server returned a successful response with a sinkhole address.
+   A second badge identifies operations other than a standard query, such as **UPDATE**.
+3. Expand the row to inspect the matching list and rule, upstream, opcode, Authentic
+   Data (AD) flag and answer text. Pauses and schedules can deny queries without a list.
+   The log omits the rule and answer text when domain redaction is enabled.
+4. Use **Filter by this list** on a list match to find other queries that matched it.
+   You can also filter by answer source, list ID or opcode. For example,
+   `/query-log?opcode=Update` shows dynamic DNS updates even when the question type is SOA.
+
 ### Change a setting
 
 1. Open **Presets & Settings**. The list on the left groups the settings pages: DNS Resolution &

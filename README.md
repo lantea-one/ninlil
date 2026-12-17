@@ -6366,6 +6366,14 @@ Filtering & Privacy, Zone Management, Identity & Access, Integrations & Delivery
 The account menu in the top-right corner holds **Profile**, **Security** (your two-factor
 sign-in) and **Log out**.
 
+#### Investigate a DNS reply
+
+Open **Query Log** with `querylog:read`. The status badge identifies the answer source,
+and a second badge marks operations such as UPDATE. Check the elapsed time, then expand
+a row for the matching list and rule, upstream, AD flag and answer text when available.
+For a site that stopped working, try `/query-log?name=example.com&blocked=true` with
+the site's name. A blocked reply can carry the same response code as a normal answer.
+
 #### Before you start
 
 1. A running Ninlil and a browser. The console answers on the web HTTPS port (443 by default; the
@@ -6530,7 +6538,8 @@ label. Results show processing time in `elapsedMicroseconds`, the AD flag in
 `isAuthenticData` and up to 512 characters of answer records in `answerSummary` when
 available. At `DomainRedacted`, `ClientAnonymized` and `FullyAnonymous`, new log entries
 omit the queried name, matching rule and answer text. Changing privacy does not rewrite
-existing entries.
+existing entries. Policy and upstream labels remain visible. For conditional forwarding,
+the upstream label is the configured zone name and can match a lookup at the zone apex.
 
 #### Before you start
 

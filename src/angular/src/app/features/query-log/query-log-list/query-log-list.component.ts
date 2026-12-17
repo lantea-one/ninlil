@@ -1,7 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
 import { CdkTableModule } from '@angular/cdk/table';
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe, formatDate } from '@angular/common';
 import {
+  BadgeComponent,
   ButtonDirective,
   CardBodyComponent,
   CardComponent,
@@ -15,8 +16,15 @@ import {
 } from '@coreui/angular';
 import { IconDirective } from '@coreui/icons-angular';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { DnsQueryLogEntryDetail, QueryLogService } from '../../../api-client';
+import {
+  DnsAnswerSourceEnum,
+  DnsBlockKindEnum,
+  DnsQueryLogEntryDetail,
+  InternetProtocolVersionEnum,
+  QueryLogService,
+} from '../../../api-client';
 import { AuthService } from '../../../core/auth/auth.service';
 import {
   ConfirmDialogComponent,
@@ -36,6 +44,31 @@ import {
 } from '../query-log.model';
 import { DEFAULT_PAGE_SIZE } from '../../../shared/pagination/default-page-size';
 
+/** Blank outcome fields leave the corresponding server filters out of a search. */
+const EMPTY_FILTERS = {
+  ...EMPTY_QUERY_LOG_FILTERS,
+  blocked: '',
+  answerSource: '',
+  blockListId: '',
+  opcode: '',
+};
+
+/** Uses the DNS operation names in labels and the API's names in requests. */
+const OPCODE_LABELS: Readonly<Record<string, string>> = {
+  Query: 'QUERY',
+  InverseQuery: 'IQUERY',
+  Status: 'STATUS',
+  Notify: 'NOTIFY',
+  Update: 'UPDATE',
+  DnsStatefulOperation: 'DSO',
+};
+
+/** Converts an absolute time in a dashboard link to a local datetime control value. */
+function localFilterTime(value: string | null): string {
+  const time = value ? Date.parse(value) : NaN;
+  return Number.isFinite(time) ? formatDate(time, "yyyy-MM-dd'T'HH:mm:ss.SSS", 'en-US') : '';
+}
+
 /**
  * This component is the Query Log page (`/query-log`, `querylog:read`). It searches the stored
  * query log that `DnsQueryLogSubscriber` writes for every answered query, unlike the dashboard's
@@ -52,6 +85,8 @@ import { DEFAULT_PAGE_SIZE } from '../../../shared/pagination/default-page-size'
   selector: 'app-query-log-list',
   imports: [
     DatePipe,
+    DecimalPipe,
+    BadgeComponent,
     ReactiveFormsModule,
     CdkTableModule,
     ButtonDirective,
@@ -77,6 +112,7 @@ export class QueryLogListComponent {
   private readonly authService = inject(AuthService);
   private readonly notification = inject(NotificationService);
   private readonly formBuilder = inject(NonNullableFormBuilder);
+  private readonly route = inject(ActivatedRoute);
 
   /** Whether the clear-log confirmation dialog is shown. */
   readonly confirmDialogVisible = signal(false);
@@ -88,6 +124,7 @@ export class QueryLogListComponent {
   private confirmResolve: ((confirmed: boolean) => void) | null = null;
 
   readonly displayedColumns = [
+    'details',
     'occurredAtUtc',
     'clientAddress',
     'clientIdentifier',
@@ -95,10 +132,39 @@ export class QueryLogListComponent {
     'queriedName',
     'queriedType',
     'responseCode',
+    'answerSource',
+    'elapsedMicroseconds',
     'answerCount',
   ];
 
-  readonly filterForm = this.formBuilder.group({ ...EMPTY_QUERY_LOG_FILTERS });
+  /** Gives each API answer source a concise badge and filter label. */
+  private readonly sourceLabels: Record<DnsAnswerSourceEnum, string> = {
+    Server: 'Server',
+    Authoritative: 'Authoritative',
+    Cache: 'Cached',
+    Forwarder: 'Forwarded',
+    Recursive: 'Recursive',
+    Rewrite: 'Rewrite',
+    Blocked: 'Blocked',
+    ZoneTransfer: 'Zone transfer',
+  };
+
+  /** Describes which policy acted even if no block list matched. */
+  private readonly blockKindLabels: Record<DnsBlockKindEnum, string> = {
+    DomainList: 'Domain list',
+    CnameTarget: 'CNAME target',
+    ResponseAddress: 'Response address',
+    ClientSource: 'Client source address',
+    ClientPause: 'Client pause',
+    GroupPause: 'Group pause',
+    Schedule: 'Schedule',
+  };
+
+  readonly sources = Object.values(DnsAnswerSourceEnum);
+  readonly opcodes = Object.keys(OPCODE_LABELS);
+  readonly detailColumns = ['outcomeDetail'];
+  readonly expandedEntry = signal<DnsQueryLogEntryDetail | null>(null);
+  readonly filterForm = this.formBuilder.group({ ...EMPTY_FILTERS });
 
   readonly entries = signal<DnsQueryLogEntryDetail[]>([]);
   readonly totalCount = signal(0);
@@ -112,6 +178,30 @@ export class QueryLogListComponent {
   readonly canClear = this.authService.hasPermission('querylog:write');
 
   constructor() {
+    const query = this.route.snapshot.queryParamMap;
+    const protocolVersion = query.get('clientProtocolVersion');
+    const blocked = query.get('blocked')?.toLowerCase();
+    const source = query.get('answerSource')?.toLowerCase();
+    const opcode = query.get('opcode')?.toUpperCase();
+
+    this.filterForm.setValue({
+      clientAddress: query.get('clientAddress') ?? '',
+      clientIdentifier: query.get('clientIdentifier') ?? '',
+      clientProtocolVersion:
+        Object.values(InternetProtocolVersionEnum).find((value) => value === protocolVersion) ?? '',
+      domain: query.get('name') ?? query.get('domain') ?? '',
+      queriedType: query.get('queriedType') ?? '',
+      responseCode: query.get('responseCode') ?? '',
+      fromUtc: localFilterTime(query.get('fromUtc')),
+      toUtc: localFilterTime(query.get('toUtc')),
+      blocked: blocked === 'true' || blocked === 'false' ? blocked : '',
+      answerSource: this.sources.find((value) => value.toLowerCase() === source) ?? '',
+      blockListId: query.get('blockListId') ?? '',
+      opcode:
+        this.opcodes.find(
+          (value) => value.toUpperCase() === opcode || OPCODE_LABELS[value] === opcode,
+        ) ?? '',
+    });
     void this.search();
   }
 
@@ -135,9 +225,35 @@ export class QueryLogListComponent {
     await this.search();
   }
 
+  /** Opens one row's diagnostics while keeping the disclosure button focused. */
+  toggleDetails(entry: DnsQueryLogEntryDetail): void {
+    this.expandedEntry.set(this.expandedEntry() === entry ? null : entry);
+  }
+
+  /** Names the answer source and preserves unfamiliar source labels from a newer server. */
+  sourceLabel(source: DnsAnswerSourceEnum): string {
+    return this.sourceLabels[source] ?? source;
+  }
+
+  /** Names the policy recorded for a denied request. */
+  blockKindLabel(kind: DnsBlockKindEnum): string {
+    return this.blockKindLabels[kind] ?? kind;
+  }
+
+  /** Displays the wire operation name, or the numeric code when there is no assigned name. */
+  opcodeLabel(opcode: string): string {
+    return Object.hasOwn(OPCODE_LABELS, opcode) ? OPCODE_LABELS[opcode] : opcode.toUpperCase();
+  }
+
+  /** Reuses the list ID recorded on the query without reading the filter-list resource. */
+  async filterByBlockList(blockListId: string): Promise<void> {
+    this.filterForm.controls.blockListId.setValue(blockListId);
+    await this.search();
+  }
+
   /** This method clears every filter field, then re-searches. */
   async resetFilters(): Promise<void> {
-    this.filterForm.reset({ ...EMPTY_QUERY_LOG_FILTERS });
+    this.filterForm.reset({ ...EMPTY_FILTERS });
     await this.search();
   }
 
@@ -197,17 +313,22 @@ export class QueryLogListComponent {
   private async loadPage(): Promise<void> {
     this.loading.set(true);
     this.errorMessage.set(null);
+    this.expandedEntry.set(null);
 
     try {
-      const page = await firstValueFrom(
-        this.queryLogApi.apiQueryLogGet(
-          buildQueryLogSearchParams(
-            this.filterForm.getRawValue(),
-            this.pageIndex() * this.pageSize(),
-            this.pageSize(),
-          ),
-        ),
+      const filters = this.filterForm.getRawValue();
+      const params = buildQueryLogSearchParams(
+        filters,
+        this.pageIndex() * this.pageSize(),
+        this.pageSize(),
       );
+      if (filters.blocked) params.blocked = filters.blocked === 'true';
+      if (filters.answerSource) params.answerSource = filters.answerSource;
+      const blockListId = filters.blockListId.trim();
+      if (blockListId) params.blockListId = blockListId;
+      if (filters.opcode) params.opcode = filters.opcode;
+
+      const page = await firstValueFrom(this.queryLogApi.apiQueryLogGet(params));
       this.entries.set(page.items ?? []);
       this.totalCount.set(page.totalCount ?? 0);
     } catch (error) {
