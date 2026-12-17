@@ -91,7 +91,11 @@ After stopping the containers, remove the test network with
 
 Use Linux with Git, `lscpu` (util-linux), Python 3.9 or newer, Docker Engine, Compose v2 or
 later and four available logical CPUs numbered 0 through 3. From the repository
-root, run the SQLite cache check with the pinned Ninlil image.
+root, run the SQLite cache check. The harness builds a Release image from
+the checkout without the Angular console. All Ninlil configurations use
+the same server build. To select a published build, set `BENCH_SERVER_IMAGE`
+to a full `git.lantea.one/lantea-one/ninlil` image reference with a version
+tag and SHA-256 digest. Valkey runs require a build that supports sharing.
 
 ```bash
 cd src/script/benchmark/alternatives
@@ -112,6 +116,21 @@ The report includes the database image, CPU assignment and memory limit.
 Each repetition records the largest sampled sum of process RSS in the database
 container. Shared pages can count more than once in this sum. Before writing
 the report, the runner verifies that the query log contains benchmark names.
+
+Append `+V` to any configuration to enable all Valkey switches. Valkey uses
+logical CPU 5. To check sharing on one PostgreSQL database, run S6 with and
+without Valkey. The second server uses logical CPUs 6 and 7.
+
+```bash
+./run.sh ninlil --config N-PG+V S1
+./run.sh ninlil --config N-PG S6
+./run.sh ninlil --config N-PG+V S6
+```
+
+S6 checks forwarded answers, a shared client limit and propagation of 20
+rewrite changes. Only the limit check turns on rate limiting. Allow over
+20 minutes for the run without Valkey because each change can wait for the
+next cache refresh. S6 runs only when explicitly requested.
 
 For an alternative, use its directory name under
 `src/script/benchmark/alternatives/targets/` in place of `ninlil` and omit

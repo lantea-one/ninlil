@@ -127,6 +127,7 @@ DOCKERFILE
         > "${tree}/src/dotnet/tests/Ninlil.Dns.Data.EngineHosts/PostgreSqlEngineHost.cs"
     printf '    image: example.test/postgres:16-alpine@%s\n' "${old_b}" \
         > "${tree}/src/script/benchmark/alternatives/compose.yaml"
+    printf '    image: %s@%s\n' "${valkey_image}" "${old_b}" >> "${tree}/src/script/benchmark/alternatives/compose.yaml"
     set_image example.test/postgres:16-alpine "${old_b}" "${index}"
     set_image "${valkey_image}" "${old_b}" "${index}"
     cat > "${tree}/.forgejo/workflows/one.yml" <<YAML
@@ -175,6 +176,7 @@ assert_eq 'bump: every file holding the moved image is rewritten (including the 
 assert_eq 'bump: the old digest of the moved image is gone' 0 "$(grep -rlF "${old_a}" "${tree}" | wc -l)"
 assert_contains 'bump: real run updates the Valkey host pin' "$(cat "${tree}/src/dotnet/tests/Ninlil.Dns.Data.EngineHosts/ValkeyHost.cs")" "${valkey_image}@${new_b}"
 assert_contains 'bump: Compose uses the same new Valkey image as the test host' "$(cat "${tree}/docker-compose.yml")" "${valkey_image}@${new_b}"
+assert_contains 'bump: benchmark Compose uses the same new Valkey image as the test host' "$(cat "${tree}/src/script/benchmark/alternatives/compose.yaml")" "${valkey_image}@${new_b}"
 assert_eq 'bump: benchmark Compose and the PostgreSQL test host use the same new digest' 2 "$(grep -rlF "example.test/postgres:16-alpine@${new_b}" "${tree}" | wc -l)"
 assert_eq 'bump: the unchanged image keeps its digest in all three files' 3 "$(grep -rlF "example.test/fetch:2@${old_b}" "${tree}" | wc -l)"
 assert_eq 'bump: both workflows move to the annotated tag peeled commit' 2 "$(grep -rlF "actions/checkout@${commit_new}' # v7.0.1" "${tree}/.forgejo" | wc -l)"

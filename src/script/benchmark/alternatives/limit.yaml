@@ -1,0 +1,13 @@
+# Apply only for S6b. Count per-client drops in each container's log and keep the
+# separate subnet budget above the combined traffic from the two dnsperf streams.
+x-limited: &limited
+  command: ["--Logging:LogLevel:Ninlil.Dns.Server.Core.Pipeline.DnsQueryProcessingPipeline=Debug"]
+  environment:
+    NINLIL_DNS_SERVER_RATE_LIMITING_ENABLE: "true"
+    NINLIL_DNS_SERVER_RATE_LIMITING_QUERIES_PER_SECOND: ${BENCH_CLIENT_LIMIT:?Use run.sh}
+    NINLIL_DNS_SERVER_RATE_LIMITING_BURST_SIZE: "5"
+    NINLIL_DNS_SERVER_RATE_LIMITING_SUBNET_UDP_QUERY_LIMIT: "1000000"
+
+services:
+  ninlil: *limited
+  peer: *limited
