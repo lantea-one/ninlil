@@ -30,7 +30,7 @@ step-by-step commands a person follows, see [`CONTRIBUTING.md`](./CONTRIBUTING.m
 | `src/angular/src/app/api-client/` | Generated TypeScript client. Never edit by hand |
 | `src/archlinux/` | Arch Linux packages ([README](./src/archlinux/README.md)) |
 | `src/linux-packages/` | Deb and RPM package definition for nFPM and its install scripts (README: [Debian, Ubuntu, Fedora, RHEL and Rocky Linux](./README.md#debian-ubuntu-fedora-rhel-and-rocky-linux)) |
-| `src/script/` | Operational scripts: per-engine database helpers, a systemd unit and installer; `development/` holds the console smoke harness, the relay test, the namespace converter and the agent-definition script |
+| `src/script/` | `benchmark/alternatives/` runs isolated DNS benchmarks. Operational scripts: per-engine database helpers, a systemd unit and installer; `development/` holds the console smoke harness, the relay test, the namespace converter and the agent-definition script |
 | `src/agents/` | Agent roles for any assistant. Edit a role here, run `python3 src/script/development/sync-agent-definitions.py` and commit the generated `.claude/agents/`, `.gemini/agents/`, `.agents/agents/` and `.codex/agents/` with it; never edit those by hand (lint runs `--check`) |
 | `Dockerfile`, `docker/`, `docker-compose.yml` | Container image, CI toolchain images, example deployment |
 | `.forgejo/workflows/`, `.forgejo/scripts/` | CI/CD pipeline and the scripts it runs ([README](./README.md#the-pipeline)) |

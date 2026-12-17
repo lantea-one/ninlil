@@ -121,6 +121,8 @@ DOCKERFILE
         > "${tree}/src/dotnet/tests/Ninlil.Dns.Data.EngineHosts/Kerberos/Dockerfile"
     printf 'FROM example.test/runtime:1.0@%s AS build\n' "${old_a}" \
         > "${tree}/src/script/benchmark/alternatives/fake-upstream.Dockerfile"
+    printf 'FROM example.test/runtime:1.0@%s AS build\n' "${old_a}" \
+        > "${tree}/src/script/benchmark/alternatives/load.Dockerfile"
     set_image "${valkey_image}" "${old_b}" "${index}"
     cat > "${tree}/.forgejo/workflows/one.yml" <<YAML
 steps:
@@ -163,7 +165,7 @@ assert_eq 'bump: dry run edits no file' "${before}" "$(checksum)"
 # --- Real run ----------------------------------------------------------------------------------
 run_bump
 assert_eq 'bump: real run exits 0' 0 "${status}"
-assert_eq 'bump: every file holding the moved image is rewritten (including the KDC, benchmark and smoke test)' 5 "$(grep -rlF "example.test/runtime:1.0@${new_a}" "${tree}" | wc -l)"
+assert_eq 'bump: every file holding the moved image is rewritten (including the KDC, benchmark and smoke test)' 6 "$(grep -rlF "example.test/runtime:1.0@${new_a}" "${tree}" | wc -l)"
 assert_eq 'bump: the old digest of the moved image is gone' 0 "$(grep -rlF "${old_a}" "${tree}" | wc -l)"
 assert_contains 'bump: real run updates the Valkey host pin' "$(cat "${tree}/src/dotnet/tests/Ninlil.Dns.Data.EngineHosts/ValkeyHost.cs")" "${valkey_image}@${new_b}"
 assert_contains 'bump: Compose uses the same new Valkey image as the test host' "$(cat "${tree}/docker-compose.yml")" "${valkey_image}@${new_b}"

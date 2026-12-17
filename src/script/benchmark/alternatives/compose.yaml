@@ -1,0 +1,87 @@
+# Local DNS benchmark services. The runner supplies a temporary administrator password.
+# Only containers on this internal bridge can use the listeners. No host ports are published.
+x-load: &load
+  build:
+    context: .
+    dockerfile: load.Dockerfile
+  image: ninlil-bench-load
+  pull_policy: never
+  mem_limit: 512m
+
+networks:
+  lab:
+    name: ninlil-bench
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.29.91.0/24
+volumes:
+  lists:
+  tls:
+
+services:
+  upstream:
+    image: ninlil-bench-upstream
+    pull_policy: never
+    build:
+      context: ../../../..
+      dockerfile: src/script/benchmark/alternatives/fake-upstream.Dockerfile
+    cpuset: "2"
+    mem_limit: 512m
+    networks:
+      lab:
+        ipv4_address: &upstream 172.29.91.2
+  lists:
+    <<: *load
+    cpuset: "2"
+    command: ["python3", "-m", "http.server", "8000", "--directory", "/lists"]
+    volumes:
+      - lists:/lists:ro
+    networks:
+      lab:
+        ipv4_address: 172.29.91.3
+  load:
+    <<: *load
+    cpuset: "3"
+    volumes:
+      - ./fixtures:/bench/fixtures:ro
+      - ./targets:/bench/targets:ro
+      - lists:/lists
+      - tls:/tls
+    environment:
+      UPSTREAM_IP: *upstream
+      BLOCKLIST_URL: http://172.29.91.3:8000/domains.txt
+      TARGET_IP: &target 172.29.91.10
+      DNS_PORT: &dns "53"
+      DOT_PORT: &dot "853"
+      API_PORT: &api "443"
+      NINLIL_IDENTITY_BOOTSTRAP_ADMINISTRATOR_USER_NAME: &admin benchadmin
+      NINLIL_IDENTITY_BOOTSTRAP_ADMINISTRATOR_PASSWORD: &password ${BENCH_PASSWORD:?Run through run.sh}
+    networks:
+      lab:
+        ipv4_address: 172.29.91.4
+  ninlil:
+    image: git.lantea.one/lantea-one/ninlil:2026.11.13.1@sha256:c5240cfaae33931bee3298fe05d0092fed086ca5ff19927d9a6162552d4e7733
+    cpuset: "0-1"
+    mem_limit: 2g
+    networks:
+      lab:
+        ipv4_address: *target
+    volumes:
+      - tls:/tls:ro
+    environment:
+      NINLIL_STORAGE_ENGINE: Sqlite
+      NINLIL_IDENTITY_BOOTSTRAP_ADMINISTRATOR_USER_NAME: *admin
+      NINLIL_IDENTITY_BOOTSTRAP_ADMINISTRATOR_PASSWORD: *password
+      NINLIL_DNS_SERVER_WEB_HTTPS_PORT: *api
+      NINLIL_DNS_SERVER_PROTOCOL_PLAIN_PORT: *dns
+      NINLIL_DNS_SERVER_PROTOCOL_DNS_OVER_TLS_ENABLE: "true"
+      NINLIL_DNS_SERVER_PROTOCOL_DNS_OVER_TLS_PORT: *dot
+      NINLIL_DNS_SERVER_PROTOCOL_DNS_OVER_TLS_CERTIFICATE_PFX_PATH: /tls/server.pfx
+      NINLIL_DNS_SERVER_RECURSIVE_ENABLE_RECURSION: "true"
+      NINLIL_DNS_SERVER_RECURSIVE_ENABLE_DNSSEC_VALIDATION: "false"
+      NINLIL_DNS_SERVER_FORWARDING_ENABLE: "true"
+      # Keep periodic probes out of the upstream cache-hit counter.
+      NINLIL_DNS_SERVER_FORWARDING_FAILOVER_STRATEGY: TryInOrder
+      NINLIL_DNS_SERVER_FILTERING_ENABLE: "true"
+      NINLIL_DNS_SERVER_RATE_LIMITING_ENABLE: "false"

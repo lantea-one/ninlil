@@ -1,0 +1,207 @@
+"""Drive the isolated DNS benchmark from run.sh and save one JSON report per invocation."""
+
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import shlex
+import signal
+import socket
+import subprocess
+import sys
+import time
+
+from metrics import parse, summarize
+
+MODES = {"S1": "udp", "S2": "udp", "S3": "udp", "S4": "tcp", "S5": "dot"}
+SECONDS = 10
+FIXED_RATE = 100
+RATES = (500, 1000, 2000, 4000, 8000, 16000, 32000, 64000, 128000)
+
+
+class Lab:
+    """Scope every container and volume to this invocation and retain its command history."""
+
+    def __init__(self):
+        self.project = "ninlil-bench-" + secrets.token_hex(5)
+        self.commands = []
+        self.env = dict(os.environ, BENCH_PASSWORD=secrets.token_urlsafe(30) + "aA2!")
+        self.ids = {}
+
+    def run(self, *args, timeout=120):
+        self.commands.append(shlex.join(args))
+        return subprocess.run(
+            args, check=True, text=True, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+            env=self.env, timeout=timeout,
+        ).stdout.strip()
+
+    def compose(self, *args, timeout=120):
+        return self.run("docker", "compose", "-p", self.project, "-f", "compose.yaml",
+                        *args, timeout=timeout)
+
+    def load(self, *args, timeout=120):
+        return self.run("docker", "exec", self.ids["load"], *args, timeout=timeout)
+
+    def start(self, target):
+        self.compose("build", "load", "upstream", timeout=1200)
+        self.compose("up", "-d", "--no-build", "upstream", "load")
+        self.compose("exec", "-T", "-u", "0", "load", "bash", "-ec",
+                     "fixtures/make-blocklist.sh /lists; fixtures/certs.sh /tls")
+        self.compose("up", "-d", "--no-build", "lists", target, timeout=600)
+        for service in ("upstream", "load", "lists", target):
+            self.ids[service] = self.compose("ps", "-q", service)
+            if not self.ids[service]:
+                raise RuntimeError(f"{service} failed to start.")
+        self.server = self.ids[target]
+        self.ip, self.port, self.dot = self.load("printenv", "TARGET_IP", "DNS_PORT", "DOT_PORT").splitlines()
+        self.load(f"targets/{target}/configure.sh", timeout=300)
+
+    def metadata(self):
+        containers = {}
+        for name, container in self.ids.items():
+            # Select fields explicitly so the bootstrap credentials never enter the report.
+            fields = "{{.Config.Image}} {{.Image}} {{.HostConfig.CpusetCpus}} {{.HostConfig.Memory}}"
+            image, digest, cpus, memory = self.run("docker", "inspect", "-f", fields, container).split()
+            containers[name] = dict(image=image, image_id=digest, cpuset=cpus, memory_bytes=int(memory))
+        return {
+            "containers": containers,
+            "cpu": json.loads(self.run("lscpu", "-J")),
+            "kernel": self.run("uname", "-r"),
+            "docker": self.run("docker", "version", "--format", "{{.Server.Version}}"),
+            "compose": self.run("docker", "compose", "version", "--short"),
+            "dnsperf": self.load("dpkg-query", "-W", "dnsperf"),
+            "dnsperf_dot": "dot" in self.load("bash", "-c", "dnsperf -h 2>&1"),
+            "revision": self.run("git", "rev-parse", "HEAD"),
+        }
+
+    def next_count(self):
+        """Wait for a new cumulative sample, even when its value has not changed."""
+        deadline = time.monotonic() + 25
+        first = None
+        while time.monotonic() < deadline:
+            line = self.run("docker", "logs", "--timestamps", "--tail", "1", self.ids["upstream"])
+            match = re.search(r"Received queries: (\d+)$", line)
+            if first is None:
+                first = line
+            elif line != first and match:
+                return int(match[1])
+            time.sleep(1)
+        raise RuntimeError("No fresh fake-upstream counter sample.")
+
+    def rss(self):
+        # docker stats includes nonresident accounting such as kernel memory. Sum the
+        # RSS column separately so the result has the same unit for every service.
+        rows = self.run("docker", "top", self.server, "-eo", "pid,rss").splitlines()[1:]
+        if not rows:
+            raise RuntimeError("No server processes to measure.")
+        return sum(int(row.split()[1]) for row in rows)
+
+
+def check_reply(lab, scenario, mode, port):
+    """Require an A answer on the measured transport or Ninlil's configured block response."""
+    name = {"S2": "probe.miss.bench.test", "S3": "b000000.block.bench.test"}.get(
+        scenario, "probe.hit.bench.test")
+    transport = {"udp": "+notcp", "tcp": "+tcp", "dot": "+tls"}[mode]
+    reply = lab.load("dig", "@" + lab.ip, "-p", port, transport, "+time=3", "+tries=1",
+                     "+noall", "+comments", "+answer", name + ".", "A")
+    rcode = "NXDOMAIN" if scenario == "S3" else "NOERROR"
+    answers = [line.split() for line in reply.splitlines() if line and not line.startswith(";")]
+    expected = [] if scenario == "S3" else [["IN", "A", "192.0.2.77"]]
+    if f"status: {rcode}," not in reply or [row[2:] for row in answers] != expected:
+        raise RuntimeError(f"{scenario} returned an unexpected reply for {name}\n{reply}")
+    return {"passed": True, "name": name, "rcode": rcode, "answers": answers}
+
+
+def repetition(lab, scenario, batch, full):
+    mode = MODES[scenario]
+    port = lab.dot if mode == "dot" else lab.port
+    check = check_reply(lab, scenario, mode, port)
+    command = ["dnsperf", "-s", lab.ip, "-p", port, "-m", mode, "-t", "1", "-d", "/tmp/queries"]
+    if mode != "udp":
+        # dnsperf polls the socket during each handshake. Printing a warning per poll
+        # can dominate the load generator. Timeouts and send errors stay visible.
+        command.extend(["-O", "num-queries-per-conn=100", "-O", "suppress=sockready"])
+    generate = 'fixtures/make-queries.sh "$@" > /tmp/queries'
+    if scenario != "S2":
+        lab.load("bash", "-ec", generate, "generate", scenario, batch)
+    if scenario in ("S1", "S4", "S5"):
+        warm = lab.load(*command, "-n", "1", "-Q", "500")
+        if parse(warm, 500, 2, "NOERROR", False)["correct"] != 1000:
+            raise RuntimeError("Cache warm-up did not complete all 1,000 queries.")
+
+    before = lab.next_count()
+    steps = []
+    peak = 0
+    with ThreadPoolExecutor(max_workers=1) as worker:
+        for rate in (FIXED_RATE, *RATES) if full else (FIXED_RATE,):
+            verbose = rate == FIXED_RATE
+            flags = ["-v"] if verbose else []
+            if scenario == "S2":
+                lab.load("bash", "-ec", generate, "generate", scenario, f"{batch}-{rate}",
+                         str(rate * (SECONDS + 1)))
+                flags.extend(["-n", "1"])
+            load = worker.submit(lab.load, *command, "-Q", str(rate), "-l", str(SECONDS), *flags)
+            while not load.done():
+                peak = max(peak, lab.rss())
+                time.sleep(1)
+            step = parse(load.result(), rate, SECONDS, check["rcode"], verbose)
+            steps.append(step)
+            if not step["sustained"]:
+                break
+
+    delta = lab.next_count() - before
+    if scenario == "S2":
+        if delta <= 0:
+            raise RuntimeError("No forwarded misses reached the upstream.")
+    elif delta != 0:
+        raise RuntimeError(f"{scenario} sent {delta} unexpected upstream queries.")
+    return dict(answer_check=check, upstream_queries=delta, latency=steps[0], steps=steps,
+                peak_rss_kib=peak, docker_stats=lab.run(
+                    "docker", "stats", "--no-stream", "--format", "{{.MemUsage}}", lab.server))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("target", choices=["ninlil"])
+    parser.add_argument("--config", default="N-SQLite", choices=["N-SQLite"])
+    parser.add_argument("--full", action="store_true", help="five rate sweeps instead of a 10 s check")
+    parser.add_argument("scenarios", nargs="*", metavar="S1..S5")
+    args = parser.parse_intermixed_args()
+    scenarios = args.scenarios or list(MODES)
+    if set(scenarios) - MODES.keys() or len(set(scenarios)) != len(scenarios):
+        parser.error("Specify each scenario at most once and choose from S1 to S5.")
+
+    lab = Lab()
+    if lab.run("docker", "network", "ls", "-q", "--filter", "name=^ninlil-bench$"):
+        parser.error("The ninlil-bench network is in use. Run only one benchmark at a time.")
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    directory = Path("results") / f"{stamp}-{socket.gethostname()}"
+    result = dict(target=args.target, config=args.config, full=args.full, scenarios={},
+                  commands=lab.commands, invocation=shlex.join(["./run.sh", *sys.argv[1:]]))
+    try:
+        lab.start(args.target)
+        result.update(lab.metadata())
+        if "S5" in scenarios and not result["dnsperf_dot"]:
+            raise RuntimeError("This dnsperf build lacks DoT support.")
+        for scenario in scenarios:
+            runs = []
+            for index in range(5 if args.full else 1):
+                print(f"Checking {scenario}, run {index + 1}", flush=True)
+                runs.append(repetition(lab, scenario, f"{scenario}-{index}", args.full))
+            result["scenarios"][scenario] = dict(runs=runs, summary=summarize(runs))
+    finally:
+        lab.compose("down", "--timeout", "2", "--volumes")
+
+    directory.mkdir(parents=True)
+    path = directory / f"{args.target}-{args.config}.json"
+    path.write_text(json.dumps(result, indent=2) + "\n")
+    print(path)
+
+
+if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
+    main()
