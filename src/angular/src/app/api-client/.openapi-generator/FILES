@@ -299,6 +299,8 @@ model/dns64SettingsDetail.ts
 model/dnsAccessControlRuleDetail.ts
 model/dnsAccessControlRuleDetailPagedResult.ts
 model/dnsAccessControlRuleWriteRequest.ts
+model/dnsAnswerSourceEnum.ts
+model/dnsBlockKindEnum.ts
 model/dnsCacheDetail.ts
 model/dnsCacheRemovalResult.ts
 model/dnsClassEnum.ts

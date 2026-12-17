@@ -1656,24 +1656,44 @@
                       "occurredAtUtc": "2026-08-31T14:03:12.481+00:00",
                       "clientAddress": "198.51.100.23",
                       "protocol": "Udp",
-                      "queriedName": "printer.internal.example.com",
+                      "queriedName": "ads.example.net",
                       "queriedType": "A",
                       "responseCode": "NOERROR",
                       "answerCount": 1,
                       "clientIdentifier": "AA:BB:CC:DD:EE:FF",
-                      "clientProtocolVersion": "IPv4"
+                      "clientProtocolVersion": "IPv4",
+                      "opcode": "Query",
+                      "answerSource": "Blocked",
+                      "upstream": null,
+                      "elapsedMicroseconds": 420,
+                      "isAuthenticData": false,
+                      "blockKind": "DomainList",
+                      "blockListId": "acdc0cae-86e3-498e-8bba-054804dca673",
+                      "blockListName": "Advertising",
+                      "blockRule": "ads.example.net",
+                      "answerSummary": "ads.example.net. 60 IN A 0.0.0.0"
                     },
                     {
                       "id": "2b3c4d5e-6f70-4819-ab0c-2d3e4f506172",
                       "occurredAtUtc": "2026-08-31T14:03:09.117+00:00",
                       "clientAddress": "198.51.100.23",
                       "protocol": "Udp",
-                      "queriedName": "this-host-does-not-exist.example.com",
-                      "queriedType": "A",
-                      "responseCode": "NXDOMAIN",
+                      "queriedName": "internal.example.com",
+                      "queriedType": "SOA",
+                      "responseCode": "NOERROR",
                       "answerCount": 0,
-                      "clientIdentifier": null,
-                      "clientProtocolVersion": null
+                      "clientIdentifier": "AA:BB:CC:DD:EE:FF",
+                      "clientProtocolVersion": "IPv4",
+                      "opcode": "Update",
+                      "answerSource": "Authoritative",
+                      "upstream": null,
+                      "elapsedMicroseconds": 1860,
+                      "isAuthenticData": false,
+                      "blockKind": null,
+                      "blockListId": null,
+                      "blockListName": null,
+                      "blockRule": null,
+                      "answerSummary": null
                     }
                   ],
                   "skip": 0,
@@ -15727,7 +15747,7 @@
         "tags": [
           "QueryLog"
         ],
-        "summary": "This action searches the query log, newest first, one page at a time, narrowed by any of\nthe filters given. Returns 400 for an unknown record type, response code or protocol\nversion. Requires `querylog:read`.",
+        "summary": "This action searches the query log, newest first, one page at a time, narrowed by any of\nthe filters given. Returns 400 for an invalid filter value. Requires `querylog:read`.",
         "operationId": "apiQueryLogGet",
         "parameters": [
           {
@@ -15797,6 +15817,47 @@
             }
           },
           {
+            "name": "answerSource",
+            "in": "query",
+            "description": "An exact match on the source of the final reply, for example `Cache` or `Forwarder`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "blocked",
+            "in": "query",
+            "description": "Pass true for blocked entries or false for other entries. Omit it to include both.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "blockListId",
+            "in": "query",
+            "description": "An exact match on the identifier of the matching block list.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "upstream",
+            "in": "query",
+            "description": "A case-sensitive match on the upstream label, using the same length limit as the stored label.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "opcode",
+            "in": "query",
+            "description": "An exact match on the operation, for example `Query` or `Update`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "skip",
             "in": "query",
             "description": "This property contains how many items to skip before the returned page begins.",
@@ -15830,24 +15891,44 @@
                       "occurredAtUtc": "2026-08-31T14:03:12.481+00:00",
                       "clientAddress": "198.51.100.23",
                       "protocol": "Udp",
-                      "queriedName": "printer.internal.example.com",
+                      "queriedName": "ads.example.net",
                       "queriedType": "A",
                       "responseCode": "NOERROR",
                       "answerCount": 1,
                       "clientIdentifier": "AA:BB:CC:DD:EE:FF",
-                      "clientProtocolVersion": "IPv4"
+                      "clientProtocolVersion": "IPv4",
+                      "opcode": "Query",
+                      "answerSource": "Blocked",
+                      "upstream": null,
+                      "elapsedMicroseconds": 420,
+                      "isAuthenticData": false,
+                      "blockKind": "DomainList",
+                      "blockListId": "acdc0cae-86e3-498e-8bba-054804dca673",
+                      "blockListName": "Advertising",
+                      "blockRule": "ads.example.net",
+                      "answerSummary": "ads.example.net. 60 IN A 0.0.0.0"
                     },
                     {
                       "id": "2b3c4d5e-6f70-4819-ab0c-2d3e4f506172",
                       "occurredAtUtc": "2026-08-31T14:03:09.117+00:00",
                       "clientAddress": "198.51.100.23",
                       "protocol": "Udp",
-                      "queriedName": "this-host-does-not-exist.example.com",
-                      "queriedType": "A",
-                      "responseCode": "NXDOMAIN",
+                      "queriedName": "internal.example.com",
+                      "queriedType": "SOA",
+                      "responseCode": "NOERROR",
                       "answerCount": 0,
-                      "clientIdentifier": null,
-                      "clientProtocolVersion": null
+                      "clientIdentifier": "AA:BB:CC:DD:EE:FF",
+                      "clientProtocolVersion": "IPv4",
+                      "opcode": "Update",
+                      "answerSource": "Authoritative",
+                      "upstream": null,
+                      "elapsedMicroseconds": 1860,
+                      "isAuthenticData": false,
+                      "blockKind": null,
+                      "blockListId": null,
+                      "blockListName": null,
+                      "blockRule": null,
+                      "answerSummary": null
                     }
                   ],
                   "skip": 0,
@@ -30340,6 +30421,31 @@
         "additionalProperties": false,
         "description": "This class carries the fields used to create or fully replace an access-control rule for a\nnetwork (`POST /api/access-control-rules`, `PUT /api/access-control-rules/{id}`)."
       },
+      "DnsAnswerSourceEnum": {
+        "enum": [
+          "Server",
+          "Authoritative",
+          "Cache",
+          "Forwarder",
+          "Recursive",
+          "Rewrite",
+          "Blocked",
+          "ZoneTransfer"
+        ],
+        "type": "string"
+      },
+      "DnsBlockKindEnum": {
+        "enum": [
+          "DomainList",
+          "CnameTarget",
+          "ResponseAddress",
+          "ClientSource",
+          "ClientPause",
+          "GroupPause",
+          "Schedule"
+        ],
+        "type": "string"
+      },
       "DnsCacheDetail": {
         "type": "object",
         "properties": {
@@ -30869,7 +30975,7 @@
           },
           "queriedName": {
             "type": "string",
-            "description": "The queried name in presentation form, or null if the query had no question.",
+            "description": "The queried name in presentation form, or null if there was no question or the name was redacted.",
             "nullable": true
           },
           "queriedType": {
@@ -30890,10 +30996,56 @@
           },
           "clientProtocolVersion": {
             "$ref": "#/components/schemas/InternetProtocolVersionEnum"
+          },
+          "opcode": {
+            "type": "string",
+            "description": "The DNS operation name, such as `Query` or `Update`. An unassigned opcode is returned as a numeric string.",
+            "nullable": true
+          },
+          "answerSource": {
+            "$ref": "#/components/schemas/DnsAnswerSourceEnum"
+          },
+          "upstream": {
+            "type": "string",
+            "description": "The configured label of the upstream that supplied the reply, when available.",
+            "nullable": true
+          },
+          "elapsedMicroseconds": {
+            "type": "integer",
+            "description": "The processing time in microseconds, or zero when unavailable.",
+            "format": "int64"
+          },
+          "isAuthenticData": {
+            "type": "boolean",
+            "description": "Whether the response carried the AD (Authentic Data) bit."
+          },
+          "blockKind": {
+            "$ref": "#/components/schemas/DnsBlockKindEnum"
+          },
+          "blockListId": {
+            "type": "string",
+            "description": "The identifier of the winning block list, if one matched.",
+            "format": "uuid",
+            "nullable": true
+          },
+          "blockListName": {
+            "type": "string",
+            "description": "The name of the block list at the time of the reply, if one matched.",
+            "nullable": true
+          },
+          "blockRule": {
+            "type": "string",
+            "description": "The matching rule text, when available and allowed by the privacy level.",
+            "nullable": true
+          },
+          "answerSummary": {
+            "type": "string",
+            "description": "Up to 512 characters of answer records, when available and allowed by the privacy level.",
+            "nullable": true
           }
         },
         "additionalProperties": false,
-        "description": "This class carries one query log entry, as returned in the pages of\n`GET /api/query-log`. Nothing in it is secret, so every field is visible to any caller\nholding `querylog:read`. What an entry contains depends on the privacy level in force\nwhen it was written."
+        "description": "This class carries one query log entry, as returned in the pages of\n`GET /api/query-log` and the client activity route. Both require\n`querylog:read`. The privacy level in force at the time of writing controls\nwhich details the stored entry contains."
       },
       "DnsQueryLogEntryDetailPagedResult": {
         "type": "object",

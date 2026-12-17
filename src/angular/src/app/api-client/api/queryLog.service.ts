@@ -100,7 +100,7 @@ export class QueryLogService extends BaseService implements QueryLogServiceInter
     }
 
     /**
-     * This action searches the query log, newest first, one page at a time, narrowed by any of the filters given. Returns 400 for an unknown record type, response code or protocol version. Requires &#x60;querylog:read&#x60;.
+     * This action searches the query log, newest first, one page at a time, narrowed by any of the filters given. Returns 400 for an invalid filter value. Requires &#x60;querylog:read&#x60;.
      * @endpoint get /api/query-log
      * @param requestParameters
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
@@ -119,6 +119,11 @@ export class QueryLogService extends BaseService implements QueryLogServiceInter
         const toUtc = requestParameters?.toUtc;
         const clientIdentifier = requestParameters?.clientIdentifier;
         const clientProtocolVersion = requestParameters?.clientProtocolVersion;
+        const answerSource = requestParameters?.answerSource;
+        const blocked = requestParameters?.blocked;
+        const blockListId = requestParameters?.blockListId;
+        const upstream = requestParameters?.upstream;
+        const opcode = requestParameters?.opcode;
         const skip = requestParameters?.skip;
         const take = requestParameters?.take;
 
@@ -191,6 +196,51 @@ export class QueryLogService extends BaseService implements QueryLogServiceInter
             localVarQueryParameters,
             'clientProtocolVersion',
             <any>clientProtocolVersion,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'answerSource',
+            <any>answerSource,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'blocked',
+            <any>blocked,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'blockListId',
+            <any>blockListId,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'upstream',
+            <any>upstream,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'opcode',
+            <any>opcode,
             QueryParamStyle.Form,
             true,
         );

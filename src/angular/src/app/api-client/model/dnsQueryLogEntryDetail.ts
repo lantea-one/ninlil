@@ -7,14 +7,16 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
+import { DnsBlockKindEnum } from './dnsBlockKindEnum';
 import { DnsResourceRecordTypeEnum } from './dnsResourceRecordTypeEnum';
 import { DnsResponseCodeEnum } from './dnsResponseCodeEnum';
+import { DnsAnswerSourceEnum } from './dnsAnswerSourceEnum';
 import { DnsTransportProtocolEnum } from './dnsTransportProtocolEnum';
 import { InternetProtocolVersionEnum } from './internetProtocolVersionEnum';
 
 
 /**
- * This class carries one query log entry, as returned in the pages of `GET /api/query-log`. Nothing in it is secret, so every field is visible to any caller holding `querylog:read`. What an entry contains depends on the privacy level in force when it was written.
+ * This class carries one query log entry, as returned in the pages of `GET /api/query-log` and the client activity route. Both require `querylog:read`. The privacy level in force at the time of writing controls which details the stored entry contains.
  */
 export interface DnsQueryLogEntryDetail { 
     /**
@@ -31,7 +33,7 @@ export interface DnsQueryLogEntryDetail {
     clientAddress?: string | null;
     protocol?: DnsTransportProtocolEnum;
     /**
-     * The queried name in presentation form, or null if the query had no question.
+     * The queried name in presentation form, or null if there was no question or the name was redacted.
      */
     queriedName?: string | null;
     queriedType?: DnsResourceRecordTypeEnum;
@@ -45,6 +47,40 @@ export interface DnsQueryLogEntryDetail {
      */
     clientIdentifier?: string | null;
     clientProtocolVersion?: InternetProtocolVersionEnum;
+    /**
+     * The DNS operation name, such as `Query` or `Update`. An unassigned opcode is returned as a numeric string.
+     */
+    opcode?: string | null;
+    answerSource?: DnsAnswerSourceEnum;
+    /**
+     * The configured label of the upstream that supplied the reply, when available.
+     */
+    upstream?: string | null;
+    /**
+     * The processing time in microseconds, or zero when unavailable.
+     */
+    elapsedMicroseconds?: number;
+    /**
+     * Whether the response carried the AD (Authentic Data) bit.
+     */
+    isAuthenticData?: boolean;
+    blockKind?: DnsBlockKindEnum;
+    /**
+     * The identifier of the winning block list, if one matched.
+     */
+    blockListId?: string | null;
+    /**
+     * The name of the block list at the time of the reply, if one matched.
+     */
+    blockListName?: string | null;
+    /**
+     * The matching rule text, when available and allowed by the privacy level.
+     */
+    blockRule?: string | null;
+    /**
+     * Up to 512 characters of answer records, when available and allowed by the privacy level.
+     */
+    answerSummary?: string | null;
 }
 export namespace DnsQueryLogEntryDetail {
 }
