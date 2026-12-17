@@ -1,0 +1,20 @@
+# Add the AdGuard Home service to the benchmark bridge. Start it with a fresh
+# writable configuration copied from the template and the shared test certificate.
+services:
+  adguardhome:
+    image: adguard/adguardhome:v1.0.2@sha256:bf07bd1fcdc47c4b5878897442d77ff8ed103de9cbe65c6b1d868829bf86d152
+    cpuset: "0-1"
+    mem_limit: 2g
+    depends_on: [lists]
+    networks:
+      lab:
+        ipv4_address: 172.29.91.10
+    volumes:
+      - ./targets/adguardhome/AdGuardHome.yaml:/benchmark.yaml:ro
+      - tls:/tls:ro
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        cp /benchmark.yaml /opt/adguardhome/conf/AdGuardHome.yaml
+        exec /opt/adguardhome/AdGuardHome --no-check-update \
+          -c /opt/adguardhome/conf/AdGuardHome.yaml -w /opt/adguardhome/work

@@ -113,6 +113,13 @@ Each repetition records the largest sampled sum of process RSS in the database
 container. Shared pages can count more than once in this sum. Before writing
 the report, the runner verifies that the query log contains benchmark names.
 
+For an alternative, use its directory name under
+`src/script/benchmark/alternatives/targets/` in place of `ninlil` and omit
+`--config`. Each alternative's `NOTES.md` describes the pinned image,
+settings and expected block response. The report marks an unavailable TLS
+listener as `not-supported` and the Ninlil-only two-instance scenario as
+`not-applicable`. These entries have no timing or rate.
+
 The first run builds the load generator and fake upstream. Setup waits for
 Ninlil to download 100,000 synthetic domains from the local HTTP server.
 The internal `ninlil-bench` bridge uses `172.29.91.0/24` and publishes no
@@ -120,7 +127,9 @@ host ports. Run one benchmark at a time.
 
 S1 warms 1,000 names and checks that no queries reach the upstream under UDP
 load. S2 forwards unique names, S3 checks blocked names, S4 uses TCP and S5
-uses DNS-over-TLS. Omit S1 to run all five. The default is one ten-second
+uses DNS-over-TLS. S1, S4 and S5 warm the cache over UDP before checking
+and timing replies on the selected transport. Omit S1 to run all five.
+The default is one ten-second
 check per scenario. Add `--full` for five repetitions with increasing rates.
 
 The last line gives the JSON path under `results/`. Each report includes reply
