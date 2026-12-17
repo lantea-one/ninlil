@@ -86,3 +86,32 @@ docker run --rm --network ninlil-upstream-test --name upstream ninlil-upstream -
 
 After stopping the containers, remove the test network with
 `docker network rm ninlil-upstream-test`.
+
+### Run the isolated DNS benchmark
+
+Use Linux with Git, `lscpu` (util-linux), Python 3.9 or newer, Docker Engine, Compose v2 or
+later and four available logical CPUs numbered 0 through 3. From the repository
+root, run the SQLite cache check with the pinned Ninlil image.
+
+```bash
+cd src/script/benchmark/alternatives
+./run.sh ninlil --config N-SQLite S1
+```
+
+The first run builds the load generator and fake upstream. Setup waits for
+Ninlil to download 100,000 synthetic domains from the local HTTP server.
+The internal `ninlil-bench` bridge uses `172.29.91.0/24` and publishes no
+host ports. Run one benchmark at a time.
+
+S1 warms 1,000 names and checks that no queries reach the upstream under UDP
+load. S2 forwards unique names, S3 checks blocked names, S4 uses TCP and S5
+uses DNS-over-TLS. Omit S1 to run all five. The default is one ten-second
+check per scenario. Add `--full` for five repetitions with increasing rates.
+
+The last line gives the JSON path under `results/`. Each report includes reply
+checks, upstream counts, command lines, images, CPU assignments and memory
+limits. The fixed-rate run measures latency at 100 queries per second. The
+highest sustained rate is the highest tested step with at most 1% loss or
+timeouts at a one-second deadline and no unexpected response codes. A short
+check only tests the fixed rate. The runner removes its containers, network
+and temporary volumes on exit.
