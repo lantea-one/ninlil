@@ -289,9 +289,21 @@ events. It has no methods to call.
     | Method | Fields | Needs |
     |---|---|---|
     | `DnsQueryReceived` | `occurredAtUtc`, `protocol`, `remoteAddress`, `queriedName`, `queriedType` | `querylog:read` |
-    | `DnsQueryAnswered` | the fields above, plus `responseCode`, `answerCount` | `querylog:read` |
+    | `DnsQueryAnswered` | the fields above, plus `responseCode`, `answerCount`, `opcode`, `answerSource`, `upstream`, `elapsedMicroseconds`, `isAuthenticData`, `blockKind`, `blockListId`, `blockListName`, `blockRule`, `answerSummary` | `querylog:read` |
     | `DnsZoneChanged` | `occurredAtUtc`, `zoneId`, `zoneName` | `zones:read` |
     | `DnsCacheEvicted` | `occurredAtUtc`, `reason`, `entryCount` | `recursivesettings:read` |
+
+For `DnsQueryAnswered`, the source identifies the component that supplied the final reply.
+A forwarding lookup names its configured forwarder or conditional zone in `upstream`.
+An iterative lookup reports `recursive`. Cache hits omit the upstream. A policy denial
+can identify a pause, schedule, matching rule or list. A DNS UPDATE carries its own
+opcode even when the question type is SOA.
+
+The publishing server builds `answerSummary` only with query logging enabled at the
+`Full` privacy level. It includes up to 512 characters from the answer section and
+excludes zone transfers and TKEY and TSIG records. The live feed can still carry client
+addresses, queried names and matching rules even when stored queries are redacted.
+Restrict `querylog:read` to viewers who may see those details.
 
 The server decides which methods a connection receives when it opens, from the permissions in its
 token. A permission you gain or lose applies after the next reconnect. The server closes a

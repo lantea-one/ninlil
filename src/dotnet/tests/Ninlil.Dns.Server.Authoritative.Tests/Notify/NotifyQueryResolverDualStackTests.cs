@@ -90,13 +90,14 @@ public sealed class NotifyQueryResolverDualStackTests : IAsyncLifetime
     [Fact]
     public async Task ANotifyFromTheConfiguredPrimaryInMappedFormIsAcknowledged()
     {
-        DnsQueryResolution resolution = await _resolver.TryResolveAsync(
-            BuildContext(IPAddress.Parse("::ffff:192.0.2.1"))
-        );
+        DnsQueryContext context = BuildContext(IPAddress.Parse("::ffff:192.0.2.1"));
+        DnsQueryResolution resolution = await _resolver.TryResolveAsync(context);
 
         Assert.True(resolution.IsHandled);
         Assert.Equal(DnsResponseCodeEnum.NoError, resolution.Response.ResponseCode);
         Assert.Equal([_zoneId], _trigger.RequestedZoneIds);
+        Assert.Equal(DnsAnswerSourceEnum.Authoritative, context.Outcome.AnswerSource);
+        Assert.Null(context.Outcome.Upstream);
     }
 
     [Fact]

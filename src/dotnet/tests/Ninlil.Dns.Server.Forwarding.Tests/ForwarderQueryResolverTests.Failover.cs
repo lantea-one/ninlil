@@ -124,14 +124,15 @@ public sealed partial class ForwarderQueryResolverTests
         _cacheClock.Advance(TimeSpan.FromMinutes(10));
         client.Code = DnsResponseCodeEnum.ServerFailure;
 
-        DnsQueryResolution stale = await resolver.TryResolveAsync(
-            BuildContext(BuildQuery(2, "example.com."))
-        );
+        DnsQueryContext query = BuildContext(BuildQuery(2, "example.com."));
+        DnsQueryResolution stale = await resolver.TryResolveAsync(query);
 
         Assert.True(stale.IsHandled);
         Assert.Equal(DnsResponseCodeEnum.NoError, stale.Response.ResponseCode);
         Assert.Equal(ForwardedResponseCache.StaleAnswerTtlSeconds, FirstAnswerTtl(stale));
         Assert.Equal(2, client.CallCount);
+        Assert.Equal(DnsAnswerSourceEnum.Cache, query.Outcome.AnswerSource);
+        Assert.Null(query.Outcome.Upstream);
     }
 
     /// <summary>

@@ -2,10 +2,12 @@ using System.Net;
 using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Common.Wire;
 using Ninlil.Dns.Common.Wire.Records;
+using Ninlil.Dns.Server.Core.Resolution;
 using Ninlil.Dns.Server.Recursive.Caching;
 using Ninlil.Dns.Server.Recursive.Resolution;
 using Ninlil.Dns.Server.Recursive.Tests.Fakes;
 
+// Define our namespace.
 namespace Ninlil.Dns.Server.Recursive.Tests;
 
 /// <summary>
@@ -272,6 +274,78 @@ public class IterativeResolutionEngineTests
         Assert.Equal(2, result.Answer.Count);
         Assert.Equal(DnsResourceRecordTypeEnum.Cname, result.Answer[0].Type);
         Assert.Equal(DnsResourceRecordTypeEnum.A, result.Answer[1].Type);
+    }
+
+    /// <summary>
+    ///     A fresh CNAME hop requires iteration even if its target is already cached.
+    /// </summary>
+    [Theory]
+    [InlineData(false, DnsAnswerSourceEnum.Recursive)]
+    [InlineData(true, DnsAnswerSourceEnum.Cache)]
+    public async Task TryResolveAsync_AnswerChasesAnAliasToACachedTarget_UsesSourceOfWholeChain(
+        bool cacheAlias,
+        DnsAnswerSourceEnum expectedSource
+    )
+    {
+        Harness harness = CreateHarness(options =>
+        {
+            options.EnableRecursion = true;
+            options.EnableDnssecValidation = false;
+        });
+        DnsName alias = DnsName.Parse("alias.example.com");
+        DnsName target = DnsName.Parse("target.other.com");
+        DnsResourceRecord cname = BuildCnameRecord(alias, target);
+        DnsResourceRecord address = BuildARecord(target, IPAddress.Parse("192.0.2.70"));
+
+        harness.Cache.StorePositive(
+            target,
+            DnsResourceRecordTypeEnum.A,
+            DnsClassEnum.Internet,
+            [address],
+            []
+        );
+
+        if (cacheAlias)
+            harness.Cache.StorePositive(
+                alias,
+                DnsResourceRecordTypeEnum.Cname,
+                DnsClassEnum.Internet,
+                [cname],
+                []
+            );
+        else
+            harness.Client.AddResponse(
+                RootAddress,
+                alias,
+                DnsResourceRecordTypeEnum.A,
+                BuildAnswer(cname)
+            );
+
+        RecursiveQueryResolver resolver = new(
+            harness.Engine,
+            null,
+            new StaticOptionsMonitor<RecursiveServerOptions>(harness.Options)
+        );
+        DnsQueryContext context = new(
+            new DnsMessage
+            {
+                RecursionDesired = true,
+                Questions =
+                [
+                    new DnsQuestion(alias, DnsResourceRecordTypeEnum.A, DnsClassEnum.Internet),
+                ],
+            },
+            DnsTransportProtocolEnum.Udp,
+            IPAddress.Loopback,
+            DateTimeOffset.UtcNow
+        );
+
+        DnsQueryResolution response = await resolver.TryResolveAsync(context);
+
+        Assert.True(response.IsHandled);
+        Assert.Equal(DnsResponseCodeEnum.NoError, response.Response.ResponseCode);
+        Assert.Equal(2, response.Response.Answers.Count);
+        Assert.Equal(expectedSource, context.Outcome.AnswerSource);
     }
 
     [Fact]

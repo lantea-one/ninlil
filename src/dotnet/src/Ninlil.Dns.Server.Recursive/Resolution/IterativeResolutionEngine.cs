@@ -399,7 +399,7 @@ public sealed class IterativeResolutionEngine(
                     cnameDnssecRecords
                 );
 
-                return await ChaseCnameAsync(
+                IterativeResolutionResult chased = await ChaseCnameAsync(
                     cnameAnswers,
                     cnameDnssecRecords,
                     zoneCut,
@@ -413,6 +413,9 @@ public sealed class IterativeResolutionEngine(
                     clientSubnetOption,
                     stoppingToken
                 );
+
+                // The alias came from upstream even when the target was cached.
+                return chased.AnswerFromCache ? chased with { AnswerFromCache = false } : chased;
             }
 
             if (response.ResponseCode == DnsResponseCodeEnum.NxDomain)
@@ -496,6 +499,9 @@ public sealed class IterativeResolutionEngine(
                 zoneCutsTraversed,
                 precedingHops
             )
+            {
+                AnswerFromCache = true,
+            }
             : new IterativeResolutionResult(
                 RecursiveResolutionStatusEnum.Success,
                 [.. precedingChain, .. entry.Records],
@@ -503,7 +509,10 @@ public sealed class IterativeResolutionEngine(
                 null,
                 zoneCutsTraversed,
                 precedingHops
-            );
+            )
+            {
+                AnswerFromCache = true,
+            };
     }
 
     /// <summary>
@@ -552,6 +561,9 @@ public sealed class IterativeResolutionEngine(
                 zoneCutsTraversed,
                 precedingHops
             )
+            {
+                AnswerFromCache = true,
+            }
             : new IterativeResolutionResult(
                 RecursiveResolutionStatusEnum.Success,
                 [.. precedingChain, .. stale.Records],
@@ -559,7 +571,10 @@ public sealed class IterativeResolutionEngine(
                 null,
                 zoneCutsTraversed,
                 precedingHops
-            );
+            )
+            {
+                AnswerFromCache = true,
+            };
     }
 
     /// <summary>

@@ -92,6 +92,7 @@ internal static class RewriteTargetChaser
             TsigRecordStartOffset = -1,
             TransactionSignature = null,
             IsInternalLookup = true,
+            Outcome = new DnsQueryOutcome(),
         };
 
         DnsMessage resolved = await dispatcher.DispatchAsync(lookupContext, stoppingToken);

@@ -61,7 +61,8 @@ public sealed class RecursiveQueryResolverDnssecTests
             DnsResourceRecordTypeEnum type,
             bool dnssecOk = false,
             bool authenticData = false,
-            bool checkingDisabled = false
+            bool checkingDisabled = false,
+            DnsQueryOutcome outcome = null
         )
         {
             DnsMessage request = new()
@@ -82,6 +83,9 @@ public sealed class RecursiveQueryResolverDnssecTests
                     IPAddress.Parse("203.0.113.5"),
                     Clock.GetUtcNow()
                 )
+                {
+                    Outcome = outcome ?? new(),
+                }
             );
 
             Assert.True(resolution.IsHandled);
@@ -94,6 +98,36 @@ public sealed class RecursiveQueryResolverDnssecTests
         (
             (RrSigRecordData)DnsRecordDataCodecRegistry.Decode(signature.Type, signature.Data)
         ).TypeCovered;
+
+    /// <summary>
+    ///     The recursive resolver distinguishes answers fetched by iteration from complete cache hits.
+    /// </summary>
+    [Theory]
+    [InlineData("www.example.com", DnsResponseCodeEnum.NoError, false)]
+    [InlineData("absent.example.com", DnsResponseCodeEnum.NxDomain, false)]
+    [InlineData("www.example.com", DnsResponseCodeEnum.NoError, true)]
+    [InlineData("absent.example.com", DnsResponseCodeEnum.NxDomain, true)]
+    public async Task TryResolveAsync_AnsweredByIterationOrCache_RecordsSource(
+        string name,
+        DnsResponseCodeEnum expectedCode,
+        bool warmCache
+    )
+    {
+        Environment environment = new();
+        DnsQueryOutcome outcome = new();
+
+        if (warmCache)
+            await environment.AskAsync(name, A, dnssecOk: true);
+
+        DnsMessage response = await environment.AskAsync(name, A, dnssecOk: true, outcome: outcome);
+
+        Assert.Equal(expectedCode, response.ResponseCode);
+        Assert.Equal(
+            warmCache ? DnsAnswerSourceEnum.Cache : DnsAnswerSourceEnum.Recursive,
+            outcome.AnswerSource
+        );
+        Assert.Equal(warmCache ? null : "recursive", outcome.Upstream);
+    }
 
     [Fact]
     public async Task TryResolveAsync_AWildcardAnswerFromASignedZone_IsSecureAndNotServFail()

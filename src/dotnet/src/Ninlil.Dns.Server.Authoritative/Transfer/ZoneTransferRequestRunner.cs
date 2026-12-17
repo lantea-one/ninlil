@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -75,6 +76,7 @@ public sealed class ZoneTransferRequestRunner(
         CancellationToken transferToken
     )
     {
+        long started = Stopwatch.GetTimestamp();
         if (rateLimiter is not null)
         {
             // Stream transports are not datagrams, so the subnet check can only drop, never
@@ -114,18 +116,26 @@ public sealed class ZoneTransferRequestRunner(
                 : transferService.CreateIxfrResponseAsync(context, transferToken);
 
         DnsResponseCodeEnum? firstResponseCode = null;
+        bool authenticData = false;
         int answerCount = 0;
 
         await foreach (DnsMessage responseMessage in responses.WithCancellation(transferToken))
         {
             // A refused transfer is a single message, so the first message's code is the
             // outcome; later messages of an accepted transfer all carry NoError.
-            firstResponseCode ??= responseMessage.ResponseCode;
+            if (firstResponseCode is null)
+            {
+                firstResponseCode = responseMessage.ResponseCode;
+                authenticData = responseMessage.AuthenticData;
+            }
+
             answerCount += responseMessage.Answers.Count;
 
             await writeMessageAsync(DnsMessageWriter.Write(responseMessage), transferToken);
         }
 
+        // A zone can contain private records such as forwarder definitions. The live feed
+        // reports transfer totals without copying zone contents to query viewers.
         if (firstResponseCode is not null)
             eventPublisher?.Publish(
                 new DnsQueryAnsweredEvent(
@@ -135,7 +145,14 @@ public sealed class ZoneTransferRequestRunner(
                     request.Questions.Count > 0 ? request.Questions[0].Name.ToString() : null,
                     questionType,
                     firstResponseCode.Value,
-                    answerCount
+                    answerCount,
+                    request.Opcode,
+                    DnsAnswerSourceEnum.ZoneTransfer,
+                    ElapsedMicroseconds: Math.Max(
+                        1,
+                        Stopwatch.GetElapsedTime(started).Ticks / TimeSpan.TicksPerMicrosecond
+                    ),
+                    IsAuthenticData: authenticData
                 )
             );
 

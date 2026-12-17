@@ -6462,6 +6462,10 @@ curl -k -s -o /dev/null -w '%{http_code}\n' https://127.0.0.1:18443/api/users -H
   wait longer for the next event. The queue holds 2,000 events and drops the oldest queued event
   when full. The server logs how many feed events it skipped, at most once per minute.
   DNS answering, query logging and the other permission groups continue independently.
+  Answered query events identify the DNS operation, answer source, processing time in
+  microseconds and AD flag. A blocked reply can also identify the matching rule and list.
+  With query logging enabled at full detail, events can include up to 512 characters of
+  answer records. The preview excludes zone transfers and TKEY and TSIG records.
   To include other instances' events, use the [Valkey backplane](#valkey) or the event broker.
 - **The console is a client of the API.** Anything it does, you can do with `curl`. The
   [REST API](#rest-api) section shows how.

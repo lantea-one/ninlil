@@ -84,6 +84,7 @@ public class NotifyQueryResolver(
             Questions = { question },
         };
 
+        context.Outcome.SetSource(DnsAnswerSourceEnum.Authoritative);
         return ValueTask.FromResult(DnsQueryResolution.Handled(acknowledgement));
     }
 

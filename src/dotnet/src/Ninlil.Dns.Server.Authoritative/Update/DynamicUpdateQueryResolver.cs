@@ -132,11 +132,11 @@ public class DynamicUpdateQueryResolver(
             );
             cloudSync?.RequestSync(zone.Zone.Id);
         }
-        return DnsQueryResolution.Handled(
-            result.Code == DnsResponseCodeEnum.NoError
-                ? SuccessResponse(request, zoneSection)
-                : ErrorResponse(request, result.Code)
-        );
+        if (result.Code != DnsResponseCodeEnum.NoError)
+            return DnsQueryResolution.Handled(ErrorResponse(request, result.Code));
+
+        context.Outcome.SetSource(DnsAnswerSourceEnum.Authoritative);
+        return DnsQueryResolution.Handled(SuccessResponse(request, zoneSection));
     }
 
     /// <summary>

@@ -97,11 +97,12 @@ public class AuthoritativeQueryResolver(
             return ValueTask.FromResult(DnsQueryResolution.Handled(expired));
         }
 
-        return ValueTask.FromResult(
-            zone is null
-                ? DnsQueryResolution.NotHandled
-                : DnsQueryResolution.Handled(ResolveWithinZone(request, question, zone))
-        );
+        if (zone is null)
+            return ValueTask.FromResult(DnsQueryResolution.NotHandled);
+
+        DnsMessage response = ResolveWithinZone(request, question, zone);
+        context.Outcome.SetSource(DnsAnswerSourceEnum.Authoritative);
+        return ValueTask.FromResult(DnsQueryResolution.Handled(response));
     }
 
     /// <summary>

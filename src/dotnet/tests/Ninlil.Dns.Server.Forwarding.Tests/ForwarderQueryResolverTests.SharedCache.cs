@@ -1,6 +1,7 @@
 using System.Net;
 using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Common.Wire;
+using Ninlil.Dns.Server.Core.Resolution;
 using Ninlil.Dns.Server.Forwarding.Caching;
 using Ninlil.Dns.Server.Forwarding.Tests.Fakes;
 using Ninlil.Dns.Server.Recursive;
@@ -32,10 +33,13 @@ public sealed partial class ForwarderQueryResolverTests
         var second = CreateCachingResolver(CreateSharedCache(store));
         await first.TryResolveAsync(BuildContext(BuildQuery(1, "example.com")));
         _cacheClock.Advance(TimeSpan.FromSeconds(15));
-        var result = await second.TryResolveAsync(BuildContext(BuildQuery(2, "EXAMPLE.com")));
+        DnsQueryContext peerQuery = BuildContext(BuildQuery(2, "EXAMPLE.com"));
+        var result = await second.TryResolveAsync(peerQuery);
         Assert.Equal(1, upstream.QueryCount);
         Assert.Equal(285u, FirstAnswerTtl(result));
         Assert.Equal(2, result.Response.Id);
+        Assert.Equal(DnsAnswerSourceEnum.Cache, peerQuery.Outcome.AnswerSource);
+        Assert.Null(peerQuery.Outcome.Upstream);
         store.Failure = new IOException();
         _cacheClock.Advance(TimeSpan.FromSeconds(15));
         var local = await second.TryResolveAsync(BuildContext(BuildQuery(3, "example.com")));

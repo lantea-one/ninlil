@@ -173,6 +173,7 @@ public class RecursiveQueryResolver(
         // result clears dns64Applies above (RFC 6147 §5.5).
         IReadOnlyList<DnsResourceRecord> synthesizedAaaa = [];
         bool dns64SourceBogus = false;
+        bool answerFromCache = result.AnswerFromCache;
 
         bool aaaaLookupFailed = result.Status == RecursiveResolutionStatusEnum.ServFail;
 
@@ -211,10 +212,14 @@ public class RecursiveQueryResolver(
                 dns64SourceBogus = aValidation.State == DnssecValidationStateEnum.Bogus;
 
                 if (!dns64SourceBogus)
+                {
                     synthesizedAaaa = dns64Service.SynthesizeAaaaRecords(
                         aResult.Answer,
                         result.Soa
                     );
+                    if (synthesizedAaaa.Count > 0)
+                        answerFromCache &= aResult.AnswerFromCache;
+                }
             }
         }
 
@@ -311,6 +316,11 @@ public class RecursiveQueryResolver(
             if (clientRequestedDnssec)
                 response.AuthorityRecords.AddRange(result.DnssecRecords);
         }
+
+        if (answerFromCache)
+            context.Outcome.SetSource(DnsAnswerSourceEnum.Cache);
+        else
+            context.Outcome.SetSource(DnsAnswerSourceEnum.Recursive, "recursive");
 
         return DnsQueryResolution.Handled(response);
     }

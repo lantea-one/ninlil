@@ -294,7 +294,8 @@ public sealed partial class CloudPrimaryDynamicUpdateTests : IAsyncLifetime
         string principal,
         IPAddress remote,
         DnsResourceRecord[] updates,
-        DnsResourceRecord prerequisite = null
+        DnsResourceRecord prerequisite = null,
+        DnsQueryOutcome outcome = null
     )
     {
         DnsMessage request = new()
@@ -337,6 +338,7 @@ public sealed partial class CloudPrimaryDynamicUpdateTests : IAsyncLifetime
                 DateTimeOffset.UtcNow
             )
             {
+                Outcome = outcome ?? new(),
                 TransactionSignature = tsig is null
                     ? null
                     : new DnsTransactionSignature(keyName, true, DnsResponseCodeEnum.NoError, tsig)
@@ -348,6 +350,28 @@ public sealed partial class CloudPrimaryDynamicUpdateTests : IAsyncLifetime
 
         Assert.NotNull(resolution.Response);
         return resolution.Response.ResponseCode;
+    }
+
+    /// <summary>
+    ///     A successful update acknowledges an operation on a hosted zone.
+    /// </summary>
+    [Fact]
+    public async Task TryResolveAsync_ValidUpdate_RecordsAuthoritativeSource()
+    {
+        DnsQueryOutcome outcome = new();
+
+        DnsResponseCodeEnum code = await ResolveUpdateAsync(
+            CloudZone,
+            UpdateKey,
+            null,
+            IPAddress.Loopback,
+            [],
+            outcome: outcome
+        );
+
+        Assert.Equal(DnsResponseCodeEnum.NoError, code);
+        Assert.Equal(DnsAnswerSourceEnum.Authoritative, outcome.AnswerSource);
+        Assert.Null(outcome.Upstream);
     }
 
     private async Task<IReadOnlyList<RecordEntity>> RecordsOfAsync(string zoneName)
