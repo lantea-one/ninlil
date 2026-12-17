@@ -89,6 +89,8 @@ After stopping the containers, remove the test network with
 
 ### Run the isolated DNS benchmark
 
+See the [DNS benchmark method](https://git.lantea.one/lantea-one/ninlil/src/branch/main/src/script/benchmark/alternatives/README.md) for scenarios, resource limits and report fields.
+
 Use Linux with Git, `lscpu` (util-linux), Python 3.9 or newer, Docker Engine, Compose v2 or
 later and four available logical CPUs numbered 0 through 3. From the repository
 root, run the SQLite cache check. The harness builds a Release image from
