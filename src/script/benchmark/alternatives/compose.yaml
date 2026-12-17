@@ -59,6 +59,7 @@ services:
       - lists:/lists
       - tls:/tls
     environment:
+      BENCH_PASSWORD: ${BENCH_PASSWORD:?Run through run.sh}
       UPSTREAM_IP: *upstream
       BLOCKLIST_URL: http://172.29.91.3:8000/domains.txt
       TARGET_IP: &target 172.29.91.10

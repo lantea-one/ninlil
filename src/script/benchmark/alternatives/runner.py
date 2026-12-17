@@ -17,6 +17,9 @@ import time
 
 from metrics import parse, summarize
 
+# A blocked A query returns either NXDOMAIN or a sink address. Validate the
+# configured result explicitly so an upstream failure cannot pass the check.
+BLOCKED = {"ninlil": None, "adguardhome": "0.0.0.0", "pihole": "0.0.0.0", "technitium": None}
 DATABASES = {"N-SQLite": None, "N-PG": "postgres", "N-TS": "timescaledb"}
 MODES = {"S1": "udp", "S2": "udp", "S3": "udp", "S4": "tcp", "S5": "dot"}
 SECONDS = 10
@@ -27,12 +30,13 @@ RATES = (500, 1000, 2000, 4000, 8000, 16000, 32000, 64000, 128000)
 class Lab:
     """Scope every container and volume to this invocation and retain its command history."""
 
-    def __init__(self, config):
+    def __init__(self, target, config):
+        self.target = target
         self.project = "ninlil-bench-" + secrets.token_hex(5)
         self.commands = []
         self.env = dict(os.environ, BENCH_PASSWORD=secrets.token_urlsafe(30) + "aA2!")
-        self.database = DATABASES[config]
-        self.storage_engine = "Sqlite"
+        self.database = DATABASES.get(config)
+        self.storage_engine = "Sqlite" if config else None
         self.env.update(BENCH_STORAGE_CONNECTION_STRING="", BENCH_DATABASE_PASSWORD="")
         if self.database:
             password = secrets.token_hex(32)
@@ -43,7 +47,7 @@ class Lab:
                     f"Host={self.database};Database=ninlil;Username=ninlil;Password={password}"
                 ),
             )
-        self.env["BENCH_STORAGE_ENGINE"] = self.storage_engine
+        self.env["BENCH_STORAGE_ENGINE"] = self.storage_engine or "Sqlite"
         self.ids = {}
 
     def run(self, *args, timeout=120):
@@ -54,14 +58,16 @@ class Lab:
         ).stdout.strip()
 
     def compose(self, *args, timeout=120):
+        override = () if self.target == "ninlil" else ("-f", f"targets/{self.target}/compose.yaml")
         profile = ("--profile", self.database) if self.database else ()
         return self.run("docker", "compose", "-p", self.project, "-f", "compose.yaml",
-                        *profile, *args, timeout=timeout)
+                        *override, *profile, *args, timeout=timeout)
 
     def load(self, *args, timeout=120):
         return self.run("docker", "exec", self.ids["load"], *args, timeout=timeout)
 
-    def start(self, target):
+    def start(self):
+        target = self.target
         self.compose("build", "load", "upstream", timeout=1200)
         self.compose("up", "-d", "--no-build", "upstream", "load")
         self.compose("exec", "-T", "-u", "0", "load", "bash", "-ec",
@@ -77,7 +83,11 @@ class Lab:
                      'echo "Timed out waiting for PostgreSQL." >&2; exit 1')
             self.compose("exec", "-T", self.database, "sh", "-ec", ready, timeout=200)
             services += (self.database,)
-        self.compose("up", "-d", "--no-build", "lists", target, timeout=600)
+        # Some servers fetch their subscription only once at startup.
+        self.compose("up", "-d", "--no-build", "lists")
+        self.compose("exec", "-T", "load", "bash", "-ec",
+                     'curl --disable --noproxy "*" -fsS --retry 10 --retry-connrefused --retry-delay 1 -I "$BLOCKLIST_URL"')
+        self.compose("up", "-d", "--no-build", target, timeout=600)
         for service in services:
             self.ids[service] = self.compose("ps", "-q", service)
             if not self.ids[service]:
@@ -155,16 +165,17 @@ class Lab:
         return sum(int(row.split()[1]) for row in rows)
 
 
-def check_reply(lab, scenario, mode, port):
-    """Require an A answer on the measured transport or Ninlil's configured block response."""
+def check_reply(lab, scenario, mode, port, batch):
+    """Require an A answer on the measured transport or the target's block response."""
     name = {"S2": "probe.miss.bench.test", "S3": "b000000.block.bench.test"}.get(
-        scenario, "probe.hit.bench.test")
+        scenario, f"h{batch}-0000.hit.bench.test")
     transport = {"udp": "+notcp", "tcp": "+tcp", "dot": "+tls"}[mode]
     reply = lab.load("dig", "@" + lab.ip, "-p", port, transport, "+time=3", "+tries=1",
                      "+noall", "+comments", "+answer", name + ".", "A")
-    rcode = "NXDOMAIN" if scenario == "S3" else "NOERROR"
+    address = BLOCKED[lab.target] if scenario == "S3" else "192.0.2.77"
+    rcode = "NXDOMAIN" if address is None else "NOERROR"
     answers = [line.split() for line in reply.splitlines() if line and not line.startswith(";")]
-    expected = [] if scenario == "S3" else [["IN", "A", "192.0.2.77"]]
+    expected = [] if address is None else [["IN", "A", address]]
     if f"status: {rcode}," not in reply or [row[2:] for row in answers] != expected:
         raise RuntimeError(f"{scenario} returned an unexpected reply for {name}\n{reply}")
     return {"passed": True, "name": name, "rcode": rcode, "answers": answers}
@@ -173,20 +184,23 @@ def check_reply(lab, scenario, mode, port):
 def repetition(lab, scenario, batch, full):
     mode = MODES[scenario]
     port = lab.dot if mode == "dot" else lab.port
-    check = check_reply(lab, scenario, mode, port)
     command = ["dnsperf", "-s", lab.ip, "-p", port, "-m", mode, "-t", "1", "-d", "/tmp/queries"]
     if mode != "udp":
         # dnsperf polls the socket during each handshake. Printing a warning per poll
         # can dominate the load generator. Timeouts and send errors stay visible.
-        command.extend(["-O", "num-queries-per-conn=100", "-O", "suppress=sockready"])
+        command.extend(["-O", "num-queries-per-conn=50", "-O", "suppress=sockready"])
     generate = 'fixtures/make-queries.sh "$@" > /tmp/queries'
     if scenario != "S2":
         lab.load("bash", "-ec", generate, "generate", scenario, batch)
     if scenario in ("S1", "S4", "S5"):
-        warm = lab.load(*command, "-n", "1", "-Q", "500")
+        # A server may forward cold TCP lookups over TCP too. Prime the same
+        # names over UDP for every transport because the lab upstream is UDP-only.
+        warm = lab.load("dnsperf", "-s", lab.ip, "-p", lab.port, "-m", "udp",
+                        "-t", "1", "-d", "/tmp/queries", "-n", "1", "-Q", "500")
         if parse(warm, 500, 2, "NOERROR", False)["correct"] != 1000:
             raise RuntimeError("Cache warm-up did not complete all 1,000 queries.")
 
+    check = check_reply(lab, scenario, mode, port, batch)
     before = lab.next_count()
     steps = []
     peak = 0
@@ -226,8 +240,8 @@ def repetition(lab, scenario, batch, full):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("target", choices=["ninlil"])
-    parser.add_argument("--config", default="N-SQLite", choices=DATABASES)
+    parser.add_argument("target", choices=BLOCKED)
+    parser.add_argument("--config", choices=DATABASES)
     parser.add_argument("--full", action="store_true", help="five rate sweeps instead of a 10 s check")
     parser.add_argument("scenarios", nargs="*", metavar="S1..S5")
     args = parser.parse_intermixed_args()
@@ -235,7 +249,11 @@ def main():
     if set(scenarios) - MODES.keys() or len(set(scenarios)) != len(scenarios):
         parser.error("Specify each scenario at most once and choose from S1 to S5.")
 
-    lab = Lab(args.config)
+    if args.target == "ninlil":
+        args.config = args.config or "N-SQLite"
+    elif args.config:
+        parser.error("Only Ninlil has a storage configuration.")
+    lab = Lab(args.target, args.config)
     if lab.run("docker", "network", "ls", "-q", "--filter", "name=^ninlil-bench$"):
         parser.error("The ninlil-bench network is in use. Run only one benchmark at a time.")
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -243,8 +261,13 @@ def main():
     result = dict(target=args.target, config=args.config, full=args.full, scenarios={},
                   commands=lab.commands, invocation=shlex.join(["./run.sh", *sys.argv[1:]]))
     try:
-        lab.start(args.target)
+        lab.start()
         result.update(lab.metadata())
+        if args.target != "ninlil":
+            result["scenarios"]["S6"] = {"status": "not-applicable"}
+        if args.target == "pihole":
+            result["scenarios"]["S5"] = {"status": "not-supported"}
+            scenarios = [scenario for scenario in scenarios if scenario != "S5"]
         if "S5" in scenarios and not result["dnsperf_dot"]:
             raise RuntimeError("This dnsperf build lacks DoT support.")
         for scenario in scenarios:
@@ -259,7 +282,8 @@ def main():
         lab.compose("down", "--timeout", "2", "--volumes")
 
     directory.mkdir(parents=True)
-    path = directory / f"{args.target}-{args.config}.json"
+    suffix = f"-{args.config}" if args.config else ""
+    path = directory / f"{args.target}{suffix}.json"
     path.write_text(json.dumps(result, indent=2) + "\n")
     print(path)
 

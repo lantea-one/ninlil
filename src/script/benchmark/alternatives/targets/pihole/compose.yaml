@@ -1,0 +1,28 @@
+# Run Pi-hole with the benchmark's internal network and temporary BENCH_PASSWORD.
+# Its DNS listeners stay on the bridge. A fresh instance imports only the synthetic list.
+services:
+  pihole:
+    image: pihole/pihole:2026.11.0@sha256:66c798d79a95c2691f280329c3611dba1746117c61c9f331907ca35a06a52778
+    cpuset: "0-1"
+    mem_limit: 2g
+    networks:
+      lab:
+        ipv4_address: 172.29.91.10
+    environment:
+      FTLCONF_webserver_api_password: ${BENCH_PASSWORD:?Run through run.sh}
+      FTLCONF_dns_upstreams: "172.29.91.2#53"
+      # Route the lab suffix explicitly because the resolver answers .test locally.
+      FTLCONF_misc_dnsmasq_lines: "server=/bench.test/172.29.91.2#53"
+      FTLCONF_dns_dnssec: "false"
+      FTLCONF_dns_rateLimit_count: "0"
+      FTLCONF_dns_rateLimit_interval: "0"
+      FTLCONF_ntp_sync_active: "false"
+    # Gravity checks DNS before the local listener starts. The internal bridge cannot
+    # resolve public names, so use the lab upstream for that check inside this container.
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        printf '%s\n' 'nameserver 172.29.91.2' > /etc/resolv.conf
+        printf '%s\n' 'http://172.29.91.3:8000/domains.txt' > /etc/pihole/adlists.list
+        exec start.sh

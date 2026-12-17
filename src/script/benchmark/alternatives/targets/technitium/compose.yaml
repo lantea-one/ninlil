@@ -1,0 +1,18 @@
+# Add the pinned Technitium image and its management port to the benchmark.
+# BENCH_PASSWORD sets the initial admin password. Only the lab can reach the listeners.
+services:
+  load:
+    environment:
+      TECHNITIUM_API_PORT: &management "5380"
+  technitium:
+    image: technitium/dns-server:15.6.2@sha256:eb48ac5c135f4ab936b536f74f853d53e15ab39ef37fdbc9598a089b90d9f245
+    cpuset: "0-1"
+    mem_limit: 2g
+    networks:
+      lab:
+        ipv4_address: 172.29.91.10
+    volumes:
+      - tls:/tls:ro
+    environment:
+      DNS_SERVER_ADMIN_PASSWORD: ${BENCH_PASSWORD:?Run through run.sh}
+      DNS_SERVER_WEB_SERVICE_HTTP_PORT: *management
