@@ -36,7 +36,7 @@ public static class BenchmarkDataSet
     ///     This constant contains the version of the generator; it is part of the database name
     ///     and of the marker zone name.
     /// </summary>
-    public const int Version = 5;
+    public const int Version = 6;
 
     /// <summary>
     ///     This constant contains the seed of the random generator.
@@ -274,7 +274,8 @@ public static class BenchmarkDataSet
     ///     <paramref name="now" />, oldest first, with time-ordered version 7 ids like the real
     ///     log writes: clients and names follow a Zipf distribution, A queries are
     ///     60 %, AAAA 25 %, HTTPS 8 % and the rest TXT or MX; NoError is 85 %, NXDOMAIN 10 % and
-    ///     SERVFAIL 5 %.
+    ///     SERVFAIL 5 %. Positive A and AAAA answers carry a presentation summary for
+    ///     each record. Some single-address replies represent a domain list denial.
     /// </summary>
     public static IEnumerable<DnsQueryLogEntryEntity> GenerateQueryLog(
         BenchmarkDataSetShape shape,
@@ -288,6 +289,7 @@ public static class BenchmarkDataSet
         ZipfSampler names = new(shape.QueryLogNames);
 
         int total = count ?? shape.QueryLogEntries;
+        Guid listId = new("7a5e620f-6db3-45df-b649-c3c417f7f483");
 
         for (int index = 0; index < total; index++)
         {
@@ -305,6 +307,29 @@ public static class BenchmarkDataSet
                 - QueryLogSpan
                 + TimeSpan.FromTicks((long)((index + random.NextDouble()) * slice));
 
+            // Derive outcomes from the same draws so the search keys keep their distribution.
+            string name = QueriedName(names.Next(random));
+            DnsResourceRecordTypeEnum type = typeRoll switch
+            {
+                < 0.60 => DnsResourceRecordTypeEnum.A,
+                < 0.85 => DnsResourceRecordTypeEnum.Aaaa,
+                < 0.93 => DnsResourceRecordTypeEnum.Https,
+                < 0.97 => DnsResourceRecordTypeEnum.Txt,
+                _ => DnsResourceRecordTypeEnum.MX,
+            };
+            int answers = codeRoll < 0.85 ? 1 + random.Next(3) : 0;
+            bool address = type is DnsResourceRecordTypeEnum.A or DnsResourceRecordTypeEnum.Aaaa;
+            bool blocked = address && answers == 1 && index % 3 == 0;
+            DnsAnswerSourceEnum source = blocked
+                ? DnsAnswerSourceEnum.Blocked
+                : (index % 10) switch
+                {
+                    < 5 => DnsAnswerSourceEnum.Cache,
+                    < 8 => DnsAnswerSourceEnum.Forwarder,
+                    8 => DnsAnswerSourceEnum.Recursive,
+                    _ => DnsAnswerSourceEnum.Authoritative,
+                };
+
             yield return new DnsQueryLogEntryEntity
             {
                 Id = Guid.CreateVersion7(occurred),
@@ -312,26 +337,55 @@ public static class BenchmarkDataSet
                 OccurredAtUtc = occurred,
                 ClientAddress = ClientAddress(clientRank),
                 Protocol = DnsTransportProtocolEnum.Udp,
-                QueriedName = QueriedName(names.Next(random)),
-                QueriedType = typeRoll switch
-                {
-                    < 0.60 => DnsResourceRecordTypeEnum.A,
-                    < 0.85 => DnsResourceRecordTypeEnum.Aaaa,
-                    < 0.93 => DnsResourceRecordTypeEnum.Https,
-                    < 0.97 => DnsResourceRecordTypeEnum.Txt,
-                    _ => DnsResourceRecordTypeEnum.MX,
-                },
+                QueriedName = name,
+                QueriedType = type,
                 ResponseCode = codeRoll switch
                 {
                     < 0.85 => DnsResponseCodeEnum.NoError,
                     < 0.95 => DnsResponseCodeEnum.NxDomain,
                     _ => DnsResponseCodeEnum.ServerFailure,
                 },
-                AnswerCount = codeRoll < 0.85 ? 1 + random.Next(3) : 0,
+                AnswerCount = answers,
                 ClientIdentifier = ClientIdentifier(identifiers.Next(random)),
                 ClientProtocolVersion = InternetProtocolVersionEnum.IPv4,
+                Opcode = DnsOpcodeEnum.Query,
+                AnswerSource = source,
+                Upstream = source switch
+                {
+                    DnsAnswerSourceEnum.Forwarder => "Primary resolver",
+                    DnsAnswerSourceEnum.Recursive => "recursive",
+                    _ => null,
+                },
+                ElapsedMicroseconds = source
+                    is DnsAnswerSourceEnum.Forwarder
+                        or DnsAnswerSourceEnum.Recursive
+                    ? 1000 + index % 20000
+                    : 10 + index % 100,
+                IsAuthenticData = !blocked && codeRoll < 0.85 && index % 5 == 1,
+                BlockKind = blocked ? DnsBlockKindEnum.DomainList : null,
+                BlockListId = blocked ? listId : null,
+                BlockListName = blocked ? "Advertising" : null,
+                BlockRule = blocked ? name : null,
+                AnswerSummary =
+                    address && answers > 0 ? AddressSummary(name, type, answers, blocked) : null,
             };
         }
+    }
+
+    private static string AddressSummary(
+        string name,
+        DnsResourceRecordTypeEnum type,
+        int answers,
+        bool blocked
+    )
+    {
+        string[] records = new string[answers];
+        for (int index = 0; index < answers; index++)
+            records[index] =
+                type == DnsResourceRecordTypeEnum.A
+                    ? $"{name} 300 IN A {(blocked ? "0.0.0.0" : $"192.0.2.{index + 1}")}"
+                    : $"{name} 300 IN AAAA {(blocked ? "::" : $"2001:db8::{index + 1}")}";
+        return string.Join('\n', records);
     }
 
     private static ZoneEntity NewZone(string name, DateTimeOffset now) =>

@@ -3,6 +3,7 @@ using MongoDB.Bson.Serialization;
 using MongoDB.Bson.Serialization.Conventions;
 using MongoDB.Bson.Serialization.Serializers;
 using Ninlil.Dhcp.Data.Abstractions.Entity;
+using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Data.Abstractions.Entity;
 
 // Define our namespace.
@@ -106,7 +107,13 @@ public static class MongoClassMapRegistrar
             RegisterEntity<WebhookSubscriptionEntity>();
             RegisterEntity<WebhookDeliveryAttemptEntity>();
             RegisterEntity<DnsRewriteEntity>();
-            RegisterEntity<DnsQueryLogEntryEntity>();
+            // A document without outcome fields must read like a migrated relational row.
+            RegisterEntity<DnsQueryLogEntryEntity>(map =>
+            {
+                map.GetMemberMap(entry => entry.AnswerSource)
+                    .SetDefaultValue(DnsAnswerSourceEnum.Server);
+                map.GetMemberMap(entry => entry.Opcode).SetDefaultValue(DnsOpcodeEnum.Query);
+            });
             RegisterEntity<DnsAccessControlRuleEntity>();
             RegisterEntity<DnsClientStaticAddressMappingEntity>();
             RegisterEntity<ClusterNodeEntity>();

@@ -262,7 +262,11 @@ public static class MongoIndexCatalog
                 .Desc(entry => entry.OccurredAtUtc)
                 .AscDesc(entry => entry.ClientAddress, entry => entry.OccurredAtUtc)
                 .AscDesc(entry => entry.ClientIdentifier, entry => entry.OccurredAtUtc)
-                .AscDesc(entry => entry.ResponseCode, entry => entry.OccurredAtUtc),
+                .AscDesc(entry => entry.ResponseCode, entry => entry.OccurredAtUtc)
+                .AscDesc(entry => entry.AnswerSource, entry => entry.OccurredAtUtc)
+                .AscDesc(entry => entry.BlockListId, entry => entry.OccurredAtUtc)
+                .AscDesc(entry => entry.Upstream, entry => entry.OccurredAtUtc)
+                .AscDesc(entry => entry.Opcode, entry => entry.OccurredAtUtc),
             logger,
             stoppingToken,
             "QueriedName_1",

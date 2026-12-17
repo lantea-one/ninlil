@@ -58,22 +58,7 @@ public class QueryLogWriteBenchmarks : StorageBenchmarkBase
             foreach (DnsQueryLogEntryEntity template in _template)
             {
                 // A fresh id and a new instance per save: the entities are tracked by the scope.
-                await repository.AddAsync(
-                    new DnsQueryLogEntryEntity
-                    {
-                        Id = Guid.NewGuid(),
-                        CreatedAtUtc = template.CreatedAtUtc,
-                        OccurredAtUtc = MarkerTime,
-                        ClientAddress = template.ClientAddress,
-                        Protocol = template.Protocol,
-                        QueriedName = template.QueriedName,
-                        QueriedType = template.QueriedType,
-                        ResponseCode = template.ResponseCode,
-                        AnswerCount = template.AnswerCount,
-                        ClientIdentifier = template.ClientIdentifier,
-                        ClientProtocolVersion = template.ClientProtocolVersion,
-                    }
-                );
+                await repository.AddAsync(CopyEntry(template, Guid.NewGuid()));
             }
 
             return await provider.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
@@ -87,22 +72,37 @@ public class QueryLogWriteBenchmarks : StorageBenchmarkBase
             await provider
                 .GetRequiredService<IDnsQueryLogRepository>()
                 .AddRangeAsync([
-                    .. _template.Select(template => new DnsQueryLogEntryEntity
-                    {
-                        Id = Guid.CreateVersion7(MarkerTime),
-                        CreatedAtUtc = template.CreatedAtUtc,
-                        OccurredAtUtc = MarkerTime,
-                        ClientAddress = template.ClientAddress,
-                        Protocol = template.Protocol,
-                        QueriedName = template.QueriedName,
-                        QueriedType = template.QueriedType,
-                        ResponseCode = template.ResponseCode,
-                        AnswerCount = template.AnswerCount,
-                        ClientIdentifier = template.ClientIdentifier,
-                        ClientProtocolVersion = template.ClientProtocolVersion,
-                    }),
+                    .. _template.Select(template =>
+                        CopyEntry(template, Guid.CreateVersion7(MarkerTime))
+                    ),
                 ]);
 
             return await provider.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
         });
+
+    private static DnsQueryLogEntryEntity CopyEntry(DnsQueryLogEntryEntity template, Guid id) =>
+        new()
+        {
+            Id = id,
+            CreatedAtUtc = template.CreatedAtUtc,
+            OccurredAtUtc = MarkerTime,
+            ClientAddress = template.ClientAddress,
+            Protocol = template.Protocol,
+            QueriedName = template.QueriedName,
+            QueriedType = template.QueriedType,
+            ResponseCode = template.ResponseCode,
+            AnswerCount = template.AnswerCount,
+            ClientIdentifier = template.ClientIdentifier,
+            ClientProtocolVersion = template.ClientProtocolVersion,
+            Opcode = template.Opcode,
+            AnswerSource = template.AnswerSource,
+            Upstream = template.Upstream,
+            ElapsedMicroseconds = template.ElapsedMicroseconds,
+            IsAuthenticData = template.IsAuthenticData,
+            BlockKind = template.BlockKind,
+            BlockListId = template.BlockListId,
+            BlockListName = template.BlockListName,
+            BlockRule = template.BlockRule,
+            AnswerSummary = template.AnswerSummary,
+        };
 }

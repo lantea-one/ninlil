@@ -1,5 +1,6 @@
 using MongoDB.Bson;
 using MongoDB.Driver;
+using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Data.Abstractions.Repository;
 
@@ -180,6 +181,43 @@ public class DnsQueryLogMongoRepository
 
         if (criteria.ClientProtocolVersion is { } clientProtocolVersion)
             filter &= builder.Eq(entry => entry.ClientProtocolVersion, clientProtocolVersion);
+
+        // Documents without outcome fields deserialize as Server and Query. Include them in
+        // the corresponding searches so the same filters match migrated relational rows.
+        if (criteria.AnswerSource is { } answerSource)
+        {
+            FilterDefinition<DnsQueryLogEntryEntity> match = builder.Eq(
+                entry => entry.AnswerSource,
+                answerSource
+            );
+            filter &=
+                answerSource == DnsAnswerSourceEnum.Server
+                    ? match | builder.Exists(entry => entry.AnswerSource, false)
+                    : match;
+        }
+
+        if (criteria.BlockedOnly is { } blockedOnly)
+            filter &= blockedOnly
+                ? builder.Eq(entry => entry.AnswerSource, DnsAnswerSourceEnum.Blocked)
+                : builder.Ne(entry => entry.AnswerSource, DnsAnswerSourceEnum.Blocked);
+
+        if (criteria.BlockListId is { } blockListId)
+            filter &= builder.Eq(entry => entry.BlockListId, blockListId);
+
+        if (!string.IsNullOrWhiteSpace(criteria.Upstream))
+            filter &= builder.Eq(entry => entry.Upstream, criteria.Upstream);
+
+        if (criteria.Opcode is { } opcode)
+        {
+            FilterDefinition<DnsQueryLogEntryEntity> match = builder.Eq(
+                entry => entry.Opcode,
+                opcode
+            );
+            filter &=
+                opcode == DnsOpcodeEnum.Query
+                    ? match | builder.Exists(entry => entry.Opcode, false)
+                    : match;
+        }
 
         return filter;
     }

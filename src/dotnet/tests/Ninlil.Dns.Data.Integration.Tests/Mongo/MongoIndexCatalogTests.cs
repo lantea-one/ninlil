@@ -75,6 +75,10 @@ public sealed class MongoIndexCatalogTests(MongoDbEngineFixture fixture)
             "ClientAddress:1,OccurredAtUtc:-1",
             "ClientIdentifier:1,OccurredAtUtc:-1",
             "ResponseCode:1,OccurredAtUtc:-1",
+            "AnswerSource:1,OccurredAtUtc:-1",
+            "BlockListId:1,OccurredAtUtc:-1",
+            "Upstream:1,OccurredAtUtc:-1",
+            "Opcode:1,OccurredAtUtc:-1",
         ],
         ["NinlilDnsWebhookDeliveryAttempts"] =
         [

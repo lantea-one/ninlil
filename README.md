@@ -119,7 +119,9 @@ table, and [`LICENSE`](./LICENSE) for the MIT license text.
 - **DNS rewrites** (lightweight domain-to-address/CNAME overrides), general **rate limiting**, and
   **RFC 7873 DNS Cookies** for abuse hardening.
 - **A persistent, searchable query log** with configurable privacy levels and a per-client activity
-  view.
+  view. The log schema keeps the opcode separate from the question type so it can distinguish
+  an UPDATE from an SOA lookup. Entries without an opcode read as `Query`. An upgrade cannot
+  recover the operation or timing of those older entries.
 - **Outbound subscribable webhooks** for zone changes, cache evictions, DNSSEC re-signing, ACME
   renewal outcomes, cloud sync failures, and trust-anchor rollovers, with persisted delivery retry
   that survives a restart. See [Clustering, events and webhooks](#clustering-events-and-webhooks).
