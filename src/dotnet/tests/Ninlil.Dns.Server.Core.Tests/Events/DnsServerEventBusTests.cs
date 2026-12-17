@@ -23,6 +23,66 @@ public class DnsServerEventBusTests
 {
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(10);
 
+    /// <summary>The seven fields shared with peers that do not publish resolution details.</summary>
+    private sealed record BasicAnswer(
+        DateTimeOffset OccurredAtUtc,
+        DnsTransportProtocolEnum Protocol,
+        IPAddress RemoteAddress,
+        string QueriedName,
+        DnsResourceRecordTypeEnum? QueriedType,
+        DnsResponseCodeEnum ResponseCode,
+        int AnswerCount
+    );
+
+    /// <summary>Both broker payload shapes retain the shared fields across a rolling upgrade.</summary>
+    [Fact]
+    public void TryDecode_AnsweredEvent_ReadsBothBasicAndDetailedPayloads()
+    {
+        DnsQueryAnsweredEvent answer = new(
+            DateTimeOffset.UtcNow,
+            DnsTransportProtocolEnum.Udp,
+            IPAddress.Loopback,
+            "ads.test",
+            DnsResourceRecordTypeEnum.A,
+            DnsResponseCodeEnum.NoError,
+            1,
+            AnswerSource: DnsAnswerSourceEnum.Blocked,
+            ElapsedMicroseconds: 50,
+            BlockKind: DnsBlockKindEnum.DomainList,
+            BlockListId: Guid.NewGuid(),
+            BlockListName: "Ads",
+            BlockRule: "ads.test",
+            AnswerSummary: "ads.test. 60 IN A 0.0.0.0"
+        );
+        DnsServerEventEnvelope envelope = DnsServerEventEnvelopeCodec.Encode(
+            answer,
+            Guid.NewGuid()
+        );
+        Assert.True(DnsServerEventEnvelopeCodec.TryDecode(envelope, out IDnsServerEvent detailed));
+        Assert.Equal(answer, Assert.IsType<DnsQueryAnsweredEvent>(detailed));
+
+        BasicAnswer basic = Ninlil.Common.Serializer.JsonSerializer.Deserialize<BasicAnswer>(
+            envelope.PayloadJson
+        );
+        DnsServerEventEnvelope legacy = envelope with
+        {
+            PayloadJson = Ninlil.Common.Serializer.JsonSerializer.Serialize(basic),
+        };
+        Assert.True(DnsServerEventEnvelopeCodec.TryDecode(legacy, out IDnsServerEvent decoded));
+        Assert.Equal(
+            new DnsQueryAnsweredEvent(
+                answer.OccurredAtUtc,
+                answer.Protocol,
+                answer.RemoteAddress,
+                answer.QueriedName,
+                answer.QueriedType,
+                answer.ResponseCode,
+                answer.AnswerCount
+            ),
+            Assert.IsType<DnsQueryAnsweredEvent>(decoded)
+        );
+    }
+
     [Fact]
     public async Task Publish_WithABrokerTransport_DeliversLocallyExactlyOnce()
     {
@@ -254,7 +314,9 @@ public class DnsServerEventBusTests
                     $"q{index}.test",
                     DnsResourceRecordTypeEnum.A,
                     DnsResponseCodeEnum.NoError,
-                    0
+                    0,
+                    AnswerSource: DnsAnswerSourceEnum.Authoritative,
+                    ElapsedMicroseconds: 1
                 )
             );
         }
@@ -292,7 +354,9 @@ public class DnsServerEventBusTests
                     $"q{index}.test",
                     DnsResourceRecordTypeEnum.A,
                     DnsResponseCodeEnum.NoError,
-                    0
+                    0,
+                    AnswerSource: DnsAnswerSourceEnum.Authoritative,
+                    ElapsedMicroseconds: 1
                 )
             );
 
@@ -626,7 +690,9 @@ public class DnsServerEventBusTests
                     LocalSubscriber.MarkerName,
                     DnsResourceRecordTypeEnum.A,
                     DnsResponseCodeEnum.NoError,
-                    0
+                    0,
+                    AnswerSource: DnsAnswerSourceEnum.Authoritative,
+                    ElapsedMicroseconds: 1
                 )
             );
 

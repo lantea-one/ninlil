@@ -49,6 +49,11 @@ public sealed record IterativeResolutionResult(
     public IReadOnlyList<CnameChainHop> CnameChain { get; init; } = CnameChain ?? [];
 
     /// <summary>
+    ///     Whether the records and any CNAME hops that form this result came from the cache.
+    /// </summary>
+    internal bool AnswerFromCache { get; init; }
+
+    /// <summary>
     ///     This method builds a <see cref="RecursiveResolutionStatusEnum.ServFail" /> result.
     /// </summary>
     public static IterativeResolutionResult ServFail() =>

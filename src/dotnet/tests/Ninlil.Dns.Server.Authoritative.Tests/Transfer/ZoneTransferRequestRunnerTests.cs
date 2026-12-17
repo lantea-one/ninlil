@@ -68,6 +68,10 @@ public sealed class ZoneTransferRequestRunnerTests
         Assert.Equal(2, written.Count);
         DnsQueryAnsweredEvent answered = Assert.Single(publisher.Events);
         Assert.Equal(5, answered.AnswerCount);
+        Assert.Equal(DnsAnswerSourceEnum.ZoneTransfer, answered.AnswerSource);
+        Assert.Equal(DnsOpcodeEnum.Query, answered.Opcode);
+        Assert.True(answered.ElapsedMicroseconds > 0);
+        Assert.Null(answered.AnswerSummary);
         Assert.Equal(DnsResponseCodeEnum.NoError, answered.ResponseCode);
         Assert.Equal(DnsResourceRecordTypeEnum.Axfr, answered.QueriedType);
         Assert.Equal("zone.example", answered.QueriedName.TrimEnd('.'));
@@ -88,6 +92,8 @@ public sealed class ZoneTransferRequestRunnerTests
         DnsQueryAnsweredEvent answered = Assert.Single(publisher.Events);
         Assert.Equal(DnsResponseCodeEnum.Refused, answered.ResponseCode);
         Assert.Equal(0, answered.AnswerCount);
+        Assert.Equal(DnsAnswerSourceEnum.ZoneTransfer, answered.AnswerSource);
+        Assert.True(answered.ElapsedMicroseconds > 0);
     }
 
     [Fact]

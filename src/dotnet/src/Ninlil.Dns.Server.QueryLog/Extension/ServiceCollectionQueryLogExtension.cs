@@ -40,6 +40,7 @@ public static class ServiceCollectionQueryLogExtension
         if (options.Enable)
         {
             instance.AddSingleton<DnsQueryLogQueue>();
+            instance.AddSingleton<IDnsAnswerSummaryPolicy, QueryLogAnswerSummaryPolicy>();
             instance.AddHostedService<DnsQueryLogWriterService>();
             instance.AddSingleton<
                 IDnsServerEventSubscriber<DnsQueryAnsweredEvent>,

@@ -209,9 +209,8 @@ public sealed partial class ForwarderQueryResolverTests : IDisposable
 
         ForwarderQueryResolver resolver = CreateResolver();
 
-        DnsQueryResolution resolution = await resolver.TryResolveAsync(
-            BuildContext(BuildQuery(7, "www.example.com."))
-        );
+        DnsQueryContext query = BuildContext(BuildQuery(7, "www.example.com."));
+        DnsQueryResolution resolution = await resolver.TryResolveAsync(query);
 
         Assert.True(resolution.IsHandled);
         ARecordData answer = (ARecordData)
@@ -220,6 +219,8 @@ public sealed partial class ForwarderQueryResolverTests : IDisposable
                 resolution.Response.Answers[0].Data
             );
         Assert.Equal(IPAddress.Parse("203.0.113.99"), answer.Address);
+        Assert.Equal(DnsAnswerSourceEnum.Forwarder, query.Outcome.AnswerSource);
+        Assert.Equal("example.com", query.Outcome.Upstream);
     }
 
     /// <summary>
@@ -381,7 +382,11 @@ public sealed partial class ForwarderQueryResolverTests : IDisposable
         );
     }
 
-    private async Task SeedForwarderAsync(string definitionString, int sortOrder = 0)
+    private async Task SeedForwarderAsync(
+        string definitionString,
+        int sortOrder = 0,
+        string name = null
+    )
     {
         using IServiceScope scope = _provider.CreateScope();
         IDnsForwarderRepository repository =
@@ -391,7 +396,7 @@ public sealed partial class ForwarderQueryResolverTests : IDisposable
             new DnsForwarderEntity
             {
                 Id = Guid.NewGuid(),
-                Name = $"forwarder-{Guid.NewGuid():N}",
+                Name = name ?? $"forwarder-{Guid.NewGuid():N}",
                 DefinitionString = definitionString,
                 SortOrder = sortOrder,
                 CreatedAtUtc = DateTimeOffset.UtcNow,

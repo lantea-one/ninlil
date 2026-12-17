@@ -6,6 +6,7 @@ using Ninlil.Dns.Common.Wire;
 using Ninlil.Dns.Common.Wire.Records;
 using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Data.Abstractions.Repository;
+using Ninlil.Dns.Server.Core.Events;
 using Ninlil.Dns.Server.Core.Pipeline;
 using Ninlil.Dns.Server.Core.Resolution;
 using Ninlil.Dns.Server.Core.Rewrites;
@@ -78,17 +79,16 @@ public sealed partial class ForwarderQueryResolverTests
         using FakeUdpUpstream upstream = FakeUdpUpstream.Start(
             BuildPositiveResponse(IPAddress.Parse("192.0.2.10"))
         );
-        await SeedForwarderAsync($"127.0.0.1:{upstream.Port}");
+        const string upstreamName = "LAN resolver";
+        await SeedForwarderAsync($" 127.0.0.1:{upstream.Port} ", name: upstreamName);
         ForwardedResponseCache cache = CreateResponseCache();
         ForwarderQueryResolver resolver = CreateCachingResolver(cache);
 
-        DnsQueryResolution first = await resolver.TryResolveAsync(
-            BuildContext(BuildQuery(1, "example.com."))
-        );
+        DnsQueryContext firstQuery = BuildContext(BuildQuery(1, "example.com."));
+        DnsQueryContext secondQuery = BuildContext(BuildQuery(2, "EXAMPLE.com."));
+        DnsQueryResolution first = await resolver.TryResolveAsync(firstQuery);
         _cacheClock.Advance(TimeSpan.FromSeconds(1));
-        DnsQueryResolution second = await resolver.TryResolveAsync(
-            BuildContext(BuildQuery(2, "EXAMPLE.com."))
-        );
+        DnsQueryResolution second = await resolver.TryResolveAsync(secondQuery);
 
         Assert.Equal(1, upstream.QueryCount);
         Assert.True(second.IsHandled);
@@ -99,6 +99,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(300u, FirstAnswerTtl(first));
         Assert.Equal(299u, FirstAnswerTtl(second));
         Assert.Equal(1, cache.GetStatistics().Hits);
+        Assert.Equal(DnsAnswerSourceEnum.Forwarder, firstQuery.Outcome.AnswerSource);
+        Assert.Equal(upstreamName, firstQuery.Outcome.Upstream);
+        Assert.Equal(DnsAnswerSourceEnum.Cache, secondQuery.Outcome.AnswerSource);
+        Assert.Null(secondQuery.Outcome.Upstream);
     }
 
     [Fact]
@@ -228,7 +232,8 @@ public sealed partial class ForwarderQueryResolverTests
     public async Task Cache_OnAHit_EachClientsOwnBlockListStillApplies()
     {
         using FakeUdpUpstream upstream = FakeUdpUpstream.Start(BuildCloakedResponse());
-        await SeedForwarderAsync($"127.0.0.1:{upstream.Port}");
+        const string upstreamName = "School DNS";
+        await SeedForwarderAsync($"127.0.0.1:{upstream.Port}", name: upstreamName);
 
         // Only the 10.0.0.5 client's group blocks the tracker the answer's CNAME points at.
         await SeedScopedBlockListAsync("10.0.0.5/32", "tracker.example");
@@ -256,6 +261,24 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Empty(blockedFromCache.Answers);
         Assert.Equal(DnsResponseCodeEnum.NoError, unfilteredFromCache.ResponseCode);
         Assert.Equal(2, unfilteredFromCache.Answers.Count);
+        Assert.Collection(
+            pipeline.PublishedAnswers,
+            forwarded =>
+            {
+                Assert.Equal(DnsAnswerSourceEnum.Forwarder, forwarded.AnswerSource);
+                Assert.Equal(upstreamName, forwarded.Upstream);
+            },
+            blocked =>
+            {
+                Assert.Equal(DnsAnswerSourceEnum.Blocked, blocked.AnswerSource);
+                Assert.Null(blocked.Upstream);
+            },
+            cached =>
+            {
+                Assert.Equal(DnsAnswerSourceEnum.Cache, cached.AnswerSource);
+                Assert.Null(cached.Upstream);
+            }
+        );
     }
 
     [Fact]
@@ -395,9 +418,18 @@ public sealed partial class ForwarderQueryResolverTests
     private sealed class CachingPipeline : IAsyncDisposable
     {
         private readonly DnsQueryProcessingPipeline _pipeline;
+        private readonly RecordingEventPublisher _events;
         private ushort _nextId = 100;
 
-        private CachingPipeline(DnsQueryProcessingPipeline pipeline) => _pipeline = pipeline;
+        private CachingPipeline(DnsQueryProcessingPipeline pipeline, RecordingEventPublisher events)
+        {
+            _pipeline = pipeline;
+            _events = events;
+        }
+
+        /// <summary>The answered-query events published before each reply reaches the client.</summary>
+        public IEnumerable<DnsQueryAnsweredEvent> PublishedAnswers =>
+            _events.Published.OfType<DnsQueryAnsweredEvent>();
 
         public static async Task<CachingPipeline> StartAsync(
             ForwarderQueryResolverTests fixture,
@@ -431,7 +463,7 @@ public sealed partial class ForwarderQueryResolverTests
             );
             await pipeline.StartAsync(CancellationToken.None);
 
-            return new CachingPipeline(pipeline);
+            return new CachingPipeline(pipeline, events);
         }
 
         public async Task<DnsMessage> QueryAsync(string clientAddress, string name)

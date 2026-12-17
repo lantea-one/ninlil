@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading.Channels;
 using Microsoft.Extensions.Hosting;
@@ -135,6 +136,7 @@ namespace Ninlil.Dns.Server.Core.Pipeline;
 ///     The TSIG service. <c>AddNinlilDnsServerTsig</c> registers it; <see langword="null" />
 ///     (a test building the pipeline directly) ignores TSIG records, and replies go out unsigned.
 /// </param>
+/// <param name="answerSummaryPolicy">Requests answer text only while a subscriber needs it.</param>
 public sealed class DnsQueryProcessingPipeline(
     IDnsQueryDispatcher dispatcher,
     IOptionsMonitor<DnsQueryProcessingPipelineOptions> options,
@@ -145,7 +147,8 @@ public sealed class DnsQueryProcessingPipeline(
     IDnsRewriteEngine rewriteEngine = null,
     IDnsClientScheduleEngine scheduleEngine = null,
     IDnsServerEventPublisher eventPublisher = null,
-    IDnsTransactionSignatureService transactionSignatureService = null
+    IDnsTransactionSignatureService transactionSignatureService = null,
+    IDnsAnswerSummaryPolicy answerSummaryPolicy = null
 ) : IHostedService, IAsyncDisposable
 {
     /// <summary>
@@ -441,6 +444,9 @@ public sealed class DnsQueryProcessingPipeline(
         ///     <see cref="RespondAsync" /> has run for the query.
         /// </summary>
         public volatile bool Settled;
+
+        /// <summary>Measures processing from worker entry, including policy checks and resolution.</summary>
+        public long Started { get; } = Stopwatch.GetTimestamp();
     }
 
     /// <summary>
@@ -681,6 +687,8 @@ public sealed class DnsQueryProcessingPipeline(
     {
         DnsMessage request = context.Request;
         DnsMessage response = null;
+        DnsFilterDecision block = null;
+        DnsBlockKindEnum? blockKind = null;
         bool alreadyDenied = false;
         bool signatureFailed = false;
         if (context.TransactionSignature is { IsVerified: false } signature)
@@ -743,6 +751,14 @@ public sealed class DnsQueryProcessingPipeline(
 
             if (scheduleDecision.IsBlocked)
             {
+                context.Outcome.SetSource(DnsAnswerSourceEnum.Blocked);
+                blockKind = scheduleDecision.Kind switch
+                {
+                    DnsClientScheduleMatchKindEnum.ClientPause => DnsBlockKindEnum.ClientPause,
+                    DnsClientScheduleMatchKindEnum.GroupPause => DnsBlockKindEnum.GroupPause,
+                    DnsClientScheduleMatchKindEnum.Schedule => DnsBlockKindEnum.Schedule,
+                    _ => null,
+                };
                 logger.LogDebug(
                     "Blocking a query from {RemoteAddress}: {Reason}.",
                     message.RemoteAddress,
@@ -767,6 +783,8 @@ public sealed class DnsQueryProcessingPipeline(
 
             if (domainDecision.IsDenied)
             {
+                block = domainDecision;
+                context.Outcome.SetSource(DnsAnswerSourceEnum.Blocked);
                 logger.LogDebug(
                     "Blocking a query for {Name} from {RemoteAddress}: {Reason}.",
                     request.Questions[0].Name,
@@ -797,6 +815,8 @@ public sealed class DnsQueryProcessingPipeline(
                     message.RemoteAddress
                 );
 
+                context.Outcome.SetSource(DnsAnswerSourceEnum.Rewrite);
+
                 // A CNAME answer to an A or AAAA question gets the target's addresses, so a stub
                 // resolver that does not chase CNAMEs can use it.
                 response = await RewriteTargetChaser.CompleteAsync(
@@ -820,13 +840,17 @@ public sealed class DnsQueryProcessingPipeline(
             && response.ResponseCode == DnsResponseCodeEnum.NxDomain
         )
         {
-            response =
-                await rewriteEngine.TryBuildNoDataForNxDomainAsync(
-                    request,
-                    response,
-                    message.RemoteAddress,
-                    stoppingToken
-                ) ?? response;
+            DnsMessage noData = await rewriteEngine.TryBuildNoDataForNxDomainAsync(
+                request,
+                response,
+                message.RemoteAddress,
+                stoppingToken
+            );
+            if (noData is not null)
+            {
+                context.Outcome.SetSource(DnsAnswerSourceEnum.Rewrite);
+                response = noData;
+            }
         }
 
         // Response IP blocking: an answer whose A/AAAA records name a blocked address is
@@ -843,6 +867,8 @@ public sealed class DnsQueryProcessingPipeline(
 
             if (responseDecision.IsDenied)
             {
+                block = responseDecision;
+                context.Outcome.SetSource(DnsAnswerSourceEnum.Blocked);
                 logger.LogDebug(
                     "Blocking a response for {Name} to {RemoteAddress}: {Reason}.",
                     request.Questions.Count > 0 ? request.Questions[0].Name : null,
@@ -903,6 +929,16 @@ public sealed class DnsQueryProcessingPipeline(
                 };
         }
 
+        if (block is not null)
+            blockKind = block.Kind switch
+            {
+                DnsFilterMatchKindEnum.DomainList => DnsBlockKindEnum.DomainList,
+                DnsFilterMatchKindEnum.CnameTarget => DnsBlockKindEnum.CnameTarget,
+                DnsFilterMatchKindEnum.ResponseAddress => DnsBlockKindEnum.ResponseAddress,
+                DnsFilterMatchKindEnum.ClientSource => DnsBlockKindEnum.ClientSource,
+                _ => null,
+            };
+
         // Published once, after every check that could replace the response (see the
         // eventPublisher parameter). The answer count is taken before UDP truncation.
         eventPublisher?.Publish(
@@ -913,7 +949,22 @@ public sealed class DnsQueryProcessingPipeline(
                 request.Questions.Count > 0 ? request.Questions[0].Name.ToString() : null,
                 request.Questions.Count > 0 ? request.Questions[0].Type : null,
                 response.ResponseCode,
-                response.Answers.Count
+                response.Answers.Count,
+                request.Opcode,
+                context.Outcome.AnswerSource,
+                context.Outcome.Upstream,
+                Math.Max(
+                    1,
+                    Stopwatch.GetElapsedTime(state.Started).Ticks / TimeSpan.TicksPerMicrosecond
+                ),
+                response.AuthenticData,
+                blockKind,
+                block?.ListId,
+                block?.ListName,
+                block?.MatchedRule,
+                answerSummaryPolicy?.Enabled == true
+                    ? DnsAnswerSummary.Format(response.Answers)
+                    : null
             )
         );
 

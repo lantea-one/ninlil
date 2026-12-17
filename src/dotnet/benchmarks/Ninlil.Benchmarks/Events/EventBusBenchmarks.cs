@@ -95,7 +95,11 @@ public class EventBusBenchmarks
             "www.example.org",
             DnsResourceRecordTypeEnum.A,
             DnsResponseCodeEnum.NoError,
-            1
+            1,
+            AnswerSource: DnsAnswerSourceEnum.Forwarder,
+            Upstream: "Benchmark upstream",
+            ElapsedMicroseconds: 125,
+            AnswerSummary: "www.example.org. 60 IN A 192.0.2.1"
         );
 
         await PublishBatchAsync();

@@ -47,6 +47,12 @@ public record DnsQueryContext(
 )
 {
     /// <summary>
+    ///     Tracks the answer selected by the resolvers and any later pipeline override.
+    ///     Independent lookups need separate outcomes.
+    /// </summary>
+    public DnsQueryOutcome Outcome { get; init; } = new();
+
+    /// <summary>
     ///     This property contains the outcome of checking the request's TSIG record, or
     ///     <see langword="null" /> when the request is unsigned or the pipeline has no
     ///     <see cref="IDnsTransactionSignatureService" />. A resolver that requires TSIG (dynamic

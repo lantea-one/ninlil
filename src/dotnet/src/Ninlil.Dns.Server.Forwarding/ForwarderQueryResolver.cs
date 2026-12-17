@@ -278,7 +278,7 @@ public sealed class ForwarderQueryResolver(
             );
 
         if (responseCache.TryGet(lookupKey, context.Request) is { } cached)
-            return DnsQueryResolution.Handled(cached);
+            return CachedAnswer(context, cached);
 
         // With the cache off nothing is ever stored, so a follower would wait for a leader and
         // still find nothing. Each query then goes upstream by itself, as it always has.
@@ -305,7 +305,7 @@ public sealed class ForwarderQueryResolver(
                 // The query that stored the answer may have removed its entry between this
                 // query's cache lookup and its registration; the second lookup closes that gap.
                 if (responseCache.TryGet(lookupKey, context.Request) is { } stored)
-                    return DnsQueryResolution.Handled(stored);
+                    return CachedAnswer(context, stored);
 
                 if (
                     responseCache.SharesAnswers
@@ -317,7 +317,7 @@ public sealed class ForwarderQueryResolver(
                         is { } shared
                     && MatchesCurrentValidationPolicy(lookupKey)
                 )
-                    return DnsQueryResolution.Handled(shared);
+                    return CachedAnswer(context, shared);
 
                 return await AttemptAsync(
                     context,
@@ -362,7 +362,7 @@ public sealed class ForwarderQueryResolver(
         }
 
         if (responseCache.TryGet(lookupKey, context.Request) is { } afterWait)
-            return DnsQueryResolution.Handled(afterWait);
+            return CachedAnswer(context, afterWait);
 
         return await AttemptAsync(
             context,
@@ -548,9 +548,11 @@ public sealed class ForwarderQueryResolver(
 
             if (!validationEnabled)
                 return await AnswerAsync(
+                    context,
+                    set,
+                    definition,
                     cacheKey,
                     response,
-                    context.Request,
                     isSecure: false,
                     stoppingToken
                 );
@@ -581,9 +583,11 @@ public sealed class ForwarderQueryResolver(
                 // asking for the same name never sees it.
                 if (context.Request.CheckingDisabled)
                     return await AnswerAsync(
+                        context,
+                        set,
+                        definition,
                         cacheKey: null,
                         response,
-                        context.Request,
                         isSecure: false,
                         stoppingToken
                     );
@@ -598,9 +602,11 @@ public sealed class ForwarderQueryResolver(
             }
 
             return await AnswerAsync(
+                context,
+                set,
+                definition,
                 cacheKey,
                 response,
-                context.Request,
                 isSecure: state == DnssecValidationStateEnum.Secure,
                 stoppingToken
             );
@@ -617,7 +623,7 @@ public sealed class ForwarderQueryResolver(
                 "Every forwarder failed for {Name}; serving a stale cached answer.",
                 question.Name
             );
-            return DnsQueryResolution.Handled(stale);
+            return CachedAnswer(context, stale);
         }
 
         // Only clients permitted recursion reach this point, so the recursive resolver, next in
@@ -625,16 +631,24 @@ public sealed class ForwarderQueryResolver(
         return DnsQueryResolution.NotHandled;
     }
 
+    /// <summary>Records a local, shared or stale cache hit as the source of this reply.</summary>
+    private static DnsQueryResolution CachedAnswer(DnsQueryContext context, DnsMessage response)
+    {
+        context.Outcome.SetSource(DnsAnswerSourceEnum.Cache);
+        return DnsQueryResolution.Handled(response);
+    }
+
     /// <summary>
-    ///     This method caches an accepted upstream answer (when it is cacheable) and returns the
-    ///     reply to <paramref name="request" />, shaped for that client (see
-    ///     <see cref="ForwardedResponseShaper" />). The cache takes a copy of the answer as
+    ///     Caches an accepted upstream answer when it is cacheable, then shapes the reply for the
+    ///     client and records the selected forwarder. The cache takes a copy of the answer as
     ///     received, so what one client's reply drops or changes never reaches the next.
     /// </summary>
     private async ValueTask<DnsQueryResolution> AnswerAsync(
+        DnsQueryContext context,
+        ForwarderSet set,
+        UpstreamForwarderDefinition definition,
         ForwardedResponseCacheKey? cacheKey,
         DnsMessage response,
-        DnsMessage request,
         bool isSecure,
         CancellationToken stoppingToken
     )
@@ -642,9 +656,17 @@ public sealed class ForwarderQueryResolver(
         if (cacheKey is { } key && MatchesCurrentValidationPolicy(key))
             await responseCache.StoreAsync(key, response, isSecure, stoppingToken);
 
-        return DnsQueryResolution.Handled(
-            ForwardedResponseShaper.Shape(response, request, isSecure, _ => null)
+        DnsMessage reply = ForwardedResponseShaper.Shape(
+            response,
+            context.Request,
+            isSecure,
+            _ => null
         );
+        context.Outcome.SetSource(
+            DnsAnswerSourceEnum.Forwarder,
+            set.GetUpstreamName(definition.OriginalDefinitionString)
+        );
+        return DnsQueryResolution.Handled(reply);
     }
 
     // A validated entry belongs to the root trust anchors and negative trust anchors

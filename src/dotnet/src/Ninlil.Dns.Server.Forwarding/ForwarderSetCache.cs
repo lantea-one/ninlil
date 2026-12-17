@@ -170,12 +170,27 @@ public sealed class ForwarderSetCache : IDisposable
             byName.TryAdd(
                 zoneName,
                 new ForwarderSet([.. zone.ForwarderAddresses], zone.ValidateDnssec)
+                {
+                    ZoneName = zone.Name,
+                }
             );
+        }
+
+        Dictionary<string, string> namesByDefinition = new(StringComparer.Ordinal);
+        foreach (DnsForwarderEntity forwarder in globalForwarders)
+        {
+            // The endpoint parser trims definitions. When names share an endpoint definition,
+            // its first configured name is the stable label for that endpoint.
+            if (!string.IsNullOrWhiteSpace(forwarder.DefinitionString))
+                namesByDefinition.TryAdd(forwarder.DefinitionString.Trim(), forwarder.Name);
         }
 
         return new ForwarderSetSnapshot(
             byName,
             new ForwarderSet([.. globalForwarders.Select(item => item.DefinitionString)], true)
+            {
+                NamesByDefinition = namesByDefinition,
+            }
         );
     }
 }
@@ -197,6 +212,18 @@ public sealed record ForwarderSet(IReadOnlyList<string> Definitions, bool Valida
     ///     query builds its key without joining strings. A set never changes after it is built.
     /// </summary>
     public string UpstreamKey { get; } = ForwardedResponseCacheKey.JoinUpstreamSet(Definitions);
+
+    internal string ZoneName { get; init; }
+
+    internal IReadOnlyDictionary<string, string> NamesByDefinition { get; init; }
+
+    /// <summary>
+    ///     Returns the configured name for a global forwarder, or the conditional zone's name
+    ///     because its endpoints have no individual names. Endpoint definitions can contain
+    ///     credentials and never serve as labels.
+    /// </summary>
+    internal string GetUpstreamName(string definition) =>
+        ZoneName ?? NamesByDefinition?.GetValueOrDefault(definition);
 }
 
 /// <summary>

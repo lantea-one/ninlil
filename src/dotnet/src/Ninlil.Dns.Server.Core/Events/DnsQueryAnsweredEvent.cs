@@ -22,6 +22,16 @@ namespace Ninlil.Dns.Server.Core.Events;
 /// <param name="QueriedType">The queried record type, or <see langword="null" /> if the query had no question.</param>
 /// <param name="ResponseCode">The response code the answer was sent with.</param>
 /// <param name="AnswerCount">How many records the Answer section carried, counted before any UDP truncation.</param>
+/// <param name="Opcode">The operation requested by the client, including UPDATE.</param>
+/// <param name="AnswerSource">The resolver or policy that supplied the final reply.</param>
+/// <param name="Upstream">The configured forwarder or conditional zone name, or <c>recursive</c> for an iterative lookup.</param>
+/// <param name="ElapsedMicroseconds">Processing time in microseconds. A missing measurement is zero.</param>
+/// <param name="IsAuthenticData">Whether the reply carries the AD bit.</param>
+/// <param name="BlockKind">The filter, pause or schedule check that denied the query.</param>
+/// <param name="BlockListId">The winning block list's identifier, if a list matched.</param>
+/// <param name="BlockListName">The list name when the query was answered.</param>
+/// <param name="BlockRule">The matching list entry, CNAME target or address.</param>
+/// <param name="AnswerSummary">Up to 512 characters of answer records when requested by the query log.</param>
 public record DnsQueryAnsweredEvent(
     DateTimeOffset OccurredAtUtc,
     DnsTransportProtocolEnum Protocol,
@@ -29,5 +39,15 @@ public record DnsQueryAnsweredEvent(
     string QueriedName,
     DnsResourceRecordTypeEnum? QueriedType,
     DnsResponseCodeEnum ResponseCode,
-    int AnswerCount
+    int AnswerCount,
+    DnsOpcodeEnum Opcode = DnsOpcodeEnum.Query,
+    DnsAnswerSourceEnum AnswerSource = DnsAnswerSourceEnum.Server,
+    string Upstream = null,
+    long ElapsedMicroseconds = 0,
+    bool IsAuthenticData = false,
+    DnsBlockKindEnum? BlockKind = null,
+    Guid? BlockListId = null,
+    string BlockListName = null,
+    string BlockRule = null,
+    string AnswerSummary = null
 ) : IDnsServerEvent;
