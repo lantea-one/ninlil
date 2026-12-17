@@ -41,6 +41,9 @@ public sealed class DnsFilterListIndex
     /// </summary>
     private readonly HashSet<string> _rules;
 
+    // Most entries are canonical. Keep original spellings only when normalization changes them.
+    private readonly Dictionary<string, string> _ruleSpellings;
+
     /// <summary>
     ///     This field is the allocation-free view of <see cref="_rules" /> by character span.
     /// </summary>
@@ -85,10 +88,12 @@ public sealed class DnsFilterListIndex
         HashSet<string> rules,
         HashSet<string> exceptions,
         DnsFilterPatternEntry[] patterns,
-        string[] networkValues
+        string[] networkValues,
+        Dictionary<string, string> ruleSpellings = null
     )
     {
         _rules = rules;
+        _ruleSpellings = ruleSpellings;
         _ruleLookup = rules.GetAlternateLookup<ReadOnlySpan<char>>();
         _exceptions = exceptions;
         _exceptionLookup = exceptions.GetAlternateLookup<ReadOnlySpan<char>>();
@@ -136,6 +141,7 @@ public sealed class DnsFilterListIndex
             return new DnsFilterListIndex([], [], [], [.. entries.Select(entry => entry.Value)]);
 
         HashSet<string> rules = new(StringComparer.Ordinal);
+        Dictionary<string, string> ruleSpellings = null;
         HashSet<string> exceptions = new(StringComparer.Ordinal);
         List<DnsFilterPatternEntry> patterns = [];
         Dictionary<(DnsFilterEntryKindEnum, string), DnsFilterPatternEntry> reusable = [];
@@ -180,10 +186,17 @@ public sealed class DnsFilterListIndex
             if (entry.Value is null)
                 continue;
 
-            (entry.IsException ? exceptions : rules).Add(NormalizeDomain(entry.Value));
+            string normalized = NormalizeDomain(entry.Value);
+            if (entry.IsException)
+                exceptions.Add(normalized);
+            else if (rules.Add(normalized) && normalized != entry.Value)
+                (ruleSpellings ??= new Dictionary<string, string>(StringComparer.Ordinal)).Add(
+                    normalized,
+                    entry.Value
+                );
         }
 
-        return new DnsFilterListIndex(rules, exceptions, [.. patterns], []);
+        return new DnsFilterListIndex(rules, exceptions, [.. patterns], [], ruleSpellings);
     }
 
     /// <summary>
@@ -213,8 +226,20 @@ public sealed class DnsFilterListIndex
     /// </summary>
     /// <param name="normalizedName">The queried name, normalized with <see cref="NormalizeDomain" />.</param>
     /// <param name="exceptions">Whether to look in the exception entries instead of the rules.</param>
-    public bool ContainsDomain(string normalizedName, bool exceptions)
+    public bool ContainsDomain(string normalizedName, bool exceptions) =>
+        TryMatchDomain(normalizedName, exceptions, out _);
+
+    /// <summary>
+    ///     This method finds the closest matching plain entry without allocating a string
+    ///     for each suffix lookup.
+    /// </summary>
+    /// <param name="normalizedName">The queried name, normalized with <see cref="NormalizeDomain" />.</param>
+    /// <param name="exceptions">Whether to look in the exception entries instead of the rules.</param>
+    /// <param name="entry">The stored rule or normalized exception, when a match exists.</param>
+    public bool TryMatchDomain(string normalizedName, bool exceptions, out string entry)
     {
+        entry = null;
+
         if (exceptions ? _exceptions.Count == 0 : _rules.Count == 0)
             return false;
 
@@ -222,8 +247,13 @@ public sealed class DnsFilterListIndex
 
         while (true)
         {
-            if (exceptions ? _exceptionLookup.Contains(name) : _ruleLookup.Contains(name))
+            if ((exceptions ? _exceptionLookup : _ruleLookup).TryGetValue(name, out entry))
+            {
+                if (!exceptions && _ruleSpellings?.TryGetValue(entry, out string stored) == true)
+                    entry = stored;
+
                 return true;
+            }
 
             // Step to the parent: the part after the next dot. An entry starting inside a label
             // never matches, so only label boundaries are tried.
@@ -255,12 +285,27 @@ public sealed class DnsFilterListIndex
         bool exceptions,
         TState state,
         Func<DnsFilterPatternEntry, bool, TState, bool> test
-    ) =>
-        (exceptions ? _exceptionPatterns : _ordinaryPatterns).MatchesAny(
+    ) => TryMatchPattern(normalizedName, exceptions, state, test, out _);
+
+    /// <summary>
+    ///     This method returns the first pattern the same indexed search as
+    ///     <see cref="MatchesAnyPattern{TState}" /> accepts.
+    /// </summary>
+    internal bool TryMatchPattern<TState>(
+        string normalizedName,
+        bool exceptions,
+        TState state,
+        Func<DnsFilterPatternEntry, bool, TState, bool> test,
+        out DnsFilterPatternEntry entry
+    )
+    {
+        entry = (exceptions ? _exceptionPatterns : _ordinaryPatterns).FindMatch(
             normalizedName,
             state,
             test
         );
+        return entry is not null;
+    }
 
     /// <summary>
     ///     This method says whether any entry of a network list contains an address. The entries
@@ -550,30 +595,30 @@ internal sealed class DnsFilterPatternSet
 
     /// <summary>
     ///     This method runs the test on the entries that could match the name and returns
-    ///     <see langword="true" /> at the first one the test accepts. Each entry is offered at
+    ///     the first one the test accepts. Each entry is offered at
     ///     most once, even when its trigram occurs several times in the name.
     /// </summary>
     /// <param name="normalizedName">The queried name, normalized.</param>
     /// <param name="state">A value handed to <paramref name="test" />.</param>
     /// <param name="test">The decision for one entry; see <see cref="DnsFilterListIndex.MatchesAnyPattern{TState}" />.</param>
-    public bool MatchesAny<TState>(
+    public DnsFilterPatternEntry FindMatch<TState>(
         string normalizedName,
         TState state,
         Func<DnsFilterPatternEntry, bool, TState, bool> test
     )
     {
         if (_all.Length == 0)
-            return false;
+            return null;
 
         if (!Ascii.IsValid(normalizedName))
         {
             foreach (DnsFilterPatternEntry entry in _all)
             {
                 if (test(entry, false, state))
-                    return true;
+                    return entry;
             }
 
-            return false;
+            return null;
         }
 
         // A bucket is offered once however often its trigram repeats in the name. The buffer
@@ -597,17 +642,17 @@ internal sealed class DnsFilterPatternSet
             foreach (DnsFilterPatternEntry entry in bucket)
             {
                 if (test(entry, true, state))
-                    return true;
+                    return entry;
             }
         }
 
         foreach (DnsFilterPatternEntry entry in _alwaysCheck)
         {
             if (test(entry, true, state))
-                return true;
+                return entry;
         }
 
-        return false;
+        return null;
     }
 
     /// <summary>

@@ -1,4 +1,5 @@
 using System.Net;
+using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Server.Core.ClientIdentity;
 using Ninlil.Dns.Server.Core.ClientSchedule;
 
@@ -69,7 +70,9 @@ public sealed class DnsClientScheduleEngine(
         // its group's.
         if (IsCurrentlyPaused(client.PausedUntilUtc, nowUtc))
             return DnsClientScheduleDecision.Blocked(
-                $"client '{client.ClientId}' is instantly paused until {client.PausedUntilUtc:O}"
+                DnsClientScheduleMatchKindEnum.ClientPause,
+                $"client '{client.ClientId}' is instantly paused until {client.PausedUntilUtc:O}",
+                clientId: client.ClientId
             );
 
         DnsScheduleSet schedules = await cache.GetAsync(stoppingToken);
@@ -83,7 +86,9 @@ public sealed class DnsClientScheduleEngine(
             && IsCurrentlyPaused(groupPause, nowUtc)
         )
             return DnsClientScheduleDecision.Blocked(
-                $"client group '{pausedGroupCandidateId}' is instantly paused until {groupPause:O}"
+                DnsClientScheduleMatchKindEnum.GroupPause,
+                $"client group '{pausedGroupCandidateId}' is instantly paused until {groupPause:O}",
+                clientGroupId: pausedGroupCandidateId
             );
 
         if (
@@ -91,7 +96,9 @@ public sealed class DnsClientScheduleEngine(
             && own.Any(window => IsActive(window, nowUtc))
         )
             return DnsClientScheduleDecision.Blocked(
-                $"an active schedule assigned directly to client '{client.ClientId}'"
+                DnsClientScheduleMatchKindEnum.Schedule,
+                $"an active schedule assigned directly to client '{client.ClientId}'",
+                clientId: client.ClientId
             );
 
         if (client.ClientGroupId is not { } clientGroupId)
@@ -102,7 +109,9 @@ public sealed class DnsClientScheduleEngine(
             && shared.Any(window => IsActive(window, nowUtc))
         )
             return DnsClientScheduleDecision.Blocked(
-                $"an active schedule assigned to client group '{clientGroupId}'"
+                DnsClientScheduleMatchKindEnum.Schedule,
+                $"an active schedule assigned to client group '{clientGroupId}'",
+                clientGroupId: clientGroupId
             );
 
         return DnsClientScheduleDecision.Allowed;

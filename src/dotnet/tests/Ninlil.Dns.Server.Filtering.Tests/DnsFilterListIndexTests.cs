@@ -117,6 +117,31 @@ public class DnsFilterListIndexTests
         }
     }
 
+    /// <summary>
+    ///     The suffix lookup returns the most specific stored spelling and leaves a miss
+    ///     allocation-free even for a name with several labels.
+    /// </summary>
+    [Fact]
+    public void TryMatchDomain_OverlappingRules_ReturnsClosestEntryWithoutAllocatingOnMiss()
+    {
+        DnsFilterListIndex index = DnsFilterListIndex.Build(
+            DnsFilterListKindEnum.Domain,
+            [Entry("example.com"), Entry("Ads.Example.com."), Entry("ads.example.com")]
+        );
+
+        Assert.True(index.TryMatchDomain("x.ads.example.com", false, out string rule));
+        Assert.Equal("Ads.Example.com.", rule);
+        Assert.False(index.TryMatchDomain("a.b.safe.test", false, out string missing));
+        Assert.Null(missing);
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+
+        for (int i = 0; i < 1000; i++)
+            index.TryMatchDomain("a.b.safe.test", false, out _);
+
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+    }
+
     [Fact]
     public void ContainsDomain_ForAnExceptionEntry_IsFoundOnlyInTheExceptionSet()
     {

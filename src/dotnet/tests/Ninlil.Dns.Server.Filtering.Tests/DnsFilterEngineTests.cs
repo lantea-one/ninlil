@@ -8,6 +8,7 @@ using Ninlil.Dns.Common.Wire;
 using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Data.Abstractions.Repository;
 using Ninlil.Dns.Server.Core.ClientIdentity;
+using Ninlil.Dns.Server.Core.Filtering;
 using Ninlil.Dns.Server.Filtering.Tests.Fakes;
 
 // Define our namespace.
@@ -293,30 +294,23 @@ public partial class DnsFilterEngineTests
         }
     }
 
-    [Fact]
-    public async Task EvaluateDomainAsync_DeniesADomainOnAnAssignedBlockList()
+    private static void AssertFilterMatch(
+        DnsFilterDecision decision,
+        DnsFilterMatchKindEnum kind,
+        DnsFilterListEntity list,
+        string rule
+    )
     {
-        Fixture fixture = new();
-        DnsClientGroupEntity defaultGroup = fixture.AddGroup("default", isDefault: true);
-        DnsFilterListEntity blockList = fixture.AddList(
-            "ads",
-            DnsFilterListKindEnum.Domain,
-            DnsFilterListActionEnum.Block,
-            "ads.example.com"
-        );
-        fixture.AssignListToGroup(defaultGroup.Id, blockList.Id);
-
-        Ninlil.Dns.Server.Core.Filtering.DnsFilterDecision decision =
-            await fixture.Engine.EvaluateDomainAsync(
-                DnsName.Parse("ads.example.com"),
-                IPAddress.Parse("10.0.0.5")
-            );
-
         Assert.True(decision.IsDenied);
+        Assert.Equal(kind, decision.Kind);
+        Assert.Equal(list.Id, decision.ListId);
+        Assert.Equal(list.Name, decision.ListName);
+        Assert.Equal(rule, decision.MatchedRule);
+        Assert.False(string.IsNullOrWhiteSpace(decision.Reason));
     }
 
     [Fact]
-    public async Task EvaluateDomainAsync_DomainListEntryAlsoCoversSubdomains()
+    public async Task EvaluateDomainAsync_DomainRuleReportsTheStoredSpelling()
     {
         Fixture fixture = new();
         DnsClientGroupEntity defaultGroup = fixture.AddGroup("default", isDefault: true);
@@ -324,17 +318,73 @@ public partial class DnsFilterEngineTests
             "ads",
             DnsFilterListKindEnum.Domain,
             DnsFilterListActionEnum.Block,
-            "example.com"
+            "Ads.Example.COM."
         );
         fixture.AssignListToGroup(defaultGroup.Id, blockList.Id);
 
-        Ninlil.Dns.Server.Core.Filtering.DnsFilterDecision decision =
-            await fixture.Engine.EvaluateDomainAsync(
-                DnsName.Parse("www.example.com"),
-                IPAddress.Parse("10.0.0.5")
-            );
+        DnsFilterDecision decision = await fixture.Engine.EvaluateDomainAsync(
+            DnsName.Parse("ads.example.com"),
+            IPAddress.Parse("10.0.0.5")
+        );
 
-        Assert.True(decision.IsDenied);
+        AssertFilterMatch(
+            decision,
+            DnsFilterMatchKindEnum.DomainList,
+            blockList,
+            "Ads.Example.COM."
+        );
+    }
+
+    /// <summary>
+    ///     A later matching list must not replace the first block's identity or rule.
+    /// </summary>
+    [Fact]
+    public async Task EvaluateDomainAsync_TwoBlockListsMatch_ReportsFirstApplicableMatch()
+    {
+        Fixture fixture = new();
+        DnsClientGroupEntity group = fixture.AddGroup("default", isDefault: true);
+        DnsFilterListEntity first = fixture.AddList(
+            "Ads",
+            DnsFilterListKindEnum.Domain,
+            DnsFilterListActionEnum.Block,
+            "ads.example"
+        );
+        DnsFilterListEntity second = fixture.AddList(
+            "Tracking",
+            DnsFilterListKindEnum.Domain,
+            DnsFilterListActionEnum.Block,
+            "x.ads.example"
+        );
+        fixture.AssignListToGroup(group.Id, first.Id);
+        fixture.AssignListToGroup(group.Id, second.Id);
+
+        DnsFilterDecision decision = await fixture.Engine.EvaluateDomainAsync(
+            DnsName.Parse("x.ads.example"),
+            IPAddress.Parse("10.0.0.5")
+        );
+
+        AssertFilterMatch(decision, DnsFilterMatchKindEnum.DomainList, first, "ads.example");
+    }
+
+    [Fact]
+    public async Task EvaluateDomainAsync_SubdomainReportsTheMatchingDomainRule()
+    {
+        Fixture fixture = new();
+        DnsClientGroupEntity defaultGroup = fixture.AddGroup("default", isDefault: true);
+        DnsFilterListEntity blockList = fixture.AddList(
+            "Ads",
+            DnsFilterListKindEnum.Domain,
+            DnsFilterListActionEnum.Block,
+            "ads.example"
+        );
+        fixture.AssignListToGroup(defaultGroup.Id, blockList.Id);
+
+        DnsFilterDecision decision = await fixture.Engine.EvaluateDomainAsync(
+            DnsName.Parse("x.ads.example"),
+            IPAddress.Parse("10.0.0.5")
+        );
+
+        AssertFilterMatch(decision, DnsFilterMatchKindEnum.DomainList, blockList, "ads.example");
     }
 
     [Fact]
@@ -343,13 +393,12 @@ public partial class DnsFilterEngineTests
         Fixture fixture = new();
         fixture.AddGroup("default", isDefault: true);
 
-        Ninlil.Dns.Server.Core.Filtering.DnsFilterDecision decision =
-            await fixture.Engine.EvaluateDomainAsync(
-                DnsName.Parse("safe.example.com"),
-                IPAddress.Parse("10.0.0.5")
-            );
+        DnsFilterDecision decision = await fixture.Engine.EvaluateDomainAsync(
+            DnsName.Parse("safe.example.com"),
+            IPAddress.Parse("10.0.0.5")
+        );
 
-        Assert.False(decision.IsDenied);
+        Assert.Same(DnsFilterDecision.Allowed, decision);
     }
 
     [Fact]
@@ -399,13 +448,12 @@ public partial class DnsFilterEngineTests
         fixture.AssignListToGroup(defaultGroup.Id, blockList.Id);
         fixture.AssignListToGroup(defaultGroup.Id, allowList.Id);
 
-        Ninlil.Dns.Server.Core.Filtering.DnsFilterDecision decision =
-            await fixture.Engine.EvaluateDomainAsync(
-                DnsName.Parse("shared.example.com"),
-                IPAddress.Parse("10.0.0.5")
-            );
+        DnsFilterDecision decision = await fixture.Engine.EvaluateDomainAsync(
+            DnsName.Parse("shared.example.com"),
+            IPAddress.Parse("10.0.0.5")
+        );
 
-        Assert.False(decision.IsDenied);
+        Assert.Same(DnsFilterDecision.Allowed, decision);
     }
 
     [Fact]
@@ -429,17 +477,21 @@ public partial class DnsFilterEngineTests
         fixture.AssignListToGroup(defaultGroup.Id, blockList.Id);
         fixture.AssignListToGroup(defaultGroup.Id, allowList.Id);
 
-        Ninlil.Dns.Server.Core.Filtering.DnsFilterDecision decision =
-            await fixture.Engine.EvaluateDomainAsync(
-                DnsName.Parse("shared.example.com"),
-                IPAddress.Parse("10.0.0.5")
-            );
+        DnsFilterDecision decision = await fixture.Engine.EvaluateDomainAsync(
+            DnsName.Parse("shared.example.com"),
+            IPAddress.Parse("10.0.0.5")
+        );
 
-        Assert.True(decision.IsDenied);
+        AssertFilterMatch(
+            decision,
+            DnsFilterMatchKindEnum.DomainList,
+            blockList,
+            "shared.example.com"
+        );
     }
 
     [Fact]
-    public async Task EvaluateClientAsync_DeniesAClientSourceOnAnAssignedBlockList()
+    public async Task EvaluateClientAsync_BlockedClientReportsSourceAddress()
     {
         Fixture fixture = new();
         DnsClientGroupEntity defaultGroup = fixture.AddGroup("default", isDefault: true);
@@ -451,14 +503,15 @@ public partial class DnsFilterEngineTests
         );
         fixture.AssignListToGroup(defaultGroup.Id, blockList.Id);
 
-        Ninlil.Dns.Server.Core.Filtering.DnsFilterDecision decision =
-            await fixture.Engine.EvaluateClientAsync(IPAddress.Parse("203.0.113.7"));
+        DnsFilterDecision decision = await fixture.Engine.EvaluateClientAsync(
+            IPAddress.Parse("203.0.113.7")
+        );
 
-        Assert.True(decision.IsDenied);
+        AssertFilterMatch(decision, DnsFilterMatchKindEnum.ClientSource, blockList, "203.0.113.7");
     }
 
     [Fact]
-    public async Task EvaluateResponseAsync_DeniesAResponseContainingABlockedIp()
+    public async Task EvaluateResponseAsync_BlockedResponseReportsTheAnswerAddress()
     {
         Fixture fixture = new();
         DnsClientGroupEntity defaultGroup = fixture.AddGroup("default", isDefault: true);
@@ -466,7 +519,7 @@ public partial class DnsFilterEngineTests
             "malware-ips",
             DnsFilterListKindEnum.ResponseIp,
             DnsFilterListActionEnum.Block,
-            "198.51.100.23"
+            "198.51.100.0/24"
         );
         fixture.AssignListToGroup(defaultGroup.Id, blockList.Id);
 
@@ -484,10 +537,17 @@ public partial class DnsFilterEngineTests
             },
         };
 
-        Ninlil.Dns.Server.Core.Filtering.DnsFilterDecision decision =
-            await fixture.Engine.EvaluateResponseAsync(response, IPAddress.Parse("10.0.0.5"));
+        DnsFilterDecision decision = await fixture.Engine.EvaluateResponseAsync(
+            response,
+            IPAddress.Parse("10.0.0.5")
+        );
 
-        Assert.True(decision.IsDenied);
+        AssertFilterMatch(
+            decision,
+            DnsFilterMatchKindEnum.ResponseAddress,
+            blockList,
+            "198.51.100.23"
+        );
     }
 
     [Fact]
@@ -560,13 +620,15 @@ public partial class DnsFilterEngineTests
         );
         fixture.AssignListToGroup(defaultGroup.Id, blockList.Id);
 
-        Ninlil.Dns.Server.Core.Filtering.DnsFilterDecision decision =
-            await fixture.Engine.EvaluateDomainAsync(
-                DnsName.Parse(queriedName),
-                IPAddress.Parse("10.0.0.5")
-            );
+        DnsFilterDecision decision = await fixture.Engine.EvaluateDomainAsync(
+            DnsName.Parse(queriedName),
+            IPAddress.Parse("10.0.0.5")
+        );
 
-        Assert.Equal(shouldBeDenied, decision.IsDenied);
+        if (shouldBeDenied)
+            AssertFilterMatch(decision, DnsFilterMatchKindEnum.DomainList, blockList, pattern);
+        else
+            Assert.Same(DnsFilterDecision.Allowed, decision);
     }
 
     [Theory]
@@ -591,13 +653,15 @@ public partial class DnsFilterEngineTests
         );
         fixture.AssignListToGroup(defaultGroup.Id, blockList.Id);
 
-        Ninlil.Dns.Server.Core.Filtering.DnsFilterDecision decision =
-            await fixture.Engine.EvaluateDomainAsync(
-                DnsName.Parse(queriedName),
-                IPAddress.Parse("10.0.0.5")
-            );
+        DnsFilterDecision decision = await fixture.Engine.EvaluateDomainAsync(
+            DnsName.Parse(queriedName),
+            IPAddress.Parse("10.0.0.5")
+        );
 
-        Assert.Equal(shouldBeDenied, decision.IsDenied);
+        if (shouldBeDenied)
+            AssertFilterMatch(decision, DnsFilterMatchKindEnum.DomainList, blockList, pattern);
+        else
+            Assert.Same(DnsFilterDecision.Allowed, decision);
     }
 
     [Fact]

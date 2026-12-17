@@ -60,7 +60,7 @@ namespace Ninlil.Dns.Server.Filtering;
 ///     </para>
 ///     <para>
 ///         <strong>Exceptions and precedence.</strong> An adblock <c>@@</c> exception only cancels
-///         matches in its own list (see <see cref="ListCoversDomain" />). When a block list and an
+///         matches in its own list (see <see cref="FindListDomainMatch" />). When a block list and an
 ///         allow list both match, <see cref="DnsFilterOptions.Precedence" /> decides.
 ///     </para>
 /// </summary>
@@ -111,7 +111,12 @@ public sealed class DnsFilterEngine(
             stoppingToken
         );
 
-        return await EvaluateNetworkListsAsync(lists, remoteAddress, stoppingToken);
+        return await EvaluateNetworkListsAsync(
+            lists,
+            remoteAddress,
+            DnsFilterMatchKindEnum.ClientSource,
+            stoppingToken
+        );
     }
 
     /// <inheritdoc />
@@ -133,84 +138,96 @@ public sealed class DnsFilterEngine(
         );
 
         string queriedPresentation = NormalizeDomain(queriedName.ToString());
-        bool blockMatch = false;
+        DnsFilterList blockList = null;
+        string matchedRule = null;
         bool allowMatch = false;
 
         foreach (DnsFilterList list in lists)
         {
             DnsFilterListIndex entries = await cache.GetEntriesAsync(list, stoppingToken);
+            string rule = FindListDomainMatch(queriedPresentation, entries);
 
-            if (!ListCoversDomain(queriedPresentation, entries))
+            if (rule is null)
                 continue;
 
-            if (list.Action == DnsFilterListActionEnum.Block)
-                blockMatch = true;
-            else
+            if (list.Action != DnsFilterListActionEnum.Block)
                 allowMatch = true;
+            else if (blockList is null)
+            {
+                blockList = list;
+                matchedRule = rule;
+            }
         }
 
-        return Resolve(blockMatch, allowMatch, "a domain filter list");
+        return BlockWins(blockList, allowMatch)
+            ? DnsFilterDecision.Denied(
+                DnsFilterMatchKindEnum.DomainList,
+                blockList.Id,
+                blockList.Name,
+                matchedRule,
+                "a domain filter list"
+            )
+            : DnsFilterDecision.Allowed;
     }
 
     /// <summary>
-    ///     This method checks whether one list covers a name: some ordinary entry matches it and
-    ///     none of the same list's exception entries (<see cref="DnsFilterListEntryEntity.IsException" />,
-    ///     an adblock <c>@@</c> rule) does. An exception is the list author saying "my broader rule
-    ///     does not cover this name", so it only cancels its own list's match, before precedence.
-    ///     Treating it like an allow list would let one subscribed list unblock names another
+    ///     This method returns a list's matching ordinary entry unless an exception entry
+    ///     (<see cref="DnsFilterListEntryEntity.IsException" />) in the same list also matches.
+    ///     An exception cancels only its own list's match before block and allow precedence.
+    ///     Treating it as an allow list would let one subscribed list unblock names another
     ///     list blocks.
     /// </summary>
-    private bool ListCoversDomain(string queriedPresentation, DnsFilterListIndex entries) =>
-        MatchesAnyDomainEntry(queriedPresentation, entries, isException: false)
-        && !MatchesAnyDomainEntry(queriedPresentation, entries, isException: true);
+    private string FindListDomainMatch(string queriedPresentation, DnsFilterListIndex entries)
+    {
+        string rule = FindDomainEntry(queriedPresentation, entries, isException: false);
+        return
+            rule is not null
+            && FindDomainEntry(queriedPresentation, entries, isException: true) is null
+            ? rule
+            : null;
+    }
 
     /// <summary>
-    ///     This method checks whether any ordinary entry (or, with <paramref name="isException" />,
-    ///     any exception entry) of a list covers a name: first the hashed plain entries, then the
-    ///     wildcard and regex ones the list's trigram index offers
-    ///     (<see cref="DnsFilterListIndex.MatchesAnyPattern{TState}" />). An offered pattern whose
-    ///     necessary literal the name lacks is skipped without running its regex
-    ///     (<see cref="DnsFilterPatternEntry.CanMatch" />); the regex still decides every other
-    ///     offered pattern, and a pattern the index does not offer cannot match, so the answer is
-    ///     the one a full scan gives.
+    ///     This method finds the ordinary entry (or, with <paramref name="isException" />,
+    ///     the exception entry) of a list that covers a name. It checks hashed plain entries
+    ///     first, then wildcard and regex candidates from the trigram index
+    ///     (<see cref="DnsFilterListIndex.TryMatchPattern{TState}" />). A candidate whose required
+    ///     literal is absent cannot match (<see cref="DnsFilterPatternEntry.CanMatch" />).
+    ///     The regex decides every remaining candidate.
     /// </summary>
-    private bool MatchesAnyDomainEntry(
+    private string FindDomainEntry(
         string queriedPresentation,
         DnsFilterListIndex entries,
         bool isException
     )
     {
-        if (entries.ContainsDomain(queriedPresentation, isException))
-            return true;
+        if (entries.TryMatchDomain(queriedPresentation, isException, out string rule))
+            return rule;
 
         // The index offers only the patterns whose trigram the name contains, plus those with
         // no literal; the literal test and the regex still decide each one offered.
-        return entries.MatchesAnyPattern(
+        return entries.TryMatchPattern(
             queriedPresentation,
             isException,
             (Engine: this, Name: queriedPresentation),
             static (pattern, nameIsAscii, state) =>
                 pattern.CanMatch(state.Name, nameIsAscii)
-                && state.Engine.MatchesPatternEntry(state.Name, pattern)
-        );
+                && state.Engine.MatchesPatternEntry(state.Name, pattern),
+            out DnsFilterPatternEntry entry
+        )
+            ? entry.Value
+            : null;
     }
 
     /// <summary>
-    ///     This method resolves a block/allow match pair into a final decision, honoring
-    ///     <see cref="DnsFilterOptions.Precedence" /> when both matched.
+    ///     This method checks whether the first block match wins after all applicable lists
+    ///     have had the chance to allow the query.
     /// </summary>
-    private DnsFilterDecision Resolve(bool blockMatch, bool allowMatch, string reason)
-    {
-        if (!blockMatch)
-            return DnsFilterDecision.Allowed;
-
-        if (!allowMatch)
-            return DnsFilterDecision.Denied(reason);
-
-        return options.CurrentValue.Precedence == DnsFilterListPrecedenceEnum.BlockWins
-            ? DnsFilterDecision.Denied(reason)
-            : DnsFilterDecision.Allowed;
-    }
+    private bool BlockWins(DnsFilterList blockList, bool allowMatch) =>
+        blockList is not null
+        && (
+            !allowMatch || options.CurrentValue.Precedence == DnsFilterListPrecedenceEnum.BlockWins
+        );
 
     /// <inheritdoc />
     public async ValueTask<DnsFilterDecision> EvaluateResponseAsync(
@@ -252,6 +269,7 @@ public sealed class DnsFilterEngine(
             DnsFilterDecision decision = await EvaluateNetworkListsAsync(
                 lists,
                 address,
+                DnsFilterMatchKindEnum.ResponseAddress,
                 stoppingToken
             );
 
@@ -329,7 +347,7 @@ public sealed class DnsFilterEngine(
 
             bool queriedNameAllowed = loaded.Any(item =>
                 item.List.Action == DnsFilterListActionEnum.Allow
-                && ListCoversDomain(queried, item.Entries)
+                && FindListDomainMatch(queried, item.Entries) is not null
             );
 
             if (queriedNameAllowed)
@@ -338,28 +356,28 @@ public sealed class DnsFilterEngine(
 
         foreach (string target in targets)
         {
-            bool blockMatch = false;
+            DnsFilterList blockList = null;
             bool allowMatch = false;
 
             foreach ((DnsFilterList list, DnsFilterListIndex entries) in loaded)
             {
-                if (!ListCoversDomain(target, entries))
+                if (FindListDomainMatch(target, entries) is null)
                     continue;
 
                 if (list.Action == DnsFilterListActionEnum.Block)
-                    blockMatch = true;
+                    blockList ??= list;
                 else
                     allowMatch = true;
             }
 
-            DnsFilterDecision decision = Resolve(
-                blockMatch,
-                allowMatch,
-                $"a domain filter list (via CNAME target {target})"
-            );
-
-            if (decision.IsDenied)
-                return decision;
+            if (BlockWins(blockList, allowMatch))
+                return DnsFilterDecision.Denied(
+                    DnsFilterMatchKindEnum.CnameTarget,
+                    blockList.Id,
+                    blockList.Name,
+                    target,
+                    $"a domain filter list (via CNAME target {target})"
+                );
         }
 
         return DnsFilterDecision.Allowed;
@@ -561,10 +579,11 @@ public sealed class DnsFilterEngine(
     private async Task<DnsFilterDecision> EvaluateNetworkListsAsync(
         IReadOnlyList<DnsFilterList> lists,
         IPAddress address,
+        DnsFilterMatchKindEnum kind,
         CancellationToken stoppingToken
     )
     {
-        bool blockMatch = false;
+        DnsFilterList blockList = null;
         bool allowMatch = false;
 
         foreach (DnsFilterList list in lists)
@@ -575,12 +594,20 @@ public sealed class DnsFilterEngine(
                 continue;
 
             if (list.Action == DnsFilterListActionEnum.Block)
-                blockMatch = true;
+                blockList ??= list;
             else
                 allowMatch = true;
         }
 
-        return Resolve(blockMatch, allowMatch, "a network filter list");
+        return BlockWins(blockList, allowMatch)
+            ? DnsFilterDecision.Denied(
+                kind,
+                blockList.Id,
+                blockList.Name,
+                address.ToString(),
+                "a network filter list"
+            )
+            : DnsFilterDecision.Allowed;
     }
 
     /// <summary>

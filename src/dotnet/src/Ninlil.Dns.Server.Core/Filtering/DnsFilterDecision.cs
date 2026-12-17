@@ -1,10 +1,11 @@
+using Ninlil.Dns.Common.Enum;
+
 // Define our namespace.
 namespace Ninlil.Dns.Server.Core.Filtering;
 
 /// <summary>
-///     This class carries the result of one <see cref="IDnsFilterEngine" /> check: denied, with a
-///     reason, or allowed. An allow-list match and no match at all both return
-///     <see cref="Allowed" />.
+///     Carries a denial reason and optional match details from an <see cref="IDnsFilterEngine" />
+///     check. When no block wins, the engine returns the shared <see cref="Allowed" /> result.
 /// </summary>
 public sealed class DnsFilterDecision
 {
@@ -19,10 +20,41 @@ public sealed class DnsFilterDecision
     /// </summary>
     public string Reason { get; }
 
-    private DnsFilterDecision(bool isDenied, string reason)
+    /// <summary>
+    ///     The filter check that denied the query, if the caller has match details.
+    /// </summary>
+    public DnsFilterMatchKindEnum? Kind { get; }
+
+    /// <summary>
+    ///     The identifier of the matching block list, if known.
+    /// </summary>
+    public Guid? ListId { get; }
+
+    /// <summary>
+    ///     The name of the matching block list, if known.
+    /// </summary>
+    public string ListName { get; }
+
+    /// <summary>
+    ///     The matching domain entry, CNAME target or IP address, if known.
+    /// </summary>
+    public string MatchedRule { get; }
+
+    private DnsFilterDecision(
+        bool isDenied,
+        string reason,
+        DnsFilterMatchKindEnum? kind = null,
+        Guid? listId = null,
+        string listName = null,
+        string matchedRule = null
+    )
     {
         IsDenied = isDenied;
         Reason = reason;
+        Kind = kind;
+        ListId = listId;
+        ListName = listName;
+        MatchedRule = matchedRule;
     }
 
     /// <summary>
@@ -36,4 +68,20 @@ public sealed class DnsFilterDecision
     /// </summary>
     /// <param name="reason">A short reason, such as the matching list's name.</param>
     public static DnsFilterDecision Denied(string reason) => new(true, reason);
+
+    /// <summary>
+    ///     This method builds a denied decision with details of the winning block list.
+    /// </summary>
+    /// <param name="kind">The check that found the match.</param>
+    /// <param name="listId">The matching block list's identifier.</param>
+    /// <param name="listName">The matching block list's name.</param>
+    /// <param name="matchedRule">The matching domain entry, CNAME target or IP address.</param>
+    /// <param name="reason">A short reason for diagnostic logs.</param>
+    public static DnsFilterDecision Denied(
+        DnsFilterMatchKindEnum kind,
+        Guid? listId,
+        string listName,
+        string matchedRule,
+        string reason
+    ) => new(true, reason, kind, listId, listName, matchedRule);
 }
