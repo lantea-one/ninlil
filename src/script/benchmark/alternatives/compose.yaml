@@ -63,6 +63,7 @@ services:
       UPSTREAM_IP: *upstream
       BLOCKLIST_URL: http://172.29.91.3:8000/domains.txt
       TARGET_IP: &target 172.29.91.10
+      PEER_IP: &peer 172.29.91.11
       DNS_PORT: &dns "53"
       DOT_PORT: &dot "853"
       API_PORT: &api "443"
@@ -71,8 +72,8 @@ services:
     networks:
       lab:
         ipv4_address: 172.29.91.4
-  ninlil:
-    image: git.lantea.one/lantea-one/ninlil:2026.11.13.1@sha256:c5240cfaae33931bee3298fe05d0092fed086ca5ff19927d9a6162552d4e7733
+  ninlil: &server
+    image: ${BENCH_SERVER_IMAGE:-ninlil-bench-server}
     cpuset: "0-1"
     mem_limit: 2g
     networks:
@@ -96,7 +97,33 @@ services:
       # Keep periodic probes out of the upstream cache-hit counter.
       NINLIL_DNS_SERVER_FORWARDING_FAILOVER_STRATEGY: TryInOrder
       NINLIL_DNS_SERVER_FILTERING_ENABLE: "true"
+      NINLIL_DNS_SERVER_REWRITES_ENABLE: ${BENCH_PAIR:-false}
       NINLIL_DNS_SERVER_RATE_LIMITING_ENABLE: "false"
+      NINLIL_VALKEY_CONNECTION_STRING: ${BENCH_VALKEY_CONNECTION:-}
+      NINLIL_VALKEY_ENABLE_CACHE_INVALIDATION: ${BENCH_VALKEY:-false}
+      NINLIL_VALKEY_ENABLE_SIGNAL_R_BACKPLANE: ${BENCH_VALKEY:-false}
+      NINLIL_VALKEY_ENABLE_SHARED_RATE_LIMIT: ${BENCH_VALKEY:-false}
+      NINLIL_VALKEY_ENABLE_SHARED_FORWARDED_CACHE: ${BENCH_VALKEY:-false}
+
+  peer:
+    <<: *server
+    profiles: ["pair"]
+    cpuset: "6-7"
+    networks:
+      lab:
+        ipv4_address: *peer
+
+  valkey:
+    image: docker.io/valkey/valkey:8.1-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f
+    profiles: ["valkey"]
+    cpuset: "5"
+    mem_limit: 1g
+    environment:
+      REDISCLI_AUTH: ${BENCH_VALKEY_PASSWORD:-}
+    command: ["sh", "-ec", 'exec valkey-server --requirepass "$$REDISCLI_AUTH"']
+    networks:
+      lab:
+        ipv4_address: 172.29.91.7
 
   postgres:
     <<: *postgres

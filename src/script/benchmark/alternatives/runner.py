@@ -16,11 +16,13 @@ import sys
 import time
 
 from metrics import parse, summarize
+from pair import measure_pair, verify_connections
 
 # A blocked A query returns either NXDOMAIN or a sink address. Validate the
 # configured result explicitly so an upstream failure cannot pass the check.
 BLOCKED = {"ninlil": None, "adguardhome": "0.0.0.0", "pihole": "0.0.0.0", "technitium": None}
 DATABASES = {"N-SQLite": None, "N-PG": "postgres", "N-TS": "timescaledb"}
+CONFIGS = list(DATABASES) + [base + "+V" for base in DATABASES]
 MODES = {"S1": "udp", "S2": "udp", "S3": "udp", "S4": "tcp", "S5": "dot"}
 SECONDS = 10
 FIXED_RATE = 100
@@ -35,7 +37,16 @@ class Lab:
         self.project = "ninlil-bench-" + secrets.token_hex(5)
         self.commands = []
         self.env = dict(os.environ, BENCH_PASSWORD=secrets.token_urlsafe(30) + "aA2!")
-        self.database = DATABASES.get(config)
+        self.valkey = bool(config and config.endswith("+V"))
+        self.database = DATABASES.get((config or "").removesuffix("+V"))
+        self.pair = False
+        self.limited = False
+        self.env.update(BENCH_PAIR="false", BENCH_VALKEY=str(self.valkey).lower(),
+                        BENCH_VALKEY_CONNECTION="", BENCH_VALKEY_PASSWORD="")
+        if self.valkey:
+            key = secrets.token_hex(32)
+            self.env.update(BENCH_VALKEY_PASSWORD=key,
+                            BENCH_VALKEY_CONNECTION=f"valkey:6379,password={key}")
         self.storage_engine = "Sqlite" if config else None
         self.env.update(BENCH_STORAGE_CONNECTION_STRING="", BENCH_DATABASE_PASSWORD="")
         if self.database:
@@ -59,7 +70,12 @@ class Lab:
 
     def compose(self, *args, timeout=120):
         override = () if self.target == "ninlil" else ("-f", f"targets/{self.target}/compose.yaml")
-        profile = ("--profile", self.database) if self.database else ()
+        if self.limited:
+            override = ("-f", "limit.yaml")
+        profile = []
+        for service in (self.database, "valkey" if self.valkey else None, "pair" if self.pair else None):
+            if service:
+                profile.extend(["--profile", service])
         return self.run("docker", "compose", "-p", self.project, "-f", "compose.yaml",
                         *override, *profile, *args, timeout=timeout)
 
@@ -68,6 +84,15 @@ class Lab:
 
     def start(self):
         target = self.target
+        if target == "ninlil":
+            # Use one version across all six configurations, including the control rows.
+            image = self.env.get("BENCH_SERVER_IMAGE")
+            if image:
+                if not re.fullmatch(r"git[.]lantea[.]one/lantea-one/ninlil:[a-zA-Z0-9_.-]+@sha256:[a-f0-9]{64}", image):
+                    raise ValueError("BENCH_SERVER_IMAGE requires a Ninlil registry tag and digest.")
+            else:
+                self.run("docker", "build", "-f", "fake-upstream.Dockerfile", "--target", "server",
+                         "-t", "ninlil-bench-server", "../../../..", timeout=1200)
         self.compose("build", "load", "upstream", timeout=1200)
         self.compose("up", "-d", "--no-build", "upstream", "load")
         self.compose("exec", "-T", "-u", "0", "load", "bash", "-ec",
@@ -83,6 +108,11 @@ class Lab:
                      'echo "Timed out waiting for PostgreSQL." >&2; exit 1')
             self.compose("exec", "-T", self.database, "sh", "-ec", ready, timeout=200)
             services += (self.database,)
+        if self.valkey:
+            self.compose("up", "-d", "valkey", timeout=600)
+            self.compose("exec", "-T", "valkey", "sh", "-ec",
+                         'for i in $(seq 1 30); do valkey-cli ping | grep -qx PONG && exit 0; sleep 1; done; exit 1', timeout=60)
+            services += ("valkey",)
         # Some servers fetch their subscription only once at startup.
         self.compose("up", "-d", "--no-build", "lists")
         self.compose("exec", "-T", "load", "bash", "-ec",
@@ -95,6 +125,8 @@ class Lab:
         self.server = self.ids[target]
         self.ip, self.port, self.dot = self.load("printenv", "TARGET_IP", "DNS_PORT", "DOT_PORT").splitlines()
         self.load(f"targets/{target}/configure.sh", timeout=300)
+        if self.valkey:
+            verify_connections(self, [self.ip])
 
     def database_query(self, sql):
         """Query the active database over TCP using its temporary credentials."""
@@ -205,6 +237,7 @@ def repetition(lab, scenario, batch, full):
     steps = []
     peak = 0
     database_peak = 0
+    valkey_peak = 0
     with ThreadPoolExecutor(max_workers=1) as worker:
         for rate in (FIXED_RATE, *RATES) if full else (FIXED_RATE,):
             verbose = rate == FIXED_RATE
@@ -218,6 +251,8 @@ def repetition(lab, scenario, batch, full):
                 peak = max(peak, lab.rss(lab.server))
                 if lab.database:
                     database_peak = max(database_peak, lab.rss(lab.ids[lab.database]))
+                if lab.valkey:
+                    valkey_peak = max(valkey_peak, lab.rss(lab.ids["valkey"]))
                 time.sleep(1)
             step = parse(load.result(), rate, SECONDS, check["rcode"], verbose)
             steps.append(step)
@@ -233,6 +268,8 @@ def repetition(lab, scenario, batch, full):
     report = dict(answer_check=check, upstream_queries=delta, latency=steps[0], steps=steps,
                   peak_rss_kib=peak, docker_stats=lab.run(
                       "docker", "stats", "--no-stream", "--format", "{{.MemUsage}}", lab.server))
+    if lab.valkey:
+        report["valkey_peak_rss_kib"] = valkey_peak
     if lab.database:
         report["database_peak_rss_kib"] = database_peak
     return report
@@ -241,18 +278,20 @@ def repetition(lab, scenario, batch, full):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", choices=BLOCKED)
-    parser.add_argument("--config", choices=DATABASES)
+    parser.add_argument("--config", choices=CONFIGS)
     parser.add_argument("--full", action="store_true", help="five rate sweeps instead of a 10 s check")
-    parser.add_argument("scenarios", nargs="*", metavar="S1..S5")
+    parser.add_argument("scenarios", nargs="*", metavar="S1..S6")
     args = parser.parse_intermixed_args()
     scenarios = args.scenarios or list(MODES)
-    if set(scenarios) - MODES.keys() or len(set(scenarios)) != len(scenarios):
-        parser.error("Specify each scenario at most once and choose from S1 to S5.")
+    if set(scenarios) - MODES.keys() - {"S6"} or len(set(scenarios)) != len(scenarios):
+        parser.error("Specify each scenario at most once and choose from S1 to S6.")
 
     if args.target == "ninlil":
         args.config = args.config or "N-SQLite"
     elif args.config:
         parser.error("Only Ninlil has a storage configuration.")
+    if "S6" in scenarios and args.config not in ("N-PG", "N-PG+V"):
+        parser.error("S6 requires Ninlil with N-PG or N-PG+V.")
     lab = Lab(args.target, args.config)
     if lab.run("docker", "network", "ls", "-q", "--filter", "name=^ninlil-bench$"):
         parser.error("The ninlil-bench network is in use. Run only one benchmark at a time.")
@@ -270,12 +309,18 @@ def main():
             scenarios = [scenario for scenario in scenarios if scenario != "S5"]
         if "S5" in scenarios and not result["dnsperf_dot"]:
             raise RuntimeError("This dnsperf build lacks DoT support.")
+        if lab.valkey and any(item != "S6" for item in scenarios):
+            result["single_node"] = "single node: overhead only expected"
         for scenario in scenarios:
+            if scenario == "S6":
+                continue
             runs = []
             for index in range(5 if args.full else 1):
                 print(f"Checking {scenario}, run {index + 1}", flush=True)
                 runs.append(repetition(lab, scenario, f"{scenario}-{index}", args.full))
             result["scenarios"][scenario] = dict(runs=runs, summary=summarize(runs))
+        if "S6" in scenarios:
+            result["scenarios"]["S6"] = measure_pair(lab)
         if lab.database:
             result["database"] = lab.database_report()
     finally:
