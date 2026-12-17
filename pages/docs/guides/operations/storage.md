@@ -254,6 +254,12 @@ and key lookups. The full table is in the
 - **MySQL accounts from the script accept any host.** `src/script/database/mysql/init.sql` creates
   `'ninlil'@'%'`. Narrow it once Ninlil runs
   ([steps](https://git.lantea.one/lantea-one/ninlil/src/branch/main/src/script/database/README.md#narrow-the-mysql-account-to-the-application-host)).
+- **Query log history.** The log stores the DNS opcode separately from the question type.
+  An UPDATE can carry an SOA question. For entries written without outcome details, the
+  storage layer returns `Query` for the opcode, `Server` for the source and zero for elapsed
+  microseconds. These defaults cannot tell you which resolver answered an older request.
+  Indexes on source and block list include the event time, so allow space for both indexes
+  when upgrading a large log.
 - **Snapshots and upgrades.** A relational database is migrated at start, after a snapshot. See
   [Upgrades](../../upgrades.md).
 

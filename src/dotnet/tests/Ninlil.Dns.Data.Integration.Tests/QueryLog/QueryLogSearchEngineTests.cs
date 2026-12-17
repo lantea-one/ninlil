@@ -4,6 +4,13 @@ using Ninlil.Dns.Data.Integration.Tests.Fixtures;
 namespace Ninlil.Dns.Data.Integration.Tests.QueryLog;
 
 /// <summary>
+///     Runs <see cref="QueryLogSearchTestsBase" /> against SQLite in a temporary file.
+/// </summary>
+[Collection(SqliteCollection.Name)]
+public sealed class SqliteQueryLogSearchTests(SqliteEngineFixture fixture)
+    : QueryLogSearchTestsBase(fixture);
+
+/// <summary>
 ///     This class runs <see cref="QueryLogSearchTestsBase" /> on PostgreSQL (real container). It
 ///     needs Docker, so it carries the <c>RequiresDocker</c> category.
 /// </summary>

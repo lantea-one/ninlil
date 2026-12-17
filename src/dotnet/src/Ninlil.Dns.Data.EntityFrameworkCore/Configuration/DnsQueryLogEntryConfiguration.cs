@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Data.Abstractions.Entity;
 
 // Define our namespace.
@@ -8,7 +9,8 @@ namespace Ninlil.Dns.Data.EntityFrameworkCore.Configuration;
 /// <summary>
 ///     This class maps <see cref="DnsQueryLogEntryEntity" /> onto the
 ///     <c>NinlilDnsQueryLogEntries</c> table, with the indexes its search and retention queries
-///     rely on. The log can reach millions of rows, so every filter must be served by an index.
+///     rely on. The log can reach millions of rows, so indexes serve the common selective filters
+///     and newest-first pages.
 /// </summary>
 public class DnsQueryLogEntryConfiguration : IEntityTypeConfiguration<DnsQueryLogEntryEntity>
 {
@@ -65,5 +67,26 @@ public class DnsQueryLogEntryConfiguration : IEntityTypeConfiguration<DnsQueryLo
             .Property(entry => entry.ClientProtocolVersion)
             .HasConversion<string>()
             .HasMaxLength(16);
+
+        builder
+            .Property(entry => entry.Opcode)
+            .HasConversion<string>()
+            .HasMaxLength(32)
+            .HasDefaultValue(DnsOpcodeEnum.Query);
+        builder
+            .Property(entry => entry.AnswerSource)
+            .HasConversion<string>()
+            .HasMaxLength(32)
+            .HasDefaultValue(DnsAnswerSourceEnum.Server);
+        builder.Property(entry => entry.Upstream).HasMaxLength(255);
+        builder.Property(entry => entry.ElapsedMicroseconds).HasDefaultValue(0L);
+        builder.Property(entry => entry.IsAuthenticData).HasDefaultValue(false);
+        builder.Property(entry => entry.BlockKind).HasConversion<string>().HasMaxLength(32);
+        builder.Property(entry => entry.BlockListName).HasMaxLength(255);
+        builder.Property(entry => entry.BlockRule).HasMaxLength(512);
+        builder.Property(entry => entry.AnswerSummary).HasMaxLength(512);
+
+        builder.HasIndex(entry => new { entry.AnswerSource, entry.OccurredAtUtc });
+        builder.HasIndex(entry => new { entry.BlockListId, entry.OccurredAtUtc });
     }
 }

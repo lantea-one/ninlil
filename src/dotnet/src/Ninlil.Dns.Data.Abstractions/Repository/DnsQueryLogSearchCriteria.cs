@@ -46,6 +46,14 @@ namespace Ninlil.Dns.Data.Abstractions.Repository;
 ///     belongs to (the same pair that makes a <c>DnsClientEntity</c> unique), or
 ///     <see langword="null" /> to match either.
 /// </param>
+/// <param name="AnswerSource">An exact match against the source of the final answer.</param>
+/// <param name="BlockedOnly">
+///     <see langword="true" /> includes only blocked entries, <see langword="false" /> excludes them,
+///     and <see langword="null" /> leaves both in the result.
+/// </param>
+/// <param name="BlockListId">An exact match against the matching block list's identifier.</param>
+/// <param name="Upstream">An exact, case-sensitive match against the configured upstream label.</param>
+/// <param name="Opcode">An exact match against the request's operation.</param>
 public sealed record DnsQueryLogSearchCriteria(
     string ClientAddress = null,
     string DomainContains = null,
@@ -54,5 +62,10 @@ public sealed record DnsQueryLogSearchCriteria(
     DateTimeOffset? FromUtc = null,
     DateTimeOffset? ToUtc = null,
     string ClientIdentifier = null,
-    InternetProtocolVersionEnum? ClientProtocolVersion = null
+    InternetProtocolVersionEnum? ClientProtocolVersion = null,
+    DnsAnswerSourceEnum? AnswerSource = null,
+    bool? BlockedOnly = null,
+    Guid? BlockListId = null,
+    string Upstream = null,
+    DnsOpcodeEnum? Opcode = null
 );

@@ -1207,6 +1207,32 @@ partial class NinlilDnsContextModelSnapshot : ModelSnapshot
                 b.Property<int>("AnswerCount")
                     .HasColumnType("integer");
 
+                b.Property<string>("AnswerSource")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)")
+                    .HasDefaultValue("Server");
+
+                b.Property<string>("AnswerSummary")
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)");
+
+                b.Property<string>("BlockKind")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<Guid?>("BlockListId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("BlockListName")
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)");
+
+                b.Property<string>("BlockRule")
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)");
+
                 b.Property<string>("ClientAddress")
                     .HasMaxLength(45)
                     .HasColumnType("character varying(45)");
@@ -1222,8 +1248,25 @@ partial class NinlilDnsContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("CreatedAtUtc")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<long>("ElapsedMicroseconds")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint")
+                    .HasDefaultValue(0L);
+
+                b.Property<bool>("IsAuthenticData")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false);
+
                 b.Property<long>("OccurredAtUtc")
                     .HasColumnType("bigint");
+
+                b.Property<string>("Opcode")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)")
+                    .HasDefaultValue("Query");
 
                 b.Property<string>("Protocol")
                     .IsRequired()
@@ -1243,9 +1286,17 @@ partial class NinlilDnsContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(32)
                     .HasColumnType("character varying(32)");
 
+                b.Property<string>("Upstream")
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)");
+
                 b.HasKey("Id");
 
                 b.HasIndex("OccurredAtUtc");
+
+                b.HasIndex("AnswerSource", "OccurredAtUtc");
+
+                b.HasIndex("BlockListId", "OccurredAtUtc");
 
                 b.HasIndex("ClientAddress", "OccurredAtUtc");
 

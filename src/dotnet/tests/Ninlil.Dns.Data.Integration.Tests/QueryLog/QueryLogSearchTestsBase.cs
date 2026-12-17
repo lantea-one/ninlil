@@ -8,14 +8,14 @@ using Ninlil.Dns.Data.Integration.Tests.Fixtures;
 namespace Ninlil.Dns.Data.Integration.Tests.QueryLog;
 
 /// <summary>
-///     This class holds the query-log domain search tests that run against every engine's real
-///     server: one subclass per engine supplies the fixture. The search term is matched
-///     literally, so <c>_</c>, <c>%</c> and <c>[</c> in a term are ordinary characters, and the
-///     match ignores case. Each test seeds a fresh per-test database. The SQLite counterpart is
-///     <c>DnsQueryLogRepositorySearchTests</c> in <c>Ninlil.Dns.Server.QueryLog.Tests</c>.
+///     Exercises query-log search and count through each engine's repository using a fresh
+///     database per test. Domain substring filters match literal punctuation and ignore case.
+///     Outcome filters match the recorded source, block list, upstream label or operation.
 /// </summary>
 public abstract class QueryLogSearchTestsBase(EngineFixtureBase fixture) : IAsyncLifetime
 {
+    private static readonly Guid BlockList = Guid.NewGuid();
+
     private EngineDatabase _database;
 
     /// <inheritdoc />
@@ -54,6 +54,31 @@ public abstract class QueryLogSearchTestsBase(EngineFixtureBase fixture) : IAsyn
                     QueriedType = DnsResourceRecordTypeEnum.A,
                     ResponseCode = DnsResponseCodeEnum.NoError,
                     AnswerCount = 1,
+                    Opcode = index == 4 ? DnsOpcodeEnum.Update : DnsOpcodeEnum.Query,
+                    AnswerSource = index switch
+                    {
+                        0 or 2 => DnsAnswerSourceEnum.Blocked,
+                        1 or 3 => DnsAnswerSourceEnum.Forwarder,
+                        _ => DnsAnswerSourceEnum.Authoritative,
+                    },
+                    BlockKind = index switch
+                    {
+                        0 => DnsBlockKindEnum.DomainList,
+                        2 => DnsBlockKindEnum.Schedule,
+                        _ => null,
+                    },
+                    BlockListId = index == 0 ? BlockList : null,
+                    BlockListName = index == 0 ? "Ads" : null,
+                    BlockRule = index == 0 ? "_dmarc.example.com" : null,
+                    Upstream = index switch
+                    {
+                        1 => "Office 🌐",
+                        3 => "office 🌐",
+                        _ => null,
+                    },
+                    ElapsedMicroseconds = 4_000_000_000,
+                    IsAuthenticData = index == 1,
+                    AnswerSummary = index == 1 ? "xdmarc.example.com. 60 IN A 203.0.113.10" : null,
                 }
             );
 
@@ -116,5 +141,74 @@ public abstract class QueryLogSearchTestsBase(EngineFixtureBase fixture) : IAsyn
 
         Assert.Equal(["_dmarc.example.com"], names);
         Assert.Equal(1, count);
+    }
+
+    /// <summary>A blocked page includes schedule denials even when they have no block list.</summary>
+    [Fact]
+    public Task SearchAsync_BlockedOnly_ReturnsOnlyBlockedEntries() =>
+        AssertOutcomeMatchesAsync(new(BlockedOnly: true), "100%.example", "_dmarc.example.com");
+
+    /// <summary>An explicit false condition excludes blocked entries.</summary>
+    [Fact]
+    public Task SearchAsync_ExcludeBlocked_ReturnsOnlyUnblockedEntries() =>
+        AssertOutcomeMatchesAsync(
+            new(BlockedOnly: false),
+            "b.example",
+            "a[b].example",
+            "xdmarc.example.com"
+        );
+
+    /// <summary>A dynamic update is distinct from a standard query with the same record type.</summary>
+    [Fact]
+    public Task SearchAsync_UpdateOpcode_ReturnsOnlyDynamicUpdates() =>
+        AssertOutcomeMatchesAsync(new(Opcode: DnsOpcodeEnum.Update), "b.example");
+
+    /// <summary>The outcome filters can be combined with the existing domain filter.</summary>
+    [Fact]
+    public Task SearchAsync_SourceAndDomain_ReturnsOnlyEntriesMatchingBothFilters() =>
+        AssertOutcomeMatchesAsync(
+            new(AnswerSource: DnsAnswerSourceEnum.Forwarder, DomainContains: "dmarc"),
+            "xdmarc.example.com"
+        );
+
+    /// <summary>A list-specific search excludes denials with no list and retains the rule details.</summary>
+    [Fact]
+    public async Task SearchAsync_BlockListId_ReturnsOnlyTheMatchingList()
+    {
+        DnsQueryLogEntryEntity row = Assert.Single(
+            await AssertOutcomeMatchesAsync(new(BlockListId: BlockList), "_dmarc.example.com")
+        );
+        Assert.Equal(DnsBlockKindEnum.DomainList, row.BlockKind);
+        Assert.Equal(BlockList, row.BlockListId);
+        Assert.Equal("Ads", row.BlockListName);
+        Assert.Equal("_dmarc.example.com", row.BlockRule);
+    }
+
+    /// <summary>The configured upstream's spelling is significant even on case-insensitive databases.</summary>
+    [Fact]
+    public async Task SearchAsync_Upstream_ReturnsOnlyTheExactLabel()
+    {
+        DnsQueryLogEntryEntity row = Assert.Single(
+            await AssertOutcomeMatchesAsync(new(Upstream: "Office 🌐"), "xdmarc.example.com")
+        );
+        Assert.Equal("Office 🌐", row.Upstream);
+        Assert.Equal(4_000_000_000, row.ElapsedMicroseconds);
+        Assert.True(row.IsAuthenticData);
+        Assert.Equal("xdmarc.example.com. 60 IN A 203.0.113.10", row.AnswerSummary);
+        await AssertOutcomeMatchesAsync(new(Upstream: "Office 🌐 "));
+    }
+
+    private async Task<IReadOnlyList<DnsQueryLogEntryEntity>> AssertOutcomeMatchesAsync(
+        DnsQueryLogSearchCriteria criteria,
+        params string[] names
+    )
+    {
+        await using AsyncServiceScope scope = _database.Services.CreateAsyncScope();
+        IDnsQueryLogRepository repository =
+            scope.ServiceProvider.GetRequiredService<IDnsQueryLogRepository>();
+        IReadOnlyList<DnsQueryLogEntryEntity> rows = await repository.SearchAsync(criteria, 0, 50);
+        Assert.Equal(names, rows.Select(row => row.QueriedName));
+        Assert.Equal(names.Length, await repository.CountAsync(criteria));
+        return rows;
     }
 }

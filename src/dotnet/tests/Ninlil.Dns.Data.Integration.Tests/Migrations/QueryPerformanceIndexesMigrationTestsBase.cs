@@ -16,10 +16,9 @@ namespace Ninlil.Dns.Data.Integration.Tests.Migrations;
 /// <summary>
 ///     This class holds the tests of the <c>QueryPerformanceIndexes</c> migration that run
 ///     against each relational engine; one subclass per engine supplies the fixture. The
-///     migration only changes indexes, so the repositories work on the schema before and after
-///     it. One test migrates to the step before it, writes query-log rows through the
-///     repository, applies the migration (and goes down and up again) and checks that the rows
-///     and the filtered searches survive. The other test applies all migrations to an empty
+///     migration only changes indexes. One test migrates to the step before it, writes query-log
+///     rows using that schema, applies the migration, then goes down and up again. It checks
+///     that the rows and filtered searches survive the round trip. The other test applies all migrations to an empty
 ///     database, loads 20,000 rows and asserts, from the engine's own plan output, that a
 ///     client-address page reads the composite <c>(ClientAddress, OccurredAtUtc)</c> index.
 ///     SQL Server has no plan assertion (its plan is an XML document whose index choice depends
@@ -116,10 +115,14 @@ public abstract class QueryPerformanceIndexesMigrationTestsBase(EngineFixtureBas
             IMigrator migrator = context.GetService<IMigrator>();
             await migrator.MigrateAsync(migrations[index - 1]);
 
-            await SeedAsync(
-                database,
-                Enumerable.Range(0, 30).Select(n => NewEntry(n, n < 10 ? "192.0.2.1" : "192.0.2.2"))
-            );
+            foreach (
+                DnsQueryLogEntryEntity entry in Enumerable
+                    .Range(0, 30)
+                    .Select(n => NewEntry(n, n < 10 ? "192.0.2.1" : "192.0.2.2"))
+            )
+            {
+                await LegacyQueryLogRow.InsertAsync(context, fixture.Engine, entry);
+            }
 
             await context.Database.MigrateAsync();
             await migrator.MigrateAsync(migrations[index - 1]);

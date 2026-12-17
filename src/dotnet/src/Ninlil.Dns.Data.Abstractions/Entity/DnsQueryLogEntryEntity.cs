@@ -5,7 +5,7 @@ namespace Ninlil.Dns.Data.Abstractions.Entity;
 
 /// <summary>
 ///     This class represents one answered DNS query in the persistent query log, which an
-///     administrator can search by client, domain, record type, response code and time range.
+///     administrator can search by client, domain, response, time range and query outcome.
 ///     <c>Server.QueryLog.DnsQueryLogSubscriber</c> writes it from the published query event, so
 ///     its fields are what that event carries, subject to the <see cref="QueryLogPrivacyLevelEnum" />.
 ///     <para>
@@ -74,4 +74,34 @@ public class DnsQueryLogEntryEntity : EntityBase
     ///     <see langword="null" /> together.
     /// </summary>
     public InternetProtocolVersionEnum? ClientProtocolVersion { get; set; }
+
+    /// <summary>The operation requested by the client, including dynamic updates.</summary>
+    public DnsOpcodeEnum Opcode { get; set; } = DnsOpcodeEnum.Query;
+
+    /// <summary>The resolver or policy that sent the final reply.</summary>
+    public DnsAnswerSourceEnum AnswerSource { get; set; } = DnsAnswerSourceEnum.Server;
+
+    /// <summary>The upstream label, when a forwarder or iterative resolver supplied the answer.</summary>
+    public string Upstream { get; set; }
+
+    /// <summary>Processing time in microseconds, or zero when there is no measurement.</summary>
+    public long ElapsedMicroseconds { get; set; }
+
+    /// <summary>Whether the response carries the authentic data (AD) bit.</summary>
+    public bool IsAuthenticData { get; set; }
+
+    /// <summary>The policy that blocked the query, when one applies.</summary>
+    public DnsBlockKindEnum? BlockKind { get; set; }
+
+    /// <summary>The matching block list's identifier, when a list blocked the query.</summary>
+    public Guid? BlockListId { get; set; }
+
+    /// <summary>The name of the matching block list at the time of the reply.</summary>
+    public string BlockListName { get; set; }
+
+    /// <summary>The matching rule, when one applies and the privacy level retains names.</summary>
+    public string BlockRule { get; set; }
+
+    /// <summary>Up to 512 characters of answer records when the privacy level retains names.</summary>
+    public string AnswerSummary { get; set; }
 }

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Data.Abstractions.Repository;
 
@@ -171,6 +172,48 @@ public class DnsQueryLogRepository(NinlilDnsContext context)
         if (criteria.ClientProtocolVersion is { } clientProtocolVersion)
             query = query.Where(entry => entry.ClientProtocolVersion == clientProtocolVersion);
 
+        if (criteria.AnswerSource is { } answerSource)
+            query = query.Where(entry => entry.AnswerSource == answerSource);
+
+        if (criteria.BlockedOnly is { } blockedOnly)
+            query = blockedOnly
+                ? query.Where(entry => entry.AnswerSource == DnsAnswerSourceEnum.Blocked)
+                : query.Where(entry => entry.AnswerSource != DnsAnswerSourceEnum.Blocked);
+
+        if (criteria.BlockListId is { } blockListId)
+            query = query.Where(entry => entry.BlockListId == blockListId);
+
+        if (!string.IsNullOrWhiteSpace(criteria.Upstream))
+            query = FilterUpstream(query, criteria.Upstream);
+
+        if (criteria.Opcode is { } opcode)
+            query = query.Where(entry => entry.Opcode == opcode);
+
         return query;
+    }
+
+    /// <summary>Compares the configured label independently of the database's default collation.</summary>
+    private IQueryable<DnsQueryLogEntryEntity> FilterUpstream(
+        IQueryable<DnsQueryLogEntryEntity> query,
+        string upstream
+    )
+    {
+        // MySQL and SQL Server can pad strings for comparison even under a binary collation.
+        // Appending a delimiter makes any trailing spaces part of the value being compared.
+        string delimited = upstream + ".";
+        if (Context.Database.IsMySql())
+            return query.Where(entry =>
+                EF.Functions.Collate(entry.Upstream + ".", "utf8mb4_bin") == delimited
+            );
+
+        if (Context.Database.IsSqlServer())
+            return query.Where(entry =>
+                EF.Functions.Collate(entry.Upstream + ".", "Latin1_General_100_BIN2") == delimited
+            );
+
+        if (Context.Database.IsNpgsql())
+            return query.Where(entry => EF.Functions.Collate(entry.Upstream, "C") == upstream);
+
+        return query.Where(entry => EF.Functions.Collate(entry.Upstream, "BINARY") == upstream);
     }
 }
