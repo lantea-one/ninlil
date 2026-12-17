@@ -101,13 +101,17 @@ public sealed class Icmpv6RaListenerSchedulingTests
             CancellationToken.None
         );
 
-        // The random delay (at most 500 ms) ends; interface 3 has no open window and answers at once.
+        // Interface 3 is free. A zero delay completes synchronously at t + 1 s.
+        // Any armed delay completes when the manual clock advances by 500 ms.
         await WaitForTimer(time, answer);
         time.Advance(TimeSpan.FromMilliseconds(500));
         await WaitUntil(() => sender.Sends.Count == 1);
 
         Assert.Equal(3, sender.Sends[0].InterfaceIndex);
-        Assert.Equal(start + TimeSpan.FromMilliseconds(1500), sender.Sends[0].Time);
+        Assert.Contains(
+            sender.Sends[0].Time,
+            new[] { start + TimeSpan.FromSeconds(1), start + TimeSpan.FromMilliseconds(1500) }
+        );
 
         // Interface 2 waits for the end of its window, t + 3 s, and then answers.
         Assert.False(answer.IsCompleted);
