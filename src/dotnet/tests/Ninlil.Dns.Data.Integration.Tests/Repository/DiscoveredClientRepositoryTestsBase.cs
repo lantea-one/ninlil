@@ -44,6 +44,76 @@ public abstract class DiscoveredClientRepositoryTestsBase(EngineFixtureBase fixt
         Assert.Equal(2, await repository.CountAsync(new(Origin: DnsClientOriginEnum.Discovered)));
         Assert.Equal(1, await repository.CountAsync(new(IsAcknowledged: true)));
     }
+
+    /// <summary>Exercises separate scopes loading a stale edit and acknowledging the same client.</summary>
+    [Fact]
+    public async Task Update_AfterAnotherScopeAcknowledges_PreservesBothChanges()
+    {
+        await using EngineDatabase database = await fixture.CreateDatabaseAsync();
+        DnsClientEntity candidate = new()
+        {
+            Origin = DnsClientOriginEnum.Discovered,
+            DisplayName = "Original",
+            Comments = "Original note",
+        };
+        await using (AsyncServiceScope seed = database.Services.CreateAsyncScope())
+        {
+            await seed
+                .ServiceProvider.GetRequiredService<IDnsClientRepository>()
+                .AddAsync(candidate);
+            await seed.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
+        }
+
+        await using AsyncServiceScope edit = database.Services.CreateAsyncScope();
+        IDnsClientRepository edits =
+            edit.ServiceProvider.GetRequiredService<IDnsClientRepository>();
+        DnsClientEntity stale = await edits.GetByIdAsync(candidate.Id);
+        Assert.False(stale.IsAcknowledged);
+
+        await using (AsyncServiceScope confirm = database.Services.CreateAsyncScope())
+        {
+            IServiceProvider services = confirm.ServiceProvider;
+            IDnsClientRepository clients = services.GetRequiredService<IDnsClientRepository>();
+            Assert.False((await clients.GetByIdAsync(candidate.Id)).IsAcknowledged);
+            await using (AsyncServiceScope concurrent = database.Services.CreateAsyncScope())
+            {
+                IDnsClientRepository concurrentClients =
+                    concurrent.ServiceProvider.GetRequiredService<IDnsClientRepository>();
+                DnsClientEntity renamed = await concurrentClients.GetByIdAsync(candidate.Id);
+                renamed.DisplayName = "Concurrent rename";
+                concurrentClients.Update(renamed);
+                await concurrent
+                    .ServiceProvider.GetRequiredService<IUnitOfWork>()
+                    .SaveChangesAsync();
+            }
+
+            await services
+                .GetRequiredService<IDnsClientAcknowledgement>()
+                .AcknowledgeAsync(candidate.Id);
+        }
+
+        await using (AsyncServiceScope verify = database.Services.CreateAsyncScope())
+        {
+            IDnsClientRepository clients =
+                verify.ServiceProvider.GetRequiredService<IDnsClientRepository>();
+            DnsClientEntity acknowledged = await clients.GetByIdAsync(candidate.Id);
+            Assert.True(acknowledged.IsAcknowledged);
+            Assert.Equal("Concurrent rename", acknowledged.DisplayName);
+        }
+
+        stale.DisplayName = "Edited";
+        stale.Comments = null;
+        edits.Update(stale);
+        await edit.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
+
+        await using AsyncServiceScope read = database.Services.CreateAsyncScope();
+        DnsClientEntity current = await read
+            .ServiceProvider.GetRequiredService<IDnsClientRepository>()
+            .GetByIdAsync(candidate.Id);
+        Assert.True(current.IsAcknowledged);
+        Assert.Equal("Edited", current.DisplayName);
+        Assert.Null(current.Comments);
+    }
 }
 
 /// <summary>This class runs <see cref="DiscoveredClientRepositoryTestsBase" /> on SQLite (no Docker).</summary>

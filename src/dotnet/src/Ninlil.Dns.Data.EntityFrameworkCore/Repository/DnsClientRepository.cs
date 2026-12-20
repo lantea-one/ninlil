@@ -16,6 +16,14 @@ public class DnsClientRepository(NinlilDnsContext context)
         IDnsClientRepository
 {
     /// <inheritdoc />
+    public override void Update(DnsClientEntity entity)
+    {
+        base.Update(entity);
+        // An acknowledgement in another scope must survive a stale edit.
+        Context.Entry(entity).Property(client => client.IsAcknowledged).IsModified = false;
+    }
+
+    /// <inheritdoc />
     public Task<DnsClientEntity> GetByClientIdentifierAsync(
         string clientIdentifier,
         InternetProtocolVersionEnum protocolVersion,

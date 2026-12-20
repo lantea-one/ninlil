@@ -170,6 +170,8 @@ public static class ServiceCollectionMongoDbExtension
         instance.AddScoped<IDnsFilterListEntryRepository, DnsFilterListEntryMongoRepository>();
         instance.AddScoped<IDnsClientGroupRepository, DnsClientGroupMongoRepository>();
         instance.AddScoped<IDnsClientRepository, DnsClientMongoRepository>();
+        instance.AddScoped<IDnsClientAcknowledgement, DnsClientMongoAcknowledgement>();
+        instance.AddScoped<IDiscoveredClientPruner, DiscoveredClientMongoPruner>();
         instance.AddScoped<IDnsClientAddressRepository, DnsClientAddressMongoRepository>();
         instance.AddScoped<
             IDnsClientGroupNetworkRepository,

@@ -61,10 +61,10 @@ mapping, not from hand arithmetic.
 
 <!-- EnvironmentVariableDocumentationTests matches the "Total:" sentence with a regular expression
 (TotalsPattern). Keep its wording and change only the numbers. -->
-Total: **352 individual settings** across 64 bound configuration classes, plus **3 standalone**
+Total: **353 individual settings** across 64 bound configuration classes, plus **3 standalone**
 variables read directly by configuration key (the two bootstrap administrator credentials and
 `NINLIL_ALLOWED_HOSTS`), plus **7 framework-level** variables that redirect onto .NET's unprefixed
-equivalents, giving **362 environment variables in total**. The `NINLIL_DOTNET_*` runtime settings
+equivalents, giving **363 environment variables in total**. The `NINLIL_DOTNET_*` runtime settings
 in the [.NET runtime settings](#net-runtime-settings) section are recognized names, not part of that
 total.
 
@@ -500,6 +500,7 @@ the settings below govern only its automatic refresh from the IEEE's own publish
 | `NINLIL_DNS_SERVER_CLIENT_PRESENCE_FLUSH_INTERVAL` | How often buffered presence sightings are written to storage. | `00:00:30` |
 | `NINLIL_DNS_SERVER_CLIENT_PRESENCE_ENABLE_NEIGHBOR_TABLE_SIGNAL` | Whether the kernel neighbor table (ARP/NDP, confirmed-reachable entries only) is sampled as a presence signal. | `true` |
 | `NINLIL_DNS_SERVER_CLIENT_PRESENCE_ENABLE_DEVICE_DISCOVERY` | Register new devices from DHCP and neighbor sightings that include a MAC address. Turning this off leaves existing clients in place. | `true` |
+| `NINLIL_DNS_SERVER_CLIENT_PRESENCE_DISCOVERED_DEVICE_RETENTION` | Remove unacknowledged discoveries after this long without a sighting. Zero keeps them indefinitely. | `30.00:00:00` |
 | `NINLIL_DNS_SERVER_CLIENT_PRESENCE_NEIGHBOR_TABLE_POLL_INTERVAL` | How often the kernel neighbor table is sampled. | `00:00:15` |
 | `NINLIL_DNS_SERVER_MAC_VENDOR_LOOKUP_ENABLE_AUTOMATIC_REFRESH` | Whether the IEEE registries are periodically re-downloaded (conditionally; a failed or implausible download never replaces loaded data). | `true` |
 | `NINLIL_DNS_SERVER_MAC_VENDOR_LOOKUP_REFRESH_INTERVAL` | How long after a successful check the next one is due (at least one day via the REST API). | `14.00:00:00` |

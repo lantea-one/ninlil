@@ -33,6 +33,22 @@ Set `DnsServer:ClientPresence:EnableDeviceDiscovery` to `false` to stop register
 devices from presence sightings. This leaves existing clients, their presence updates and
 DHCP's separate lease registration in place.
 
+Clients retain the origin that created them (`Manual`, `Dhcp` or `Discovered`).
+Upgrades mark existing clients acknowledged. The API also marks manually created clients
+acknowledged. Acknowledging a discovery preserves its origin and keeps it in the registry.
+
+With `clients:read`, use `GET /api/clients?origin=Discovered&acknowledged=false` to list
+devices awaiting review. The same filters apply to `GET /api/clients/summary`, where
+`discoveredCount` counts pending discoveries. With `clients:write`, send
+`POST /api/clients/{id}/acknowledge` to keep a device.
+
+At startup and hourly, Ninlil removes unacknowledged discoveries whose most recent
+sighting across all their addresses is **more than 30 days** old. Removal includes their
+addresses, schedules, list assignments and scoped rewrites. Manual, DHCP and acknowledged
+clients stay. Set `DnsServer:ClientPresence:DiscoveredDeviceRetention` to a duration such as
+`60.00:00:00` for 60 days or `00:00:00` to keep every discovery indefinitely. This setting
+is independent of whether new discoveries are enabled.
+
 ## Before you start
 
 1. A running Ninlil and a signed-in API token, with the Quick start values

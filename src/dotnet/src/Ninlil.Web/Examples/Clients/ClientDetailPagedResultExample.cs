@@ -50,7 +50,8 @@ public class ClientDetailPagedResultExample : IExamplesProvider<PagedResult<Clie
                     DnsClientDeviceIconEnum.SingleBoardComputer,
                     true,
                     "Raspberry Pi Foundation",
-                    false
+                    false,
+                    IsAcknowledged: true
                 ),
                 new ClientDetail(
                     Guid.Parse("e5f6a1b2-92a3-4bc2-d4e5-f6a1b2c3d4e4"),
@@ -84,7 +85,8 @@ public class ClientDetailPagedResultExample : IExamplesProvider<PagedResult<Clie
                     null,
                     false,
                     null,
-                    true
+                    true,
+                    IsAcknowledged: true
                 ),
             ],
             0,
