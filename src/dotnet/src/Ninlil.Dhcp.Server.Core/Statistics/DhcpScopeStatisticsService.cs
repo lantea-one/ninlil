@@ -59,28 +59,39 @@ public sealed class DhcpScopeStatisticsService(
         ];
         int reservedCount = enabledReservations.Count;
 
-        // A set of in-range occupied addresses, so a reserved address that is also leased counts
-        // once (see IDhcpScopeStatisticsService). Addresses are compared as stored strings.
-        HashSet<string> occupiedWithinRange = new(StringComparer.OrdinalIgnoreCase);
-
+        // Keep the same stored-address set as availability. Each slot takes the highest
+        // priority reason that blocks it, even when an enabled reservation has a live lease.
+        Dictionary<string, Occupancy> occupiedWithinRange = new(StringComparer.OrdinalIgnoreCase);
         foreach (LeaseEntity lease in leases)
         {
             if (!IsBlocking(lease, now))
                 continue;
 
-            if (IsWithinScopeRange(scope, lease.IpAddress))
-                occupiedWithinRange.Add(lease.IpAddress);
+            MarkSlot(
+                lease.IpAddress,
+                lease.State switch
+                {
+                    LeaseStateEnum.Active => Occupancy.Leased,
+                    LeaseStateEnum.Offered => Occupancy.Offered,
+                    _ => Occupancy.Other,
+                }
+            );
         }
 
         foreach (DhcpReservationEntity reservation in enabledReservations)
-        {
-            if (IsWithinScopeRange(scope, reservation.IpAddress))
-                occupiedWithinRange.Add(reservation.IpAddress);
-        }
+            MarkSlot(reservation.IpAddress, Occupancy.Reserved);
 
-        BigInteger available = totalSlots - occupiedWithinRange.Count;
-        if (available < BigInteger.Zero)
-            available = BigInteger.Zero;
+        BigInteger available = BigInteger.Max(
+            totalSlots - occupiedWithinRange.Count,
+            BigInteger.Zero
+        );
+        int[] counts = new int[(int)Occupancy.Leased + 1];
+        foreach (Occupancy occupancy in occupiedWithinRange.Values)
+            counts[(int)occupancy]++;
+
+        // Imported rows can describe more occupied addresses than the pool can hold.
+        // Cap the chart slices in priority order to match the clamped utilization.
+        int remaining = (int)(totalSlots - available);
 
         return new DhcpScopeStatistics(
             scope.Id,
@@ -89,7 +100,41 @@ public sealed class DhcpScopeStatisticsService(
             offeredCount,
             reservedCount,
             available
-        );
+        )
+        {
+            LeasedSlots = TakeSlots(Occupancy.Leased),
+            OfferedSlots = TakeSlots(Occupancy.Offered),
+            ReservedSlots = TakeSlots(Occupancy.Reserved),
+            OtherOccupiedSlots = remaining,
+        };
+
+        void MarkSlot(string address, Occupancy reason)
+        {
+            if (
+                IsWithinScopeRange(scope, address)
+                && (
+                    !occupiedWithinRange.TryGetValue(address, out Occupancy current)
+                    || reason > current
+                )
+            )
+                occupiedWithinRange[address] = reason;
+        }
+
+        int TakeSlots(Occupancy reason)
+        {
+            int slots = Math.Min(remaining, counts[(int)reason]);
+            remaining -= slots;
+            return slots;
+        }
+    }
+
+    /// <summary>Slot reasons in ascending chart priority.</summary>
+    private enum Occupancy
+    {
+        Other,
+        Reserved,
+        Offered,
+        Leased,
     }
 
     /// <summary>

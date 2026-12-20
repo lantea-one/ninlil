@@ -6624,6 +6624,44 @@ two hours of pending data. It logs discarded data and failed writes. A write can
 partly succeed, so the writer does not replay the batch and risk counting it twice.
 Configuration backups exclude statistics.
 
+#### Read statistics
+
+Use a token with `querylog:read` to read DNS statistics. For example, this request
+returns hourly query counts for one UTC day.
+
+```bash
+curl -k -H 'Authorization: Bearer <token>' \
+  'https://127.0.0.1:18443/api/statistics/timeseries?fromUtc=2026-01-01T00:00:00Z&toUtc=2026-01-02T00:00:00Z&bucket=Hour'
+```
+
+Replace the dates with a range in your retained history. All time ranges require
+`fromUtc` and `toUtc`. The API includes whole buckets that overlap the requested
+range. A boundary at exactly the end is excluded. Equal endpoints give an empty
+range. A reversed range or more than 48 hours with `bucket=Minute` returns 400.
+Omit `nodeId` to combine the nodes in this database, or supply a node ID to
+restrict the results. An unknown ID gives no data.
+
+| GET path under `/api/statistics/` | What to request |
+|---|---|
+| `nodes` | Find reporting node IDs and peer names. `isThisNode` identifies the current node. |
+| `summary` | Read query totals, denials, cache hits, NXDOMAIN, SERVFAIL and mean latency in microseconds. Older or longer ranges use hourly data. |
+| `timeseries` | Add `bucket=Minute` or `bucket=Hour` for total, blocked and cached queries over time. |
+| `top` | Choose `kind=Domain`, `BlockedDomain` or `Client`. The default is 10 items, capped at 100. The key `:other:` groups overflow entries. |
+| `mix` | Read counts by query type, response code and answer source. Both `top` and `mix` use hourly data. |
+| `upstreams` | Choose a bucket size for per-upstream counts and average latency over the range and in each bucket. |
+
+The two DHCP routes require `dhcpscopes:read`. Use `GET /api/statistics/dhcp/summary`
+without a range or node filter for this node's configured modes and live local
+pool utilisation. Slot counts are decimal strings so large IPv6 pools keep their
+precision. Pool percentages count each occupied slot once, in order of active
+lease, offer, reservation and other occupancy such as quarantine. The raw counts
+can overlap and include reservations outside the pool.
+
+For message counts, relay outcomes and lease samples, use
+`GET /api/statistics/dhcp/timeseries` with the time range, bucket size, optional
+node ID and `protocol=IPv4` or `protocol=IPv6`. A null `activeLeases` means there
+was no sample for that bucket.
+
 #### Search the query log
 
 With `querylog:read`, use `GET /api/query-log?blocked=true` to find denials. Check
