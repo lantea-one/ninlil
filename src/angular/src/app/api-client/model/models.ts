@@ -200,6 +200,7 @@ export * from './forwarderDetailPagedResult';
 export * from './forwarderFailoverStrategyEnum';
 export * from './forwarderWriteRequest';
 export * from './forwardingSettingsDetail';
+export * from './hygieneSettingsDetail';
 export * from './identitySettingsDetail';
 export * from './instantPauseRequest';
 export * from './internetProtocolVersionEnum';
