@@ -61,10 +61,10 @@ mapping, not from hand arithmetic.
 
 <!-- EnvironmentVariableDocumentationTests matches the "Total:" sentence with a regular expression
 (TotalsPattern). Keep its wording and change only the numbers. -->
-Total: **346 individual settings** across 63 bound configuration classes, plus **3 standalone**
+Total: **347 individual settings** across 63 bound configuration classes, plus **3 standalone**
 variables read directly by configuration key (the two bootstrap administrator credentials and
 `NINLIL_ALLOWED_HOSTS`), plus **7 framework-level** variables that redirect onto .NET's unprefixed
-equivalents, giving **356 environment variables in total**. The `NINLIL_DOTNET_*` runtime settings
+equivalents, giving **357 environment variables in total**. The `NINLIL_DOTNET_*` runtime settings
 in the [.NET runtime settings](#net-runtime-settings) section are recognized names, not part of that
 total.
 
@@ -429,6 +429,7 @@ query log.
 | Variable | Controls | Default |
 |---|---|---|
 | `NINLIL_DNS_SERVER_FILTERING_ENABLE` | Whether block/allow-list filtering is applied to queries. | `false` |
+| `NINLIL_DNS_SERVER_FILTERING_PAUSED_UNTIL_UTC` | UTC deadline for suspending domain and response list checks on this server. Leave unset to control the pause from the console. | *(none)* |
 | `NINLIL_DNS_SERVER_FILTERING_PRECEDENCE` | When a domain matches both a block and an allow list, which wins: `AllowWins` or `BlockWins`. | `AllowWins` |
 | `NINLIL_DNS_SERVER_FILTERING_BLOCK_RESPONSE_MODE` | How to answer blocked queries. Choose `NxDomain`, `NoData`, `Refused` or `SinkholeAddress`. | `NxDomain` |
 | `NINLIL_DNS_SERVER_FILTERING_SINKHOLE_ADDRESS_V4` | The IPv4 address returned for a blocked A query when sinkhole mode is active. | `0.0.0.0` |

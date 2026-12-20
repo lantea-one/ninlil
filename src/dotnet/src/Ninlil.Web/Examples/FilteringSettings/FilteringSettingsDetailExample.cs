@@ -12,8 +12,7 @@ namespace Ninlil.Web.Examples.FilteringSettings;
 public class FilteringSettingsDetailExample : IExamplesProvider<FilteringSettingsDetail>
 {
     /// <summary>
-    ///     This method returns filtering turned on with NXDOMAIN block responses; the other fields
-    ///     are the defaults.
+    ///     Shows an active list pause with NXDOMAIN selected for blocked replies.
     /// </summary>
     public FilteringSettingsDetail GetExamples() =>
         new(
@@ -23,6 +22,7 @@ public class FilteringSettingsDetailExample : IExamplesProvider<FilteringSetting
             SinkholeAddressV6: "::",
             SinkholeTimeToLiveSeconds: 60,
             Precedence: DnsFilterListPrecedenceEnum.AllowWins,
-            BlockCnameCloaking: true
+            BlockCnameCloaking: true,
+            PausedUntilUtc: FilteringPauseStatusExample.Deadline
         );
 }

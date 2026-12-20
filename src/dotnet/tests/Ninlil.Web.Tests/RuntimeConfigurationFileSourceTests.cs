@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
@@ -23,14 +24,101 @@ namespace Ninlil.Web.Tests;
 ///     <c>NINLIL_DNS_SERVER_RUNTIME_SETTINGS_CONFIGURATION_FILE_PATH</c> points at a file of the
 ///     test's own, and check that the file's values apply at startup, that a settings
 ///     <c>PATCH</c> reaches <see cref="IOptionsMonitor{TOptions}" /> without a restart and that an
-///     environment variable still overrides the file. The tests use <see cref="AppearanceOptions" />
-///     because its only reader uses <see cref="IOptionsMonitor{TOptions}" />.
+///     environment variable still overrides the file. The filtering pause test exercises the deadline across a restart and live reloads.
 /// </summary>
 [Collection(WebTestCollection.Name)]
 public class RuntimeConfigurationFileSourceTests(NinlilDnsWebApplicationFactory factory)
 {
     private const string FilePathVariable =
         "NINLIL_DNS_SERVER_RUNTIME_SETTINGS_CONFIGURATION_FILE_PATH";
+
+    /// <summary>The environment wins over the settings file, so neither action may report a change.</summary>
+    [Fact]
+    public async Task FilteringPause_DeadlineSetByEnvironment_RejectsChangesWithoutWritingTheFile()
+    {
+        using TempSettingsFile file = new();
+        const string settings = "{}";
+        await File.WriteAllTextAsync(file.Path, settings);
+        using EnvironmentScope scope = new(
+            (FilePathVariable, file.Path),
+            (
+                "NINLIL_DNS_SERVER_FILTERING_PAUSED_UNTIL_UTC",
+                DateTimeOffset.UtcNow.AddHours(1).ToString("O")
+            )
+        );
+        using WebApplicationFactory<Program> host = factory.CreateSecondHost(_ => { });
+        using HttpClient client = await SignInAsAdminAsync(host);
+        using HttpResponseMessage pause = await client.PostAsJsonAsync(
+            "/api/filtering-settings/pause",
+            new { durationMinutes = 15 }
+        );
+        using HttpResponseMessage resume = await client.PostAsync(
+            "/api/filtering-settings/resume",
+            null
+        );
+        Assert.Equal(HttpStatusCode.Conflict, pause.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, resume.StatusCode);
+        Assert.Equal(settings, await File.ReadAllTextAsync(file.Path));
+    }
+
+    /// <summary>Only this host reads the temporary settings file, including after a restart.</summary>
+    [Fact]
+    public async Task FilteringPause_AcrossRestartAndReload_ReplacesAndClearsTheDeadline()
+    {
+        const string url = "/api/filtering-settings";
+        using TempSettingsFile file = new();
+        using EnvironmentScope scope = new((FilePathVariable, file.Path));
+        DateTimeOffset until;
+        using (WebApplicationFactory<Program> first = factory.CreateSecondHost(_ => { }))
+        using (HttpClient client = await SignInAsAdminAsync(first))
+        {
+            until = await PauseAsync(client, 1440);
+        }
+
+        using WebApplicationFactory<Program> host = factory.CreateSecondHost(_ => { });
+        using HttpClient restarted = await SignInAsAdminAsync(host);
+        Assert.Equal(until, await DeadlineAsync());
+        DateTimeOffset replacement = await PauseAsync(restarted, 1);
+        await WaitForDeadlineAsync(replacement);
+        using HttpResponseMessage resume = await restarted.PostAsync(url + "/resume", null);
+        resume.EnsureSuccessStatusCode();
+        JsonElement status = await resume.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(JsonValueKind.Null, status.GetProperty("pausedUntilUtc").ValueKind);
+        await WaitForDeadlineAsync(null);
+
+        static async Task<DateTimeOffset> PauseAsync(HttpClient client, int durationMinutes)
+        {
+            DateTimeOffset before = DateTimeOffset.UtcNow;
+            using HttpResponseMessage pause = await client.PostAsJsonAsync(
+                url + "/pause",
+                new { durationMinutes }
+            );
+            pause.EnsureSuccessStatusCode();
+            JsonElement result = await pause.Content.ReadFromJsonAsync<JsonElement>();
+            DateTimeOffset deadline = result.GetProperty("pausedUntilUtc").GetDateTimeOffset();
+            Assert.Equal(TimeSpan.Zero, deadline.Offset);
+            Assert.InRange(
+                deadline,
+                before.AddMinutes(durationMinutes),
+                DateTimeOffset.UtcNow.AddMinutes(durationMinutes)
+            );
+            return deadline;
+        }
+
+        async Task<DateTimeOffset?> DeadlineAsync()
+        {
+            JsonElement settings = await restarted.GetFromJsonAsync<JsonElement>(url);
+            return settings.GetProperty("pausedUntilUtc").Deserialize<DateTimeOffset?>();
+        }
+
+        async Task WaitForDeadlineAsync(DateTimeOffset? expected)
+        {
+            // The JSON provider debounces file changes before it refreshes the options monitor.
+            using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(10));
+            while (await DeadlineAsync() != expected)
+                await Task.Delay(50, timeout.Token);
+        }
+    }
 
     [Fact]
     public void AddIfMissing_ForTheFileAnExistingJsonSourceLoads_AddsNothing()

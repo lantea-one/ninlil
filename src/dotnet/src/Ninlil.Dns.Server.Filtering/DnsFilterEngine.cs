@@ -82,18 +82,29 @@ namespace Ninlil.Dns.Server.Filtering;
 ///     The optional in-memory lookup from a client identifier to the registered client.
 ///     <see langword="null" /> (the default) skips the client-registry path.
 /// </param>
+/// <param name="timeProvider">The clock that determines when a filtering pause expires.</param>
 public sealed class DnsFilterEngine(
     DnsFilterConfigurationCache cache,
     IOptionsMonitor<DnsFilterOptions> options,
     ILogger<DnsFilterEngine> logger,
     IClientIdentityResolver clientIdentityResolver = null,
-    DnsClientDirectory clientDirectory = null
+    DnsClientDirectory clientDirectory = null,
+    TimeProvider timeProvider = null
 ) : IDnsFilterEngine
 {
     /// <summary>
     ///     This field bounds how long one match may run on the backtracking fallback (see the class summary). The linear engine needs no bound.
     /// </summary>
     private static readonly TimeSpan RegexMatchTimeout = TimeSpan.FromMilliseconds(250);
+
+    private readonly TimeProvider clock = timeProvider ?? TimeProvider.System;
+
+    private bool DomainFilteringActive()
+    {
+        DnsFilterOptions settings = options.CurrentValue;
+        return settings.Enable
+            && (settings.PausedUntilUtc is not { } until || clock.GetUtcNow() >= until);
+    }
 
     /// <inheritdoc />
     public async ValueTask<DnsFilterDecision> EvaluateClientAsync(
@@ -127,7 +138,7 @@ public sealed class DnsFilterEngine(
         CancellationToken stoppingToken = default,
         string clientId = null
     ) =>
-        options.CurrentValue.Enable
+        DomainFilteringActive()
             ? EvaluateDomainListsAsync(
                 queriedName,
                 remoteAddress,
@@ -147,7 +158,7 @@ public sealed class DnsFilterEngine(
         CancellationToken stoppingToken = default
     )
     {
-        bool enabled = options.CurrentValue.Enable;
+        bool enabled = DomainFilteringActive();
         List<DnsDomainListMatch> matches = [];
         DnsFilterDecision decision = await EvaluateDomainListsAsync(
             name,
@@ -300,7 +311,7 @@ public sealed class DnsFilterEngine(
         string clientId = null
     )
     {
-        if (!options.CurrentValue.Enable)
+        if (!DomainFilteringActive())
             return DnsFilterDecision.Allowed;
 
         DnsFilterDecision cnameDecision = await EvaluateCnameTargetsAsync(

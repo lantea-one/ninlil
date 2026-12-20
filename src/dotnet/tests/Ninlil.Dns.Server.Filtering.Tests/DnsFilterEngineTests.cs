@@ -35,6 +35,7 @@ public partial class DnsFilterEngineTests
         public readonly InMemoryDnsClientRepository Clients = new();
         public readonly InMemoryDnsClientAddressRepository ClientAddresses = new();
         public readonly InMemoryDnsClientListAssignmentRepository ClientListAssignments = new();
+        public readonly ManualTimeProvider Clock = new();
         public readonly DnsFilterOptions Options = new() { Enable = true };
         public readonly IServiceScopeFactory ScopeFactory;
         public readonly DnsFilterEngine Engine;
@@ -109,7 +110,8 @@ public partial class DnsFilterEngineTests
                 Options2(),
                 engineLogger ?? NullLogger<DnsFilterEngine>.Instance,
                 identityResolver,
-                registerClientRepositories ? Directory : null
+                registerClientRepositories ? Directory : null,
+                Clock
             );
         }
 

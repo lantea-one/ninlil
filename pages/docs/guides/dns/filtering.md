@@ -215,6 +215,29 @@ return 409. Retry that request after the first one finishes.
     To change the addresses or TTL, include `sinkholeAddressV4`, `sinkholeAddressV6`
     or `sinkholeTimeToLiveSeconds` in the same request.
 
+### Pause filter lists temporarily
+
+On the **Dashboard** or in **Presets & Settings** → **Filtering**, choose **Pause 15 min**
+or enter a custom duration of 1 to 1440 whole minutes. The countdown shows how long the pause
+has left. Choosing another duration replaces the deadline. Choose **Resume filter lists** to end
+it early. These controls require `filteringsettings:write`.
+
+The pause covers filter lists on **this server only**. It suspends domain checks, including
+blocked services, and checks of CNAME targets and response addresses. Client-source lists,
+client and group internet pauses, parental schedules, rewrites and Safe Search still apply.
+Query logging continues as configured. Clients may reuse cached replies until their TTL expires.
+
+The API saves the UTC deadline in the local runtime settings file. It survives a restart and
+does not change the filtering switch. Leave `NINLIL_DNS_SERVER_FILTERING_PAUSED_UNTIL_UTC`
+unset so the file controls the deadline. When the variable is set, pause and resume return HTTP 409
+without changing the file. With `filteringsettings:read`, `GET /api/filtering-settings`
+returns the active deadline in `pausedUntilUtc`, or `null` when no pause is active.
+
+```bash
+curl -k -X POST https://127.0.0.1:18443/api/filtering-settings/pause -H 'Authorization: Bearer <token>' -H 'Content-Type: application/json' -d '{"durationMinutes":15}'
+curl -k -X POST https://127.0.0.1:18443/api/filtering-settings/resume -H 'Authorization: Bearer <token>'
+```
+
 ### Give one group or one device its own rules
 
 10. Add a second group and put networks in it. A `cidr` is a network (`192.168.1.0/24`) or one

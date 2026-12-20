@@ -13,7 +13,7 @@ namespace Ninlil.Web.Tests;
 /// <summary>
 ///     This class covers <see cref="FilteringSettingsController" /> (whether the filter engine
 ///     runs and how it answers blocked queries) over HTTP on the shared in-process host, signed in
-///     as the bootstrap administrator: the compiled-in defaults, patches checked by reading the
+///     as an administrator or a user without permissions. It checks the compiled-in defaults, patches checked by reading the
 ///     host's temporary settings file
 ///     (<see cref="NinlilDnsWebApplicationFactory.RuntimeConfigurationFilePath" />) and the
 ///     returned note, and input validation.
@@ -21,16 +21,16 @@ namespace Ninlil.Web.Tests;
 [Collection(WebTestCollection.Name)]
 public class FilteringSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
 {
-    private async Task<HttpClient> CreateAuthenticatedClientAsync()
+    private async Task<HttpClient> CreateAuthenticatedClientAsync(
+        string userName = NinlilDnsWebApplicationFactory.AdminUserName,
+        string password = NinlilDnsWebApplicationFactory.AdminPassword
+    )
     {
         HttpClient client = factory.CreateClient();
 
         HttpResponseMessage loginResponse = await client.PostAsJsonAsync(
             "/api/auth/login",
-            new LoginRequest(
-                NinlilDnsWebApplicationFactory.AdminUserName,
-                NinlilDnsWebApplicationFactory.AdminPassword
-            )
+            new LoginRequest(userName, password)
         );
         loginResponse.EnsureSuccessStatusCode();
 
@@ -242,5 +242,45 @@ public class FilteringSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         HttpResponseMessage response = await client.GetAsync("/api/filtering-settings");
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    /// <summary>Pauses must last between one minute and one day.</summary>
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(0)]
+    [InlineData(1441)]
+    public async Task Pause_DurationOutsideTheAllowedRange_ReturnsBadRequest(int durationMinutes)
+    {
+        using HttpClient client = await CreateAuthenticatedClientAsync();
+        using HttpResponseMessage response = await client.PostAsJsonAsync(
+            "/api/filtering-settings/pause",
+            new { durationMinutes }
+        );
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    /// <summary>Changing the deadline in either direction requires filtering settings write access.</summary>
+    [Fact]
+    public async Task PauseAndResume_WithoutWritePermission_ReturnForbidden()
+    {
+        using HttpClient admin = await CreateAuthenticatedClientAsync();
+        string name = $"filter-pause-{Guid.NewGuid():N}";
+        const string password = "Filtering-Test-Password-1234!";
+        using HttpResponseMessage created = await admin.PostAsJsonAsync(
+            "/api/users",
+            new CreateUserRequest(name, password, $"{name}@localhost.local", "Filtering Reader")
+        );
+        created.EnsureSuccessStatusCode();
+        using HttpClient client = await CreateAuthenticatedClientAsync(name, password);
+        using HttpResponseMessage pause = await client.PostAsJsonAsync(
+            "/api/filtering-settings/pause",
+            new { durationMinutes = 15 }
+        );
+        Assert.Equal(HttpStatusCode.Forbidden, pause.StatusCode);
+        using HttpResponseMessage resume = await client.PostAsync(
+            "/api/filtering-settings/resume",
+            null
+        );
+        Assert.Equal(HttpStatusCode.Forbidden, resume.StatusCode);
     }
 }
