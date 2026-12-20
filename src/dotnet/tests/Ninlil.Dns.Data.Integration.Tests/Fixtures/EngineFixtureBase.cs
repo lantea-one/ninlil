@@ -1,3 +1,5 @@
+using System.Net;
+using Docker.DotNet;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Ninlil.Dns.Common.Enum;
@@ -15,9 +17,12 @@ namespace Ninlil.Dns.Data.Integration.Tests.Fixtures;
 ///     carry <c>[Trait("Category", "RequiresDocker")]</c> (the pull-request pipeline skips that
 ///     category).
 /// </summary>
-/// <param name="host">The host this fixture starts and stops.</param>
-public abstract class EngineFixtureBase(EngineHost host) : IAsyncLifetime
+/// <param name="createHost">Creates a fresh host for a container start attempt.</param>
+public abstract class EngineFixtureBase(Func<EngineHost> createHost) : IAsyncLifetime
 {
+    private const int MaxStartAttempts = 3;
+    private EngineHost host = createHost();
+
     /// <summary>
     ///     This property contains the host this fixture wraps.
     /// </summary>
@@ -29,14 +34,51 @@ public abstract class EngineFixtureBase(EngineHost host) : IAsyncLifetime
     public StorageEngineEnum Engine => host.Engine;
 
     /// <summary>
-    ///     This method starts the engine's container.
+    ///     Starts the engine and replaces the host if Docker cannot publish its assigned port.
     /// </summary>
-    public Task InitializeAsync() => host.StartAsync();
+    public async Task InitializeAsync()
+    {
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await host.StartAsync();
+                return;
+            }
+            catch (Exception startFailure)
+            {
+                try
+                {
+                    await DisposeAsync();
+                }
+                catch (Exception cleanupFailure)
+                {
+                    throw new AggregateException(startFailure, cleanupFailure);
+                }
+
+                // RootlessKit can lose a race for Docker's assigned port. A new host lets
+                // Docker allocate another port without leaving part of the fixture running.
+                if (attempt == MaxStartAttempts || !IsPublishedPortCollision(startFailure))
+                    throw;
+
+                host = createHost();
+            }
+        }
+    }
+
+    private static bool IsPublishedPortCollision(Exception failure) =>
+        failure is DockerApiException { StatusCode: HttpStatusCode.InternalServerError } docker
+        && docker.ResponseBody?.Contains(
+            "RootlessKit PortManager.AddPort()",
+            StringComparison.Ordinal
+        ) == true
+        && docker.ResponseBody.Contains("bind: address already in use", StringComparison.Ordinal);
 
     /// <summary>
     ///     This method stops and removes the engine's container.
     /// </summary>
-    public Task DisposeAsync() => host.DisposeAsync().AsTask();
+    public Task DisposeAsync() =>
+        Interlocked.Exchange(ref host, null)?.DisposeAsync().AsTask() ?? Task.CompletedTask;
 
     /// <summary>
     ///     This method creates a new, empty database with a unique name and a service provider
