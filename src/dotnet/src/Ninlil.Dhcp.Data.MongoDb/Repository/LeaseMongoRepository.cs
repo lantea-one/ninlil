@@ -1,4 +1,6 @@
+using System.Linq.Expressions;
 using MongoDB.Driver;
+using MongoDB.Driver.Linq;
 using Ninlil.Dhcp.Data.Abstractions.Entity;
 using Ninlil.Dhcp.Data.Abstractions.Repository;
 using Ninlil.Dns.Common.Enum;
@@ -56,12 +58,22 @@ public class LeaseMongoRepository(NinlilDnsMongoContext context, MongoChangeTrac
     public async Task<IReadOnlyList<LeaseEntity>> ListActiveAsync(
         DateTimeOffset nowUtc,
         CancellationToken stoppingToken = default
+    ) => await Collection.Find(ActiveAt(nowUtc)).ToListAsync(stoppingToken);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<ActiveLeaseCount>> CountActiveByScopeAsync(
+        DateTimeOffset nowUtc,
+        CancellationToken stoppingToken = default
     ) =>
         await Collection
-            .Find(lease =>
-                lease.State == LeaseStateEnum.Active
-                && (lease.LeaseExpiresAtUtc == null || lease.LeaseExpiresAtUtc > nowUtc)
-            )
+            .AsQueryable()
+            .Where(ActiveAt(nowUtc))
+            .GroupBy(lease => new { lease.ScopeId, lease.ProtocolVersion })
+            .Select(group => new ActiveLeaseCount(
+                group.Key.ScopeId,
+                group.Key.ProtocolVersion,
+                group.LongCount()
+            ))
             .ToListAsync(stoppingToken);
 
     /// <inheritdoc />
@@ -134,4 +146,9 @@ public class LeaseMongoRepository(NinlilDnsMongoContext context, MongoChangeTrac
 
         return result.ModifiedCount == 1;
     }
+
+    private static Expression<Func<LeaseEntity, bool>> ActiveAt(DateTimeOffset nowUtc) =>
+        lease =>
+            lease.State == LeaseStateEnum.Active
+            && (lease.LeaseExpiresAtUtc == null || lease.LeaseExpiresAtUtc > nowUtc);
 }

@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Ninlil.Dhcp.Data.Abstractions.Entity;
 using Ninlil.Dhcp.Data.Abstractions.Repository;
@@ -59,17 +60,21 @@ public class LeaseRepository(NinlilDnsContext context)
     public async Task<IReadOnlyList<LeaseEntity>> ListActiveAsync(
         DateTimeOffset nowUtc,
         CancellationToken stoppingToken = default
-    )
-    {
-        // The lease instants are stored as UTC ticks, so the expiry comparison runs in SQL on
-        // every engine.
-        return await Set.AsNoTracking()
-            .Where(lease =>
-                lease.State == LeaseStateEnum.Active
-                && (lease.LeaseExpiresAtUtc == null || lease.LeaseExpiresAtUtc > nowUtc)
-            )
+    ) => await Set.AsNoTracking().Where(ActiveAt(nowUtc)).ToListAsync(stoppingToken);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<ActiveLeaseCount>> CountActiveByScopeAsync(
+        DateTimeOffset nowUtc,
+        CancellationToken stoppingToken = default
+    ) =>
+        await Set.Where(ActiveAt(nowUtc))
+            .GroupBy(lease => new { lease.ScopeId, lease.ProtocolVersion })
+            .Select(group => new ActiveLeaseCount(
+                group.Key.ScopeId,
+                group.Key.ProtocolVersion,
+                group.LongCount()
+            ))
             .ToListAsync(stoppingToken);
-    }
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<LeaseEntity>> SearchAsync(
@@ -133,4 +138,10 @@ public class LeaseRepository(NinlilDnsContext context)
 
         return rows == 1;
     }
+
+    // Lease instants are stored as UTC ticks, so expiry comparisons run in SQL.
+    private static Expression<Func<LeaseEntity, bool>> ActiveAt(DateTimeOffset nowUtc) =>
+        lease =>
+            lease.State == LeaseStateEnum.Active
+            && (lease.LeaseExpiresAtUtc == null || lease.LeaseExpiresAtUtc > nowUtc);
 }

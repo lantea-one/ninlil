@@ -93,6 +93,17 @@ public interface ILeaseRepository : IRepository<LeaseEntity>
     );
 
     /// <summary>
+    ///     Counts active, unexpired leases in the database for each scope and protocol.
+    ///     Leases without an expiry count as unexpired. Empty groups are omitted.
+    /// </summary>
+    /// <param name="nowUtc">The instant a lease must expire after to count as unexpired.</param>
+    /// <param name="stoppingToken">The token used to observe cancellation of the operation.</param>
+    Task<IReadOnlyList<ActiveLeaseCount>> CountActiveByScopeAsync(
+        DateTimeOffset nowUtc,
+        CancellationToken stoppingToken = default
+    );
+
+    /// <summary>
     ///     This method lists one page of all recorded leases across every scope, ordered by the
     ///     scope name copy (<see cref="LeaseEntity.ScopeName" />) then client identifier, with
     ///     sorting and paging in the database (like <see cref="IDhcpScopeRepository.SearchAsync" />).
