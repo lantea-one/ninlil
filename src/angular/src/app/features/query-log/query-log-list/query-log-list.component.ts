@@ -16,12 +16,14 @@ import {
 } from '@coreui/angular';
 import { IconDirective } from '@coreui/icons-angular';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
   DnsAnswerSourceEnum,
   DnsBlockKindEnum,
   DnsQueryLogEntryDetail,
+  DnsFilterListActionEnum,
+  FilterListEntriesService,
   InternetProtocolVersionEnum,
   QueryLogService,
 } from '../../../api-client';
@@ -73,8 +75,8 @@ function localFilterTime(value: string | null): string {
  * This component is the Query Log page (`/query-log`, `querylog:read`). It searches the stored
  * query log that `DnsQueryLogSubscriber` writes for every answered query, unlike the dashboard's
  * live feed, which is capped and resets on reload. Log entries are written by the server, so the
- * page has no create or edit; its one write action, "Clear log" (`querylog:write`), is hidden
- * without that permission.
+ * page has no create or edit. Clearing the log needs `querylog:write`. The actions on a
+ * named query also let a filter-list writer add a rule or open the domain checker.
  *
  * <p>The log can hold millions of rows, so every filter and the paging go to the server
  * (`GET /api/query-log`) and a filter change runs a new search. The table is a CDK table styled
@@ -88,6 +90,7 @@ function localFilterTime(value: string | null): string {
     DecimalPipe,
     BadgeComponent,
     ReactiveFormsModule,
+    RouterLink,
     CdkTableModule,
     ButtonDirective,
     CardBodyComponent,
@@ -109,6 +112,7 @@ function localFilterTime(value: string | null): string {
 })
 export class QueryLogListComponent {
   private readonly queryLogApi = inject(QueryLogService);
+  private readonly filterListEntriesApi = inject(FilterListEntriesService);
   private readonly authService = inject(AuthService);
   private readonly notification = inject(NotificationService);
   private readonly formBuilder = inject(NonNullableFormBuilder);
@@ -176,6 +180,45 @@ export class QueryLogListComponent {
 
   /** Whether the user holds `querylog:write`; "Clear log" shows only then. */
   readonly canClear = this.authService.hasPermission('querylog:write');
+
+  /** Requires the endpoint's write permission for actions on stored names. */
+  readonly canWriteFilter = this.authService.hasPermission('filterlists:write');
+
+  /** Opening the checker also needs read access to list matches. */
+  readonly canCheckFilter =
+    this.canWriteFilter && this.authService.hasPermission('filterlists:read');
+
+  /** Prevents duplicate submissions while a custom entry is being saved. */
+  readonly savingFilter = signal(false);
+
+  /** Explains when a successful save leaves a rule inactive. */
+  readonly inactiveRule = signal<{ entryId: string; listName: string } | null>(null);
+
+  /** Saves the row's name in the built-in allow or block list without changing the log entry. */
+  async saveFilterEntry(
+    entry: DnsQueryLogEntryDetail,
+    action: DnsFilterListActionEnum,
+  ): Promise<void> {
+    if (!this.canWriteFilter || !entry.queriedName || this.savingFilter()) return;
+
+    this.savingFilter.set(true);
+    this.inactiveRule.set(null);
+    try {
+      const result = await firstValueFrom(
+        this.filterListEntriesApi.apiFilterListsCustomEntriesPost({
+          customFilterEntryRequest: { domain: entry.queriedName, action },
+        }),
+      );
+      const listName = result.listName ?? (action === 'Block' ? 'Custom block' : 'Custom allow');
+      this.notification.success(`Rule saved in ${listName}.`);
+      const entryId = entry.id;
+      if (result.isDisabled && entryId) this.inactiveRule.set({ entryId, listName });
+    } catch (error) {
+      this.notification.error(extractErrorMessage(error, 'Could not save the filter rule.'));
+    } finally {
+      this.savingFilter.set(false);
+    }
+  }
 
   constructor() {
     const query = this.route.snapshot.queryParamMap;

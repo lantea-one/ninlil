@@ -56,6 +56,12 @@ export const NAV_ITEMS: readonly NavItem[] = [
     permission: 'filterlists:read',
   },
   {
+    label: 'Test a Domain',
+    path: 'filter-check',
+    icon: 'cilSearch',
+    permission: 'filterlists:read',
+  },
+  {
     label: 'Clients',
     path: 'clients',
     icon: 'cilContact',

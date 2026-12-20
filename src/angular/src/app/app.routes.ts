@@ -703,6 +703,14 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'filter-check',
+        canActivate: [permissionGuard('filterlists:read')],
+        loadComponent: () =>
+          import('./features/filter-check/form/filter-check-form.component').then(
+            (m) => m.FilterCheckFormComponent,
+          ),
+      },
+      {
         // The query log (`/api/query-log`). The server writes it, so there is no create or edit
         // route. The page hides "Clear log" without `querylog:write`.
         path: 'query-log',

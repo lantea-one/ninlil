@@ -109,7 +109,9 @@ describe('AppShellComponent', () => {
     const fixture = TestBed.createComponent(AppShellComponent);
     fixture.detectChanges();
 
-    expect(fixture.componentInstance.visibleNavItems().length).toBe(24);
+    const labels = fixture.componentInstance.visibleNavItems().map((item) => item.label);
+    expect(labels.length).toBe(25);
+    expect(labels).toContain('Test a Domain');
   });
 
   it('logs out through AuthService when the logout action is invoked', async () => {

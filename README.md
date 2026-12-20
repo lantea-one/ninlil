@@ -3201,6 +3201,17 @@ lists, schedules and rewrites.
 
 #### Check a domain and add a custom rule
 
+Open **Test a Domain** with `filterlists:read`. Enter the domain and, optionally, a
+client address or DNS-over-HTTPS ClientID. Choose **Test domain** to see the verdict,
+matching rules and exceptions, and any pause or schedule that blocks access.
+**Check all enabled domain lists** also includes lists outside the client's assignments.
+
+From **Query Log**, expand a row with a visible name. With `filterlists:write`,
+**Allow** and **Block** save the domain and its subdomains for all clients in one click.
+The notification names the list. A warning on the row tells you if the list is disabled.
+With both list permissions, **Test** copies the name into the checker. Enter the client
+separately because logged addresses can be masked.
+
 Use `POST /api/filter-check` with `filterlists:read` to check a name without sending a
 DNS query. To test the rules for one client, supply its address or its DNS-over-HTTPS
 `clientId`. The address also selects client pauses and schedules.
