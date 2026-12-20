@@ -6,7 +6,7 @@
             signature), makes the retries from saved state, and encrypts a subscription's
             credentials and signing secret with ASP.NET Core Data Protection.
         </Description>
-    <PackageId>Ninlil.Dns.Server.Webhooks</PackageId>
+    <PackageId>Ninlil.Dns.Server.Notifications</PackageId>
   </PropertyGroup>
 
   <!--

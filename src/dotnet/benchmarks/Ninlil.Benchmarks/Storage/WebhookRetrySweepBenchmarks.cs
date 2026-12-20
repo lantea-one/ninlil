@@ -11,9 +11,9 @@ namespace Ninlil.Benchmarks.Storage;
 
 /// <summary>
 ///     This class measures what one webhook retry sweep reads when 10,000 deliveries are due, as
-///     <c>WebhookDeliveryRetrySweepService.SweepAsync</c> does: all at once
+///     <c>NotificationDeliveryRetrySweepService.SweepAsync</c> does: all at once
 ///     (<see cref="ReadAllAtOnce" />, one read of every due row) and in batches of
-///     <c>WebhookDeliveryRetrySweepService.RetryBatchSize</c> rows, each batch in its own scope
+///     <c>NotificationDeliveryRetrySweepService.RetryBatchSize</c> rows, each batch in its own scope
 ///     (<see cref="ReadInBatches" />). The resume step is a stand-in that moves each row out of
 ///     the due state (it marks the row succeeded and saves, as a real resume saves its outcomes)
 ///     without sending a request, so the time includes one write per row in both variants.

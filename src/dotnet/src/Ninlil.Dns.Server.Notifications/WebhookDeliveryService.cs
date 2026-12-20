@@ -12,7 +12,7 @@ using Ninlil.Dns.Server.Core.Events;
 using Ninlil.Dns.Server.Core.Events.Broker;
 
 // Define our namespace.
-namespace Ninlil.Dns.Server.Webhooks;
+namespace Ninlil.Dns.Server.Notifications;
 
 /// <summary>
 ///     This class is the outbound webhook delivery engine. For an <see cref="IDnsServerEvent" />
@@ -25,7 +25,7 @@ namespace Ninlil.Dns.Server.Webhooks;
 ///         <b>Only the first attempt of a delivery is made from <see cref="DeliverAsync" />.</b>
 ///         It is made at once, which keeps delivery fast when the endpoint is up, and its outcome
 ///         is then saved as a <see cref="WebhookDeliveryAttemptEntity" />. Every later attempt is
-///         made by <see cref="WebhookDeliveryRetrySweepService" /> through
+///         made by <see cref="NotificationDeliveryRetrySweepService" /> through
 ///         <see cref="ResumeDueAsync" /> when the saved <c>NextRetryDueUtc</c> is reached;
 ///         nothing here waits out a backoff in memory. So a pending retry, and the wait before it,
 ///         survive a restart. Nothing is saved before the first attempts complete (see
@@ -41,7 +41,7 @@ namespace Ninlil.Dns.Server.Webhooks;
 ///     </para>
 ///     <para>
 ///         This class is scoped because its repositories are. The event dispatcher never calls it
-///         directly: <see cref="WebhookDeliverySubscriber{TEvent}" />, registered for each
+///         directly: <see cref="NotificationDeliverySubscriber{TEvent}" />, registered for each
 ///         webhook event type, calls it on a detached task in a new scope, so a slow endpoint
 ///         does not hold up other subscribers.
 ///     </para>
@@ -55,7 +55,7 @@ namespace Ninlil.Dns.Server.Webhooks;
 ///     The retry and backoff settings, read through <c>options.CurrentValue</c> each time they
 ///     are used, so a configuration change applies to the next backoff computation without a
 ///     restart. <see cref="WebhookDeliveryOptions.RequestTimeout" /> is applied by the
-///     <c>ConfigureHttpClient</c> callback in <c>ServiceCollectionWebhooksExtension</c>, which
+///     <c>ConfigureHttpClient</c> callback in <c>ServiceCollectionNotificationsExtension</c>, which
 ///     also reads the monitor, each time a client is created for an attempt.
 /// </param>
 /// <param name="logger">The logger this engine records delivery attempts and failures to.</param>
@@ -73,7 +73,7 @@ public sealed class WebhookDeliveryService(
     ///     This constant contains the name of the outbound <see cref="HttpClient" /> registered with
     ///     <see cref="IHttpClientFactory" />.
     /// </summary>
-    public const string HttpClientName = "Ninlil.Dns.Server.Webhooks";
+    public const string HttpClientName = WebhookIdentifiers.HttpClientName;
 
     /// <summary>
     ///     This constant contains the header that carries a subscription's HMAC-SHA256 payload
@@ -180,7 +180,7 @@ public sealed class WebhookDeliveryService(
     ) => await ResumeDueAsync([attempt], stoppingToken);
 
     /// <summary>
-    ///     This method resumes the saved deliveries that <see cref="WebhookDeliveryRetrySweepService" />
+    ///     This method resumes the saved deliveries that <see cref="NotificationDeliveryRetrySweepService" />
     ///     found due. It reads each distinct subscription again, one after the other, so a changed
     ///     URL, credential or enabled state since the last attempt is used. A delivery whose
     ///     subscription has been deleted is dead-lettered; one whose subscription is disabled is

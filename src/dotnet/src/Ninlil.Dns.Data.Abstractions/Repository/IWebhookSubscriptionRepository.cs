@@ -5,7 +5,7 @@ namespace Ninlil.Dns.Data.Abstractions.Repository;
 
 /// <summary>
 ///     This interface extends <see cref="IRepository{TEntity}" /> with the lookups the webhook
-///     REST API and the delivery engine in <c>Server.Webhooks</c> need, and the paged listing
+///     REST API and the delivery engine in <c>Server.Notifications</c> need, and the paged listing
 ///     behind <c>WebhooksController.List</c>, which has no filters. Delivery attempts are listed
 ///     separately, through <see cref="IWebhookDeliveryAttemptRepository" />.
 /// </summary>

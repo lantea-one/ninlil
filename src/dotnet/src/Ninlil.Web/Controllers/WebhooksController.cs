@@ -7,7 +7,7 @@ using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Data.Abstractions.Repository;
 using Ninlil.Dns.Identity.Authorization;
 using Ninlil.Dns.Server.Core.Events.Broker;
-using Ninlil.Dns.Server.Webhooks;
+using Ninlil.Dns.Server.Notifications;
 using Ninlil.Web.Examples.Webhooks;
 using Ninlil.Web.Extension;
 using Ninlil.Web.Models;
@@ -19,7 +19,7 @@ namespace Ninlil.Web.Controllers;
 
 /// <summary>
 ///     This controller manages outbound webhook subscriptions: an operator names an HTTP(S)
-///     endpoint and a set of event types, and the delivery engine in <c>Server.Webhooks</c> POSTs
+///     endpoint and a set of event types, and the delivery engine in <c>Server.Notifications</c> POSTs
 ///     each matching event there, with optional Bearer or Basic authentication and an optional
 ///     HMAC signature. Changes made here are picked up by that engine directly. Reads need
 ///     <c>webhooks:read</c> and changes need <c>webhooks:write</c>.
@@ -494,7 +494,7 @@ public class WebhooksController(
     }
 
     /// <summary>
-    ///     This method checks every event type name against <see cref="WebhookEventCatalog" />,
+    ///     This method checks every event type name against <see cref="NotificationEventCatalog" />,
     ///     so a name no webhook delivers (unknown, or registered but never sent to webhooks, such
     ///     as <c>DnsQueryAnswered</c>) returns 400 at once, naming the accepted types, instead of
     ///     saving a subscription that could never match an event.
@@ -511,10 +511,10 @@ public class WebhooksController(
 
         foreach (string eventTypeName in eventTypeNames)
         {
-            if (!WebhookEventCatalog.IsDeliverable(eventTypeName))
+            if (!NotificationEventCatalog.IsDeliverable(eventTypeName))
             {
                 error =
-                    $"'{eventTypeName}' is not an event type webhooks deliver. Accepted: {string.Join(", ", WebhookEventCatalog.EventTypeNames)}.";
+                    $"'{eventTypeName}' is not an event type webhooks deliver. Accepted: {string.Join(", ", NotificationEventCatalog.EventTypeNames)}.";
                 return false;
             }
         }

@@ -5,22 +5,22 @@ using Microsoft.Extensions.Options;
 using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Data.Abstractions.Repository;
-using Ninlil.Dns.Server.Webhooks.Tests.Fakes;
+using Ninlil.Dns.Server.Notifications.Tests.Fakes;
 
 // Define our namespace.
-namespace Ninlil.Dns.Server.Webhooks.Tests;
+namespace Ninlil.Dns.Server.Notifications.Tests;
 
 /// <summary>
-///     This class tests how <see cref="WebhookDeliveryRetrySweepService.SweepAsync" /> reads a
-///     backlog: in batches of <see cref="WebhookDeliveryRetrySweepService.RetryBatchSize" />,
+///     This class tests how <see cref="NotificationDeliveryRetrySweepService.SweepAsync" /> reads a
+///     backlog: in batches of <see cref="NotificationDeliveryRetrySweepService.RetryBatchSize" />,
 ///     every due row resumed in the same sweep, and no row passed to a resume twice. It runs the
 ///     real <see cref="WebhookDeliveryService" /> over in-memory fakes with no subscriptions, so
 ///     a resumed row is dead-lettered at once and no request is sent. A counting
 ///     <see cref="FakeWebhookDeliveryAttemptRepository" /> reports how many reads a sweep made.
 /// </summary>
-public sealed class WebhookDeliveryRetrySweepBatchTests
+public sealed class NotificationDeliveryRetrySweepBatchTests
 {
-    private const int BatchSize = WebhookDeliveryRetrySweepService.RetryBatchSize;
+    private const int BatchSize = NotificationDeliveryRetrySweepService.RetryBatchSize;
 
     /// <summary>
     ///     This class holds one sweep service and the fakes behind it. The attempt repository is
@@ -33,7 +33,7 @@ public sealed class WebhookDeliveryRetrySweepBatchTests
 
         public CountingScopeFactory Scopes { get; }
 
-        public WebhookDeliveryRetrySweepService Service { get; }
+        public NotificationDeliveryRetrySweepService Service { get; }
 
         /// <summary>
         ///     This constructor wires the sweep over the fakes.
@@ -66,10 +66,10 @@ public sealed class WebhookDeliveryRetrySweepBatchTests
 
             ServiceProvider provider = services.BuildServiceProvider();
             Scopes = new CountingScopeFactory(provider.GetRequiredService<IServiceScopeFactory>());
-            Service = new WebhookDeliveryRetrySweepService(
+            Service = new NotificationDeliveryRetrySweepService(
                 Scopes,
                 options,
-                NullLogger<WebhookDeliveryRetrySweepService>.Instance
+                NullLogger<NotificationDeliveryRetrySweepService>.Instance
             );
         }
 

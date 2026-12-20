@@ -23,7 +23,7 @@ namespace Ninlil.Web.Tests;
 ///     URL and authentication mode, and rejection without a token. It also covers
 ///     <c>GET /api/webhooks/{id}/delivery-attempts</c>, with attempt rows saved directly through
 ///     <see cref="IWebhookDeliveryAttemptRepository" />; the delivery engine that writes them is
-///     covered in the <c>Server.Webhooks</c> tests. Every subscription created here is disabled
+///     covered in the <c>Server.Notifications</c> tests. Every subscription created here is disabled
 ///     (so a zone change made by a parallel test cannot add delivery rows to it) and the ones
 ///     that are not needed afterwards are deleted.
 /// </summary>
@@ -435,7 +435,7 @@ public class WebhookCrudTests(NinlilDnsWebApplicationFactory factory)
             await createResponse.Content.ReadFromJsonAsync<WebhookSubscriptionCreateResponse>();
 
         // Save two delivery-attempt rows through the repository, in the shape
-        // WebhookDeliveryService and WebhookDeliveryRetrySweepService write, and check what the
+        // WebhookDeliveryService and NotificationDeliveryRetrySweepService write, and check what the
         // endpoint returns.
         Guid succeededAttemptId = Guid.NewGuid();
         Guid pendingAttemptId = Guid.NewGuid();

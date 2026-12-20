@@ -8,8 +8,8 @@ namespace Ninlil.Dns.Data.Abstractions.Entity;
 ///     <see cref="WebhookSubscriptionEntity" />, tracked from its first attempt to a terminal
 ///     outcome (<see cref="WebhookDeliveryAttemptStatusEnum.Succeeded" /> or
 ///     <see cref="WebhookDeliveryAttemptStatusEnum.DeadLettered" />). Keeping it on disk lets a
-///     pending retry survive a restart. <c>Server.Webhooks.WebhookDeliveryService</c> creates
-///     it after the first attempt and <c>WebhookDeliveryRetrySweepService</c> retries it.
+///     pending retry survive a restart. <c>Server.Notifications.WebhookDeliveryService</c> creates
+///     it after the first attempt and <c>NotificationDeliveryRetrySweepService</c> retries it.
 ///     <para>
 ///         Each retry updates the same row rather than adding one. It still derives from
 ///         <see cref="EntityBase" /> rather than <see cref="AuditableEntityBase" />:
@@ -80,7 +80,7 @@ public class WebhookDeliveryAttemptEntity : EntityBase
     /// <summary>
     ///     This property contains the UTC date and time the next retry is due, or
     ///     <see langword="null" /> once <see cref="Status" /> is terminal. Only the periodic sweep in
-    ///     <c>Server.Webhooks.WebhookDeliveryRetrySweepService</c> makes the second and later
+    ///     <c>Server.Notifications.NotificationDeliveryRetrySweepService</c> makes the second and later
     ///     attempts.
     /// </summary>
     public DateTimeOffset? NextRetryDueUtc { get; set; }

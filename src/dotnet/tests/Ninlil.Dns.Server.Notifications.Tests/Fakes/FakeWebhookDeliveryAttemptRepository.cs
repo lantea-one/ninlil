@@ -3,7 +3,7 @@ using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Data.Abstractions.Repository;
 
 // Define our namespace.
-namespace Ninlil.Dns.Server.Webhooks.Tests.Fakes;
+namespace Ninlil.Dns.Server.Notifications.Tests.Fakes;
 
 /// <summary>
 ///     This class is a list-backed <see cref="IWebhookDeliveryAttemptRepository" /> for the

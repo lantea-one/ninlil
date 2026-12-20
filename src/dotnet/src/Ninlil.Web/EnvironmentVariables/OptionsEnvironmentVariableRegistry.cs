@@ -40,6 +40,7 @@ using Ninlil.Dns.Server.Events.ActiveMq;
 using Ninlil.Dns.Server.Events.RabbitMq;
 using Ninlil.Dns.Server.Filtering;
 using Ninlil.Dns.Server.Forwarding;
+using Ninlil.Dns.Server.Notifications;
 using Ninlil.Dns.Server.QueryLog;
 using Ninlil.Dns.Server.RateLimiting;
 using Ninlil.Dns.Server.Recursive;
@@ -47,7 +48,6 @@ using Ninlil.Dns.Server.Rewrites;
 using Ninlil.Dns.Server.SelfUpdate;
 using Ninlil.Dns.Server.Statistics;
 using Ninlil.Dns.Server.Tsig.Options;
-using Ninlil.Dns.Server.Webhooks;
 using Ninlil.Web.Options;
 using Ninlil.Web.Startup;
 

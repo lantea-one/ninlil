@@ -1,7 +1,7 @@
 using Ninlil.Dns.Data.Abstractions.Repository;
 
 // Define our namespace.
-namespace Ninlil.Dns.Server.Webhooks.Tests.Fakes;
+namespace Ninlil.Dns.Server.Notifications.Tests.Fakes;
 
 /// <summary>
 ///     This class is an <see cref="IUnitOfWork" /> that saves nothing and counts

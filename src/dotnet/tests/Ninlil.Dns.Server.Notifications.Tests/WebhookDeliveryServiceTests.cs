@@ -15,11 +15,11 @@ using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Data.Abstractions.Repository;
 using Ninlil.Dns.Server.Core.Events;
-using Ninlil.Dns.Server.Webhooks;
-using Ninlil.Dns.Server.Webhooks.Tests.Fakes;
+using Ninlil.Dns.Server.Notifications;
+using Ninlil.Dns.Server.Notifications.Tests.Fakes;
 
 // Define our namespace.
-namespace Ninlil.Dns.Server.Webhooks.Tests;
+namespace Ninlil.Dns.Server.Notifications.Tests;
 
 /// <summary>
 ///     This class tests <see cref="WebhookDeliveryService" /> against a local Kestrel server that

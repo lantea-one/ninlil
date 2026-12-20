@@ -18,12 +18,12 @@ using Ninlil.Dns.Server.Core.Services;
 using Ninlil.Dns.Server.DnsCrypt;
 using Ninlil.Dns.Server.Filtering;
 using Ninlil.Dns.Server.Forwarding;
+using Ninlil.Dns.Server.Notifications;
 using Ninlil.Dns.Server.QueryLog;
 using Ninlil.Dns.Server.RateLimiting;
 using Ninlil.Dns.Server.Recursive.Caching;
 using Ninlil.Dns.Server.Recursive.Resolution;
 using Ninlil.Dns.Server.Recursive.Validation;
-using Ninlil.Dns.Server.Webhooks;
 
 // Define our namespace.
 namespace Ninlil.Web.Services;
@@ -308,7 +308,7 @@ public sealed class ManagedServiceRegistry : IManagedServiceRegistry
             new ManagedServiceRegistration(
                 "webhook-delivery-retry-sweep",
                 ManagedServiceCategoryEnum.Background,
-                Resolve<WebhookDeliveryRetrySweepService>(),
+                Resolve<NotificationDeliveryRetrySweepService>(),
                 isAlreadyRunning: true
             ),
         ];

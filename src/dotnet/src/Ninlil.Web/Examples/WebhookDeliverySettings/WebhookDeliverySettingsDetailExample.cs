@@ -12,7 +12,7 @@ public class WebhookDeliverySettingsDetailExample : IExamplesProvider<WebhookDel
 {
     /// <summary>
     ///     This method returns the defaults of
-    ///     <see cref="Ninlil.Dns.Server.Webhooks.WebhookDeliveryOptions" />.
+    ///     <see cref="Ninlil.Dns.Server.Notifications.WebhookDeliveryOptions" />.
     /// </summary>
     public WebhookDeliverySettingsDetail GetExamples() =>
         new(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(10));

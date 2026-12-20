@@ -222,14 +222,14 @@
   </ItemGroup>
   <!-- EndConditionalPackageProject:Ninlil.Dns.Server.Tsig -->
 
-  <!-- ConditionalPackageProject:Ninlil.Dns.Server.Webhooks -->
-  <ItemGroup Condition="'$(USE_LOCAL_INCLUDES)' != 'false' And Exists('..\Ninlil.Dns.Server.Webhooks\Ninlil.Dns.Server.Webhooks.csproj')">
-    <ProjectReference Include="..\Ninlil.Dns.Server.Webhooks\Ninlil.Dns.Server.Webhooks.csproj" />
+  <!-- ConditionalPackageProject:Ninlil.Dns.Server.Notifications -->
+  <ItemGroup Condition="'$(USE_LOCAL_INCLUDES)' != 'false' And Exists('..\Ninlil.Dns.Server.Notifications\Ninlil.Dns.Server.Notifications.csproj')">
+    <ProjectReference Include="..\Ninlil.Dns.Server.Notifications\Ninlil.Dns.Server.Notifications.csproj" />
   </ItemGroup>
-  <ItemGroup Condition="'$(USE_LOCAL_INCLUDES)' == 'false' Or !Exists('..\Ninlil.Dns.Server.Webhooks\Ninlil.Dns.Server.Webhooks.csproj')">
-    <PackageReference Include="Ninlil.Dns.Server.Webhooks" Version="*" />
+  <ItemGroup Condition="'$(USE_LOCAL_INCLUDES)' == 'false' Or !Exists('..\Ninlil.Dns.Server.Notifications\Ninlil.Dns.Server.Notifications.csproj')">
+    <PackageReference Include="Ninlil.Dns.Server.Notifications" Version="*" />
   </ItemGroup>
-  <!-- EndConditionalPackageProject:Ninlil.Dns.Server.Webhooks -->
+  <!-- EndConditionalPackageProject:Ninlil.Dns.Server.Notifications -->
 
   <!-- ConditionalPackageProject:Ninlil.Dns.Server.Rewrites -->
   <ItemGroup Condition="'$(USE_LOCAL_INCLUDES)' != 'false' And Exists('..\Ninlil.Dns.Server.Rewrites\Ninlil.Dns.Server.Rewrites.csproj')">

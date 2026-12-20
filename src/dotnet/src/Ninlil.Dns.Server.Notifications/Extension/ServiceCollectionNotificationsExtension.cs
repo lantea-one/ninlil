@@ -4,16 +4,16 @@ using Microsoft.Extensions.Options;
 using Ninlil.Dns.Server.Core.Events;
 
 // Define our namespace.
-namespace Ninlil.Dns.Server.Webhooks.Extension;
+namespace Ninlil.Dns.Server.Notifications.Extension;
 
 /// <summary>
 ///     This class provides our <see cref="IServiceCollection" /> extension for wiring up
 ///     Ninlil's outbound webhooks: <see cref="WebhookCredentialProtector" />, the delivery engine
 ///     (<see cref="WebhookDeliveryService" /> and its named <see cref="HttpClient" />),
-///     <see cref="WebhookDeliveryRetrySweepService" /> (retries, dead-lettering and retention),
-///     and <see cref="WebhookDeliverySubscriber{TEvent}" /> for each webhook event type.
+///     <see cref="NotificationDeliveryRetrySweepService" /> (retries, dead-lettering and retention),
+///     and <see cref="NotificationDeliverySubscriber{TEvent}" /> for each webhook event type.
 /// </summary>
-public static class ServiceCollectionWebhooksExtension
+public static class ServiceCollectionNotificationsExtension
 {
     /// <summary>
     ///     This method registers <see cref="WebhookCredentialProtector" />, the outbound delivery
@@ -27,7 +27,7 @@ public static class ServiceCollectionWebhooksExtension
     /// <param name="instance">The current <see cref="IServiceCollection" /> instance.</param>
     /// <param name="configuration">The configuration <see cref="WebhookDeliveryOptions" /> binds from.</param>
     /// <returns>The modified <paramref name="instance" /> of <see cref="IServiceCollection" />.</returns>
-    public static IServiceCollection AddNinlilDnsServerWebhooks(
+    public static IServiceCollection AddNinlilDnsServerNotifications(
         this IServiceCollection instance,
         IConfiguration configuration
     )
@@ -61,40 +61,40 @@ public static class ServiceCollectionWebhooksExtension
 
         instance.AddScoped<WebhookDeliveryService>();
 
-        // Makes every retry; see WebhookDeliveryRetrySweepService.
-        instance.AddHostedService<WebhookDeliveryRetrySweepService>();
+        // Makes every retry; see NotificationDeliveryRetrySweepService.
+        instance.AddHostedService<NotificationDeliveryRetrySweepService>();
 
-        // One WebhookDeliverySubscriber<TEvent> per webhook event type. DnsServerEventDispatcher
+        // One NotificationDeliverySubscriber<TEvent> per webhook event type. DnsServerEventDispatcher
         // resolves subscribers for an event's exact runtime type, so the generic class closed
         // over each type is enough. These seven registrations must match
-        // WebhookEventCatalog.EventTypes, which decides what a subscription may name.
+        // NotificationEventCatalog.EventTypes, which decides what a subscription may name.
         instance.AddSingleton<
             IDnsServerEventSubscriber<DnsZoneChangedEvent>,
-            WebhookDeliverySubscriber<DnsZoneChangedEvent>
+            NotificationDeliverySubscriber<DnsZoneChangedEvent>
         >();
         instance.AddSingleton<
             IDnsServerEventSubscriber<DnsCacheEvictedEvent>,
-            WebhookDeliverySubscriber<DnsCacheEvictedEvent>
+            NotificationDeliverySubscriber<DnsCacheEvictedEvent>
         >();
         instance.AddSingleton<
             IDnsServerEventSubscriber<DnssecZoneResigningCompletedEvent>,
-            WebhookDeliverySubscriber<DnssecZoneResigningCompletedEvent>
+            NotificationDeliverySubscriber<DnssecZoneResigningCompletedEvent>
         >();
         instance.AddSingleton<
             IDnsServerEventSubscriber<AcmeCertificateRenewalSucceededEvent>,
-            WebhookDeliverySubscriber<AcmeCertificateRenewalSucceededEvent>
+            NotificationDeliverySubscriber<AcmeCertificateRenewalSucceededEvent>
         >();
         instance.AddSingleton<
             IDnsServerEventSubscriber<AcmeCertificateRenewalFailedEvent>,
-            WebhookDeliverySubscriber<AcmeCertificateRenewalFailedEvent>
+            NotificationDeliverySubscriber<AcmeCertificateRenewalFailedEvent>
         >();
         instance.AddSingleton<
             IDnsServerEventSubscriber<CloudDnsZoneSyncFailedEvent>,
-            WebhookDeliverySubscriber<CloudDnsZoneSyncFailedEvent>
+            NotificationDeliverySubscriber<CloudDnsZoneSyncFailedEvent>
         >();
         instance.AddSingleton<
             IDnsServerEventSubscriber<TrustAnchorRolloverEvent>,
-            WebhookDeliverySubscriber<TrustAnchorRolloverEvent>
+            NotificationDeliverySubscriber<TrustAnchorRolloverEvent>
         >();
 
         // We're done, return the IServiceCollection instance.

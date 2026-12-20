@@ -8,7 +8,7 @@ namespace Ninlil.Dns.Identity.Sso;
 /// <summary>
 ///     This class encrypts and decrypts <c>OidcSsoOptions.ClientSecretEncrypted</c> with
 ///     <see cref="IDataProtector" />, using one purpose-scoped protector per secret type as
-///     <c>Server.Webhooks.WebhookCredentialProtector</c> and <c>Server.Tsig.TsigSecretProtector</c>
+///     <c>Server.Notifications.WebhookCredentialProtector</c> and <c>Server.Tsig.TsigSecretProtector</c>
 ///     do. Secrets are encrypted with ASP.NET Core Data Protection, never custom cryptography.
 ///     <para>
 ///         The client secret lives in the runtime JSON configuration file rather than the

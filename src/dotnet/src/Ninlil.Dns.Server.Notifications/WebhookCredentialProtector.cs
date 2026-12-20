@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.DataProtection;
 
 // Define our namespace.
-namespace Ninlil.Dns.Server.Webhooks;
+namespace Ninlil.Dns.Server.Notifications;
 
 /// <summary>
 ///     This class encrypts and decrypts the two secret fields of a
@@ -24,13 +24,13 @@ public sealed class WebhookCredentialProtector(IDataProtectionProvider dataProte
     ///     (<c>{"BearerToken":"..."}</c> or <c>{"Username":"...","Password":"..."}</c>).
     /// </summary>
     private readonly IDataProtector _authCredentialsProtector =
-        dataProtectionProvider.CreateProtector("Ninlil.Dns.Server.Webhooks.AuthCredentials");
+        dataProtectionProvider.CreateProtector(WebhookIdentifiers.AuthCredentials);
 
     /// <summary>
     ///     This field contains the protector for a subscription's optional HMAC signing secret.
     /// </summary>
     private readonly IDataProtector _hmacSigningSecretProtector =
-        dataProtectionProvider.CreateProtector("Ninlil.Dns.Server.Webhooks.HmacSigningSecret");
+        dataProtectionProvider.CreateProtector(WebhookIdentifiers.HmacSigningSecret);
 
     /// <summary>
     ///     This method encrypts a subscription's auth credentials JSON for

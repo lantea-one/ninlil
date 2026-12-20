@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
 
 // Define our namespace.
-namespace Ninlil.Dns.Server.Webhooks.Tests.Fakes;
+namespace Ninlil.Dns.Server.Notifications.Tests.Fakes;
 
 /// <summary>
 ///     This class is an <see cref="ILogger{TCategoryName}" /> that keeps every formatted message

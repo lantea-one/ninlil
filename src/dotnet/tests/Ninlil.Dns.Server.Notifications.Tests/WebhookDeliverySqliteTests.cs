@@ -11,7 +11,7 @@ using Ninlil.Dns.Data.Abstractions.Repository;
 using Ninlil.Dns.Server.Core.Events;
 
 // Define our namespace.
-namespace Ninlil.Dns.Server.Webhooks.Tests;
+namespace Ninlil.Dns.Server.Notifications.Tests;
 
 /// <summary>
 ///     This class tests <see cref="WebhookDeliveryService.DeliverAsync" /> and the retry sweep on
@@ -146,7 +146,7 @@ public sealed class WebhookDeliverySqliteTests : IAsyncLifetime
         );
         Guid attemptId = await SeedDueRowAsync(subscriptionId);
 
-        WebhookDeliveryRetrySweepService sweep = GetSweepService();
+        NotificationDeliveryRetrySweepService sweep = GetSweepService();
         (int first, _) = await sweep.SweepAsync();
         (int second, _) = await sweep.SweepAsync();
 
@@ -167,7 +167,7 @@ public sealed class WebhookDeliverySqliteTests : IAsyncLifetime
         );
         Guid attemptId = await SeedDueRowAsync(subscriptionId);
 
-        WebhookDeliveryRetrySweepService sweep = GetSweepService();
+        NotificationDeliveryRetrySweepService sweep = GetSweepService();
         (int first, _) = await sweep.SweepAsync();
         (int second, _) = await sweep.SweepAsync();
 
@@ -264,9 +264,9 @@ public sealed class WebhookDeliverySqliteTests : IAsyncLifetime
             .GetByIdAsync(attemptId);
     }
 
-    private WebhookDeliveryRetrySweepService GetSweepService() =>
+    private NotificationDeliveryRetrySweepService GetSweepService() =>
         _testHost
             .Host.Services.GetServices<IHostedService>()
-            .OfType<WebhookDeliveryRetrySweepService>()
+            .OfType<NotificationDeliveryRetrySweepService>()
             .Single();
 }
