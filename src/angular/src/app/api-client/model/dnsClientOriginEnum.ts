@@ -12,6 +12,7 @@
 export const DnsClientOriginEnum = {
     Manual: 'Manual',
     Dhcp: 'Dhcp',
+    Discovered: 'Discovered',
 } as const;
 export type DnsClientOriginEnum = typeof DnsClientOriginEnum[keyof typeof DnsClientOriginEnum];
 

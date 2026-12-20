@@ -3805,7 +3805,7 @@
         "tags": [
           "Clients"
         ],
-        "summary": "This action lists known clients, one page at a time, optionally narrowed by favorite\nstar (`isFavorite`), online or offline (`presence`) and registration time\n(`createdSinceUtc`), in the requested order (`sort`; creation order by\ndefault). Presence uses the online window at the moment of the request, the same cutoff\neach device's `ClientDetail.isOnline` uses. Filtering, ordering and paging\nrun in the storage engine; each listed client's addresses are then loaded one client at a\ntime. Requires `clients:read`.",
+        "summary": "This action lists known clients, one page at a time, optionally narrowed by favorite\nstar (`isFavorite`), online or offline (`presence`), registration time\n(`createdSinceUtc`), origin and acknowledgement. Results follow `sort`, with\ncreation order as the default. Presence uses the online window at the moment of the request, the same cutoff\neach device's `ClientDetail.isOnline` uses. Filtering, ordering and paging\nrun in the storage engine. The addresses of the page are loaded together. Requires\n`clients:read`.",
         "operationId": "apiClientsGet",
         "parameters": [
           {
@@ -3858,6 +3858,22 @@
             "schema": {
               "$ref": "#/components/schemas/DnsClientSortOrderEnum"
             }
+          },
+          {
+            "name": "origin",
+            "in": "query",
+            "description": "When set, only clients registered through this source are listed.",
+            "schema": {
+              "$ref": "#/components/schemas/DnsClientOriginEnum"
+            }
+          },
+          {
+            "name": "acknowledged",
+            "in": "query",
+            "description": "When set, only clients with this acknowledgement state are listed.",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -3902,7 +3918,8 @@
                       "suggestedDeviceIconKey": "SingleBoardComputer",
                       "isFavorite": true,
                       "vendor": "Raspberry Pi Foundation",
-                      "isRandomizedMacAddress": false
+                      "isRandomizedMacAddress": false,
+                      "isAcknowledged": true
                     },
                     {
                       "id": "e5f6a1b2-92a3-4bc2-d4e5-f6a1b2c3d4e4",
@@ -3936,7 +3953,8 @@
                       "suggestedDeviceIconKey": null,
                       "isFavorite": false,
                       "vendor": null,
-                      "isRandomizedMacAddress": true
+                      "isRandomizedMacAddress": true,
+                      "isAcknowledged": true
                     }
                   ],
                   "skip": 0,
@@ -4024,7 +4042,8 @@
                       "suggestedDeviceIconKey": "SingleBoardComputer",
                       "isFavorite": true,
                       "vendor": "Raspberry Pi Foundation",
-                      "isRandomizedMacAddress": false
+                      "isRandomizedMacAddress": false,
+                      "isAcknowledged": true
                     }
                   },
                   "DHCP-auto-discovered IPv6 client, currently paused": {
@@ -4061,7 +4080,46 @@
                       "suggestedDeviceIconKey": null,
                       "isFavorite": false,
                       "vendor": null,
-                      "isRandomizedMacAddress": true
+                      "isRandomizedMacAddress": true,
+                      "isAcknowledged": true
+                    }
+                  },
+                  "Unacknowledged discovered device": {
+                    "summary": "Presence tracking sees a hardware address that an operator has yet to review.",
+                    "value": {
+                      "id": "cef6a1b2-92a3-4bc2-d4e5-f6a1b2c3d4e5",
+                      "addresses": [
+                        {
+                          "id": "ce2b3c4d-2345-4bcd-8ef0-123456789abc",
+                          "clientId": "cef6a1b2-92a3-4bc2-d4e5-f6a1b2c3d4e5",
+                          "clientIdentifier": "02:12:34:56:78:9a",
+                          "protocolVersion": "IPv4",
+                          "address": "192.0.2.56",
+                          "firstSeenUtc": "2026-09-18T08:00:00+00:00",
+                          "lastSeenUtc": "2026-09-18T08:00:00+00:00",
+                          "createdAtUtc": "2026-09-18T08:00:00+00:00",
+                          "macAddress": "02:12:34:56:78:9a",
+                          "vendor": null,
+                          "isRandomizedMacAddress": true
+                        }
+                      ],
+                      "displayName": "",
+                      "clientGroupId": null,
+                      "isDisabled": false,
+                      "comments": null,
+                      "origin": "Discovered",
+                      "createdAtUtc": "2026-09-18T08:00:00+00:00",
+                      "updatedAtUtc": null,
+                      "pausedUntilUtc": null,
+                      "isCurrentlyPaused": false,
+                      "lastSeenUtc": "2026-09-18T08:00:00+00:00",
+                      "isOnline": true,
+                      "deviceIconKey": null,
+                      "suggestedDeviceIconKey": null,
+                      "isFavorite": false,
+                      "vendor": null,
+                      "isRandomizedMacAddress": true,
+                      "isAcknowledged": false
                     }
                   }
                 }
@@ -4084,7 +4142,7 @@
         "tags": [
           "Clients"
         ],
-        "summary": "This action returns the registry's headline counts: total, online, offline, new and\nfavorites, each counted in storage with the same filters `GET /api/clients` uses, so a\ncount agrees with the matching list. Returns 400 when `newSinceUtc` is in the\nfuture. Requires `clients:read`.",
+        "summary": "This action returns the registry's headline counts: total, online, offline, new,\nfavorites and unacknowledged discoveries. The storage counts use the same filters as\n`GET /api/clients`. Returns 400 when `newSinceUtc` is in the\nfuture. Requires `clients:read`.",
         "operationId": "apiClientsSummaryGet",
         "parameters": [
           {
@@ -4094,6 +4152,22 @@
             "schema": {
               "type": "string",
               "format": "date-time"
+            }
+          },
+          {
+            "name": "origin",
+            "in": "query",
+            "description": "When set, only clients registered through this source are counted.",
+            "schema": {
+              "$ref": "#/components/schemas/DnsClientOriginEnum"
+            }
+          },
+          {
+            "name": "acknowledged",
+            "in": "query",
+            "description": "When set, only clients with this acknowledgement state are counted.",
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
@@ -4111,6 +4185,7 @@
                   "offlineCount": 7,
                   "newCount": 2,
                   "favoriteCount": 5,
+                  "discoveredCount": 1,
                   "newSinceUtc": "2026-09-23T04:00:00+00:00",
                   "onlineWindow": "00:10:00"
                 }
@@ -4189,7 +4264,8 @@
                       "suggestedDeviceIconKey": "SingleBoardComputer",
                       "isFavorite": true,
                       "vendor": "Raspberry Pi Foundation",
-                      "isRandomizedMacAddress": false
+                      "isRandomizedMacAddress": false,
+                      "isAcknowledged": true
                     }
                   },
                   "DHCP-auto-discovered IPv6 client, currently paused": {
@@ -4226,7 +4302,46 @@
                       "suggestedDeviceIconKey": null,
                       "isFavorite": false,
                       "vendor": null,
-                      "isRandomizedMacAddress": true
+                      "isRandomizedMacAddress": true,
+                      "isAcknowledged": true
+                    }
+                  },
+                  "Unacknowledged discovered device": {
+                    "summary": "Presence tracking sees a hardware address that an operator has yet to review.",
+                    "value": {
+                      "id": "cef6a1b2-92a3-4bc2-d4e5-f6a1b2c3d4e5",
+                      "addresses": [
+                        {
+                          "id": "ce2b3c4d-2345-4bcd-8ef0-123456789abc",
+                          "clientId": "cef6a1b2-92a3-4bc2-d4e5-f6a1b2c3d4e5",
+                          "clientIdentifier": "02:12:34:56:78:9a",
+                          "protocolVersion": "IPv4",
+                          "address": "192.0.2.56",
+                          "firstSeenUtc": "2026-09-18T08:00:00+00:00",
+                          "lastSeenUtc": "2026-09-18T08:00:00+00:00",
+                          "createdAtUtc": "2026-09-18T08:00:00+00:00",
+                          "macAddress": "02:12:34:56:78:9a",
+                          "vendor": null,
+                          "isRandomizedMacAddress": true
+                        }
+                      ],
+                      "displayName": "",
+                      "clientGroupId": null,
+                      "isDisabled": false,
+                      "comments": null,
+                      "origin": "Discovered",
+                      "createdAtUtc": "2026-09-18T08:00:00+00:00",
+                      "updatedAtUtc": null,
+                      "pausedUntilUtc": null,
+                      "isCurrentlyPaused": false,
+                      "lastSeenUtc": "2026-09-18T08:00:00+00:00",
+                      "isOnline": true,
+                      "deviceIconKey": null,
+                      "suggestedDeviceIconKey": null,
+                      "isFavorite": false,
+                      "vendor": null,
+                      "isRandomizedMacAddress": true,
+                      "isAcknowledged": false
                     }
                   }
                 }
@@ -4455,7 +4570,8 @@
                       "suggestedDeviceIconKey": "SingleBoardComputer",
                       "isFavorite": true,
                       "vendor": "Raspberry Pi Foundation",
-                      "isRandomizedMacAddress": false
+                      "isRandomizedMacAddress": false,
+                      "isAcknowledged": true
                     }
                   },
                   "DHCP-auto-discovered IPv6 client, currently paused": {
@@ -4492,7 +4608,46 @@
                       "suggestedDeviceIconKey": null,
                       "isFavorite": false,
                       "vendor": null,
-                      "isRandomizedMacAddress": true
+                      "isRandomizedMacAddress": true,
+                      "isAcknowledged": true
+                    }
+                  },
+                  "Unacknowledged discovered device": {
+                    "summary": "Presence tracking sees a hardware address that an operator has yet to review.",
+                    "value": {
+                      "id": "cef6a1b2-92a3-4bc2-d4e5-f6a1b2c3d4e5",
+                      "addresses": [
+                        {
+                          "id": "ce2b3c4d-2345-4bcd-8ef0-123456789abc",
+                          "clientId": "cef6a1b2-92a3-4bc2-d4e5-f6a1b2c3d4e5",
+                          "clientIdentifier": "02:12:34:56:78:9a",
+                          "protocolVersion": "IPv4",
+                          "address": "192.0.2.56",
+                          "firstSeenUtc": "2026-09-18T08:00:00+00:00",
+                          "lastSeenUtc": "2026-09-18T08:00:00+00:00",
+                          "createdAtUtc": "2026-09-18T08:00:00+00:00",
+                          "macAddress": "02:12:34:56:78:9a",
+                          "vendor": null,
+                          "isRandomizedMacAddress": true
+                        }
+                      ],
+                      "displayName": "",
+                      "clientGroupId": null,
+                      "isDisabled": false,
+                      "comments": null,
+                      "origin": "Discovered",
+                      "createdAtUtc": "2026-09-18T08:00:00+00:00",
+                      "updatedAtUtc": null,
+                      "pausedUntilUtc": null,
+                      "isCurrentlyPaused": false,
+                      "lastSeenUtc": "2026-09-18T08:00:00+00:00",
+                      "isOnline": true,
+                      "deviceIconKey": null,
+                      "suggestedDeviceIconKey": null,
+                      "isFavorite": false,
+                      "vendor": null,
+                      "isRandomizedMacAddress": true,
+                      "isAcknowledged": false
                     }
                   }
                 }
@@ -4571,7 +4726,8 @@
                       "suggestedDeviceIconKey": "SingleBoardComputer",
                       "isFavorite": true,
                       "vendor": "Raspberry Pi Foundation",
-                      "isRandomizedMacAddress": false
+                      "isRandomizedMacAddress": false,
+                      "isAcknowledged": true
                     }
                   },
                   "DHCP-auto-discovered IPv6 client, currently paused": {
@@ -4608,7 +4764,203 @@
                       "suggestedDeviceIconKey": null,
                       "isFavorite": false,
                       "vendor": null,
-                      "isRandomizedMacAddress": true
+                      "isRandomizedMacAddress": true,
+                      "isAcknowledged": true
+                    }
+                  },
+                  "Unacknowledged discovered device": {
+                    "summary": "Presence tracking sees a hardware address that an operator has yet to review.",
+                    "value": {
+                      "id": "cef6a1b2-92a3-4bc2-d4e5-f6a1b2c3d4e5",
+                      "addresses": [
+                        {
+                          "id": "ce2b3c4d-2345-4bcd-8ef0-123456789abc",
+                          "clientId": "cef6a1b2-92a3-4bc2-d4e5-f6a1b2c3d4e5",
+                          "clientIdentifier": "02:12:34:56:78:9a",
+                          "protocolVersion": "IPv4",
+                          "address": "192.0.2.56",
+                          "firstSeenUtc": "2026-09-18T08:00:00+00:00",
+                          "lastSeenUtc": "2026-09-18T08:00:00+00:00",
+                          "createdAtUtc": "2026-09-18T08:00:00+00:00",
+                          "macAddress": "02:12:34:56:78:9a",
+                          "vendor": null,
+                          "isRandomizedMacAddress": true
+                        }
+                      ],
+                      "displayName": "",
+                      "clientGroupId": null,
+                      "isDisabled": false,
+                      "comments": null,
+                      "origin": "Discovered",
+                      "createdAtUtc": "2026-09-18T08:00:00+00:00",
+                      "updatedAtUtc": null,
+                      "pausedUntilUtc": null,
+                      "isCurrentlyPaused": false,
+                      "lastSeenUtc": "2026-09-18T08:00:00+00:00",
+                      "isOnline": true,
+                      "deviceIconKey": null,
+                      "suggestedDeviceIconKey": null,
+                      "isFavorite": false,
+                      "vendor": null,
+                      "isRandomizedMacAddress": true,
+                      "isAcknowledged": false
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
+      }
+    },
+    "/api/clients/{id}/acknowledge": {
+      "post": {
+        "tags": [
+          "Clients"
+        ],
+        "summary": "Marks a client as reviewed without changing its origin. Repeating the request leaves it\nacknowledged. Returns 404 for an unknown id. Requires `clients:write`.",
+        "operationId": "apiClientsIdAcknowledgePost",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The client to acknowledge.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientDetail"
+                },
+                "examples": {
+                  "Manually registered IPv4 client": {
+                    "summary": "A client an operator typed in directly, assigned to a client group.",
+                    "value": {
+                      "id": "d4e5f6a1-8192-4ab1-c3d4-e5f6a1b2c3d3",
+                      "addresses": [
+                        {
+                          "id": "f1a2b3c4-1234-4abc-9def-0123456789ab",
+                          "clientId": "d4e5f6a1-8192-4ab1-c3d4-e5f6a1b2c3d3",
+                          "clientIdentifier": "b8:27:eb:12:34:56",
+                          "protocolVersion": "IPv4",
+                          "address": "192.0.2.42",
+                          "firstSeenUtc": "2026-09-10T09:00:00+00:00",
+                          "lastSeenUtc": "2026-09-18T08:00:00+00:00",
+                          "createdAtUtc": "2026-09-10T09:00:00+00:00",
+                          "macAddress": "b8:27:eb:12:34:56",
+                          "vendor": "Raspberry Pi Foundation",
+                          "isRandomizedMacAddress": false
+                        }
+                      ],
+                      "displayName": "Living Room TV",
+                      "clientGroupId": "c3d4e5f6-7081-49a0-b2c3-d4e5f6a1b2c2",
+                      "isDisabled": false,
+                      "comments": "Confirmed via its MAC address label.",
+                      "origin": "Manual",
+                      "createdAtUtc": "2026-09-10T09:00:00+00:00",
+                      "updatedAtUtc": null,
+                      "pausedUntilUtc": null,
+                      "isCurrentlyPaused": false,
+                      "lastSeenUtc": "2026-09-18T08:00:00+00:00",
+                      "isOnline": true,
+                      "deviceIconKey": "Television",
+                      "suggestedDeviceIconKey": "SingleBoardComputer",
+                      "isFavorite": true,
+                      "vendor": "Raspberry Pi Foundation",
+                      "isRandomizedMacAddress": false,
+                      "isAcknowledged": true
+                    }
+                  },
+                  "DHCP-auto-discovered IPv6 client, currently paused": {
+                    "summary": "A client this server discovered on its own the first time a DHCPv6 lease was granted for it, currently under a one-click instant pause.",
+                    "value": {
+                      "id": "e5f6a1b2-92a3-4bc2-d4e5-f6a1b2c3d4e4",
+                      "addresses": [
+                        {
+                          "id": "a2b3c4d5-2345-4bcd-8ef0-123456789abc",
+                          "clientId": "e5f6a1b2-92a3-4bc2-d4e5-f6a1b2c3d4e4",
+                          "clientIdentifier": "00:03:00:01:aa:bb:cc:dd:ee:ff",
+                          "protocolVersion": "IPv6",
+                          "address": null,
+                          "firstSeenUtc": "2026-09-15T21:14:00+00:00",
+                          "lastSeenUtc": null,
+                          "createdAtUtc": "2026-09-15T21:14:00+00:00",
+                          "macAddress": "aa:bb:cc:dd:ee:ff",
+                          "vendor": null,
+                          "isRandomizedMacAddress": true
+                        }
+                      ],
+                      "displayName": null,
+                      "clientGroupId": null,
+                      "isDisabled": false,
+                      "comments": null,
+                      "origin": "Dhcp",
+                      "createdAtUtc": "2026-09-15T21:14:00+00:00",
+                      "updatedAtUtc": null,
+                      "pausedUntilUtc": "2026-09-17T22:00:00+00:00",
+                      "isCurrentlyPaused": true,
+                      "lastSeenUtc": null,
+                      "isOnline": false,
+                      "deviceIconKey": null,
+                      "suggestedDeviceIconKey": null,
+                      "isFavorite": false,
+                      "vendor": null,
+                      "isRandomizedMacAddress": true,
+                      "isAcknowledged": true
+                    }
+                  },
+                  "Unacknowledged discovered device": {
+                    "summary": "Presence tracking sees a hardware address that an operator has yet to review.",
+                    "value": {
+                      "id": "cef6a1b2-92a3-4bc2-d4e5-f6a1b2c3d4e5",
+                      "addresses": [
+                        {
+                          "id": "ce2b3c4d-2345-4bcd-8ef0-123456789abc",
+                          "clientId": "cef6a1b2-92a3-4bc2-d4e5-f6a1b2c3d4e5",
+                          "clientIdentifier": "02:12:34:56:78:9a",
+                          "protocolVersion": "IPv4",
+                          "address": "192.0.2.56",
+                          "firstSeenUtc": "2026-09-18T08:00:00+00:00",
+                          "lastSeenUtc": "2026-09-18T08:00:00+00:00",
+                          "createdAtUtc": "2026-09-18T08:00:00+00:00",
+                          "macAddress": "02:12:34:56:78:9a",
+                          "vendor": null,
+                          "isRandomizedMacAddress": true
+                        }
+                      ],
+                      "displayName": "",
+                      "clientGroupId": null,
+                      "isDisabled": false,
+                      "comments": null,
+                      "origin": "Discovered",
+                      "createdAtUtc": "2026-09-18T08:00:00+00:00",
+                      "updatedAtUtc": null,
+                      "pausedUntilUtc": null,
+                      "isCurrentlyPaused": false,
+                      "lastSeenUtc": "2026-09-18T08:00:00+00:00",
+                      "isOnline": true,
+                      "deviceIconKey": null,
+                      "suggestedDeviceIconKey": null,
+                      "isFavorite": false,
+                      "vendor": null,
+                      "isRandomizedMacAddress": true,
+                      "isAcknowledged": false
                     }
                   }
                 }
@@ -28750,6 +29102,10 @@
           "isRandomizedMacAddress": {
             "type": "boolean",
             "description": "Whether every MAC address the device's identifiers embed is a randomized (locally\nadministered) one. It is reported instead of a vendor, since such an address names no\nmanufacturer. false when no identifier embeds a MAC at all."
+          },
+          "isAcknowledged": {
+            "type": "boolean",
+            "description": "Whether the client is acknowledged and excluded from the new discoveries count."
           }
         },
         "additionalProperties": false,
@@ -29357,7 +29713,7 @@
         "properties": {
           "totalCount": {
             "type": "integer",
-            "description": "Every known client.",
+            "description": "Every client matching the requested filters.",
             "format": "int32"
           },
           "onlineCount": {
@@ -29378,6 +29734,11 @@
           "favoriteCount": {
             "type": "integer",
             "description": "Clients an operator has starred as a favorite.",
+            "format": "int32"
+          },
+          "discoveredCount": {
+            "type": "integer",
+            "description": "Matching clients discovered through presence and awaiting acknowledgement.",
             "format": "int32"
           },
           "newSinceUtc": {
@@ -31800,7 +32161,8 @@
       "DnsClientOriginEnum": {
         "enum": [
           "Manual",
-          "Dhcp"
+          "Dhcp",
+          "Discovered"
         ],
         "type": "string"
       },

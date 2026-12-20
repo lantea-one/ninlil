@@ -27,6 +27,8 @@ import { ClientSummaryDetail } from '../model/clientSummaryDetail';
 // @ts-ignore
 import { ClientWriteRequest } from '../model/clientWriteRequest';
 // @ts-ignore
+import { DnsClientOriginEnum } from '../model/dnsClientOriginEnum';
+// @ts-ignore
 import { DnsClientPresenceFilterEnum } from '../model/dnsClientPresenceFilterEnum';
 // @ts-ignore
 import { DnsClientSortOrderEnum } from '../model/dnsClientSortOrderEnum';
@@ -40,6 +42,7 @@ import { BaseService } from '../api.base.service';
 import {
     ClientsServiceInterface,
     ApiClientsGetRequestParams,
+    ApiClientsIdAcknowledgePostRequestParams,
     ApiClientsIdDeleteRequestParams,
     ApiClientsIdGetRequestParams,
     ApiClientsIdPatchRequestParams,
@@ -62,7 +65,7 @@ export class ClientsService extends BaseService implements ClientsServiceInterfa
     }
 
     /**
-     * This action lists known clients, one page at a time, optionally narrowed by favorite star (&#x60;isFavorite&#x60;), online or offline (&#x60;presence&#x60;) and registration time (&#x60;createdSinceUtc&#x60;), in the requested order (&#x60;sort&#x60;; creation order by default). Presence uses the online window at the moment of the request, the same cutoff each device\&#39;s &#x60;ClientDetail.isOnline&#x60; uses. Filtering, ordering and paging run in the storage engine; each listed client\&#39;s addresses are then loaded one client at a time. Requires &#x60;clients:read&#x60;.
+     * This action lists known clients, one page at a time, optionally narrowed by favorite star (&#x60;isFavorite&#x60;), online or offline (&#x60;presence&#x60;), registration time (&#x60;createdSinceUtc&#x60;), origin and acknowledgement. Results follow &#x60;sort&#x60;, with creation order as the default. Presence uses the online window at the moment of the request, the same cutoff each device\&#39;s &#x60;ClientDetail.isOnline&#x60; uses. Filtering, ordering and paging run in the storage engine. The addresses of the page are loaded together. Requires &#x60;clients:read&#x60;.
      * @endpoint get /api/clients
      * @param requestParameters
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
@@ -79,6 +82,8 @@ export class ClientsService extends BaseService implements ClientsServiceInterfa
         const presence = requestParameters?.presence;
         const createdSinceUtc = requestParameters?.createdSinceUtc;
         const sort = requestParameters?.sort;
+        const origin = requestParameters?.origin;
+        const acknowledged = requestParameters?.acknowledged;
 
         let localVarQueryParameters = new OpenApiHttpParams(this.encoder);
 
@@ -136,6 +141,24 @@ export class ClientsService extends BaseService implements ClientsServiceInterfa
         );
 
 
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'origin',
+            <any>origin,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'acknowledged',
+            <any>acknowledged,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
         let localVarHeaders = this.defaultHeaders;
 
         // authentication (ApiToken) required
@@ -173,6 +196,69 @@ export class ClientsService extends BaseService implements ClientsServiceInterfa
             {
                 context: localVarHttpContext,
                 params: localVarQueryParameters.toHttpParams(),
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Marks a client as reviewed without changing its origin. Repeating the request leaves it acknowledged. Returns 404 for an unknown id. Requires &#x60;clients:write&#x60;.
+     * @endpoint post /api/clients/{id}/acknowledge
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public apiClientsIdAcknowledgePost(requestParameters: ApiClientsIdAcknowledgePostRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<ClientDetail>;
+    public apiClientsIdAcknowledgePost(requestParameters: ApiClientsIdAcknowledgePostRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ClientDetail>>;
+    public apiClientsIdAcknowledgePost(requestParameters: ApiClientsIdAcknowledgePostRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ClientDetail>>;
+    public apiClientsIdAcknowledgePost(requestParameters: ApiClientsIdAcknowledgePostRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const id = requestParameters?.id;
+        if (id === null || id === undefined) {
+            throw new Error('Required parameter id was null or undefined when calling apiClientsIdAcknowledgePost.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (ApiToken) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('ApiToken', 'Authorization', localVarHeaders);
+
+        // authentication (Bearer) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('Bearer', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/clients/${this.configuration.encodeParam({name: "id", value: id, in: "path", style: "simple", explode: false, dataType: "string", dataFormat: "uuid"})}/acknowledge`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<ClientDetail>('post', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
                 responseType: <any>responseType_,
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,
@@ -662,7 +748,7 @@ export class ClientsService extends BaseService implements ClientsServiceInterfa
     }
 
     /**
-     * This action returns the registry\&#39;s headline counts: total, online, offline, new and favorites, each counted in storage with the same filters &#x60;GET /api/clients&#x60; uses, so a count agrees with the matching list. Returns 400 when &#x60;newSinceUtc&#x60; is in the future. Requires &#x60;clients:read&#x60;.
+     * This action returns the registry\&#39;s headline counts: total, online, offline, new, favorites and unacknowledged discoveries. The storage counts use the same filters as &#x60;GET /api/clients&#x60;. Returns 400 when &#x60;newSinceUtc&#x60; is in the future. Requires &#x60;clients:read&#x60;.
      * @endpoint get /api/clients/summary
      * @param requestParameters
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
@@ -674,6 +760,8 @@ export class ClientsService extends BaseService implements ClientsServiceInterfa
     public apiClientsSummaryGet(requestParameters?: ApiClientsSummaryGetRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ClientSummaryDetail>>;
     public apiClientsSummaryGet(requestParameters?: ApiClientsSummaryGetRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
         const newSinceUtc = requestParameters?.newSinceUtc;
+        const origin = requestParameters?.origin;
+        const acknowledged = requestParameters?.acknowledged;
 
         let localVarQueryParameters = new OpenApiHttpParams(this.encoder);
 
@@ -681,6 +769,24 @@ export class ClientsService extends BaseService implements ClientsServiceInterfa
             localVarQueryParameters,
             'newSinceUtc',
             <any>newSinceUtc,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'origin',
+            <any>origin,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'acknowledged',
+            <any>acknowledged,
             QueryParamStyle.Form,
             true,
         );

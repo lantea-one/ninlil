@@ -14,7 +14,7 @@
  */
 export interface ClientSummaryDetail { 
     /**
-     * Every known client.
+     * Every client matching the requested filters.
      */
     totalCount?: number;
     /**
@@ -33,6 +33,10 @@ export interface ClientSummaryDetail {
      * Clients an operator has starred as a favorite.
      */
     favoriteCount?: number;
+    /**
+     * Matching clients discovered through presence and awaiting acknowledgement.
+     */
+    discoveredCount?: number;
     /**
      * The instant `newCount` counts from: the request\'s `newSinceUtc`, or 24 hours ago when it was omitted.
      */

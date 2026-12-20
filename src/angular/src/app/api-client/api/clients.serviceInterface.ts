@@ -16,6 +16,7 @@ import { ClientDetail } from '../model/models';
 import { ClientDetailPagedResult } from '../model/models';
 import { ClientSummaryDetail } from '../model/models';
 import { ClientWriteRequest } from '../model/models';
+import { DnsClientOriginEnum } from '../model/models';
 import { DnsClientPresenceFilterEnum } from '../model/models';
 import { DnsClientSortOrderEnum } from '../model/models';
 import { InstantPauseRequest } from '../model/models';
@@ -31,6 +32,12 @@ export interface ApiClientsGetRequestParams {
     presence?: DnsClientPresenceFilterEnum;
     createdSinceUtc?: string;
     sort?: DnsClientSortOrderEnum;
+    origin?: DnsClientOriginEnum;
+    acknowledged?: boolean;
+}
+
+export interface ApiClientsIdAcknowledgePostRequestParams {
+    id: string;
 }
 
 export interface ApiClientsIdDeleteRequestParams {
@@ -66,6 +73,8 @@ export interface ApiClientsPostRequestParams {
 
 export interface ApiClientsSummaryGetRequestParams {
     newSinceUtc?: string;
+    origin?: DnsClientOriginEnum;
+    acknowledged?: boolean;
 }
 
 
@@ -74,12 +83,20 @@ export interface ClientsServiceInterface {
     configuration: Configuration;
 
     /**
-     * This action lists known clients, one page at a time, optionally narrowed by favorite star (&#x60;isFavorite&#x60;), online or offline (&#x60;presence&#x60;) and registration time (&#x60;createdSinceUtc&#x60;), in the requested order (&#x60;sort&#x60;; creation order by default). Presence uses the online window at the moment of the request, the same cutoff each device\&#39;s &#x60;ClientDetail.isOnline&#x60; uses. Filtering, ordering and paging run in the storage engine; each listed client\&#39;s addresses are then loaded one client at a time. Requires &#x60;clients:read&#x60;.
+     * This action lists known clients, one page at a time, optionally narrowed by favorite star (&#x60;isFavorite&#x60;), online or offline (&#x60;presence&#x60;), registration time (&#x60;createdSinceUtc&#x60;), origin and acknowledgement. Results follow &#x60;sort&#x60;, with creation order as the default. Presence uses the online window at the moment of the request, the same cutoff each device\&#39;s &#x60;ClientDetail.isOnline&#x60; uses. Filtering, ordering and paging run in the storage engine. The addresses of the page are loaded together. Requires &#x60;clients:read&#x60;.
      * 
      * @endpoint get /api/clients
 * @param requestParameters
      */
     apiClientsGet(requestParameters: ApiClientsGetRequestParams, extraHttpRequestParams?: any): Observable<ClientDetailPagedResult>;
+
+    /**
+     * Marks a client as reviewed without changing its origin. Repeating the request leaves it acknowledged. Returns 404 for an unknown id. Requires &#x60;clients:write&#x60;.
+     * 
+     * @endpoint post /api/clients/{id}/acknowledge
+* @param requestParameters
+     */
+    apiClientsIdAcknowledgePost(requestParameters: ApiClientsIdAcknowledgePostRequestParams, extraHttpRequestParams?: any): Observable<ClientDetail>;
 
     /**
      * This action deletes a known client with its addresses, schedules, direct filter-list assignments and the rewrites scoped to it (its Safe Search overrides). Leases and DNS records the device holds are not affected; the registry only describes devices. Scoped rewrites are not cluster-synced. Returns 404 for an unknown id. Requires &#x60;clients:write&#x60;.
@@ -138,7 +155,7 @@ export interface ClientsServiceInterface {
     apiClientsPost(requestParameters: ApiClientsPostRequestParams, extraHttpRequestParams?: any): Observable<ClientDetail>;
 
     /**
-     * This action returns the registry\&#39;s headline counts: total, online, offline, new and favorites, each counted in storage with the same filters &#x60;GET /api/clients&#x60; uses, so a count agrees with the matching list. Returns 400 when &#x60;newSinceUtc&#x60; is in the future. Requires &#x60;clients:read&#x60;.
+     * This action returns the registry\&#39;s headline counts: total, online, offline, new, favorites and unacknowledged discoveries. The storage counts use the same filters as &#x60;GET /api/clients&#x60;. Returns 400 when &#x60;newSinceUtc&#x60; is in the future. Requires &#x60;clients:read&#x60;.
      * 
      * @endpoint get /api/clients/summary
 * @param requestParameters
