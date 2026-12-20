@@ -1,4 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   AlertComponent,
@@ -66,10 +67,28 @@ export class FilteringSettingsComponent implements OnInit {
   private readonly notification = inject(NotificationService);
   private readonly formBuilder = inject(NonNullableFormBuilder);
 
-  /** The block-response modes offered, one per backend enum value. */
+  /** The server modes and the DNS answers an operator can expect from each. */
   readonly blockResponseModeOptions = [
-    { value: DnsFilterBlockResponseModeEnum.NxDomain, label: 'NXDOMAIN' },
-    { value: DnsFilterBlockResponseModeEnum.SinkholeAddress, label: 'Sinkhole address' },
+    {
+      value: DnsFilterBlockResponseModeEnum.NxDomain,
+      label: 'NXDOMAIN',
+      hint: 'Tells the client that the requested name does not exist.',
+    },
+    {
+      value: DnsFilterBlockResponseModeEnum.SinkholeAddress,
+      label: 'Sinkhole address',
+      hint: 'Returns the configured addresses for A and AAAA queries and NODATA for other types.',
+    },
+    {
+      value: DnsFilterBlockResponseModeEnum.NoData,
+      label: 'NODATA',
+      hint: 'Returns a successful response with no records of the requested type.',
+    },
+    {
+      value: DnsFilterBlockResponseModeEnum.Refused,
+      label: 'REFUSED',
+      hint: 'Tells the client the server refuses to answer this query.',
+    },
   ];
 
   /** The precedences offered, one per backend enum value. */
@@ -92,10 +111,10 @@ export class FilteringSettingsComponent implements OnInit {
       [Validators.required, Validators.pattern(/^(\d{1,3}\.){3}\d{1,3}$/)],
     ],
     sinkholeAddressV6: ['::', [Validators.required, Validators.pattern(/^[0-9a-fA-F:]+$/)]],
-    // DnsFilterOptions.SinkholeTimeToLiveSeconds is a 32-bit unsigned integer.
+    // The settings API limits DNS TTLs to 31 bits (RFC 2181 §8).
     sinkholeTimeToLiveSeconds: [
       60,
-      [Validators.required, Validators.min(0), Validators.max(4294967295)],
+      [Validators.required, Validators.min(0), Validators.max(2147483647)],
     ],
     precedence: [DnsFilterListPrecedenceEnum.AllowWins as DnsFilterListPrecedenceEnum],
     // On by default on the backend too (DnsFilterOptions.BlockCnameCloaking): a list that blocks
@@ -103,18 +122,38 @@ export class FilteringSettingsComponent implements OnInit {
     blockCnameCloaking: [true],
   });
 
+  constructor() {
+    // REFUSED carries no cache TTL. Disable the control so a draft TTL cannot prevent saving.
+    this.form.controls.blockResponseMode.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe((mode) => {
+        const ttl = this.form.controls.sinkholeTimeToLiveSeconds;
+        if (mode === DnsFilterBlockResponseModeEnum.Refused) ttl.disable();
+        else ttl.enable();
+      });
+  }
+
+  /** Explains the DNS response selected in the form. */
+  get blockResponseModeHint(): string {
+    return (
+      this.blockResponseModeOptions.find(
+        (option) => option.value === this.form.controls.blockResponseMode.value,
+      )?.hint ?? ''
+    );
+  }
+
   ngOnInit(): void {
     void this.loadSettings();
   }
 
-  /** This method PATCHes every field, then shows the backend's note. */
+  /** Saves the enabled form fields, then shows the server’s hot-reload note. */
   async save(): Promise<void> {
     if (this.form.invalid || this.submitting()) return;
 
     this.submitting.set(true);
     this.errorMessage.set(null);
 
-    const value = this.form.getRawValue();
+    const value = this.form.value;
 
     try {
       const result = await firstValueFrom(

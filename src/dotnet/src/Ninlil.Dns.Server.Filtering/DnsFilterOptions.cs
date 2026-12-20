@@ -40,7 +40,7 @@ public sealed class DnsFilterOptions
     public string SinkholeAddressV6 { get; set; } = "::";
 
     /// <summary>
-    ///     This property contains the TTL, in seconds, a synthesized sinkhole record is given.
+    ///     This property contains the TTL of blocked answers in seconds, including the negative caching TTL.
     /// </summary>
     public uint SinkholeTimeToLiveSeconds { get; set; } = 60;
 

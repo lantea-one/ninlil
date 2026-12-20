@@ -31782,7 +31782,9 @@
       "DnsFilterBlockResponseModeEnum": {
         "enum": [
           "NxDomain",
-          "SinkholeAddress"
+          "SinkholeAddress",
+          "NoData",
+          "Refused"
         ],
         "type": "string"
       },
@@ -33153,7 +33155,7 @@
           },
           "sinkholeTimeToLiveSeconds": {
             "type": "integer",
-            "description": "The TTL, in seconds, of a synthesized sinkhole record. Defaults to 60.",
+            "description": "The TTL of blocked answers in seconds, including negative answers and sinkhole addresses. Defaults to 60.",
             "format": "int32"
           },
           "precedence": {

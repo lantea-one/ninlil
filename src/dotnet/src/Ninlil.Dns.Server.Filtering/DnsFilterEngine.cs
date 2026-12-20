@@ -11,6 +11,7 @@ using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Data.Abstractions.Repository;
 using Ninlil.Dns.Server.Core.ClientIdentity;
 using Ninlil.Dns.Server.Core.Filtering;
+using Ninlil.Dns.Server.Core.Resolution;
 
 // Define our namespace.
 namespace Ninlil.Dns.Server.Filtering;
@@ -474,13 +475,9 @@ public sealed class DnsFilterEngine(
     /// <inheritdoc />
     public DnsMessage BuildDeniedResponse(DnsMessage request)
     {
-        DnsResourceRecordTypeEnum? questionType =
-            request.Questions.Count > 0 ? request.Questions[0].Type : null;
-
-        bool canSinkhole =
-            options.CurrentValue.BlockResponseMode == DnsFilterBlockResponseModeEnum.SinkholeAddress
-            && questionType is DnsResourceRecordTypeEnum.A or DnsResourceRecordTypeEnum.Aaaa;
-
+        DnsFilterOptions settings = options.CurrentValue;
+        DnsQuestion question = request.Questions.FirstOrDefault();
+        DnsFilterBlockResponseModeEnum mode = settings.BlockResponseMode;
         DnsMessage response = new()
         {
             Id = request.Id,
@@ -492,28 +489,65 @@ public sealed class DnsFilterEngine(
             // misleads.
             RecursionAvailable = false,
             CheckingDisabled = request.CheckingDisabled,
-            ResponseCode = canSinkhole ? DnsResponseCodeEnum.NoError : DnsResponseCodeEnum.NxDomain,
+            ResponseCode = mode switch
+            {
+                DnsFilterBlockResponseModeEnum.Refused => DnsResponseCodeEnum.Refused,
+                DnsFilterBlockResponseModeEnum.SinkholeAddress
+                or DnsFilterBlockResponseModeEnum.NoData => DnsResponseCodeEnum.NoError,
+                _ => DnsResponseCodeEnum.NxDomain,
+            },
             Questions = [.. request.Questions],
         };
 
-        if (!canSinkhole)
+        if (request.Edns is not null)
+        {
+            // RFC 8914 §4.16 identifies a local policy block. Extra text could disclose list names.
+            response.Edns = new DnsEdnsOptions(
+                0,
+                DnsQueryDispatcher.DefaultUdpPayloadSizeOctets,
+                request.Edns.DnssecOk,
+                []
+            ).WithExtendedError(ExtendedDnsErrorCodeEnum.Blocked);
+        }
+
+        if (question is null || mode == DnsFilterBlockResponseModeEnum.Refused)
             return response;
 
-        IPAddress sinkhole = IPAddress.Parse(
-            questionType == DnsResourceRecordTypeEnum.A
-                ? options.CurrentValue.SinkholeAddressV4
-                : options.CurrentValue.SinkholeAddressV6
-        );
-
-        response.Answers.Add(
-            new DnsResourceRecord(
-                request.Questions[0].Name,
-                questionType.Value,
-                DnsClassEnum.Internet,
-                options.CurrentValue.SinkholeTimeToLiveSeconds,
-                sinkhole.GetAddressBytes()
-            )
-        );
+        uint ttl = settings.SinkholeTimeToLiveSeconds;
+        if (
+            mode == DnsFilterBlockResponseModeEnum.SinkholeAddress
+            && question.Type is DnsResourceRecordTypeEnum.A or DnsResourceRecordTypeEnum.Aaaa
+        )
+        {
+            IPAddress address = IPAddress.Parse(
+                question.Type == DnsResourceRecordTypeEnum.A
+                    ? settings.SinkholeAddressV4
+                    : settings.SinkholeAddressV6
+            );
+            response.Answers.Add(
+                new DnsResourceRecord(
+                    question.Name,
+                    question.Type,
+                    DnsClassEnum.Internet,
+                    ttl,
+                    address.GetAddressBytes()
+                )
+            );
+        }
+        else
+        {
+            // RFC 2308 §5 limits negative caching to the smaller of the SOA TTL and MINIMUM.
+            SoaRecordData soa = new(DnsName.Root, DnsName.Root, 0, 0, 0, 0, ttl);
+            response.AuthorityRecords.Add(
+                new DnsResourceRecord(
+                    question.Name,
+                    DnsResourceRecordTypeEnum.Soa,
+                    question.Class,
+                    ttl,
+                    new SoaRecordDataCodec().Write(soa)
+                )
+            );
+        }
 
         return response;
     }

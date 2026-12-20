@@ -149,6 +149,40 @@ public class FilteringSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         }
     }
 
+    /// <summary>Both negative-data and refusal modes persist through the settings API.</summary>
+    [Theory]
+    [InlineData("NoData")]
+    [InlineData("Refused")]
+    public async Task Patch_BlockResponseMode_WritesTheChosenMode(string mode)
+    {
+        using HttpClient client = await CreateAuthenticatedClientAsync();
+        const string url = "/api/filtering-settings";
+        FilteringSettingsDetail original = await client.GetFromJsonAsync<FilteringSettingsDetail>(
+            url
+        );
+        try
+        {
+            using HttpResponseMessage response = await client.SendAsync(
+                PatchRequest(url, new { blockResponseMode = mode })
+            );
+            response.EnsureSuccessStatusCode();
+            JsonNode root = JsonNode.Parse(
+                await File.ReadAllTextAsync(factory.RuntimeConfigurationFilePath)
+            );
+            Assert.Equal(
+                mode,
+                root["DnsServer"]["Filtering"]["BlockResponseMode"].GetValue<string>()
+            );
+        }
+        finally
+        {
+            using HttpResponseMessage reset = await client.SendAsync(
+                PatchRequest(url, new { blockResponseMode = original.BlockResponseMode.ToString() })
+            );
+            reset.EnsureSuccessStatusCode();
+        }
+    }
+
     [Fact]
     public async Task Patch_WithAnInvalidBlockResponseMode_ReturnsBadRequest()
     {

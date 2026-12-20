@@ -883,8 +883,8 @@ public sealed class DnsQueryProcessingPipeline(
         // steps below change a copy, taken once and only when a change is due.
         bool replyIsOwned = false;
 
-        // RFC 6891 §6.1.1: a responder that receives an OPT record includes one. Replies this server
-        // builds itself (filter denials, rewrite answers, REFUSED) carry none, so one is added.
+        // RFC 6891 §6.1.1 requires an OPT in the reply to an EDNS query. Preserve any
+        // options already supplied by the responder, including filter diagnostics.
         if (request.Edns is not null && response.Edns is null)
         {
             response = CopyForReply(response);

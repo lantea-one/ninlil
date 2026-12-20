@@ -187,15 +187,33 @@ return 409. Retry that request after the first one finishes.
 
 ### Choose what a blocked client sees
 
-9. By default a blocked name answers `NXDOMAIN`. To answer with an address that goes nowhere instead
-   (`0.0.0.0` for A, `::` for AAAA, with a TTL of 60 seconds), use sinkhole mode:
+9. Choose how the server answers blocked queries in **Filtering** under **Block response mode**.
+    The same setting is available as `blockResponseMode` in the API.
+
+    | API value | What the client receives |
+    |---|---|
+    | `NxDomain` (default) | NXDOMAIN says the name does not exist. |
+    | `NoData` | NOERROR with an empty answer section (NODATA) says there is no data of the requested type. |
+    | `Refused` | REFUSED declines the query without a cacheable negative answer. |
+    | `SinkholeAddress` | A and AAAA return the configured addresses, initially `0.0.0.0` and `::`. Other types such as MX receive NODATA. |
+
+    EDNS clients also receive Extended DNS Error 15 (Blocked) in every mode.
+    The server sends no extra text, so the reply never reveals the matching list or rule.
+    A query without EDNS receives no OPT record.
+
+    NXDOMAIN and NODATA include an SOA record for the queried name in the authority
+    section. **TTL of blocked answers** sets both the SOA TTL and its MINIMUM field
+    so resolvers can cache the denial. It also sets the TTL of sinkhole addresses.
+    The default is 60 seconds. Set it to zero to prevent caching.
+
+    To try sinkhole mode, run this request.
 
     ```bash
     curl -k -X PATCH https://127.0.0.1:18443/api/filtering-settings -H 'Authorization: Bearer <token>' -H 'Content-Type: application/json' -d '{"blockResponseMode":"SinkholeAddress"}'
     ```
 
-    To use other addresses, set `sinkholeAddressV4`, `sinkholeAddressV6` and
-    `sinkholeTimeToLiveSeconds` in the same call.
+    To change the addresses or TTL, include `sinkholeAddressV4`, `sinkholeAddressV6`
+    or `sinkholeTimeToLiveSeconds` in the same request.
 
 ### Give one group or one device its own rules
 
@@ -313,6 +331,15 @@ return 409. Retry that request after the first one finishes.
 
     A name on no list resolves as usual. Choose a name in a domain that you do not host: the Quick
     start zone `example.test` answers every name below it itself.
+
+    In sinkhole mode, query MX to check a negative answer. Look for NOERROR,
+    an empty answer section, an SOA in the authority section and EDE 15 (Blocked)
+    in the OPT section. Repeat with `+noedns` to check that the OPT section disappears.
+
+    ```bash
+    dig @127.0.0.1 -p 15300 ads.example.org MX +edns=0 +noall +comments +answer +authority
+    ```
+
 2. Ask for the subscribed list's names after the first fetch (about a minute):
 
     ```bash

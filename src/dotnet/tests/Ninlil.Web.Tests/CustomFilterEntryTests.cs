@@ -128,6 +128,28 @@ public class CustomFilterEntryTests(NinlilDnsWebApplicationFactory factory)
             DnsMessage reply = await QueryAsync(domain);
             Assert.Equal(DnsResponseCodeEnum.NoError, reply.ResponseCode);
             Assert.Equal(new byte[] { 192, 0, 2, 213 }, Assert.Single(reply.Answers).Data);
+            Assert.Null(reply.Edns);
+
+            // A client cookie exercises the pipeline's OPT merge after the filter denies the query.
+            byte[] clientCookie = [1, 2, 3, 4, 5, 6, 7, 8];
+            DnsEdnsOption cookie = new((ushort)EdnsOptionCodeEnum.Cookie, clientCookie);
+            DnsMessage withCookie = await QueryAsync(
+                domain,
+                new DnsEdnsOptions(0, 1232, false, [cookie])
+            );
+            Assert.Equal(reply.ResponseCode, withCookie.ResponseCode);
+            Assert.Equal(Assert.Single(reply.Answers).Data, Assert.Single(withCookie.Answers).Data);
+            DnsEdnsOption error = Assert.Single(
+                withCookie.Edns.Options,
+                option => option.Code == (ushort)EdnsOptionCodeEnum.ExtendedDnsError
+            );
+            Assert.Equal(new byte[] { 0, 15 }, error.Data);
+            DnsEdnsOption returnedCookie = Assert.Single(
+                withCookie.Edns.Options,
+                option => option.Code == (ushort)EdnsOptionCodeEnum.Cookie
+            );
+            Assert.True(returnedCookie.Data.Length > clientCookie.Length);
+            Assert.Equal(clientCookie, returnedCookie.Data[..clientCookie.Length]);
         }
         finally
         {
@@ -266,10 +288,11 @@ public class CustomFilterEntryTests(NinlilDnsWebApplicationFactory factory)
         }
     }
 
-    private async Task<DnsMessage> QueryAsync(string domain)
+    private async Task<DnsMessage> QueryAsync(string domain, DnsEdnsOptions edns = null)
     {
         DnsMessage query = new()
         {
+            Edns = edns,
             Id = (ushort)Random.Shared.Next(1, ushort.MaxValue),
             Questions =
             {

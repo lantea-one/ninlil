@@ -5,6 +5,7 @@ import { FilteringSettingsService } from '../../../api-client';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { FilteringSettingsComponent } from './filtering-settings.component';
 
+/** Lets the settings request update the form before the next render. */
 function flushMicrotasks(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
@@ -21,6 +22,7 @@ describe('FilteringSettingsComponent', () => {
   };
   let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
 
+  /** Loads the page with settings and PATCH responses supplied by service spies. */
   async function createComponent(configureApi?: () => void) {
     apiSpy = jasmine.createSpyObj('FilteringSettingsService', [
       'apiFilteringSettingsGet',
@@ -85,6 +87,46 @@ describe('FilteringSettingsComponent', () => {
     );
   });
 
+  it('saves NODATA when the operator chooses it in the response mode select', async () => {
+    const fixture = await createComponent(() => {
+      apiSpy.apiFilteringSettingsPatch.and.returnValue(of({ note: 'Saved.' }));
+    });
+    const select: HTMLSelectElement = fixture.nativeElement.querySelector(
+      '#filtering-block-response-mode',
+    );
+
+    select.value = 'NoData';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    await fixture.componentInstance.save();
+
+    expect(apiSpy.apiFilteringSettingsPatch).toHaveBeenCalledWith({
+      body: jasmine.objectContaining({ blockResponseMode: 'NoData' }),
+    });
+  });
+
+  it('saves REFUSED without a TTL when the operator switches from an invalid TTL', async () => {
+    const fixture = await createComponent(() => {
+      apiSpy.apiFilteringSettingsPatch.and.returnValue(of({ note: 'Saved.' }));
+    });
+    const select: HTMLSelectElement = fixture.nativeElement.querySelector(
+      '#filtering-block-response-mode',
+    );
+    fixture.componentInstance.form.controls.sinkholeTimeToLiveSeconds.setValue(4294967296);
+
+    select.value = 'Refused';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    await fixture.componentInstance.save();
+
+    expect(fixture.nativeElement.querySelector('#filtering-sinkhole-ttl')).toBeNull();
+    expect(apiSpy.apiFilteringSettingsPatch).toHaveBeenCalledWith({
+      body: jasmine.objectContaining({ blockResponseMode: 'Refused' }),
+    });
+    const patch = apiSpy.apiFilteringSettingsPatch.calls.mostRecent()?.args[0]?.body ?? {};
+    expect(Object.hasOwn(patch, 'sinkholeTimeToLiveSeconds')).toBeFalse();
+  });
+
   it('loads and saves the CNAME-cloaking toggle', async () => {
     const fixture = await createComponent(() => {
       apiSpy.apiFilteringSettingsGet.and.returnValue(
@@ -115,12 +157,16 @@ describe('FilteringSettingsComponent', () => {
     expect(fixture.componentInstance.form.controls.blockCnameCloaking.value).toBeTrue();
   });
 
-  it('rejects an out-of-range sinkhole TTL', async () => {
+  it('accepts blocked answer TTLs up to the API limit', async () => {
     const fixture = await createComponent();
 
-    fixture.componentInstance.form.patchValue({ sinkholeTimeToLiveSeconds: 4294967296 });
-
-    expect(fixture.componentInstance.form.controls.sinkholeTimeToLiveSeconds.valid).toBeFalse();
+    const ttl = fixture.componentInstance.form.controls.sinkholeTimeToLiveSeconds;
+    ttl.setValue(0);
+    expect(ttl.valid).toBeTrue();
+    ttl.setValue(2147483647);
+    expect(ttl.valid).toBeTrue();
+    ttl.setValue(2147483648);
+    expect(ttl.valid).toBeFalse();
     expect(fixture.componentInstance.form.invalid).toBeTrue();
   });
 

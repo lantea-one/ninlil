@@ -12,6 +12,8 @@
 export const DnsFilterBlockResponseModeEnum = {
     NxDomain: 'NxDomain',
     SinkholeAddress: 'SinkholeAddress',
+    NoData: 'NoData',
+    Refused: 'Refused',
 } as const;
 export type DnsFilterBlockResponseModeEnum = typeof DnsFilterBlockResponseModeEnum[keyof typeof DnsFilterBlockResponseModeEnum];
 
