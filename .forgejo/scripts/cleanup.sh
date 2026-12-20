@@ -8,7 +8,7 @@
 #   container image every version tagged <yyyy>.<mm>.<dd>.<increment>-<branch>-<short-sha>, and
 #                   every untagged per-architecture manifest (a "sha256:..." version) that no
 #                   remaining tag's manifest index still references
-#   NuGet packages  every version with a pre-release label (<yyyy>.<m>.<d>.<increment>-<branch>)
+#   NuGet packages  every version with a pre-release label with or without a commit suffix
 #
 # Never removed: published releases, their tags, their container tags (the release version and
 # latest), and their NuGet packages. Each rule matches only the pre-release shape of its

@@ -34,7 +34,11 @@ the Build workflow, choose **Run workflow** and select the branch. The Linux **T
 runs the Docker-backed tests in a separate step. Its test-results artifact groups their TRX
 files under `docker/`.
 
-Pre-release forms: container tag `2026.09.24.3-develop-<short-sha>`, NuGet `2026.9.24.3-develop+<short-sha>`.
+Pre-release forms: container tag `2026.09.24.3-develop-<short-sha>`, NuGet `2026.9.24.3-develop-<short-sha>`.
+The NuGet pre-release label includes the short commit hash. This keeps packages
+distinct when two builds choose the same increment before either publishes a tag.
+NuGet ignores the metadata after `+` when comparing versions.
+
 A branch name is reduced to lower-case letters, digits and hyphens in these labels.
 
 ## Before you start

@@ -42,6 +42,8 @@ standard_routes() {
     {"type": "container", "name": "ninlil", "version": "latest", "created_at": "${old}"},
     {"type": "container", "name": "ninlil", "version": "sha256:aaa", "created_at": "${old}"},
     {"type": "container", "name": "ninlil", "version": "sha256:bbb", "created_at": "${old}"},
+    {"type": "nuget", "name": "Ninlil.Dns.Common", "version": "2026.1.1.2", "created_at": "${old}"},
+    {"type": "nuget", "name": "Ninlil.Dns.Common", "version": "2026.1.1.1-develop-abc1234", "created_at": "${old}"},
     {"type": "nuget", "name": "Ninlil.Dns.Common", "version": "2026.1.1.1-main", "created_at": "${old}"}
   ]],
   "GET /v2/token": [200, {"token": "registry-token"}],
@@ -61,8 +63,9 @@ assert_contains 'cleanup: removes the published pre-release' "${output}" 'Removi
 assert_contains 'cleanup: removes the pre-release tag' "${output}" 'Removing tag v2026.01.01.1Rmain+abc1234'
 assert_contains 'cleanup: removes the expired image tag' "${output}" 'Removing container ninlil 2026.01.01.1-main-abc1234'
 assert_contains 'cleanup: removes the expired NuGet pre-release' "${output}" 'Removing nuget Ninlil.Dns.Common 2026.1.1.1-main'
+assert_contains 'cleanup: removes the expired NuGet build with a commit label' "${output}" 'Removing nuget Ninlil.Dns.Common 2026.1.1.1-develop-abc1234'
 assert_contains 'cleanup: removes the unreferenced digest' "${output}" 'Removing container ninlil sha256:bbb'
-for kept in 'release v2026.01.01.2' 'release v2026.01.01.3' 'container ninlil 2026.01.01.2' 'container ninlil latest' 'container ninlil sha256:aaa'; do
+for kept in 'nuget Ninlil.Dns.Common 2026.1.1.2' 'release v2026.01.01.2' 'release v2026.01.01.3' 'container ninlil 2026.01.01.2' 'container ninlil latest' 'container ninlil sha256:aaa'; do
     if [[ "${output}" == *"Removing ${kept}"* ]]; then
         fail "cleanup: keeps ${kept}" 'it was removed'
     else

@@ -17,8 +17,8 @@
 #   version           the canonical string above: release name, git tag, InformationalVersion
 #   assembly-version  <yyyy>.<m>.<d>.<increment>  AssemblyVersion/FileVersion allow only four
 #                     numeric parts, each at most 65535
-#   package-version   <yyyy>.<m>.<d>.<increment>[-<branch>]+<short-sha>  NuGet (SemVer 2) has
-#                     no leading "v", needs "-" to mark a pre-release, and drops leading zeros
+#   package-version   <yyyy>.<m>.<d>.<increment> followed by +<short-sha> for releases
+#                     or -<branch>-<short-sha> for pre-releases. NuGet drops leading zeros.
 #   image-version     <yyyy>.<mm>.<dd>.<increment>[-<branch>-<short-sha>]  Docker tags allow
 #                     neither "+" nor "/"
 #   arch-version      the Arch Linux pkgver, which allows neither "-" nor "+": a release is its
@@ -80,7 +80,7 @@ case "${BUILD_KIND}" in
         fi
 
         version="v${year}.${month}.${day}.${increment}R${short_sha}"
-        package_suffix=""
+        package_suffix="+${short_sha}"
         image_suffix=""
         arch_suffix=""
         deb_suffix=""
@@ -142,7 +142,9 @@ case "${BUILD_KIND}" in
         increment="$((highest + 1))"
 
         version="v${year}.${month}.${day}.${increment}R${branch}+${short_sha}"
-        package_suffix="-${branch}"
+        # NuGet ignores build metadata when comparing versions. A rerun can read the same
+        # increment as another commit before either build pushes its tag.
+        package_suffix="-${branch}-${short_sha}"
         image_suffix="-${branch}-${short_sha}"
         arch_suffix=".${branch//-/_}.${short_sha}"
         deb_suffix="~${branch}.${short_sha}"
@@ -165,7 +167,7 @@ numeric="${year}.$((10#${month})).$((10#${day})).${increment}"
 
 emit version "${version}"
 emit assembly-version "${numeric}"
-emit package-version "${numeric}${package_suffix}+${short_sha}"
+emit package-version "${numeric}${package_suffix}"
 emit image-version "${year}.${month}.${day}.${increment}${image_suffix}"
 emit arch-version "${year}.${month}.${day}.${increment}${arch_suffix}"
 emit deb-version "${year}.${month}.${day}.${increment}${deb_suffix}"
