@@ -96,6 +96,15 @@ public sealed class DnsQueryProcessingPipelineRewriteChaseTests
     /// </summary>
     private sealed class BlockingResponseFilterEngine : IDnsFilterEngine
     {
+        /// <inheritdoc />
+        public ValueTask<DnsDomainExplanation> ExplainDomainAsync(
+            DnsName name,
+            IPAddress client,
+            string clientId,
+            bool allLists,
+            CancellationToken stoppingToken = default
+        ) => throw new NotSupportedException();
+
         public ValueTask<DnsFilterDecision> EvaluateClientAsync(
             IPAddress remoteAddress,
             CancellationToken stoppingToken = default,
