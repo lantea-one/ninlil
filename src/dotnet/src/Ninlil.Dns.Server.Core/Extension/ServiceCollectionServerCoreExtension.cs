@@ -59,6 +59,9 @@ public static class ServiceCollectionServerCoreExtension
         instance.Configure<DnsHygieneOptions>(
             configuration.GetSection(DnsHygieneOptions.SectionName)
         );
+        instance.PostConfigure<DnsHygieneOptions>(options =>
+            DnsHygieneOptionsBinding.ReplaceExemptDomains(options, configuration)
+        );
         instance.AddSingleton<LocalNetworkGuard>();
         instance.AddSingleton<IDnsQueryDispatcher, DnsQueryDispatcher>();
 

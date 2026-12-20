@@ -1,0 +1,135 @@
+@if (loading()) {
+  <c-spinner class="loading-spinner" />
+} @else {
+  <c-card class="form-card">
+    <c-card-header><strong>Home network</strong></c-card-header>
+    <c-card-body>
+      @if (errorMessage(); as error) {
+        <c-alert color="danger" [dismissible]="false" role="alert">{{ error }}</c-alert>
+      }
+
+      <form cForm [formGroup]="form" class="settings-form" (ngSubmit)="save()">
+        <fieldset [disabled]="submitting()">
+          <c-form-check [switch]="true" class="mb-1">
+            <input
+              cFormCheckInput
+              type="checkbox"
+              role="switch"
+              id="hygiene-private-reverse"
+              formControlName="answerPrivateReverseLocally"
+              aria-describedby="hygiene-private-reverse-hint"
+            />
+            <label cFormCheckLabel for="hygiene-private-reverse"
+              >Answer private reverse lookups locally</label
+            >
+          </c-form-check>
+          <p cFormText id="hygiene-private-reverse-hint" class="mb-3">
+            Answers reverse lookups for private networks before sending queries upstream.
+          </p>
+
+          <c-form-check [switch]="true" class="mb-1">
+            <input
+              cFormCheckInput
+              type="checkbox"
+              role="switch"
+              id="hygiene-single-label"
+              formControlName="keepSingleLabelNamesLocal"
+              aria-describedby="hygiene-single-label-hint"
+            />
+            <label cFormCheckLabel for="hygiene-single-label"
+              >Keep unknown single-label names local</label
+            >
+          </c-form-check>
+          <p cFormText id="hygiene-single-label-hint" class="mb-3">
+            Checks DHCP host names, then hosts-file entries when available, then the local domain.
+            Unknown names return NXDOMAIN with this switch on and may go upstream with it off.
+          </p>
+
+          <div class="mb-3">
+            <label cLabel for="hygiene-local-domain">Local domain</label>
+            <input
+              cFormControl
+              id="hygiene-local-domain"
+              formControlName="localDomain"
+              aria-describedby="hygiene-local-domain-hint"
+              autocomplete="off"
+              placeholder="lan"
+            />
+            <p cFormText id="hygiene-local-domain-hint">
+              Tries a bare name like printer as printer.lan in a zone this server hosts. Leave blank
+              to turn off local-domain lookup.
+            </p>
+            @if (missingHostedZone()) {
+              <c-alert
+                id="hygiene-local-domain-warning"
+                color="warning"
+                [dismissible]="false"
+                role="status"
+              >
+                This server does not host a zone for the configured local domain.
+              </c-alert>
+            }
+            @if (zoneStatusMessage(); as status) {
+              <c-alert color="warning" [dismissible]="false" role="status">{{ status }}</c-alert>
+            }
+          </div>
+
+          <c-form-check [switch]="true" class="mb-1">
+            <input
+              cFormCheckInput
+              type="checkbox"
+              role="switch"
+              id="hygiene-rebind"
+              formControlName="rebindProtection"
+              aria-describedby="hygiene-rebind-hint"
+            />
+            <label cFormCheckLabel for="hygiene-rebind">DNS rebind protection</label>
+          </c-form-check>
+          <p cFormText id="hygiene-rebind-hint" class="mb-3">
+            Removes private addresses from upstream answers. This is off by default because it can
+            break services that publish private addresses.
+          </p>
+
+          <div>
+            <label cLabel for="hygiene-rebind-exempt-domains">Rebind protection exemptions</label>
+            <textarea
+              cFormControl
+              id="hygiene-rebind-exempt-domains"
+              formControlName="rebindProtectionExemptDomains"
+              rows="4"
+              aria-describedby="hygiene-rebind-exempt-domains-hint"
+              spellcheck="false"
+            ></textarea>
+            <p cFormText id="hygiene-rebind-exempt-domains-hint">
+              Enter one domain per line. Its subdomains are also exempt.
+            </p>
+          </div>
+        </fieldset>
+        @if (canWrite()) {
+          <p cFormText class="mb-0 mt-3">
+            Environment variables take priority over saved settings. Reload this page after saving
+            to check which values are in effect.
+          </p>
+        }
+      </form>
+    </c-card-body>
+    @if (canWrite()) {
+      <c-card-footer class="d-flex justify-content-end">
+        <button
+          cButton
+          type="button"
+          color="primary"
+          id="hygiene-save"
+          [disabled]="submitting() || !hasChanges()"
+          (click)="save()"
+        >
+          @if (submitting()) {
+            <c-spinner size="sm" aria-label="Saving" />
+          } @else {
+            Save
+          }
+        </button>
+      </c-card-footer>
+    }
+  </c-card>
+}

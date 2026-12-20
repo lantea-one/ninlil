@@ -6,7 +6,7 @@ using Ninlil.Common.Serializer.Attribute;
 namespace Ninlil.Dns.Common.Enum;
 
 /// <summary>
-///     Identifies the filter or schedule check that denied an answered query.
+///     Identifies the policy that denied a query or removed addresses from the answer.
 /// </summary>
 [JsonConverter<EnumDescriptionJsonConverter<DnsBlockKindEnum>>]
 public enum DnsBlockKindEnum
@@ -38,4 +38,8 @@ public enum DnsBlockKindEnum
     /// <summary>A schedule applied to the client or its group.</summary>
     [EnumMember(Value = "Schedule")]
     Schedule = 6,
+
+    /// <summary>Rebind protection removed a private address from an upstream reply.</summary>
+    [EnumMember(Value = "Rebind")]
+    Rebind = 7,
 }

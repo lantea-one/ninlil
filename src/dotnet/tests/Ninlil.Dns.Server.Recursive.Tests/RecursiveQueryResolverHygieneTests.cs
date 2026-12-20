@@ -79,4 +79,93 @@ public sealed class RecursiveQueryResolverHygieneTests
         else
             Assert.Empty(result.Response.AuthorityRecords);
     }
+
+    /// <summary>Only private addresses selected by the live policy disappear from upstream answers.</summary>
+    [Theory]
+    [InlineData(true, true, true, false)]
+    [InlineData(true, true, false, false)]
+    [InlineData(true, false, true, false)]
+    [InlineData(false, true, false, false)]
+    [InlineData(true, true, false, true)]
+    public async Task RebindProtection_UpstreamAddressSet_ReturnsPermittedRecords(
+        bool enabled,
+        bool hasPrivate,
+        bool hasPublic,
+        bool exempt
+    )
+    {
+        DnsName name = DnsName.Parse("www.example.com");
+        DnsHygieneOptions options = new()
+        {
+            RebindProtection = enabled,
+            RebindProtectionExemptDomains = exempt ? ["example.com"] : [],
+        };
+        LocalNetworkGuard guard = new(new StaticOptionsMonitor<DnsHygieneOptions>(options), []);
+        List<DnsResourceRecord> records = [];
+        if (hasPrivate)
+            records.Add(Address("192.168.1.10"));
+        if (hasPublic)
+            records.Add(Address("93.184.215.14"));
+
+        FakeIterativeResolutionEngine engine = new();
+        engine.AddResult(
+            name,
+            DnsResourceRecordTypeEnum.A,
+            new IterativeResolutionResult(
+                RecursiveResolutionStatusEnum.Success,
+                records,
+                [],
+                null,
+                []
+            )
+        );
+        RecursiveQueryResolver resolver = new(
+            engine,
+            new UnreachableDnssecValidator(),
+            new StaticOptionsMonitor<RecursiveServerOptions>(
+                new() { EnableRecursion = true, EnableDnssecValidation = false }
+            ),
+            localNetworkGuard: guard
+        );
+        DnsQueryContext context = new(
+            new DnsMessage
+            {
+                RecursionDesired = true,
+                Questions =
+                [
+                    new DnsQuestion(name, DnsResourceRecordTypeEnum.A, DnsClassEnum.Internet),
+                ],
+            },
+            DnsTransportProtocolEnum.Udp,
+            IPAddress.Loopback,
+            DateTimeOffset.UtcNow
+        );
+
+        DnsQueryResolution result = await resolver.TryResolveAsync(context);
+        Assert.True(result.IsHandled);
+        Assert.Equal(DnsResponseCodeEnum.NoError, result.Response.ResponseCode);
+        Assert.Equal(DnsAnswerSourceEnum.Recursive, context.Outcome.AnswerSource);
+        Assert.Equal(
+            enabled && hasPrivate && !exempt ? DnsBlockKindEnum.Rebind : (DnsBlockKindEnum?)null,
+            context.Outcome.BlockKind
+        );
+        List<string> expected = [];
+        if (hasPrivate && (!enabled || exempt))
+            expected.Add("192.168.1.10");
+        if (hasPublic)
+            expected.Add("93.184.215.14");
+        Assert.Equal(
+            expected,
+            result.Response.Answers.Select(r => new IPAddress(r.Data).ToString())
+        );
+
+        DnsResourceRecord Address(string text) =>
+            new(
+                name,
+                DnsResourceRecordTypeEnum.A,
+                DnsClassEnum.Internet,
+                300,
+                IPAddress.Parse(text).GetAddressBytes()
+            );
+    }
 }

@@ -16,10 +16,14 @@ public sealed class DnsQueryOutcome
     /// <summary>The selected forwarder's name or the fixed label for iterative recursion.</summary>
     public string Upstream { get; private set; }
 
+    /// <summary>Policy applied to the selected upstream answer, even when some records remain.</summary>
+    public DnsBlockKindEnum? BlockKind { get; internal set; }
+
     /// <summary>Records the selected source, clearing any upstream replaced by a local answer.</summary>
     public void SetSource(DnsAnswerSourceEnum source, string upstream = null)
     {
         AnswerSource = source;
         Upstream = upstream;
+        BlockKind = null;
     }
 }

@@ -182,6 +182,7 @@ public class RecursiveQueryResolver(
         // result clears dns64Applies above (RFC 6147 §5.5).
         IReadOnlyList<DnsResourceRecord> synthesizedAaaa = [];
         bool dns64SourceBogus = false;
+        bool filteredDns64Source = false;
         bool answerFromCache = result.AnswerFromCache;
 
         bool aaaaLookupFailed = result.Status == RecursiveResolutionStatusEnum.ServFail;
@@ -222,11 +223,12 @@ public class RecursiveQueryResolver(
 
                 if (!dns64SourceBogus)
                 {
-                    synthesizedAaaa = dns64Service.SynthesizeAaaaRecords(
-                        aResult.Answer,
-                        result.Soa
-                    );
-                    if (synthesizedAaaa.Count > 0)
+                    IReadOnlyList<DnsResourceRecord> source = (
+                        localNetworkGuard ?? LocalNetworkGuard.Default
+                    ).FilterDns64Source(question.Name, aResult.Answer);
+                    filteredDns64Source = source.Count != aResult.Answer.Count;
+                    synthesizedAaaa = dns64Service.SynthesizeAaaaRecords(source, result.Soa);
+                    if (synthesizedAaaa.Count > 0 || filteredDns64Source)
                         answerFromCache &= aResult.AnswerFromCache;
                 }
             }
@@ -240,9 +242,9 @@ public class RecursiveQueryResolver(
         bool didSynthesizeDns64Answer = synthesizedAaaa.Count > 0;
 
         // RFC 6147 §5.1.2: a synthesized answer after a failed AAAA lookup is a NOERROR answer.
-        // Without a synthesized answer (the A lookup failed or found nothing) the client sees the
-        // AAAA error it would have seen without DNS64.
-        if (aaaaLookupFailed && didSynthesizeDns64Answer)
+        // If policy removes the source addresses, the result is NODATA. If the A lookup fails or
+        // finds nothing, the client sees the AAAA error it would have seen without DNS64.
+        if (aaaaLookupFailed && (didSynthesizeDns64Answer || filteredDns64Source))
             result = new IterativeResolutionResult(
                 RecursiveResolutionStatusEnum.NoData,
                 [],
@@ -269,6 +271,7 @@ public class RecursiveQueryResolver(
             AuthenticData =
                 !enforceBogus
                 && !didSynthesizeDns64Answer
+                && !filteredDns64Source
                 && !dns64FilteredAnswer
                 && validation.State == DnssecValidationStateEnum.Secure
                 && (clientRequestedDnssec || request.AuthenticData),
@@ -331,7 +334,13 @@ public class RecursiveQueryResolver(
         else
             context.Outcome.SetSource(DnsAnswerSourceEnum.Recursive, "recursive");
 
-        return DnsQueryResolution.Handled(response);
+        return DnsQueryResolution.Handled(
+            (localNetworkGuard ?? LocalNetworkGuard.Default).FilterUpstreamAnswer(
+                context,
+                response,
+                filteredDns64Source
+            )
+        );
     }
 
     /// <summary>

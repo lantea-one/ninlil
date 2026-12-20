@@ -810,6 +810,14 @@ export const routes: Routes = [
             canActivate: [permissionGuard('filteringsettings:read')],
           },
           {
+            path: 'hygiene',
+            loadComponent: () =>
+              import('./features/settings/hygiene-settings/hygiene-settings.component').then(
+                (m) => m.HygieneSettingsComponent,
+              ),
+            canActivate: [permissionGuard('hygienesettings:read')],
+          },
+          {
             path: 'forwarding',
             loadComponent: () =>
               import('./features/settings/forwarding-settings/forwarding-settings.component').then(

@@ -17,6 +17,7 @@ export const DnsBlockKindEnum = {
     ClientPause: 'ClientPause',
     GroupPause: 'GroupPause',
     Schedule: 'Schedule',
+    Rebind: 'Rebind',
 } as const;
 export type DnsBlockKindEnum = typeof DnsBlockKindEnum[keyof typeof DnsBlockKindEnum];
 

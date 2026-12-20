@@ -68,4 +68,95 @@ public sealed partial class ForwarderQueryResolverTests
         else
             Assert.Empty(result.Response.AuthorityRecords);
     }
+
+    /// <summary>Only private addresses selected by the live policy disappear from upstream answers.</summary>
+    [Theory]
+    [InlineData(true, true, true, false)]
+    [InlineData(true, true, false, false)]
+    [InlineData(true, false, true, false)]
+    [InlineData(false, true, false, false)]
+    [InlineData(true, true, false, true)]
+    public async Task RebindProtection_UpstreamAddressSet_ReturnsPermittedRecords(
+        bool enabled,
+        bool hasPrivate,
+        bool hasPublic,
+        bool exempt
+    )
+    {
+        DnsName name = DnsName.Parse("www.example.com");
+        DnsHygieneOptions options = new()
+        {
+            RebindProtection = enabled,
+            RebindProtectionExemptDomains = exempt ? ["example.com"] : [],
+        };
+        LocalNetworkGuard guard = new(new StaticOptionsMonitor<DnsHygieneOptions>(options), []);
+        List<DnsResourceRecord> records = [];
+        if (hasPrivate)
+            records.Add(Address("192.168.1.10"));
+        if (hasPublic)
+            records.Add(Address("93.184.215.14"));
+
+        DnsMessage upstreamReply = new() { IsResponse = true, Answers = records };
+        using FakeUdpUpstream upstream = FakeUdpUpstream.Start(
+            DnsMessageWriter.Write(upstreamReply)
+        );
+        await SeedForwarderAsync($"127.0.0.1:{upstream.Port}");
+        DnsQueryContext context = BuildContext(BuildQuery(7, "www.example.com"));
+        ForwarderQueryResolver resolver = CreateResolver(localNetworkGuard: guard);
+
+        DnsQueryResolution result = await resolver.TryResolveAsync(context);
+        Assert.True(result.IsHandled);
+        Assert.Equal(DnsResponseCodeEnum.NoError, result.Response.ResponseCode);
+        Assert.Equal(DnsAnswerSourceEnum.Forwarder, context.Outcome.AnswerSource);
+        Assert.Equal(
+            enabled && hasPrivate && !exempt ? DnsBlockKindEnum.Rebind : (DnsBlockKindEnum?)null,
+            context.Outcome.BlockKind
+        );
+        List<string> expected = [];
+        if (hasPrivate && (!enabled || exempt))
+            expected.Add("192.168.1.10");
+        if (hasPublic)
+            expected.Add("93.184.215.14");
+        Assert.Equal(
+            expected,
+            result.Response.Answers.Select(r => new IPAddress(r.Data).ToString())
+        );
+
+        DnsResourceRecord Address(string text) =>
+            new(
+                name,
+                DnsResourceRecordTypeEnum.A,
+                DnsClassEnum.Internet,
+                300,
+                IPAddress.Parse(text).GetAddressBytes()
+            );
+    }
+
+    /// <summary>Changing protection immediately changes cached replies while retaining the upstream address.</summary>
+    [Fact]
+    public async Task RebindProtection_CachedAddress_UsesCurrentPolicyOnEveryHit()
+    {
+        using FakeUdpUpstream upstream = FakeUdpUpstream.Start(
+            BuildPositiveResponse(IPAddress.Parse("192.168.1.10"))
+        );
+        await SeedForwarderAsync($"127.0.0.1:{upstream.Port}");
+        DnsHygieneOptions options = new();
+        LocalNetworkGuard guard = new(new StaticOptionsMonitor<DnsHygieneOptions>(options), []);
+        ForwarderQueryResolver resolver = CreateResolver(
+            _cachingForwardingOptions,
+            _cachingRecursiveOptions,
+            responseCache: CreateResponseCache(),
+            localNetworkGuard: guard
+        );
+        foreach (bool enabled in new[] { false, true, false })
+        {
+            options.RebindProtection = enabled;
+            DnsQueryContext context = BuildContext(BuildQuery(7, "example.com"));
+            DnsQueryResolution result = await resolver.TryResolveAsync(context);
+            Assert.Equal(DnsResponseCodeEnum.NoError, result.Response.ResponseCode);
+            Assert.Equal(enabled ? 0 : 1, result.Response.Answers.Count);
+        }
+
+        Assert.Equal(1, upstream.QueryCount);
+    }
 }

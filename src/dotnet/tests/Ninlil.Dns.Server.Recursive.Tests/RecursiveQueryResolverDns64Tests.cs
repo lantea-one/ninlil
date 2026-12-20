@@ -4,6 +4,7 @@ using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Common.Wire;
 using Ninlil.Dns.Common.Wire.Records;
 using Ninlil.Dns.Server.Core.Dns64;
+using Ninlil.Dns.Server.Core.Hygiene;
 using Ninlil.Dns.Server.Core.Resolution;
 using Ninlil.Dns.Server.Recursive.Resolution;
 using Ninlil.Dns.Server.Recursive.Tests.Fakes;
@@ -42,6 +43,89 @@ public sealed class RecursiveQueryResolverDns64Tests
             CancellationToken stoppingToken = default,
             IDnssecRecordFetcher fetcher = null
         ) => Task.FromResult(queriedType == DnsResourceRecordTypeEnum.A ? aResult : otherResult);
+    }
+
+    /// <summary>A network-specific DNS64 prefix must not hide a private address from rebind policy.</summary>
+    [Theory]
+    [InlineData("192.168.1.10", false, true)]
+    [InlineData("192.168.1.10", true, false)]
+    [InlineData("93.184.215.14", false, false)]
+    public async Task TryResolveAsync_Dns64WithRebindProtection_ChecksSourceBeforeSynthesis(
+        string address,
+        bool exempt,
+        bool blocked
+    )
+    {
+        FakeIterativeResolutionEngine engine = new();
+        engine.AddResult(
+            QueriedName,
+            DnsResourceRecordTypeEnum.Aaaa,
+            new IterativeResolutionResult(RecursiveResolutionStatusEnum.NoData, [], [], null, [])
+        );
+        engine.AddResult(
+            QueriedName,
+            DnsResourceRecordTypeEnum.A,
+            new IterativeResolutionResult(
+                RecursiveResolutionStatusEnum.Success,
+                [
+                    new DnsResourceRecord(
+                        QueriedName,
+                        DnsResourceRecordTypeEnum.A,
+                        DnsClassEnum.Internet,
+                        300,
+                        IPAddress.Parse(address).GetAddressBytes()
+                    ),
+                ],
+                [],
+                null,
+                []
+            )
+        );
+        DnsHygieneOptions options = new()
+        {
+            RebindProtection = true,
+            RebindProtectionExemptDomains = exempt ? ["EXAMPLE.com."] : [],
+        };
+        RecursiveQueryResolver resolver = new(
+            engine,
+            new PerTypeValidator(DnssecValidationResult.Secure(), DnssecValidationResult.Secure()),
+            new StaticOptionsMonitor<RecursiveServerOptions>(new() { EnableRecursion = true }),
+            dns64Service: new Dns64SynthesisService(
+                new StaticOptionsMonitor<Dns64Options>(
+                    new() { Enable = true, SynthesisPrefix = "2001:db8:64::/96" }
+                )
+            ),
+            localNetworkGuard: new LocalNetworkGuard(
+                new StaticOptionsMonitor<DnsHygieneOptions>(options),
+                []
+            )
+        );
+        DnsQueryContext context = new(
+            new DnsMessage
+            {
+                RecursionDesired = true,
+                AuthenticData = true,
+                Questions =
+                [
+                    new DnsQuestion(
+                        QueriedName,
+                        DnsResourceRecordTypeEnum.Aaaa,
+                        DnsClassEnum.Internet
+                    ),
+                ],
+            },
+            DnsTransportProtocolEnum.Udp,
+            IPAddress.Loopback,
+            DateTimeOffset.UtcNow
+        );
+        DnsMessage response = (await resolver.TryResolveAsync(context)).Response;
+        Assert.Equal(DnsResponseCodeEnum.NoError, response.ResponseCode);
+        Assert.Equal(blocked ? 0 : 1, response.Answers.Count);
+        Assert.False(response.AuthenticData);
+        Assert.Equal(
+            blocked ? DnsBlockKindEnum.Rebind : (DnsBlockKindEnum?)null,
+            context.Outcome.BlockKind
+        );
     }
 
     private static async Task<DnsMessage> AskAsync(

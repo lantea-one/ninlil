@@ -958,7 +958,7 @@ public sealed class DnsQueryProcessingPipeline(
                     Stopwatch.GetElapsedTime(state.Started).Ticks / TimeSpan.TicksPerMicrosecond
                 ),
                 response.AuthenticData,
-                blockKind,
+                blockKind ?? context.Outcome.BlockKind,
                 block?.ListId,
                 block?.ListName,
                 block?.MatchedRule,
@@ -1078,7 +1078,7 @@ public sealed class DnsQueryProcessingPipeline(
     ///     record objects, which nothing here changes), <see cref="DnsMessage.Edns" /> and
     ///     <see cref="DnsMessage.Tsig" /> are copied.
     /// </summary>
-    private static DnsMessage CopyForReply(DnsMessage source) =>
+    internal static DnsMessage CopyForReply(DnsMessage source) =>
         new()
         {
             Id = source.Id,

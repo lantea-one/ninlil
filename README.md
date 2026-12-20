@@ -2690,6 +2690,39 @@ DNS server for a private network, add a forwarder zone for `168.192.in-addr.arpa
        can be found immediately. Set `DnsServer:Hygiene:KeepSingleLabelNamesLocal` to `false`
        to allow unknown names upstream. Local lookups still run first.
 
+**Rebind protection** is off by default, including after upgrades. Some services publish
+private addresses in public DNS. Set `DnsServer:Hygiene:RebindProtection` to `true` to remove
+private A and AAAA records from forwarded and recursive answers, including cache hits.
+DNS64 also checks source IPv4 addresses before synthesis. Ninlil keeps public addresses
+and aliases. If the answer becomes empty, the client sees
+NOERROR with no answers (NODATA). The query log records the block kind `Rebind`. Local
+answers, including bare names, bypass this check.
+
+The check covers private IPv4 networks, `0.0.0.0/8`, shared address space (`100.64.0.0/10`),
+loopback, link-local and IPv6 unique local addresses. IPv4-mapped IPv6 addresses follow
+the IPv4 rules. To allow a trusted service, add its DNS name to the
+`DnsServer:Hygiene:RebindProtectionExemptDomains` list. For example, `vpn.example.com`
+also exempts `login.vpn.example.com`. Choose the narrowest domain you trust. The list
+defaults to empty and has no environment variable. Changes apply to the next lookup
+without flushing the cache.
+
+Open **Presets & Settings → Home network** to change these defaults. Enter one exempt
+domain per line and choose **Save**. If the console warns that the local domain has no
+hosted zone, add a zone or correct the domain, then reload the page.
+
+Read the live settings with `GET /api/hygiene-settings` (`hygienesettings:read`).
+When `localDomain` is set and `localDomainZoneFound` is false, check that the domain
+belongs to an active hosted zone. A zone change updates this indicator automatically.
+Apply a merge patch with `hygienesettings:write` to change just the fields you supply.
+
+```bash
+curl -k -X PATCH https://127.0.0.1:18443/api/hygiene-settings -H 'Authorization: Bearer <token>' -H 'Content-Type: application/json' -d '{"localDomain":"lan","rebindProtection":true,"rebindProtectionExemptDomains":["vpn.example.com"]}'
+```
+
+The server reloads the settings without a restart. Send `"localDomain":""` to stop
+searching a hosted domain or `"rebindProtectionExemptDomains":[]` to clear the list.
+A supplied list replaces all entries from lower-priority configuration files.
+
 To check the defaults, run `dig @127.0.0.1 -p 15300 -x 192.168.1.1` and
 `dig @127.0.0.1 -p 15300 nas. A` from a permitted client, with no matching local zone or
 conditional forwarder. The trailing dot keeps the client from appending a search domain.

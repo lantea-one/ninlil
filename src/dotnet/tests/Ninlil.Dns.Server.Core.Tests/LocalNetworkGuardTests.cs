@@ -168,6 +168,110 @@ public class LocalNetworkGuardTests
             Assert.Equal(type, Assert.Single(reply.Answers).Type);
     }
 
+    /// <summary>Checks range boundaries on wire data, including IPv4 carried in AAAA answers.</summary>
+    [Theory]
+    [InlineData("0.1.2.3", true)]
+    [InlineData("10.255.255.255", true)]
+    [InlineData("100.63.255.255", false)]
+    [InlineData("100.64.0.0", true)]
+    [InlineData("100.127.255.255", true)]
+    [InlineData("100.128.0.0", false)]
+    [InlineData("127.0.0.2", true)]
+    [InlineData("169.254.5.6", true)]
+    [InlineData("172.15.255.255", false)]
+    [InlineData("172.16.0.0", true)]
+    [InlineData("172.31.255.255", true)]
+    [InlineData("172.32.0.0", false)]
+    [InlineData("192.168.0.0", true)]
+    [InlineData("::1", true)]
+    [InlineData("::2", false)]
+    [InlineData("::ffff:127.0.0.1", true)]
+    [InlineData("::ffff:93.184.215.14", false)]
+    [InlineData("fc00::", true)]
+    [InlineData("fdff::1", true)]
+    [InlineData("fe7f::1", false)]
+    [InlineData("fe80::", true)]
+    [InlineData("febf::1", true)]
+    [InlineData("fec0::", false)]
+    public void FilterUpstreamAnswer_AddressAtBoundary_ChangesOnlyLocalReplies(
+        string address,
+        bool local
+    )
+    {
+        LocalNetworkGuard guard = new(
+            new StaticOptionsMonitor<DnsHygieneOptions>(
+                new()
+                {
+                    RebindProtection = true,
+                    RebindProtectionExemptDomains = ["safe.example", "."],
+                }
+            ),
+            []
+        );
+        byte[] data = IPAddress.Parse(address).GetAddressBytes();
+        DnsResourceRecordTypeEnum type =
+            data.Length == 4 ? DnsResourceRecordTypeEnum.A : DnsResourceRecordTypeEnum.Aaaa;
+        DnsQueryContext query = Query("unsafe.example", type);
+        DnsMessage original = new()
+        {
+            Answers = [new(query.Request.Questions[0].Name, type, DnsClassEnum.Internet, 60, data)],
+        };
+        DnsMessage reply = guard.FilterUpstreamAnswer(query, original);
+        Assert.Single(original.Answers);
+        if (local)
+        {
+            Assert.Empty(reply.Answers);
+            Assert.Equal(DnsBlockKindEnum.Rebind, query.Outcome.BlockKind);
+        }
+        else
+        {
+            Assert.Same(original, reply);
+            Assert.Null(query.Outcome.BlockKind);
+        }
+    }
+
+    /// <summary>A signature covers every record of its type at its owner. Other signatures remain valid.</summary>
+    [Fact]
+    public void FilterUpstreamAnswer_MixedSignedSets_RemovesOnlyInvalidSignaturesFromClientCopy()
+    {
+        LocalNetworkGuard guard = new(
+            new StaticOptionsMonitor<DnsHygieneOptions>(new() { RebindProtection = true }),
+            []
+        );
+        DnsQueryContext query = Query("mixed.example", DnsResourceRecordTypeEnum.A);
+        DnsName name = query.Request.Questions[0].Name;
+        DnsResourceRecord valid = new(
+            name,
+            DnsResourceRecordTypeEnum.RrSig,
+            DnsClassEnum.Internet,
+            60,
+            [0, 28]
+        );
+        DnsResourceRecord other = new(
+            DnsName.Parse("other.example"),
+            DnsResourceRecordTypeEnum.RrSig,
+            DnsClassEnum.Internet,
+            60,
+            [0, 1]
+        );
+        DnsMessage original = new()
+        {
+            AuthenticData = true,
+            Answers =
+            [
+                new(name, DnsResourceRecordTypeEnum.A, DnsClassEnum.Internet, 60, [10, 0, 0, 1]),
+                new(name, DnsResourceRecordTypeEnum.RrSig, DnsClassEnum.Internet, 60, [0, 1]),
+                valid,
+                other,
+            ],
+        };
+        DnsMessage reply = guard.FilterUpstreamAnswer(query, original);
+        Assert.False(reply.AuthenticData);
+        Assert.Equal([valid, other], reply.Answers);
+        Assert.True(original.AuthenticData);
+        Assert.Equal(4, original.Answers.Count);
+    }
+
     private static DnsQueryContext Query(string text, DnsResourceRecordTypeEnum type) =>
         new(
             new DnsMessage

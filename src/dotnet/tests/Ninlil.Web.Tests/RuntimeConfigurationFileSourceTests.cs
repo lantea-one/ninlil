@@ -27,7 +27,7 @@ namespace Ninlil.Web.Tests;
 ///     environment variable still overrides the file. The filtering pause test exercises the deadline across a restart and live reloads.
 /// </summary>
 [Collection(WebTestCollection.Name)]
-public class RuntimeConfigurationFileSourceTests(NinlilDnsWebApplicationFactory factory)
+public partial class RuntimeConfigurationFileSourceTests(NinlilDnsWebApplicationFactory factory)
 {
     private const string FilePathVariable =
         "NINLIL_DNS_SERVER_RUNTIME_SETTINGS_CONFIGURATION_FILE_PATH";

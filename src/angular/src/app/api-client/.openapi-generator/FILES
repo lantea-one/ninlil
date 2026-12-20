@@ -103,6 +103,8 @@ api/forwarders.service.ts
 api/forwarders.serviceInterface.ts
 api/forwardingSettings.service.ts
 api/forwardingSettings.serviceInterface.ts
+api/hygieneSettings.service.ts
+api/hygieneSettings.serviceInterface.ts
 api/identitySettings.service.ts
 api/identitySettings.serviceInterface.ts
 api/macVendorSettings.service.ts
@@ -387,6 +389,7 @@ model/forwarderDetailPagedResult.ts
 model/forwarderFailoverStrategyEnum.ts
 model/forwarderWriteRequest.ts
 model/forwardingSettingsDetail.ts
+model/hygieneSettingsDetail.ts
 model/identitySettingsDetail.ts
 model/instantPauseRequest.ts
 model/internetProtocolVersionEnum.ts

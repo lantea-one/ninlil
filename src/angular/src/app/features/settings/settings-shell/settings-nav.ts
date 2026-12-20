@@ -81,6 +81,7 @@ export const SETTINGS_NAV_GROUPS: readonly SettingsNavGroup[] = [
   {
     label: 'Filtering & Privacy',
     tabs: [
+      { label: 'Home network', path: '/settings/hygiene', permission: 'hygienesettings:read' },
       { label: 'Filtering', path: '/settings/filtering', permission: 'filteringsettings:read' },
       { label: 'DNS Rewrites', path: '/settings/rewrites', permission: 'rewritesettings:read' },
       {
