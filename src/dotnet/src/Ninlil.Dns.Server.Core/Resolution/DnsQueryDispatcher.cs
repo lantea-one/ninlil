@@ -8,7 +8,7 @@ namespace Ninlil.Dns.Server.Core.Resolution;
 /// <summary>
 ///     This class implements <see cref="IDnsQueryDispatcher" />. It publishes
 ///     <see cref="DnsQueryReceivedEvent" /> (except for an internal lookup,
-///     <see cref="DnsQueryContext.IsInternalLookup" />), answers FORMERR for a query with no question,
+///     <see cref="DnsQueryContext.IsInternalLookup" />), answers FORMERR for a missing question or a multi-question QUERY,
 ///     NOTIMP for an opcode other than QUERY, NOTIFY and UPDATE (the kinds of message this server
 ///     implements) and BADVERS for an EDNS version above 0, then offers the query to each registered
 ///     <see cref="IDnsQueryResolver" /> in registration order and returns the first answer.
@@ -67,6 +67,15 @@ public class DnsQueryDispatcher(
         // A query with no question cannot be answered.
         if (request.Questions.Count == 0)
             return WithResponseCode(request, DnsResponseCodeEnum.FormatError);
+
+        // RFC 9619 §4 forbids multiple questions in both a standard QUERY and its reply.
+        // Resolvers select a local policy or upstream from a single name.
+        if (request.Opcode == DnsOpcodeEnum.Query && request.Questions.Count > 1)
+        {
+            DnsMessage malformed = WithResponseCode(request, DnsResponseCodeEnum.FormatError);
+            malformed.Questions.Clear();
+            return malformed;
+        }
 
         // RFC 1035 §4.1.1: NOTIMP means the server does not support the kind of query. IQUERY
         // (obsolete, RFC 3425), STATUS, DSO (RFC 8490 §5.1.1) and unassigned opcodes would otherwise

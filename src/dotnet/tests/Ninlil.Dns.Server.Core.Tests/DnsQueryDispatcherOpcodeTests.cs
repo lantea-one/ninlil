@@ -70,6 +70,29 @@ public sealed class DnsQueryDispatcherOpcodeTests
         );
     }
 
+    /// <summary>Forwarders must never receive a second question outside the checked name.</summary>
+    [Fact]
+    public async Task DispatchAsync_QueryWithTwoQuestions_RejectsBothBeforeResolution()
+    {
+        RecordingResolver resolver = new();
+        DnsQueryDispatcher dispatcher = new([resolver], new NoOpEventPublisher());
+        DnsQueryContext context = BuildContext(DnsOpcodeEnum.Query);
+        context.Request.Questions.Add(
+            new DnsQuestion(
+                DnsName.Parse("nas"),
+                DnsResourceRecordTypeEnum.A,
+                DnsClassEnum.Internet
+            )
+        );
+
+        DnsMessage response = await dispatcher.DispatchAsync(context);
+
+        Assert.Equal(DnsResponseCodeEnum.FormatError, response.ResponseCode);
+        Assert.Equal(context.Request.Id, response.Id);
+        Assert.Empty(response.Questions);
+        Assert.Equal(0, resolver.CallCount);
+    }
+
     [Theory]
     [InlineData(DnsOpcodeEnum.InverseQuery)]
     [InlineData(DnsOpcodeEnum.Status)]

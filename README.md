@@ -2657,6 +2657,33 @@ There are two kinds of forwarder:
 
 Ninlil validates DNSSEC for recursive and forwarded answers. See "Behaviour worth knowing" below.
 
+#### Home network defaults
+
+Two protections are on by default **including after an upgrade**. They apply to clients allowed
+to use recursive service, before Ninlil uses a global forwarder or starts iterative resolution.
+Hosted zones and matching conditional forwarders take priority. For example, to use a separate
+DNS server for a private network, add a forwarder zone for `168.192.in-addr.arpa` pointing to it.
+
+- **Private reverse lookups.** Ninlil answers locally served reverse zones as empty zones
+  ([RFC 6303 §3](https://www.rfc-editor.org/rfc/rfc6303.html#section-3) and
+  [RFC 7793](https://www.rfc-editor.org/rfc/rfc7793.html)). A query for
+  `1.1.168.192.in-addr.arpa.` returns authoritative NXDOMAIN with the zone's SOA. The apex
+  itself has SOA and NS records. This rule leaves discovery names under `resolver.arpa` alone.
+  Set `DnsServer:Hygiene:AnswerPrivateReverseLocally` to `false` to send these queries through
+  the usual upstream path.
+- **Single-label names.** Ninlil checks registered local sources in priority order. The first
+  source that knows the name answers, even if it has no record of the requested type (NODATA).
+  No sources are registered by default. An unknown name such as `nas.` returns NXDOMAIN without
+  an SOA so that a new local registration can be found immediately. Set
+  `DnsServer:Hygiene:KeepSingleLabelNamesLocal` to `false` to allow unknown names upstream.
+  This leaves local lookups enabled.
+
+To check the defaults, run `dig @127.0.0.1 -p 15300 -x 192.168.1.1` and
+`dig @127.0.0.1 -p 15300 nas. A` from a permitted client, with no matching local zone or
+conditional forwarder. The trailing dot keeps the client from appending a search domain.
+Ninlil rejects standard queries containing multiple questions with FORMERR before choosing
+an upstream ([RFC 9619 §4](https://www.rfc-editor.org/rfc/rfc9619.html#section-4)).
+
 #### Before you start
 
 1. A running Ninlil and a signed-in API token. [Quick start](#quick-start) steps 2 to 4 start the

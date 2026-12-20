@@ -31,6 +31,7 @@ using Ninlil.Dns.Server.Core.ClientSubnet;
 using Ninlil.Dns.Server.Core.Cookies;
 using Ninlil.Dns.Server.Core.Dns64;
 using Ninlil.Dns.Server.Core.Events;
+using Ninlil.Dns.Server.Core.Hygiene;
 using Ninlil.Dns.Server.Core.Pipeline;
 using Ninlil.Dns.Server.Core.Transport;
 using Ninlil.Dns.Server.DnsCrypt;
@@ -120,6 +121,7 @@ public static class OptionsEnvironmentVariableRegistry
         new(typeof(OutboundQueryOptions)),
         new(typeof(EdnsClientSubnetOptions)),
         new(typeof(Dns64Options)),
+        new(typeof(DnsHygieneOptions)),
         // DNSSEC, ACME/CAA.
         new(typeof(DnssecAlgorithmPolicyOptions)),
         new(typeof(AcmeOptions)),

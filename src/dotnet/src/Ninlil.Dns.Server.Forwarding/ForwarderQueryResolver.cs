@@ -10,6 +10,7 @@ using Ninlil.Dns.Data.Abstractions.Repository;
 using Ninlil.Dns.Server.Core.AccessControl;
 using Ninlil.Dns.Server.Core.ClientSubnet;
 using Ninlil.Dns.Server.Core.Forwarding;
+using Ninlil.Dns.Server.Core.Hygiene;
 using Ninlil.Dns.Server.Core.Resolution;
 using Ninlil.Dns.Server.Forwarding.Caching;
 using Ninlil.Dns.Server.Forwarding.Validation;
@@ -156,6 +157,7 @@ namespace Ninlil.Dns.Server.Forwarding;
 ///     <see cref="RecursionPermission" />). <see langword="null" /> (the default) grants nothing.
 /// </param>
 /// <param name="trustAnchors">Current root trust anchors used to separate shared validated answers.</param>
+/// <param name="localNetworkGuard">Answers local names before the resolver goes upstream.</param>
 public sealed class ForwarderQueryResolver(
     ForwarderSetCache forwarderSets,
     IEnumerable<IUpstreamForwarderClient> clients,
@@ -169,7 +171,8 @@ public sealed class ForwarderQueryResolver(
     IForwardedResponseCache responseCache = null,
     InsecureDomainPolicy insecureDomains = null,
     IDnsAccessControlEngine accessControlEngine = null,
-    ITrustAnchorStore trustAnchors = null
+    ITrustAnchorStore trustAnchors = null,
+    LocalNetworkGuard localNetworkGuard = null
 ) : IDnsQueryResolver
 {
     private string _seenInsecureDomains;
@@ -228,6 +231,15 @@ public sealed class ForwarderQueryResolver(
 
         if (definitionStrings.Count == 0)
             return DnsQueryResolution.NotHandled;
+
+        if (set.ZoneName is null)
+        {
+            DnsQueryResolution local = await (
+                localNetworkGuard ?? LocalNetworkGuard.Default
+            ).TryResolveAsync(context, stoppingToken);
+            if (local.IsHandled)
+                return local;
+        }
 
         // A query with no forwarder to send to is not handled even when the cache holds an answer
         // for the set. Checked before the cache lookup, but the candidate list itself is built

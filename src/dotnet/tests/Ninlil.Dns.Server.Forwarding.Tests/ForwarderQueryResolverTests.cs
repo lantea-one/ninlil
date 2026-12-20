@@ -17,6 +17,7 @@ using Ninlil.Dns.Data.EntityFrameworkCore.Repository;
 using Ninlil.Dns.Server.Core.AccessControl;
 using Ninlil.Dns.Server.Core.ClientSubnet;
 using Ninlil.Dns.Server.Core.Forwarding;
+using Ninlil.Dns.Server.Core.Hygiene;
 using Ninlil.Dns.Server.Core.Resolution;
 using Ninlil.Dns.Server.Forwarding.Caching;
 using Ninlil.Dns.Server.Forwarding.Clients;
@@ -309,7 +310,8 @@ public sealed partial class ForwarderQueryResolverTests : IDisposable
         IDnsAccessControlEngine accessControlEngine = null,
         ForwarderHealthTracker healthTracker = null,
         ForwarderEndpointCache endpointCache = null,
-        ILogger<ForwarderQueryResolver> logger = null
+        ILogger<ForwarderQueryResolver> logger = null,
+        LocalNetworkGuard localNetworkGuard = null
     )
     {
         ForwardingOptions effectiveForwardingOptions =
@@ -378,7 +380,8 @@ public sealed partial class ForwarderQueryResolverTests : IDisposable
             clientSubnetService,
             responseCache,
             insecureDomains,
-            accessControlEngine
+            accessControlEngine,
+            localNetworkGuard: localNetworkGuard
         );
     }
 

@@ -262,49 +262,36 @@ public class TlsZoneTransferClientTests
         await serving;
     }
 
+    /// <summary>A primary that closes during the handshake must produce a TLS failure result.</summary>
     [Fact]
     public async Task PullAsync_AgainstAPlainTcpListenerNotSpeakingTls_FailsTheHandshakeCleanly()
     {
-        // A real listener that never upgrades to TLS at all -- proves a handshake failure is
-        // reported as a real Failure result, not an unhandled exception escaping PullAsync.
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(10));
+        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(15));
         using TcpListener listener = new(IPAddress.Loopback, 0);
         listener.Start();
-        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
-
-        _ = Task.Run(async () =>
-        {
-            using TcpClient accepted = await listener.AcceptTcpClientAsync(cts.Token);
-            // Read whatever the client sends (the TLS ClientHello) and never respond -- the
-            // client's handshake will time out or fail to parse a response. A partial read is
-            // fine and expected here; this is just draining the socket, not framing a
-            // real message the way the codec's ReadExactlyAsync must.
-#pragma warning disable CA2022
-            await accepted.GetStream().ReadAsync(new byte[1024], cts.Token);
-#pragma warning restore CA2022
-        });
-
         TlsZoneTransferClient client = new(
             new NoOpTsigService(),
             new StaticOptionsMonitor<ZoneTransferClientOptions>(
-                new ZoneTransferClientOptions
-                {
-                    PrimaryTlsPort = port,
-                    ConnectTimeout = TimeSpan.FromMilliseconds(500),
-                    ReadTimeout = TimeSpan.FromMilliseconds(500),
-                    ValidateServerCertificate = false,
-                }
+                new() { PrimaryTlsPort = ((IPEndPoint)listener.LocalEndpoint).Port }
             )
         );
 
-        ZoneTransferPullResult result = await client.PullAsync(
+        // The connection and the handshake share a timeout setting. Use the normal connection
+        // budget and end the handshake from the peer once the client starts speaking TLS.
+        Task<ZoneTransferPullResult> pull = client.PullAsync(
             IPAddress.Loopback,
             Zone,
             null,
             null,
-            cts.Token
+            timeout.Token
         );
+        using TcpClient accepted = await listener.AcceptTcpClientAsync(timeout.Token);
+        byte[] recordType = new byte[1];
+        await accepted.GetStream().ReadExactlyAsync(recordType, timeout.Token);
+        Assert.Equal(22, recordType[0]); // TLS Handshake content type (RFC 8446 §5.1).
+        accepted.Client.Shutdown(SocketShutdown.Send);
 
+        ZoneTransferPullResult result = await pull;
         Assert.False(result.Succeeded);
         Assert.Contains("handshake", result.FailureReason, StringComparison.OrdinalIgnoreCase);
     }

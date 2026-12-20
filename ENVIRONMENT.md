@@ -61,10 +61,10 @@ mapping, not from hand arithmetic.
 
 <!-- EnvironmentVariableDocumentationTests matches the "Total:" sentence with a regular expression
 (TotalsPattern). Keep its wording and change only the numbers. -->
-Total: **347 individual settings** across 63 bound configuration classes, plus **3 standalone**
+Total: **349 individual settings** across 64 bound configuration classes, plus **3 standalone**
 variables read directly by configuration key (the two bootstrap administrator credentials and
 `NINLIL_ALLOWED_HOSTS`), plus **7 framework-level** variables that redirect onto .NET's unprefixed
-equivalents, giving **357 environment variables in total**. The `NINLIL_DOTNET_*` runtime settings
+equivalents, giving **359 environment variables in total**. The `NINLIL_DOTNET_*` runtime settings
 in the [.NET runtime settings](#net-runtime-settings) section are recognized names, not part of that
 total.
 
@@ -308,9 +308,9 @@ and key rollover, RFC 9432 Catalog Zone sync, and CAA/PTR reconciliation timing.
 
 ## Query pipeline & cross-cutting DNS behavior
 
-Settings shared by every resolver (authoritative, forwarder, recursive) inside
-`DnsQueryProcessingPipeline`: worker/channel sizing, anti-amplification limits, the event bus, DNS
-Cookies, source-port pooling, EDNS Client Subnet, and DNS64.
+These settings control pipeline workers and queues, anti-amplification limits, the event bus,
+DNS Cookies, source-port pooling, EDNS Client Subnet and DNS64. The local name settings apply
+to global forwarding and iterative recursion.
 
 | Variable | Controls | Default |
 |---|---|---|
@@ -331,6 +331,8 @@ Cookies, source-port pooling, EDNS Client Subnet, and DNS64.
 | `NINLIL_DNS_SERVER_CLIENT_SUBNET_OVERRIDE_ADDRESS` | A fixed address to report via ECS instead of the querying client's address. | *(none)* |
 | `NINLIL_DNS_SERVER_CLIENT_SUBNET_SOURCE_PREFIX_LENGTH_IPV4` | IPv4 prefix length truncated into the ECS option; also caps an ECS option a client sends. | `24` |
 | `NINLIL_DNS_SERVER_CLIENT_SUBNET_SOURCE_PREFIX_LENGTH_IPV6` | IPv6 prefix length truncated into the ECS option; also caps an ECS option a client sends. | `56` |
+| `NINLIL_DNS_SERVER_HYGIENE_ANSWER_PRIVATE_REVERSE_LOCALLY` | Serve locally scoped reverse zones as empty zones before global forwarding or recursion. Hosted zones and matching conditional forwarders take priority. | `true` |
+| `NINLIL_DNS_SERVER_HYGIENE_KEEP_SINGLE_LABEL_NAMES_LOCAL` | Return NXDOMAIN for an unknown single-label name before global forwarding or recursion. Local sources are checked even when this is off. | `true` |
 | `NINLIL_DNS_SERVER_DNS64_ENABLE` | Whether DNS64 (synthesizing AAAA from A for an IPv6-only client) is enabled. | `false` |
 | `NINLIL_DNS_SERVER_DNS64_SYNTHESIS_PREFIX` | The NAT64 prefix used to synthesize an AAAA record. | `64:ff9b::/96` |
 

@@ -24,10 +24,14 @@ public static class LocallyServedZoneCatalog
     private static readonly ZoneIndex special = new(SpecialUseNames);
 
     /// <summary>Returns whether the name is at or below a locally served reverse zone.</summary>
-    public static bool CoversReverseZone(DnsName name) => reverse.Covers(name);
+    public static bool CoversReverseZone(DnsName name) => TryGetReverseZone(name, out _);
+
+    /// <summary>Finds the enclosing reverse zone whose apex owns the SOA for a local name error.</summary>
+    public static bool TryGetReverseZone(DnsName name, out DnsName zone) =>
+        reverse.TryFind(name, out zone);
 
     /// <summary>Returns whether the name is at or below one of the special-use names.</summary>
-    public static bool IsSpecialUseName(DnsName name) => special.Covers(name);
+    public static bool IsSpecialUseName(DnsName name) => special.TryFind(name, out _);
 
     private static IReadOnlyList<string> BuildReverseZones()
     {
@@ -81,7 +85,7 @@ public static class LocallyServedZoneCatalog
         }
 
         /// <summary>Includes the apex itself, where no leading labels need to be skipped.</summary>
-        public bool Covers(DnsName name)
+        public bool TryFind(DnsName name, out DnsName zone)
         {
             HashSet<DnsName>.AlternateLookup<DnsNameSuffix> lookup =
                 zones.GetAlternateLookup<DnsNameSuffix>();
@@ -90,10 +94,11 @@ public static class LocallyServedZoneCatalog
                 int skip = name.Labels.Count - length;
                 if (skip < 0)
                     break;
-                if (lookup.Contains(new DnsNameSuffix(name, skip)))
+                if (lookup.TryGetValue(new DnsNameSuffix(name, skip), out zone))
                     return true;
             }
 
+            zone = null;
             return false;
         }
     }
