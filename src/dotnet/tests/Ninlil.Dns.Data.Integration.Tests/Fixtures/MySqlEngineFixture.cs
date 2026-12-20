@@ -5,7 +5,7 @@ namespace Ninlil.Dns.Data.Integration.Tests.Fixtures;
 ///     This class runs one MySQL 8.4 container for the MySQL collection. It connects as
 ///     <c>root</c> so that EF Core can create a database per test.
 /// </summary>
-public sealed class MySqlEngineFixture() : EngineFixtureBase(new MySqlEngineHost())
+public sealed class MySqlEngineFixture() : EngineFixtureBase(() => new MySqlEngineHost())
 {
     /// <summary>
     ///     This method returns a connection string for the server's <c>mysql</c> system database

@@ -8,14 +8,14 @@ namespace Ninlil.Dns.Data.Integration.Tests.Fixtures;
 ///     once per collection and every class in the collection shares it, so the minute or so a
 ///     replicated topology needs to start is paid once per engine.
 /// </summary>
-/// <param name="host">The replicated host this fixture starts and stops.</param>
-public abstract class ReplicatedEngineFixtureBase(ReplicatedEngineHost host)
-    : EngineFixtureBase(host)
+/// <param name="createHost">Creates a fresh host for a container start attempt.</param>
+public abstract class ReplicatedEngineFixtureBase(Func<ReplicatedEngineHost> createHost)
+    : EngineFixtureBase(createHost)
 {
     /// <summary>
     ///     This property contains the replicated host this fixture wraps.
     /// </summary>
-    public ReplicatedEngineHost Replicated => host;
+    public ReplicatedEngineHost Replicated => (ReplicatedEngineHost)Host;
 }
 
 /// <summary>
@@ -23,27 +23,27 @@ public abstract class ReplicatedEngineFixtureBase(ReplicatedEngineHost host)
 ///     collection.
 /// </summary>
 public sealed class PostgreSqlReplicatedEngineFixture()
-    : ReplicatedEngineFixtureBase(new PostgreSqlReplicatedEngineHost());
+    : ReplicatedEngineFixtureBase(() => new PostgreSqlReplicatedEngineHost());
 
 /// <summary>
 ///     This class runs a MySQL source and GTID replica for the MySQL replication collection.
 /// </summary>
 public sealed class MySqlReplicatedEngineFixture()
-    : ReplicatedEngineFixtureBase(new MySqlReplicatedEngineHost());
+    : ReplicatedEngineFixtureBase(() => new MySqlReplicatedEngineHost());
 
 /// <summary>
 ///     This class runs a three-member MongoDB replica set for the MongoDB replication
 ///     collection.
 /// </summary>
 public sealed class MongoDbReplicaSetEngineFixture()
-    : ReplicatedEngineFixtureBase(new MongoDbReplicaSetEngineHost());
+    : ReplicatedEngineFixtureBase(() => new MongoDbReplicaSetEngineHost());
 
 /// <summary>
 ///     This class runs a SQL Server read-scale availability group for the SQL Server
 ///     replication collection.
 /// </summary>
 public sealed class SqlServerReplicatedEngineFixture()
-    : ReplicatedEngineFixtureBase(new SqlServerReplicatedEngineHost());
+    : ReplicatedEngineFixtureBase(() => new SqlServerReplicatedEngineHost());
 
 /// <summary>
 ///     This class defines the xUnit collection that shares one PostgreSQL primary and standby.

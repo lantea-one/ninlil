@@ -5,4 +5,4 @@ namespace Ninlil.Dns.Data.Integration.Tests.Fixtures;
 ///     This class runs one PostgreSQL 16 container for the PostgreSQL collection.
 /// </summary>
 public sealed class PostgreSqlEngineFixture()
-    : EngineFixtureBase(new PostgreSqlEngineHost(pooling: false));
+    : EngineFixtureBase(() => new PostgreSqlEngineHost(pooling: false));
