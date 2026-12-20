@@ -15,6 +15,29 @@ namespace Ninlil.Dns.Server.Core.Tests;
 /// <summary>Exercises local resolution with ordered in-memory sources and checks empty-zone replies on decoded queries.</summary>
 public class LocalNetworkGuardTests
 {
+    /// <summary>A literal dot inside a wire label must not introduce another zone boundary.</summary>
+    [Fact]
+    public void Qualify_EmbeddedDot_PreservesSingleLabel()
+    {
+        DnsName host = new(["a.b"u8.ToArray()]);
+        DnsName key = LocalHostNameLookup.Qualify(host, DnsName.Parse("lan"));
+        Assert.Equal(2, key.Labels.Count);
+        Assert.Equal(host.Labels[0], key.Labels[0]);
+    }
+
+    /// <summary>Qualification counts the shared root octet once at the RFC 1035 wire limit.</summary>
+    [Fact]
+    public void Qualify_MaximumSize_RejectsOnlyOverflow()
+    {
+        byte[] label = new byte[63];
+        DnsName domain = new([label, label, label]);
+        Assert.Equal(
+            DnsName.MaximumWireLength,
+            LocalHostNameLookup.Qualify(new([new byte[61]]), domain).WireLength
+        );
+        Assert.Null(LocalHostNameLookup.Qualify(new([new byte[62]]), domain));
+    }
+
     /// <summary>A higher-priority source owns the name even if a lower-priority source has the requested type.</summary>
     [Theory]
     [InlineData(true)]

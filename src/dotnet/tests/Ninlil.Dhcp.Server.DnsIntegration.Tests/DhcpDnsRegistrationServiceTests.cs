@@ -26,7 +26,7 @@ namespace Ninlil.Dhcp.Server.DnsIntegration.Tests;
 ///     service directly on <see cref="IZoneUpdateService" /> and the repositories over a temporary
 ///     SQLite file, like <c>Ninlil.Dns.Server.Authoritative.Tests.Ptr.PtrSyncServiceTests</c>.
 /// </summary>
-public sealed class DhcpDnsRegistrationServiceTests : IAsyncLifetime
+public sealed partial class DhcpDnsRegistrationServiceTests : IAsyncLifetime
 {
     private readonly string _databasePath = Path.Combine(
         Path.GetTempPath(),
