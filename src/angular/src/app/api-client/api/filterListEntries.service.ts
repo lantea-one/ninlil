@@ -17,11 +17,17 @@ import { Observable }                                        from 'rxjs';
 import { OpenApiHttpParams, QueryParamStyle } from '../query.params';
 
 // @ts-ignore
+import { CustomFilterEntryRequest } from '../model/customFilterEntryRequest';
+// @ts-ignore
+import { CustomFilterEntryResult } from '../model/customFilterEntryResult';
+// @ts-ignore
 import { FilterListEntryDetail } from '../model/filterListEntryDetail';
 // @ts-ignore
 import { FilterListEntryDetailPagedResult } from '../model/filterListEntryDetailPagedResult';
 // @ts-ignore
 import { FilterListEntryWriteRequest } from '../model/filterListEntryWriteRequest';
+// @ts-ignore
+import { ProblemDetails } from '../model/problemDetails';
 
 // @ts-ignore
 import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
@@ -29,6 +35,7 @@ import { Configuration }                                     from '../configurat
 import { BaseService } from '../api.base.service';
 import {
     FilterListEntriesServiceInterface,
+    ApiFilterListsCustomEntriesPostRequestParams,
     ApiFilterListsListIdEntriesGetRequestParams,
     ApiFilterListsListIdEntriesIdDeleteRequestParams,
     ApiFilterListsListIdEntriesIdGetRequestParams,
@@ -45,6 +52,76 @@ export class FilterListEntriesService extends BaseService implements FilterListE
 
     constructor(protected httpClient: HttpClient, @Optional() @Inject(BASE_PATH) basePath: string|string[], @Optional() configuration?: Configuration) {
         super(basePath, configuration);
+    }
+
+    /**
+     * Adds a domain to the built-in custom allow or block list. Creates the list on first use, reports whether it is disabled, and returns the same entry for repeat requests. Requires &#x60;filterlists:write&#x60;.
+     * @endpoint post /api/filter-lists/custom-entries
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public apiFilterListsCustomEntriesPost(requestParameters?: ApiFilterListsCustomEntriesPostRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<CustomFilterEntryResult>;
+    public apiFilterListsCustomEntriesPost(requestParameters?: ApiFilterListsCustomEntriesPostRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<CustomFilterEntryResult>>;
+    public apiFilterListsCustomEntriesPost(requestParameters?: ApiFilterListsCustomEntriesPostRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<CustomFilterEntryResult>>;
+    public apiFilterListsCustomEntriesPost(requestParameters?: ApiFilterListsCustomEntriesPostRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const customFilterEntryRequest = requestParameters?.customFilterEntryRequest;
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (ApiToken) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('ApiToken', 'Authorization', localVarHeaders);
+
+        // authentication (Bearer) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('Bearer', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
+        }
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/filter-lists/custom-entries`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<CustomFilterEntryResult>('post', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                body: customFilterEntryRequest,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
     }
 
     /**
