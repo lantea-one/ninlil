@@ -21,8 +21,12 @@ describe('TrafficHistoryComponent', () => {
       'apiStatisticsNodesGet',
       'apiStatisticsSummaryGet',
       'apiStatisticsTimeseriesGet',
+      'apiStatisticsTopGet',
+      'apiStatisticsMixGet',
     ]);
     api.apiStatisticsNodesGet.and.returnValue(of(nodes));
+    api.apiStatisticsTopGet.and.returnValue(of([]));
+    api.apiStatisticsMixGet.and.returnValue(of({}));
     api.apiStatisticsSummaryGet.and.returnValue(of({ totalQueries: 4, blockedQueries: 1 }));
     api.apiStatisticsTimeseriesGet.and.returnValue(
       of([{ bucketStartUtc: new Date().toISOString(), total: 10, blocked: 3, cached: 4 }]),
