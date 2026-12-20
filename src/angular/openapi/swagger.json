@@ -22015,6 +22015,637 @@
         }
       }
     },
+    "/api/statistics/nodes": {
+      "get": {
+        "tags": [
+          "Statistics"
+        ],
+        "summary": "Lists the nodes with rollups in the selected UTC range.",
+        "operationId": "apiStatisticsNodesGet",
+        "parameters": [
+          {
+            "name": "fromUtc",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "toUtc",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "nodeId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StatisticsNode"
+                  }
+                },
+                "example": [
+                  {
+                    "nodeId": "abbd037e-698b-4d18-964a-031654df9279",
+                    "name": "this node",
+                    "isThisNode": true
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
+      }
+    },
+    "/api/statistics/summary": {
+      "get": {
+        "tags": [
+          "Statistics"
+        ],
+        "summary": "Returns query totals and the mean response time weighted by measured query count.",
+        "operationId": "apiStatisticsSummaryGet",
+        "parameters": [
+          {
+            "name": "fromUtc",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "toUtc",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "nodeId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DnsStatisticsSummary"
+                },
+                "example": {
+                  "totalQueries": 250,
+                  "blockedQueries": 25,
+                  "cachedQueries": 110,
+                  "nxDomainQueries": 7,
+                  "servFailQueries": 1,
+                  "averageLatencyMicroseconds": 572.5
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
+      }
+    },
+    "/api/statistics/timeseries": {
+      "get": {
+        "tags": [
+          "Statistics"
+        ],
+        "summary": "Reports query totals, block totals and cache hits for populated UTC buckets.",
+        "operationId": "apiStatisticsTimeseriesGet",
+        "parameters": [
+          {
+            "name": "fromUtc",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "toUtc",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "bucket",
+            "in": "query",
+            "description": "Chooses the width of each UTC bucket in a statistics series.",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/StatisticsBucket"
+            }
+          },
+          {
+            "name": "nodeId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DnsStatisticsPoint"
+                  }
+                },
+                "example": [
+                  {
+                    "bucketStartUtc": "2026-01-01T14:00:00+00:00",
+                    "total": 250,
+                    "blocked": 25,
+                    "cached": 110
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
+      }
+    },
+    "/api/statistics/top": {
+      "get": {
+        "tags": [
+          "Statistics"
+        ],
+        "summary": "Returns the most frequent recorded domain or client keys by count.",
+        "operationId": "apiStatisticsTopGet",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "description": "Selects the keys ranked by query count.",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/DnsStatisticsTopKind"
+            }
+          },
+          {
+            "name": "fromUtc",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "toUtc",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "nodeId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "take",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StatisticsCount"
+                  }
+                },
+                "example": [
+                  {
+                    "key": "www.example.test.",
+                    "count": 74
+                  },
+                  {
+                    "key": "mx.example.test.",
+                    "count": 12
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
+      }
+    },
+    "/api/statistics/mix": {
+      "get": {
+        "tags": [
+          "Statistics"
+        ],
+        "summary": "Returns hourly totals by record type, response code and answer source.",
+        "operationId": "apiStatisticsMixGet",
+        "parameters": [
+          {
+            "name": "fromUtc",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "toUtc",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "nodeId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DnsStatisticsMix"
+                },
+                "example": {
+                  "queryTypes": [
+                    {
+                      "key": "A",
+                      "count": 170
+                    },
+                    {
+                      "key": "AAAA",
+                      "count": 80
+                    }
+                  ],
+                  "responseCodes": [
+                    {
+                      "key": "NOERROR",
+                      "count": 242
+                    },
+                    {
+                      "key": "NXDOMAIN",
+                      "count": 7
+                    },
+                    {
+                      "key": "SERVFAIL",
+                      "count": 1
+                    }
+                  ],
+                  "answerSources": [
+                    {
+                      "key": "Cache",
+                      "count": 110
+                    },
+                    {
+                      "key": "Forwarder",
+                      "count": 115
+                    },
+                    {
+                      "key": "Blocked",
+                      "count": 25
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
+      }
+    },
+    "/api/statistics/upstreams": {
+      "get": {
+        "tags": [
+          "Statistics"
+        ],
+        "summary": "Returns weighted response latencies per upstream, both overall and by UTC bucket.",
+        "operationId": "apiStatisticsUpstreamsGet",
+        "parameters": [
+          {
+            "name": "fromUtc",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "toUtc",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "bucket",
+            "in": "query",
+            "description": "Chooses the width of each UTC bucket in a statistics series.",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/StatisticsBucket"
+            }
+          },
+          {
+            "name": "nodeId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DnsUpstreamStatistics"
+                  }
+                },
+                "example": [
+                  {
+                    "name": "upstream.example.test",
+                    "averageLatencyMicroseconds": 842.5,
+                    "count": 80,
+                    "series": [
+                      {
+                        "bucketStartUtc": "2026-01-01T14:00:00+00:00",
+                        "averageLatencyMicroseconds": 842.5,
+                        "count": 80
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
+      }
+    },
+    "/api/statistics/dhcp/summary": {
+      "get": {
+        "tags": [
+          "Statistics"
+        ],
+        "summary": "Reports the configured DHCP modes and live pool utilization for local protocols.",
+        "operationId": "apiStatisticsDhcpSummaryGet",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DhcpStatisticsSummary"
+                },
+                "example": {
+                  "dhcpv4Mode": "Local",
+                  "dhcpv6Mode": "Relay",
+                  "scopes": [
+                    {
+                      "scopeId": "a1b2c3d4-5e6f-4708-9192-a3b4c5d6e7f1",
+                      "scopeName": "Home LAN",
+                      "protocolVersion": "IPv4",
+                      "kind": "AddressAssignment",
+                      "totalSlots": "101",
+                      "leasedCount": 12,
+                      "offeredCount": 1,
+                      "reservedCount": 3,
+                      "availableSlots": "85",
+                      "utilizationPercent": 15.841584158415841,
+                      "leasedPercent": 11.881188118811881,
+                      "offeredPercent": 0.9900990099009901,
+                      "reservedPercent": 1.9801980198019802,
+                      "otherOccupiedPercent": 0.9900990099009901
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
+      }
+    },
+    "/api/statistics/dhcp/timeseries": {
+      "get": {
+        "tags": [
+          "Statistics"
+        ],
+        "summary": "Returns DHCP message counts, relay outcomes and sampled lease gauges by UTC bucket.",
+        "operationId": "apiStatisticsDhcpTimeseriesGet",
+        "parameters": [
+          {
+            "name": "protocol",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/InternetProtocolVersionEnum"
+            }
+          },
+          {
+            "name": "fromUtc",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "toUtc",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "bucket",
+            "in": "query",
+            "description": "Chooses the width of each UTC bucket in a statistics series.",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/StatisticsBucket"
+            }
+          },
+          {
+            "name": "nodeId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DhcpStatisticsPoint"
+                  }
+                },
+                "example": [
+                  {
+                    "bucketStartUtc": "2026-01-01T14:00:00+00:00",
+                    "received": [
+                      {
+                        "key": "DISCOVER",
+                        "count": 2
+                      }
+                    ],
+                    "sent": [
+                      {
+                        "key": "OFFER",
+                        "count": 2
+                      }
+                    ],
+                    "relayRequestsForwarded": 0,
+                    "relayRepliesForwarded": 0,
+                    "relayDropped": 0,
+                    "activeLeases": 12,
+                    "activeLeasesByScope": [
+                      {
+                        "scopeId": "a1b2c3d4-5e6f-4708-9192-a3b4c5d6e7f1",
+                        "activeLeases": 12
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
+      }
+    },
     "/api/storage": {
       "get": {
         "tags": [
@@ -29976,6 +30607,23 @@
         ],
         "type": "string"
       },
+      "DhcpScopeLeasePoint": {
+        "type": "object",
+        "properties": {
+          "scopeId": {
+            "type": "string",
+            "description": "The scope identifier.",
+            "format": "uuid"
+          },
+          "activeLeases": {
+            "type": "integer",
+            "description": "The sampled active lease count.",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Reports the sampled active leases for one scope in a UTC bucket."
+      },
       "DhcpScopeStatisticsDetail": {
         "type": "object",
         "properties": {
@@ -30141,6 +30789,166 @@
         },
         "additionalProperties": false,
         "description": "This record is one DHCP-family service's state, as returned by\n`/api/dhcp-services`: its configured `enabled` flag (whether it starts at\nboot) and whether it `isRunning`. The two can differ either way. A service\nconfigured off can be running because it was started through this controller, and one\nconfigured on can be stopped, either through this controller or, for\n`Tftp` only, because it declined to bind (for example when\nits root directory is missing)."
+      },
+      "DhcpStatisticsMode": {
+        "enum": [
+          "Off",
+          "Local",
+          "Relay"
+        ],
+        "type": "string",
+        "description": "Names the configured role of a DHCP protocol at startup."
+      },
+      "DhcpStatisticsPoint": {
+        "type": "object",
+        "properties": {
+          "bucketStartUtc": {
+            "type": "string",
+            "description": "The UTC bucket start.",
+            "format": "date-time"
+          },
+          "received": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatisticsCount"
+            },
+            "description": "Message counts by received type.",
+            "nullable": true
+          },
+          "sent": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatisticsCount"
+            },
+            "description": "Message counts by sent type, including NONE for no reply.",
+            "nullable": true
+          },
+          "relayRequestsForwarded": {
+            "type": "integer",
+            "description": "The number of requests forwarded.",
+            "format": "int64"
+          },
+          "relayRepliesForwarded": {
+            "type": "integer",
+            "description": "The number of replies forwarded.",
+            "format": "int64"
+          },
+          "relayDropped": {
+            "type": "integer",
+            "description": "The number of messages dropped by the relay.",
+            "format": "int64"
+          },
+          "activeLeases": {
+            "type": "integer",
+            "description": "The active lease sample, or null when no sample was recorded.",
+            "format": "int64",
+            "nullable": true
+          },
+          "activeLeasesByScope": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DhcpScopeLeasePoint"
+            },
+            "description": "The sampled active lease counts by scope.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Reports DHCP traffic and lease samples in one UTC bucket."
+      },
+      "DhcpStatisticsScope": {
+        "type": "object",
+        "properties": {
+          "scopeId": {
+            "type": "string",
+            "description": "The scope identifier.",
+            "format": "uuid"
+          },
+          "scopeName": {
+            "type": "string",
+            "description": "The scope name.",
+            "nullable": true
+          },
+          "protocolVersion": {
+            "$ref": "#/components/schemas/InternetProtocolVersionEnum"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DhcpScopeKindEnum"
+          },
+          "totalSlots": {
+            "type": "string",
+            "description": "The number of slots as a decimal string.",
+            "nullable": true
+          },
+          "leasedCount": {
+            "type": "integer",
+            "description": "The number of active, unexpired leases.",
+            "format": "int32"
+          },
+          "offeredCount": {
+            "type": "integer",
+            "description": "The number of leases held by unexpired offers.",
+            "format": "int32"
+          },
+          "reservedCount": {
+            "type": "integer",
+            "description": "The number of enabled reservations.",
+            "format": "int32"
+          },
+          "availableSlots": {
+            "type": "string",
+            "description": "The unoccupied slots as a decimal string.",
+            "nullable": true
+          },
+          "utilizationPercent": {
+            "type": "number",
+            "description": "The fraction of distinct occupied slots as a percentage.",
+            "format": "double"
+          },
+          "leasedPercent": {
+            "type": "number",
+            "description": "The percentage of pool slots occupied by an active lease.",
+            "format": "double"
+          },
+          "offeredPercent": {
+            "type": "number",
+            "description": "The percentage occupied by offers, excluding slots with an active lease.",
+            "format": "double"
+          },
+          "reservedPercent": {
+            "type": "number",
+            "description": "The percentage held by reservations without a lease or offer.",
+            "format": "double"
+          },
+          "otherOccupiedPercent": {
+            "type": "number",
+            "description": "The percentage otherwise occupied, for example by quarantined addresses.",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Reports the current utilization of one scope."
+      },
+      "DhcpStatisticsSummary": {
+        "type": "object",
+        "properties": {
+          "dhcpv4Mode": {
+            "$ref": "#/components/schemas/DhcpStatisticsMode"
+          },
+          "dhcpv6Mode": {
+            "$ref": "#/components/schemas/DhcpStatisticsMode"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DhcpStatisticsScope"
+            },
+            "description": "The pools served by a local engine.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Reports configured local DHCP modes and current pool utilization."
       },
       "DhcpTagRuleDetail": {
         "type": "object",
@@ -31526,6 +32334,111 @@
         ],
         "type": "string"
       },
+      "DnsStatisticsMix": {
+        "type": "object",
+        "properties": {
+          "queryTypes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatisticsCount"
+            },
+            "description": "The counts by record type.",
+            "nullable": true
+          },
+          "responseCodes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatisticsCount"
+            },
+            "description": "The counts by response code.",
+            "nullable": true
+          },
+          "answerSources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatisticsCount"
+            },
+            "description": "The counts by answer source.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Reports the distribution of DNS queries across dimensions."
+      },
+      "DnsStatisticsPoint": {
+        "type": "object",
+        "properties": {
+          "bucketStartUtc": {
+            "type": "string",
+            "description": "The UTC bucket start.",
+            "format": "date-time"
+          },
+          "total": {
+            "type": "integer",
+            "description": "The number of answers.",
+            "format": "int64"
+          },
+          "blocked": {
+            "type": "integer",
+            "description": "The number blocked by policy.",
+            "format": "int64"
+          },
+          "cached": {
+            "type": "integer",
+            "description": "The number served from cache.",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Reports query outcomes in one UTC bucket."
+      },
+      "DnsStatisticsSummary": {
+        "type": "object",
+        "properties": {
+          "totalQueries": {
+            "type": "integer",
+            "description": "The number of answers.",
+            "format": "int64"
+          },
+          "blockedQueries": {
+            "type": "integer",
+            "description": "The answers blocked by policy.",
+            "format": "int64"
+          },
+          "cachedQueries": {
+            "type": "integer",
+            "description": "The answers served from cache.",
+            "format": "int64"
+          },
+          "nxDomainQueries": {
+            "type": "integer",
+            "description": "The answers reporting NXDOMAIN.",
+            "format": "int64"
+          },
+          "servFailQueries": {
+            "type": "integer",
+            "description": "The answers reporting SERVFAIL.",
+            "format": "int64"
+          },
+          "averageLatencyMicroseconds": {
+            "type": "number",
+            "description": "The mean elapsed time, or null with no timings.",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Reports the dashboard totals for a range."
+      },
+      "DnsStatisticsTopKind": {
+        "enum": [
+          "Domain",
+          "BlockedDomain",
+          "Client"
+        ],
+        "type": "string",
+        "description": "Selects the keys ranked by query count."
+      },
       "DnsTransportProtocolEnum": {
         "enum": [
           "Udp",
@@ -31536,6 +32449,59 @@
           "DnsCrypt"
         ],
         "type": "string"
+      },
+      "DnsUpstreamPoint": {
+        "type": "object",
+        "properties": {
+          "bucketStartUtc": {
+            "type": "string",
+            "description": "The UTC bucket start.",
+            "format": "date-time"
+          },
+          "averageLatencyMicroseconds": {
+            "type": "number",
+            "description": "The mean elapsed time across measured queries.",
+            "format": "double"
+          },
+          "count": {
+            "type": "integer",
+            "description": "The number of measured queries.",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Reports timing for one upstream and UTC bucket."
+      },
+      "DnsUpstreamStatistics": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The upstream label.",
+            "nullable": true
+          },
+          "averageLatencyMicroseconds": {
+            "type": "number",
+            "description": "The mean elapsed time across measured queries.",
+            "format": "double",
+            "nullable": true
+          },
+          "count": {
+            "type": "integer",
+            "description": "The number of measured queries.",
+            "format": "int64"
+          },
+          "series": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DnsUpstreamPoint"
+            },
+            "description": "The populated buckets from oldest to newest.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Reports timing for one upstream over a time range."
       },
       "DnssecAlgorithmEnum": {
         "enum": [
@@ -33826,6 +34792,52 @@
         "additionalProperties": false,
         "description": "This record tells an anonymous caller, the admin console's login page before anyone signs\nin, whether single sign-on through OpenID Connect is available and how to label its button\n(`GET /api/auth/sso`)."
       },
+      "StatisticsBucket": {
+        "enum": [
+          "Minute",
+          "Hour"
+        ],
+        "type": "string",
+        "description": "Chooses the width of each UTC bucket in a statistics series."
+      },
+      "StatisticsCount": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The series label or recorded key.",
+            "nullable": true
+          },
+          "count": {
+            "type": "integer",
+            "description": "The number of matching events.",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Reports the count for one metric dimension or top-list key."
+      },
+      "StatisticsNode": {
+        "type": "object",
+        "properties": {
+          "nodeId": {
+            "type": "string",
+            "description": "The stable node identifier.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The registered name, local label or identifier.",
+            "nullable": true
+          },
+          "isThisNode": {
+            "type": "boolean",
+            "description": "Whether this is the responding node."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Names one node with recorded statistics."
+      },
       "StatusComponent": {
         "type": "object",
         "properties": {
@@ -35844,6 +36856,9 @@
     },
     {
       "name": "Sso"
+    },
+    {
+      "name": "Statistics"
     },
     {
       "name": "Storage"
