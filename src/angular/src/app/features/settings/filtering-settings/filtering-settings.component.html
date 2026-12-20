@@ -38,11 +38,17 @@
         <div class="field-row">
           <div class="field">
             <label cLabel for="filtering-block-response-mode">Block response mode</label>
-            <select cSelect id="filtering-block-response-mode" formControlName="blockResponseMode">
+            <select
+              cSelect
+              id="filtering-block-response-mode"
+              formControlName="blockResponseMode"
+              aria-describedby="filtering-block-response-hint"
+            >
               @for (option of blockResponseModeOptions; track option.value) {
                 <option [value]="option.value">{{ option.label }}</option>
               }
             </select>
+            <div cFormText id="filtering-block-response-hint">{{ blockResponseModeHint }}</div>
           </div>
 
           <div class="field">
@@ -76,22 +82,24 @@
             />
           </div>
 
-          <div class="field">
-            <label cLabel for="filtering-sinkhole-ttl">Sinkhole answer TTL (seconds)</label>
-            <input
-              cFormControl
-              id="filtering-sinkhole-ttl"
-              type="number"
-              min="0"
-              max="4294967295"
-              formControlName="sinkholeTimeToLiveSeconds"
-            />
-          </div>
+          @if (form.controls.sinkholeTimeToLiveSeconds.enabled) {
+            <div class="field">
+              <label cLabel for="filtering-sinkhole-ttl">TTL of blocked answers (seconds)</label>
+              <input
+                cFormControl
+                id="filtering-sinkhole-ttl"
+                type="number"
+                min="0"
+                max="2147483647"
+                formControlName="sinkholeTimeToLiveSeconds"
+              />
+            </div>
+          }
         </div>
 
         <div cFormText class="override-note">
-          The sinkhole address/TTL fields only matter when "Block response mode" is set to "Sinkhole
-          address" -- a query blocked under NXDOMAIN mode ignores them entirely.
+          Blocked replies to EDNS queries include Extended DNS Error 15 (Blocked). The error code
+          carries no list name.
         </div>
       </form>
     </c-card-body>
