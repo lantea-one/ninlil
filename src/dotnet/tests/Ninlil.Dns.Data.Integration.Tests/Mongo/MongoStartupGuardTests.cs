@@ -2,7 +2,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using MongoDB.Bson;
 using MongoDB.Driver;
+using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Data.Abstractions.Exceptions;
+using Ninlil.Dns.Data.Abstractions.Repository;
 using Ninlil.Dns.Data.Integration.Tests.Fixtures;
 using Ninlil.Dns.Data.MongoDb;
 using Ninlil.Dns.Data.MongoDb.Maintenance;
@@ -58,6 +60,57 @@ public sealed class MongoStartupGuardTests(MongoDbEngineFixture fixture)
         Assert.All(
             steps,
             step => Assert.False(string.IsNullOrEmpty(step["applicationVersion"].AsString))
+        );
+    }
+
+    /// <summary>Rollup uniqueness leaves duplicate legacy measurements readable after startup.</summary>
+    [Fact]
+    public async Task RunAsync_WithDuplicateLegacyMetrics_KeepsBothSamples()
+    {
+        await using EngineDatabase database = await fixture.CreateDatabaseAsync(
+            createSchema: false
+        );
+        NinlilDnsMongoContext context = GetContext(database);
+        DateTimeOffset start = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        await context.Metrics.InsertManyAsync(
+            Enumerable
+                .Range(1, 2)
+                .Select(value => new MetricEntity
+                {
+                    Id = Guid.NewGuid(),
+                    Category = "dns",
+                    Name = "queries.total",
+                    CreatedAtUtc = start,
+                    TimestampUtc = start,
+                    Value = value,
+                })
+        );
+        await context.Metrics.UpdateManyAsync(
+            _ => true,
+            Builders<MetricEntity>.Update.Unset(row => row.NodeId).Unset(row => row.BucketSeconds)
+        );
+
+        await MongoStartupGuard.RunAsync(context, NullLogger.Instance);
+
+        await using AsyncServiceScope scope = database.Services.CreateAsyncScope();
+        IMetricRepository metrics = scope.ServiceProvider.GetRequiredService<IMetricRepository>();
+        IReadOnlyList<MetricEntity> samples = await metrics.QueryAsync(
+            "dns",
+            "queries.total",
+            start,
+            start
+        );
+        Assert.Equal(new double[] { 1, 2 }, samples.Select(sample => sample.Value).Order());
+        Assert.Empty(await metrics.ListNodeIdsAsync(start, start.AddHours(1)));
+        MetricIncrement increment = new(Guid.NewGuid(), "dns", "queries.total", 60, start, 5);
+        await Task.WhenAll(metrics.AddAsync([increment]), metrics.AddAsync([increment]));
+        Assert.Equal(
+            10,
+            Assert
+                .Single(
+                    await metrics.SumByNameAsync("dns", null, 60, start, start.AddHours(1), null)
+                )
+                .Value
         );
     }
 

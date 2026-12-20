@@ -74,6 +74,9 @@ public static class MongoSchemaSteps
     /// </summary>
     public const string RecordAging = nameof(RecordAging);
 
+    /// <summary>Marks per-node statistics buckets, which require the new fields to identify each measurement.</summary>
+    public const string StatisticsRollups = nameof(StatisticsRollups);
+
     /// <summary>
     ///     This property contains every step this build knows, in the order they run.
     /// </summary>
@@ -87,5 +90,6 @@ public static class MongoSchemaSteps
         DhcpCustomOptionUniqueIndexes,
         SecureDynamicUpdate,
         RecordAging,
+        StatisticsRollups,
     ];
 }

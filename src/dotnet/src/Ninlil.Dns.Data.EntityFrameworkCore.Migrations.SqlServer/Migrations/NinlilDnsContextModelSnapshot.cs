@@ -1308,6 +1308,47 @@ partial class NinlilDnsContextModelSnapshot : ModelSnapshot
                 b.ToTable("NinlilDnsQueryLogEntries", (string)null);
             });
 
+        modelBuilder.Entity("Ninlil.Dns.Data.Abstractions.Entity.DnsQueryTopItemEntity", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<long>("BucketStartUtc")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("Count")
+                    .HasColumnType("bigint");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<string>("Key")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("nvarchar(255)")
+                    .UseCollation("Latin1_General_100_BIN2");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
+
+                b.Property<Guid>("NodeId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.HasKey("Id");
+
+                b.HasIndex("BucketStartUtc");
+
+                b.HasIndex("Kind", "BucketStartUtc");
+
+                b.HasIndex("NodeId", "BucketStartUtc", "Kind", "Key")
+                    .IsUnique();
+
+                b.ToTable("NinlilDnsQueryTopItems", (string)null);
+            });
+
         modelBuilder.Entity("Ninlil.Dns.Data.Abstractions.Entity.DnsRewriteEntity", b =>
             {
                 b.Property<Guid>("Id")
@@ -1459,10 +1500,14 @@ partial class NinlilDnsContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uniqueidentifier");
 
+                b.Property<int>("BucketSeconds")
+                    .HasColumnType("int");
+
                 b.Property<string>("Category")
                     .IsRequired()
                     .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                    .HasColumnType("nvarchar(128)")
+                    .UseCollation("Latin1_General_100_BIN2");
 
                 b.Property<DateTimeOffset>("CreatedAtUtc")
                     .HasColumnType("datetimeoffset");
@@ -1472,8 +1517,12 @@ partial class NinlilDnsContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("Name")
                     .IsRequired()
-                    .HasMaxLength(256)
-                    .HasColumnType("nvarchar(256)");
+                    .HasMaxLength(320)
+                    .HasColumnType("nvarchar(320)")
+                    .UseCollation("Latin1_General_100_BIN2");
+
+                b.Property<Guid>("NodeId")
+                    .HasColumnType("uniqueidentifier");
 
                 b.Property<DateTimeOffset>("TimestampUtc")
                     .HasColumnType("datetimeoffset");
@@ -1483,7 +1532,14 @@ partial class NinlilDnsContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.HasIndex("Category", "Name", "TimestampUtc");
+                b.HasIndex("TimestampUtc");
+
+                b.HasIndex("BucketSeconds", "TimestampUtc");
+
+                b.HasIndex("Category", "BucketSeconds", "TimestampUtc");
+
+                b.HasIndex("NodeId", "Category", "Name", "BucketSeconds", "TimestampUtc")
+                    .IsUnique();
 
                 b.ToTable("NinlilDnsMetrics", (string)null);
             });

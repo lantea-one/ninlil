@@ -143,6 +143,9 @@ public class NinlilDnsContext(DbContextOptions<NinlilDnsContext> options) : DbCo
     /// </summary>
     public DbSet<MetricEntity> Metrics => Set<MetricEntity>();
 
+    /// <summary>Holds hourly DNS top-list counts from each writing node.</summary>
+    public DbSet<DnsQueryTopItemEntity> DnsQueryTopItems => Set<DnsQueryTopItemEntity>();
+
     /// <summary>
     ///     This property contains every DNS zone.
     /// </summary>
@@ -368,6 +371,37 @@ public class NinlilDnsContext(DbContextOptions<NinlilDnsContext> options) : DbCo
                 .Entity<DnsNameOwnerEntity>()
                 .Property(owner => owner.Name)
                 .UseCollation("Latin1_General_100_BIN2");
+
+        // SQLite needs offset-free UTC text to translate metric comparisons and grouping.
+        // The rollup migration normalizes legacy metric timestamps to the same representation.
+        if (Database.IsSqlite())
+            modelBuilder
+                .Entity<MetricEntity>()
+                .Property(metric => metric.TimestampUtc)
+                .HasConversion(
+                    value => value.UtcDateTime,
+                    value => new DateTimeOffset(value, TimeSpan.Zero)
+                );
+
+        string rollupCollation =
+            Database.IsMySql() ? "utf8mb4_bin"
+            : Database.IsSqlServer() ? "Latin1_General_100_BIN2"
+            : null;
+        if (rollupCollation is not null)
+        {
+            modelBuilder
+                .Entity<MetricEntity>()
+                .Property(metric => metric.Category)
+                .UseCollation(rollupCollation);
+            modelBuilder
+                .Entity<MetricEntity>()
+                .Property(metric => metric.Name)
+                .UseCollation(rollupCollation);
+            modelBuilder
+                .Entity<DnsQueryTopItemEntity>()
+                .Property(item => item.Key)
+                .UseCollation(rollupCollation);
+        }
 
         base.OnModelCreating(modelBuilder);
     }
