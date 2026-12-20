@@ -27,3 +27,8 @@ table {
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
+
+thead th {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}

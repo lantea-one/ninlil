@@ -7,7 +7,7 @@ import type { ChartData, ChartOptions, InteractionItem } from 'chart.js';
 import { DnsStatisticsTopKind, StatisticsCount, StatisticsService } from '../../../api-client';
 import { ChartThemeService } from '../../../shared/charts/chart-theme.service';
 import { TrafficHistoryService } from '../traffic-history/traffic-history.service';
-import { foldSmallSlices, queryLogParams } from './breakdown.model';
+import { compactRankLabel, foldSmallSlices, queryLogParams } from './breakdown.model';
 
 /** Shows heaviest DNS traffic and the distribution of answers within the dashboard filters. */
 @Component({
@@ -63,7 +63,7 @@ export class TrafficBreakdownComponent {
             color: colors.text,
             callback(value) {
               const label = this.getLabelForValue(Number(value));
-              return label.length > 23 ? label.slice(0, 22) + '…' : label;
+              return compactRankLabel(label, this.chart.width);
             },
           },
         },

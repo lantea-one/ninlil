@@ -6,12 +6,20 @@ import { ChartThemeService } from '../../../shared/charts/chart-theme.service';
 import { TrafficHistoryService } from './traffic-history.service';
 import { TrafficBreakdownComponent } from '../traffic-breakdown/traffic-breakdown.component';
 import { UpstreamLatencyComponent } from '../upstream-latency/upstream-latency.component';
+import { DhcpHistoryComponent } from '../dhcp-history/dhcp-history.component';
 import { bucketLabel, queryOutcomes, queryShare } from './traffic.model';
+import { timeAxis } from './time-series.util';
 
 /** Shows DNS traffic statistics and sets the dashboard filters for all history panels. */
 @Component({
   selector: 'app-traffic-history',
-  imports: [ChartjsComponent, DecimalPipe, TrafficBreakdownComponent, UpstreamLatencyComponent],
+  imports: [
+    ChartjsComponent,
+    DecimalPipe,
+    TrafficBreakdownComponent,
+    UpstreamLatencyComponent,
+    DhcpHistoryComponent,
+  ],
   providers: [TrafficHistoryService, ChartThemeService],
   templateUrl: './traffic-history.component.html',
   styleUrl: './traffic-history.component.scss',
@@ -58,36 +66,8 @@ export class TrafficHistoryComponent {
     };
   });
 
-  protected readonly chartOptions = computed<ChartOptions>(() => {
-    const { text, grid } = this.theme.colors();
-    const { fromUtc, toUtc } = this.history.window();
-    return {
-      ...this.theme.options(),
-      interaction: { mode: 'index', intersect: false },
-      scales: {
-        x: {
-          type: 'linear',
-          stacked: true,
-          min: Date.parse(fromUtc),
-          max: Date.parse(toUtc),
-          ticks: {
-            color: text,
-            maxTicksLimit: 5,
-            callback: (value) => bucketLabel(Number(value), true),
-          },
-          grid: { color: grid },
-        },
-        y: {
-          stacked: true,
-          beginAtZero: true,
-          ticks: { color: text, precision: 0 },
-          grid: { color: grid },
-        },
-      },
-      plugins: {
-        ...this.theme.options().plugins,
-        tooltip: { callbacks: { title: (items) => bucketLabel(items[0].parsed.x ?? 0) } },
-      },
-    };
-  });
+  protected readonly chartOptions = computed<ChartOptions>(() => ({
+    ...timeAxis(this.theme.options(), this.theme.colors(), this.history.seriesRange(), true, true),
+    interaction: { mode: 'index', intersect: false },
+  }));
 }

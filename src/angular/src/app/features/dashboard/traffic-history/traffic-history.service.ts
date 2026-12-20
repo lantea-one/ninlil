@@ -1,3 +1,4 @@
+import { enabledProtocols } from '../dhcp-history/dhcp-history.model';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { StatisticsBucket, StatisticsService } from '../../../api-client';
@@ -15,6 +16,17 @@ export class TrafficHistoryService {
   readonly canReadDns = computed(() => this.auth.hasPermission('querylog:read'));
   /** Indicates whether the session can read local and relayed DHCP statistics. */
   readonly canReadDhcp = computed(() => this.auth.hasPermission('dhcpscopes:read'));
+  /** Reads the responding node's live DHCP modes and pools when allowed. */
+  readonly dhcp = rxResource({
+    params: () => (this.canReadDhcp() ? true : undefined),
+    stream: () => this.api.apiStatisticsDhcpSummaryGet(),
+  });
+
+  /** Shows DHCP history only if one of the protocols runs on this node. */
+  readonly dhcpActive = computed(
+    () => this.dhcp.hasValue() && enabledProtocols(this.dhcp.value()).length > 0,
+  );
+
   /** The chosen lookback in hours. */
   readonly lookback = this.hours.asReadonly();
 

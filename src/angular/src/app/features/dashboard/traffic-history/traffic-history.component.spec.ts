@@ -23,11 +23,13 @@ describe('TrafficHistoryComponent', () => {
       'apiStatisticsTimeseriesGet',
       'apiStatisticsTopGet',
       'apiStatisticsMixGet',
+      'apiStatisticsDhcpSummaryGet',
       'apiStatisticsUpstreamsGet',
     ]);
     api.apiStatisticsNodesGet.and.returnValue(of(nodes));
     api.apiStatisticsTopGet.and.returnValue(of([]));
     api.apiStatisticsMixGet.and.returnValue(of({}));
+    api.apiStatisticsDhcpSummaryGet.and.returnValue(of({}));
     api.apiStatisticsUpstreamsGet.and.returnValue(
       of(
         upstreams
@@ -97,6 +99,16 @@ describe('TrafficHistoryComponent', () => {
     expect(api.apiStatisticsTimeseriesGet).toHaveBeenCalledWith(
       jasmine.objectContaining({ nodeId: 'two' }),
     );
+  });
+
+  it('keeps the complete first bucket visible when the window begins mid-minute', async () => {
+    await open([]);
+    const chart = fixture.debugElement.query(By.directive(ChartjsComponent))
+      .componentInstance as ChartjsComponent;
+    const request = api.apiStatisticsTimeseriesGet.calls.mostRecent().args[0];
+    const min = Math.floor(Date.parse(request.fromUtc) / 60_000) * 60_000;
+    expect(chart.optionsInput()?.scales?.['x']?.min).toBe(min);
+    expect(chart.optionsInput()?.interaction?.mode).toBe('index');
   });
 
   it('uses the dark theme body color for chart ticks when the theme changes', async () => {

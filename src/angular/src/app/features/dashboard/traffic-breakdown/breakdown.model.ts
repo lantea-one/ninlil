@@ -23,3 +23,9 @@ export function foldSmallSlices(rows: StatisticsCount[]): StatisticsCount[] {
   });
   return other ? [...slices, { key: 'Other', count: other }] : slices;
 }
+
+/** Keeps the start of each name visible while giving small charts room to draw the bars. */
+export function compactRankLabel(label: string, chartWidth: number): string {
+  const limit = Math.max(6, Math.min(23, Math.floor(chartWidth / 22)));
+  return label.length <= limit ? label : label.slice(0, limit - 1) + '…';
+}

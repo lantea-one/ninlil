@@ -1,7 +1,12 @@
 import { DnsStatisticsTopKind } from '../../../api-client';
-import { foldSmallSlices, queryLogParams } from './breakdown.model';
+import { compactRankLabel, foldSmallSlices, queryLogParams } from './breakdown.model';
 
 describe('DNS traffic breakdown', () => {
+  it('retains distinct beginnings of domain names in a narrow bar chart', () => {
+    expect(compactRankLabel('files.office.example.test', 260)).toBe('files.offi…');
+    expect(compactRankLabel('mail.office.example.test', 260)).toBe('mail.offic…');
+  });
+
   it('links a blocked domain to its blocked query log entries', () => {
     expect(queryLogParams(DnsStatisticsTopKind.BlockedDomain, 'example.com')).toEqual({
       name: 'example.com',

@@ -1,0 +1,173 @@
+@if (protocol()) {
+  <section class="dhcp-history" aria-labelledby="dhcp-history-heading">
+    <header>
+      <h3 id="dhcp-history-heading">
+        DHCP history <small>{{ protocol() }}</small>
+      </h3>
+      @if (protocols().length > 1) {
+        <label>
+          Protocol
+          <select
+            class="form-select form-select-sm"
+            (change)="selectProtocol($any($event.target).value)"
+          >
+            @for (version of protocols(); track version) {
+              <option [value]="version" [selected]="version === protocol()">{{ version }}</option>
+            }
+          </select>
+        </label>
+      }
+    </header>
+    @if (local()) {
+      <div class="dhcp-panel">
+        <h4>Pool utilization</h4>
+        @if (scopes().length) {
+          <ul class="scope-list">
+            @for (scope of scopes(); track scope.scopeId) {
+              <li>
+                <div class="scope-title">
+                  <a [routerLink]="['/dhcp-scopes', scope.scopeId, scopePage()]">{{
+                    scope.scopeName || scope.scopeId
+                  }}</a>
+                  <strong [class.text-warning-emphasis]="busyPool(scope)"
+                    >{{ scope.utilizationPercent ?? 0 | number: '1.0-1' }}% used</strong
+                  >
+                </div>
+                @let segments = poolSegments(scope);
+                <div
+                  class="pool-meter"
+                  [class.pool-meter-warning]="busyPool(scope)"
+                  aria-hidden="true"
+                >
+                  @for (segment of segments; track segment.label) {
+                    <span
+                      class="pool-segment"
+                      [class]="segment.tone"
+                      [style.width.%]="segment.percent"
+                    ></span>
+                  }
+                </div>
+                <dl class="pool-details">
+                  @for (segment of segments; track segment.label) {
+                    <div>
+                      <dt>
+                        <span class="pool-key" [class]="segment.tone" aria-hidden="true"></span
+                        >{{ segment.label }}
+                      </dt>
+                      <dd>
+                        {{ segment.percent | number: '1.0-1' }}%
+                        @if (segment.count !== null) {
+                          <span class="text-body-secondary"
+                            >·
+                            @if (segment.label === 'Available') {
+                              {{ segment.count }}
+                            } @else {
+                              {{ segment.count | number }}
+                            }
+                            recorded
+                          </span>
+                        }
+                      </dd>
+                    </div>
+                  }
+                </dl>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p>No local pools are configured for {{ protocol() }}.</p>
+        }
+      </div>
+    } @else {
+      <p class="text-body-secondary">
+        This node relays {{ protocol() }}. The upstream server manages its address pools and leases.
+      </p>
+    }
+    @if (series.isLoading()) {
+      <p role="status">Loading DHCP activity…</p>
+    } @else if (series.error()) {
+      <p role="status">DHCP activity could not be loaded.</p>
+    } @else if (!rows().length) {
+      <p>No DHCP activity recorded in this range.</p>
+    } @else {
+      <div class="dhcp-chart-grid">
+        @if (local()) {
+          <div class="dhcp-panel">
+            <h4>Active leases over time</h4>
+            <div class="dhcp-canvas" aria-hidden="true">
+              <c-chart type="line" [data]="leases()" [options]="line()" [customTooltips]="false" />
+            </div>
+          </div>
+          <div class="dhcp-panel">
+            <h4>Messages per bucket</h4>
+            @if (messages().datasets.length) {
+              <div class="dhcp-canvas" aria-hidden="true">
+                <c-chart [data]="messages()" [options]="stacked()" [customTooltips]="false" />
+              </div>
+            } @else {
+              <p>No DHCP messages recorded in this range.</p>
+            }
+          </div>
+        } @else {
+          <div class="dhcp-panel">
+            <h4>Relayed traffic</h4>
+            <div class="dhcp-canvas" aria-hidden="true">
+              <c-chart [data]="relay()" [options]="stacked()" [customTooltips]="false" />
+            </div>
+          </div>
+        }
+      </div>
+      <details (toggle)="showData.set($any($event.target).open)">
+        <summary>View DHCP counts by bucket</summary>
+        @if (showData()) {
+          <div class="dhcp-table" tabindex="0" aria-label="DHCP counts by bucket">
+            <table class="table table-sm">
+              <thead>
+                <tr>
+                  <th scope="col">Bucket start</th>
+                  @if (local()) {
+                    <th scope="col">Active leases</th>
+                    <th scope="col">Received</th>
+                    <th scope="col">Replies</th>
+                  } @else {
+                    <th scope="col">Requests forwarded</th>
+                    <th scope="col">Replies forwarded</th>
+                    <th scope="col">Dropped</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of rows(); track row.bucketStartUtc) {
+                  <tr>
+                    <td>{{ label(row.bucketStartUtc ?? '') }}</td>
+                    @if (local()) {
+                      <td>{{ (row.activeLeases | number) ?? '—' }}</td>
+                      <td>
+                        @for (item of row.received ?? []; track item.key) {
+                          <div>
+                            {{ messageLabel(item.key ?? '') }} {{ item.count ?? 0 | number }}
+                          </div>
+                        }
+                      </td>
+                      <td>
+                        @for (item of row.sent ?? []; track item.key) {
+                          <div>
+                            {{ messageLabel(item.key ?? '') }} {{ item.count ?? 0 | number }}
+                          </div>
+                        }
+                      </td>
+                    } @else {
+                      <td>{{ row.relayRequestsForwarded ?? 0 | number }}</td>
+                      <td>{{ row.relayRepliesForwarded ?? 0 | number }}</td>
+                      <td>{{ row.relayDropped ?? 0 | number }}</td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </details>
+    }
+  </section>
+}

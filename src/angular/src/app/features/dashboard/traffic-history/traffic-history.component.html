@@ -1,7 +1,7 @@
 <section class="traffic-history" aria-labelledby="traffic-heading">
   <header class="traffic-header">
     <h2 id="traffic-heading">Traffic history</h2>
-    @if (history.canReadDns() || history.canReadDhcp()) {
+    @if (history.canReadDns() || history.dhcpActive()) {
       <div class="traffic-filters">
         <label>
           Range
@@ -126,5 +126,8 @@
     }
     <app-traffic-breakdown />
     <app-upstream-latency />
+  }
+  @if (history.dhcpActive()) {
+    <app-dhcp-history />
   }
 </section>
