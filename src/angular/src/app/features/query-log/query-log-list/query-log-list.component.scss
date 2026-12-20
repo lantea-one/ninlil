@@ -34,6 +34,7 @@
 }
 
 .filter-actions {
+  flex: 0 0 100%;
   display: flex;
   justify-content: flex-end;
   flex-wrap: wrap;
@@ -76,4 +77,140 @@
 .error-message {
   margin: 0 var(--ninlil-space-5) var(--ninlil-space-2);
   color: var(--cui-danger, #e55353);
+}
+
+.status-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ninlil-space-1);
+}
+
+.response-time {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.list-filter-button {
+  padding: 0;
+  text-align: start;
+}
+
+.query-detail-row[hidden] {
+  display: none;
+}
+
+.query-detail-row > td {
+  padding: 0;
+  background: var(--cui-tertiary-bg);
+}
+
+// Keep the details within the visible table width even when the table needs horizontal scrolling.
+.table-card {
+  container-type: inline-size;
+}
+
+.query-details {
+  position: sticky;
+  inset-inline-start: 0;
+  max-inline-size: 100cqi;
+  padding: var(--ninlil-space-3) var(--ninlil-space-4);
+  overflow-wrap: anywhere;
+}
+
+.query-details dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--ninlil-space-3);
+  margin: 0 0 var(--ninlil-space-2);
+}
+
+.query-details dd,
+.query-details pre,
+.summary-empty {
+  margin: 0;
+}
+
+.summary-label {
+  margin: 0 0 var(--ninlil-space-1);
+  font-weight: 600;
+}
+
+.query-details pre {
+  white-space: pre-wrap;
+}
+
+// A narrow log keeps the name, time and outcome together. The same disclosure
+// button reveals the remaining cells and their labels along with the answer.
+@container (max-width: 42rem) {
+  .query-log-table .cdk-header-row {
+    position: absolute;
+    clip-path: inset(50%);
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+  }
+
+  .query-log-table {
+    table-layout: fixed;
+  }
+
+  .query-detail-row:not([hidden]),
+  .query-detail-row > td {
+    display: block;
+  }
+
+  .query-result {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr) max-content;
+    align-items: center;
+    padding: var(--ninlil-space-2);
+    border-bottom: 1px solid var(--cui-border-color);
+    overflow-wrap: break-word;
+  }
+
+  .query-result > td {
+    background: transparent;
+    overflow-wrap: anywhere;
+    padding: var(--ninlil-space-1);
+    border: 0;
+  }
+
+  .cdk-column-details button {
+    white-space: nowrap;
+  }
+
+  .cdk-column-queriedName,
+  .cdk-column-occurredAtUtc,
+  .secondary-field {
+    grid-column: 1 / -1;
+  }
+
+  .cdk-column-queriedName {
+    grid-row: 1;
+  }
+
+  .cdk-column-occurredAtUtc {
+    grid-row: 2;
+  }
+
+  .cdk-column-details,
+  .cdk-column-answerSource,
+  .cdk-column-elapsedMicroseconds {
+    grid-row: 3;
+  }
+
+  .query-result:not(.is-expanded) .secondary-field {
+    display: none;
+  }
+
+  .secondary-field::before {
+    content: attr(data-label);
+    font-weight: 600;
+    margin-inline-end: var(--ninlil-space-2);
+  }
+
+  .client-id-button {
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
 }

@@ -184,8 +184,9 @@ no measurement was recorded. Older entries without an opcode read as `Query`.
 At full detail, `answerSummary` can contain up to 512 characters of answer records.
 At `DomainRedacted` or a stricter privacy level, the server removes the queried name,
 matching rule and answer summary before writing new entries. This setting leaves
-existing records unchanged. Policy and upstream labels remain visible. Avoid putting
-client details in these labels.
+existing records unchanged. Policy and upstream labels remain visible. A conditional
+forwarder uses its configured zone name, which can match the queried name at the
+zone apex. Avoid putting client details in these labels.
 
 ### Renew the access token
 

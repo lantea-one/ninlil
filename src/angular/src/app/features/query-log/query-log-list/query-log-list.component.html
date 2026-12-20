@@ -17,7 +17,7 @@
 
 <c-card class="filter-card">
   <c-card-body>
-    <form cForm [formGroup]="filterForm" class="filter-form">
+    <form cForm [formGroup]="filterForm" class="filter-form" (ngSubmit)="search()">
       <div class="field">
         <label cLabel for="query-log-client-address">Client address</label>
         <input
@@ -82,6 +82,44 @@
       </div>
 
       <div class="field">
+        <label cLabel for="query-log-blocked">Blocked status</label>
+        <select cSelect id="query-log-blocked" formControlName="blocked">
+          <option value="">All replies</option>
+          <option value="true">Blocked only</option>
+          <option value="false">Exclude blocked</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label cLabel for="query-log-answer-source">Answer source</label>
+        <select cSelect id="query-log-answer-source" formControlName="answerSource">
+          <option value="">All sources</option>
+          @for (source of sources; track source) {
+            <option [value]="source" [selected]="filterForm.controls.answerSource.value === source">
+              {{ sourceLabel(source) }}
+            </option>
+          }
+        </select>
+      </div>
+
+      <div class="field">
+        <label cLabel for="query-log-block-list-id">Block list ID</label>
+        <input cFormControl id="query-log-block-list-id" formControlName="blockListId" />
+      </div>
+
+      <div class="field">
+        <label cLabel for="query-log-opcode">Opcode</label>
+        <select cSelect id="query-log-opcode" formControlName="opcode">
+          <option value="">All operations</option>
+          @for (opcode of opcodes; track opcode) {
+            <option [value]="opcode" [selected]="filterForm.controls.opcode.value === opcode">
+              {{ opcodeLabel(opcode) }}
+            </option>
+          }
+        </select>
+      </div>
+
+      <div class="field">
         <label cLabel for="query-log-from">From</label>
         <input cFormControl type="datetime-local" id="query-log-from" formControlName="fromUtc" />
       </div>
@@ -90,22 +128,21 @@
         <label cLabel for="query-log-to">To</label>
         <input cFormControl type="datetime-local" id="query-log-to" formControlName="toUtc" />
       </div>
+      <div class="filter-actions">
+        <button cButton type="button" variant="ghost" color="secondary" (click)="resetFilters()">
+          Clear filters
+        </button>
+        <button cButton type="submit" color="primary">
+          <svg cIcon name="cilSearch" size="sm"></svg>
+          Search
+        </button>
+      </div>
     </form>
-
-    <div class="filter-actions">
-      <button cButton variant="ghost" color="secondary" (click)="resetFilters()">
-        Clear filters
-      </button>
-      <button cButton color="primary" (click)="search()">
-        <svg cIcon name="cilSearch" size="sm"></svg>
-        Search
-      </button>
-    </div>
   </c-card-body>
 </c-card>
 
 @if (errorMessage()) {
-  <p class="error-message">{{ errorMessage() }}</p>
+  <p class="error-message" role="alert">{{ errorMessage() }}</p>
 }
 
 @if (loading()) {
@@ -128,8 +165,31 @@
       hover
       [responsive]="true"
       [dataSource]="entries()"
+      [multiTemplateDataRows]="true"
       class="query-log-table"
     >
+      <ng-container cdkColumnDef="details">
+        <th cdk-header-cell *cdkHeaderCellDef>Details</th>
+        <td cdk-cell *cdkCellDef="let entry; let index = dataIndex">
+          @let isExpanded = expandedEntry() === entry;
+          <button
+            cButton
+            type="button"
+            size="sm"
+            variant="outline"
+            color="secondary"
+            [attr.aria-expanded]="isExpanded"
+            [attr.aria-controls]="'query-log-details-' + index"
+            [attr.aria-label]="
+              (isExpanded ? 'Hide' : 'Show') + ' details for ' + (entry.queriedName || 'this query')
+            "
+            (click)="toggleDetails(entry)"
+          >
+            {{ isExpanded ? 'Hide' : 'Show' }}
+          </button>
+        </td>
+      </ng-container>
+
       <ng-container cdkColumnDef="occurredAtUtc">
         <th cdk-header-cell *cdkHeaderCellDef>Occurred at</th>
         <td cdk-cell *cdkCellDef="let entry">{{ entry.occurredAtUtc | date: 'medium' }}</td>
@@ -137,12 +197,14 @@
 
       <ng-container cdkColumnDef="clientAddress">
         <th cdk-header-cell *cdkHeaderCellDef>Client</th>
-        <td cdk-cell *cdkCellDef="let entry">{{ entry.clientAddress ?? '—' }}</td>
+        <td cdk-cell class="secondary-field" data-label="Client" *cdkCellDef="let entry">
+          {{ entry.clientAddress ?? '—' }}
+        </td>
       </ng-container>
 
       <ng-container cdkColumnDef="clientIdentifier">
         <th cdk-header-cell *cdkHeaderCellDef>Client ID</th>
-        <td cdk-cell *cdkCellDef="let entry">
+        <td cdk-cell class="secondary-field" data-label="Client ID" *cdkCellDef="let entry">
           @if (entry.clientIdentifier) {
             <button
               cButton
@@ -163,7 +225,9 @@
 
       <ng-container cdkColumnDef="protocol">
         <th cdk-header-cell *cdkHeaderCellDef>Protocol</th>
-        <td cdk-cell *cdkCellDef="let entry">{{ entry.protocol }}</td>
+        <td cdk-cell class="secondary-field" data-label="Protocol" *cdkCellDef="let entry">
+          {{ entry.protocol }}
+        </td>
       </ng-container>
 
       <ng-container cdkColumnDef="queriedName">
@@ -175,21 +239,139 @@
 
       <ng-container cdkColumnDef="queriedType">
         <th cdk-header-cell *cdkHeaderCellDef>Type</th>
-        <td cdk-cell *cdkCellDef="let entry">{{ entry.queriedType ?? '—' }}</td>
+        <td cdk-cell class="secondary-field" data-label="Type" *cdkCellDef="let entry">
+          {{ entry.queriedType ?? '—' }}
+        </td>
       </ng-container>
 
       <ng-container cdkColumnDef="responseCode">
         <th cdk-header-cell *cdkHeaderCellDef>Response</th>
-        <td cdk-cell *cdkCellDef="let entry">{{ entry.responseCode }}</td>
+        <td cdk-cell class="secondary-field" data-label="Response" *cdkCellDef="let entry">
+          {{ entry.responseCode }}
+        </td>
+      </ng-container>
+
+      <ng-container cdkColumnDef="answerSource">
+        <th cdk-header-cell *cdkHeaderCellDef>Status</th>
+        <td cdk-cell *cdkCellDef="let entry">
+          <div class="status-badges">
+            @if (entry.answerSource; as source) {
+              <c-badge [color]="source === 'Blocked' ? 'danger' : 'secondary'">
+                {{ sourceLabel(source) }}
+              </c-badge>
+            }
+            @if (entry.opcode && opcodeLabel(entry.opcode) !== 'QUERY') {
+              <c-badge color="info">{{ opcodeLabel(entry.opcode) }}</c-badge>
+            }
+          </div>
+        </td>
+      </ng-container>
+
+      <ng-container cdkColumnDef="elapsedMicroseconds">
+        <th cdk-header-cell *cdkHeaderCellDef>Response time</th>
+        <td cdk-cell *cdkCellDef="let entry" class="response-time">
+          @if (entry.elapsedMicroseconds >= 1000) {
+            {{ entry.elapsedMicroseconds / 1000 | number: '1.0-3' }} ms
+          } @else if (entry.elapsedMicroseconds > 0) {
+            {{ entry.elapsedMicroseconds | number }} µs
+          } @else {
+            —
+          }
+        </td>
       </ng-container>
 
       <ng-container cdkColumnDef="answerCount">
         <th cdk-header-cell *cdkHeaderCellDef>Answers</th>
-        <td cdk-cell *cdkCellDef="let entry">{{ entry.answerCount }}</td>
+        <td cdk-cell class="secondary-field" data-label="Answers" *cdkCellDef="let entry">
+          {{ entry.answerCount }}
+        </td>
+      </ng-container>
+
+      <ng-container cdkColumnDef="outcomeDetail">
+        <td cdk-cell *cdkCellDef="let entry" [attr.colspan]="displayedColumns.length">
+          @if (expandedEntry() === entry) {
+            <div class="query-details">
+              <dl>
+                @if (entry.blockKind; as kind) {
+                  <div>
+                    <dt>Policy</dt>
+                    <dd>{{ blockKindLabel(kind) }}</dd>
+                  </div>
+                }
+                @if (entry.blockListId || entry.blockListName) {
+                  <div>
+                    <dt>Block list</dt>
+                    <dd>{{ entry.blockListName || entry.blockListId }}</dd>
+                    @if (entry.blockListId) {
+                      <dd>
+                        <button
+                          cButton
+                          type="button"
+                          size="sm"
+                          color="link"
+                          class="list-filter-button"
+                          (click)="filterByBlockList(entry.blockListId)"
+                        >
+                          Filter by this list
+                        </button>
+                      </dd>
+                    }
+                  </div>
+                }
+                @if (entry.blockRule) {
+                  <div>
+                    <dt>Matched rule</dt>
+                    <dd>
+                      <code>{{ entry.blockRule }}</code>
+                    </dd>
+                  </div>
+                }
+                <div>
+                  <dt>Upstream</dt>
+                  <dd>{{ entry.upstream || '—' }}</dd>
+                </div>
+                <div>
+                  <dt>Opcode</dt>
+                  <dd>{{ entry.opcode ? opcodeLabel(entry.opcode) : '—' }}</dd>
+                </div>
+                <div>
+                  <dt>AD flag</dt>
+                  <dd>
+                    {{
+                      entry.isAuthenticData === true
+                        ? 'Set'
+                        : entry.isAuthenticData === false
+                          ? 'Clear'
+                          : '—'
+                    }}
+                  </dd>
+                </div>
+              </dl>
+              <p class="summary-label">Answer summary</p>
+              @if (entry.answerSummary) {
+                <pre>{{ entry.answerSummary }}</pre>
+              } @else {
+                <p class="summary-empty">No answer summary recorded.</p>
+              }
+            </div>
+          }
+        </td>
       </ng-container>
 
       <tr cdk-header-row *cdkHeaderRowDef="displayedColumns"></tr>
-      <tr cdk-row *cdkRowDef="let row; columns: displayedColumns"></tr>
+      <tr
+        cdk-row
+        *cdkRowDef="let row; columns: displayedColumns"
+        class="query-result"
+        [class.is-expanded]="expandedEntry() === row"
+      ></tr>
+      <tr
+        cdk-row
+        *cdkRowDef="let row; let index = dataIndex; columns: detailColumns"
+        [id]="'query-log-details-' + index"
+        [hidden]="expandedEntry() !== row"
+        class="query-detail-row"
+      ></tr>
     </table>
 
     <app-coreui-pagination
