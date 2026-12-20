@@ -377,6 +377,8 @@ model/filterListWriteRequest.ts
 model/filterPatternPreviewMatch.ts
 model/filterPatternPreviewRequest.ts
 model/filterPatternPreviewResult.ts
+model/filteringPauseRequest.ts
+model/filteringPauseStatus.ts
 model/filteringSettingsDetail.ts
 model/forgotPasswordRequest.ts
 model/forgotPasswordResult.ts

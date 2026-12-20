@@ -12655,7 +12655,8 @@
                   "sinkholeAddressV6": "::",
                   "sinkholeTimeToLiveSeconds": 60,
                   "precedence": "AllowWins",
-                  "blockCnameCloaking": true
+                  "blockCnameCloaking": true,
+                  "pausedUntilUtc": "2030-01-01T12:15:00+00:00"
                 }
               }
             }
@@ -12809,6 +12810,82 @@
                       "note": "Written to the configuration file. The OpenID Connect authentication scheme reads 'enable', 'authority', 'clientId', 'clientSecret' and 'scopes' only once, while the application is starting up -- a restart is required before a change to any of them changes how admin sign-in through your identity provider works. 'displayName' applies at once."
                     }
                   }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
+      }
+    },
+    "/api/filtering-settings/pause": {
+      "post": {
+        "tags": [
+          "FilteringSettings"
+        ],
+        "summary": "Pauses domain and response list checks on this server for 1 to 1440 minutes,\nreplacing any existing deadline. Client-source rules and parental schedules still\napply. Requires `filteringsettings:write`.\nReturns 409 if the environment controls the pause deadline.",
+        "operationId": "apiFilteringSettingsPausePost",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FilteringPauseRequest"
+              },
+              "example": {
+                "durationMinutes": 15
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilteringPauseStatus"
+                },
+                "example": {
+                  "pausedUntilUtc": "2030-01-01T12:15:00+00:00"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
+      }
+    },
+    "/api/filtering-settings/resume": {
+      "post": {
+        "tags": [
+          "FilteringSettings"
+        ],
+        "summary": "Clears the local filter list pause without changing whether filtering is enabled.\nRequires `filteringsettings:write`.\nReturns 409 if the environment controls the pause deadline.",
+        "operationId": "apiFilteringSettingsResumePost",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilteringPauseStatus"
+                },
+                "example": {
+                  "pausedUntilUtc": null
                 }
               }
             }
@@ -33133,6 +33210,31 @@
         "additionalProperties": false,
         "description": "This class carries the result of previewing a candidate filter list entry pattern, the\nresponse of `POST /api/filter-pattern-preview`."
       },
+      "FilteringPauseRequest": {
+        "type": "object",
+        "properties": {
+          "durationMinutes": {
+            "type": "integer",
+            "description": "Whole minutes from now, from 1 through 1440.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Requests a temporary pause of domain and response list checks on this server."
+      },
+      "FilteringPauseStatus": {
+        "type": "object",
+        "properties": {
+          "pausedUntilUtc": {
+            "type": "string",
+            "description": "The new UTC deadline, or null after resuming.",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Reports the deadline saved by a filtering pause or resume action."
+      },
       "FilteringSettingsDetail": {
         "type": "object",
         "properties": {
@@ -33164,10 +33266,16 @@
           "blockCnameCloaking": {
             "type": "boolean",
             "description": "Whether an answer is also blocked when one of its CNAME targets is blocked. Defaults to true."
+          },
+          "pausedUntilUtc": {
+            "type": "string",
+            "description": "When list checks resume on this server, or null without an active pause.",
+            "format": "date-time",
+            "nullable": true
           }
         },
         "additionalProperties": false,
-        "description": "This record is the REST shape of the filtering engine settings (configuration section\n`DnsServer:Filtering`) that `GET /api/filtering-settings` returns. Nothing in it\nis secret, so a `PATCH` to the same endpoint accepts the same fields. The lists\nthemselves are managed through `/api/filter-lists`."
+        "description": "This record is the REST shape of the filtering engine settings (configuration section\n`DnsServer:Filtering`) that `GET /api/filtering-settings` returns. Use the pause and\nresume actions to change the deadline and PATCH for other settings. Manage lists through\n`/api/filter-lists`."
       },
       "ForgotPasswordRequest": {
         "type": "object",

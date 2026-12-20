@@ -190,6 +190,8 @@ export * from './filterListWriteRequest';
 export * from './filterPatternPreviewMatch';
 export * from './filterPatternPreviewRequest';
 export * from './filterPatternPreviewResult';
+export * from './filteringPauseRequest';
+export * from './filteringPauseStatus';
 export * from './filteringSettingsDetail';
 export * from './forgotPasswordRequest';
 export * from './forgotPasswordResult';

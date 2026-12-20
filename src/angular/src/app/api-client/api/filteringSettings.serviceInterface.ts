@@ -11,6 +11,8 @@ import { HttpHeaders }                                       from '@angular/comm
 
 import { Observable }                                        from 'rxjs';
 
+import { FilteringPauseRequest } from '../model/models';
+import { FilteringPauseStatus } from '../model/models';
 import { FilteringSettingsDetail } from '../model/models';
 import { RuntimeSettingsWriteResult } from '../model/models';
 
@@ -20,6 +22,10 @@ import { Configuration }                                     from '../configurat
 
 export interface ApiFilteringSettingsPatchRequestParams {
     body?: any | null;
+}
+
+export interface ApiFilteringSettingsPausePostRequestParams {
+    filteringPauseRequest?: FilteringPauseRequest;
 }
 
 
@@ -41,5 +47,20 @@ export interface FilteringSettingsServiceInterface {
 * @param requestParameters
      */
     apiFilteringSettingsPatch(requestParameters: ApiFilteringSettingsPatchRequestParams, extraHttpRequestParams?: any): Observable<RuntimeSettingsWriteResult>;
+
+    /**
+     * Pauses domain and response list checks on this server for 1 to 1440 minutes, replacing any existing deadline. Client-source rules and parental schedules still apply. Requires &#x60;filteringsettings:write&#x60;. Returns 409 if the environment controls the pause deadline.
+     * 
+     * @endpoint post /api/filtering-settings/pause
+* @param requestParameters
+     */
+    apiFilteringSettingsPausePost(requestParameters: ApiFilteringSettingsPausePostRequestParams, extraHttpRequestParams?: any): Observable<FilteringPauseStatus>;
+
+    /**
+     * Clears the local filter list pause without changing whether filtering is enabled. Requires &#x60;filteringsettings:write&#x60;. Returns 409 if the environment controls the pause deadline.
+     * 
+     * @endpoint post /api/filtering-settings/resume
+*/
+    apiFilteringSettingsResumePost(extraHttpRequestParams?: any): Observable<FilteringPauseStatus>;
 
 }
