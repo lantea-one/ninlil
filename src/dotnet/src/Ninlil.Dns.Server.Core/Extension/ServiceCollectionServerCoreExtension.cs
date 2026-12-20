@@ -7,6 +7,7 @@ using Ninlil.Dns.Server.Core.Cookies;
 using Ninlil.Dns.Server.Core.Dns64;
 using Ninlil.Dns.Server.Core.Events;
 using Ninlil.Dns.Server.Core.Events.Broker;
+using Ninlil.Dns.Server.Core.Hygiene;
 using Ninlil.Dns.Server.Core.Pipeline;
 using Ninlil.Dns.Server.Core.Resolution;
 using Ninlil.Dns.Server.Core.Transport;
@@ -55,6 +56,10 @@ public static class ServiceCollectionServerCoreExtension
         );
         instance.Configure<Dns64Options>(configuration.GetSection(Dns64Options.SectionName));
 
+        instance.Configure<DnsHygieneOptions>(
+            configuration.GetSection(DnsHygieneOptions.SectionName)
+        );
+        instance.AddSingleton<LocalNetworkGuard>();
         instance.AddSingleton<IDnsQueryDispatcher, DnsQueryDispatcher>();
 
         // DnsCookieService needs no storage, so it lives here and is always registered; it is

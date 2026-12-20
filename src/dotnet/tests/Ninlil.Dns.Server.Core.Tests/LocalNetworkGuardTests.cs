@@ -1,0 +1,206 @@
+using System.Net;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Ninlil.Dns.Common.Enum;
+using Ninlil.Dns.Common.Wire;
+using Ninlil.Dns.Common.Wire.Records;
+using Ninlil.Dns.Server.Core.Extension;
+using Ninlil.Dns.Server.Core.Hygiene;
+using Ninlil.Dns.Server.Core.Resolution;
+using Ninlil.Dns.Server.Core.Tests.Fakes;
+
+// Define our namespace.
+namespace Ninlil.Dns.Server.Core.Tests;
+
+/// <summary>Exercises local resolution with ordered in-memory sources and checks empty-zone replies on decoded queries.</summary>
+public class LocalNetworkGuardTests
+{
+    /// <summary>A higher-priority source owns the name even if a lower-priority source has the requested type.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TryResolveAsync_KnownName_UsesFirstSourceEvenWhenUnknownNamesCanLeave(
+        bool keepLocal
+    )
+    {
+        Source dhcp = new(LocalHostNameSourceOrder.DhcpRegisteredNames, 20);
+        Source hosts = new(LocalHostNameSourceOrder.HostsFiles, 21);
+        LocalNetworkGuard guard = new(
+            new StaticOptionsMonitor<DnsHygieneOptions>(
+                new() { KeepSingleLabelNamesLocal = keepLocal }
+            ),
+            [hosts, dhcp]
+        );
+        DnsQueryContext context = Query("nas", DnsResourceRecordTypeEnum.A);
+        using CancellationTokenSource cancellation = new();
+        DnsQueryResolution result = await guard.TryResolveAsync(context, cancellation.Token);
+        Assert.True(result.IsHandled);
+        Assert.False(result.Response.IsAuthoritativeAnswer);
+        Assert.Equal(DnsResponseCodeEnum.NoError, result.Response.ResponseCode);
+        DnsResourceRecord address = Assert.Single(result.Response.Answers);
+        Assert.Equal(DnsName.Parse("nas"), address.Name);
+        Assert.Equal(IPAddress.Parse("192.168.1.20"), new IPAddress(address.Data));
+        Assert.Equal(120u, address.TimeToLive);
+        Assert.Equal(DnsAnswerSourceEnum.Authoritative, context.Outcome.AnswerSource);
+        Assert.Null(context.Outcome.Upstream);
+        Assert.Equal(context.RemoteAddress, dhcp.Client);
+        Assert.Equal(cancellation.Token, dhcp.Token);
+
+        DnsQueryResolution empty = await guard.TryResolveAsync(
+            Query("nas", DnsResourceRecordTypeEnum.Aaaa)
+        );
+        Assert.Equal(DnsResponseCodeEnum.NoError, empty.Response.ResponseCode);
+        Assert.Empty(empty.Response.Answers);
+        Assert.Empty(empty.Response.AuthorityRecords);
+        Assert.Equal(0, hosts.Calls);
+
+        DnsQueryResolution unknown = await guard.TryResolveAsync(
+            Query("foo", DnsResourceRecordTypeEnum.A)
+        );
+        Assert.Equal(keepLocal, unknown.IsHandled);
+        Assert.Equal(1, hosts.Calls);
+        if (keepLocal)
+        {
+            Assert.Equal(DnsResponseCodeEnum.NxDomain, unknown.Response.ResponseCode);
+            Assert.False(unknown.Response.IsAuthoritativeAnswer);
+            Assert.Empty(unknown.Response.AuthorityRecords);
+        }
+    }
+
+    /// <summary>Configuration reloads affect the next query and do not require a new resolver.</summary>
+    [Fact]
+    public async Task TryResolveAsync_ReloadingSettings_ChangesOnlyTheSelectedRule()
+    {
+        IConfigurationRoot config = new ConfigurationBuilder().AddInMemoryCollection().Build();
+        using ServiceProvider services = new ServiceCollection()
+            .AddNinlilDnsServerCore(config)
+            .BuildServiceProvider();
+        LocalNetworkGuard guard = services.GetRequiredService<LocalNetworkGuard>();
+        DnsQueryContext reverse = Query("2.10.in-addr.arpa", DnsResourceRecordTypeEnum.Ptr);
+        DnsQueryContext bare = Query("nas", DnsResourceRecordTypeEnum.A);
+        Assert.True((await guard.TryResolveAsync(reverse)).IsHandled);
+        Assert.True((await guard.TryResolveAsync(bare)).IsHandled);
+        config["DnsServer:Hygiene:AnswerPrivateReverseLocally"] = "false";
+        config.Reload();
+        Assert.False((await guard.TryResolveAsync(reverse)).IsHandled);
+        Assert.True((await guard.TryResolveAsync(bare)).IsHandled);
+        config["DnsServer:Hygiene:KeepSingleLabelNamesLocal"] = "false";
+        config.Reload();
+        Assert.False((await guard.TryResolveAsync(bare)).IsHandled);
+    }
+
+    /// <summary>Reverse name errors name the enclosing zone and keep client flags without claiming validation.</summary>
+    [Theory]
+    [InlineData("5.168.192.in-addr.arpa", "168.192.in-addr.arpa")]
+    [InlineData("A.B.d.f.ip6.arpa", "d.f.ip6.arpa")]
+    public async Task TryResolveAsync_ReverseName_ReturnsAuthoritativeDenial(
+        string text,
+        string zone
+    )
+    {
+        DnsQueryContext query = Query(text, DnsResourceRecordTypeEnum.Ptr);
+        query.Request.Edns = new DnsEdnsOptions(0, 4096, true, []);
+        DnsMessage reply = (await LocalNetworkGuard.Default.TryResolveAsync(query)).Response;
+        Assert.Equal(DnsResponseCodeEnum.NxDomain, reply.ResponseCode);
+        Assert.Equal(query.Request.Id, reply.Id);
+        Assert.True(
+            reply.IsResponse
+                && reply.IsAuthoritativeAnswer
+                && reply.RecursionAvailable
+                && reply.RecursionDesired
+        );
+        Assert.True(reply.CheckingDisabled);
+        Assert.False(reply.AuthenticData);
+        Assert.True(reply.Edns.DnssecOk);
+        Assert.Equal(query.Request.Questions, reply.Questions);
+        Assert.Empty(reply.Answers);
+        DnsResourceRecord record = Assert.Single(reply.AuthorityRecords);
+        Assert.Equal(DnsName.Parse(zone), record.Name);
+        SoaRecordData soa = Assert.IsType<SoaRecordData>(
+            DnsRecordDataCodecRegistry.Decode(record.Type, record.Data)
+        );
+        Assert.Equal(record.Name, soa.PrimaryNameServer);
+        Assert.Equal(DnsName.Parse("nobody.invalid"), soa.ResponsiblePersonMailbox);
+        Assert.Equal(record.TimeToLive, soa.MinimumTtlSeconds);
+    }
+
+    /// <summary>The empty zone itself exists and has both SOA and NS data (RFC 6303 §3).</summary>
+    [Theory]
+    [InlineData(DnsResourceRecordTypeEnum.Soa)]
+    [InlineData(DnsResourceRecordTypeEnum.NS)]
+    [InlineData(DnsResourceRecordTypeEnum.Ptr)]
+    public async Task TryResolveAsync_ZoneApex_ReturnsDataOrNoData(DnsResourceRecordTypeEnum type)
+    {
+        DnsMessage reply = (
+            await LocalNetworkGuard.Default.TryResolveAsync(Query("10.in-addr.arpa", type))
+        ).Response;
+        Assert.Equal(DnsResponseCodeEnum.NoError, reply.ResponseCode);
+        Assert.True(reply.IsAuthoritativeAnswer);
+        if (type == DnsResourceRecordTypeEnum.Ptr)
+        {
+            Assert.Empty(reply.Answers);
+            Assert.Equal(DnsResourceRecordTypeEnum.Soa, Assert.Single(reply.AuthorityRecords).Type);
+        }
+        else
+            Assert.Equal(type, Assert.Single(reply.Answers).Type);
+    }
+
+    private static DnsQueryContext Query(string text, DnsResourceRecordTypeEnum type) =>
+        new(
+            new DnsMessage
+            {
+                Id = 123,
+                RecursionDesired = true,
+                CheckingDisabled = true,
+                Questions = [new DnsQuestion(DnsName.Parse(text), type, DnsClassEnum.Internet)],
+            },
+            DnsTransportProtocolEnum.Udp,
+            IPAddress.Loopback,
+            DateTimeOffset.UtcNow
+        );
+
+    /// <summary>Knows one IPv4 host whose qualified record needs a single-label owner.</summary>
+    private sealed class Source(int order, byte last) : ILocalHostNameSource
+    {
+        /// <inheritdoc/>
+        public int Order => order;
+
+        /// <summary>Number of lookups received.</summary>
+        public int Calls { get; private set; }
+
+        /// <summary>Client passed to the latest lookup.</summary>
+        public IPAddress Client { get; private set; }
+
+        /// <summary>Cancellation token passed to the latest lookup.</summary>
+        public CancellationToken Token { get; private set; }
+
+        /// <inheritdoc/>
+        public ValueTask<LocalHostNameAnswer> FindAsync(
+            DnsName name,
+            DnsResourceRecordTypeEnum type,
+            IPAddress client,
+            CancellationToken stoppingToken
+        )
+        {
+            Calls++;
+            Client = client;
+            Token = stoppingToken;
+            if (name != DnsName.Parse("nas"))
+                return ValueTask.FromResult(LocalHostNameAnswer.NotFound);
+            DnsResourceRecord address = new(
+                DnsName.Parse("nas.lan"),
+                DnsResourceRecordTypeEnum.A,
+                DnsClassEnum.Internet,
+                120,
+                [192, 168, 1, last]
+            );
+            return ValueTask.FromResult(
+                new LocalHostNameAnswer(
+                    true,
+                    type == address.Type ? [address] : [],
+                    DnsAnswerSourceEnum.Authoritative
+                )
+            );
+        }
+    }
+}

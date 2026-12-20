@@ -15,6 +15,9 @@ public sealed class FakeIterativeResolutionEngine : IIterativeResolutionEngine
         IterativeResolutionResult
     > _results = [];
 
+    /// <summary>Counts requests reaching the fake engine from the resolver.</summary>
+    public int QueryCount { get; private set; }
+
     public void AddResult(
         DnsName name,
         DnsResourceRecordTypeEnum type,
@@ -49,10 +52,13 @@ public sealed class FakeIterativeResolutionEngine : IIterativeResolutionEngine
         CancellationToken stoppingToken = default
     ) => Resolve(name, type);
 
-    private Task<IterativeResolutionResult> Resolve(DnsName name, DnsResourceRecordTypeEnum type) =>
-        Task.FromResult(
+    private Task<IterativeResolutionResult> Resolve(DnsName name, DnsResourceRecordTypeEnum type)
+    {
+        QueryCount++;
+        return Task.FromResult(
             _results.TryGetValue((name, type), out IterativeResolutionResult result)
                 ? result
                 : IterativeResolutionResult.ServFail()
         );
+    }
 }

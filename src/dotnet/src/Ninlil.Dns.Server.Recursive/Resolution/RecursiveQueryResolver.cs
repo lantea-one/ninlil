@@ -5,6 +5,7 @@ using Ninlil.Dns.Common.Wire.Records;
 using Ninlil.Dns.Server.Core.AccessControl;
 using Ninlil.Dns.Server.Core.ClientSubnet;
 using Ninlil.Dns.Server.Core.Dns64;
+using Ninlil.Dns.Server.Core.Hygiene;
 using Ninlil.Dns.Server.Core.Resolution;
 using Ninlil.Dns.Server.Recursive.Validation;
 
@@ -51,13 +52,15 @@ namespace Ninlil.Dns.Server.Recursive.Resolution;
 ///     none. <see langword="null" /> (the default) disables DNS64, the same as
 ///     <see cref="Dns64Options.Enable" /> being off.
 /// </param>
+/// <param name="localNetworkGuard">Answers local names before the resolver goes upstream.</param>
 public class RecursiveQueryResolver(
     IIterativeResolutionEngine engine,
     IDnssecValidator validator,
     IOptionsMonitor<RecursiveServerOptions> options,
     IDnsAccessControlEngine accessControlEngine = null,
     EdnsClientSubnetService clientSubnetService = null,
-    Dns64SynthesisService dns64Service = null
+    Dns64SynthesisService dns64Service = null,
+    LocalNetworkGuard localNetworkGuard = null
 ) : IDnsQueryResolver
 {
     /// <inheritdoc />
@@ -88,6 +91,12 @@ public class RecursiveQueryResolver(
 
         if (question.Class != DnsClassEnum.Internet)
             return DnsQueryResolution.NotHandled;
+
+        DnsQueryResolution local = await (
+            localNetworkGuard ?? LocalNetworkGuard.Default
+        ).TryResolveAsync(context, stoppingToken);
+        if (local.IsHandled)
+            return local;
 
         bool clientRequestedDnssec = request.Edns?.DnssecOk == true;
 
