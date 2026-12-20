@@ -1,3 +1,5 @@
+using Ninlil.Dns.Common.Enum;
+
 // Define our namespace.
 namespace Ninlil.Dns.Common.Wire;
 
@@ -26,4 +28,31 @@ public record DnsEdnsOptions(
     ushort RequestorPayloadSize,
     bool DnssecOk,
     IReadOnlyList<DnsEdnsOption> Options
-);
+)
+{
+    /// <summary>
+    ///     Appends a diagnostic to a copy of these options. RFC 8914 §3 allows several errors
+    ///     in one response, so existing diagnostics stay in place.
+    /// </summary>
+    /// <exception cref="ArgumentException">The options together exceed the OPT data length.</exception>
+    public DnsEdnsOptions WithExtendedError(
+        ExtendedDnsErrorCodeEnum infoCode,
+        string extraText = ""
+    )
+    {
+        DnsEdnsOption error = new ExtendedDnsError(infoCode, extraText).Encode();
+        // Each option contributes two 16-bit header fields to the OPT record's RDLENGTH.
+        const int headerSize = 2 * sizeof(ushort);
+        int remaining = ushort.MaxValue - headerSize - error.Data.Length;
+        foreach (DnsEdnsOption option in Options)
+        {
+            if (option.Data.Length > remaining - headerSize)
+                throw new ArgumentException(
+                    "The extended error does not fit alongside the existing EDNS options.",
+                    nameof(extraText)
+                );
+            remaining -= headerSize + option.Data.Length;
+        }
+        return this with { Options = [.. Options, error] };
+    }
+}
