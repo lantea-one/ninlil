@@ -197,7 +197,7 @@ public sealed record Sighting(IPAddress Address, DateTimeOffset SeenAtUtc);
 ///     This record holds every sighting drained from <see cref="ClientPresenceTracker" /> in one
 ///     flush.
 /// </summary>
-/// <param name="Identities">Sightings of already-known identifiers, keyed by protocol version and lowercase identifier.</param>
+/// <param name="Identities">Sightings of DHCP identities, keyed by protocol version and lowercase identifier.</param>
 /// <param name="HardwareAddresses">Sightings of hardware addresses, keyed by lowercase hex MAC and address family.</param>
 /// <param name="SourceAddresses">Sightings of source addresses still awaiting identity resolution.</param>
 public sealed record ClientPresenceSnapshot(

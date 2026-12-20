@@ -19,7 +19,7 @@ namespace Ninlil.Dns.Server.ClientIdentity.Tests;
 ///     <see cref="ClientPresenceFlushService" /> together against a temporary SQLite database: each
 ///     sighting kind reaching the right stored address, family-safe address updates, source
 ///     addresses resolved through <see cref="IClientIdentityResolver" />, and sightings that must
-///     never move presence backwards or touch unknown devices.
+///     never move presence backwards. It also checks discovery of hardware identities.
 /// </summary>
 public sealed class ClientPresenceFlushServiceTests : IAsyncLifetime
 {
@@ -37,6 +37,9 @@ public sealed class ClientPresenceFlushServiceTests : IAsyncLifetime
 
     /// <summary>The tracker sightings are recorded into.</summary>
     private readonly ClientPresenceTracker _tracker = new();
+
+    /// <summary>The live options observed by the test service.</summary>
+    private readonly ClientPresenceOptions _options = new();
 
     /// <summary>The host providing the Entity Framework repositories.</summary>
     private IHost _host;
@@ -61,7 +64,7 @@ public sealed class ClientPresenceFlushServiceTests : IAsyncLifetime
         _flush = new ClientPresenceFlushService(
             _tracker,
             _host.Services.GetRequiredService<IServiceScopeFactory>(),
-            new StaticOptionsMonitor<ClientPresenceOptions>(new ClientPresenceOptions()),
+            new StaticOptionsMonitor<ClientPresenceOptions>(_options),
             NullLogger<ClientPresenceFlushService>.Instance
         );
     }
@@ -311,15 +314,15 @@ public sealed class ClientPresenceFlushServiceTests : IAsyncLifetime
     }
 
     /// <summary>
-    ///     This test checks that a sighting of an unregistered device changes nothing.
+    ///     An unknown identifier without a hardware link does not create a device.
     /// </summary>
     [Fact]
-    public async Task ASightingOfAnUnknownDeviceChangesNothing()
+    public async Task FlushAsync_ForUnknownIdentityWithoutMac_CreatesNothing()
     {
         Guid[] ids = await SeedDeviceAsync((Mac, InternetProtocolVersionEnum.IPv4));
 
         _tracker.RecordIdentity(
-            "11:22:33:44:55:66",
+            "unlinked-identifier",
             InternetProtocolVersionEnum.IPv4,
             null,
             DateTimeOffset.UtcNow
@@ -327,6 +330,196 @@ public sealed class ClientPresenceFlushServiceTests : IAsyncLifetime
 
         Assert.Equal(0, await _flush.FlushAsync());
         Assert.Null((await ReadAsync(ids[0])).LastSeenUtc);
+    }
+
+    /// <summary>Discovery stores one MAC identity and notifies the client directory about it.</summary>
+    [Fact]
+    public async Task FlushAsync_ForAnUnknownHardwareSighting_CreatesADiscoveredClient()
+    {
+        List<Type> signalled = [];
+        using IDisposable subscription = _host
+            .Services.GetRequiredService<IEntityChangeNotifier>()
+            .Subscribe([typeof(DnsClientAddressEntity)], types => signalled.AddRange(types));
+        DateTimeOffset seen = DateTimeOffset.UtcNow;
+        _tracker.RecordHardwareAddress(
+            Convert.FromHexString("AABBCCDDEE01"),
+            IPAddress.Parse("192.0.2.10"),
+            seen
+        );
+
+        await _flush.FlushAsync();
+
+        (IReadOnlyList<DnsClientEntity> clients, IReadOnlyList<DnsClientAddressEntity> addresses) =
+            await ReadRegistryAsync();
+        DnsClientEntity client = Assert.Single(clients);
+        Assert.Equal(DnsClientOriginEnum.Discovered, client.Origin);
+        Assert.False(client.IsAcknowledged);
+        Assert.Null(client.DisplayName);
+        DnsClientAddressEntity entry = Assert.Single(addresses);
+        Assert.Equal(client.Id, entry.ClientId);
+        Assert.Equal(Mac, entry.ClientIdentifier);
+        Assert.Equal(InternetProtocolVersionEnum.IPv4, entry.ProtocolVersion);
+        Assert.Equal(seen, entry.FirstSeenUtc);
+        Assert.Equal(seen, entry.LastSeenUtc);
+        Assert.Equal("192.0.2.10", entry.Address);
+        Assert.Contains(typeof(DnsClientAddressEntity), signalled);
+    }
+
+    /// <summary>Unknown hardware can be observed without creating a device when discovery is off.</summary>
+    [Fact]
+    public async Task FlushAsync_WithDiscoveryDisabled_CreatesNothing()
+    {
+        _options.EnableDeviceDiscovery = false;
+        _tracker.RecordHardwareAddress(
+            Convert.FromHexString("AABBCCDDEE01"),
+            IPAddress.Loopback,
+            DateTimeOffset.UtcNow
+        );
+        await _flush.FlushAsync();
+        Assert.Empty((await ReadRegistryAsync()).Clients);
+    }
+
+    /// <summary>A DNS query alone cannot create a persistent device.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task FlushAsync_ForSourceAddressOnly_CreatesNothing(bool resolved)
+    {
+        IPAddress address = IPAddress.Parse("192.0.2.10");
+        if (resolved)
+            _resolver.Map(address, Mac, InternetProtocolVersionEnum.IPv4);
+        _tracker.RecordSourceAddress(address, DateTimeOffset.UtcNow);
+        await _flush.FlushAsync();
+        Assert.Empty((await ReadRegistryAsync()).Clients);
+    }
+
+    /// <summary>The registered DUID owns sightings of its embedded MAC.</summary>
+    [Fact]
+    public async Task FlushAsync_ForKnownDuidHardware_UpdatesExistingDevice()
+    {
+        Guid[] ids = await SeedDeviceAsync(
+            ("00:03:00:01:aa:bb:cc:dd:ee:01", InternetProtocolVersionEnum.IPv6)
+        );
+        DateTimeOffset seen = DateTimeOffset.UtcNow;
+        _tracker.RecordHardwareAddress(
+            Convert.FromHexString("AABBCCDDEE01"),
+            IPAddress.Parse("2001:db8::10"),
+            seen
+        );
+
+        Assert.Equal(1, await _flush.FlushAsync());
+        Assert.Equal(seen, (await ReadAsync(ids[0])).LastSeenUtc);
+        Assert.Single((await ReadRegistryAsync()).Clients);
+    }
+
+    /// <summary>An IPv6 address on a MAC identity stays current until IPv4 is observed.</summary>
+    [Fact]
+    public async Task FlushAsync_ForDiscoveredIpv6Address_RefreshesItUntilIpv4IsSeen()
+    {
+        byte[] mac = Convert.FromHexString("AABBCCDDEE01");
+        DateTimeOffset seen = DateTimeOffset.UtcNow;
+        _tracker.RecordHardwareAddress(mac, IPAddress.Parse("2001:db8::10"), seen);
+        await _flush.FlushAsync();
+        DnsClientAddressEntity entry = Assert.Single((await ReadRegistryAsync()).Addresses);
+        Assert.Equal(InternetProtocolVersionEnum.IPv4, entry.ProtocolVersion);
+        Assert.Equal("2001:db8::10", entry.Address);
+
+        _tracker.RecordHardwareAddress(mac, IPAddress.Parse("2001:db8::11"), seen.AddSeconds(1));
+        await _flush.FlushAsync();
+        Assert.Equal("2001:db8::11", (await ReadAsync(entry.Id)).Address);
+
+        _tracker.RecordHardwareAddress(mac, IPAddress.Parse("192.0.2.10"), seen.AddSeconds(2));
+        _tracker.RecordHardwareAddress(mac, IPAddress.Parse("2001:db8::12"), seen.AddSeconds(3));
+        await _flush.FlushAsync();
+        Assert.Equal("192.0.2.10", (await ReadAsync(entry.Id)).Address);
+
+        _tracker.RecordHardwareAddress(mac, IPAddress.Parse("2001:db8::13"), seen.AddSeconds(4));
+        await _flush.FlushAsync();
+        DnsClientAddressEntity updated = await ReadAsync(entry.Id);
+        Assert.Equal("192.0.2.10", updated.Address);
+        Assert.Equal(seen.AddSeconds(4), updated.LastSeenUtc);
+    }
+
+    /// <summary>Link keys coalesce simultaneous MAC and DHCPv6 identity sightings and allow future sightings to update the row.</summary>
+    [Fact]
+    public async Task FlushAsync_ForDualStackSightings_CreatesAndUpdatesOneDevice()
+    {
+        const string duid = "00:03:00:01:aa:bb:cc:dd:ee:01";
+        DateTimeOffset seen = DateTimeOffset.UtcNow;
+        _tracker.RecordHardwareAddress(
+            Convert.FromHexString("AABBCCDDEE01"),
+            IPAddress.Parse("192.0.2.10"),
+            seen
+        );
+        _tracker.RecordIdentity(
+            duid,
+            InternetProtocolVersionEnum.IPv6,
+            IPAddress.Parse("2001:db8::10"),
+            seen
+        );
+        await _flush.FlushAsync();
+        DnsClientAddressEntity entry = Assert.Single((await ReadRegistryAsync()).Addresses);
+        Assert.Equal(Mac, entry.ClientIdentifier);
+        Assert.Equal("192.0.2.10", entry.Address);
+        _tracker.RecordIdentity(
+            duid,
+            InternetProtocolVersionEnum.IPv6,
+            IPAddress.Parse("2001:db8::10"),
+            seen.AddSeconds(1)
+        );
+        await _flush.FlushAsync();
+        Assert.Single((await ReadRegistryAsync()).Clients);
+        DnsClientAddressEntity current = Assert.Single((await ReadRegistryAsync()).Addresses);
+        Assert.Equal(entry.Id, current.Id);
+        Assert.Equal(seen.AddSeconds(1), current.LastSeenUtc);
+        Assert.Equal("192.0.2.10", current.Address);
+    }
+
+    /// <summary>Many new hardware identities in one flush are bounded by a single creation limit.</summary>
+    [Fact]
+    public async Task FlushAsync_ForMoreHardwareThanDiscoveryLimit_CreatesOnlyTheLimitAndWarnsOnce()
+    {
+        RecordingLogger logger = new();
+        using ClientPresenceFlushService service = new(
+            _tracker,
+            _host.Services.GetRequiredService<IServiceScopeFactory>(),
+            new StaticOptionsMonitor<ClientPresenceOptions>(_options),
+            logger
+        );
+        const int limit = 256;
+        for (int i = 0; i < limit + 2; i++)
+            _tracker.RecordHardwareAddress(
+                [2, 0, 0, 0, (byte)(i >> 8), (byte)i],
+                IPAddress.Loopback,
+                DateTimeOffset.UtcNow
+            );
+
+        await service.FlushAsync();
+
+        (IReadOnlyList<DnsClientEntity> clients, IReadOnlyList<DnsClientAddressEntity> addresses) =
+            await ReadRegistryAsync();
+        Assert.Equal(limit, clients.Count);
+        Assert.Equal(limit, addresses.Count);
+        Assert.Single(logger.Messages, message => message.Item1 == LogLevel.Warning);
+    }
+
+    /// <summary>New installations discover devices by default.</summary>
+    [Fact]
+    public void ClientPresenceOptions_Default_EnablesDeviceDiscovery() =>
+        Assert.True(new ClientPresenceOptions().EnableDeviceDiscovery);
+
+    private async Task<(
+        IReadOnlyList<DnsClientEntity> Clients,
+        IReadOnlyList<DnsClientAddressEntity> Addresses
+    )> ReadRegistryAsync()
+    {
+        await using AsyncServiceScope scope = _host.Services.CreateAsyncScope();
+        return (
+            await scope.ServiceProvider.GetRequiredService<IDnsClientRepository>().ListAsync(),
+            await scope
+                .ServiceProvider.GetRequiredService<IDnsClientAddressRepository>()
+                .ListAsync()
+        );
     }
 
     /// <summary>

@@ -16,8 +16,8 @@ namespace Ninlil.Dns.Server.ClientIdentity.Presence;
 /// <summary>
 ///     This background service periodically drains <see cref="ClientPresenceTracker" /> and
 ///     persists every buffered sighting onto the known-client address it belongs to, advancing
-///     that address's <see cref="DnsClientAddressEntity.LastSeenUtc" /> (and, when the
-///     sighting's address family matches, its <see cref="DnsClientAddressEntity.Address" />).
+///     that address's <see cref="DnsClientAddressEntity.LastSeenUtc" /> and its
+///     <see cref="DnsClientAddressEntity.Address" /> when the sighting supplies a suitable IP.
 ///     <para>
 ///         Each kind of sighting is matched differently. An identity sighting matches the address
 ///         with the same identifier and protocol version. A hardware-address sighting matches every
@@ -29,17 +29,18 @@ namespace Ninlil.Dns.Server.ClientIdentity.Presence;
 ///         once per query. The tracker caps that buffer at
 ///         <see cref="ClientPresenceTracker.MaxSourceAddressesPerFlush" /> addresses, so a flush
 ///         resolves a bounded number; when addresses were refused, the flush logs one warning
-///         with the count. Only already-known addresses are ever updated; a sighting of an unknown
-///         device is dropped, since presence tracking never registers devices itself.
+///         with the count. Discovery adds at most <see cref="MaxDiscoveredDevicesPerFlush" /> devices
+///         per flush. Only DHCP identity and neighbor-table sightings that supply a MAC can create
+///         devices.
 ///     </para>
 ///     <para>
 ///         Matching loads every stored address once per flush and only when there is something to
 ///         flush -- appropriate for this project's homelab scale of tens to hundreds of devices. A
 ///         sighting never moves <see cref="DnsClientAddressEntity.LastSeenUtc" /> backwards, and never
 ///         touches <see cref="AuditableEntityBase.UpdatedAtUtc" />, which records configuration
-///         edits rather than observations. The save raises no entity-change signal
-///         (<see cref="EntityChangeSuppression" />), so it does not make
-///         <see cref="DnsClientDirectory" /> reload.
+///         edits rather than observations. Presence-only saves suppress entity-change signals
+///         (<see cref="EntityChangeSuppression" />). A discovery uses the ordinary signal so
+///         <see cref="DnsClientDirectory" /> reloads.
 ///     </para>
 ///     <para>
 ///         On shutdown the sightings still buffered are flushed once: by the loop when it ran, and
@@ -66,6 +67,13 @@ public sealed class ClientPresenceFlushService(
         AddressFamily.InterNetworkV6,
         AddressFamily.Unspecified,
     ];
+
+    /// <summary>Bounds the number of new devices persisted from one batch of sightings.</summary>
+    private const int MaxDiscoveredDevicesPerFlush = 256;
+
+    // A flush needs its own read-and-save window so two concurrent drains cannot both
+    // register a device whose earlier sighting is in the other drain.
+    private readonly SemaphoreSlim _flushGate = new(1, 1);
 
     /// <summary>
     ///     This field says whether the loop or the stop makes the final flush.
@@ -154,13 +162,23 @@ public sealed class ClientPresenceFlushService(
         }
     }
 
-    /// <summary>
-    ///     This method drains every buffered sighting and persists it onto the matching known
-    ///     addresses.
-    /// </summary>
+    /// <summary>Drains sightings, advances known addresses and registers newly seen hardware.</summary>
     /// <param name="stoppingToken">The token used to observe cancellation of the operation.</param>
-    /// <returns>The number of address rows whose presence was advanced.</returns>
+    /// <returns>The number of address rows written.</returns>
     public async Task<int> FlushAsync(CancellationToken stoppingToken = default)
+    {
+        await _flushGate.WaitAsync(stoppingToken);
+        try
+        {
+            return await FlushOnceAsync(stoppingToken);
+        }
+        finally
+        {
+            _flushGate.Release();
+        }
+    }
+
+    private async Task<int> FlushOnceAsync(CancellationToken stoppingToken)
     {
         ClientPresenceSnapshot snapshot = tracker.Drain();
         if (snapshot.DroppedSourceAddresses > 0)
@@ -208,6 +226,11 @@ public sealed class ClientPresenceFlushService(
 
         IDnsClientAddressRepository addressRepository =
             services.GetRequiredService<IDnsClientAddressRepository>();
+        Dictionary<(string Mac, AddressFamily Family), Sighting> hardware = HardwareSightingsFrom(
+            snapshot
+        );
+        bool allowDiscovery = options.CurrentValue.EnableDeviceDiscovery;
+        HashSet<string> registeredMacs = new(StringComparer.Ordinal);
         int advanced = 0;
 
         foreach (
@@ -229,17 +252,16 @@ public sealed class ClientPresenceFlushService(
             )
                 candidates.Add(identitySighting);
 
-            if (snapshot.HardwareAddresses.Count > 0)
-                foreach (string key in LinkKeysFor(row))
+            if (hardware.Count > 0)
+                foreach (string key in LinkKeysFor(row.ClientIdentifier, row.ProtocolVersion))
                     if (key.StartsWith("mac:", StringComparison.Ordinal))
+                    {
+                        string mac = key[4..];
+                        registeredMacs.Add(mac);
                         foreach (AddressFamily family in SightingFamilies)
-                            if (
-                                snapshot.HardwareAddresses.TryGetValue(
-                                    (key[4..], family),
-                                    out Sighting hardware
-                                )
-                            )
-                                candidates.Add(hardware);
+                            if (hardware.TryGetValue((mac, family), out Sighting hardwareSighting))
+                                candidates.Add(hardwareSighting);
+                    }
 
             if (candidates.Count == 0)
                 continue;
@@ -251,40 +273,155 @@ public sealed class ClientPresenceFlushService(
 
             row.LastSeenUtc = newest.SeenAtUtc;
 
-            // The recorded address comes from the newest sighting of the row's family only: an
-            // IPv6 sighting of a device's MAC must never overwrite its IPv4 identity's address.
-            Sighting sameFamily = candidates
-                .Where(candidate =>
-                    candidate.Address?.AddressFamily == FamilyOf(row.ProtocolVersion)
-                )
-                .MaxBy(candidate => candidate.SeenAtUtc);
-            if (sameFamily is not null)
-                row.Address = sameFamily.Address.ToString();
+            AddressFamily identityFamily = FamilyOf(row.ProtocolVersion);
+            Sighting addressSighting = NewestInFamily(candidates, identityFamily);
+
+            // A discovered MAC can carry a descriptive IPv6 address. Refresh that fallback
+            // until the device has an IPv4 address, which takes precedence for a MAC identity.
+            if (
+                addressSighting is null
+                && identityFamily == AddressFamily.InterNetwork
+                && IPAddress.TryParse(row.Address, out IPAddress recordedAddress)
+                && recordedAddress.AddressFamily == AddressFamily.InterNetworkV6
+            )
+                addressSighting = NewestInFamily(candidates, AddressFamily.InterNetworkV6);
+
+            if (addressSighting is not null)
+                row.Address = addressSighting.Address.ToString();
 
             addressRepository.Update(row);
             advanced++;
         }
 
-        if (advanced > 0)
+        int discovered = allowDiscovery
+            ? await DiscoverAsync(
+                services,
+                addressRepository,
+                hardware,
+                registeredMacs,
+                stoppingToken
+            )
+            : 0;
+
+        if (advanced + discovered > 0)
         {
-            // A sighting changes only the last-seen time and the address text, and no cache reads
-            // those. Without this scope each flush would make the next DNS query wait for a
-            // reload of DnsClientDirectory.
-            using IDisposable quiet = EntityChangeSuppression.Begin(typeof(DnsClientAddressEntity));
+            // Established identities need no reload when only their sighting changed. New
+            // identities must become visible to the directory after the save.
+            using IDisposable quiet =
+                discovered == 0
+                    ? EntityChangeSuppression.Begin(typeof(DnsClientAddressEntity))
+                    : null;
             await services.GetRequiredService<IUnitOfWork>().SaveChangesAsync(stoppingToken);
         }
 
-        return advanced;
+        return advanced + discovered;
     }
 
-    /// <summary>
-    ///     This method derives a stored address's link keys from its identifier, by protocol
-    ///     version.
-    /// </summary>
-    private static IReadOnlySet<string> LinkKeysFor(DnsClientAddressEntity row) =>
-        row.ProtocolVersion == InternetProtocolVersionEnum.IPv6
-            ? DhcpClientIdentifierLinkKeys.FromDhcpv6Identifier(row.ClientIdentifier)
-            : DhcpClientIdentifierLinkKeys.FromDhcpv4Identifier(row.ClientIdentifier);
+    private static Sighting NewestInFamily(List<Sighting> candidates, AddressFamily family) =>
+        candidates
+            .Where(candidate => candidate.Address?.AddressFamily == family)
+            .MaxBy(candidate => candidate.SeenAtUtc);
+
+    private async Task<int> DiscoverAsync(
+        IServiceProvider services,
+        IDnsClientAddressRepository addressRepository,
+        Dictionary<(string Mac, AddressFamily Family), Sighting> hardware,
+        HashSet<string> registeredMacs,
+        CancellationToken stoppingToken
+    )
+    {
+        IDnsClientRepository clients = services.GetRequiredService<IDnsClientRepository>();
+        int created = 0;
+        foreach (var sightings in hardware.GroupBy(entry => entry.Key.Mac, entry => entry.Value))
+        {
+            string mac = sightings.Key;
+            if (registeredMacs.Contains(mac))
+                continue;
+
+            if (created == MaxDiscoveredDevicesPerFlush)
+            {
+                logger.LogWarning(
+                    "Client discovery reached its limit of {Limit} new devices per flush. Further devices can register on a later sighting.",
+                    MaxDiscoveredDevicesPerFlush
+                );
+                break;
+            }
+
+            DateTimeOffset firstSeen = sightings.Min(sighting => sighting.SeenAtUtc);
+            DateTimeOffset lastSeen = sightings.Max(sighting => sighting.SeenAtUtc);
+            // Prefer the IP from the identity's family. An IPv6-only device can still
+            // have a descriptive address, since the MAC is what identifies it.
+            string address = (
+                hardware.GetValueOrDefault((mac, AddressFamily.InterNetwork))
+                ?? hardware.GetValueOrDefault((mac, AddressFamily.InterNetworkV6))
+            )?.Address?.ToString();
+            DateTimeOffset now = DateTimeOffset.UtcNow;
+            DnsClientEntity client = new()
+            {
+                Id = Guid.NewGuid(),
+                Origin = DnsClientOriginEnum.Discovered,
+                IsAcknowledged = false,
+                CreatedAtUtc = now,
+            };
+
+            await clients.AddAsync(client, stoppingToken);
+            await addressRepository.AddAsync(
+                new DnsClientAddressEntity
+                {
+                    Id = Guid.NewGuid(),
+                    ClientId = client.Id,
+                    ClientIdentifier = string.Join(
+                        ':',
+                        Enumerable.Range(0, 6).Select(index => mac.Substring(index * 2, 2))
+                    ),
+                    ProtocolVersion = InternetProtocolVersionEnum.IPv4,
+                    Address = address,
+                    FirstSeenUtc = firstSeen,
+                    LastSeenUtc = lastSeen,
+                    CreatedAtUtc = now,
+                },
+                stoppingToken
+            );
+            created++;
+        }
+
+        return created;
+    }
+
+    private static Dictionary<(string Mac, AddressFamily Family), Sighting> HardwareSightingsFrom(
+        ClientPresenceSnapshot snapshot
+    )
+    {
+        Dictionary<(string Mac, AddressFamily Family), Sighting> hardware = new(
+            snapshot.HardwareAddresses
+        );
+
+        // Use the original DHCP sightings, before source addresses are folded into
+        // the exact-identity lookup. An address-only query is never a discovery signal.
+        foreach (var (identity, sighting) in snapshot.Identities)
+        foreach (string link in LinkKeysFor(identity.Item2, identity.Item1))
+        {
+            if (!link.StartsWith("mac:", StringComparison.Ordinal))
+                continue;
+
+            var key = (link[4..], sighting.Address?.AddressFamily ?? AddressFamily.Unspecified);
+            if (
+                !hardware.TryGetValue(key, out Sighting previous)
+                || sighting.SeenAtUtc > previous.SeenAtUtc
+            )
+                hardware[key] = sighting;
+        }
+
+        return hardware;
+    }
+
+    private static IReadOnlySet<string> LinkKeysFor(
+        string identifier,
+        InternetProtocolVersionEnum version
+    ) =>
+        version == InternetProtocolVersionEnum.IPv6
+            ? DhcpClientIdentifierLinkKeys.FromDhcpv6Identifier(identifier)
+            : DhcpClientIdentifierLinkKeys.FromDhcpv4Identifier(identifier);
 
     /// <summary>
     ///     This method maps a protocol version onto its socket address family.

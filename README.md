@@ -3045,6 +3045,23 @@ order: a static address mapping you wrote, then the lease table of Ninlil's own 
 the host's ARP and neighbor table. A **client group** is a set of clients and networks that share
 lists, schedules and rewrites.
 
+#### Client registry and passive discovery
+
+Device discovery is **on by default**, including after an upgrade. On Linux, Ninlil samples
+confirmed reachable neighbors from the kernel's ARP and NDP tables. This can identify a
+device even when another router handles DHCP. DHCP sightings can also supply a MAC address.
+Ninlil sends no probes. A DNS query can update a known client's presence, but a source IP
+address alone cannot register a device.
+
+The presence service flushes sightings every 30 seconds by default. It links a MAC to an
+existing DHCP identifier when the identifier embeds that MAC. Each flush adds at most 256
+new devices. If more arrive, Ninlil logs a warning and can register them on later sightings.
+A device using a randomized MAC can appear as a new client when that address changes.
+
+Set `DnsServer:ClientPresence:EnableDeviceDiscovery` to `false` to stop registering new
+devices from presence sightings. This leaves existing clients, their presence updates and
+DHCP's separate lease registration in place.
+
 #### Before you start
 
 1. A running Ninlil and a signed-in API token, with the Quick start values
