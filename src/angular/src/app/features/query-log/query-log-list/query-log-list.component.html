@@ -347,6 +347,57 @@
                   </dd>
                 </div>
               </dl>
+              @if (canWriteFilter && entry.queriedName) {
+                <p class="small mb-2">
+                  Allow and Block apply to this name and its subdomains for all clients.
+                </p>
+                <div
+                  class="d-flex flex-wrap gap-2 mb-2"
+                  role="group"
+                  aria-label="Domain filter actions"
+                >
+                  @if (canCheckFilter) {
+                    <a
+                      cButton
+                      size="sm"
+                      color="secondary"
+                      variant="outline"
+                      routerLink="/filter-check"
+                      [queryParams]="{ domain: entry.queriedName }"
+                      >Test</a
+                    >
+                  }
+                  <button
+                    cButton
+                    size="sm"
+                    color="secondary"
+                    variant="outline"
+                    type="button"
+                    [disabled]="savingFilter()"
+                    (click)="saveFilterEntry(entry, 'Allow')"
+                  >
+                    Allow
+                  </button>
+                  <button
+                    cButton
+                    size="sm"
+                    color="danger"
+                    variant="outline"
+                    type="button"
+                    [disabled]="savingFilter()"
+                    (click)="saveFilterEntry(entry, 'Block')"
+                  >
+                    Block
+                  </button>
+                </div>
+                @if (inactiveRule(); as warning) {
+                  @if (warning.entryId === entry.id) {
+                    <p class="alert alert-warning" role="status">
+                      {{ warning.listName }} is disabled. The saved rule is inactive.
+                    </p>
+                  }
+                }
+              }
               <p class="summary-label">Answer summary</p>
               @if (entry.answerSummary) {
                 <pre>{{ entry.answerSummary }}</pre>

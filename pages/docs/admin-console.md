@@ -99,6 +99,7 @@ explains the rest.
 | DHCP Leases | Current leases | `dhcpleases:read` |
 | Forwarders | Upstream resolvers | `forwarders:read` |
 | Access Control Rules | Which networks may recurse or skip rate limits | `accesscontrol:read` |
+| Test a Domain | Check a name against domain lists and client schedules | `filterlists:read` |
 | Query Log | Past queries | `querylog:read` |
 | Webhooks | Event subscriptions and their deliveries | `webhooks:read` |
 | Presets & Settings | Every settings page | the read permission of at least one settings page |
@@ -159,6 +160,10 @@ effect after the next reconnect.
 4. Use **Filter by this list** on a list match to find other queries that matched it.
    You can also filter by answer source, list ID or opcode. For example,
    `/query-log?opcode=Update` shows dynamic DNS updates even when the question type is SOA.
+5. On a row with a visible domain, `filterlists:write` gives you **Allow** and **Block**.
+   Each saves the name and its subdomains for all clients in one click. With
+   `filterlists:read` as well, choose **Test** to open **Test a Domain** with the name
+   filled in. Supply the client address separately to check pauses and schedules.
 
 ### Change a setting
 

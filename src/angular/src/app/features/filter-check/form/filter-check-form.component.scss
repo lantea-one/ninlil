@@ -1,0 +1,44 @@
+.filter-check-page {
+  margin: var(--ninlil-space-5);
+  overflow-wrap: anywhere;
+}
+
+.input-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--ninlil-space-3);
+}
+
+// Keep the exception visible beside its match even on a narrow phone.
+@media (max-width: 36rem) {
+  thead {
+    position: absolute;
+    clip-path: inset(50%);
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+  }
+
+  table {
+    table-layout: fixed;
+  }
+
+  tbody tr {
+    display: grid;
+    border-bottom: 1px solid var(--cui-border-color);
+  }
+
+  td {
+    display: grid;
+    grid-template-columns: 38% minmax(0, 1fr);
+    gap: var(--ninlil-space-2);
+    border: 0;
+    padding-inline: 0;
+    overflow-wrap: anywhere;
+  }
+
+  td::before {
+    content: attr(data-label);
+    font-weight: 600;
+  }
+}

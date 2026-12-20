@@ -17,6 +17,23 @@ namespace Ninlil.Dns.Server.Core.Filtering;
 public interface IDnsFilterEngine
 {
     /// <summary>
+    ///     Reports matching domain rules and the domain-filter verdict under the configured precedence.
+    ///     When filtering is disabled, the rules remain visible and the verdict allows the name.
+    /// </summary>
+    /// <param name="name">The domain to check.</param>
+    /// <param name="client">The optional source address used to resolve client policy.</param>
+    /// <param name="clientId">The optional DoH ClientID used to match client groups.</param>
+    /// <param name="allLists">Whether to inspect all enabled domain lists regardless of assignment.</param>
+    /// <param name="stoppingToken">The token used to observe cancellation of the operation.</param>
+    ValueTask<DnsDomainExplanation> ExplainDomainAsync(
+        DnsName name,
+        IPAddress client,
+        string clientId,
+        bool allLists,
+        CancellationToken stoppingToken = default
+    );
+
+    /// <summary>
     ///     This method checks a client's source address against the client-source block/allow
     ///     lists of the <c>DnsClientGroupEntity</c> it falls into. The pipeline calls it before
     ///     decoding the query and drops a denied client's query without a reply, so a blocked

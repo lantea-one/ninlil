@@ -120,22 +120,71 @@ public sealed class DnsFilterEngine(
     }
 
     /// <inheritdoc />
-    public async ValueTask<DnsFilterDecision> EvaluateDomainAsync(
+    public ValueTask<DnsFilterDecision> EvaluateDomainAsync(
         DnsName queriedName,
         IPAddress remoteAddress,
         CancellationToken stoppingToken = default,
         string clientId = null
+    ) =>
+        options.CurrentValue.Enable
+            ? EvaluateDomainListsAsync(
+                queriedName,
+                remoteAddress,
+                clientId,
+                false,
+                null,
+                stoppingToken
+            )
+            : ValueTask.FromResult(DnsFilterDecision.Allowed);
+
+    /// <inheritdoc />
+    public async ValueTask<DnsDomainExplanation> ExplainDomainAsync(
+        DnsName name,
+        IPAddress client,
+        string clientId,
+        bool allLists,
+        CancellationToken stoppingToken = default
     )
     {
-        if (!options.CurrentValue.Enable)
-            return DnsFilterDecision.Allowed;
-
-        IReadOnlyList<DnsFilterList> lists = await ResolveApplicableListsAsync(
-            remoteAddress,
+        bool enabled = options.CurrentValue.Enable;
+        List<DnsDomainListMatch> matches = [];
+        DnsFilterDecision decision = await EvaluateDomainListsAsync(
+            name,
+            client,
             clientId,
-            DnsFilterListKindEnum.Domain,
+            allLists,
+            matches,
             stoppingToken
         );
+        return new DnsDomainExplanation(enabled && decision.IsDenied, enabled, matches);
+    }
+
+    private async ValueTask<DnsFilterDecision> EvaluateDomainListsAsync(
+        DnsName queriedName,
+        IPAddress remoteAddress,
+        string clientId,
+        bool allLists,
+        List<DnsDomainListMatch> matches,
+        CancellationToken stoppingToken
+    )
+    {
+        IEnumerable<DnsFilterList> lists;
+        if (allLists)
+        {
+            DnsFilterConfiguration configuration = await cache.GetConfigurationAsync(stoppingToken);
+            lists = configuration.Lists.Values.Where(list =>
+                list.Kind == DnsFilterListKindEnum.Domain
+            );
+        }
+        else
+        {
+            lists = await ResolveApplicableListsAsync(
+                remoteAddress,
+                clientId,
+                DnsFilterListKindEnum.Domain,
+                stoppingToken
+            );
+        }
 
         string queriedPresentation = NormalizeDomain(queriedName.ToString());
         DnsFilterList blockList = null;
@@ -145,9 +194,13 @@ public sealed class DnsFilterEngine(
         foreach (DnsFilterList list in lists)
         {
             DnsFilterListIndex entries = await cache.GetEntriesAsync(list, stoppingToken);
-            string rule = FindListDomainMatch(queriedPresentation, entries);
+            string rule = FindListDomainRule(queriedPresentation, entries, out bool cancelled);
 
             if (rule is null)
+                continue;
+
+            matches?.Add(new DnsDomainListMatch(list.Id, list.Name, list.Action, rule, cancelled));
+            if (cancelled)
                 continue;
 
             if (list.Action != DnsFilterListActionEnum.Block)
@@ -179,12 +232,21 @@ public sealed class DnsFilterEngine(
     /// </summary>
     private string FindListDomainMatch(string queriedPresentation, DnsFilterListIndex entries)
     {
+        string rule = FindListDomainRule(queriedPresentation, entries, out bool cancelled);
+        return cancelled ? null : rule;
+    }
+
+    private string FindListDomainRule(
+        string queriedPresentation,
+        DnsFilterListIndex entries,
+        out bool cancelledByException
+    )
+    {
         string rule = FindDomainEntry(queriedPresentation, entries, isException: false);
-        return
+        cancelledByException =
             rule is not null
-            && FindDomainEntry(queriedPresentation, entries, isException: true) is null
-            ? rule
-            : null;
+            && FindDomainEntry(queriedPresentation, entries, isException: true) is not null;
+        return rule;
     }
 
     /// <summary>
@@ -481,9 +543,9 @@ public sealed class DnsFilterEngine(
             // A group matches by a Cidr row containing the source address, or by a ClientId row
             // matching the ClientID from a DNS-over-HTTPS URL path (see
             // DnsClientGroupNetworkEntity.ClientId).
-            bool matchesNetwork = group.Networks.Any(network =>
-                network.Network?.Contains(remoteAddress) == true
-            );
+            bool matchesNetwork =
+                remoteAddress is not null
+                && group.Networks.Any(network => network.Network?.Contains(remoteAddress) == true);
             bool matchesClientId =
                 clientId is not null
                 && group.Networks.Any(network => MatchesClientId(network.ClientId, clientId));
@@ -550,7 +612,7 @@ public sealed class DnsFilterEngine(
         CancellationToken stoppingToken
     )
     {
-        if (clientIdentityResolver is null || clientDirectory is null)
+        if (remoteAddress is null || clientIdentityResolver is null || clientDirectory is null)
             return null;
 
         ClientIdentityResolution resolution = await clientIdentityResolver.ResolveAsync(

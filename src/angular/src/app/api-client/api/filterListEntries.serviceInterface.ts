@@ -11,13 +11,20 @@ import { HttpHeaders }                                       from '@angular/comm
 
 import { Observable }                                        from 'rxjs';
 
+import { CustomFilterEntryRequest } from '../model/models';
+import { CustomFilterEntryResult } from '../model/models';
 import { FilterListEntryDetail } from '../model/models';
 import { FilterListEntryDetailPagedResult } from '../model/models';
 import { FilterListEntryWriteRequest } from '../model/models';
+import { ProblemDetails } from '../model/models';
 
 
 import { Configuration }                                     from '../configuration';
 
+
+export interface ApiFilterListsCustomEntriesPostRequestParams {
+    customFilterEntryRequest?: CustomFilterEntryRequest;
+}
 
 export interface ApiFilterListsListIdEntriesGetRequestParams {
     listId: string;
@@ -50,6 +57,14 @@ export interface ApiFilterListsListIdEntriesPostRequestParams {
 export interface FilterListEntriesServiceInterface {
     defaultHeaders: HttpHeaders;
     configuration: Configuration;
+
+    /**
+     * Adds a domain to the built-in custom allow or block list. Creates the list on first use, reports whether it is disabled, and returns the same entry for repeat requests. Requires &#x60;filterlists:write&#x60;.
+     * 
+     * @endpoint post /api/filter-lists/custom-entries
+* @param requestParameters
+     */
+    apiFilterListsCustomEntriesPost(requestParameters: ApiFilterListsCustomEntriesPostRequestParams, extraHttpRequestParams?: any): Observable<CustomFilterEntryResult>;
 
     /**
      * This action lists a list\&#39;s entries, one page at a time. Returns 404 for an unknown list. Requires &#x60;filterlists:read&#x60;.

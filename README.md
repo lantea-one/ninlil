@@ -3199,6 +3199,54 @@ lists, schedules and rewrites.
 
     In the console: **DNS Rewrites**, **New rewrite**.
 
+#### Check a domain and add a custom rule
+
+Open **Test a Domain** with `filterlists:read`. Enter the domain and, optionally, a
+client address or DNS-over-HTTPS ClientID. Choose **Test domain** to see the verdict,
+matching rules and exceptions, and any pause or schedule that blocks access.
+**Check all enabled domain lists** also includes lists outside the client's assignments.
+
+From **Query Log**, expand a row with a visible name. With `filterlists:write`,
+**Allow** and **Block** save the domain and its subdomains for all clients in one click.
+The notification names the list. A warning on the row tells you if the list is disabled.
+With both list permissions, **Test** copies the name into the checker. Enter the client
+separately because logged addresses can be masked.
+
+Use `POST /api/filter-check` with `filterlists:read` to check a name without sending a
+DNS query. To test the rules for one client, supply its address or its DNS-over-HTTPS
+`clientId`. The address also selects client pauses and schedules.
+
+```bash
+curl -k https://127.0.0.1:18443/api/filter-check -H 'Authorization: Bearer <token>' -H 'Content-Type: application/json' -d '{"domain":"ads.example.test","clientAddress":"192.0.2.17"}'
+```
+
+Read `verdict` and `matches` together. Each match names the list, action and rule. An
+`@@` exception cancels only its own list's match. The configured precedence decides
+between the remaining allow and block rules. With filtering off, matches are still visible
+and `filteringEnabled` is false. An active pause or schedule can still block the client.
+`scheduleBlock` identifies the check. Network access rules and filtering of upstream
+responses are outside this domain check.
+
+Set `"allLists":true` to include all enabled domain lists, even those never assigned to
+the client. The verdict then describes that wider set. Omit the client address when you
+want to inspect lists without a schedule check.
+
+With `filterlists:write`, add a domain to **Custom block** or **Custom allow** with one
+request. These local lists apply to **all clients**. A domain entry covers the name and
+its subdomains. The usual precedence applies if both lists match.
+
+```bash
+curl -k https://127.0.0.1:18443/api/filter-lists/custom-entries -H 'Authorization: Bearer <token>' -H 'Content-Type: application/json' -d '{"domain":"ads.example.test","action":"Block"}'
+```
+
+Use `"action":"Allow"` for the allow list. Ninlil creates each list on first use and
+recreates it on the next request after deletion. A new entry returns 201. Repeating the
+request returns 200 and the existing entry. A disabled list stays disabled. Check
+`isDisabled` before expecting the entry to take effect. A conflicting list name or a
+change to the built-in list's action, source, kind or all-client scope returns 409.
+If two nodes sharing a database create the same list at once, one request can also
+return 409. Retry that request after the first one finishes.
+
 #### Check that it worked
 
 1. Ask for the blocked name from step 4:

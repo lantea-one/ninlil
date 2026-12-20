@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { QueryLogService } from '../../../api-client';
+import { FilterListEntriesService, QueryLogService } from '../../../api-client';
 import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { QueryLogListComponent } from './query-log-list.component';
@@ -45,6 +45,7 @@ const BLOCKED_ENTRY = {
  */
 describe('QueryLogListComponent', () => {
   let apiSpy: { apiQueryLogGet: jasmine.Spy; apiQueryLogDelete: jasmine.Spy };
+  let customEntryPost: jasmine.Spy;
   let authServiceSpy: { hasPermission: jasmine.Spy };
   let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
 
@@ -54,6 +55,9 @@ describe('QueryLogListComponent', () => {
     queryParams: Record<string, string> = {},
   ) {
     apiSpy = jasmine.createSpyObj('QueryLogService', ['apiQueryLogGet', 'apiQueryLogDelete']);
+    customEntryPost = jasmine
+      .createSpy('apiFilterListsCustomEntriesPost')
+      .and.returnValue(of({ listName: 'Custom block' }));
     authServiceSpy = jasmine.createSpyObj('AuthService', ['hasPermission']);
     notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
 
@@ -67,6 +71,11 @@ describe('QueryLogListComponent', () => {
       imports: [QueryLogListComponent],
       providers: [
         { provide: QueryLogService, useValue: apiSpy },
+        provideRouter([]),
+        {
+          provide: FilterListEntriesService,
+          useValue: { apiFilterListsCustomEntriesPost: customEntryPost },
+        },
         {
           provide: ActivatedRoute,
           useValue: { snapshot: { queryParamMap: convertToParamMap(queryParams) } },
@@ -82,6 +91,88 @@ describe('QueryLogListComponent', () => {
     fixture.detectChanges();
     return fixture;
   }
+
+  it('posts a Block entry for the domain from an expanded row', async () => {
+    const fixture = await createComponent();
+    const page: HTMLElement = fixture.nativeElement;
+    page.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')?.click();
+    fixture.detectChanges();
+    const action = Array.from(page.querySelectorAll('button')).find(
+      (button) => button.textContent?.trim() === 'Block',
+    );
+    expect(action).toBeDefined();
+    action?.click();
+    await flushMicrotasks();
+    expect(customEntryPost).toHaveBeenCalledOnceWith({
+      customFilterEntryRequest: { domain: SAMPLE_ENTRY.queriedName, action: 'Block' },
+    });
+    expect(notificationSpy.success).toHaveBeenCalledWith('Rule saved in Custom block.');
+  });
+
+  it('opens Test with the recorded name and shows a warning when the allow list is disabled', async () => {
+    const fixture = await createComponent(() => {
+      customEntryPost.and.returnValue(of({ listName: 'Custom allow', isDisabled: true }));
+    });
+    const page: HTMLElement = fixture.nativeElement;
+    page.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')?.click();
+    fixture.detectChanges();
+
+    const test = Array.from(page.querySelectorAll('a')).find(
+      (link) => link.textContent?.trim() === 'Test',
+    );
+    expect(test?.getAttribute('href')).toBe('/filter-check?domain=example.com.');
+    Array.from(page.querySelectorAll('button'))
+      .find((button) => button.textContent?.trim() === 'Allow')
+      ?.click();
+    await flushMicrotasks();
+    fixture.detectChanges();
+    expect(customEntryPost).toHaveBeenCalledOnceWith({
+      customFilterEntryRequest: { domain: SAMPLE_ENTRY.queriedName, action: 'Allow' },
+    });
+    expect(notificationSpy.success).toHaveBeenCalledWith('Rule saved in Custom allow.');
+    expect(page.querySelector('.alert-warning')?.textContent).toContain(
+      'Custom allow is disabled.',
+    );
+  });
+
+  it('hides filter actions without filterlists:write, even with permission to test domains', async () => {
+    const fixture = await createComponent(() => {
+      authServiceSpy.hasPermission.and.callFake(
+        (permission: string) => permission !== 'filterlists:write',
+      );
+    });
+    const page: HTMLElement = fixture.nativeElement;
+    page.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')?.click();
+    fixture.detectChanges();
+    expect(page.querySelector('[aria-label="Domain filter actions"]')).toBeNull();
+  });
+
+  it('allows list writers to save rules and hides the Test link without read access', async () => {
+    const fixture = await createComponent(() => {
+      authServiceSpy.hasPermission.and.callFake(
+        (permission: string) => permission !== 'filterlists:read',
+      );
+    });
+    const page: HTMLElement = fixture.nativeElement;
+    page.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')?.click();
+    fixture.detectChanges();
+    const actions = page.querySelector('[aria-label="Domain filter actions"]');
+    expect(actions?.querySelector('a')).toBeNull();
+    expect(actions?.textContent).toContain('Allow');
+    expect(actions?.textContent).toContain('Block');
+  });
+
+  it('hides filter actions when the log has no recorded domain', async () => {
+    const fixture = await createComponent(() => {
+      apiSpy.apiQueryLogGet.and.returnValue(
+        of({ items: [{ ...SAMPLE_ENTRY, queriedName: null }], totalCount: 1 }),
+      );
+    });
+    const page: HTMLElement = fixture.nativeElement;
+    page.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')?.click();
+    fixture.detectChanges();
+    expect(page.querySelector('[aria-label="Domain filter actions"]')).toBeNull();
+  });
 
   it('searches on init using an empty filter set and the first page', async () => {
     const fixture = await createComponent();

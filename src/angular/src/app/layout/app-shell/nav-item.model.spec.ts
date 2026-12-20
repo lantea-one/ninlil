@@ -22,6 +22,11 @@ describe('NAV_ITEMS', () => {
     expect(navItemIcon('zones')).toBe('cilGlobeAlt');
   });
 
+  it('shows the domain checker only to filter list readers', () => {
+    const item = NAV_ITEMS.find(({ path }) => path === 'filter-check');
+    expect(item?.permission).toBe('filterlists:read');
+  });
+
   it('throws for a path that is not a nav item', () => {
     expect(() => navItemIcon('no-such-page')).toThrowError(
       'No nav item has the path "no-such-page".',

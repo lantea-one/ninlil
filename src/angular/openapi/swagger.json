@@ -12575,6 +12575,64 @@
         ]
       }
     },
+    "/api/filter-check": {
+      "post": {
+        "tags": [
+          "FilterCheck"
+        ],
+        "summary": "Checks the assigned domain lists or, with `allLists`, every enabled domain\nlist. The verdict includes a current pause or schedule when a client address is\nsupplied. Response filtering and network access checks are outside this check.\nRequires `filterlists:read`. An invalid domain or address returns 400.",
+        "operationId": "apiFilterCheckPost",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FilterCheckRequest"
+              },
+              "example": {
+                "domain": "ads.example.test",
+                "clientAddress": "192.0.2.17",
+                "clientId": null,
+                "allLists": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilterCheckResult"
+                },
+                "example": {
+                  "verdict": "Blocked",
+                  "filteringEnabled": true,
+                  "matches": [
+                    {
+                      "listId": "d9b5ba9d-d5dd-403b-b4ce-b640f72f13e5",
+                      "listName": "Ads",
+                      "action": "Block",
+                      "rule": "ads.example.test",
+                      "cancelledByException": false
+                    }
+                  ],
+                  "scheduleBlock": null
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
+      }
+    },
     "/api/filtering-settings": {
       "get": {
         "tags": [
@@ -13205,6 +13263,109 @@
         "responses": {
           "200": {
             "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
+      }
+    },
+    "/api/filter-lists/custom-entries": {
+      "post": {
+        "tags": [
+          "FilterListEntries"
+        ],
+        "summary": "Adds a domain to the built-in custom allow or block list. Creates the list on first\nuse, reports whether it is disabled, and returns the same entry for repeat requests.\nRequires `filterlists:write`.",
+        "operationId": "apiFilterListsCustomEntriesPost",
+        "requestBody": {
+          "description": "The domain and the selected action.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomFilterEntryRequest"
+              },
+              "example": {
+                "domain": "ads.example.net",
+                "action": "Block"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomFilterEntryResult"
+                },
+                "example": {
+                  "entry": {
+                    "id": "57cc8af0-c9ef-4e94-ab67-c29ed4628f00",
+                    "listId": "1ad517f4-b3bc-4bfc-ad75-e8b624388293",
+                    "value": "ads.example.net",
+                    "comment": null,
+                    "kind": "Domain",
+                    "createdAtUtc": "2026-07-01T08:10:00+00:00",
+                    "updatedAtUtc": null,
+                    "originatingNodeId": null,
+                    "isException": false
+                  },
+                  "listName": "Custom block",
+                  "isDisabled": false
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomFilterEntryResult"
+                },
+                "example": {
+                  "entry": {
+                    "id": "57cc8af0-c9ef-4e94-ab67-c29ed4628f00",
+                    "listId": "1ad517f4-b3bc-4bfc-ad75-e8b624388293",
+                    "value": "ads.example.net",
+                    "comment": null,
+                    "kind": "Domain",
+                    "createdAtUtc": "2026-07-01T08:10:00+00:00",
+                    "updatedAtUtc": null,
+                    "originatingNodeId": null,
+                    "isException": false
+                  },
+                  "listName": "Custom block",
+                  "isDisabled": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -29010,6 +29171,40 @@
         "additionalProperties": false,
         "description": "This class carries the settings for a new user account (`POST /api/users`)."
       },
+      "CustomFilterEntryRequest": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string",
+            "description": "The domain covered by the new rule.",
+            "nullable": true
+          },
+          "action": {
+            "$ref": "#/components/schemas/DnsFilterListActionEnum"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Selects a built-in list and a domain to add through the custom filter entry endpoint."
+      },
+      "CustomFilterEntryResult": {
+        "type": "object",
+        "properties": {
+          "entry": {
+            "$ref": "#/components/schemas/FilterListEntryDetail"
+          },
+          "listName": {
+            "type": "string",
+            "description": "The display name of the list.",
+            "nullable": true
+          },
+          "isDisabled": {
+            "type": "boolean",
+            "description": "Whether the list is disabled and its entries are inactive."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Describes the stored entry and the state of its built-in list after a custom entry request."
+      },
       "DhcpCoreSettingsDetail": {
         "type": "object",
         "properties": {
@@ -30538,6 +30733,14 @@
         ],
         "type": "string"
       },
+      "DnsClientScheduleMatchKindEnum": {
+        "enum": [
+          "ClientPause",
+          "GroupPause",
+          "Schedule"
+        ],
+        "type": "string"
+      },
       "DnsClientSortOrderEnum": {
         "enum": [
           "Created",
@@ -30743,6 +30946,30 @@
         },
         "additionalProperties": false,
         "description": "This record is the DNSCrypt settings (configuration section\n`DnsServer:Protocol:DnsCrypt`) that `GET /api/transport-settings/dnscrypt`\nreturns."
+      },
+      "DnsDomainListMatch": {
+        "type": "object",
+        "properties": {
+          "listId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "listName": {
+            "type": "string",
+            "nullable": true
+          },
+          "action": {
+            "$ref": "#/components/schemas/DnsFilterListActionEnum"
+          },
+          "rule": {
+            "type": "string",
+            "nullable": true
+          },
+          "cancelledByException": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
       },
       "DnsFilterBlockResponseModeEnum": {
         "enum": [
@@ -31600,6 +31827,59 @@
           "ActiveMq"
         ],
         "type": "string"
+      },
+      "FilterCheckRequest": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string",
+            "description": "A DNS name of at most 253 characters.",
+            "nullable": true
+          },
+          "clientAddress": {
+            "type": "string",
+            "description": "An optional source address for network assignments, client identity and schedules.",
+            "nullable": true
+          },
+          "clientId": {
+            "type": "string",
+            "description": "The optional DNS-over-HTTPS ClientID used for group assignments.",
+            "nullable": true
+          },
+          "allLists": {
+            "type": "boolean",
+            "description": "Use every enabled domain list regardless of assignment."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Selects a domain and the list scope for `POST /api/filter-check`.\nThe caller can inspect a client's policy without sending a DNS request."
+      },
+      "FilterCheckResult": {
+        "type": "object",
+        "properties": {
+          "verdict": {
+            "type": "string",
+            "description": "Blocked or Allowed for the selected scope.",
+            "nullable": true
+          },
+          "filteringEnabled": {
+            "type": "boolean",
+            "description": "Whether list filtering is active. Inactive filters still report matches."
+          },
+          "matches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DnsDomainListMatch"
+            },
+            "description": "The ordinary rule matched in each list and whether an exception cancelled it.",
+            "nullable": true
+          },
+          "scheduleBlock": {
+            "$ref": "#/components/schemas/DnsClientScheduleMatchKindEnum"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Explains domain policy for the selected lists, including matches cancelled by\nan exception in their own list. A schedule denial takes priority over list actions."
       },
       "FilterListDetail": {
         "type": "object",
@@ -32582,6 +32862,33 @@
         },
         "additionalProperties": false,
         "description": "This record summarizes one built-in preset for `GET /api/presets`. It leaves out the\nindividual settings, since a preset is applied as a whole, not inspected field by field."
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "nullable": true
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true
+          },
+          "instance": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": { }
       },
       "PtrSyncSettingsDetail": {
         "type": "object",
@@ -35444,6 +35751,9 @@
     },
     {
       "name": "EventBrokerSettings"
+    },
+    {
+      "name": "FilterCheck"
     },
     {
       "name": "FilteringSettings"

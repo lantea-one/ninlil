@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Ninlil.Dns.Common.Enum;
@@ -44,6 +46,7 @@ namespace Ninlil.Web.Controllers;
 /// </summary>
 /// <param name="filterListRepository">Confirms the list exists and supplies its <see cref="DnsFilterListEntity.Source" />.</param>
 /// <param name="entryRepository">Reads and writes entries.</param>
+/// <param name="scopeFactory">Reads a concurrent writer's committed entry outside the failed save scope.</param>
 /// <param name="unitOfWork">Commits staged changes.</param>
 /// <param name="eventPublisher">
 ///     Publishes <see cref="DnsFilterListEntryChangedEvent" /> on every write so
@@ -59,10 +62,20 @@ public class FilterListEntriesController(
     IDnsFilterListRepository filterListRepository,
     IDnsFilterListEntryRepository entryRepository,
     IUnitOfWork unitOfWork,
+    IServiceScopeFactory scopeFactory,
     IDnsServerEventPublisher eventPublisher,
     IOptionsMonitor<ClusterOptions> clusterOptions
 ) : ControllerBase
 {
+    private static readonly Guid CustomAllowListId = new("988d70f5-cc8c-455a-b681-99879d63ea00");
+
+    /// <summary>The fixed identifier for the built-in custom block list, also used in API examples.</summary>
+    internal static readonly Guid CustomBlockListId = new("1ad517f4-b3bc-4bfc-ad75-e8b624388293");
+
+    // The custom action checks for both the list and entry before creating them. Serialize those
+    // requests so separate HTTP scopes on this node cannot observe the same absent rows.
+    private static readonly SemaphoreSlim CustomEntryGate = new(1, 1);
+
     /// <summary>
     ///     This action lists a list's entries, one page at a time. Returns 404 for an unknown list.
     ///     Requires <c>filterlists:read</c>.
@@ -150,28 +163,220 @@ public class FilterListEntriesController(
         if (list is null)
             throw new NotFoundException("FilterList", listId.ToString());
 
+        DnsFilterListEntryEntity entry = await SaveNewEntryAsync(
+            list,
+            request,
+            false,
+            stoppingToken
+        );
+        return CreatedAtAction(nameof(Get), new { listId, id = entry.Id }, ToDetail(entry));
+    }
+
+    /// <summary>
+    ///     Adds a domain to the built-in custom allow or block list. Creates the list on first
+    ///     use, reports whether it is disabled, and returns the same entry for repeat requests.
+    ///     Requires <c>filterlists:write</c>.
+    /// </summary>
+    /// <param name="request">The domain and the selected action.</param>
+    /// <param name="stoppingToken">The token used to observe cancellation.</param>
+    [HttpPost("/api/filter-lists/custom-entries")]
+    [RequirePermission("filterlists:write")]
+    [ProducesResponseType<CustomFilterEntryResult>(StatusCodes.Status200OK)]
+    [ProducesResponseType<CustomFilterEntryResult>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [SwaggerRequestExample(
+        typeof(CustomFilterEntryRequest),
+        typeof(CustomFilterEntryRequestExample)
+    )]
+    [SwaggerResponseExample(StatusCodes.Status200OK, typeof(CustomFilterEntryResultExample))]
+    [SwaggerResponseExample(StatusCodes.Status201Created, typeof(CustomFilterEntryResultExample))]
+    public async Task<ActionResult<CustomFilterEntryResult>> CreateCustomEntry(
+        CustomFilterEntryRequest request,
+        CancellationToken stoppingToken
+    )
+    {
+        if (request?.Action is not (DnsFilterListActionEnum.Allow or DnsFilterListActionEnum.Block))
+            throw new ValidationException("Choose Allow or Block for the custom entry action.");
+
+        string domain = CanonicalDomain(request.Domain);
+        DnsFilterListActionEnum action = request.Action.Value;
+        Guid listId =
+            action == DnsFilterListActionEnum.Allow ? CustomAllowListId : CustomBlockListId;
+        await CustomEntryGate.WaitAsync(stoppingToken);
+        try
+        {
+            DnsFilterListEntity list = await filterListRepository.GetByIdAsync(
+                listId,
+                stoppingToken
+            );
+            bool createList = list is null;
+            string listName =
+                action == DnsFilterListActionEnum.Allow ? "Custom allow" : "Custom block";
+            if (
+                createList
+                && await filterListRepository.FindByNameAsync(listName, stoppingToken) is { } named
+                && named.Id != listId
+            )
+                throw new ConflictException(
+                    $"A filter list named '{listName}' already exists with a different ID."
+                );
+
+            list ??= new()
+            {
+                Id = listId,
+                Name = listName,
+                Kind = DnsFilterListKindEnum.Domain,
+                Action = action,
+                Source = DnsFilterListSourceEnum.Local,
+                AppliesToAllClients = true,
+                CreatedAtUtc = DateTimeOffset.UtcNow,
+                OriginatingNodeId = clusterOptions.CurrentValue.NodeId,
+            };
+
+            if (
+                list.Kind != DnsFilterListKindEnum.Domain
+                || list.Action != action
+                || list.Source != DnsFilterListSourceEnum.Local
+                || !list.AppliesToAllClients
+            )
+                throw new ConflictException(
+                    $"'{list.Name}' no longer has the settings of a built-in custom list."
+                );
+
+            // The list/value index narrows this lookup on the primary. An exact comparison
+            // distinguishes domain values that compare equal under a database's collation.
+            IReadOnlyList<DnsFilterListEntryEntity> matches = await entryRepository.ListAsync(
+                entry =>
+                    entry.ListId == listId
+                    && entry.Value == domain
+                    && entry.Kind == DnsFilterEntryKindEnum.Domain
+                    && !entry.IsException,
+                stoppingToken
+            );
+            DnsFilterListEntryEntity existing = matches.FirstOrDefault(entry =>
+                entry.Value == domain
+            );
+            if (existing is not null)
+                return Ok(
+                    new CustomFilterEntryResult(ToDetail(existing), list.Name, list.IsDisabled)
+                );
+
+            // The primary key also serializes identical inserts from different servers sharing
+            // a store. A manual edit can leave that key attached to another name.
+            Guid entryId = CustomEntryId(listId, domain, 0);
+            for (int attempt = 1; ; attempt++)
+            {
+                DnsFilterListEntryEntity occupied = await entryRepository.GetByIdAsync(
+                    entryId,
+                    stoppingToken
+                );
+                if (occupied is null)
+                    break;
+                if (IsCustomDomain(occupied, listId, domain))
+                    return Ok(
+                        new CustomFilterEntryResult(ToDetail(occupied), list.Name, list.IsDisabled)
+                    );
+                entryId = CustomEntryId(listId, domain, attempt);
+            }
+
+            DnsFilterListEntryEntity entry;
+            try
+            {
+                entry = await SaveNewEntryAsync(
+                    list,
+                    new FilterListEntryWriteRequest(domain),
+                    createList,
+                    stoppingToken,
+                    entryId
+                );
+            }
+            catch (ConflictException)
+            {
+                // A failed unit of work can still track our uncommitted objects. Only return
+                // success when a fresh primary read confirms the other writer's exact rule.
+                await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
+                DnsFilterListEntryEntity winner = await scope
+                    .ServiceProvider.GetRequiredService<IDnsFilterListEntryRepository>()
+                    .GetByIdAsync(entryId, stoppingToken);
+                if (!IsCustomDomain(winner, listId, domain))
+                    throw;
+                return Ok(
+                    new CustomFilterEntryResult(ToDetail(winner), list.Name, list.IsDisabled)
+                );
+            }
+            return CreatedAtAction(
+                nameof(Get),
+                new { listId, id = entry.Id },
+                new CustomFilterEntryResult(ToDetail(entry), list.Name, list.IsDisabled)
+            );
+        }
+        finally
+        {
+            CustomEntryGate.Release();
+        }
+    }
+
+    private static bool IsCustomDomain(
+        DnsFilterListEntryEntity entry,
+        Guid listId,
+        string domain
+    ) =>
+        entry is { Kind: DnsFilterEntryKindEnum.Domain, IsException: false }
+        && entry.ListId == listId
+        && entry.Value == domain;
+
+    private static Guid CustomEntryId(Guid listId, string domain, int attempt)
+    {
+        string key = FormattableString.Invariant($"{listId:N}/{domain}/{attempt}");
+        byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(key));
+        return new Guid(hash.AsSpan(0, 16), bigEndian: true);
+    }
+
+    private static string CanonicalDomain(string value) =>
+        FilterDomainInput.Parse(value).ToString().TrimEnd('.').ToLowerInvariant();
+
+    // Manual domain edits on a built-in list must be searchable by the custom endpoint's
+    // indexed, canonical value. Other lists and pattern entries retain their literal text.
+    private static string StoredValue(Guid listId, FilterListEntryWriteRequest request) =>
+        (listId == CustomAllowListId || listId == CustomBlockListId)
+        && request.Kind == DnsFilterEntryKindEnum.Domain
+            ? CanonicalDomain(request.Value)
+            : request.Value;
+
+    private async Task<DnsFilterListEntryEntity> SaveNewEntryAsync(
+        DnsFilterListEntity list,
+        FilterListEntryWriteRequest request,
+        bool createList,
+        CancellationToken stoppingToken,
+        Guid? entryId = null
+    )
+    {
         ValidateNotSubscribedOrThrow(list);
         ValidateEntryRequestOrThrow(list, request);
-
         DnsFilterListEntryEntity entry = new()
         {
-            Id = Guid.NewGuid(),
-            ListId = listId,
-            Value = request.Value,
+            Id = entryId ?? Guid.NewGuid(),
+            ListId = list.Id,
+            Value = StoredValue(list.Id, request),
             Comment = request.Comment,
             Kind = request.Kind,
             CreatedAtUtc = DateTimeOffset.UtcNow,
             OriginatingNodeId = clusterOptions.CurrentValue.NodeId,
         };
 
+        if (createList)
+            await filterListRepository.AddAsync(list, stoppingToken);
+
         await entryRepository.AddAsync(entry, stoppingToken);
         await unitOfWork.SaveChangesAsync(stoppingToken);
 
-        eventPublisher.Publish(
-            new DnsFilterListEntryChangedEvent(DateTimeOffset.UtcNow, listId, entry.Id)
-        );
+        DateTimeOffset changedAt = DateTimeOffset.UtcNow;
+        if (createList)
+            eventPublisher.Publish(new DnsFilterListChangedEvent(changedAt, list.Id));
 
-        return CreatedAtAction(nameof(Get), new { listId, id = entry.Id }, ToDetail(entry));
+        eventPublisher.Publish(new DnsFilterListEntryChangedEvent(changedAt, list.Id, entry.Id));
+        return entry;
     }
 
     /// <summary>
@@ -203,7 +408,7 @@ public class FilterListEntriesController(
         ValidateNotSubscribedOrThrow(list);
         ValidateEntryRequestOrThrow(list, request);
 
-        entry.Value = request.Value;
+        entry.Value = StoredValue(list.Id, request);
         entry.Comment = request.Comment;
         entry.Kind = request.Kind;
         entry.UpdatedAtUtc = DateTimeOffset.UtcNow;

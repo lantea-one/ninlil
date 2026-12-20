@@ -1,0 +1,98 @@
+<div class="filter-check-page">
+  <h1>Test a domain</h1>
+  <c-card>
+    <c-card-body>
+      <form [formGroup]="form" (ngSubmit)="check()">
+        <fieldset [disabled]="checking()">
+          <div class="input-grid">
+            <div>
+              <label cLabel for="check-domain">Domain</label>
+              <input
+                cFormControl
+                id="check-domain"
+                formControlName="domain"
+                required
+                maxlength="253"
+              />
+            </div>
+            <div>
+              <label cLabel for="check-address">Client address (optional)</label>
+              <input cFormControl id="check-address" formControlName="clientAddress" />
+            </div>
+            <div>
+              <label cLabel for="check-client-id">DNS-over-HTTPS ClientID (optional)</label>
+              <input cFormControl id="check-client-id" formControlName="clientId" />
+            </div>
+          </div>
+          <c-form-check class="mt-3">
+            <input
+              cFormCheckInput
+              type="checkbox"
+              id="check-all-lists"
+              formControlName="allLists"
+            />
+            <label cFormCheckLabel for="check-all-lists">Check all enabled domain lists</label>
+          </c-form-check>
+          @if (errorMessage(); as error) {
+            <p class="alert alert-danger mt-3 mb-0" role="alert">{{ error }}</p>
+          }
+          <button cButton type="submit" color="primary" class="mt-3">
+            {{ checking() ? 'Testing…' : 'Test domain' }}
+          </button>
+        </fieldset>
+      </form>
+    </c-card-body>
+  </c-card>
+
+  @if (checked(); as check) {
+    <c-card class="mt-3">
+      <c-card-body>
+        <h2>Result for {{ check.domain }}</h2>
+        <div role="status">
+          <c-badge [color]="check.result.verdict === 'Blocked' ? 'danger' : 'secondary'">
+            {{ check.result.verdict ?? 'Unknown verdict' }}
+          </c-badge>
+          @if (check.allLists) {
+            <p class="mt-2 mb-0">This verdict includes lists that may not apply to the client.</p>
+          }
+          @if (check.result.scheduleBlock; as scheduleBlock) {
+            <p class="mt-2 mb-0">{{ scheduleLabels[scheduleBlock] }}</p>
+          }
+          @if (check.result.filteringEnabled === false) {
+            <p class="alert alert-warning mt-3 mb-0">
+              List filtering is disabled. Matches are shown for reference.
+            </p>
+          }
+        </div>
+        @if (check.result.matches?.length) {
+          <table cTable [responsive]="true" class="mt-3 mb-0">
+            <thead>
+              <tr>
+                <th scope="col">List</th>
+                <th scope="col">Action</th>
+                <th scope="col">Matched rule</th>
+                <th scope="col">Exception</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (match of check.result.matches; track match.listId) {
+                <tr>
+                  <td data-label="List">{{ match.listName ?? match.listId }}</td>
+                  <td data-label="Action">{{ match.action }}</td>
+                  <td data-label="Matched rule">
+                    <code>{{ match.rule }}</code>
+                  </td>
+                  <td data-label="Exception">
+                    {{ match.cancelledByException ? 'Cancels this match' : '—' }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <p class="mt-3 mb-0">No domain list matches.</p>
+        }
+      </c-card-body>
+    </c-card>
+  }
+</div>
