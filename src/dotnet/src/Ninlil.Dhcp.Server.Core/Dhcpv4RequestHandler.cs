@@ -2,6 +2,7 @@ using System.Net;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Ninlil.Dhcp.Common.Enum;
+using Ninlil.Dhcp.Common.Statistics;
 using Ninlil.Dhcp.Common.Wire;
 using Ninlil.Dhcp.Data.Abstractions.Entity;
 using Ninlil.Dhcp.Protocol.Dhcpv4;
@@ -43,11 +44,13 @@ namespace Ninlil.Dhcp.Server.Core;
 ///     The clock for the rate limit on refusal warnings; <see cref="TimeProvider.System" /> when
 ///     <see langword="null" />.
 /// </param>
+/// <param name="counters">Records local message outcomes for periodic statistics.</param>
 public sealed class Dhcpv4RequestHandler(
     IServiceScopeFactory scopeFactory,
     IDhcpServerIdentifierProvider serverIdentifierProvider,
     ILogger<Dhcpv4RequestHandler> logger,
-    TimeProvider timeProvider = null
+    TimeProvider timeProvider = null,
+    IDhcpMessageCounters counters = null
 ) : IDhcpv4RequestHandler
 {
     private readonly LongClientIdentifierLimiter _longIdentifierLimiter = new(
@@ -77,6 +80,7 @@ public sealed class Dhcpv4RequestHandler(
         if (LongClientIdentifierLimiter.IsTooLong(clientKey))
         {
             _longIdentifierLimiter.Refuse(logger, "DHCPv4", remoteEndPoint, clientKey.Length);
+            counters?.RecordV4(messageType, null);
             return null;
         }
 
@@ -89,7 +93,7 @@ public sealed class Dhcpv4RequestHandler(
         IDhcpv4OptionOverlayService optionOverlayService =
             scope.ServiceProvider.GetRequiredService<IDhcpv4OptionOverlayService>();
 
-        return messageType switch
+        Dhcpv4Message response = messageType switch
         {
             Dhcpv4MessageTypeEnum.Discover => await HandleDiscoverAsync(
                 request,
@@ -128,6 +132,13 @@ public sealed class Dhcpv4RequestHandler(
             // gets no answer.
             _ => null,
         };
+        counters?.RecordV4(
+            messageType,
+            response != null && response.TryGetMessageType(out Dhcpv4MessageTypeEnum sent)
+                ? sent
+                : null
+        );
+        return response;
     }
 
     /// <summary>

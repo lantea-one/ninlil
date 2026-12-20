@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Ninlil.Dhcp.Common.Statistics;
 using Ninlil.Dhcp.Protocol.Dhcpv4;
 using Ninlil.Dhcp.Protocol.Dhcpv6;
 using Ninlil.Dhcp.Server.Core.Administration;
@@ -59,6 +60,7 @@ public static class ServiceCollectionDhcpServerCoreExtension
 
         // Singleton, because the singleton Dhcpv4UdpListener holds it. Dhcpv4RequestHandler
         // creates a scope per request to reach the scoped services above.
+        instance.TryAddSingleton<IDhcpMessageCounters, DhcpMessageCounters>();
         instance.AddSingleton<IDhcpv4RequestHandler, Dhcpv4RequestHandler>();
 
         // We're done, return the IServiceCollection instance.
@@ -105,6 +107,7 @@ public static class ServiceCollectionDhcpServerCoreExtension
         // One instance behind both interfaces: Dhcpv6UdpListener uses IDhcpv6RequestHandler for
         // client messages and the optional IDhcpv6RelayMessageHandler for RELAY-FORW, and both
         // must reach the same handler.
+        instance.TryAddSingleton<IDhcpMessageCounters, DhcpMessageCounters>();
         instance.AddSingleton<Dhcpv6RequestHandler>();
         instance.AddSingleton<IDhcpv6RequestHandler>(sp =>
             sp.GetRequiredService<Dhcpv6RequestHandler>()

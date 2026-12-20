@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Ninlil.Dhcp.Common.Enum;
+using Ninlil.Dhcp.Common.Statistics;
 using Ninlil.Dhcp.Common.Wire;
 using Ninlil.Dhcp.Data.Abstractions.Entity;
 using Ninlil.Dhcp.Data.Abstractions.Enum;
@@ -65,12 +66,14 @@ namespace Ninlil.Dhcp.Server.Core;
 ///     The clock for the rate limit on refusal warnings; <see cref="TimeProvider.System" /> when
 ///     <see langword="null" />.
 /// </param>
+/// <param name="counters">Records local message outcomes for periodic statistics.</param>
 public sealed class Dhcpv6RequestHandler(
     IServiceScopeFactory scopeFactory,
     IDhcpv6ServerIdentifierProvider serverIdentifierProvider,
     IOptions<DhcpServerOptions> options,
     ILogger<Dhcpv6RequestHandler> logger,
-    TimeProvider timeProvider = null
+    TimeProvider timeProvider = null,
+    IDhcpMessageCounters counters = null
 ) : IDhcpv6RequestHandler, IDhcpv6RelayMessageHandler
 {
     private readonly LongClientIdentifierLimiter _longIdentifierLimiter = new(
@@ -248,6 +251,7 @@ public sealed class Dhcpv6RequestHandler(
         if (LongClientIdentifierLimiter.IsTooLong(clientDuid))
         {
             _longIdentifierLimiter.Refuse(logger, "DHCPv6", remoteEndPoint, clientDuid.Length);
+            counters?.RecordV6(request.MessageType, null);
             return null;
         }
 
@@ -259,6 +263,7 @@ public sealed class Dhcpv6RequestHandler(
                 "Ignoring a DHCPv6 message from {RemoteEndPoint} with no Client Identifier option.",
                 remoteEndPoint
             );
+            counters?.RecordV6(request.MessageType, null);
             return null;
         }
 
@@ -269,6 +274,7 @@ public sealed class Dhcpv6RequestHandler(
                 request.MessageType,
                 remoteEndPoint
             );
+            counters?.RecordV6(request.MessageType, null);
             return null;
         }
 
@@ -282,7 +288,7 @@ public sealed class Dhcpv6RequestHandler(
         IDhcpDnsUpdatePolicy dnsUpdatePolicy =
             scope.ServiceProvider.GetRequiredService<IDhcpDnsUpdatePolicy>();
 
-        return request.MessageType switch
+        Dhcpv6Message response = request.MessageType switch
         {
             Dhcpv6MessageTypeEnum.Solicit => await HandleSolicitAsync(
                 request,
@@ -353,6 +359,8 @@ public sealed class Dhcpv6RequestHandler(
             // answer.
             _ => null,
         };
+        counters?.RecordV6(request.MessageType, response?.MessageType);
+        return response;
     }
 
     /// <summary>
