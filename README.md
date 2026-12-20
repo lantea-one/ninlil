@@ -2706,6 +2706,19 @@ also exempts `login.vpn.example.com`. Choose the narrowest domain you trust. The
 defaults to empty and has no environment variable. Changes apply to the next lookup
 without flushing the cache.
 
+Read the live settings with `GET /api/hygiene-settings` (`hygienesettings:read`).
+When `localDomain` is set and `localDomainZoneFound` is false, check that the domain
+belongs to an active hosted zone. A zone change updates this indicator automatically.
+Apply a merge patch with `hygienesettings:write` to change just the fields you supply.
+
+```bash
+curl -k -X PATCH https://127.0.0.1:18443/api/hygiene-settings -H 'Authorization: Bearer <token>' -H 'Content-Type: application/json' -d '{"localDomain":"lan","rebindProtection":true,"rebindProtectionExemptDomains":["vpn.example.com"]}'
+```
+
+The server reloads the settings without a restart. Send `"localDomain":""` to stop
+searching a hosted domain or `"rebindProtectionExemptDomains":[]` to clear the list.
+A supplied list replaces all entries from lower-priority configuration files.
+
 To check the defaults, run `dig @127.0.0.1 -p 15300 -x 192.168.1.1` and
 `dig @127.0.0.1 -p 15300 nas. A` from a permitted client, with no matching local zone or
 conditional forwarder. The trailing dot keeps the client from appending a search domain.
