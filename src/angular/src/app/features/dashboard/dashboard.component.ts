@@ -11,6 +11,8 @@ import { LiveEventFeedComponent } from './live-event-feed/live-event-feed.compon
 import { QuickStatsComponent } from './quick-stats/quick-stats.component';
 import { TrafficHistoryComponent } from './traffic-history/traffic-history.component';
 import { SelfUpdateNoticeComponent } from './self-update-notice/self-update-notice.component';
+import { FilteringPauseComponent } from '../../shared/filtering-pause/filtering-pause.component';
+import { IfPermissionDirective } from '../../shared/if-permission/if-permission.directive';
 
 /**
  * This component is the Dashboard (`/dashboard`), where the app lands after sign-in. It needs no
@@ -27,6 +29,8 @@ import { SelfUpdateNoticeComponent } from './self-update-notice/self-update-noti
 @Component({
   selector: 'app-dashboard',
   imports: [
+    FilteringPauseComponent,
+    IfPermissionDirective,
     SpinnerComponent,
     HealthTileGridComponent,
     QuickStatsComponent,
