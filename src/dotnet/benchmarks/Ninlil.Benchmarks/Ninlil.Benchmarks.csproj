@@ -37,6 +37,7 @@
     <ProjectReference Include="..\..\src\Ninlil.Dns.Server.AccessControl\Ninlil.Dns.Server.AccessControl.csproj" />
     <ProjectReference Include="..\..\src\Ninlil.Dns.Server.RateLimiting\Ninlil.Dns.Server.RateLimiting.csproj" />
     <ProjectReference Include="..\..\src\Ninlil.Dns.Server.QueryLog\Ninlil.Dns.Server.QueryLog.csproj" />
+    <ProjectReference Include="..\..\src\Ninlil.Dns.Server.Statistics\Ninlil.Dns.Server.Statistics.csproj" />
     <ProjectReference Include="..\..\src\Ninlil.Dns.Server.ClientIdentity\Ninlil.Dns.Server.ClientIdentity.csproj" />
     <ProjectReference Include="..\..\src\Ninlil.Dns.Server.Recursive\Ninlil.Dns.Server.Recursive.csproj" />
     <ProjectReference Include="..\..\src\Ninlil.Dns.Server.Tsig\Ninlil.Dns.Server.Tsig.csproj" />

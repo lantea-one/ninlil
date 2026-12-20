@@ -14,15 +14,16 @@ using Ninlil.Dns.Server.Core.Events;
 using Ninlil.Dns.Server.Core.Extension;
 using Ninlil.Dns.Server.QueryLog;
 using Ninlil.Dns.Server.QueryLog.Extension;
+using Ninlil.Dns.Server.Statistics.Extension;
 
 // Define our namespace.
 namespace Ninlil.Benchmarks.Events;
 
 /// <summary>
 ///     This class measures the DNS event bus by itself: a real <c>DnsServerEventPublisher</c>
-///     and <c>DnsServerEventDispatcher</c> with the three subscribers of
-///     <c>DnsQueryAnsweredEvent</c> a running host has (the query-log subscriber, the client
-///     presence subscriber and a counting subscriber that stands in for the SignalR
+///     and <c>DnsServerEventDispatcher</c> with the subscribers of
+///     <c>DnsQueryAnsweredEvent</c> a running host has (query log, client presence, statistics
+///     and a counting subscriber that stands in for the SignalR
 ///     broadcaster). Each invocation publishes 10,000 events and waits until the counting
 ///     subscriber, which runs last, has seen every one of them, so the mean is the time per
 ///     delivered event and the allocation column the memory per event. The query-log queue is
@@ -72,6 +73,7 @@ public class EventBusBenchmarks
         services.AddNinlilDnsServerCore(configuration);
         services.AddNinlilDnsServerQueryLog(configuration);
         services.AddNinlilDnsServerClientIdentity(configuration);
+        services.AddDnsStatisticsCollection();
         services.AddSingleton<IClientIdentityResolver, BenchmarkClientIdentityResolver>();
         services.AddSingleton<CountingSubscriber>();
         services.AddSingleton<IDnsServerEventSubscriber<DnsQueryAnsweredEvent>>(provider =>

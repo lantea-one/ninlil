@@ -61,10 +61,10 @@ mapping, not from hand arithmetic.
 
 <!-- EnvironmentVariableDocumentationTests matches the "Total:" sentence with a regular expression
 (TotalsPattern). Keep its wording and change only the numbers. -->
-Total: **341 individual settings** across 62 bound configuration classes, plus **3 standalone**
+Total: **346 individual settings** across 63 bound configuration classes, plus **3 standalone**
 variables read directly by configuration key (the two bootstrap administrator credentials and
 `NINLIL_ALLOWED_HOSTS`), plus **7 framework-level** variables that redirect onto .NET's unprefixed
-equivalents, giving **351 environment variables in total**. The `NINLIL_DOTNET_*` runtime settings
+equivalents, giving **356 environment variables in total**. The `NINLIL_DOTNET_*` runtime settings
 in the [.NET runtime settings](#net-runtime-settings) section are recognized names, not part of that
 total.
 
@@ -86,6 +86,7 @@ total.
 - [TSIG](#tsig)
 - [Event broker (message queue) transports](#event-broker-message-queue-transports)
 - [Filtering, rewrites, rate limiting & query log](#filtering-rewrites-rate-limiting--query-log)
+- [Statistics](#statistics)
 - [Forwarding](#forwarding)
 - [Client presence & MAC vendor lookup](#client-presence--mac-vendor-lookup)
 - [Webhooks, backup, self-update & clustering](#webhooks-backup-self-update--clustering)
@@ -453,6 +454,19 @@ query log.
 | `NINLIL_DNS_SERVER_QUERY_LOGGING_MAX_RETAINED_ENTRIES` | Hard cap on total retained log entries. | `1000000` |
 | `NINLIL_DNS_SERVER_QUERY_LOGGING_RETENTION_PERIOD` | Age-based retention window; older entries are swept regardless of the count cap. | `30.00:00:00` |
 | `NINLIL_DNS_SERVER_QUERY_LOGGING_CLEANUP_INTERVAL` | How often the age/count-bounded cleanup sweep runs. | `01:00:00` |
+
+## Statistics
+
+These settings take effect at startup. DNS statistics use the query-log privacy level even when
+query logging is disabled. Each row carries the node identifier from the cluster configuration.
+
+| Variable | What it does | Default |
+| --- | --- | --- |
+| `NINLIL_STATISTICS_ENABLE` | Collects DNS statistics and runs the statistics writer and retention pass. | `true` |
+| `NINLIL_STATISTICS_MINUTE_RETENTION` | How long the writer keeps one-minute statistics buckets. | `2.00:00:00` |
+| `NINLIL_STATISTICS_HOURLY_RETENTION` | How long the writer keeps hour buckets and top-item counts. | `90.00:00:00` |
+| `NINLIL_STATISTICS_MAX_KEYS_PER_HOUR` | Limits distinct keys for each top-item kind per node process and UTC hour. Excess keys count toward an overflow bucket. | `10000` |
+| `NINLIL_STATISTICS_FLUSH_INTERVAL` | Time between writes of accumulated statistics. | `00:01:00` |
 
 ## Forwarding
 

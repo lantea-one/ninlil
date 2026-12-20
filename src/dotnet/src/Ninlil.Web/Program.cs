@@ -88,6 +88,8 @@ using Ninlil.Dns.Server.Recursive;
 using Ninlil.Dns.Server.Recursive.Extension;
 using Ninlil.Dns.Server.Rewrites.Extension;
 using Ninlil.Dns.Server.SelfUpdate.Extension;
+using Ninlil.Dns.Server.Statistics;
+using Ninlil.Dns.Server.Statistics.Extension;
 using Ninlil.Dns.Server.Tsig.Extension;
 using Ninlil.Dns.Server.Webhooks.Extension;
 using Ninlil.Web.DataProtection;
@@ -543,6 +545,12 @@ builder.Services.Configure<JwtBearerOptions>(
         };
     }
 );
+
+// Register statistics first so the event dispatcher stops delivering before the final flush.
+builder.Services.AddSingleton<IStatisticsNodeIdentity>(provider => new StatisticsNodeIdentity(
+    provider.GetRequiredService<IOptions<ClusterOptions>>().Value.NodeId
+));
+builder.Services.AddNinlilDnsServerStatistics(builder.Configuration);
 
 // The Server.Core event bus and query-processing pipeline, which every transport registered
 // below feeds.
