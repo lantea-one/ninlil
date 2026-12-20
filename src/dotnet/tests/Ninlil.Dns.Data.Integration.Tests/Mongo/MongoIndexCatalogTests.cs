@@ -69,7 +69,12 @@ public sealed class MongoIndexCatalogTests(MongoDbEngineFixture fixture)
         ["NinlilDnsFilterLists"] = ["Name:1"],
         ["NinlilDnsFilterListEntries"] = ["ListId:1,Value:1"],
         ["NinlilDnsClientGroups"] = ["Name:1"],
-        ["NinlilDnsClients"] = ["ClientGroupId:1", "CreatedAtUtc:1,_id:1"],
+        ["NinlilDnsClients"] =
+        [
+            "ClientGroupId:1",
+            "Origin:1,IsAcknowledged:1",
+            "CreatedAtUtc:1,_id:1",
+        ],
         ["NinlilDnsClientAddresses"] =
         [
             "ClientIdentifier:1,ProtocolVersion:1",

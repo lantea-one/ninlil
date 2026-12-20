@@ -99,6 +99,8 @@ public static class MongoStartupGuard
                         await DhcpLeaseScopeIdBackfill.RunAsync(context, stoppingToken),
                     MongoSchemaSteps.DhcpCustomOptionUniqueIndexes =>
                         await DhcpCustomOptionUniqueIndexes.RunAsync(context, stoppingToken),
+                    MongoSchemaSteps.DiscoveredClients =>
+                        await DnsClientAcknowledgementBackfill.RunAsync(context, stoppingToken),
                     _ => 0,
                 };
 

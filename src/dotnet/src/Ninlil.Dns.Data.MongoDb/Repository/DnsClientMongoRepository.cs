@@ -217,6 +217,23 @@ public class DnsClientMongoRepository(
         FilterDefinitionBuilder<DnsClientEntity> builder = Builders<DnsClientEntity>.Filter;
         List<FilterDefinition<DnsClientEntity>> filters = [];
 
+        if (criteria.Origin is { } origin)
+        {
+            FilterDefinition<DnsClientEntity> byOrigin = builder.Eq(
+                client => client.Origin,
+                origin
+            );
+            // A client document without Origin deserializes to Manual.
+            filters.Add(
+                origin == DnsClientOriginEnum.Manual
+                    ? byOrigin | builder.Exists(client => client.Origin, false)
+                    : byOrigin
+            );
+        }
+
+        if (criteria.IsAcknowledged is { } acknowledged)
+            filters.Add(builder.Eq(client => client.IsAcknowledged, acknowledged));
+
         switch (criteria.IsFavorite)
         {
             case true:

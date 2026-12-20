@@ -93,6 +93,12 @@ public class DnsClientRepository(NinlilDnsContext context)
         IQueryable<DnsClientEntity> query = Set;
         IQueryable<DnsClientAddressEntity> addresses = Context.Set<DnsClientAddressEntity>();
 
+        if (criteria.Origin is { } origin)
+            query = query.Where(client => client.Origin == origin);
+
+        if (criteria.IsAcknowledged is { } acknowledged)
+            query = query.Where(client => client.IsAcknowledged == acknowledged);
+
         if (criteria.IsFavorite is { } favorite)
             query = query.Where(client => client.IsFavorite == favorite);
 
