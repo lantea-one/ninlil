@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Ninlil.Dhcp.Server.Core.DnsUpdate;
 using Ninlil.Dns.Server.Core.Events;
+using Ninlil.Dns.Server.Core.Hygiene;
 
 // Define our namespace.
 namespace Ninlil.Dhcp.Server.DnsIntegration.Extension;
@@ -31,6 +32,10 @@ public static class ServiceCollectionDhcpDnsIntegrationExtension
     ///             <c>CompositeClientIdentityResolver</c> itself, and the
     ///             <see cref="DhcpLeaseIdentitySnapshotInvalidator" /> subscriber that refreshes its
     ///             lease snapshot on every lease change;
+    ///         </item>
+    ///         <item>
+    ///             the singleton <see cref="DhcpRegisteredHostNameSource" />, which answers
+    ///             single-label names from DHCP-managed records in the authoritative cache;
     ///         </item>
     ///         <item>
     ///             the scoped <see cref="DhcpDnsUpdatePolicy" />, which replaces the engine's
@@ -82,6 +87,7 @@ public static class ServiceCollectionDhcpDnsIntegrationExtension
         // refresh to reach ILeaseRepository. The invalidator refreshes that snapshot on each
         // lease change; it is a singleton because the resolver is.
         instance.AddSingleton<DhcpLeaseClientIdentityResolver>();
+        instance.AddSingleton<ILocalHostNameSource, DhcpRegisteredHostNameSource>();
         instance.AddSingleton<
             IDnsServerEventSubscriber<DhcpLeaseChangedEvent>,
             DhcpLeaseIdentitySnapshotInvalidator
