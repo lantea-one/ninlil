@@ -1,3 +1,4 @@
+using Ninlil.Dns.Common.Wire;
 using Ninlil.Dns.Server.Recursive.Validation;
 
 // Define our namespace.
@@ -39,22 +40,12 @@ public class RecursiveServerOptions
     public bool EnableDnssecValidation { get; set; } = true;
 
     /// <summary>
-    ///     This property contains the built-in Insecure domains: the names that
-    ///     <see cref="GetEffectiveInsecureDomains" /> returns while
-    ///     <see cref="UseCustomInsecureDomains" /> is off. They are the zones that are served
-    ///     locally and never signed under the public root, so a signed proof of their
-    ///     non-existence from the root or <c>arpa</c> is not an attack:
-    ///     <c>home.arpa</c> (RFC 8375), <c>internal</c> (reserved by ICANN for private use, board resolution "Reserving .INTERNAL for Private-Use Applications"), and
-    ///     the zones of the IANA "Locally-Served DNS Zones" registry: the IPv4 zones of RFC 6303
-    ///     §4.1 (RFC 1918 space) and §4.2 (loopback, "this network", link-local space, the
-    ///     documentation ranges, the broadcast address), the IPv6 zones of RFC 6303 §4.3 to §4.6
-    ///     (unspecified address, loopback, unique local <c>fd00::/8</c>, link local
-    ///     <c>fe80::/10</c>, documentation <c>2001:db8::/32</c>) and the shared address space
-    ///     <c>100.64.0.0/10</c> (RFC 7793), plus <c>resolver.arpa</c> (RFC 9462) and
-    ///     <c>service.arpa</c> (RFC 9665).
+    ///     The built-in negative trust anchors cover both the special-use names and the reverse
+    ///     zones in <see cref="LocallyServedZoneCatalog" />. They apply while
+    ///     <see cref="UseCustomInsecureDomains" /> is off.
     /// </summary>
     public static IReadOnlyList<string> BuiltInInsecureDomains { get; } =
-        BuildBuiltInInsecureDomains();
+    [.. LocallyServedZoneCatalog.SpecialUseNames, .. LocallyServedZoneCatalog.ReverseZones];
 
     /// <summary>
     ///     This property contains the operator's own list of Insecure domains (negative trust
@@ -84,48 +75,6 @@ public class RecursiveServerOptions
     /// </summary>
     public IReadOnlyList<string> GetEffectiveInsecureDomains() =>
         UseCustomInsecureDomains ? InsecureDomains ?? [] : BuiltInInsecureDomains;
-
-    private static List<string> BuildBuiltInInsecureDomains()
-    {
-        List<string> domains =
-        [
-            "home.arpa",
-            "resolver.arpa",
-            "service.arpa",
-            "internal",
-            "10.in-addr.arpa",
-        ];
-
-        // RFC 6303 §4.1: RFC 1918 172.16.0.0/12.
-        domains.AddRange(Enumerable.Range(16, 16).Select(octet => $"{octet}.172.in-addr.arpa"));
-        domains.AddRange([
-            "168.192.in-addr.arpa",
-            "0.in-addr.arpa",
-            "127.in-addr.arpa",
-            "254.169.in-addr.arpa",
-            "2.0.192.in-addr.arpa",
-            "100.51.198.in-addr.arpa",
-            "113.0.203.in-addr.arpa",
-            "255.255.255.255.in-addr.arpa",
-        ]);
-
-        // RFC 7793: 100.64.0.0/10 is 64.100.in-addr.arpa through 127.100.in-addr.arpa.
-        domains.AddRange(Enumerable.Range(64, 64).Select(octet => $"{octet}.100.in-addr.arpa"));
-
-        // RFC 6303 §4.3 to §4.6. The first two are the 32-nibble reverse names of :: and ::1.
-        domains.AddRange([
-            string.Concat(Enumerable.Repeat("0.", 32)) + "ip6.arpa",
-            "1." + string.Concat(Enumerable.Repeat("0.", 31)) + "ip6.arpa",
-            "d.f.ip6.arpa",
-            "8.e.f.ip6.arpa",
-            "9.e.f.ip6.arpa",
-            "a.e.f.ip6.arpa",
-            "b.e.f.ip6.arpa",
-            "8.b.d.0.1.0.0.2.ip6.arpa",
-        ]);
-
-        return domains;
-    }
 
     /// <summary>
     ///     This property controls whether <see cref="Resolution.IterativeResolutionEngine" />
