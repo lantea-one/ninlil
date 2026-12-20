@@ -29,7 +29,7 @@ export interface FilteringSettingsDetail {
      */
     sinkholeAddressV6?: string | null;
     /**
-     * The TTL, in seconds, of a synthesized sinkhole record. Defaults to 60.
+     * The TTL of blocked answers in seconds, including negative answers and sinkhole addresses. Defaults to 60.
      */
     sinkholeTimeToLiveSeconds?: number;
     precedence?: DnsFilterListPrecedenceEnum;
