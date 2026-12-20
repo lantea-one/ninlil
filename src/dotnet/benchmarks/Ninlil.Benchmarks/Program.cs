@@ -55,6 +55,12 @@ namespace Ninlil.Benchmarks;
 ///                 <c>BenchmarkDotNet.Artifacts/data</c>); a seeded file is reused.
 ///             </description>
 ///         </item>
+///         <item>
+///             <description>
+///                 <c>--seed-statistics</c>: prepare statistics rollups before BenchmarkDotNet runs.
+///                 Use this with the Large statistics benchmark to keep seeding outside child processes.
+///             </description>
+///         </item>
 ///     </list>
 ///     Every other argument (for example <c>--filter '*QueryLog*'</c> or <c>--list flat</c>) goes
 ///     to BenchmarkDotNet.
@@ -90,6 +96,7 @@ public static class Program
         Dictionary<StorageEngineEnum, string> connections = [];
         BenchmarkScaleEnum scale = BenchmarkScaleEnum.Small;
         string job = "short";
+        bool seedStatistics = false;
         string dataDirectory = Path.GetFullPath(Path.Combine("BenchmarkDotNet.Artifacts", "data"));
 
         for (int index = 0; index < args.Length; index++)
@@ -118,6 +125,9 @@ public static class Program
                 case "--job":
                     job = args[++index];
                     break;
+                case "--seed-statistics":
+                    seedStatistics = true;
+                    break;
                 case "--data-directory":
                     dataDirectory = Path.GetFullPath(args[++index]);
                     break;
@@ -139,7 +149,14 @@ public static class Program
                 foreach (StorageEngineEnum engine in engines)
                 {
                     if (
-                        await PrepareAsync(engine, connections, scale, dataDirectory, hosts) is
+                        await PrepareAsync(
+                            engine,
+                            connections,
+                            scale,
+                            dataDirectory,
+                            hosts,
+                            seedStatistics
+                        ) is
                         { } connection
                     )
                     {
@@ -201,7 +218,8 @@ public static class Program
         Dictionary<StorageEngineEnum, string> connections,
         BenchmarkScaleEnum scale,
         string dataDirectory,
-        List<IAsyncDisposable> hosts
+        List<IAsyncDisposable> hosts,
+        bool seedStatistics
     )
     {
         string databaseName = BenchmarkDataSet.DatabaseName(scale);
@@ -237,6 +255,8 @@ public static class Program
                 createSchema: false
             );
             await BenchmarkDataSet.EnsureSeededAsync(database, scale, Console.Out);
+            if (seedStatistics)
+                await StatisticsBenchmarkData.EnsureSeededAsync(database, scale, Console.Out);
             return connectionString;
         }
         catch (Exception exception)
