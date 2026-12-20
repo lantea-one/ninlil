@@ -27,12 +27,24 @@ DNS server for a private network, add a forwarder zone for `168.192.in-addr.arpa
   itself has SOA and NS records. This rule leaves discovery names under `resolver.arpa` alone.
   Set `DnsServer:Hygiene:AnswerPrivateReverseLocally` to `false` to send these queries through
   the usual upstream path.
-- **Single-label names.** Ninlil checks registered local sources in priority order. The first
-  source that knows the name answers, even if it has no record of the requested type (NODATA).
-  No sources are registered by default. An unknown name such as `nas.` returns NXDOMAIN without
-  an SOA so that a new local registration can be found immediately. Set
-  `DnsServer:Hygiene:KeepSingleLabelNamesLocal` to `false` to allow unknown names upstream.
-  This leaves local lookups enabled.
+- **Single-label names.** The first source that knows a bare name answers, even if it has no
+  record of the requested type (NODATA). Ninlil checks these sources in order.
+
+    1. **DHCP registrations.** A scope needs a DNS zone. Ninlil uses the A and AAAA records
+       DHCP registered there, so a lease name that conflicts with a static record cannot
+       override it. If several zones contain the name, a scope whose address range includes
+       the client takes priority. Zone name breaks ties. Once the lease record disappears
+       from the zone cache, it stops answering.
+    2. **Hosts files.** This position is reserved for hosts-file lookups. File import is
+       not yet available.
+    3. **Local domain.** Set `DnsServer:Hygiene:LocalDomain` to `lan` to try `printer.lan`
+       for `printer.` in a zone Ninlil hosts. An empty value (the default) disables this step.
+       A forwarder zone cannot supply these answers. The reply uses the bare owner and stored
+       TTL. For a CNAME, the client follows the alias. This lookup expands a query, whereas
+       the planned hosts-file `ExpandDomain` setting adds a qualified name for a file entry.
+    4. **Unknown names.** Ninlil returns NXDOMAIN without an SOA so that a new registration
+       can be found immediately. Set `DnsServer:Hygiene:KeepSingleLabelNamesLocal` to `false`
+       to allow unknown names upstream. Local lookups still run first.
 
 To check the defaults, run `dig @127.0.0.1 -p 15300 -x 192.168.1.1` and
 `dig @127.0.0.1 -p 15300 nas. A` from a permitted client, with no matching local zone or

@@ -7,6 +7,7 @@ using Ninlil.Dns.Server.Authoritative.CatalogSync;
 using Ninlil.Dns.Server.Authoritative.CloudSync;
 using Ninlil.Dns.Server.Authoritative.Dnssec;
 using Ninlil.Dns.Server.Authoritative.Forwarding;
+using Ninlil.Dns.Server.Authoritative.Hygiene;
 using Ninlil.Dns.Server.Authoritative.Journal;
 using Ninlil.Dns.Server.Authoritative.Notify;
 using Ninlil.Dns.Server.Authoritative.Options;
@@ -18,6 +19,7 @@ using Ninlil.Dns.Server.Authoritative.Templates;
 using Ninlil.Dns.Server.Authoritative.Transfer;
 using Ninlil.Dns.Server.Authoritative.Update;
 using Ninlil.Dns.Server.Core.Events;
+using Ninlil.Dns.Server.Core.Hygiene;
 using Ninlil.Dns.Server.Core.Resolution;
 
 // Define our namespace.
@@ -82,6 +84,10 @@ public static class ServiceCollectionAuthoritativeExtension
         // Which secondary zones have expired (RFC 1034 §4.3.5): filled by the refresh service,
         // read by the authoritative resolver and the zone transfer service.
         instance.AddSingleton<SecondaryZoneExpiryTracker>();
+        instance.AddSingleton<LocalDomainHostNameSource>();
+        instance.AddSingleton<ILocalHostNameSource>(provider =>
+            provider.GetRequiredService<LocalDomainHostNameSource>()
+        );
 
         // One SecondaryZoneRefreshService instance: the concrete type, the hosted service that runs
         // the poll loop, and ISecondaryZoneRefreshTrigger for NotifyQueryResolver.

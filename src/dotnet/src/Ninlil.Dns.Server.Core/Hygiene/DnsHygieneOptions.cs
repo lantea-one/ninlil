@@ -12,4 +12,7 @@ public sealed class DnsHygieneOptions
 
     /// <summary>Return a name error when no local source recognizes a single-label name.</summary>
     public bool KeepSingleLabelNamesLocal { get; set; } = true;
+
+    /// <summary>Hosted domain to search for single-label names. An empty value disables this source.</summary>
+    public string LocalDomain { get; set; } = string.Empty;
 }
