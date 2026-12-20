@@ -81,6 +81,7 @@ using Ninlil.Dns.Server.Events.ActiveMq.Extension;
 using Ninlil.Dns.Server.Events.RabbitMq.Extension;
 using Ninlil.Dns.Server.Filtering.Extension;
 using Ninlil.Dns.Server.Forwarding.Extension;
+using Ninlil.Dns.Server.Notifications.Extension;
 using Ninlil.Dns.Server.Presets.Extension;
 using Ninlil.Dns.Server.QueryLog.Extension;
 using Ninlil.Dns.Server.RateLimiting.Extension;
@@ -91,7 +92,6 @@ using Ninlil.Dns.Server.SelfUpdate.Extension;
 using Ninlil.Dns.Server.Statistics;
 using Ninlil.Dns.Server.Statistics.Extension;
 using Ninlil.Dns.Server.Tsig.Extension;
-using Ninlil.Dns.Server.Webhooks.Extension;
 using Ninlil.Web.DataProtection;
 using Ninlil.Web.EnvironmentVariables;
 using Ninlil.Web.ExceptionHandling;
@@ -652,7 +652,7 @@ switch (eventTransport)
 
 // Outbound webhooks: WebhookCredentialProtector, WebhookDeliveryService with its HttpClient,
 // and one IDnsServerEventSubscriber<TEvent> per event type in the webhook event catalog.
-builder.Services.AddNinlilDnsServerWebhooks(builder.Configuration);
+builder.Services.AddNinlilDnsServerNotifications(builder.Configuration);
 
 // The DNS transports. Plain DNS (UDP/TCP port 53) has no Enable flag and always starts: it is
 // what makes this a DNS server, not a capability-expanding option. DNS-over-TLS, DNS-over-QUIC
@@ -817,7 +817,7 @@ if (
 // Each /status check reads state its subsystem already tracks (see Ninlil.Web.HealthChecks and
 // EndpointRouteBuilderStatusExtension.MapNinlilDnsStatus). For example, "cluster" reads the
 // peer registry as "forwarders" reads ForwarderHealthTracker, and "webhookDelivery" runs a cheap
-// query over the delivery-attempt history WebhookDeliveryRetrySweepService also reads.
+// query over the delivery-attempt history NotificationDeliveryRetrySweepService also reads.
 builder
     .Services.AddHealthChecks()
     .AddCheck<StorageReachabilityHealthCheck>("storage")

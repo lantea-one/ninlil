@@ -26,7 +26,7 @@ namespace Ninlil.Dhcp.Server.Core;
 ///         leases itself, so recorded leases still age out.
 ///     </para>
 ///     <para>
-///         Like <c>Ninlil.Dns.Server.Webhooks.WebhookDeliveryRetrySweepService</c>, the first
+///         Like <c>Ninlil.Dns.Server.Notifications.NotificationDeliveryRetrySweepService</c>, the first
 ///         sweep runs at startup and a failed sweep is logged without stopping the service. The
 ///         delay follows the sweep in every case, so a persistent error costs one warning per
 ///         interval and never a busy loop. An interval of zero or less would spin or throw, so

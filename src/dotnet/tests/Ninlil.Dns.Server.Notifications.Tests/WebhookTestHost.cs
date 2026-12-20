@@ -2,18 +2,18 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Ninlil.Dns.Data.EntityFrameworkCore;
 using Ninlil.Dns.Data.EntityFrameworkCore.Extension;
-using Ninlil.Dns.Server.Webhooks.Extension;
+using Ninlil.Dns.Server.Notifications.Extension;
 
 // Define our namespace.
-namespace Ninlil.Dns.Server.Webhooks.Tests;
+namespace Ninlil.Dns.Server.Notifications.Tests;
 
 /// <summary>
 ///     This class builds a dependency injection host with the same registrations
 ///     <c>Ninlil.Web</c> uses for webhooks: SQLite-backed EF Core repositories
 ///     (<c>AddNinlilDnsEntityFrameworkCore</c>) and
-///     <see cref="Ninlil.Dns.Server.Webhooks.Extension.ServiceCollectionWebhooksExtension.AddNinlilDnsServerWebhooks" />,
-///     which registers <see cref="WebhookDeliveryRetrySweepService" /> as a hosted service.
-///     <see cref="WebhookDeliveryRetrySweepServiceTests" /> uses it to test the sweep against
+///     <see cref="Ninlil.Dns.Server.Notifications.Extension.ServiceCollectionNotificationsExtension.AddNinlilDnsServerNotifications" />,
+///     which registers <see cref="NotificationDeliveryRetrySweepService" /> as a hosted service.
+///     <see cref="NotificationDeliveryRetrySweepServiceTests" /> uses it to test the sweep against
 ///     saved rows, where <see cref="WebhookDeliveryServiceTests" /> uses in-memory fakes.
 ///     <para>
 ///         Unlike <c>QueryLogTestHost</c> in <c>Ninlil.Dns.Server.QueryLog.Tests</c>, it takes a
@@ -38,7 +38,7 @@ public sealed class WebhookTestHost : IAsyncDisposable
     /// <param name="databasePath">The SQLite database file this host reads from and writes to.</param>
     /// <param name="initialRetryDelay">The configured initial retry delay.</param>
     /// <param name="maxRetryDelay">The configured maximum retry delay.</param>
-    /// <param name="sweepInterval">How often <see cref="WebhookDeliveryRetrySweepService" /> looks for a due retry.</param>
+    /// <param name="sweepInterval">How often <see cref="NotificationDeliveryRetrySweepService" /> looks for a due retry.</param>
     /// <param name="attemptRetentionPeriod">How long a terminal delivery is kept before the retention sweep removes it.</param>
     public async Task InitializeAsync(
         string databasePath,
@@ -65,7 +65,7 @@ public sealed class WebhookTestHost : IAsyncDisposable
         ).ToString();
 
         builder.Services.AddNinlilDnsEntityFrameworkCore(builder.Configuration);
-        builder.Services.AddNinlilDnsServerWebhooks(builder.Configuration);
+        builder.Services.AddNinlilDnsServerNotifications(builder.Configuration);
 
         Host = builder.Build();
 

@@ -2,19 +2,19 @@ using Ninlil.Dns.Server.Core.Events;
 using Ninlil.Dns.Server.Core.Events.Broker;
 
 // Define our namespace.
-namespace Ninlil.Dns.Server.Webhooks;
+namespace Ninlil.Dns.Server.Notifications;
 
 /// <summary>
 ///     This class is the catalog of the event types a webhook subscription can ask for: the
-///     types <see cref="Extension.ServiceCollectionWebhooksExtension.AddNinlilDnsServerWebhooks" />
-///     registers a <see cref="WebhookDeliverySubscriber{TEvent}" /> for. Other registered events
+///     types <see cref="Extension.ServiceCollectionNotificationsExtension.AddNinlilDnsServerNotifications" />
+///     registers a <see cref="NotificationDeliverySubscriber{TEvent}" /> for. Other registered events
 ///     (per-query events, user and role events, DHCP events) never reach a webhook, so a
 ///     subscription naming one could never fire. <c>WebhooksController</c> checks every
 ///     subscription's event type names with <see cref="IsDeliverable" />, and the admin
 ///     console's webhook form offers the same seven types. The registrations in the extension
 ///     must match <see cref="EventTypes" />; a test enforces it.
 /// </summary>
-public static class WebhookEventCatalog
+public static class NotificationEventCatalog
 {
     /// <summary>
     ///     This property lists the deliverable event types, in the order the extension registers

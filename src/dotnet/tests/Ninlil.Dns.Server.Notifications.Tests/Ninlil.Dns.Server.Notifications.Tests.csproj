@@ -23,7 +23,7 @@
     <ProjectReference Include="..\..\src\Ninlil.Dns.Data.Abstractions\Ninlil.Dns.Data.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Ninlil.Dns.Data.EntityFrameworkCore\Ninlil.Dns.Data.EntityFrameworkCore.csproj" />
     <ProjectReference Include="..\..\src\Ninlil.Dns.Server.Core\Ninlil.Dns.Server.Core.csproj" />
-    <ProjectReference Include="..\..\src\Ninlil.Dns.Server.Webhooks\Ninlil.Dns.Server.Webhooks.csproj" />
+    <ProjectReference Include="..\..\src\Ninlil.Dns.Server.Notifications\Ninlil.Dns.Server.Notifications.csproj" />
     <ProjectReference Include="..\..\src\Ninlil.Dns.Server.Presets\Ninlil.Dns.Server.Presets.csproj" />
   </ItemGroup>
 </Project>

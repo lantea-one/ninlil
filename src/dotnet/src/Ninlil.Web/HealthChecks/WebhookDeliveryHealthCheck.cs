@@ -17,7 +17,7 @@ namespace Ninlil.Web.HealthChecks;
 ///     into a filtered query (a SQL <c>WHERE</c> or a MongoDB filter), so no rows are loaded and
 ///     filtered in memory.
 ///     <para>
-///         <b>It does not check that <c>WebhookDeliveryRetrySweepService</c> is running.</b> A
+///         <b>It does not check that <c>NotificationDeliveryRetrySweepService</c> is running.</b> A
 ///         stalled sweep leaves deliveries retrying without ever dead-lettering, so this check
 ///         stays healthy in that case. There is no cheap liveness signal for the sweep, and the
 ///         case an operator most needs to see is a subscriber endpoint that keeps failing.

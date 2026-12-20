@@ -105,7 +105,7 @@ public class StatusEndpointTests(NinlilDnsWebApplicationFactory factory)
     public async Task Status_WithARecentlyDeadLetteredDelivery_ReportsWebhookDeliveryAsDegraded()
     {
         // Save a recently dead-lettered delivery attempt, the final state
-        // WebhookDeliveryService and WebhookDeliveryRetrySweepService write once MaxAttempts is
+        // WebhookDeliveryService and NotificationDeliveryRetrySweepService write once MaxAttempts is
         // used up, and check that WebhookDeliveryHealthCheck finds it through the repository.
         using (IServiceScope scope = factory.Services.CreateScope())
         {

@@ -9,10 +9,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Server.Core.Events;
-using Ninlil.Dns.Server.Webhooks.Tests.Fakes;
+using Ninlil.Dns.Server.Notifications.Tests.Fakes;
 
 // Define our namespace.
-namespace Ninlil.Dns.Server.Webhooks.Tests;
+namespace Ninlil.Dns.Server.Notifications.Tests;
 
 /// <summary>
 ///     This class tests that a change to <see cref="WebhookDeliveryOptions.InitialRetryDelay" />
@@ -23,7 +23,7 @@ namespace Ninlil.Dns.Server.Webhooks.Tests;
 ///     <see cref="IOptionsMonitor{TOptions}" /> as in production, and a local Kestrel server
 ///     that always fails. The test reads the saved
 ///     <see cref="WebhookDeliveryAttemptEntity.NextRetryDueUtc" /> instead of timing a wait,
-///     since only <see cref="WebhookDeliveryRetrySweepService" /> waits between attempts.
+///     since only <see cref="NotificationDeliveryRetrySweepService" /> waits between attempts.
 /// </summary>
 public sealed class WebhookDeliveryServiceHotReloadTests : IAsyncLifetime
 {

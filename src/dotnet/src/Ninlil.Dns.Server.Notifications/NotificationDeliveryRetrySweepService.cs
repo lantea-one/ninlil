@@ -6,7 +6,7 @@ using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Data.Abstractions.Repository;
 
 // Define our namespace.
-namespace Ninlil.Dns.Server.Webhooks;
+namespace Ninlil.Dns.Server.Notifications;
 
 /// <summary>
 ///     This hosted service makes every second and later attempt of a webhook delivery. Retry
@@ -43,10 +43,10 @@ namespace Ninlil.Dns.Server.Webhooks;
 /// <param name="scopeFactory">The factory used to reach fresh, scoped services per sweep.</param>
 /// <param name="options">The sweep interval and retention period, read on every sweep.</param>
 /// <param name="logger">The logger this service records the outcome of each sweep to.</param>
-public sealed class WebhookDeliveryRetrySweepService(
+public sealed class NotificationDeliveryRetrySweepService(
     IServiceScopeFactory scopeFactory,
     IOptionsMonitor<WebhookDeliveryOptions> options,
-    ILogger<WebhookDeliveryRetrySweepService> logger
+    ILogger<NotificationDeliveryRetrySweepService> logger
 ) : BackgroundService
 {
     /// <summary>

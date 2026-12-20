@@ -6,7 +6,7 @@ namespace Ninlil.Dns.Data.Abstractions.Entity;
 /// <summary>
 ///     This class represents an outbound webhook subscription, similar to SendGrid's Event
 ///     Webhook: a URL that receives a POST whenever one of the <c>IDnsServerEvent</c> types it
-///     subscribes to occurs. The delivery engine in <c>Server.Webhooks</c> reads it at delivery
+///     subscribes to occurs. The delivery engine in <c>Server.Notifications</c> reads it at delivery
 ///     time, and <c>WebhooksController</c> manages it. Each delivery is recorded as a
 ///     <see cref="WebhookDeliveryAttemptEntity" />.
 /// </summary>

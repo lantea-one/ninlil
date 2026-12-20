@@ -1,11 +1,11 @@
 // Define our namespace.
-namespace Ninlil.Dns.Server.Webhooks;
+namespace Ninlil.Dns.Server.Notifications;
 
 /// <summary>
 ///     This class binds to the <c>DnsServer:Webhooks:Delivery</c> section of the application's
 ///     configuration and holds the HTTP timeout and retry backoff of
 ///     <see cref="WebhookDeliveryService" /> and the sweep interval and retention period of
-///     <see cref="WebhookDeliveryRetrySweepService" />. The maximum number of attempts is set per
+///     <see cref="NotificationDeliveryRetrySweepService" />. The maximum number of attempts is set per
 ///     subscription (<c>WebhookSubscriptionEntity.MaxDeliveryAttempts</c>); these settings are
 ///     the timing all subscriptions share. The backoff starts at an initial delay and doubles up
 ///     to a ceiling, and a delivery that runs out of attempts is dead-lettered and logged. All
@@ -40,7 +40,7 @@ public sealed class WebhookDeliveryOptions
     public TimeSpan RequestTimeout { get; set; } = TimeSpan.FromSeconds(10);
 
     /// <summary>
-    ///     This property contains how often <see cref="WebhookDeliveryRetrySweepService" /> looks
+    ///     This property contains how often <see cref="NotificationDeliveryRetrySweepService" /> looks
     ///     for saved deliveries due for a retry. All retries are made by that sweep, so a
     ///     delivery waiting out its backoff survives a restart. A shorter interval keeps retries
     ///     closer to their computed time at the cost of more frequent (cheap) queries. It is also
@@ -52,7 +52,7 @@ public sealed class WebhookDeliveryOptions
     ///     This property contains how long a delivery that has already reached a terminal outcome
     ///     (<see cref="Ninlil.Dns.Common.Enum.WebhookDeliveryAttemptStatusEnum.Succeeded" /> or
     ///     <see cref="Ninlil.Dns.Common.Enum.WebhookDeliveryAttemptStatusEnum.DeadLettered" />)
-    ///     is kept, counted from its completion, before <see cref="WebhookDeliveryRetrySweepService" />
+    ///     is kept, counted from its completion, before <see cref="NotificationDeliveryRetrySweepService" />
     ///     removes it, so the table does not grow without bound on a long-running server (as
     ///     <c>QueryLoggingOptions.RetentionPeriod</c> does for the query log). Zero or less turns
     ///     removal off. A <see cref="Ninlil.Dns.Common.Enum.WebhookDeliveryAttemptStatusEnum.Pending" />

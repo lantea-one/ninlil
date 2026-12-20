@@ -46,7 +46,7 @@
   <Project Path="src\dotnet\src\Ninlil.Dns.Server.Events.RabbitMq\Ninlil.Dns.Server.Events.RabbitMq.csproj" />
   <Project Path="src\dotnet\src\Ninlil.Dns.Server.Events.ActiveMq\Ninlil.Dns.Server.Events.ActiveMq.csproj" />
   <Project Path="src\dotnet\src\Ninlil.Dns.Server.Tsig\Ninlil.Dns.Server.Tsig.csproj" />
-  <Project Path="src\dotnet\src\Ninlil.Dns.Server.Webhooks\Ninlil.Dns.Server.Webhooks.csproj" />
+  <Project Path="src\dotnet\src\Ninlil.Dns.Server.Notifications\Ninlil.Dns.Server.Notifications.csproj" />
   <Project Path="src\dotnet\src\Ninlil.Dns.Server.Rewrites\Ninlil.Dns.Server.Rewrites.csproj" />
   <Project Path="src\dotnet\src\Ninlil.Dns.Server.QueryLog\Ninlil.Dns.Server.QueryLog.csproj" />
   <Project Path="src\dotnet\src\Ninlil.Dns.Server.Statistics\Ninlil.Dns.Server.Statistics.csproj" />
@@ -89,7 +89,7 @@
     <Project Path="src\dotnet\tests\Ninlil.Dns.Server.Events.ActiveMq.Tests\Ninlil.Dns.Server.Events.ActiveMq.Tests.csproj" />
     <Project Path="src\dotnet\tests\Ninlil.Dns.Server.Core.Tests\Ninlil.Dns.Server.Core.Tests.csproj" />
     <Project Path="src\dotnet\tests\Ninlil.Dns.Server.Presets.Tests\Ninlil.Dns.Server.Presets.Tests.csproj" />
-    <Project Path="src\dotnet\tests\Ninlil.Dns.Server.Webhooks.Tests\Ninlil.Dns.Server.Webhooks.Tests.csproj" />
+    <Project Path="src\dotnet\tests\Ninlil.Dns.Server.Notifications.Tests\Ninlil.Dns.Server.Notifications.Tests.csproj" />
     <Project Path="src\dotnet\tests\Ninlil.Dns.Server.Rewrites.Tests\Ninlil.Dns.Server.Rewrites.Tests.csproj" />
     <Project Path="src\dotnet\tests\Ninlil.Dns.Server.QueryLog.Tests\Ninlil.Dns.Server.QueryLog.Tests.csproj" />
     <Project Path="src\dotnet\tests\Ninlil.Dns.Server.Statistics.Tests\Ninlil.Dns.Server.Statistics.Tests.csproj" />

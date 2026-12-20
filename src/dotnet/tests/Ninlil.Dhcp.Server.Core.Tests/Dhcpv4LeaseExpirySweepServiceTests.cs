@@ -243,7 +243,7 @@ public sealed class Dhcpv4LeaseExpirySweepServiceTests : IAsyncLifetime
     ///     This method finds the <see cref="Dhcpv4LeaseExpirySweepService" /> among the registered
     ///     <see cref="IHostedService" /> instances, since <c>AddHostedService</c> does not register
     ///     it under its own type, as
-    ///     <c>Ninlil.Dns.Server.Webhooks.Tests.WebhookDeliveryRetrySweepServiceTests.GetSweepService</c>
+    ///     <c>Ninlil.Dns.Server.Notifications.Tests.NotificationDeliveryRetrySweepServiceTests.GetSweepService</c>
     ///     does.
     /// </summary>
     private Dhcpv4LeaseExpirySweepService GetSweepService() =>

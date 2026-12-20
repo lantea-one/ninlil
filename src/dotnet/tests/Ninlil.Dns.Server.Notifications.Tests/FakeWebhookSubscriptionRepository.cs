@@ -3,7 +3,7 @@ using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Data.Abstractions.Repository;
 
 // Define our namespace.
-namespace Ninlil.Dns.Server.Webhooks.Tests;
+namespace Ninlil.Dns.Server.Notifications.Tests;
 
 /// <summary>
 ///     This class is a read-only, in-memory <see cref="IWebhookSubscriptionRepository" /> for

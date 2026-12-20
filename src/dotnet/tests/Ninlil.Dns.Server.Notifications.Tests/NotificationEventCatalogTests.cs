@@ -2,24 +2,24 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Ninlil.Dns.Server.Core.Events;
 using Ninlil.Dns.Server.Core.Events.Broker;
-using Ninlil.Dns.Server.Webhooks.Extension;
+using Ninlil.Dns.Server.Notifications.Extension;
 
 // Define our namespace.
-namespace Ninlil.Dns.Server.Webhooks.Tests;
+namespace Ninlil.Dns.Server.Notifications.Tests;
 
 /// <summary>
-///     This class tests <see cref="WebhookEventCatalog" /> against a plain
-///     <see cref="ServiceCollection" /> that <c>AddNinlilDnsServerWebhooks</c> filled, so the
+///     This class tests <see cref="NotificationEventCatalog" /> against a plain
+///     <see cref="ServiceCollection" /> that <c>AddNinlilDnsServerNotifications</c> filled, so the
 ///     catalog and the subscriber registrations cannot drift apart, and against the event type
 ///     registry, so every catalog name resolves.
 /// </summary>
-public sealed class WebhookEventCatalogTests
+public sealed class NotificationEventCatalogTests
 {
     [Fact]
-    public void AddNinlilDnsServerWebhooks_RegistersOneSubscriberForEachCatalogTypeAndNoOther()
+    public void AddNinlilDnsServerNotifications_RegistersOneSubscriberForEachCatalogTypeAndNoOther()
     {
         ServiceCollection services = new();
-        services.AddNinlilDnsServerWebhooks(new ConfigurationBuilder().Build());
+        services.AddNinlilDnsServerNotifications(new ConfigurationBuilder().Build());
 
         List<Type> registeredEventTypes =
         [
@@ -33,7 +33,7 @@ public sealed class WebhookEventCatalogTests
                 {
                     Type eventType = descriptor.ServiceType.GetGenericArguments()[0];
                     Assert.Equal(
-                        typeof(WebhookDeliverySubscriber<>).MakeGenericType(eventType),
+                        typeof(NotificationDeliverySubscriber<>).MakeGenericType(eventType),
                         descriptor.ImplementationType
                     );
                     return eventType;
@@ -41,7 +41,7 @@ public sealed class WebhookEventCatalogTests
         ];
 
         Assert.Equal(
-            WebhookEventCatalog.EventTypes.OrderBy(type => type.Name),
+            NotificationEventCatalog.EventTypes.OrderBy(type => type.Name),
             registeredEventTypes.OrderBy(type => type.Name)
         );
         Assert.Equal(7, registeredEventTypes.Count);
@@ -50,16 +50,16 @@ public sealed class WebhookEventCatalogTests
     [Fact]
     public void EventTypeNames_AreTheRegistryNamesOfTheCatalogTypes()
     {
-        foreach (Type type in WebhookEventCatalog.EventTypes)
+        foreach (Type type in NotificationEventCatalog.EventTypes)
         {
             Assert.True(DnsServerEventTypeRegistry.TryGetName(type, out string name));
-            Assert.Contains(name, WebhookEventCatalog.EventTypeNames);
-            Assert.True(WebhookEventCatalog.IsDeliverable(name));
+            Assert.Contains(name, NotificationEventCatalog.EventTypeNames);
+            Assert.True(NotificationEventCatalog.IsDeliverable(name));
         }
 
         Assert.Equal(
-            WebhookEventCatalog.EventTypes.Count,
-            WebhookEventCatalog.EventTypeNames.Count
+            NotificationEventCatalog.EventTypes.Count,
+            NotificationEventCatalog.EventTypeNames.Count
         );
     }
 
@@ -73,6 +73,6 @@ public sealed class WebhookEventCatalogTests
     [InlineData(null)]
     public void IsDeliverable_ForANameOutsideTheCatalog_IsFalse(string name)
     {
-        Assert.False(WebhookEventCatalog.IsDeliverable(name));
+        Assert.False(NotificationEventCatalog.IsDeliverable(name));
     }
 }

@@ -7,8 +7,8 @@ namespace Ninlil.Dns.Common.Enum;
 /// <summary>
 ///     This enumeration lists where a persisted <c>WebhookDeliveryAttemptEntity</c> stands in its
 ///     delivery lifecycle. It is Ninlil vocabulary, not an external standard. All state changes
-///     happen in <c>Server.Webhooks.WebhookDeliveryService</c> and
-///     <c>WebhookDeliveryRetrySweepService</c>, whose doc comments give the rules.
+///     happen in <c>Server.Notifications.WebhookDeliveryService</c> and
+///     <c>NotificationDeliveryRetrySweepService</c>, whose doc comments give the rules.
 /// </summary>
 [JsonConverter<EnumDescriptionJsonConverter<WebhookDeliveryAttemptStatusEnum>>]
 public enum WebhookDeliveryAttemptStatusEnum
@@ -19,7 +19,7 @@ public enum WebhookDeliveryAttemptStatusEnum
     ///     <c>WebhookDeliveryService.DeliverToSubscriptionAsync</c>), or its last attempt failed and a
     ///     retry is scheduled for <c>WebhookDeliveryAttemptEntity.NextRetryDueUtc</c>. No separate
     ///     "interrupted" state is needed: after a restart, the due-for-retry query in
-    ///     <c>WebhookDeliveryRetrySweepService</c> finds a pending row whose retry time has passed and
+    ///     <c>NotificationDeliveryRetrySweepService</c> finds a pending row whose retry time has passed and
     ///     resumes it.
     /// </summary>
     [System.Runtime.Serialization.EnumMember(Value = "Pending")]

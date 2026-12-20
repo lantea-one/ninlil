@@ -5,7 +5,7 @@ namespace Ninlil.Dns.Data.Abstractions.Repository;
 
 /// <summary>
 ///     This interface extends <see cref="IRepository{TEntity}" /> with the lookups the webhook
-///     retry sweep and retention cleanup in <c>Server.Webhooks</c> need. A long-running server
+///     retry sweep and retention cleanup in <c>Server.Notifications</c> need. A long-running server
 ///     can collect many delivery rows (one per matching subscription per event), so, as with
 ///     <see cref="IDnsQueryLogRepository" />, every method here must run as a filtered, indexed
 ///     query in the database, never a full scan loaded into memory.
@@ -20,7 +20,7 @@ public interface IWebhookDeliveryAttemptRepository : IRepository<WebhookDelivery
     ///     <paramref name="asOfUtc" />, the oldest due first (by
     ///     <see cref="WebhookDeliveryAttemptEntity.NextRetryDueUtc" />; rows due at the same moment
     ///     come in no particular order). The periodic sweep in
-    ///     <c>Server.Webhooks.WebhookDeliveryRetrySweepService</c> relies on it to survive restarts:
+    ///     <c>Server.Notifications.NotificationDeliveryRetrySweepService</c> relies on it to survive restarts:
     ///     a row left by a process killed during a backoff (or an attempt; see the at-least-once
     ///     note on <see cref="WebhookDeliveryAttemptEntity" />) is already in this state when the
     ///     next process's sweep runs, so no "interrupted" bookkeeping is needed.

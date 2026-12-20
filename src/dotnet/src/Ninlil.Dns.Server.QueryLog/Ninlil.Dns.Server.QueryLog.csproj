@@ -6,7 +6,7 @@
             stored row through the configured storage engine, and a periodic cleanup service that
             keeps the log bounded by age and by row count so unbounded storage growth can never
             become a denial-of-service vector of its own. A dedicated project, mirroring
-            Server.Tsig/Server.Filtering/Server.Forwarding/Server.Webhooks/Server.Rewrites's own
+            Server.Tsig/Server.Filtering/Server.Forwarding/Server.Notifications/Server.Rewrites's own
             uniform "dedicated Server.* project per Data.Abstractions-backed feature" precedent.
         </Description>
     <PackageId>Ninlil.Dns.Server.QueryLog</PackageId>

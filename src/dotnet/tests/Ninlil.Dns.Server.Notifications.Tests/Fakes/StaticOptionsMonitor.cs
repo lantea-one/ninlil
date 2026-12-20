@@ -1,12 +1,12 @@
 using Microsoft.Extensions.Options;
 
 // Define our namespace.
-namespace Ninlil.Dns.Server.Webhooks.Tests.Fakes;
+namespace Ninlil.Dns.Server.Notifications.Tests.Fakes;
 
 /// <summary>
 ///     This class is an <see cref="IOptionsMonitor{TOptions}" /> that always reports the same
 ///     <see cref="CurrentValue" /> and never calls <see cref="OnChange" /> listeners. The tests
-///     use it to build a <see cref="Ninlil.Dns.Server.Webhooks.WebhookDeliveryService" /> with
+///     use it to build a <see cref="Ninlil.Dns.Server.Notifications.WebhookDeliveryService" /> with
 ///     fixed <c>WebhookDeliveryOptions</c> without the configuration system.
 /// </summary>
 /// <param name="value">The fixed value this monitor always reports.</param>

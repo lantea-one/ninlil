@@ -36,7 +36,7 @@ import { DEFAULT_PAGE_SIZE } from '../../../shared/pagination/default-page-size'
  * `webhooks:read`). It lists delivery attempts, newest first, a page at a time from
  * `GET /api/webhooks/{id}/delivery-attempts`, and can show and copy the payload each attempt sent.
  * The attempts are written by the delivery service (`WebhookDeliveryService`,
- * `WebhookDeliveryRetrySweepService`), so the page is read-only.
+ * `NotificationDeliveryRetrySweepService`), so the page is read-only.
  */
 @Component({
   selector: 'app-webhook-delivery-attempts',

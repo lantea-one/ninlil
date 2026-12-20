@@ -9,21 +9,21 @@ using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Data.Abstractions.Repository;
 using Ninlil.Dns.Server.Core.Events;
-using Ninlil.Dns.Server.Webhooks.Tests.Fakes;
+using Ninlil.Dns.Server.Notifications.Tests.Fakes;
 
 // Define our namespace.
-namespace Ninlil.Dns.Server.Webhooks.Tests;
+namespace Ninlil.Dns.Server.Notifications.Tests;
 
 /// <summary>
-///     This class tests <see cref="WebhookDeliveryRetrySweepService" /> on a SQLite-backed
+///     This class tests <see cref="NotificationDeliveryRetrySweepService" /> on a SQLite-backed
 ///     <see cref="WebhookTestHost" /> with a local Kestrel server as the webhook receiver. Each
-///     test calls <see cref="WebhookDeliveryRetrySweepService.SweepAsync" /> once instead of
+///     test calls <see cref="NotificationDeliveryRetrySweepService.SweepAsync" /> once instead of
 ///     waiting for <see cref="WebhookDeliveryOptions.SweepInterval" />. It covers resuming a
 ///     due delivery to success or dead letter, three due rows resumed in parallel on one
 ///     context, the service loop surviving a failing sweep, and the retention query that removes old
 ///     completed rows.
 /// </summary>
-public sealed class WebhookDeliveryRetrySweepServiceTests : IAsyncLifetime
+public sealed class NotificationDeliveryRetrySweepServiceTests : IAsyncLifetime
 {
     private readonly WebhookTestHost _testHost = new();
     private readonly string _databasePath = Path.Combine(
@@ -115,7 +115,7 @@ public sealed class WebhookDeliveryRetrySweepServiceTests : IAsyncLifetime
 
         Guid attemptId = await SeedFirstAttemptAsync("resume-to-success", MaxDeliveryAttempts: 5);
 
-        WebhookDeliveryRetrySweepService sweepService = GetSweepService();
+        NotificationDeliveryRetrySweepService sweepService = GetSweepService();
 
         // The seeded attempt is already Pending with an elapsed NextRetryDueUtc (see
         // SeedFirstAttemptAsync), so this single sweep pass finds and resumes it.
@@ -137,7 +137,7 @@ public sealed class WebhookDeliveryRetrySweepServiceTests : IAsyncLifetime
             MaxDeliveryAttempts: 2
         );
 
-        WebhookDeliveryRetrySweepService sweepService = GetSweepService();
+        NotificationDeliveryRetrySweepService sweepService = GetSweepService();
 
         (int resumed, _) = await sweepService.SweepAsync();
         Assert.Equal(1, resumed);
@@ -172,8 +172,8 @@ public sealed class WebhookDeliveryRetrySweepServiceTests : IAsyncLifetime
     public async Task ExecuteAsync_WhenEverySweepThrows_WaitsTheIntervalAndWarnsOncePerSweep()
     {
         ThrowingScopeFactory scopeFactory = new();
-        CapturingLogger<WebhookDeliveryRetrySweepService> logger = new();
-        WebhookDeliveryRetrySweepService service = new(
+        CapturingLogger<NotificationDeliveryRetrySweepService> logger = new();
+        NotificationDeliveryRetrySweepService service = new(
             scopeFactory,
             new StaticOptionsMonitor<WebhookDeliveryOptions>(
                 new WebhookDeliveryOptions { SweepInterval = TimeSpan.FromMilliseconds(200) }
@@ -196,8 +196,8 @@ public sealed class WebhookDeliveryRetrySweepServiceTests : IAsyncLifetime
     public async Task ExecuteAsync_WithAZeroSweepInterval_WaitsTheDefaultAndWarnsOnceAboutIt()
     {
         ThrowingScopeFactory scopeFactory = new();
-        CapturingLogger<WebhookDeliveryRetrySweepService> logger = new();
-        WebhookDeliveryRetrySweepService service = new(
+        CapturingLogger<NotificationDeliveryRetrySweepService> logger = new();
+        NotificationDeliveryRetrySweepService service = new(
             scopeFactory,
             new StaticOptionsMonitor<WebhookDeliveryOptions>(
                 new WebhookDeliveryOptions { SweepInterval = TimeSpan.Zero }
@@ -356,7 +356,7 @@ public sealed class WebhookDeliveryRetrySweepServiceTests : IAsyncLifetime
     ///     calling <see cref="WebhookDeliveryService.DeliverAsync" /> or sending a request: the row
     ///     is <see cref="WebhookDeliveryAttemptStatusEnum.Pending" /> with a
     ///     <see cref="WebhookDeliveryAttemptEntity.NextRetryDueUtc" /> already passed, as a delivery
-    ///     waiting across a restart would be. The next <see cref="WebhookDeliveryRetrySweepService.SweepAsync" />
+    ///     waiting across a restart would be. The next <see cref="NotificationDeliveryRetrySweepService.SweepAsync" />
     ///     picks it up without any waiting.
     /// </summary>
     private async Task<Guid> SeedFirstAttemptAsync(
@@ -416,15 +416,15 @@ public sealed class WebhookDeliveryRetrySweepServiceTests : IAsyncLifetime
     }
 
     /// <summary>
-    ///     This method gets the <see cref="WebhookDeliveryRetrySweepService" /> instance the host
+    ///     This method gets the <see cref="NotificationDeliveryRetrySweepService" /> instance the host
     ///     registered with <c>AddHostedService&lt;T&gt;()</c>. That registration resolves only as
     ///     <see cref="IHostedService" />, so it is found among those, as
     ///     <c>ManagedServiceRegistry.Build</c> in <c>Ninlil.Web</c> does.
     /// </summary>
-    private WebhookDeliveryRetrySweepService GetSweepService() =>
+    private NotificationDeliveryRetrySweepService GetSweepService() =>
         _testHost
             .Host.Services.GetServices<IHostedService>()
-            .OfType<WebhookDeliveryRetrySweepService>()
+            .OfType<NotificationDeliveryRetrySweepService>()
             .Single();
 
     /// <summary>
