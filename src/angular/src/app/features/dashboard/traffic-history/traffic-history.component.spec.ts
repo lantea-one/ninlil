@@ -1,0 +1,104 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
+import { By } from '@angular/platform-browser';
+import { ChartjsComponent } from '@coreui/angular-chartjs';
+import { of } from 'rxjs';
+import { StatisticsNode, StatisticsService, StatisticsServiceInterface } from '../../../api-client';
+import { AuthService } from '../../../core/auth/auth.service';
+import { ThemeService } from '../../../core/theme/theme.service';
+import { TrafficHistoryComponent } from './traffic-history.component';
+
+/** Verifies dashboard filters, chart datasets and the colors sent to Chart.js. */
+describe('TrafficHistoryComponent', () => {
+  const mode = signal<'light' | 'dark'>('light');
+  let api: jasmine.SpyObj<StatisticsServiceInterface>;
+  let fixture: ComponentFixture<TrafficHistoryComponent>;
+
+  /** Opens the history panel with a controlled statistics response. */
+  async function open(nodes: StatisticsNode[], permitted = true) {
+    mode.set('light');
+    api = jasmine.createSpyObj('StatisticsService', [
+      'apiStatisticsNodesGet',
+      'apiStatisticsSummaryGet',
+      'apiStatisticsTimeseriesGet',
+    ]);
+    api.apiStatisticsNodesGet.and.returnValue(of(nodes));
+    api.apiStatisticsSummaryGet.and.returnValue(of({ totalQueries: 4, blockedQueries: 1 }));
+    api.apiStatisticsTimeseriesGet.and.returnValue(
+      of([{ bucketStartUtc: new Date().toISOString(), total: 10, blocked: 3, cached: 4 }]),
+    );
+    const actualGetStyle = window.getComputedStyle.bind(window);
+    spyOn(window, 'getComputedStyle').and.callFake((element, pseudoElement) => {
+      const style = actualGetStyle(element, pseudoElement);
+      if (element !== document.documentElement) return style;
+      const actualPropertyValue = style.getPropertyValue.bind(style);
+      spyOn(style, 'getPropertyValue').and.callFake((name) =>
+        name === '--cui-body-color'
+          ? mode() === 'light'
+            ? '#222222'
+            : '#eeeeee'
+          : actualPropertyValue(name),
+      );
+      return style;
+    });
+    TestBed.configureTestingModule({
+      imports: [TrafficHistoryComponent],
+      providers: [
+        { provide: StatisticsService, useValue: api },
+        { provide: AuthService, useValue: { hasPermission: () => permitted } },
+        {
+          provide: ThemeService,
+          useValue: { resolvedColorScheme: mode, palette: signal('Default') },
+        },
+      ],
+    });
+    fixture = TestBed.createComponent(TrafficHistoryComponent);
+    await fixture.whenStable();
+  }
+
+  it('shows the blocked percentage and all three query outcomes', async () => {
+    await open([{ nodeId: 'one' }]);
+    expect(fixture.nativeElement.textContent).toContain('25 %');
+    expect(fixture.nativeElement.querySelectorAll('select').length).toBe(1);
+    const chart = fixture.debugElement.query(By.directive(ChartjsComponent))
+      .componentInstance as ChartjsComponent;
+    expect(chart.data()?.datasets.map((dataset) => (dataset.data[0] as { y: number }).y)).toEqual([
+      3, 4, 3,
+    ]);
+  });
+
+  it('includes the selected node in both the summary and query requests', async () => {
+    await open([
+      { nodeId: 'one', name: 'Local' },
+      { nodeId: 'two', name: 'Peer' },
+    ]);
+    const node = fixture.nativeElement.querySelectorAll('select')[1] as HTMLSelectElement;
+    node.value = 'two';
+    node.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(api.apiStatisticsSummaryGet).toHaveBeenCalledWith(
+      jasmine.objectContaining({ nodeId: 'two' }),
+    );
+    expect(api.apiStatisticsTimeseriesGet).toHaveBeenCalledWith(
+      jasmine.objectContaining({ nodeId: 'two' }),
+    );
+  });
+
+  it('uses the dark theme body color for chart ticks when the theme changes', async () => {
+    await open([]);
+    const chart = fixture.debugElement.query(By.directive(ChartjsComponent))
+      .componentInstance as ChartjsComponent;
+    expect(chart.optionsInput()?.scales?.['x']?.ticks?.color).toBe('#222222');
+    mode.set('dark');
+    await fixture.whenStable();
+    expect(chart.optionsInput()?.scales?.['x']?.ticks?.color).toBe('#eeeeee');
+  });
+
+  it('does not ask for DNS history without the read permission', async () => {
+    await open([], false);
+    expect(fixture.nativeElement.textContent).toContain('query log read permission');
+    expect(api.apiStatisticsNodesGet).not.toHaveBeenCalled();
+    expect(api.apiStatisticsSummaryGet).not.toHaveBeenCalled();
+    expect(api.apiStatisticsTimeseriesGet).not.toHaveBeenCalled();
+  });
+});

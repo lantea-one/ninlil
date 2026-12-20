@@ -1,3 +1,4 @@
+import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
@@ -64,6 +65,7 @@ describe('DashboardComponent', () => {
       imports: [DashboardComponent],
       providers: [
         provideRouter([]),
+        provideHttpClient(),
         { provide: DashboardStatsService, useValue: statsServiceFake },
         { provide: GettingStartedChecklistService, useValue: checklistServiceFake },
         { provide: DnsEventsHubService, useValue: eventsHubFake },
