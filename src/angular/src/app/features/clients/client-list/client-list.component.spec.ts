@@ -14,6 +14,7 @@ import { NotificationService } from '../../../shared/notification/notification.s
 import { ClientListComponent } from './client-list.component';
 import { AuthService } from '../../../core/auth/auth.service';
 
+/** Waits for asynchronous handlers triggered by fixture clicks. */
 function flushMicrotasks(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
@@ -79,6 +80,14 @@ const UNNAMED_CLIENT: ClientDetail = {
   isRandomizedMacAddress: true,
 };
 
+/** A passively discovered device that is awaiting review. */
+const DISCOVERED_CLIENT: ClientDetail = {
+  ...UNNAMED_CLIENT,
+  origin: DnsClientOriginEnum.Discovered,
+  isAcknowledged: false,
+};
+
+/** Registry counters returned to the list's summary cards. */
 const SUMMARY = {
   totalCount: 2,
   onlineCount: 1,
@@ -106,10 +115,12 @@ describe('ClientListComponent', () => {
     apiClientsSummaryGet: jasmine.Spy;
     apiClientsIdPatch: jasmine.Spy;
     apiClientsIdDelete: jasmine.Spy;
+    apiClientsIdAcknowledgePost: jasmine.Spy;
   };
   let clientGroupsApiSpy: { apiClientGroupsGet: jasmine.Spy };
   let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
 
+  /** Configures the routed list with a spy-backed registry. */
   async function createComponent(
     options: {
       clients?: ClientDetail[];
@@ -123,7 +134,9 @@ describe('ClientListComponent', () => {
       'apiClientsSummaryGet',
       'apiClientsIdPatch',
       'apiClientsIdDelete',
+      'apiClientsIdAcknowledgePost',
     ]);
+    clientsApiSpy.apiClientsIdAcknowledgePost.and.returnValue(of(undefined));
     clientGroupsApiSpy = jasmine.createSpyObj('ClientGroupsService', ['apiClientGroupsGet']);
     notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
 
@@ -167,6 +180,7 @@ describe('ClientListComponent', () => {
     return fixture;
   }
 
+  /** Finds controls or display elements by their test identifiers. */
   function query(fixture: { nativeElement: HTMLElement }, testId: string): HTMLElement[] {
     return Array.from(fixture.nativeElement.querySelectorAll(`[data-testid="${testId}"]`));
   }
@@ -293,6 +307,66 @@ describe('ClientListComponent', () => {
     expect(clientsApiSpy.apiClientsGet.calls.mostRecent().args[0].createdSinceUtc).toBe(
       summarySince,
     );
+  });
+
+  it('opens the unacknowledged discovered devices and shows their summary count', async () => {
+    const fixture = await createComponent({ summary: of({ ...SUMMARY, discoveredCount: 3 }) });
+    const [card] = query(fixture, 'summary-card-discovered');
+
+    expect(card?.textContent).toContain('3');
+    card?.click();
+    await flushMicrotasks();
+
+    expect(clientsApiSpy.apiClientsGet.calls.mostRecent().args[0]).toEqual({
+      skip: 0,
+      take: 25,
+      sort: 'LastSeen',
+      origin: 'Discovered',
+      acknowledged: false,
+    });
+  });
+
+  it('acknowledges a discovered device and refreshes the count and filtered page', async () => {
+    const fixture = await createComponent({
+      clients: [DISCOVERED_CLIENT],
+      queryParams: { filter: 'discovered' },
+    });
+    const [acknowledge] = query(fixture, 'acknowledge-client');
+    expect(acknowledge).toBeDefined();
+    clientsApiSpy.apiClientsSummaryGet.calls.reset();
+
+    acknowledge?.click();
+    await flushMicrotasks();
+
+    expect(clientsApiSpy.apiClientsIdAcknowledgePost).toHaveBeenCalledOnceWith({ id: 'client-2' });
+    expect(clientsApiSpy.apiClientsSummaryGet).toHaveBeenCalledTimes(1);
+    expect(clientsApiSpy.apiClientsGet.calls.mostRecent().args[0]).toEqual(
+      jasmine.objectContaining({ origin: 'Discovered', acknowledged: false }),
+    );
+  });
+
+  it('shows the discovered origin after acknowledgement without another acknowledge action', async () => {
+    const fixture = await createComponent({
+      clients: [{ ...DISCOVERED_CLIENT, isAcknowledged: true }, UNNAMED_CLIENT],
+    });
+
+    expect(query(fixture, 'acknowledge-client')).toEqual([]);
+    expect(fixture.nativeElement.querySelector('.origin-badge')?.textContent).toContain(
+      'Discovered',
+    );
+    expect(fixture.nativeElement.querySelectorAll('.origin-badge')[1]?.textContent).toContain(
+      'DHCP',
+    );
+  });
+
+  it('hides acknowledge and delete from clients read-only users', async () => {
+    deniedPermissions = ['clients:write'];
+    const fixture = await createComponent({
+      clients: [DISCOVERED_CLIENT],
+    });
+
+    expect(query(fixture, 'acknowledge-client')).toEqual([]);
+    expect(fixture.nativeElement.querySelector('[aria-label="Delete client"]')).toBeNull();
   });
 
   it('restores a filter and ordering from the URL, ignoring unknown values', async () => {

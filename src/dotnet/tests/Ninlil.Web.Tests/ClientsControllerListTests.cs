@@ -102,15 +102,18 @@ public class ClientsControllerListTests
             null,
             null,
             new StaticOptionsMonitor<ClientPresenceOptions>(new ClientPresenceOptions()),
-            Stub<IMacVendorLookupService>((_, _) => MacVendorLookupResult.NoMacAddress)
+            Stub<IMacVendorLookupService>((_, _) => MacVendorLookupResult.NoMacAddress),
+            null
         );
 
         ActionResult<PagedResult<ClientDetail>> result = await controller.List(
             new PaginationQuery(),
-            null,
-            null,
-            null,
-            null,
+            isFavorite: null,
+            presence: null,
+            createdSinceUtc: null,
+            sort: null,
+            origin: null,
+            acknowledged: null,
             CancellationToken.None
         );
 

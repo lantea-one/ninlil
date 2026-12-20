@@ -78,6 +78,11 @@ public static class MongoSchemaSteps
     public const string StatisticsRollups = nameof(StatisticsRollups);
 
     /// <summary>
+    ///     Marks discovered device origins and acknowledgement status, which older builds cannot read.
+    /// </summary>
+    public const string DiscoveredClients = nameof(DiscoveredClients);
+
+    /// <summary>
     ///     This property contains every step this build knows, in the order they run.
     /// </summary>
     public static IReadOnlyList<string> Known { get; } =
@@ -91,5 +96,6 @@ public static class MongoSchemaSteps
         SecureDynamicUpdate,
         RecordAging,
         StatisticsRollups,
+        DiscoveredClients,
     ];
 }

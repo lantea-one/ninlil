@@ -13,11 +13,11 @@ namespace Ninlil.Web.Examples.Clients;
 public class ClientDetailExample : IMultipleExamplesProvider<ClientDetail>
 {
     /// <summary>
-    ///     This method returns two devices that between them show both
-    ///     <see cref="DnsClientOriginEnum" /> values and both protocol versions. The first is
+    ///     These examples show manual, DHCP and discovered clients across both protocol versions. The first is
     ///     entered by hand, assigned to a group and online, with an explicit icon beside the one
     ///     suggested from its Raspberry Pi vendor. The second was found through a DHCPv6 lease, has
     ///     no name or group, is paused, and has a randomized MAC address, so no vendor is reported.
+    ///     The last has a hardware address from presence discovery and awaits acknowledgement.
     /// </summary>
     public IEnumerable<SwaggerExample<ClientDetail>> GetExamples() =>
         [
@@ -57,7 +57,8 @@ public class ClientDetailExample : IMultipleExamplesProvider<ClientDetail>
                     DnsClientDeviceIconEnum.SingleBoardComputer,
                     true,
                     "Raspberry Pi Foundation",
-                    false
+                    false,
+                    IsAcknowledged: true
                 ),
             },
             new()
@@ -97,7 +98,45 @@ public class ClientDetailExample : IMultipleExamplesProvider<ClientDetail>
                     null,
                     false,
                     null,
-                    true
+                    true,
+                    IsAcknowledged: true
+                ),
+            },
+            new()
+            {
+                Name = "Unacknowledged discovered device",
+                Summary =
+                    "Presence tracking sees a hardware address that an operator has yet to review.",
+                Value = new ClientDetail(
+                    Guid.Parse("cef6a1b2-92a3-4bc2-d4e5-f6a1b2c3d4e5"),
+                    [
+                        new ClientAddressDetail(
+                            Guid.Parse("ce2b3c4d-2345-4bcd-8ef0-123456789abc"),
+                            Guid.Parse("cef6a1b2-92a3-4bc2-d4e5-f6a1b2c3d4e5"),
+                            "02:12:34:56:78:9a",
+                            InternetProtocolVersionEnum.IPv4,
+                            "192.0.2.56",
+                            DateTimeOffset.Parse("2026-09-18T08:00:00+00:00"),
+                            DateTimeOffset.Parse("2026-09-18T08:00:00+00:00"),
+                            DateTimeOffset.Parse("2026-09-18T08:00:00+00:00"),
+                            "02:12:34:56:78:9a",
+                            null,
+                            true
+                        ),
+                    ],
+                    "",
+                    null,
+                    false,
+                    null,
+                    DnsClientOriginEnum.Discovered,
+                    DateTimeOffset.Parse("2026-09-18T08:00:00+00:00"),
+                    null,
+                    null,
+                    false,
+                    DateTimeOffset.Parse("2026-09-18T08:00:00+00:00"),
+                    true,
+                    IsRandomizedMacAddress: true,
+                    IsAcknowledged: false
                 ),
             },
         ];

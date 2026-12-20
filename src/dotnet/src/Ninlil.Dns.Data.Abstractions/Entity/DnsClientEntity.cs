@@ -59,12 +59,13 @@ public class DnsClientEntity : AuditableEntityBase
     public string Comments { get; set; }
 
     /// <summary>
-    ///     This property records how this row was created: by an operator, or by a DHCP lease grant
-    ///     (see <c>Ninlil.Dhcp.Server.DnsIntegration.DhcpClientRegistryAutoPopulationService</c>). It
-    ///     defaults to <see cref="DnsClientOriginEnum.Manual" />, which is what the REST API
-    ///     creates.
+    ///     Records whether a device was added by an operator, a DHCP lease grant or presence
+    ///     tracking. Editing or acknowledging a client does not change its origin.
     /// </summary>
     public DnsClientOriginEnum Origin { get; set; } = DnsClientOriginEnum.Manual;
+
+    /// <summary>Indicates whether an operator has acknowledged this device in the registry.</summary>
+    public bool IsAcknowledged { get; set; }
 
     /// <summary>
     ///     This property contains the device icon an operator chose for this client, or

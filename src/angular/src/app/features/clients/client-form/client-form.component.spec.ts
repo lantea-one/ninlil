@@ -95,6 +95,18 @@ describe('ClientFormComponent', () => {
     expect(fixture.componentInstance.form.controls.protocolVersion.disabled).toBeTrue();
   });
 
+  it('shows the original discovery source after a device is acknowledged', async () => {
+    const fixture = await createComponent('client-1', () => {
+      clientsApiSpy.apiClientsIdGet.and.returnValue(
+        of({ id: 'client-1', origin: 'Discovered', isAcknowledged: true }),
+      );
+    });
+
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="client-origin"]')?.textContent,
+    ).toContain('Discovered');
+  });
+
   it('save() in create mode POSTs the built request and navigates back to the list', async () => {
     const fixture = await createComponent(null, () => {
       clientsApiSpy.apiClientsPost.and.returnValue(of({ id: 'new-client' }));

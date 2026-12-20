@@ -13,8 +13,7 @@ interface SummaryCard {
 }
 
 /**
- * This component shows the client counts (total, online, offline, new today, favorites) as a row
- * of cards above the client list on the Clients page. Each card is also a filter: selecting one
+ * This component shows counts from the client summary above the list on the Clients page. Each card is also a filter: selecting one
  * emits its {@link ClientListFilter}, and the card of the current filter is shown as pressed. A
  * count that has not loaded, or failed to, shows an em dash instead of a misleading `0`, as the
  * dashboard's quick stats do.
@@ -73,6 +72,13 @@ export class ClientSummaryCardsComponent {
         count: summary?.favoriteCount ?? null,
         icon: 'cilStar',
         accent: 'warning',
+      },
+      {
+        filter: 'discovered',
+        label: 'Discovered',
+        count: summary?.discoveredCount ?? null,
+        icon: 'cilSearch',
+        accent: 'info',
       },
     ];
   });

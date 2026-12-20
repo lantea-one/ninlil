@@ -51,6 +51,7 @@ namespace Ninlil.Web.Controllers;
 ///     </para>
 /// </summary>
 /// <param name="clientRepository">Reads and writes clients.</param>
+/// <param name="acknowledgement">Marks a client acknowledged without replacing its metadata.</param>
 /// <param name="clientAddressRepository">Creates a new client's first address and lists each client's addresses.</param>
 /// <param name="scheduleRepository">Removes a deleted client's schedules (see <see cref="Delete" />).</param>
 /// <param name="listAssignmentRepository">Removes a deleted client's filter-list assignments (see <see cref="Delete" />).</param>
@@ -70,23 +71,26 @@ public class ClientsController(
     IDnsClientGroupRepository clientGroupRepository,
     IUnitOfWork unitOfWork,
     IOptionsMonitor<ClientPresenceOptions> presenceOptions,
-    IMacVendorLookupService vendorLookup
+    IMacVendorLookupService vendorLookup,
+    IDnsClientAcknowledgement acknowledgement
 ) : ControllerBase
 {
     /// <summary>
     ///     This action lists known clients, one page at a time, optionally narrowed by favorite
-    ///     star (<c>isFavorite</c>), online or offline (<c>presence</c>) and registration time
-    ///     (<c>createdSinceUtc</c>), in the requested order (<c>sort</c>; creation order by
-    ///     default). Presence uses the online window at the moment of the request, the same cutoff
+    ///     star (<c>isFavorite</c>), online or offline (<c>presence</c>), registration time
+    ///     (<c>createdSinceUtc</c>), origin and acknowledgement. Results follow <c>sort</c>, with
+    ///     creation order as the default. Presence uses the online window at the moment of the request, the same cutoff
     ///     each device's <c>ClientDetail.isOnline</c> uses. Filtering, ordering and paging
-    ///     run in the storage engine; each listed client's addresses are then loaded one client at a
-    ///     time. Requires <c>clients:read</c>.
+    ///     run in the storage engine. The addresses of the page are loaded together. Requires
+    ///     <c>clients:read</c>.
     /// </summary>
     /// <param name="pagination">The page to return.</param>
     /// <param name="isFavorite">When set, only clients whose favorite star matches this value are listed.</param>
     /// <param name="presence">When set, only clients currently online, or currently offline, are listed.</param>
     /// <param name="createdSinceUtc">When set, only clients registered at or after this instant are listed.</param>
     /// <param name="sort">The order to list clients in; creation order when omitted.</param>
+    /// <param name="origin">When set, only clients registered through this source are listed.</param>
+    /// <param name="acknowledged">When set, only clients with this acknowledgement state are listed.</param>
     /// <param name="stoppingToken">The token used to observe cancellation of the operation.</param>
     [HttpGet]
     [ReadFromReplica]
@@ -98,6 +102,8 @@ public class ClientsController(
         [FromQuery] DnsClientPresenceFilterEnum? presence,
         [FromQuery] DateTimeOffset? createdSinceUtc,
         [FromQuery] DnsClientSortOrderEnum? sort,
+        [FromQuery] DnsClientOriginEnum? origin,
+        [FromQuery] bool? acknowledged,
         CancellationToken stoppingToken
     )
     {
@@ -114,7 +120,9 @@ public class ClientsController(
                 ? onlineCutoffUtc
                 : null,
             CreatedSinceUtc: createdSinceUtc,
-            SortOrder: sort ?? DnsClientSortOrderEnum.Created
+            SortOrder: sort ?? DnsClientSortOrderEnum.Created,
+            Origin: origin,
+            IsAcknowledged: acknowledged
         );
 
         // The page and the total count are both computed by the storage engine
@@ -149,9 +157,9 @@ public class ClientsController(
     }
 
     /// <summary>
-    ///     This action returns the registry's headline counts: total, online, offline, new and
-    ///     favorites, each counted in storage with the same filters <see cref="List" /> uses, so a
-    ///     count agrees with the matching list. Returns 400 when <c>newSinceUtc</c> is in the
+    ///     This action returns the registry's headline counts: total, online, offline, new,
+    ///     favorites and unacknowledged discoveries. The storage counts use the same filters as
+    ///     <see cref="List" />. Returns 400 when <c>newSinceUtc</c> is in the
     ///     future. Requires <c>clients:read</c>.
     /// </summary>
     /// <param name="newSinceUtc">
@@ -159,6 +167,8 @@ public class ClientsController(
     ///     since the server does not know the viewer's time zone; when omitted, the last 24 hours
     ///     are counted.
     /// </param>
+    /// <param name="origin">When set, only clients registered through this source are counted.</param>
+    /// <param name="acknowledged">When set, only clients with this acknowledgement state are counted.</param>
     /// <param name="stoppingToken">The token used to observe cancellation of the operation.</param>
     [HttpGet("summary")]
     [ReadFromReplica]
@@ -166,6 +176,8 @@ public class ClientsController(
     [SwaggerResponseExample(StatusCodes.Status200OK, typeof(ClientSummaryDetailExample))]
     public async Task<ActionResult<ClientSummaryDetail>> Summary(
         [FromQuery] DateTimeOffset? newSinceUtc,
+        [FromQuery] DnsClientOriginEnum? origin,
+        [FromQuery] bool? acknowledged,
         CancellationToken stoppingToken
     )
     {
@@ -179,22 +191,40 @@ public class ClientsController(
 
         // Sequential rather than parallel: the counts share this request's scoped repository, and a
         // DbContext does not allow two operations at once.
-        int totalCount = await clientRepository.CountAsync(
-            DnsClientSearchCriteria.All,
-            stoppingToken
-        );
+        DnsClientSearchCriteria criteria = new(Origin: origin, IsAcknowledged: acknowledged);
+        int totalCount = await clientRepository.CountAsync(criteria, stoppingToken);
         int onlineCount = await clientRepository.CountAsync(
-            new DnsClientSearchCriteria(SeenSinceUtc: onlineCutoffUtc),
+            criteria with
+            {
+                SeenSinceUtc = onlineCutoffUtc,
+            },
             stoppingToken
         );
         int newCount = await clientRepository.CountAsync(
-            new DnsClientSearchCriteria(CreatedSinceUtc: newSince),
+            criteria with
+            {
+                CreatedSinceUtc = newSince,
+            },
             stoppingToken
         );
         int favoriteCount = await clientRepository.CountAsync(
-            new DnsClientSearchCriteria(IsFavorite: true),
+            criteria with
+            {
+                IsFavorite = true,
+            },
             stoppingToken
         );
+        int discoveredCount =
+            (origin is null or DnsClientOriginEnum.Discovered) && acknowledged != true
+                ? await clientRepository.CountAsync(
+                    criteria with
+                    {
+                        Origin = DnsClientOriginEnum.Discovered,
+                        IsAcknowledged = false,
+                    },
+                    stoppingToken
+                )
+                : 0;
 
         // Offline is derived as total minus online for the same cutoff rather than counted, so a
         // device written between two queries cannot make the numbers disagree.
@@ -205,6 +235,7 @@ public class ClientsController(
                 totalCount - onlineCount,
                 newCount,
                 favoriteCount,
+                discoveredCount,
                 newSince,
                 onlineWindow
             )
@@ -291,6 +322,7 @@ public class ClientsController(
             Comments = request.Comments,
             DeviceIconKey = deviceIconKey,
             IsFavorite = request.IsFavorite,
+            IsAcknowledged = true,
             CreatedAtUtc = now,
         };
 
@@ -550,6 +582,28 @@ public class ClientsController(
     }
 
     /// <summary>
+    ///     Marks a client as reviewed without changing its origin. Repeating the request leaves it
+    ///     acknowledged. Returns 404 for an unknown id. Requires <c>clients:write</c>.
+    /// </summary>
+    /// <param name="id">The client to acknowledge.</param>
+    /// <param name="stoppingToken">The token used to observe cancellation of the operation.</param>
+    [HttpPost("{id:guid}/acknowledge")]
+    [RequirePermission("clients:write")]
+    [SwaggerResponseExample(StatusCodes.Status200OK, typeof(ClientDetailExample))]
+    public async Task<ActionResult<ClientDetail>> Acknowledge(
+        Guid id,
+        CancellationToken stoppingToken
+    )
+    {
+        await acknowledgement.AcknowledgeAsync(id, stoppingToken);
+        DnsClientEntity client = await clientRepository.GetByIdAsync(id, stoppingToken);
+        if (client is null)
+            throw new NotFoundException("Client", id.ToString());
+
+        return Ok(await ToDetailAsync(client, stoppingToken));
+    }
+
+    /// <summary>
     ///     This method converts a client entity to its API representation, loading its current
     ///     addresses (never cached, since addresses change independently of the client).
     /// </summary>
@@ -614,7 +668,8 @@ public class ClientsController(
             MacVendorDeviceIconSuggester.Suggest(vendor),
             client.IsFavorite,
             vendor,
-            isRandomized
+            isRandomized,
+            client.IsAcknowledged
         );
     }
 

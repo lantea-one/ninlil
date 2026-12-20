@@ -25,6 +25,7 @@ import {
   ClientGroupsService,
   ClientsService,
   DnsClientDeviceIconEnum,
+  DnsClientOriginEnum,
   InternetProtocolVersionEnum,
 } from '../../../api-client';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
@@ -96,6 +97,9 @@ export class ClientFormComponent implements OnInit {
 
   /** The `clientId` route parameter, or `null` when registering; the edit-mode panels use it too. */
   readonly clientId = this.route.snapshot.paramMap.get('clientId');
+
+  /** Human-readable origin shown on the registered device's form. */
+  readonly originLabel = signal<string | null>(null);
 
   /** Whether this instance is editing an existing client rather than registering a new one. */
   readonly isEditMode = this.clientId !== null;
@@ -233,6 +237,12 @@ export class ClientFormComponent implements OnInit {
         deviceIconKey: client.deviceIconKey ?? null,
         isFavorite: client.isFavorite ?? false,
       });
+      const originLabels: Record<DnsClientOriginEnum, string> = {
+        [DnsClientOriginEnum.Manual]: 'Manual registration',
+        [DnsClientOriginEnum.Dhcp]: 'DHCP',
+        [DnsClientOriginEnum.Discovered]: 'Discovered',
+      };
+      this.originLabel.set(client.origin ? originLabels[client.origin] : null);
       this.suggestedDeviceIconKey.set(client.suggestedDeviceIconKey ?? null);
       this.vendor.set(client.vendor ?? null);
       this.isRandomizedMacAddress.set(client.isRandomizedMacAddress ?? false);

@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, firstValueFrom } from 'rxjs';
 import {
+  ClientsService,
   FilterListsService as FilterListsApiService,
   ForwardersService as ForwardersApiService,
   NinlilWebService,
@@ -8,6 +9,7 @@ import {
   WebhooksService as WebhooksApiService,
   ZonesService as ZonesApiService,
 } from '../../api-client';
+import { AuthService } from '../../core/auth/auth.service';
 import { navItemIcon } from '../../layout/app-shell/nav-item.model';
 import { QuickStat } from './dashboard.model';
 
@@ -37,8 +39,8 @@ interface CountedPage {
 }
 
 /**
- * This service fetches the Dashboard's data: the `GET /status` health response and four quick-stat
- * counts (zones, forwarders, filter lists and webhooks).
+ * This service fetches Dashboard health from `GET /status` and quick-stat counts from each
+ * resource. The discovered-device count comes from the Clients summary and needs `clients:read`.
  */
 @Injectable({ providedIn: 'root' })
 export class DashboardStatsService {
@@ -47,6 +49,8 @@ export class DashboardStatsService {
   private readonly forwardersApi = inject(ForwardersApiService);
   private readonly filterListsApi = inject(FilterListsApiService);
   private readonly webhooksApi = inject(WebhooksApiService);
+  private readonly clientsApi = inject(ClientsService);
+  private readonly auth = inject(AuthService);
 
   /** This method fetches `GET /status`. Per-component detail is included only with `status:read`. */
   async fetchStatus(): Promise<StatusResponse> {
@@ -71,7 +75,21 @@ export class DashboardStatsService {
       this.fetchCount('Webhooks', WEBHOOKS_ICON, () =>
         this.webhooksApi.apiWebhooksGet({ skip: 0, take: 1 }),
       ),
+      ...(this.auth.hasPermission('clients:read') ? [this.fetchDiscoveredCount()] : []),
     ]);
+  }
+
+  /** Reads the number of devices awaiting acknowledgement through the client summary. */
+  private async fetchDiscoveredCount(): Promise<QuickStat> {
+    let count: number | null;
+    try {
+      const summary = await firstValueFrom(this.clientsApi.apiClientsSummaryGet({}));
+      count = summary.discoveredCount ?? null;
+    } catch {
+      count = null;
+    }
+
+    return { label: 'Discovered devices', icon: 'cilDevices', count };
   }
 
   private async fetchCount(

@@ -747,6 +747,9 @@ partial class NinlilDnsContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(256)
                     .HasColumnType("nvarchar(256)");
 
+                b.Property<bool>("IsAcknowledged")
+                    .HasColumnType("bit");
+
                 b.Property<bool>("IsDisabled")
                     .HasColumnType("bit");
 
@@ -770,6 +773,8 @@ partial class NinlilDnsContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.HasIndex("ClientGroupId");
+
+                b.HasIndex("Origin", "IsAcknowledged");
 
                 b.ToTable("NinlilDnsClients", (string)null);
             });

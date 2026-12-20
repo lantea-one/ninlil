@@ -16,6 +16,14 @@ public class DnsClientRepository(NinlilDnsContext context)
         IDnsClientRepository
 {
     /// <inheritdoc />
+    public override void Update(DnsClientEntity entity)
+    {
+        base.Update(entity);
+        // An acknowledgement in another scope must survive a stale edit.
+        Context.Entry(entity).Property(client => client.IsAcknowledged).IsModified = false;
+    }
+
+    /// <inheritdoc />
     public Task<DnsClientEntity> GetByClientIdentifierAsync(
         string clientIdentifier,
         InternetProtocolVersionEnum protocolVersion,
@@ -92,6 +100,12 @@ public class DnsClientRepository(NinlilDnsContext context)
     {
         IQueryable<DnsClientEntity> query = Set;
         IQueryable<DnsClientAddressEntity> addresses = Context.Set<DnsClientAddressEntity>();
+
+        if (criteria.Origin is { } origin)
+            query = query.Where(client => client.Origin == origin);
+
+        if (criteria.IsAcknowledged is { } acknowledged)
+            query = query.Where(client => client.IsAcknowledged == acknowledged);
 
         if (criteria.IsFavorite is { } favorite)
             query = query.Where(client => client.IsFavorite == favorite);

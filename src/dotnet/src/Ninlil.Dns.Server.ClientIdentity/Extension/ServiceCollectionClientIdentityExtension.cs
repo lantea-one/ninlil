@@ -74,6 +74,7 @@ public static class ServiceCollectionClientIdentityExtension
         );
         instance.AddSingleton<INeighborTableReader, NetlinkNeighborTableReader>();
         instance.AddHostedService<ClientPresenceFlushService>();
+        instance.AddHostedService<DiscoveredClientRetentionService>();
         instance.AddHostedService<NeighborTablePresenceService>();
         instance.AddSingleton<
             IDnsServerEventSubscriber<DnsQueryAnsweredEvent>,

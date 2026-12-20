@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using MongoDB.Bson;
 using MongoDB.Driver;
+using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Data.Abstractions.Exceptions;
 using Ninlil.Dns.Data.Abstractions.Repository;
@@ -60,6 +61,44 @@ public sealed class MongoStartupGuardTests(MongoDbEngineFixture fixture)
         Assert.All(
             steps,
             step => Assert.False(string.IsNullOrEmpty(step["applicationVersion"].AsString))
+        );
+    }
+
+    /// <summary>The client schema step acknowledges legacy rows and is safe to repeat.</summary>
+    [Fact]
+    public async Task RunAsync_WithLegacyAndDiscoveredClients_AcknowledgesOnlyLegacyRows()
+    {
+        await using EngineDatabase database = await fixture.CreateDatabaseAsync();
+        NinlilDnsMongoContext context = GetContext(database);
+        Guid legacyId = Guid.NewGuid();
+        Guid discoveredId = Guid.NewGuid();
+        await context.DnsClients.InsertManyAsync([
+            new() { Id = legacyId },
+            new() { Id = discoveredId, Origin = DnsClientOriginEnum.Discovered },
+        ]);
+        await context.DnsClients.UpdateOneAsync(
+            client => client.Id == legacyId,
+            Builders<DnsClientEntity>.Update.Unset(client => client.IsAcknowledged)
+        );
+
+        await MongoStartupGuard.RunAsync(context, NullLogger.Instance);
+        await MongoStartupGuard.RunAsync(context, NullLogger.Instance);
+
+        Assert.True(
+            (
+                await context.DnsClients.Find(client => client.Id == legacyId).SingleAsync()
+            ).IsAcknowledged
+        );
+        Assert.False(
+            (
+                await context.DnsClients.Find(client => client.Id == discoveredId).SingleAsync()
+            ).IsAcknowledged
+        );
+        Assert.Equal(
+            1,
+            await context.SchemaSteps.CountDocumentsAsync(
+                Builders<BsonDocument>.Filter.Eq("_id", nameof(MongoSchemaSteps.DiscoveredClients))
+            )
         );
     }
 

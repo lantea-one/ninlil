@@ -1,12 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import {
+  ClientsService,
   FilterListsService as FilterListsApiService,
   ForwardersService as ForwardersApiService,
   NinlilWebService,
   WebhooksService as WebhooksApiService,
   ZonesService as ZonesApiService,
 } from '../../api-client';
+import { AuthService } from '../../core/auth/auth.service';
 import { DashboardStatsService } from './dashboard-stats.service';
 
 /**
@@ -19,9 +21,15 @@ describe('DashboardStatsService', () => {
   let zonesApiSpy: { apiZonesGet: jasmine.Spy };
   let forwardersApiSpy: { apiForwardersGet: jasmine.Spy };
   let filterListsApiSpy: { apiFilterListsGet: jasmine.Spy };
+  let clientSummary: jasmine.Spy;
+  let hasPermission: jasmine.Spy;
   let webhooksApiSpy: { apiWebhooksGet: jasmine.Spy };
 
   beforeEach(() => {
+    clientSummary = jasmine
+      .createSpy('apiClientsSummaryGet')
+      .and.returnValue(of({ discoveredCount: 7 }));
+    hasPermission = jasmine.createSpy('hasPermission').and.returnValue(false);
     statusApiSpy = { statusGet: jasmine.createSpy('statusGet') };
     zonesApiSpy = { apiZonesGet: jasmine.createSpy('apiZonesGet') };
     forwardersApiSpy = { apiForwardersGet: jasmine.createSpy('apiForwardersGet') };
@@ -31,6 +39,8 @@ describe('DashboardStatsService', () => {
     TestBed.configureTestingModule({
       providers: [
         DashboardStatsService,
+        { provide: ClientsService, useValue: { apiClientsSummaryGet: clientSummary } },
+        { provide: AuthService, useValue: { hasPermission } },
         { provide: NinlilWebService, useValue: statusApiSpy },
         { provide: ZonesApiService, useValue: zonesApiSpy },
         { provide: ForwardersApiService, useValue: forwardersApiSpy },
@@ -89,6 +99,18 @@ describe('DashboardStatsService', () => {
       { label: 'Filter Lists', icon: 'cilBan', count: 2 },
       { label: 'Webhooks', icon: 'cilLink', count: 0 },
     ]);
+  });
+
+  it('shows the pending discovery count only to users who can read clients', async () => {
+    expect(await service.fetchQuickStats()).not.toContain(
+      jasmine.objectContaining({ label: 'Discovered devices' }),
+    );
+    expect(clientSummary).not.toHaveBeenCalled();
+
+    hasPermission.withArgs('clients:read').and.returnValue(true);
+    const stats = await service.fetchQuickStats();
+    expect(clientSummary).toHaveBeenCalledOnceWith({});
+    expect(stats).toContain({ label: 'Discovered devices', icon: 'cilDevices', count: 7 });
   });
 
   it('fetchQuickStats() renders a stat as unavailable (count: null) rather than failing the whole batch', async () => {

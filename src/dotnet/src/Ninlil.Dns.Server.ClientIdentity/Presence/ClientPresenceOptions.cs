@@ -44,6 +44,12 @@ public sealed class ClientPresenceOptions
     /// </summary>
     public bool EnableNeighborTableSignal { get; set; } = true;
 
+    /// <summary>Register new devices when a DHCP or neighbor-table sighting supplies a hardware identity.</summary>
+    public bool EnableDeviceDiscovery { get; set; } = true;
+
+    /// <summary>How long an unacknowledged discovered device may be unseen. Zero retains it indefinitely.</summary>
+    public TimeSpan DiscoveredDeviceRetention { get; set; } = TimeSpan.FromDays(30);
+
     /// <summary>
     ///     This property contains how often the kernel neighbor table is sampled. Only entries the
     ///     kernel currently holds as confirmed-reachable count, and the kernel keeps that state for

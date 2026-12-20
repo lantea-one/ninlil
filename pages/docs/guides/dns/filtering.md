@@ -16,6 +16,44 @@ A **client** is a device Ninlil knows by a MAC address (IPv4) or a DHCP unique i
 not by an address that can change. A **client group** is a set of clients and networks that share
 lists, schedules and rewrites.
 
+## Client registry and passive discovery
+
+Device discovery is **on by default**, including after an upgrade. On Linux, Ninlil samples
+confirmed reachable neighbors from the kernel's ARP and NDP tables. This can identify a
+device even when another router handles DHCP. DHCP sightings can also supply a MAC address.
+Ninlil sends no probes. A DNS query can update a known client's presence, but a source IP
+address alone cannot register a device.
+
+The presence service flushes sightings every 30 seconds by default. It links a MAC to an
+existing DHCP identifier when the identifier embeds that MAC. Each flush adds at most 256
+new devices. If more arrive, Ninlil logs a warning and can register them on later sightings.
+A device using a randomized MAC can appear as a new client when that address changes.
+
+Set `DnsServer:ClientPresence:EnableDeviceDiscovery` to `false` to stop registering new
+devices from presence sightings. This leaves existing clients, their presence updates and
+DHCP's separate lease registration in place.
+
+Open **Clients → Discovered** to review devices awaiting acknowledgement. The dashboard
+shows the same count under **Discovered devices**. Open a device to see its origin.
+Choose **Acknowledge** to keep it or **Delete** to remove its registry entry. Deletion
+does not block a device. If discovery stays on, a later sighting can register it again.
+
+Clients retain the origin that created them (`Manual`, `Dhcp` or `Discovered`).
+Upgrades mark existing clients acknowledged. The API also marks manually created clients
+acknowledged. Acknowledging a discovery preserves its origin and keeps it in the registry.
+
+With `clients:read`, use `GET /api/clients?origin=Discovered&acknowledged=false` to list
+devices awaiting review. The same filters apply to `GET /api/clients/summary`, where
+`discoveredCount` counts pending discoveries. With `clients:write`, send
+`POST /api/clients/{id}/acknowledge` to keep a device.
+
+At startup and hourly, Ninlil removes unacknowledged discoveries whose most recent
+sighting across all their addresses is **more than 30 days** old. Removal includes their
+addresses, schedules, list assignments and scoped rewrites. Manual, DHCP and acknowledged
+clients stay. Set `DnsServer:ClientPresence:DiscoveredDeviceRetention` to a duration such as
+`60.00:00:00` for 60 days or `00:00:00` to keep every discovery indefinitely. This setting
+is independent of whether new discoveries are enabled.
+
 ## Before you start
 
 1. A running Ninlil and a signed-in API token, with the Quick start values

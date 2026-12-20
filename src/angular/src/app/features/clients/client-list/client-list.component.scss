@@ -149,6 +149,7 @@
 
 .device-meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--ninlil-space-2);
   font-size: var(--ninlil-font-size-xs);
@@ -203,7 +204,6 @@
 
 .actions-cell {
   text-align: right;
-  white-space: nowrap;
 }
 
 .no-matches {

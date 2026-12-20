@@ -175,6 +175,8 @@ public static class ServiceCollectionEntityFrameworkCoreExtension
         instance.AddScoped<IDnsFilterListEntryRepository, DnsFilterListEntryRepository>();
         instance.AddScoped<IDnsClientGroupRepository, DnsClientGroupRepository>();
         instance.AddScoped<IDnsClientRepository, DnsClientRepository>();
+        instance.AddScoped<IDnsClientAcknowledgement, DnsClientAcknowledgement>();
+        instance.AddScoped<IDiscoveredClientPruner, DiscoveredClientPruner>();
         instance.AddScoped<IDnsClientAddressRepository, DnsClientAddressRepository>();
         instance.AddScoped<IDnsClientGroupNetworkRepository, DnsClientGroupNetworkRepository>();
         instance.AddScoped<

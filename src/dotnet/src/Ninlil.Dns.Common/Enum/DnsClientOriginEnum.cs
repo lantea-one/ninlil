@@ -28,4 +28,8 @@ public enum DnsClientOriginEnum
     /// </summary>
     [System.Runtime.Serialization.EnumMember(Value = "Dhcp")]
     Dhcp = 1,
+
+    /// <summary>ClientPresenceFlushService creates this row after seeing an unknown hardware identity.</summary>
+    [System.Runtime.Serialization.EnumMember(Value = "Discovered")]
+    Discovered = 2,
 }

@@ -64,7 +64,7 @@
   <app-empty-state
     icon="cilContact"
     heading="No known clients yet"
-    description="A known client is a device this server is tracking by its own persistent MAC address/DUID, either registered directly or auto-discovered the first time it was granted a DHCP lease. Register your first one to get started."
+    description="Ninlil tracks devices by their hardware identifiers. Devices can appear through passive discovery, DHCP or manual registration."
   >
     <a *appIfPermission="'clients:write'" cButton color="primary" routerLink="/clients/new">
       <svg cIcon name="cilPlus" size="sm"></svg>
@@ -150,6 +150,8 @@
                     cTooltip="This server discovered this client on its own the first time it granted it a DHCP lease."
                     >DHCP</c-badge
                   >
+                } @else if (row.client.origin === DnsClientOriginEnum.Discovered) {
+                  <c-badge color="info" class="origin-badge">Discovered</c-badge>
                 }
               </div>
             </div>
@@ -303,6 +305,23 @@
           >
             <svg cIcon name="cilPencil" size="sm"></svg>
           </a>
+          @if (row.client.origin === DnsClientOriginEnum.Discovered && !row.client.isAcknowledged) {
+            <button
+              *appIfPermission="'clients:write'"
+              cButton
+              type="button"
+              size="sm"
+              variant="ghost"
+              color="primary"
+              data-testid="acknowledge-client"
+              cTooltip="Acknowledge device"
+              aria-label="Acknowledge device"
+              [disabled]="acknowledging().has(row.client.id ?? '')"
+              (click)="acknowledgeClient(row)"
+            >
+              <svg cIcon name="cilCheck" size="sm"></svg>
+            </button>
+          }
           <button
             *appIfPermission="'clients:write'"
             cButton

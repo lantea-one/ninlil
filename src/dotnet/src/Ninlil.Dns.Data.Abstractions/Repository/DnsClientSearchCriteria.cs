@@ -34,12 +34,16 @@ namespace Ninlil.Dns.Data.Abstractions.Repository;
 ///     after this instant match.
 /// </param>
 /// <param name="SortOrder">The order matching clients are returned in.</param>
+/// <param name="Origin">When set, matches only clients with this creation source.</param>
+/// <param name="IsAcknowledged">When set, matches only clients with this acknowledgement state.</param>
 public record DnsClientSearchCriteria(
     bool? IsFavorite = null,
     DateTimeOffset? SeenSinceUtc = null,
     DateTimeOffset? NotSeenSinceUtc = null,
     DateTimeOffset? CreatedSinceUtc = null,
-    DnsClientSortOrderEnum SortOrder = DnsClientSortOrderEnum.Created
+    DnsClientSortOrderEnum SortOrder = DnsClientSortOrderEnum.Created,
+    DnsClientOriginEnum? Origin = null,
+    bool? IsAcknowledged = null
 )
 {
     /// <summary>

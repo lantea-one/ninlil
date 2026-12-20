@@ -82,7 +82,7 @@ public record ClientWriteRequest(
 /// </param>
 /// <param name="IsDisabled">Whether the client is disabled.</param>
 /// <param name="Comments">Optional free-text operator notes about the client.</param>
-/// <param name="Origin">How the client was first registered: entered by an operator, or added automatically from a DHCP lease.</param>
+/// <param name="Origin">How the client was first registered: manually, from a DHCP lease or by presence discovery.</param>
 /// <param name="CreatedAtUtc">When the client was registered.</param>
 /// <param name="UpdatedAtUtc">When the client was last updated, or <see langword="null" /> if never.</param>
 /// <param name="PausedUntilUtc">
@@ -122,6 +122,7 @@ public record ClientWriteRequest(
 ///     administered) one. It is reported instead of a vendor, since such an address names no
 ///     manufacturer. <see langword="false" /> when no identifier embeds a MAC at all.
 /// </param>
+/// <param name="IsAcknowledged">Whether the client is acknowledged and excluded from the new discoveries count.</param>
 public record ClientDetail(
     Guid Id,
     IReadOnlyList<ClientAddressDetail> Addresses,
@@ -140,7 +141,8 @@ public record ClientDetail(
     DnsClientDeviceIconEnum? SuggestedDeviceIconKey = null,
     bool IsFavorite = false,
     string Vendor = null,
-    bool IsRandomizedMacAddress = false
+    bool IsRandomizedMacAddress = false,
+    bool IsAcknowledged = false
 );
 
 /// <summary>
@@ -148,11 +150,12 @@ public record ClientDetail(
 ///     (<c>GET /api/clients/summary</c>). Each is counted in storage with the same filters
 ///     <c>GET /api/clients</c> uses, so a count agrees with the list it links to.
 /// </summary>
-/// <param name="TotalCount">Every known client.</param>
+/// <param name="TotalCount">Every client matching the requested filters.</param>
 /// <param name="OnlineCount">Clients with any address seen within <c>onlineWindow</c>.</param>
 /// <param name="OfflineCount">Clients not seen within <c>onlineWindow</c>, including clients never seen; computed as total minus online.</param>
 /// <param name="NewCount">Clients registered at or after <c>newSinceUtc</c>.</param>
 /// <param name="FavoriteCount">Clients an operator has starred as a favorite.</param>
+/// <param name="DiscoveredCount">Matching clients discovered through presence and awaiting acknowledgement.</param>
 /// <param name="NewSinceUtc">The instant <c>newCount</c> counts from: the request's <c>newSinceUtc</c>, or 24 hours ago when it was omitted.</param>
 /// <param name="OnlineWindow">The online window the presence counts were evaluated against.</param>
 public record ClientSummaryDetail(
@@ -161,6 +164,7 @@ public record ClientSummaryDetail(
     int OfflineCount,
     int NewCount,
     int FavoriteCount,
+    int DiscoveredCount,
     DateTimeOffset NewSinceUtc,
     TimeSpan OnlineWindow
 );

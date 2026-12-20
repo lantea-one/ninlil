@@ -259,6 +259,7 @@ public static class MongoIndexCatalog
             context.DnsClients,
             new IndexSet<DnsClientEntity>()
                 .Asc(client => client.ClientGroupId)
+                .Asc(client => client.Origin, client => client.IsAcknowledged)
                 .Asc(client => client.CreatedAtUtc, client => client.Id),
             logger,
             stoppingToken

@@ -79,6 +79,10 @@ export interface ClientDetail {
      * Whether every MAC address the device\'s identifiers embed is a randomized (locally administered) one. It is reported instead of a vendor, since such an address names no manufacturer. false when no identifier embeds a MAC at all.
      */
     isRandomizedMacAddress?: boolean;
+    /**
+     * Whether the client is acknowledged and excluded from the new discoveries count.
+     */
+    isAcknowledged?: boolean;
 }
 export namespace ClientDetail {
 }

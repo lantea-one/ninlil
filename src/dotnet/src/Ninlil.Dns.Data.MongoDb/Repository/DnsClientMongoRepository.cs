@@ -1,4 +1,5 @@
 using MongoDB.Bson;
+using MongoDB.Bson.Serialization;
 using MongoDB.Driver;
 using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Data.Abstractions.Entity;
@@ -17,6 +18,36 @@ public class DnsClientMongoRepository(
     MongoChangeTracker changeTracker
 ) : MongoRepositoryBase<DnsClientEntity>(context.DnsClients, changeTracker), IDnsClientRepository
 {
+    /// <inheritdoc />
+    public override void Update(DnsClientEntity entity)
+    {
+        ChangeTracker.Stage(
+            typeof(DnsClientEntity),
+            async (session, stoppingToken) =>
+            {
+                // Use the mapped fields so a stale edit cannot replace the acknowledgement flag.
+                BsonDocument fields = entity.ToBsonDocument();
+                BsonClassMap map = BsonClassMap.LookupClassMap(typeof(DnsClientEntity));
+                fields.Remove(map.IdMemberMap.ElementName);
+                fields.Remove(map.GetMemberMap(nameof(DnsClientEntity.IsAcknowledged)).ElementName);
+                UpdateDefinition<DnsClientEntity> update = new BsonDocument("$set", fields);
+                if (session is null)
+                    await Collection.UpdateOneAsync(
+                        client => client.Id == entity.Id,
+                        update,
+                        cancellationToken: stoppingToken
+                    );
+                else
+                    await Collection.UpdateOneAsync(
+                        session,
+                        client => client.Id == entity.Id,
+                        update,
+                        cancellationToken: stoppingToken
+                    );
+            }
+        );
+    }
+
     /// <inheritdoc />
     public async Task<DnsClientEntity> GetByClientIdentifierAsync(
         string clientIdentifier,
@@ -216,6 +247,23 @@ public class DnsClientMongoRepository(
     {
         FilterDefinitionBuilder<DnsClientEntity> builder = Builders<DnsClientEntity>.Filter;
         List<FilterDefinition<DnsClientEntity>> filters = [];
+
+        if (criteria.Origin is { } origin)
+        {
+            FilterDefinition<DnsClientEntity> byOrigin = builder.Eq(
+                client => client.Origin,
+                origin
+            );
+            // A client document without Origin deserializes to Manual.
+            filters.Add(
+                origin == DnsClientOriginEnum.Manual
+                    ? byOrigin | builder.Exists(client => client.Origin, false)
+                    : byOrigin
+            );
+        }
+
+        if (criteria.IsAcknowledged is { } acknowledged)
+            filters.Add(builder.Eq(client => client.IsAcknowledged, acknowledged));
 
         switch (criteria.IsFavorite)
         {

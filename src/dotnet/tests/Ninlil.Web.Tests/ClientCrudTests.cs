@@ -17,10 +17,10 @@ namespace Ninlil.Web.Tests;
 ///     rejected with <c>409</c>, an unknown <c>clientGroupId</c> or a missing
 ///     <c>clientIdentifier</c> rejected with <c>400</c>, re-registering a deleted identifier,
 ///     pagination that returns non-overlapping pages, and pausing and resuming a client and a
-///     client group.
+///     client group, and viewing and acknowledging discovered clients.
 /// </summary>
 [Collection(WebTestCollection.Name)]
-public class ClientCrudTests(NinlilDnsWebApplicationFactory factory)
+public partial class ClientCrudTests(NinlilDnsWebApplicationFactory factory)
 {
     private async Task<HttpClient> CreateAuthenticatedClientAsync()
     {
@@ -54,6 +54,28 @@ public class ClientCrudTests(NinlilDnsWebApplicationFactory factory)
             ),
         };
 
+    // Other classes share this registry. The client under test can be on any page.
+    private static async Task<List<ClientDetail>> ListClientsAsync(
+        HttpClient client,
+        string filters = ""
+    )
+    {
+        List<ClientDetail> items = [];
+        while (true)
+        {
+            PagedResult<ClientDetail> page = await client.GetFromJsonAsync<
+                PagedResult<ClientDetail>
+            >($"/api/clients?skip={items.Count}&take=25{filters}");
+            items.AddRange(page.Items);
+            if (items.Count >= page.TotalCount)
+            {
+                Assert.Equal(page.TotalCount, items.Count);
+                return items;
+            }
+            Assert.NotEmpty(page.Items);
+        }
+    }
+
     [Fact]
     public async Task ClientLifecycle_CreateEditAndDelete_WorksEndToEnd()
     {
@@ -71,17 +93,20 @@ public class ClientCrudTests(NinlilDnsWebApplicationFactory factory)
             }
         );
         Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
-        ClientDetail created = await createResponse.Content.ReadFromJsonAsync<ClientDetail>();
+        JsonElement createBody = await createResponse.Content.ReadFromJsonAsync<JsonElement>();
+        ClientDetail created = createBody.Deserialize<ClientDetail>(JsonSerializerOptions.Web);
         Assert.Equal(identifier, Assert.Single(created.Addresses).ClientIdentifier);
         Assert.Equal("Living Room TV", created.DisplayName);
         Assert.Equal(DnsClientOriginEnum.Manual, created.Origin);
+        Assert.True(createBody.TryGetProperty("isAcknowledged", out JsonElement acknowledged));
+        Assert.True(acknowledged.GetBoolean());
         Assert.Null(created.ClientGroupId);
 
-        // Listing must show the new client.
-        HttpResponseMessage listResponse = await client.GetAsync("/api/clients?skip=0&take=50");
-        listResponse.EnsureSuccessStatusCode();
-        string listBody = await listResponse.Content.ReadAsStringAsync();
-        Assert.Contains(identifier, listBody, StringComparison.Ordinal);
+        ClientDetail listed = Assert.Single(
+            await ListClientsAsync(client),
+            item => item.Id == created.Id
+        );
+        Assert.Equal(identifier, Assert.Single(listed.Addresses).ClientIdentifier);
 
         // A single-item GET returns the same client.
         HttpResponseMessage getResponse = await client.GetAsync($"/api/clients/{created.Id}");

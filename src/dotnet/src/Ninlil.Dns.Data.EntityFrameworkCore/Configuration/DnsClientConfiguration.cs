@@ -25,6 +25,9 @@ public class DnsClientConfiguration : IEntityTypeConfiguration<DnsClientEntity>
 
         builder.Property(client => client.Origin).HasConversion<string>().HasMaxLength(16);
 
+        builder.Property(client => client.IsAcknowledged).IsRequired();
+        builder.HasIndex(client => new { client.Origin, client.IsAcknowledged });
+
         builder.Property(client => client.DeviceIconKey).HasConversion<string>().HasMaxLength(32);
 
         // Clients assigned to a group are looked up when the group is edited or deleted.
