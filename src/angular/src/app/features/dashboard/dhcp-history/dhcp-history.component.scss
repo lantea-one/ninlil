@@ -1,0 +1,104 @@
+.dhcp-history {
+  display: grid;
+  gap: var(--ninlil-space-3);
+}
+header,
+.scope-title,
+.pool-details {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--ninlil-space-2);
+}
+header {
+  align-items: end;
+}
+header label {
+  display: grid;
+  gap: var(--ninlil-space-1);
+}
+h3,
+h4,
+p {
+  margin: 0;
+}
+h3 {
+  font-size: var(--ninlil-font-size-xl);
+}
+h4 {
+  font-size: var(--ninlil-font-size-lg);
+  margin-bottom: var(--ninlil-space-2);
+}
+h3 small {
+  color: var(--cui-secondary-color);
+  font-size: var(--ninlil-font-size-sm);
+  margin-inline-start: var(--ninlil-space-1);
+}
+.dhcp-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+  gap: var(--ninlil-space-3);
+}
+.dhcp-panel {
+  min-width: 0;
+  padding: var(--ninlil-space-3);
+  border: 1px solid var(--cui-border-color);
+  border-radius: var(--cui-border-radius);
+  background: var(--cui-body-bg);
+}
+.scope-list {
+  display: grid;
+  gap: var(--ninlil-space-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.scope-list li {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.pool-meter {
+  display: flex;
+  height: 0.75rem;
+  overflow: hidden;
+  margin-block: var(--ninlil-space-2);
+  border-radius: var(--cui-border-radius);
+  border: 1px solid var(--cui-border-color);
+}
+.pool-meter-warning {
+  outline: 1px solid var(--cui-warning);
+  outline-offset: 2px;
+}
+.pool-segment {
+  height: 100%;
+}
+.pool-key {
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-inline-end: var(--ninlil-space-1);
+  border: 1px solid var(--cui-border-color);
+  border-radius: 50%;
+}
+.pool-details {
+  justify-content: flex-start;
+  column-gap: var(--ninlil-space-4);
+  margin: 0;
+}
+.pool-details dd {
+  margin: 0;
+}
+.pool-details dt {
+  color: var(--cui-secondary-color);
+  font-size: var(--ninlil-font-size-sm);
+}
+.dhcp-canvas {
+  height: 16rem;
+}
+c-chart {
+  height: 100%;
+}
+.dhcp-table {
+  max-height: 18rem;
+  overflow: auto;
+}

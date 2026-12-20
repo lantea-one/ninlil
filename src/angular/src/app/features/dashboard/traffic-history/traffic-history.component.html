@@ -1,0 +1,133 @@
+<section class="traffic-history" aria-labelledby="traffic-heading">
+  <header class="traffic-header">
+    <h2 id="traffic-heading">Traffic history</h2>
+    @if (history.canReadDns() || history.dhcpActive()) {
+      <div class="traffic-filters">
+        <label>
+          Range
+          <select
+            class="form-select form-select-sm"
+            (change)="history.selectRange($any($event.target).value)"
+          >
+            <option value="24">Last 24 hours</option>
+            <option value="168">Last 7 days</option>
+            <option value="720">Last 30 days</option>
+          </select>
+        </label>
+        @if (history.nodes.hasValue() && history.nodes.value().length > 1) {
+          <label>
+            Node
+            <select
+              class="form-select form-select-sm"
+              (change)="history.selectNode($any($event.target).value)"
+            >
+              <option value="" [selected]="!history.nodeId()">All nodes</option>
+              @for (node of history.nodes.value(); track node.nodeId) {
+                <option [value]="node.nodeId" [selected]="history.nodeId() === node.nodeId">
+                  {{ node.name || node.nodeId }}
+                </option>
+              }
+            </select>
+          </label>
+        }
+      </div>
+    }
+  </header>
+  @if (!history.canReadDns()) {
+    <p class="text-body-secondary mb-0">
+      You need query log read permission to view DNS statistics.
+    </p>
+  } @else {
+    @if (history.summary.isLoading() || history.queries.isLoading()) {
+      <p role="status" class="text-body-secondary mb-0">Loading DNS statistics…</p>
+    }
+    @if (history.summary.error() || history.queries.error()) {
+      <p role="status" class="text-body-secondary mb-0">DNS statistics could not be loaded.</p>
+    }
+    @if (history.summary.hasValue()) {
+      @let summary = history.summary.value();
+      <dl class="traffic-tiles">
+        <div>
+          <dt>Total queries</dt>
+          <dd>{{ summary.totalQueries ?? 0 | number }}</dd>
+        </div>
+        <div>
+          <dt>Blocked</dt>
+          <dd>
+            {{ summary.blockedQueries ?? 0 | number }}
+            <small>{{ share(summary.blockedQueries ?? 0, summary.totalQueries ?? 0) }}</small>
+          </dd>
+        </div>
+        <div>
+          <dt>Cached</dt>
+          <dd>{{ share(summary.cachedQueries ?? 0, summary.totalQueries ?? 0) }}</dd>
+        </div>
+        <div>
+          <dt>NXDOMAIN</dt>
+          <dd>{{ summary.nxDomainQueries ?? 0 | number }}</dd>
+        </div>
+        <div>
+          <dt>Average response</dt>
+          <dd>
+            @if (
+              summary.averageLatencyMicroseconds !== null &&
+              summary.averageLatencyMicroseconds !== undefined
+            ) {
+              {{ summary.averageLatencyMicroseconds / 1000 | number: '1.0-2' }} <small>ms</small>
+            } @else {
+              —
+            }
+          </dd>
+        </div>
+      </dl>
+    }
+    @if (history.queries.hasValue()) {
+      <div class="traffic-panel">
+        <h3>Queries over time</h3>
+        @if (rows().length) {
+          <div class="traffic-canvas" aria-hidden="true">
+            <c-chart
+              [customTooltips]="false"
+              [data]="chartData()"
+              [options]="chartOptions()"
+            ></c-chart>
+          </div>
+          <details (toggle)="showData.set($any($event.target).open)">
+            <summary>View query counts</summary>
+            @if (showData()) {
+              <div class="traffic-table" tabindex="0" aria-label="Query counts">
+                <table class="table table-sm">
+                  <thead>
+                    <tr>
+                      <th scope="col">Bucket start</th>
+                      <th scope="col">Allowed</th>
+                      <th scope="col">Cached</th>
+                      <th scope="col">Blocked</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of rows(); track row.time) {
+                      <tr>
+                        <td>{{ label(row.time) }}</td>
+                        <td>{{ row.allowed | number }}</td>
+                        <td>{{ row.cached | number }}</td>
+                        <td>{{ row.blocked | number }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </details>
+        } @else {
+          <p class="text-body-secondary mb-0">No DNS counts recorded in this range.</p>
+        }
+      </div>
+    }
+    <app-traffic-breakdown />
+    <app-upstream-latency />
+  }
+  @if (history.dhcpActive()) {
+    <app-dhcp-history />
+  }
+</section>

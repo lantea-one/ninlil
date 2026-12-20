@@ -1,0 +1,34 @@
+.upstream-panel {
+  min-width: 0;
+  padding: var(--ninlil-space-3);
+  border: 1px solid var(--cui-border-color);
+  border-radius: var(--cui-border-radius);
+  background: var(--cui-body-bg);
+}
+h3 {
+  font-size: var(--ninlil-font-size-lg);
+}
+p {
+  margin: 0;
+  color: var(--cui-secondary-color);
+}
+.upstream-canvas {
+  height: 16rem;
+  margin-block: var(--ninlil-space-3);
+}
+c-chart {
+  height: 100%;
+}
+.upstream-table {
+  max-height: 18rem;
+  overflow: auto;
+}
+table {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+thead th {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}

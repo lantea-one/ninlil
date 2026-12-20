@@ -36,7 +36,7 @@ public static class BenchmarkDataSet
     ///     This constant contains the version of the generator; it is part of the database name
     ///     and of the marker zone name.
     /// </summary>
-    public const int Version = 6;
+    public const int Version = 7;
 
     /// <summary>
     ///     This constant contains the seed of the random generator.
@@ -243,7 +243,9 @@ public static class BenchmarkDataSet
 
         BenchmarkDataSetShape shape = ShapeFor(scale);
         Random random = new(RandomSeed);
-        DateTimeOffset now = DateTimeOffset.UtcNow;
+        DateTimeOffset now = DateTimeOffset.FromUnixTimeSeconds(
+            DateTimeOffset.UtcNow.ToUnixTimeSeconds()
+        );
         SeedWriter writer = new(database.Services, log);
 
         await writer.AddAllAsync<DnsQueryLogEntryEntity, IDnsQueryLogRepository>(
@@ -388,7 +390,7 @@ public static class BenchmarkDataSet
         return string.Join('\n', records);
     }
 
-    private static ZoneEntity NewZone(string name, DateTimeOffset now) =>
+    internal static ZoneEntity NewZone(string name, DateTimeOffset now) =>
         new()
         {
             Id = Guid.NewGuid(),

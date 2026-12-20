@@ -242,6 +242,30 @@ and key lookups. The full table is in the
   Without a notification, allow 60 seconds for most caches or five minutes for filter-list
   entries, plus the replica lag limit. Access rules always reload from the primary.
 
+## Benchmark statistics storage
+
+From the repository root, run the following command to measure the dashboard
+queries and the counter writes for one minute of traffic. Use a development
+machine with Docker and enough disk space for the database and its indexes.
+
+```bash
+dotnet run -c Release --project src/dotnet/benchmarks/Ninlil.Benchmarks -- \
+  --filter '*Storage.StatisticsBenchmarks*' --engines PostgreSql --scale Large --seed-statistics
+```
+
+Choose one of `Sqlite`, `PostgreSql`, `MySql`, `SqlServer` or `MongoDb` per run
+to limit disk use. SQLite uses a local file. The other engines use temporary
+containers. The `--seed-statistics` flag prepares rollups before BenchmarkDotNet
+starts its measurements. Large covers two nodes over 90 days with 10,000 top
+items per hour across the nodes, or 21.6 million rows. Compare the 24-hour
+top domains with the same query over the raw log. The write benchmark updates
+existing counters and excludes the work of collecting events.
+
+On MySQL, the 30-day top lists can scan the entire table. The benchmark allows
+up to ten minutes for each of these queries, leaving the server's timeout
+unchanged. Record the InnoDB buffer pool size alongside the results. A small
+pool can turn each iteration into another read from disk.
+
 ## DNS and DHCP statistics
 
 Ninlil collects DNS statistics by default, **even when query logging is off**.

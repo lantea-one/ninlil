@@ -9,6 +9,7 @@ import { GettingStartedChecklistService } from './getting-started-checklist/gett
 import { HealthTileGridComponent } from './health-tile-grid/health-tile-grid.component';
 import { LiveEventFeedComponent } from './live-event-feed/live-event-feed.component';
 import { QuickStatsComponent } from './quick-stats/quick-stats.component';
+import { TrafficHistoryComponent } from './traffic-history/traffic-history.component';
 import { SelfUpdateNoticeComponent } from './self-update-notice/self-update-notice.component';
 
 /**
@@ -29,6 +30,7 @@ import { SelfUpdateNoticeComponent } from './self-update-notice/self-update-noti
     SpinnerComponent,
     HealthTileGridComponent,
     QuickStatsComponent,
+    TrafficHistoryComponent,
     LiveEventFeedComponent,
     GettingStartedChecklistComponent,
     SelfUpdateNoticeComponent,

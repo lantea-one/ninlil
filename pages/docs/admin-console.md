@@ -83,7 +83,7 @@ explains the rest.
 
 | Sidebar entry | What it holds | Read permission |
 |---|---|---|
-| Dashboard | Health, counts and the live feed | any signed-in account |
+| Dashboard | Health, counts, traffic history and the live feed | any signed-in account |
 | Zones | Zones, their records and DNSSEC keys | `zones:read` |
 | DNS Rewrites | Name-to-address and CNAME overrides | `dnsrewrites:read` |
 | TSIG Keys | Keys for transfers and dynamic updates | `tsigkeys:read` |
@@ -123,7 +123,7 @@ explanation and the same **New ...** button.
 
 ### Read the dashboard
 
-1. Choose **Dashboard** in the sidebar. The page has four blocks and a feed.
+1. Choose **Dashboard** in the sidebar.
 2. **Getting Started** lists up to four steps: add your first zone, create a non-admin user, enable
    a DNS transport beyond Plain DNS and configure SMTP for password-reset e-mails. A step that is
    done is marked complete. A step appears only when the account may read what it checks. A dismiss button hides the list.
@@ -145,6 +145,34 @@ event type only when it holds the permission that reads the same data through th
 `querylog:read` for the two query types, `zones:read` for zone changes and `recursivesettings:read`
 for cache evictions. The server reads the permissions when the connection opens, so a change takes
 effect after the next reconnect.
+
+### Explore traffic history
+
+Open **Dashboard** and find **Traffic history**. Choose the last 24 hours for
+minute buckets, or the last 7 or 30 days for hourly buckets. With more than one
+reporting node, choose **All nodes** or one node. A shared database combines
+history across nodes. With a separate database on each node, sign in to the node
+whose history you want. The cluster dashboard still reports live peer data.
+
+With `querylog:read`, check the DNS totals and mean response time. The traffic
+chart separates allowed, cached and blocked answers. Select a domain, blocked
+domain or client in a top list to open **Query Log** with that filter. A blocked
+domain also selects blocked queries. Privacy settings can leave these lists empty,
+and the log may have expired before the statistics. The answer mix groups slices
+below 2% into **Other**. Compare the latency lines with the average and query
+count for each upstream.
+
+With `dhcpscopes:read`, the dashboard shows DHCP when this node has a local engine
+or relay enabled. Select IPv4 or IPv6 when both run. A local engine shows live
+pool utilisation, active lease history and message counts, including requests
+without a reply. The bar counts each occupied address once, in order of priority
+from leased to offered, reserved and other occupied addresses. Counts below the
+bar can overlap. Select a pool to edit its scope or, with read-only access,
+view its reservations. Pools at 90% utilisation or
+higher carry a warning. A relay shows requests and replies forwarded and
+messages dropped. Its upstream server owns the pools and leases. The range and
+node filter apply to the history, while pool utilisation reflects the current
+lease table.
 
 ### Find out why a query was blocked
 

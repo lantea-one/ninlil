@@ -5634,6 +5634,30 @@ snapshot of the existing data, so an upgrade can be undone (see
 needs no migration step. To move an installation to another engine later, see
 [Switching the storage engine](#switching-the-storage-engine).
 
+#### Benchmark statistics storage
+
+From the repository root, run the following command to measure the dashboard
+queries and the counter writes for one minute of traffic. Use a development
+machine with Docker and enough disk space for the database and its indexes.
+
+```bash
+dotnet run -c Release --project src/dotnet/benchmarks/Ninlil.Benchmarks -- \
+  --filter '*Storage.StatisticsBenchmarks*' --engines PostgreSql --scale Large --seed-statistics
+```
+
+Choose one of `Sqlite`, `PostgreSql`, `MySql`, `SqlServer` or `MongoDb` per run
+to limit disk use. SQLite uses a local file. The other engines use temporary
+containers. The `--seed-statistics` flag prepares rollups before BenchmarkDotNet
+starts its measurements. Large covers two nodes over 90 days with 10,000 top
+items per hour across the nodes, or 21.6 million rows. Compare the 24-hour
+top domains with the same query over the raw log. The write benchmark updates
+existing counters and excludes the work of collecting events.
+
+On MySQL, the 30-day top lists can scan the entire table. The benchmark allows
+up to ten minutes for each of these queries, leaving the server's timeout
+unchanged. Record the InnoDB buffer pool size alongside the results. A small
+pool can turn each iteration into another read from disk.
+
 #### Switching the storage engine
 
 You can move an installation between SQLite, PostgreSQL, MySQL and SQL Server. MongoDB cannot be
@@ -6407,12 +6431,40 @@ Entries the account cannot read are missing from the sidebar, and the **Presets 
 lists only the settings pages it may read.
 
 The sidebar holds one entry per area: Dashboard, Zones, DNS Rewrites, TSIG Keys, Cluster, Cloud
-Credentials, Filter Lists, Clients, Static Address Mappings, Client Groups, the DHCP pages,
+Credentials, Filter Lists, Test a Domain, Clients, Static Address Mappings, Client Groups, the DHCP pages,
 Forwarders, Access Control Rules, Query Log, Webhooks, Presets & Settings, Users, Roles, API Tokens,
 Backup & Restore and Services. The settings pages are grouped by subsystem: DNS Resolution & Protocol,
 Filtering & Privacy, Zone Management, Identity & Access, Integrations & Delivery, System and DHCP.
 The account menu in the top-right corner holds **Profile**, **Security** (your two-factor
 sign-in) and **Log out**.
+
+#### Read the dashboard
+
+Open **Dashboard** and find **Traffic history**. Choose the last 24 hours for
+minute buckets, or the last 7 or 30 days for hourly buckets. With more than one
+reporting node, choose **All nodes** or one node. A shared database combines
+history across nodes. With a separate database on each node, sign in to the node
+whose history you want. The cluster dashboard still reports live peer data.
+
+With `querylog:read`, check the DNS totals and mean response time. The traffic
+chart separates allowed, cached and blocked answers. Select a domain, blocked
+domain or client in a top list to open **Query Log** with that filter. A blocked
+domain also selects blocked queries. Privacy settings can leave these lists empty,
+and the log may have expired before the statistics. The answer mix groups slices
+below 2% into **Other**. Compare the latency lines with the average and query
+count for each upstream.
+
+With `dhcpscopes:read`, the dashboard shows DHCP when this node has a local engine
+or relay enabled. Select IPv4 or IPv6 when both run. A local engine shows live
+pool utilisation, active lease history and message counts, including requests
+without a reply. The bar counts each occupied address once, in order of priority
+from leased to offered, reserved and other occupied addresses. Counts below the
+bar can overlap. Select a pool to edit its scope or, with read-only access,
+view its reservations. Pools at 90% utilisation or
+higher carry a warning. A relay shows requests and replies forwarded and
+messages dropped. Its upstream server owns the pools and leases. The range and
+node filter apply to the history, while pool utilisation reflects the current
+lease table.
 
 #### Investigate a DNS reply
 

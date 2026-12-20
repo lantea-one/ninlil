@@ -1,0 +1,71 @@
+.traffic-history {
+  display: grid;
+  gap: var(--ninlil-space-4);
+  padding-block: var(--ninlil-space-4);
+}
+.traffic-header,
+.traffic-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--ninlil-space-3);
+}
+.traffic-header {
+  justify-content: space-between;
+}
+.traffic-header h2 {
+  margin: 0;
+  font-size: var(--ninlil-font-size-xl);
+}
+.traffic-filters label {
+  display: grid;
+  gap: var(--ninlil-space-1);
+}
+.traffic-filters select {
+  max-width: min(65vw, 18rem);
+}
+.traffic-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  gap: var(--ninlil-space-2);
+  margin: 0;
+}
+.traffic-tiles > div,
+.traffic-panel {
+  padding: var(--ninlil-space-3);
+  border: 1px solid var(--cui-border-color);
+  border-radius: var(--cui-border-radius);
+  background: var(--cui-body-bg);
+}
+.traffic-tiles dd {
+  margin: 0;
+  font-weight: 650;
+  font-size: var(--ninlil-font-size-xl);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.traffic-tiles small,
+.traffic-tiles dt {
+  color: var(--cui-secondary-color);
+  font-size: var(--ninlil-font-size-sm);
+}
+.traffic-panel h3 {
+  font-size: var(--ninlil-font-size-lg);
+}
+.traffic-canvas {
+  position: relative;
+  height: 16rem;
+  margin-block: var(--ninlil-space-3);
+}
+.traffic-table {
+  max-height: 18rem;
+  overflow: auto;
+}
+
+.traffic-canvas c-chart {
+  height: 100%;
+}
+
+thead th {
+  white-space: nowrap;
+}

@@ -1,0 +1,68 @@
+<div class="breakdown-grid">
+  @for (rank of rankings; track rank.kind) {
+    <section class="breakdown-card">
+      <h3>{{ rank.title }}</h3>
+      @if (rank.result.isLoading()) {
+        <p role="status">Loading…</p>
+      } @else if (rank.result.error()) {
+        <p role="status">These statistics could not be loaded.</p>
+      } @else if (rank.rows().length) {
+        <div class="breakdown-canvas" aria-hidden="true">
+          <c-chart
+            [data]="rank.chart()"
+            [options]="bars()"
+            [customTooltips]="false"
+            (getElementAtEvent)="openBar($event, rank.rows(), rank.kind)"
+          />
+        </div>
+        <details>
+          <summary>View counts and query log links</summary>
+          <ul class="breakdown-values">
+            @for (row of rank.rows(); track row.key) {
+              <li>
+                @if (logParams(rank.kind, row.key ?? ''); as params) {
+                  <a routerLink="/query-log" [queryParams]="params">{{ row.key }}</a>
+                } @else {
+                  <span>Other</span>
+                }
+                <span>{{ row.count ?? 0 | number }}</span>
+              </li>
+            }
+          </ul>
+        </details>
+      } @else {
+        <p>{{ rank.empty }}</p>
+      }
+    </section>
+  }
+  @if (mix.isLoading()) {
+    <p role="status">Loading answer mix…</p>
+  } @else if (mix.error()) {
+    <p role="status">The answer mix could not be loaded.</p>
+  }
+  @for (item of mixes(); track item.title) {
+    <section class="breakdown-card">
+      <h3>{{ item.title }}</h3>
+      @if (item.rows.length) {
+        <div class="breakdown-canvas ring" aria-hidden="true">
+          <c-chart
+            type="doughnut"
+            [data]="item.chart"
+            [options]="rings()"
+            [customTooltips]="false"
+          />
+        </div>
+        <ul class="breakdown-values">
+          @for (row of item.rows; track row.key) {
+            <li>
+              <span>{{ row.key }}</span
+              ><span>{{ row.count ?? 0 | number }}</span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p>No answers recorded in this range.</p>
+      }
+    </section>
+  }
+</div>

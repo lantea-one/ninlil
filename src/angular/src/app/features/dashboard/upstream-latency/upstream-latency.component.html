@@ -1,0 +1,73 @@
+<section class="upstream-panel" aria-labelledby="upstream-heading">
+  <h3 id="upstream-heading">Upstream latency</h3>
+  @if (latency.isLoading()) {
+    <p role="status">Loading upstream statistics…</p>
+  } @else if (latency.error()) {
+    <p role="status">Upstream statistics could not be loaded.</p>
+  } @else if (!rows().length) {
+    <p>No upstream timings recorded in this range.</p>
+  } @else {
+    <p>Average response time in milliseconds</p>
+    <div class="upstream-canvas" aria-hidden="true">
+      <c-chart type="line" [data]="data()" [options]="options()" [customTooltips]="false" />
+    </div>
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead>
+          <tr>
+            <th scope="col">Upstream</th>
+            <th scope="col">Average (ms)</th>
+            <th scope="col">Queries</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.name) {
+            <tr>
+              <th scope="row">{{ row.name || 'Unnamed upstream' }}</th>
+              <td>
+                @if (
+                  row.averageLatencyMicroseconds !== null &&
+                  row.averageLatencyMicroseconds !== undefined
+                ) {
+                  {{ row.averageLatencyMicroseconds / 1000 | number: '1.0-2' }}
+                } @else {
+                  —
+                }
+              </td>
+              <td>{{ row.count ?? 0 | number }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <details (toggle)="showPoints.set($any($event.target).open)">
+      <summary>View timings by bucket</summary>
+      @if (showPoints()) {
+        <div class="upstream-table" tabindex="0" aria-label="Upstream timings by bucket">
+          <table class="table table-sm">
+            <thead>
+              <tr>
+                <th scope="col">Upstream</th>
+                <th scope="col">Bucket start</th>
+                <th scope="col">Average (ms)</th>
+                <th scope="col">Queries</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.name) {
+                @for (point of row.series ?? []; track point.bucketStartUtc) {
+                  <tr>
+                    <td>{{ row.name || 'Unnamed upstream' }}</td>
+                    <td>{{ label(point.bucketStartUtc ?? '') }}</td>
+                    <td>{{ (point.averageLatencyMicroseconds ?? 0) / 1000 | number: '1.0-2' }}</td>
+                    <td>{{ point.count ?? 0 | number }}</td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </details>
+  }
+</section>
