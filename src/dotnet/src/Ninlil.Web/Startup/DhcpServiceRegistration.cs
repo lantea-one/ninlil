@@ -1,5 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Ninlil.Dhcp.Protocol.Dhcpv4;
+using Ninlil.Dhcp.Protocol.Dhcpv6;
 using Ninlil.Dhcp.Server.Core.Extension;
 using Ninlil.Dhcp.Server.DnsIntegration;
 using Ninlil.Dhcp.Server.DnsIntegration.Extension;
@@ -7,6 +9,7 @@ using Ninlil.Dhcp.Server.Relay;
 using Ninlil.Dhcp.Server.Relay.Extension;
 using Ninlil.Dns.Server.ClientIdentity;
 using Ninlil.Dns.Server.Core.ClientIdentity;
+using Ninlil.Dns.Server.Statistics;
 
 // Define our namespace.
 namespace Ninlil.Web.Startup;
@@ -82,6 +85,19 @@ public static class DhcpServiceRegistration
             services.AddNinlilDhcpv6Relay(configuration);
         else
             services.AddNinlilDhcpv6ServerCore(configuration);
+
+        services.AddSingleton(
+            new DhcpProtocolModeResolver(
+                configuration
+                    .GetSection(Dhcpv4ProtocolOptions.SectionName)
+                    .GetValue<bool>(nameof(Dhcpv4ProtocolOptions.Enable)),
+                dhcpv4RelayEnabled,
+                configuration
+                    .GetSection(Dhcpv6ProtocolOptions.SectionName)
+                    .GetValue<bool>(nameof(Dhcpv6ProtocolOptions.Enable)),
+                dhcpv6RelayEnabled
+            )
+        );
 
         // DHCP-to-DNS integration (registering a lease's host name as an A/AAAA record in the scope's
         // DnsZoneId) is registered in every configuration. Lease rows come only from a local engine,

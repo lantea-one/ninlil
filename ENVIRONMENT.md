@@ -462,7 +462,7 @@ query logging is disabled. Each row carries the node identifier from the cluster
 
 | Variable | What it does | Default |
 | --- | --- | --- |
-| `NINLIL_STATISTICS_ENABLE` | Collects DNS statistics and runs the statistics writer and retention pass. | `true` |
+| `NINLIL_STATISTICS_ENABLE` | Collects DNS and DHCP statistics and runs the statistics writer and retention pass. | `true` |
 | `NINLIL_STATISTICS_MINUTE_RETENTION` | How long the writer keeps one-minute statistics buckets. | `2.00:00:00` |
 | `NINLIL_STATISTICS_HOURLY_RETENTION` | How long the writer keeps hour buckets and top-item counts. | `90.00:00:00` |
 | `NINLIL_STATISTICS_MAX_KEYS_PER_HOUR` | Limits distinct keys for each top-item kind per node process and UTC hour. Excess keys count toward an overflow bucket. | `10000` |

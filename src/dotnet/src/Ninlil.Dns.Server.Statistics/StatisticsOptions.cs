@@ -12,7 +12,7 @@ public sealed class StatisticsOptions
     public const string SectionName = "Statistics";
 
     /// <summary>
-    ///     Enables statistics collection and its background writer at host startup.
+    ///     Enables DNS and DHCP statistics collection and its background writer at host startup.
     /// </summary>
     public bool Enable { get; set; } = true;
 

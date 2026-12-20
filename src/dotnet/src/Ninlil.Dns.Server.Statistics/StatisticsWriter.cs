@@ -2,6 +2,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Ninlil.Dhcp.Common.Enum;
+using Ninlil.Dhcp.Common.Statistics;
+using Ninlil.Dhcp.Data.Abstractions.Repository;
+using Ninlil.Dns.Common.Enum;
+using Ninlil.Dns.Data.Abstractions.Enum;
 using Ninlil.Dns.Data.Abstractions.Repository;
 
 // Define our namespace.
@@ -13,6 +18,10 @@ namespace Ninlil.Dns.Server.Statistics;
 /// </summary>
 public sealed class StatisticsWriter : BackgroundService
 {
+    private const string ScopeGaugePrefix = "leases.active.scope.";
+    private const int MinuteSeconds = 60;
+    private const int HourSeconds = 3600;
+
     private readonly DnsStatisticsAccumulator accumulator;
     private readonly IServiceScopeFactory scopeFactory;
     private readonly Guid nodeId;
@@ -106,6 +115,17 @@ public sealed class StatisticsWriter : BackgroundService
                 );
             }
 
+            await WriteInScopeAsync(
+                provider => WriteDhcpCountersAsync(provider, clock.GetUtcNow(), stoppingToken),
+                "DHCP counters",
+                stoppingToken
+            );
+            await WriteInScopeAsync(
+                provider => SampleDhcpLeasesAsync(provider, clock.GetUtcNow(), stoppingToken),
+                "DHCP lease gauges",
+                stoppingToken
+            );
+
             if (
                 lastRetention == null
                 || clock.GetElapsedTime(lastRetention.Value) >= TimeSpan.FromHours(1)
@@ -148,6 +168,129 @@ public sealed class StatisticsWriter : BackgroundService
             base.Dispose();
     }
 
+    private Task WriteDhcpCountersAsync(
+        IServiceProvider provider,
+        DateTimeOffset now,
+        CancellationToken stoppingToken
+    )
+    {
+        IDhcpMessageCounters counters = provider.GetService<IDhcpMessageCounters>();
+        if (counters is null)
+            return Task.CompletedTask;
+
+        DhcpMessageCountSnapshot counts = counters.Drain();
+        DateTimeOffset minute = DnsStatisticsAccumulator.Align(now, TimeSpan.TicksPerMinute);
+        DateTimeOffset hour = DnsStatisticsAccumulator.Align(now, TimeSpan.TicksPerHour);
+        List<MetricIncrement> increments = [];
+        AppendMessages<Dhcpv4MessageTypeEnum>("dhcp-v4", "received", counts.V4Received);
+        AppendMessages<Dhcpv4MessageTypeEnum>("dhcp-v4", "sent", counts.V4Sent);
+        AppendMessages<Dhcpv6MessageTypeEnum>("dhcp-v6", "received", counts.V6Received);
+        AppendMessages<Dhcpv6MessageTypeEnum>("dhcp-v6", "sent", counts.V6Sent);
+        Append("dhcp-v4", "sent.NONE", counts.V4NoReply);
+        Append("dhcp-v6", "sent.NONE", counts.V6NoReply);
+        AppendRelay("dhcp-v4", counts.V4Relay);
+        AppendRelay("dhcp-v6", counts.V6Relay);
+
+        return increments.Count == 0
+            ? Task.CompletedTask
+            : provider.GetRequiredService<IMetricRepository>().AddAsync(increments, stoppingToken);
+
+        void AppendMessages<T>(string category, string direction, IReadOnlyList<long> values)
+            where T : struct, Enum
+        {
+            for (int i = 0; i < values.Count; i++)
+            {
+                if (values[i] == 0)
+                    continue;
+
+                T type = (T)Enum.ToObject(typeof(T), (byte)i);
+                Append(category, $"{direction}.{type.ToString().ToUpperInvariant()}", values[i]);
+            }
+        }
+
+        void AppendRelay(string category, IReadOnlyList<long> values)
+        {
+            Append(
+                category,
+                "relay.request.forwarded",
+                values[(int)DhcpRelayCountEnum.RequestForwarded]
+            );
+            Append(
+                category,
+                "relay.reply.forwarded",
+                values[(int)DhcpRelayCountEnum.ReplyForwarded]
+            );
+            Append(category, "relay.dropped", values[(int)DhcpRelayCountEnum.Dropped]);
+        }
+
+        void Append(string category, string name, long value)
+        {
+            if (value == 0)
+                return;
+
+            increments.Add(new(nodeId, category, name, MinuteSeconds, minute, value));
+            increments.Add(new(nodeId, category, name, HourSeconds, hour, value));
+        }
+    }
+
+    private async Task SampleDhcpLeasesAsync(
+        IServiceProvider provider,
+        DateTimeOffset now,
+        CancellationToken stoppingToken
+    )
+    {
+        DhcpProtocolModeResolver mode = provider.GetService<DhcpProtocolModeResolver>();
+        bool v4 = mode?.V4 == DhcpProtocolModeEnum.Local;
+        bool v6 = mode?.V6 == DhcpProtocolModeEnum.Local;
+        if (!v4 && !v6)
+            return;
+
+        IReadOnlyList<ActiveLeaseCount> counts = await provider
+            .GetRequiredService<ILeaseRepository>()
+            .CountActiveByScopeAsync(now, stoppingToken);
+        IMetricRepository metrics = provider.GetRequiredService<IMetricRepository>();
+        DateTimeOffset minute = DnsStatisticsAccumulator.Align(now, TimeSpan.TicksPerMinute);
+        DateTimeOffset hour = DnsStatisticsAccumulator.Align(now, TimeSpan.TicksPerHour);
+        List<MetricSample> samples = [];
+        if (v4)
+            await AppendGaugesAsync("dhcp-v4", InternetProtocolVersionEnum.IPv4);
+        if (v6)
+            await AppendGaugesAsync("dhcp-v6", InternetProtocolVersionEnum.IPv6);
+        await metrics.SetAsync(samples, stoppingToken);
+
+        async Task AppendGaugesAsync(string category, InternetProtocolVersionEnum protocol)
+        {
+            Dictionary<string, long> current = counts
+                .Where(row => row.ProtocolVersion == protocol)
+                .ToDictionary(row => $"{ScopeGaugePrefix}{row.ScopeId:D}", row => row.Count);
+            Append(category, "leases.active", current.Values.Sum());
+
+            // The lease query omits empty scopes. Clear stale values using only this node's
+            // current hour so a restart or a partially written batch cannot hide a scope.
+            IReadOnlyList<MetricSeriesPoint> previous = await metrics.ListSeriesAsync(
+                category,
+                ScopeGaugePrefix,
+                HourSeconds,
+                hour,
+                hour.AddHours(1),
+                nodeId,
+                MetricAggregateEnum.Max,
+                stoppingToken
+            );
+            foreach (MetricSeriesPoint point in previous)
+                current.TryAdd(point.Name, 0);
+
+            foreach ((string name, long value) in current)
+                Append(category, name, value);
+        }
+
+        void Append(string category, string name, long value)
+        {
+            samples.Add(new(nodeId, category, name, MinuteSeconds, minute, value));
+            samples.Add(new(nodeId, category, name, HourSeconds, hour, value));
+        }
+    }
+
     private async Task PruneAsync(CancellationToken stoppingToken)
     {
         DateTimeOffset utc = clock.GetUtcNow();
@@ -182,17 +325,28 @@ public sealed class StatisticsWriter : BackgroundService
             ticksPerBucket
         );
 
-    private async Task WriteAsync<TRepository>(
+    private Task WriteAsync<TRepository>(
         Func<TRepository, Task> write,
         string operation,
         CancellationToken stoppingToken
     )
-        where TRepository : notnull
+        where TRepository : notnull =>
+        WriteInScopeAsync(
+            provider => write(provider.GetRequiredService<TRepository>()),
+            operation,
+            stoppingToken
+        );
+
+    private async Task WriteInScopeAsync(
+        Func<IServiceProvider, Task> write,
+        string operation,
+        CancellationToken stoppingToken
+    )
     {
         try
         {
             await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
-            await write(scope.ServiceProvider.GetRequiredService<TRepository>());
+            await write(scope.ServiceProvider);
         }
         catch (Exception error)
             when (error is not OperationCanceledException || !stoppingToken.IsCancellationRequested)

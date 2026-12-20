@@ -6573,9 +6573,10 @@ Two credentials work. An **access token** (a JSON Web Token, JWT) comes from sig
 permissions of the account behind them, and each call needs the permission its route names, such as
 `zones:write`.
 
-#### DNS statistics and privacy
+#### DNS and DHCP statistics
 
 Ninlil collects DNS statistics by default, **even when query logging is off**.
+The same writer records DHCP traffic when a local engine or relay runs.
 To stop collection and automatic pruning on this node, set
 `NINLIL_STATISTICS_ENABLE=false` and restart. Disabling collection or clearing
 the query log leaves existing statistics in the database.
@@ -6590,6 +6591,21 @@ The query log's privacy level applies when each answer event arrives.
 - At `FullyAnonymous`, the writer also omits client keys.
 - Counts and upstream labels remain at every level. A conditional forwarder's label
   can be the zone name. Changing privacy leaves older buckets intact.
+
+For each of DHCPv4 and DHCPv6, the local engine counts received and sent messages
+by type and tracks requests that get no reply. The relay counts forwarded requests,
+forwarded replies and dropped messages separately. A request sent to several
+upstreams counts once if any send succeeds. The count excludes datagrams that
+the main UDP listener cannot decode and discards before the relay sees them.
+Message counts use the time the writer reads the counters.
+
+At each flush, the writer samples active, unexpired leases for local protocols,
+both in total and by scope. A lease without an expiry counts while active. The
+hourly value is the latest sample in that hour. On a shared database, combined
+reads take the highest lease count per bucket because nodes see the same leases.
+A relay has no local lease samples. Message counts add up across nodes. The
+startup settings determine which protocols sample leases. Manually starting
+a listener later can produce message counts without enabling lease sampling.
 
 By default, the writer flushes once a minute and checks retention once an hour.
 It keeps minute buckets for two days and hourly buckets, including top lists, for
