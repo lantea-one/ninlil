@@ -90,11 +90,14 @@ public sealed class ValkeyConnectionTests
         IValkeyConnection connection = host.Services.GetRequiredService<IValkeyConnection>();
         await WaitForAsync(() => connection.IsConnected, "Valkey did not establish a connection.");
 
+        await valkey.StopAsync(deadline.Token);
+        await WaitForAsync(() => !connection.IsConnected, "Valkey did not detect the outage.");
+
+        // The subscription connection can come up after the command connection at startup.
+        // Only a restoration after this outage can prove that the restart worked.
         TaskCompletionSource reconnected = new(TaskCreationOptions.RunContinuationsAsynchronously);
         connection.Reconnected += (_, _) => reconnected.TrySetResult();
 
-        await valkey.StopAsync(deadline.Token);
-        await WaitForAsync(() => !connection.IsConnected, "Valkey did not detect the outage.");
         Assert.Equal(HealthStatus.Degraded, await GetValkeyHealthAsync(host));
         Assert.False(reconnected.Task.IsCompleted);
 
