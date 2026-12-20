@@ -644,10 +644,12 @@ public sealed class ForwarderQueryResolver(
     }
 
     /// <summary>Records a local, shared or stale cache hit as the source of this reply.</summary>
-    private static DnsQueryResolution CachedAnswer(DnsQueryContext context, DnsMessage response)
+    private DnsQueryResolution CachedAnswer(DnsQueryContext context, DnsMessage response)
     {
         context.Outcome.SetSource(DnsAnswerSourceEnum.Cache);
-        return DnsQueryResolution.Handled(response);
+        return DnsQueryResolution.Handled(
+            (localNetworkGuard ?? LocalNetworkGuard.Default).FilterUpstreamAnswer(context, response)
+        );
     }
 
     /// <summary>
@@ -678,7 +680,9 @@ public sealed class ForwarderQueryResolver(
             DnsAnswerSourceEnum.Forwarder,
             set.GetUpstreamName(definition.OriginalDefinitionString)
         );
-        return DnsQueryResolution.Handled(reply);
+        return DnsQueryResolution.Handled(
+            (localNetworkGuard ?? LocalNetworkGuard.Default).FilterUpstreamAnswer(context, reply)
+        );
     }
 
     // A validated entry belongs to the root trust anchors and negative trust anchors

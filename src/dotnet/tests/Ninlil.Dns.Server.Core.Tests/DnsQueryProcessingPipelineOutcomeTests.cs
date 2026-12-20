@@ -6,6 +6,7 @@ using Ninlil.Dns.Common.Wire.Records;
 using Ninlil.Dns.Server.Core.ClientSchedule;
 using Ninlil.Dns.Server.Core.Events;
 using Ninlil.Dns.Server.Core.Filtering;
+using Ninlil.Dns.Server.Core.Hygiene;
 using Ninlil.Dns.Server.Core.Pipeline;
 using Ninlil.Dns.Server.Core.Resolution;
 using Ninlil.Dns.Server.Core.Rewrites;
@@ -141,13 +142,35 @@ public sealed class DnsQueryProcessingPipelineOutcomeTests
         Assert.Null(answered.Upstream);
     }
 
+    /// <summary>Rebind filtering preserves the upstream identity and reports only records sent to the client.</summary>
+    [Fact]
+    public async Task AnsweredEvent_ForMixedRebindAnswer_ReportsFilteredSummaryAndSource()
+    {
+        (DnsMessage reply, DnsQueryAnsweredEvent answered) = await RunQueryAsync(
+            answerCount: 2,
+            summaryPolicy: new SummaryPolicy(true),
+            guard: new LocalNetworkGuard(
+                new StaticOptionsMonitor<DnsHygieneOptions>(new() { RebindProtection = true }),
+                []
+            )
+        );
+        Assert.Single(reply.Answers);
+        Assert.Equal(DnsBlockKindEnum.Rebind, answered.BlockKind);
+        Assert.Equal(DnsAnswerSourceEnum.Forwarder, answered.AnswerSource);
+        Assert.Equal("Test forwarder", answered.Upstream);
+        Assert.False(answered.IsAuthenticData);
+        Assert.Contains("192.0.2.2", answered.AnswerSummary);
+        Assert.DoesNotContain("10.0.2.1", answered.AnswerSummary);
+    }
+
     private static async Task<(DnsMessage Reply, DnsQueryAnsweredEvent Answered)> RunQueryAsync(
         DnsOpcodeEnum opcode = DnsOpcodeEnum.Query,
         int answerCount = 0,
         IDnsFilterEngine filterEngine = null,
         IDnsClientScheduleEngine scheduleEngine = null,
         IDnsRewriteEngine rewriteEngine = null,
-        IDnsAnswerSummaryPolicy summaryPolicy = null
+        IDnsAnswerSummaryPolicy summaryPolicy = null,
+        LocalNetworkGuard guard = null
     )
     {
         DnsMessage request = new()
@@ -167,7 +190,7 @@ public sealed class DnsQueryProcessingPipelineOutcomeTests
             ],
         };
         CapturedEvents events = new();
-        DnsQueryDispatcher dispatcher = new([new FixedResolver(answerCount)], events);
+        DnsQueryDispatcher dispatcher = new([new FixedResolver(answerCount, guard)], events);
         await using DnsQueryProcessingPipeline pipeline = new(
             dispatcher,
             new StaticOptionsMonitor<DnsQueryProcessingPipelineOptions>(
@@ -238,7 +261,7 @@ public sealed class DnsQueryProcessingPipelineOutcomeTests
     }
 
     /// <summary>Produces a fixed set of authenticated A records on the forwarded path.</summary>
-    private sealed class FixedResolver(int answerCount) : IDnsQueryResolver
+    private sealed class FixedResolver(int answerCount, LocalNetworkGuard guard) : IDnsQueryResolver
     {
         /// <inheritdoc />
         public ValueTask<DnsQueryResolution> TryResolveAsync(
@@ -258,11 +281,15 @@ public sealed class DnsQueryProcessingPipelineOutcomeTests
                         DnsResourceRecordTypeEnum.A,
                         DnsClassEnum.Internet,
                         300,
-                        [192, 0, 2, (byte)address]
+                        [guard != null && address == 1 ? (byte)10 : (byte)192, 0, 2, (byte)address]
                     )
                 );
 
-            return ValueTask.FromResult(DnsQueryResolution.Handled(response));
+            return ValueTask.FromResult(
+                DnsQueryResolution.Handled(
+                    guard?.FilterUpstreamAnswer(context, response) ?? response
+                )
+            );
         }
     }
 

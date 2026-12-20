@@ -172,10 +172,12 @@ public sealed class PipelineBenchmarkHost : IAsyncDisposable
     /// <param name="featureSet">Which engines to switch on.</param>
     /// <param name="scale">The size of the data set.</param>
     /// <param name="upstreamDelay">The delay of the fake upstream.</param>
+    /// <param name="rebindProtection">Whether to inspect upstream answers for private addresses.</param>
     public static async Task<PipelineBenchmarkHost> StartAsync(
         FeatureSetEnum featureSet,
         BenchmarkScaleEnum scale,
-        TimeSpan upstreamDelay = default
+        TimeSpan upstreamDelay = default,
+        bool rebindProtection = false
     )
     {
         await PipelineDataSet.EnsureSeededAsync(scale, Console.Out);
@@ -188,7 +190,7 @@ public sealed class PipelineBenchmarkHost : IAsyncDisposable
             PipelineDataSet.ConnectionString(scale),
             createSchema: false,
             (services, configuration) =>
-                ConfigureServices(services, configuration, featureSet, commands)
+                ConfigureServices(services, configuration, featureSet, commands, rebindProtection)
         );
 
         PipelineBenchmarkHost host = new(database, upstream, commands, featureSet, scale);
@@ -210,7 +212,8 @@ public sealed class PipelineBenchmarkHost : IAsyncDisposable
         IServiceCollection services,
         IConfiguration storageConfiguration,
         FeatureSetEnum featureSet,
-        CommandCounter commands
+        CommandCounter commands,
+        bool rebindProtection
     )
     {
         bool full = featureSet == FeatureSetEnum.Full;
@@ -222,6 +225,7 @@ public sealed class PipelineBenchmarkHost : IAsyncDisposable
             .AddInMemoryCollection(
                 new Dictionary<string, string>
                 {
+                    ["DnsServer:Hygiene:RebindProtection"] = rebindProtection.ToString(),
                     ["DnsServer:Filtering:Enable"] = full.ToString(),
                     ["DnsServer:Rewrites:Enable"] = full.ToString(),
                     ["DnsServer:RateLimiting:Enable"] = full.ToString(),

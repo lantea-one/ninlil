@@ -2,14 +2,15 @@ using Microsoft.Extensions.Options;
 using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Common.Wire;
 using Ninlil.Dns.Common.Wire.Records;
+using Ninlil.Dns.Server.Core.Pipeline;
 using Ninlil.Dns.Server.Core.Resolution;
 
 // Define our namespace.
 namespace Ninlil.Dns.Server.Core.Hygiene;
 
 /// <summary>
-///     Answers local names before global forwarding or iteration. Both resolvers check recursion
-///     access first. Authoritative zones and conditional forwarders make their own decisions.
+///     Answers local names before global forwarding or iteration and checks upstream answers
+///     for private addresses. Local answers never enter the rebind check.
 /// </summary>
 /// <param name="options">Live settings for unanswered local names and empty reverse zones.</param>
 /// <param name="sources">Local name providers, consulted in order of precedence.</param>
@@ -62,6 +63,93 @@ public sealed class LocalNetworkGuard(
             return ValueTask.FromResult(AnswerReverse(context, question, zone));
 
         return ValueTask.FromResult(DnsQueryResolution.NotHandled);
+    }
+
+    /// <summary>
+    ///     Checks the source addresses before DNS64 embeds them in a network-specific prefix
+    ///     where the reply check can no longer identify the original private address.
+    /// </summary>
+    public IReadOnlyList<DnsResourceRecord> FilterDns64Source(
+        DnsName name,
+        IReadOnlyList<DnsResourceRecord> records
+    )
+    {
+        DnsHygieneOptions current = options?.CurrentValue ?? Defaults;
+        if (
+            !current.RebindProtection
+            || !records.Any(RebindAddressRanges.IsPrivate)
+            || IsExempt(name, current)
+        )
+            return records;
+
+        return records.Where(record => !RebindAddressRanges.IsPrivate(record)).ToArray();
+    }
+
+    private static bool IsExempt(DnsName name, DnsHygieneOptions current)
+    {
+        foreach (string text in current.RebindProtectionExemptDomains ?? [])
+        {
+            if (!DnsName.TryParse(text, out DnsName domain) || domain.IsRoot)
+                continue;
+            int skip = name.Labels.Count - domain.Labels.Count;
+            if (skip >= 0 && DnsNameComparer.Instance.Equals(new DnsNameSuffix(name, skip), domain))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    ///     Applies the live rebind policy after the resolver reads or stores the original
+    ///     answer. Returns the same message unless a record must be removed.
+    /// </summary>
+    public DnsMessage FilterUpstreamAnswer(
+        DnsQueryContext context,
+        DnsMessage response,
+        bool filteredDns64Source = false
+    )
+    {
+        if (filteredDns64Source)
+            context.Outcome.BlockKind = DnsBlockKindEnum.Rebind;
+
+        DnsHygieneOptions current = options?.CurrentValue ?? Defaults;
+        if (
+            !current.RebindProtection
+            || !response.Answers.Exists(RebindAddressRanges.IsPrivate)
+            || IsExempt(context.Request.Questions[0].Name, current)
+        )
+            return response;
+
+        // Signatures authenticate the entire RRset. A changed RRset can no longer carry
+        // its signature or justify the AD bit, even when a public address remains.
+        DnsMessage reply = DnsQueryProcessingPipeline.CopyForReply(response);
+        reply.AuthenticData = false;
+        reply.Answers.RemoveAll(record =>
+            RebindAddressRanges.IsPrivate(record) || SignsChangedSet(record, response.Answers)
+        );
+        context.Outcome.BlockKind = DnsBlockKindEnum.Rebind;
+        return reply;
+    }
+
+    private static bool SignsChangedSet(
+        DnsResourceRecord signature,
+        List<DnsResourceRecord> original
+    )
+    {
+        if (signature.Type != DnsResourceRecordTypeEnum.RrSig || signature.Data.Length < 2)
+            return false;
+
+        // RFC 4034 §3.1.1 puts Type Covered in the first two octets of RRSIG RDATA.
+        DnsResourceRecordTypeEnum covered = (DnsResourceRecordTypeEnum)
+            System.Buffers.Binary.BinaryPrimitives.ReadUInt16BigEndian(signature.Data);
+        foreach (DnsResourceRecord record in original)
+            if (
+                record.Type == covered
+                && record.Name == signature.Name
+                && RebindAddressRanges.IsPrivate(record)
+            )
+                return true;
+        return false;
     }
 
     private async ValueTask<DnsQueryResolution> ResolveHostAsync(
