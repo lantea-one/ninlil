@@ -5,12 +5,13 @@ import type { ChartData, ChartOptions } from 'chart.js';
 import { ChartThemeService } from '../../../shared/charts/chart-theme.service';
 import { TrafficHistoryService } from './traffic-history.service';
 import { TrafficBreakdownComponent } from '../traffic-breakdown/traffic-breakdown.component';
+import { UpstreamLatencyComponent } from '../upstream-latency/upstream-latency.component';
 import { bucketLabel, queryOutcomes, queryShare } from './traffic.model';
 
 /** Shows DNS traffic statistics and sets the dashboard filters for all history panels. */
 @Component({
   selector: 'app-traffic-history',
-  imports: [ChartjsComponent, DecimalPipe, TrafficBreakdownComponent],
+  imports: [ChartjsComponent, DecimalPipe, TrafficBreakdownComponent, UpstreamLatencyComponent],
   providers: [TrafficHistoryService, ChartThemeService],
   templateUrl: './traffic-history.component.html',
   styleUrl: './traffic-history.component.scss',

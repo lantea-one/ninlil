@@ -15,7 +15,7 @@ describe('TrafficHistoryComponent', () => {
   let fixture: ComponentFixture<TrafficHistoryComponent>;
 
   /** Opens the history panel with a controlled statistics response. */
-  async function open(nodes: StatisticsNode[], permitted = true) {
+  async function open(nodes: StatisticsNode[], permitted = true, upstreams = false) {
     mode.set('light');
     api = jasmine.createSpyObj('StatisticsService', [
       'apiStatisticsNodesGet',
@@ -23,10 +23,21 @@ describe('TrafficHistoryComponent', () => {
       'apiStatisticsTimeseriesGet',
       'apiStatisticsTopGet',
       'apiStatisticsMixGet',
+      'apiStatisticsUpstreamsGet',
     ]);
     api.apiStatisticsNodesGet.and.returnValue(of(nodes));
     api.apiStatisticsTopGet.and.returnValue(of([]));
     api.apiStatisticsMixGet.and.returnValue(of({}));
+    api.apiStatisticsUpstreamsGet.and.returnValue(
+      of(
+        upstreams
+          ? [
+              { name: 'west', count: 2 },
+              { name: 'east', count: 1 },
+            ]
+          : [],
+      ),
+    );
     api.apiStatisticsSummaryGet.and.returnValue(of({ totalQueries: 4, blockedQueries: 1 }));
     api.apiStatisticsTimeseriesGet.and.returnValue(
       of([{ bucketStartUtc: new Date().toISOString(), total: 10, blocked: 3, cached: 4 }]),
@@ -96,6 +107,15 @@ describe('TrafficHistoryComponent', () => {
     mode.set('dark');
     await fixture.whenStable();
     expect(chart.optionsInput()?.scales?.['x']?.ticks?.color).toBe('#eeeeee');
+  });
+
+  it('draws two ordered latency series and lists both upstreams in the summary', async () => {
+    await open([], true, true);
+    const panel = fixture.debugElement.query(By.css('app-upstream-latency'));
+    const chart = panel.query(By.directive(ChartjsComponent)).componentInstance as ChartjsComponent;
+    expect(chart.data()?.datasets.map((dataset) => dataset.label)).toEqual(['east', 'west']);
+    const entries = [...(panel.nativeElement as HTMLElement).querySelectorAll('tbody th')];
+    expect(entries.map((entry) => entry.textContent)).toEqual(['east', 'west']);
   });
 
   it('does not ask for DNS history without the read permission', async () => {
