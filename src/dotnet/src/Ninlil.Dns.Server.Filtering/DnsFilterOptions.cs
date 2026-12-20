@@ -22,6 +22,12 @@ public sealed class DnsFilterOptions
     public bool Enable { get; set; }
 
     /// <summary>
+    ///     Domain and response filtering resume at this instant. Client-source lists stay active
+    ///     during the pause. A null value means filtering follows the Enable setting.
+    /// </summary>
+    public DateTimeOffset? PausedUntilUtc { get; set; }
+
+    /// <summary>
     ///     This property controls how a domain or response-IP block-list match is answered.
     /// </summary>
     public DnsFilterBlockResponseModeEnum BlockResponseMode { get; set; } =

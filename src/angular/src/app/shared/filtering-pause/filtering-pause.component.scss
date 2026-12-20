@@ -1,0 +1,18 @@
+.pause-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ninlil-space-2);
+}
+
+.pause-custom {
+  margin-top: var(--ninlil-space-3);
+
+  input {
+    width: 8rem;
+  }
+}
+
+.pause-state [role='timer'] {
+  font-variant-numeric: tabular-nums;
+}

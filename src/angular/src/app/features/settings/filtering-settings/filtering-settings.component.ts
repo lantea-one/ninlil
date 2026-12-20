@@ -27,6 +27,7 @@ import {
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { IfPermissionDirective } from '../../../shared/if-permission/if-permission.directive';
+import { FilteringPauseComponent } from '../../../shared/filtering-pause/filtering-pause.component';
 
 /**
  * This component is the "Filtering" settings page (`/settings/filtering`). It edits
@@ -41,6 +42,7 @@ import { IfPermissionDirective } from '../../../shared/if-permission/if-permissi
 @Component({
   selector: 'app-filtering-settings',
   imports: [
+    FilteringPauseComponent,
     IfPermissionDirective,
     ReactiveFormsModule,
     AlertComponent,

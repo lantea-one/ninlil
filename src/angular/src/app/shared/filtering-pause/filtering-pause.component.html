@@ -1,0 +1,86 @@
+<c-card>
+  <c-card-header><strong>Filter list pause</strong></c-card-header>
+  <c-card-body>
+    <p>
+      This pauses filter lists on this server. Parental schedules and client blocks keep working.
+    </p>
+
+    @if (errorMessage(); as message) {
+      <c-alert color="danger" [dismissible]="false" role="alert">{{ message }}</c-alert>
+    }
+
+    <p class="pause-state" role="status">
+      @if (loading()) {
+        Checking pause status…
+      } @else if (countdown(); as time) {
+        Filter lists are paused. Time remaining <span role="timer">{{ time }}</span
+        >.
+      } @else if (statusKnown()) {
+        Filter lists use their configured settings.
+      } @else if (!canRead()) {
+        Viewing the current pause status requires read access to filtering settings.
+      } @else {
+        Pause status is unavailable.
+      }
+    </p>
+
+    <div class="pause-actions">
+      @for (minutes of presets; track minutes) {
+        <button
+          cButton
+          type="button"
+          color="secondary"
+          variant="outline"
+          size="sm"
+          [attr.data-pause-minutes]="minutes"
+          [disabled]="loading() || submitting()"
+          (click)="pause(minutes)"
+        >
+          Pause {{ minutes }} min
+        </button>
+      }
+      @if (countdown() || !statusKnown()) {
+        <button
+          cButton
+          type="button"
+          color="primary"
+          size="sm"
+          [disabled]="loading() || submitting()"
+          (click)="resume()"
+          id="filter-pause-resume"
+        >
+          Resume filter lists
+        </button>
+      }
+    </div>
+
+    <form class="pause-custom" (ngSubmit)="pause(customMinutes())">
+      <label cLabel for="filter-pause-custom">Custom duration in minutes (1–1440)</label>
+      <div class="pause-actions">
+        <input
+          cFormControl
+          sizing="sm"
+          id="filter-pause-custom"
+          type="number"
+          name="durationMinutes"
+          min="1"
+          max="1440"
+          step="1"
+          required
+          [ngModel]="customMinutes()"
+          (ngModelChange)="customMinutes.set($event)"
+        />
+        <button
+          cButton
+          type="submit"
+          color="secondary"
+          variant="outline"
+          size="sm"
+          [disabled]="loading() || submitting() || !customValid()"
+        >
+          Pause for custom duration
+        </button>
+      </div>
+    </form>
+  </c-card-body>
+</c-card>

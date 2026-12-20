@@ -123,6 +123,10 @@ explanation and the same **New ...** button.
 
 ### Read the dashboard
 
+With `filteringsettings:write`, you can [pause filter lists](guides/dns/filtering.md#pause-filter-lists-temporarily)
+on this server from the dashboard. Choose a duration or resume early. Parental schedules and
+client blocks remain in force.
+
 1. Choose **Dashboard** in the sidebar.
 2. **Getting Started** lists up to four steps: add your first zone, create a non-admin user, enable
    a DNS transport beyond Plain DNS and configure SMTP for password-reset e-mails. A step that is

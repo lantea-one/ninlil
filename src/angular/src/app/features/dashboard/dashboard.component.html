@@ -5,6 +5,7 @@
     </div>
   } @else {
     <div class="dashboard-main">
+      <app-filtering-pause *appIfPermission="'filteringsettings:write'" />
       @if (loadError()) {
         <p class="dashboard-error">{{ loadError() }}</p>
       } @else {

@@ -66,7 +66,7 @@ describe('FilterCheckFormComponent', () => {
     });
     expect(page.querySelector('c-badge')?.textContent).toContain('Blocked');
     expect(page.textContent).toContain('Client is paused');
-    expect(page.textContent).toContain('List filtering is disabled');
+    expect(page.textContent).toContain('List filtering is inactive');
     expect(page.textContent).toContain('may not apply to the client');
     const row = page.querySelector('tbody tr');
     expect(row?.textContent).toContain('Ads');
@@ -83,7 +83,7 @@ describe('FilterCheckFormComponent', () => {
     fixture.detectChanges();
     expect(page.textContent).toContain('Allowed');
     expect(page.textContent).toContain('No domain list matches');
-    expect(page.textContent).not.toContain('List filtering is disabled');
+    expect(page.textContent).not.toContain('List filtering is inactive');
 
     post.and.returnValue(
       throwError(

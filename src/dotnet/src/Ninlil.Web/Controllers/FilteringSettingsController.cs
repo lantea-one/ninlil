@@ -3,6 +3,7 @@ using System.Net.Sockets;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
+using Ninlil.Common.Configuration;
 using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Common.Exceptions;
 using Ninlil.Dns.Identity.Authorization;
@@ -34,11 +35,13 @@ namespace Ninlil.Web.Controllers;
 /// </summary>
 /// <param name="filterOptions">The current filtering settings.</param>
 /// <param name="runtimeConfigurationOptions">Names the JSON configuration file a write is merged into.</param>
+/// <param name="configuration">Identifies settings controlled by the environment.</param>
 [ApiController]
 [Route("api/filtering-settings")]
 public class FilteringSettingsController(
     IOptionsMonitor<DnsFilterOptions> filterOptions,
-    RuntimeConfigurationOptions runtimeConfigurationOptions
+    RuntimeConfigurationOptions runtimeConfigurationOptions,
+    IConfiguration configuration
 ) : ControllerBase
 {
     /// <summary>
@@ -49,6 +52,64 @@ public class FilteringSettingsController(
     [RequirePermission("filteringsettings:read")]
     [SwaggerResponseExample(StatusCodes.Status200OK, typeof(FilteringSettingsDetailExample))]
     public ActionResult<FilteringSettingsDetail> Get() => Ok(ToDetail(filterOptions.CurrentValue));
+
+    /// <summary>
+    ///     Pauses domain and response list checks on this server for 1 to 1440 minutes,
+    ///     replacing any existing deadline. Client-source rules and parental schedules still
+    ///     apply. Requires <c>filteringsettings:write</c>.
+    ///     Returns 409 if the environment controls the pause deadline.
+    /// </summary>
+    [HttpPost("pause")]
+    [RequirePermission("filteringsettings:write")]
+    [SwaggerRequestExample(typeof(FilteringPauseRequest), typeof(FilteringPauseRequestExample))]
+    [SwaggerResponseExample(StatusCodes.Status200OK, typeof(FilteringPauseStatusExample))]
+    public Task<ActionResult<FilteringPauseStatus>> Pause([FromBody] FilteringPauseRequest request)
+    {
+        if (request is null || request.DurationMinutes is < 1 or > 1440)
+            throw new ValidationException("'durationMinutes' must be between 1 and 1440.");
+
+        return SavePauseAsync(DateTimeOffset.UtcNow.AddMinutes(request.DurationMinutes));
+    }
+
+    /// <summary>
+    ///     Clears the local filter list pause without changing whether filtering is enabled.
+    ///     Requires <c>filteringsettings:write</c>.
+    ///     Returns 409 if the environment controls the pause deadline.
+    /// </summary>
+    [HttpPost("resume")]
+    [RequirePermission("filteringsettings:write")]
+    [SwaggerResponseExample(StatusCodes.Status200OK, typeof(FilteringResumeStatusExample))]
+    public Task<ActionResult<FilteringPauseStatus>> Resume() => SavePauseAsync(null);
+
+    private async Task<ActionResult<FilteringPauseStatus>> SavePauseAsync(DateTimeOffset? until)
+    {
+        // The host loads environment variables above the runtime file. Saving a shadowed
+        // deadline would leave the engine and the operator's countdown out of sync.
+        const string key =
+            DnsFilterOptions.SectionName + ":" + nameof(DnsFilterOptions.PausedUntilUtc);
+        if (
+            configuration is IConfigurationRoot root
+            && root.Providers.OfType<NinlilEnvironmentVariablesConfigurationProvider>()
+                .Any(provider => provider.TryGet(key, out _))
+        )
+            throw new ConflictException(
+                "This server controls filter list pauses through NINLIL_DNS_SERVER_FILTERING_PAUSED_UNTIL_UTC."
+            );
+
+        await PresetConfigurationFileApplier.ApplyAsync(
+            [
+                new PresetConfigurationSetting(
+                    DnsFilterOptions.SectionName,
+                    nameof(DnsFilterOptions.PausedUntilUtc),
+                    until
+                ),
+            ],
+            runtimeConfigurationOptions.ConfigurationFilePath
+        );
+
+        // The file watcher may still be reloading the options when the caller starts its countdown.
+        return Ok(new FilteringPauseStatus(until));
+    }
 
     /// <summary>
     ///     This action merges a partial update into <c>DnsServer:Filtering</c> as an RFC 7396 merge
@@ -196,6 +257,9 @@ public class FilteringSettingsController(
             options.SinkholeAddressV6,
             options.SinkholeTimeToLiveSeconds,
             options.Precedence,
-            options.BlockCnameCloaking
+            options.BlockCnameCloaking,
+            options.PausedUntilUtc > DateTimeOffset.UtcNow
+                ? options.PausedUntilUtc?.ToUniversalTime()
+                : null
         );
 }

@@ -12,7 +12,7 @@ import { DnsFilterBlockResponseModeEnum } from './dnsFilterBlockResponseModeEnum
 
 
 /**
- * This record is the REST shape of the filtering engine settings (configuration section `DnsServer:Filtering`) that `GET /api/filtering-settings` returns. Nothing in it is secret, so a `PATCH` to the same endpoint accepts the same fields. The lists themselves are managed through `/api/filter-lists`.
+ * This record is the REST shape of the filtering engine settings (configuration section `DnsServer:Filtering`) that `GET /api/filtering-settings` returns. Use the pause and resume actions to change the deadline and PATCH for other settings. Manage lists through `/api/filter-lists`.
  */
 export interface FilteringSettingsDetail { 
     /**
@@ -37,6 +37,10 @@ export interface FilteringSettingsDetail {
      * Whether an answer is also blocked when one of its CNAME targets is blocked. Defaults to true.
      */
     blockCnameCloaking?: boolean;
+    /**
+     * When list checks resume on this server, or null without an active pause.
+     */
+    pausedUntilUtc?: string | null;
 }
 export namespace FilteringSettingsDetail {
 }

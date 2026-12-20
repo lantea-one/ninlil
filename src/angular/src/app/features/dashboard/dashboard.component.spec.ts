@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { SelfUpdateService } from '../../api-client';
+import { FilteringSettingsService, SelfUpdateService } from '../../api-client';
 import { AuthService } from '../../core/auth/auth.service';
 import { DnsEventsHubService } from '../../core/realtime/dns-events-hub.service';
 import { DashboardComponent } from './dashboard.component';
@@ -35,7 +35,13 @@ describe('DashboardComponent', () => {
     connectionState: ReturnType<typeof signal>;
   };
 
-  async function createComponent() {
+  let filteringApiFake: {
+    apiFilteringSettingsGet: jasmine.Spy;
+    apiFilteringSettingsPausePost: jasmine.Spy;
+  };
+
+  /** Renders the dashboard with only the permissions each test requests. */
+  async function createComponent(permissions: string[] = []) {
     statsServiceFake = {
       fetchStatus: jasmine
         .createSpy('fetchStatus')
@@ -59,7 +65,13 @@ describe('DashboardComponent', () => {
     // hasPermission() returns false, so SelfUpdateNoticeComponent in the template never fetches;
     // its own spec covers it.
     const authFake = jasmine.createSpyObj('AuthService', ['hasPermission']);
-    authFake.hasPermission.and.returnValue(false);
+    authFake.hasPermission.and.callFake((permission: string) => permissions.includes(permission));
+    filteringApiFake = {
+      apiFilteringSettingsGet: jasmine.createSpy('apiFilteringSettingsGet').and.returnValue(of({})),
+      apiFilteringSettingsPausePost: jasmine
+        .createSpy('apiFilteringSettingsPausePost')
+        .and.returnValue(of({ pausedUntilUtc: new Date(Date.now() + 900_000).toISOString() })),
+    };
 
     await TestBed.configureTestingModule({
       imports: [DashboardComponent],
@@ -69,6 +81,7 @@ describe('DashboardComponent', () => {
         { provide: DashboardStatsService, useValue: statsServiceFake },
         { provide: GettingStartedChecklistService, useValue: checklistServiceFake },
         { provide: DnsEventsHubService, useValue: eventsHubFake },
+        { provide: FilteringSettingsService, useValue: filteringApiFake },
         { provide: SelfUpdateService, useValue: selfUpdateApiFake },
         { provide: AuthService, useValue: authFake },
       ],
@@ -101,6 +114,43 @@ describe('DashboardComponent', () => {
     expect(fixture.componentInstance.loading()).toBeFalse();
     expect(fixture.nativeElement.querySelector('app-health-tile-grid')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('app-quick-stats')).not.toBeNull();
+  });
+
+  it('pauses filter lists for 15 minutes and shows the server countdown', async () => {
+    const now = Date.now();
+    spyOn(Date, 'now').and.returnValue(now);
+    const fixture = await createComponent(['filteringsettings:write', 'filteringsettings:read']);
+    fixture.detectChanges();
+    await flushMicrotasks();
+    fixture.detectChanges();
+
+    // The dashboard renders the card after its own fetch, then the card reads the pause.
+    await flushMicrotasks();
+    fixture.detectChanges();
+
+    const pause: HTMLButtonElement | null = fixture.nativeElement.querySelector(
+      '[data-pause-minutes="15"]',
+    );
+    expect(pause).not.toBeNull();
+    pause?.click();
+    await flushMicrotasks();
+    fixture.detectChanges();
+
+    expect(filteringApiFake.apiFilteringSettingsPausePost).toHaveBeenCalledWith({
+      filteringPauseRequest: { durationMinutes: 15 },
+    });
+    const countdown: HTMLElement | null = fixture.nativeElement.querySelector('[role="timer"]');
+    expect(countdown?.textContent).toContain('15:00');
+  });
+
+  it('hides filter pause controls without filtering settings write permission', async () => {
+    const fixture = await createComponent(['filteringsettings:read']);
+    fixture.detectChanges();
+    await flushMicrotasks();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('app-filtering-pause')).toBeNull();
+    expect(filteringApiFake.apiFilteringSettingsGet).not.toHaveBeenCalled();
   });
 
   it('loads the "Getting Started" checklist items on init, alongside status and quick stats', async () => {
