@@ -24,4 +24,12 @@ public enum DnsFilterBlockResponseModeEnum
     /// </summary>
     [System.Runtime.Serialization.EnumMember(Value = "SinkholeAddress")]
     SinkholeAddress = 1,
+
+    /// <summary>The query receives NOERROR and an empty answer section.</summary>
+    [System.Runtime.Serialization.EnumMember(Value = "NoData")]
+    NoData = 2,
+
+    /// <summary>The server refuses to answer the query.</summary>
+    [System.Runtime.Serialization.EnumMember(Value = "Refused")]
+    Refused = 3,
 }

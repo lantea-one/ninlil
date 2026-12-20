@@ -10,10 +10,10 @@ namespace Ninlil.Web.Models;
 ///     themselves are managed through <c>/api/filter-lists</c>.
 /// </summary>
 /// <param name="Enable">Whether block and allow lists are applied at all. Defaults to <see langword="false" />.</param>
-/// <param name="BlockResponseMode">How a blocked query is answered. Defaults to NXDOMAIN.</param>
+/// <param name="BlockResponseMode">How a blocked query is answered. NxDomain (default) denies the name, NoData returns an empty NOERROR answer, Refused declines the query, and SinkholeAddress supplies A or AAAA data and returns NODATA for other types.</param>
 /// <param name="SinkholeAddressV4">The address a blocked A query gets in sinkhole mode. Defaults to <c>0.0.0.0</c>.</param>
 /// <param name="SinkholeAddressV6">The address a blocked AAAA query gets in sinkhole mode. Defaults to <c>::</c>.</param>
-/// <param name="SinkholeTimeToLiveSeconds">The TTL, in seconds, of a synthesized sinkhole record. Defaults to 60.</param>
+/// <param name="SinkholeTimeToLiveSeconds">The TTL of blocked answers in seconds, including negative answers and sinkhole addresses. Defaults to 60.</param>
 /// <param name="Precedence">Which list wins when a check matches both a block list and an allow list of the same kind. Defaults to allow.</param>
 /// <param name="BlockCnameCloaking">Whether an answer is also blocked when one of its CNAME targets is blocked. Defaults to <see langword="true" />.</param>
 public record FilteringSettingsDetail(

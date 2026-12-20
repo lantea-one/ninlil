@@ -91,8 +91,8 @@ public interface IDnsFilterEngine
 
     /// <summary>
     ///     This method builds the denial response for a domain or response-IP match, following
-    ///     the configured <see cref="Common.Enum.DnsFilterBlockResponseModeEnum" /> (NXDOMAIN or a
-    ///     sinkhole A/AAAA record). The pipeline also uses it for pause and schedule blocks.
+    ///     the configured <see cref="Common.Enum.DnsFilterBlockResponseModeEnum" />. The pipeline
+    ///     also uses it for pause and schedule blocks.
     /// </summary>
     /// <param name="request">The original request being denied.</param>
     DnsMessage BuildDeniedResponse(DnsMessage request);

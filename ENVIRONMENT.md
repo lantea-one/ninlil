@@ -430,10 +430,10 @@ query log.
 |---|---|---|
 | `NINLIL_DNS_SERVER_FILTERING_ENABLE` | Whether block/allow-list filtering is applied to queries. | `false` |
 | `NINLIL_DNS_SERVER_FILTERING_PRECEDENCE` | When a domain matches both a block and an allow list, which wins: `AllowWins` or `BlockWins`. | `AllowWins` |
-| `NINLIL_DNS_SERVER_FILTERING_BLOCK_RESPONSE_MODE` | How a blocked query is answered: `NxDomain` or `SinkholeAddress`. | `NxDomain` |
+| `NINLIL_DNS_SERVER_FILTERING_BLOCK_RESPONSE_MODE` | How to answer blocked queries. Choose `NxDomain`, `NoData`, `Refused` or `SinkholeAddress`. | `NxDomain` |
 | `NINLIL_DNS_SERVER_FILTERING_SINKHOLE_ADDRESS_V4` | The IPv4 address returned for a blocked A query when sinkhole mode is active. | `0.0.0.0` |
 | `NINLIL_DNS_SERVER_FILTERING_SINKHOLE_ADDRESS_V6` | The IPv6 address returned for a blocked AAAA query when sinkhole mode is active. | `::` |
-| `NINLIL_DNS_SERVER_FILTERING_SINKHOLE_TIME_TO_LIVE_SECONDS` | The TTL attached to a sinkhole response. | `60` |
+| `NINLIL_DNS_SERVER_FILTERING_SINKHOLE_TIME_TO_LIVE_SECONDS` | TTL of blocked answers in seconds. Applies to sinkhole addresses and negative NXDOMAIN and NODATA answers. | `60` |
 | `NINLIL_DNS_SERVER_FILTERING_BLOCK_CNAME_CLOAKING` | Whether an answer is also blocked when a CNAME target in it matches the client's domain block lists (catches trackers hidden behind a site's own subdomain). A name on an allow list is never blocked for where it points. | `true` |
 | `NINLIL_DNS_SERVER_REWRITES_ENABLE` | Whether DNS rewrites (domain-to-address/CNAME overrides) are applied. Cluster-synced: a write on one node reaches every peer, and enabling Safe Search turns it on everywhere; a variable pins the value on its node. | `false` |
 | `NINLIL_DNS_SERVER_REWRITES_TIME_TO_LIVE_SECONDS` | The TTL attached to a rewritten answer. Cluster-synced like `NINLIL_DNS_SERVER_REWRITES_ENABLE`. | `300` |

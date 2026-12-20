@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Common.Wire;
+using Ninlil.Dns.Common.Wire.Records;
 using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Data.Abstractions.Repository;
 using Ninlil.Dns.Server.Core.ClientIdentity;
@@ -571,6 +572,92 @@ public partial class DnsFilterEngineTests
 
         Assert.Equal(DnsResponseCodeEnum.NxDomain, response.ResponseCode);
         Assert.Empty(response.Answers);
+    }
+
+    /// <summary>Negative replies let a resolver cache the configured denial for its TTL.</summary>
+    [Theory]
+    [InlineData(
+        DnsFilterBlockResponseModeEnum.NxDomain,
+        DnsResourceRecordTypeEnum.A,
+        DnsResponseCodeEnum.NxDomain
+    )]
+    [InlineData(
+        DnsFilterBlockResponseModeEnum.NoData,
+        DnsResourceRecordTypeEnum.A,
+        DnsResponseCodeEnum.NoError
+    )]
+    [InlineData(
+        DnsFilterBlockResponseModeEnum.SinkholeAddress,
+        DnsResourceRecordTypeEnum.MX,
+        DnsResponseCodeEnum.NoError
+    )]
+    public void BuildDeniedResponse_NegativeAnswer_HasTheConfiguredSoa(
+        DnsFilterBlockResponseModeEnum mode,
+        DnsResourceRecordTypeEnum type,
+        DnsResponseCodeEnum code
+    )
+    {
+        Fixture fixture = new();
+        fixture.Options.BlockResponseMode = mode;
+        fixture.Options.SinkholeTimeToLiveSeconds = 37;
+        DnsQuestion question = new(DnsName.Parse("blocked.example"), type, DnsClassEnum.Internet);
+        DnsMessage response = fixture.Engine.BuildDeniedResponse(
+            new DnsMessage { Questions = [question] }
+        );
+
+        Assert.Equal(code, response.ResponseCode);
+        Assert.Empty(response.Answers);
+        Assert.Null(response.Edns);
+        DnsResourceRecord soa = Assert.Single(response.AuthorityRecords);
+        Assert.Equal(question.Name, soa.Name);
+        Assert.Equal(question.Class, soa.Class);
+        Assert.Equal(DnsResourceRecordTypeEnum.Soa, soa.Type);
+        Assert.Equal(37u, soa.TimeToLive);
+        Assert.Equal(
+            37u,
+            Assert.IsType<SoaRecordData>(new SoaRecordDataCodec().Read(soa.Data)).MinimumTtlSeconds
+        );
+    }
+
+    /// <summary>EDNS clients receive the public blocking reason for every denial mode.</summary>
+    [Theory]
+    [InlineData(DnsFilterBlockResponseModeEnum.NxDomain)]
+    [InlineData(DnsFilterBlockResponseModeEnum.NoData)]
+    [InlineData(DnsFilterBlockResponseModeEnum.SinkholeAddress)]
+    [InlineData(DnsFilterBlockResponseModeEnum.Refused)]
+    public void BuildDeniedResponse_EdnsQuery_ReturnsOnlyTheBlockedOption(
+        DnsFilterBlockResponseModeEnum mode
+    )
+    {
+        Fixture fixture = new();
+        fixture.Options.BlockResponseMode = mode;
+        DnsMessage response = fixture.Engine.BuildDeniedResponse(
+            new DnsMessage
+            {
+                Questions =
+                [
+                    new DnsQuestion(
+                        DnsName.Parse("blocked.example"),
+                        DnsResourceRecordTypeEnum.A,
+                        DnsClassEnum.Internet
+                    ),
+                ],
+                Edns = new DnsEdnsOptions(0, 4096, true, [new DnsEdnsOption(65000, [1])]),
+            }
+        );
+        if (mode == DnsFilterBlockResponseModeEnum.Refused)
+        {
+            Assert.Equal(DnsResponseCodeEnum.Refused, response.ResponseCode);
+            Assert.Empty(response.Answers);
+            Assert.Empty(response.AuthorityRecords);
+        }
+        Assert.NotNull(response.Edns);
+        Assert.True(response.Edns.DnssecOk);
+        Assert.Equal(1232, response.Edns.RequestorPayloadSize);
+        DnsEdnsOption error = Assert.Single(response.Edns.Options);
+        Assert.Equal((ushort)EdnsOptionCodeEnum.ExtendedDnsError, error.Code);
+        // RFC 8914 §2 puts the two-byte info-code before any optional text.
+        Assert.Equal(new byte[] { 0, 15 }, error.Data);
     }
 
     [Fact]
