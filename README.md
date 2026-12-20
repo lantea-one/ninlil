@@ -7013,8 +7013,12 @@ version is written into every output in the form each one accepts:
 |---|---|---|
 | Release name, git tag, `InformationalVersion` | `v2026.09.24.1Ra1b2c3d` | `v2026.09.24.3Rdevelop+a1b2c3d` |
 | `AssemblyVersion` / `FileVersion` | `2026.9.24.1` | `2026.9.24.3` |
-| NuGet package | `2026.9.24.1+a1b2c3d` | `2026.9.24.3-develop+a1b2c3d` |
+| NuGet package | `2026.9.24.1+a1b2c3d` | `2026.9.24.3-develop-a1b2c3d` |
 | Container tag | `2026.09.24.1` | `2026.09.24.3-develop-a1b2c3d` |
+
+The NuGet pre-release label includes the short commit hash. This keeps packages
+distinct when two builds choose the same increment before either publishes a tag.
+NuGet ignores the metadata after `+` when comparing versions.
 
 Branch names are reduced to lower-case letters, digits, and hyphens for these labels
 (`feature/DoT-tuning` becomes `feature-dot-tuning`). A local build is always `0.0.0-local`.
@@ -7037,7 +7041,7 @@ dotnet add package Ninlil.Dns.Common --version 2026.9.24.1
 ```
 
 Packages from one build depend on exactly that build's other packages. Pre-release builds publish
-pre-release versions (`2026.9.24.3-develop`) that are removed after 24 hours; depend on a release.
+pre-release versions (`2026.9.24.3-develop-a1b2c3d`) that are removed after 24 hours; depend on a release.
 
 ### The pipeline
 

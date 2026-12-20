@@ -23,6 +23,7 @@ export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid
 export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid
 
 today="$(date -u +%Y.%m.%d)"
+numeric_today="$(date -u +%Y.%-m.%-d)"
 full_sha="1234567abcdef1234567abcdef1234567abcdef1"
 
 # Creates a clone ("repo") whose origin is a fresh bare repository, then pushes the tags given as
@@ -60,6 +61,7 @@ assert_contains "release ignores a same-day pre-release tag: version" "${output}
 
 new_repo
 run_version release "v${today}.1"
+assert_contains "release NuGet version keeps the hash in metadata" "${output}" "package-version=${numeric_today}.1+1234567"
 assert_contains "release deb version: plain date version" "${output}" "deb-version=${today}.1"
 assert_contains "release rpm version: plain date version" "${output}" "rpm-version=${today}.1"
 assert_contains "release rpm release: 1" "${output}" "rpm-release=1"
@@ -98,6 +100,15 @@ new_repo "v${today}.2Rdevelop+aaaaaaa" "v${today}.5Rmain+bbbbbbb"
 run_version prerelease develop
 assert_eq "pre-release counts only its own branch: exit code" 0 "${status}"
 assert_contains "pre-release counts only its own branch: version" "${output}" "version=v${today}.3Rdevelop+1234567"
+
+# A rerun and a new build can read the same tags. NuGet ignores everything after "+".
+first="$(sed -n 's/^package-version=//p' <<< "${output}")"
+assert_eq "pre-release NuGet version identifies the commit" "${numeric_today}.3-develop-1234567" "${first}"
+run_version prerelease develop "7654321${full_sha:7}"
+second="$(sed -n 's/^package-version=//p' <<< "${output}")"
+assert_eq "same increment with another commit has a distinct NuGet identity" "${numeric_today}.3-develop-7654321" "${second%%+*}"
+run_version prerelease develop
+assert_eq "same commit and tags reproduce the package version" "${first}" "$(sed -n 's/^package-version=//p' <<< "${output}")"
 
 new_repo
 git -C "${repo}" remote set-url origin ../missing.git
