@@ -45,4 +45,17 @@ public sealed record DhcpScopeStatistics(
     int OfferedCount,
     int ReservedCount,
     BigInteger AvailableSlots
-);
+)
+{
+    /// <summary>Distinct occupied slots attributed to active leases within the pool.</summary>
+    public int LeasedSlots { get; init; }
+
+    /// <summary>Distinct occupied slots attributed to offers after counting active leases.</summary>
+    public int OfferedSlots { get; init; }
+
+    /// <summary>Distinct occupied slots attributed to reservations after counting leases and offers.</summary>
+    public int ReservedSlots { get; init; }
+
+    /// <summary>Remaining occupied slots, such as quarantined addresses.</summary>
+    public int OtherOccupiedSlots { get; init; }
+}
