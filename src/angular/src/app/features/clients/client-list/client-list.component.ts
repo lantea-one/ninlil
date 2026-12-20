@@ -70,16 +70,16 @@ interface ClientRow {
 }
 
 /**
- * This component is the Clients page (`/clients`, `clients:read`). Summary cards (total, online,
- * offline, new today, favorites, from `GET /api/clients/summary`) sit above the device list from
- * `GET /api/clients`, which the server pages, filters (presence, favorites, new) and sorts.
+ * This component serves the Clients page (`/clients`, `clients:read`). The summary cards count
+ * devices by presence, creation date, favorites and unacknowledged discovery. Their filters,
+ * ordering and paging use `GET /api/clients`.
  *
  * <p>Each device is one row, however many identifiers it has: every IPv4 and IPv6 address is
  * listed in that row with its last IP address and identifier. A row also shows the device icon
  * (the operator's choice, else the backend's vendor-based suggestion), the vendor or a randomized
  * MAC note, whether it is online and when it was last seen, and a favorite star. With
- * `clients:write` the star and the enable/disable button work in place (`PATCH /api/clients/{id}`)
- * and edit and delete are offered; without it they are disabled or hidden.
+ * `clients:write` the operator can toggle favorites or enablement, edit or delete a client,
+ * and acknowledge a discovered device.
  *
  * <p>The selected card and the sort are kept in the query string (`?filter=online&sort=LastSeen`),
  * so a filtered view survives a reload and can be linked to. "New today" counts from the viewer's
@@ -121,6 +121,9 @@ export class ClientListComponent {
 
   /** The enum, exposed to the template for the origin badge. */
   readonly DnsClientOriginEnum = DnsClientOriginEnum;
+
+  /** Device identifiers with an acknowledgement request in progress. */
+  readonly acknowledging = signal<ReadonlySet<string>>(new Set());
 
   /** The enum, exposed to the template for each address's protocol badge. */
   readonly InternetProtocolVersionEnum = InternetProtocolVersionEnum;
@@ -254,6 +257,32 @@ export class ClientListComponent {
     }
   }
 
+  /** Acknowledges a discovery and refreshes the Clients list and its count. */
+  async acknowledgeClient(row: ClientRow): Promise<void> {
+    const id = row.client.id;
+    if (!id || this.acknowledging().has(id)) return;
+
+    this.acknowledging.update((pending) => new Set([...pending, id]));
+    try {
+      await firstValueFrom(this.clientsApi.apiClientsIdAcknowledgePost({ id }));
+      if (
+        this.filter() === 'discovered' &&
+        this.rows().length === 1 &&
+        this.rows()[0].client.id === id
+      ) {
+        this.pageIndex.update((page) => Math.max(0, page - 1));
+      }
+      await this.reload();
+      this.notification.success('Device acknowledged.');
+    } catch (error) {
+      this.notification.error(extractErrorMessage(error, 'Could not acknowledge this device.'));
+    } finally {
+      this.acknowledging.update(
+        (pending) => new Set([...pending].filter((clientId) => clientId !== id)),
+      );
+    }
+  }
+
   /** This method asks for confirmation, then deletes a client. */
   async deleteClient(row: ClientRow): Promise<void> {
     if (!row.client.id) return;
@@ -327,6 +356,10 @@ export class ClientListComponent {
         break;
       case 'favorites':
         request.isFavorite = true;
+        break;
+      case 'discovered':
+        request.origin = DnsClientOriginEnum.Discovered;
+        request.acknowledged = false;
         break;
     }
 

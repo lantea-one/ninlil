@@ -2,11 +2,11 @@ import { DnsClientSortOrderEnum } from '../../../api-client';
 
 /**
  * The quick filters the client list offers, one per summary card: every device, online now,
- * offline, registered since local midnight, or favorites. `ClientListComponent` maps each to the
+ * offline, registered since local midnight, favorites, or discoveries awaiting acknowledgement. `ClientListComponent` maps each to the
  * `GET /api/clients` parameters matching what `GET /api/clients/summary` counted, so a card's
  * count and the list it opens describe the same devices.
  */
-export type ClientListFilter = 'all' | 'online' | 'offline' | 'new' | 'favorites';
+export type ClientListFilter = 'all' | 'online' | 'offline' | 'new' | 'favorites' | 'discovered';
 
 /** Every {@link ClientListFilter}, for validating a value read back from the URL. */
 export const CLIENT_LIST_FILTERS: readonly ClientListFilter[] = [
@@ -15,6 +15,7 @@ export const CLIENT_LIST_FILTERS: readonly ClientListFilter[] = [
   'offline',
   'new',
   'favorites',
+  'discovered',
 ];
 
 /** One option of the client list's sort control: the backend ordering plus its label. */

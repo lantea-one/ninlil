@@ -20,7 +20,7 @@ import { IfPermissionDirective } from '../../shared/if-permission/if-permission.
  * {@link SelfUpdateNoticeComponent} (a newer release is available),
  * {@link GettingStartedChecklistComponent} (onboarding steps from
  * {@link GettingStartedChecklistService}), {@link HealthTileGridComponent} (`GET /status`),
- * {@link QuickStatsComponent} (four counts from {@link DashboardStatsService}) and
+ * {@link QuickStatsComponent} (counts from {@link DashboardStatsService}) and
  * {@link LiveEventFeedComponent} (the SignalR feed from {@link DnsEventsHubService}).
  *
  * <p>The page starts the SignalR connection in `ngOnInit` and stops it in `ngOnDestroy`, so the
@@ -50,7 +50,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   /** The `/status` response, or `null` while still loading. */
   readonly status = signal<StatusResponse | null>(null);
 
-  /** The four quick-stat tiles. */
+  /** The quick-stat tiles available to the signed-in user. */
   readonly quickStats = signal<QuickStat[]>([]);
 
   /** The "Getting Started" rows the user may see, in display order. */

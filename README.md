@@ -3062,6 +3062,11 @@ Set `DnsServer:ClientPresence:EnableDeviceDiscovery` to `false` to stop register
 devices from presence sightings. This leaves existing clients, their presence updates and
 DHCP's separate lease registration in place.
 
+Open **Clients → Discovered** to review devices awaiting acknowledgement. The dashboard
+shows the same count under **Discovered devices**. Open a device to see its origin.
+Choose **Acknowledge** to keep it or **Delete** to remove its registry entry. Deletion
+does not block a device. If discovery stays on, a later sighting can register it again.
+
 Clients retain the origin that created them (`Manual`, `Dhcp` or `Discovered`).
 Upgrades mark existing clients acknowledged. The API also marks manually created clients
 acknowledged. Acknowledging a discovery preserves its origin and keeps it in the registry.

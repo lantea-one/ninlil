@@ -1,8 +1,6 @@
 /**
- * This interface describes one quick-stat tile: a total read from a list endpoint's
- * `PagedResult.totalCount` with a `skip=0&take=1` request. `count: null` means the request failed,
- * usually because the user lacks that resource's read permission (the dashboard itself needs
- * none), and the tile shows "unavailable" instead of a misleading `0`.
+ * One quick-stat tile on the Dashboard. The count comes from a paged list or a resource
+ * summary. A null count displays as a dash when the resource is unavailable.
  */
 export interface QuickStat {
   /** The tile label, e.g. `Zones`. */
