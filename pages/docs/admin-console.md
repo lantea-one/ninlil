@@ -209,6 +209,11 @@ lease table.
    survives the restart.
 4. If the note asks for a restart, restart Ninlil when it suits you.
 
+In **Home network**, review how Ninlil handles private reverse lookups, bare names and
+private addresses in upstream replies. See [Home network defaults](guides/dns/forwarding-and-recursion.md#home-network-defaults)
+for the lookup order and how to choose exemptions. The page requires `hygienesettings:read`.
+To change settings, the account also needs `hygienesettings:write`.
+
 A page that shows "You can view these settings but not change them" needs the write permission it
 names, such as `ssosettings:write`. A setting that an environment variable fixes stays at the
 variable's value; remove the variable to use the saved one. The full list of settings pages and

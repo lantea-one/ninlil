@@ -162,6 +162,7 @@ export class QueryLogListComponent {
     ClientPause: 'Client pause',
     GroupPause: 'Group pause',
     Schedule: 'Schedule',
+    Rebind: 'DNS rebind protection',
   };
 
   readonly sources = Object.values(DnsAnswerSourceEnum);

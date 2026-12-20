@@ -62,6 +62,10 @@ also exempts `login.vpn.example.com`. Choose the narrowest domain you trust. The
 defaults to empty and has no environment variable. Changes apply to the next lookup
 without flushing the cache.
 
+Open **Presets & Settings → Home network** to change these defaults. Enter one exempt
+domain per line and choose **Save**. If the console warns that the local domain has no
+hosted zone, add a zone or correct the domain, then reload the page.
+
 Read the live settings with `GET /api/hygiene-settings` (`hygienesettings:read`).
 When `localDomain` is set and `localDomainZoneFound` is false, check that the domain
 belongs to an active hosted zone. A zone change updates this indicator automatically.
