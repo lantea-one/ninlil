@@ -40,7 +40,7 @@ namespace Ninlil.Dns.Server.QueryLog;
 ///     </para>
 ///     <para>
 ///         <see cref="QueryLogPrivacyLevelEnum.ClientAnonymized" /> anonymizes the address by
-///         truncating it to its subnet (see <see cref="TruncateToSubnet" />), not by hashing it. An
+///         truncating it to its subnet (see <see cref="QueryLogPrivacy.ClientKey" />), not by hashing it. An
 ///         unsalted hash of an IPv4 address is easy to reverse (there are only 2^32 addresses),
 ///         and a keyed hash would need a secret to manage. Truncation cannot be reversed, since
 ///         the masked bits are never stored, and still shows how much traffic comes from each
@@ -138,7 +138,7 @@ public sealed class DnsQueryLogSubscriber(
             Id = Guid.CreateVersion7(domainEvent.OccurredAtUtc),
             CreatedAtUtc = DateTimeOffset.UtcNow,
             OccurredAtUtc = domainEvent.OccurredAtUtc,
-            ClientAddress = RedactClientAddress(clientAddress, privacyLevel),
+            ClientAddress = QueryLogPrivacy.ClientKey(clientAddress, privacyLevel),
             Protocol = domainEvent.Protocol,
             QueriedName = redactDomain ? null : domainEvent.QueriedName,
             QueriedType = domainEvent.QueriedType,
@@ -183,33 +183,6 @@ public sealed class DnsQueryLogSubscriber(
     }
 
     /// <summary>
-    ///     This method returns what is stored for the client address at
-    ///     <paramref name="privacyLevel" />: the address as is below
-    ///     <see cref="QueryLogPrivacyLevelEnum.ClientAnonymized" />, its subnet at that level, and
-    ///     <see langword="null" /> at <see cref="QueryLogPrivacyLevelEnum.FullyAnonymous" /> or
-    ///     above.
-    /// </summary>
-    /// <param name="remoteAddress">The client's address, or <see langword="null" /> if unknown.</param>
-    /// <param name="privacyLevel">The privacy level in effect for this query.</param>
-    /// <returns>The text form to store, or <see langword="null" />.</returns>
-    private static string RedactClientAddress(
-        IPAddress remoteAddress,
-        QueryLogPrivacyLevelEnum privacyLevel
-    )
-    {
-        if (remoteAddress is null)
-            return null;
-
-        if (privacyLevel >= QueryLogPrivacyLevelEnum.FullyAnonymous)
-            return null;
-
-        if (privacyLevel < QueryLogPrivacyLevelEnum.ClientAnonymized)
-            return remoteAddress.ToString();
-
-        return TruncateToSubnet(remoteAddress).ToString();
-    }
-
-    /// <summary>
     ///     This method resolves the client's persistent identifier when
     ///     <paramref name="privacyLevel" /> allows it (see the class summary). When it does not,
     ///     the resolver is not called.
@@ -228,7 +201,7 @@ public sealed class DnsQueryLogSubscriber(
         CancellationToken stoppingToken
     )
     {
-        // Dropped from ClientAnonymized up, the level at which RedactClientAddress starts
+        // Dropped from ClientAnonymized up, the level at which QueryLogPrivacy.ClientKey starts
         // truncating the address.
         bool suppressed = privacyLevel >= QueryLogPrivacyLevelEnum.ClientAnonymized;
 
@@ -236,25 +209,5 @@ public sealed class DnsQueryLogSubscriber(
             return null;
 
         return await clientIdentityResolver.ResolveAsync(remoteAddress, stoppingToken);
-    }
-
-    /// <summary>
-    ///     This method zeroes the host part of <paramref name="address" />: the last octet of an
-    ///     IPv4 address (/24) or the last 64 bits of an IPv6 address (/64). The result names the
-    ///     subnet, not the client. The caller passes a normalized address, so an IPv4 client on a
-    ///     dual-stack socket is truncated as IPv4.
-    /// </summary>
-    private static IPAddress TruncateToSubnet(IPAddress address)
-    {
-        byte[] bytes = address.GetAddressBytes();
-
-        // IPv4 (4 bytes): zero the last octet. IPv6 (16 bytes): zero the last 8 bytes. The
-        // prefix lengths are fixed rather than configurable, to keep the setting simple.
-        int bytesToMask = bytes.Length == 4 ? 1 : 8;
-
-        for (int i = bytes.Length - bytesToMask; i < bytes.Length; i++)
-            bytes[i] = 0;
-
-        return new IPAddress(bytes);
     }
 }

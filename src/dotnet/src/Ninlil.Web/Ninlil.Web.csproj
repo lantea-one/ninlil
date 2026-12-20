@@ -249,6 +249,15 @@
   </ItemGroup>
   <!-- EndConditionalPackageProject:Ninlil.Dns.Server.QueryLog -->
 
+  <!-- ConditionalPackageProject:Ninlil.Dns.Server.Statistics -->
+  <ItemGroup Condition="'$(USE_LOCAL_INCLUDES)' != 'false' And Exists('..\Ninlil.Dns.Server.Statistics\Ninlil.Dns.Server.Statistics.csproj')">
+    <ProjectReference Include="..\Ninlil.Dns.Server.Statistics\Ninlil.Dns.Server.Statistics.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(USE_LOCAL_INCLUDES)' == 'false' Or !Exists('..\Ninlil.Dns.Server.Statistics\Ninlil.Dns.Server.Statistics.csproj')">
+    <PackageReference Include="Ninlil.Dns.Server.Statistics" Version="*" />
+  </ItemGroup>
+  <!-- EndConditionalPackageProject:Ninlil.Dns.Server.Statistics -->
+
   <!-- ConditionalPackageProject:Ninlil.Dns.Server.Backup -->
   <ItemGroup Condition="'$(USE_LOCAL_INCLUDES)' != 'false' And Exists('..\Ninlil.Dns.Server.Backup\Ninlil.Dns.Server.Backup.csproj')">
     <ProjectReference Include="..\Ninlil.Dns.Server.Backup\Ninlil.Dns.Server.Backup.csproj" />

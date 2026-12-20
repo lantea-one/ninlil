@@ -83,6 +83,11 @@ public static class MongoStartupGuard
             {
                 if (step == MongoSchemaSteps.SecureDynamicUpdate)
                     await MongoIndexCatalog.EnsureDnsNameOwnerIndexesAsync(context, stoppingToken);
+                if (step == MongoSchemaSteps.StatisticsRollups)
+                    await MongoIndexCatalog.EnsureStatisticsRollupIndexesAsync(
+                        context,
+                        stoppingToken
+                    );
 
                 int changed = step switch
                 {

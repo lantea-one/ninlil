@@ -3,6 +3,7 @@ using System.Net.Sockets;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Ninlil.Dhcp.Common.Enum;
+using Ninlil.Dhcp.Common.Statistics;
 using Ninlil.Dhcp.Common.Wire;
 using Ninlil.Dhcp.Protocol.Dhcpv4;
 
@@ -51,11 +52,13 @@ public sealed class Dhcpv4RelayRoundTripTests
             ServerPort = 0,
             ClientPort = relayClientPort,
         };
+        DhcpMessageCounters counters = new();
         Dhcpv4RelayAgent agent = new(
             Options.Create(relayOptions),
             Options.Create(protocolOptions),
             new FixedDhcpv4RelayAgentAddressProvider(relayAgentAddress),
-            NullLogger<Dhcpv4RelayAgent>.Instance
+            NullLogger<Dhcpv4RelayAgent>.Instance,
+            counters
         );
         Dhcpv4UdpListener listener = new(
             agent,
@@ -163,5 +166,9 @@ public sealed class Dhcpv4RelayRoundTripTests
             await listener.StopAsync(CancellationToken.None);
             agent.Dispose();
         }
+        var snapshot = counters.Drain();
+        Assert.Equal(1, snapshot.V4Relay[(int)DhcpRelayCountEnum.RequestForwarded]);
+        Assert.Equal(1, snapshot.V4Relay[(int)DhcpRelayCountEnum.ReplyForwarded]);
+        Assert.Equal(0, snapshot.V4Relay[(int)DhcpRelayCountEnum.Dropped]);
     }
 }

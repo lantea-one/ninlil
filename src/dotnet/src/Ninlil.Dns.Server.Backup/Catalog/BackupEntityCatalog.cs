@@ -26,7 +26,7 @@ namespace Ninlil.Dns.Server.Backup.Catalog;
 ///     <para>
 ///         <b>Excluded</b>: history, telemetry and node-local state tables, which a server does not
 ///         need after a restore (the history tables can grow very large): <see cref="LogEntity" /> and
-///         <see cref="MetricEntity" /> (operational telemetry);
+///         <see cref="MetricEntity" /> and <see cref="DnsQueryTopItemEntity" /> (operational telemetry);
 ///         <see cref="ZoneChangeJournalEntryEntity" /> (the incremental-transfer journal, whose
 ///         absence costs nothing beyond a secondary's next refresh falling back from IXFR to a
 ///         full AXFR once); <see cref="DnsQueryLogEntryEntity" /> (the persistent query log);
@@ -56,6 +56,7 @@ public static class BackupEntityCatalog
     [
         typeof(LogEntity),
         typeof(MetricEntity),
+        typeof(DnsQueryTopItemEntity),
         typeof(ZoneChangeJournalEntryEntity),
         typeof(DnsQueryLogEntryEntity),
         typeof(SecondaryZoneRefreshStateEntity),

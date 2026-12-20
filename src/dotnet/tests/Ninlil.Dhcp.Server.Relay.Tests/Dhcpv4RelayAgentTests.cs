@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Ninlil.Dhcp.Common.Enum;
+using Ninlil.Dhcp.Common.Statistics;
 using Ninlil.Dhcp.Common.Wire;
 using Ninlil.Dhcp.Protocol.Dhcpv4;
 
@@ -161,10 +162,12 @@ public sealed class Dhcpv4RelayAgentTests
     {
         using UdpClient upstreamSocket = new(new IPEndPoint(IPAddress.Loopback, 0));
         int upstreamPort = ((IPEndPoint)upstreamSocket.Client.LocalEndPoint).Port;
+        DhcpMessageCounters counters = new();
         using Dhcpv4RelayAgent agent = CreateAgent(
             IPAddress.Parse("127.0.0.17"),
             upstreamServerAddresses: ["127.0.0.1"],
-            upstreamPort
+            upstreamPort,
+            counters: counters
         );
 
         Dhcpv4Message request = CreateRequestWithHops(0x5555_6667, 17);
@@ -179,6 +182,9 @@ public sealed class Dhcpv4RelayAgentTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
             await upstreamSocket.ReceiveAsync(timeout.Token)
         );
+        var snapshot = counters.Drain();
+        Assert.Equal(1, snapshot.V4Relay[(int)DhcpRelayCountEnum.Dropped]);
+        Assert.Equal(1, snapshot.V4Relay.Sum());
     }
 
     /// <summary>
@@ -652,7 +658,8 @@ public sealed class Dhcpv4RelayAgentTests
         string circuitId = null,
         string remoteId = null,
         int clientPort = 68,
-        ILogger<Dhcpv4RelayAgent> logger = null
+        ILogger<Dhcpv4RelayAgent> logger = null,
+        IDhcpMessageCounters counters = null
     ) =>
         new(
             Options.Create(
@@ -667,6 +674,7 @@ public sealed class Dhcpv4RelayAgentTests
             ),
             Options.Create(new Dhcpv4ProtocolOptions { ClientPort = clientPort }),
             new FixedDhcpv4RelayAgentAddressProvider(relayAddress),
-            logger ?? NullLogger<Dhcpv4RelayAgent>.Instance
+            logger ?? NullLogger<Dhcpv4RelayAgent>.Instance,
+            counters
         );
 }

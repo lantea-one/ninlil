@@ -1,5 +1,7 @@
 using System.Net;
+using Microsoft.Extensions.DependencyInjection;
 using Ninlil.Dhcp.Common.Enum;
+using Ninlil.Dhcp.Common.Statistics;
 using Ninlil.Dhcp.Common.Wire;
 using Ninlil.Dhcp.Data.Abstractions.Entity;
 using Ninlil.Dns.Common.Enum;
@@ -231,6 +233,11 @@ public sealed class Dhcpv6RequestHandlerTests : IAsyncLifetime
         Assert.Null(
             await _host.Handler.HandleRequestAsync(solicit, RemoteEndPoint, CancellationToken.None)
         );
+        IDhcpMessageCounters counters = _host.Host.Services.GetService<IDhcpMessageCounters>();
+        Assert.NotNull(counters);
+        DhcpMessageCountSnapshot snapshot = counters.Drain();
+        Assert.Equal(1, snapshot.V6Received[(int)Dhcpv6MessageTypeEnum.Solicit]);
+        Assert.Equal(1, snapshot.V6NoReply);
     }
 
     [Fact]

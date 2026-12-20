@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Ninlil.Dhcp.Common.Statistics;
 using Ninlil.Dhcp.Protocol.Dhcpv6;
 using Ninlil.Dhcp.Server.Relay.Identity;
 
@@ -32,6 +34,7 @@ public static class ServiceCollectionDhcpv6RelayExtension
         IConfiguration configuration
     )
     {
+        instance.TryAddSingleton<IDhcpMessageCounters, DhcpMessageCounters>();
         instance.Configure<Dhcpv6RelayOptions>(
             configuration.GetSection(Dhcpv6RelayOptions.SectionName)
         );

@@ -44,6 +44,7 @@ using Ninlil.Dns.Server.RateLimiting;
 using Ninlil.Dns.Server.Recursive;
 using Ninlil.Dns.Server.Rewrites;
 using Ninlil.Dns.Server.SelfUpdate;
+using Ninlil.Dns.Server.Statistics;
 using Ninlil.Dns.Server.Tsig.Options;
 using Ninlil.Dns.Server.Webhooks;
 using Ninlil.Web.Options;
@@ -134,6 +135,7 @@ public static class OptionsEnvironmentVariableRegistry
         new(typeof(DnsRewriteOptions)),
         new(typeof(DnsRateLimitOptions)),
         new(typeof(QueryLoggingOptions)),
+        new(typeof(StatisticsOptions)),
         // Passive client presence tracking.
         new(typeof(ClientPresenceOptions)),
         // MAC vendor lookup's automatic IEEE registry refresh.

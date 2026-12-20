@@ -4,6 +4,7 @@ using System.Text;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Ninlil.Dhcp.Common.Enum;
+using Ninlil.Dhcp.Common.Statistics;
 using Ninlil.Dhcp.Common.Wire;
 using Ninlil.Dhcp.Protocol.Dhcpv4;
 using Ninlil.Dhcp.Server.Relay.Identity;
@@ -55,6 +56,7 @@ public sealed class Dhcpv4RelayAgent : IDhcpv4RequestHandler, IDisposable
     /// </summary>
     private const byte MaxHops = 16;
 
+    private readonly IDhcpMessageCounters counters;
     private readonly IOptions<Dhcpv4RelayOptions> _relayOptions;
     private readonly IOptions<Dhcpv4ProtocolOptions> _protocolOptions;
     private readonly IDhcpv4RelayAgentAddressProvider _addressProvider;
@@ -92,17 +94,20 @@ public sealed class Dhcpv4RelayAgent : IDhcpv4RequestHandler, IDisposable
     /// <param name="protocolOptions">The transport options, read for the client port relayed replies go to.</param>
     /// <param name="addressProvider">The relay's <c>giaddr</c> address.</param>
     /// <param name="logger">The logger dropped and failed sends are recorded to.</param>
+    /// <param name="counters">Receives forwarding and drop outcomes for this relay.</param>
     public Dhcpv4RelayAgent(
         IOptions<Dhcpv4RelayOptions> relayOptions,
         IOptions<Dhcpv4ProtocolOptions> protocolOptions,
         IDhcpv4RelayAgentAddressProvider addressProvider,
-        ILogger<Dhcpv4RelayAgent> logger
+        ILogger<Dhcpv4RelayAgent> logger,
+        IDhcpMessageCounters counters = null
     )
     {
         _relayOptions = relayOptions;
         _protocolOptions = protocolOptions;
         _addressProvider = addressProvider;
         _logger = logger;
+        this.counters = counters;
 
         // EnableBroadcast is needed to relay replies to the limited-broadcast address, as the
         // listener's socket does.
@@ -187,6 +192,9 @@ public sealed class Dhcpv4RelayAgent : IDhcpv4RequestHandler, IDisposable
             case Dhcpv4OperationCodeEnum.BootReply:
                 await RelayReplyDownToClientAsync(request, remoteEndPoint, cancellationToken);
                 break;
+            default:
+                counters?.RecordV4Relay(DhcpRelayCountEnum.Dropped);
+                break;
         }
 
         // Everything has been sent through the agent's own sockets (see the class summary); the
@@ -215,6 +223,7 @@ public sealed class Dhcpv4RelayAgent : IDhcpv4RequestHandler, IDisposable
                 "Dropping a DHCPv4 request this relay would otherwise forward: no upstream server addresses are configured ({OptionName}).",
                 $"{Dhcpv4RelayOptions.SectionName}:{nameof(Dhcpv4RelayOptions.UpstreamServerAddresses)}"
             );
+            counters?.RecordV4Relay(DhcpRelayCountEnum.Dropped);
             return;
         }
 
@@ -227,6 +236,7 @@ public sealed class Dhcpv4RelayAgent : IDhcpv4RequestHandler, IDisposable
                 request.Hops,
                 MaxHops
             );
+            counters?.RecordV4Relay(DhcpRelayCountEnum.Dropped);
             return;
         }
 
@@ -241,6 +251,7 @@ public sealed class Dhcpv4RelayAgent : IDhcpv4RequestHandler, IDisposable
             _logger.LogDebug(
                 "Dropping a DHCPv4 request from a client that carries Relay Agent Information (RFC 3046 Section 2.1.1)."
             );
+            counters?.RecordV4Relay(DhcpRelayCountEnum.Dropped);
             return;
         }
 
@@ -263,6 +274,7 @@ public sealed class Dhcpv4RelayAgent : IDhcpv4RequestHandler, IDisposable
                 "Dropping a DHCPv4 request whose giaddr ({Giaddr}) is this relay's own address (RFC 3046 Section 2.1.1).",
                 request.RelayAgentIpAddress
             );
+            counters?.RecordV4Relay(DhcpRelayCountEnum.Dropped);
             return;
         }
 
@@ -294,12 +306,14 @@ public sealed class Dhcpv4RelayAgent : IDhcpv4RequestHandler, IDisposable
                 exception,
                 "Dropping a DHCPv4 request that cannot be encoded for the upstream servers."
             );
+            counters?.RecordV4Relay(DhcpRelayCountEnum.Dropped);
             return;
         }
 
         int upstreamPort = _relayOptions.Value.UpstreamServerPort;
 
         // Send to every upstream server (see Dhcpv4RelayOptions.UpstreamServerAddresses).
+        bool forwarded = false;
         foreach (string upstreamAddressText in upstreamAddresses)
         {
             if (!IPAddress.TryParse(upstreamAddressText, out IPAddress upstreamAddress))
@@ -318,6 +332,7 @@ public sealed class Dhcpv4RelayAgent : IDhcpv4RequestHandler, IDisposable
                     new IPEndPoint(upstreamAddress, upstreamPort),
                     cancellationToken
                 );
+                forwarded = true;
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
@@ -328,6 +343,10 @@ public sealed class Dhcpv4RelayAgent : IDhcpv4RequestHandler, IDisposable
                 );
             }
         }
+
+        counters?.RecordV4Relay(
+            forwarded ? DhcpRelayCountEnum.RequestForwarded : DhcpRelayCountEnum.Dropped
+        );
     }
 
     /// <summary>
@@ -409,6 +428,7 @@ public sealed class Dhcpv4RelayAgent : IDhcpv4RequestHandler, IDisposable
                 "Ignoring a DHCPv4 reply from {RemoteAddress}, which is not a configured upstream server.",
                 remoteEndPoint.Address
             );
+            counters?.RecordV4Relay(DhcpRelayCountEnum.Dropped);
             return;
         }
 
@@ -421,6 +441,7 @@ public sealed class Dhcpv4RelayAgent : IDhcpv4RequestHandler, IDisposable
                 reply.RelayAgentIpAddress,
                 _addressProvider.Value
             );
+            counters?.RecordV4Relay(DhcpRelayCountEnum.Dropped);
             return;
         }
 
@@ -449,9 +470,11 @@ public sealed class Dhcpv4RelayAgent : IDhcpv4RequestHandler, IDisposable
                 destination,
                 cancellationToken
             );
+            counters?.RecordV4Relay(DhcpRelayCountEnum.ReplyForwarded);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
+            counters?.RecordV4Relay(DhcpRelayCountEnum.Dropped);
             _logger.LogWarning(
                 exception,
                 "Error encoding or relaying a DHCPv4 reply down to {Destination}.",

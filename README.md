@@ -6573,6 +6573,57 @@ Two credentials work. An **access token** (a JSON Web Token, JWT) comes from sig
 permissions of the account behind them, and each call needs the permission its route names, such as
 `zones:write`.
 
+#### DNS and DHCP statistics
+
+Ninlil collects DNS statistics by default, **even when query logging is off**.
+The same writer records DHCP traffic when a local engine or relay runs.
+To stop collection and automatic pruning on this node, set
+`NINLIL_STATISTICS_ENABLE=false` and restart. Disabling collection or clearing
+the query log leaves existing statistics in the database.
+
+The writer groups local answers by UTC minute and hour. It records query counts,
+answer types, response codes, sources and latency, including latency by configured
+upstream. Hourly top lists count domains, blocked domains and client addresses.
+The query log's privacy level applies when each answer event arrives.
+
+- At `DomainRedacted` and above, the writer omits domain and blocked-domain keys.
+- At `ClientAnonymized`, clients are grouped by IPv4 /24 or IPv6 /64 subnet.
+- At `FullyAnonymous`, the writer also omits client keys.
+- Counts and upstream labels remain at every level. A conditional forwarder's label
+  can be the zone name. Changing privacy leaves older buckets intact.
+
+For each of DHCPv4 and DHCPv6, the local engine counts received and sent messages
+by type and tracks requests that get no reply. The relay counts forwarded requests,
+forwarded replies and dropped messages separately. A request sent to several
+upstreams counts once if any send succeeds. The count excludes datagrams that
+the main UDP listener cannot decode and discards before the relay sees them.
+Message counts use the time the writer reads the counters.
+
+At each flush, the writer samples active, unexpired leases for local protocols,
+both in total and by scope. A lease without an expiry counts while active. The
+hourly value is the latest sample in that hour. On a shared database, combined
+reads take the highest lease count per bucket because nodes see the same leases.
+A relay has no local lease samples. Message counts add up across nodes. The
+startup settings determine which protocols sample leases. Manually starting
+a listener later can produce message counts without enabling lease sampling.
+
+By default, the writer flushes once a minute and checks retention once an hour.
+It keeps minute buckets for two days and hourly buckets, including top lists, for
+90 days. Each process tracks up to 10,000 distinct keys per list per UTC hour.
+Further keys and names longer than 255 characters share an overflow count.
+Restarting resets the in-memory limit.
+
+Every node writes under its stable node ID. Nodes sharing a database can aggregate
+their rows or read a single node's rows. Use the same retention settings on these
+nodes because each prunes the entire store. With separate databases, each node
+has its own history. The cluster dashboard still asks peers for live statistics.
+
+These counts can have gaps. If the event queue fills under load, some answers
+never reach the writer. During a storage delay the writer keeps the newest
+two hours of pending data. It logs discarded data and failed writes. A write can
+partly succeed, so the writer does not replay the batch and risk counting it twice.
+Configuration backups exclude statistics.
+
 #### Search the query log
 
 With `querylog:read`, use `GET /api/query-log?blocked=true` to find denials. Check

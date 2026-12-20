@@ -124,6 +124,10 @@ public class NinlilDnsMongoContext(
     /// </summary>
     public IMongoCollection<MetricEntity> Metrics => Collection<MetricEntity>("NinlilDnsMetrics");
 
+    /// <summary>Holds hourly DNS top-list counts from each writing node.</summary>
+    public IMongoCollection<DnsQueryTopItemEntity> DnsQueryTopItems =>
+        Collection<DnsQueryTopItemEntity>("NinlilDnsQueryTopItems");
+
     /// <summary>
     ///     This property contains every DNS zone.
     /// </summary>

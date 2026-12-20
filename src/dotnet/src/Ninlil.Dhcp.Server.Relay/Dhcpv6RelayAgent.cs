@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Ninlil.Common.Extension.Sockets;
 using Ninlil.Dhcp.Common.Enum;
+using Ninlil.Dhcp.Common.Statistics;
 using Ninlil.Dhcp.Common.Wire;
 using Ninlil.Dhcp.Protocol.Dhcpv6;
 using Ninlil.Dhcp.Server.Relay.Identity;
@@ -56,6 +57,7 @@ public sealed class Dhcpv6RelayAgent
     /// </summary>
     private const byte MaxHops = 16;
 
+    private readonly IDhcpMessageCounters counters;
     private readonly IOptions<Dhcpv6RelayOptions> _relayOptions;
     private readonly IOptions<Dhcpv6ProtocolOptions> _protocolOptions;
     private readonly IDhcpv6RelayAgentAddressProvider _addressProvider;
@@ -79,13 +81,18 @@ public sealed class Dhcpv6RelayAgent
     /// <param name="protocolOptions">The transport options, read for the client port relayed replies go to.</param>
     /// <param name="addressProvider">The relay's link-address.</param>
     /// <param name="logger">The logger dropped and failed messages are recorded to.</param>
+    /// <param name="counters">Receives forwarding and drop outcomes for this relay.</param>
     public Dhcpv6RelayAgent(
         IOptions<Dhcpv6RelayOptions> relayOptions,
         IOptions<Dhcpv6ProtocolOptions> protocolOptions,
         IDhcpv6RelayAgentAddressProvider addressProvider,
-        ILogger<Dhcpv6RelayAgent> logger
+        ILogger<Dhcpv6RelayAgent> logger,
+        IDhcpMessageCounters counters = null
     )
-        : this(relayOptions, protocolOptions, addressProvider, logger, FindInterfaceIndex) { }
+        : this(relayOptions, protocolOptions, addressProvider, logger, FindInterfaceIndex)
+    {
+        this.counters = counters;
+    }
 
     /// <summary>
     ///     This constructor lets a test replace the interface lookup, so the link-local scope
@@ -233,6 +240,7 @@ public sealed class Dhcpv6RelayAgent
                     remoteEndPoint,
                     failureReason
                 );
+                counters?.RecordV6Relay(DhcpRelayCountEnum.Dropped);
                 continue;
             }
 
@@ -243,6 +251,7 @@ public sealed class Dhcpv6RelayAgent
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
+                counters?.RecordV6Relay(DhcpRelayCountEnum.Dropped);
                 _logger.LogError(
                     exception,
                     "Error processing a DHCPv6 relay message received from {RemoteEndPoint}.",
@@ -286,6 +295,7 @@ public sealed class Dhcpv6RelayAgent
                 "Dropping a DHCPv6 message this relay would otherwise forward: no upstream server addresses are configured ({OptionName}).",
                 $"{Dhcpv6RelayOptions.SectionName}:{nameof(Dhcpv6RelayOptions.UpstreamServerAddresses)}"
             );
+            counters?.RecordV6Relay(DhcpRelayCountEnum.Dropped);
             return;
         }
 
@@ -312,12 +322,14 @@ public sealed class Dhcpv6RelayAgent
         catch (ArgumentException exception)
         {
             _logger.LogError(exception, "Could not encode a RELAY-FORW envelope to forward.");
+            counters?.RecordV6Relay(DhcpRelayCountEnum.Dropped);
             return;
         }
 
         int upstreamPort = _relayOptions.Value.UpstreamServerPort;
 
         // Send to every upstream server (see Dhcpv6RelayOptions.UpstreamServerAddresses).
+        bool forwarded = false;
         foreach (string upstreamAddressText in upstreamAddresses)
         {
             if (
@@ -339,6 +351,7 @@ public sealed class Dhcpv6RelayAgent
                     new IPEndPoint(upstreamAddress, upstreamPort),
                     cancellationToken
                 );
+                forwarded = true;
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
@@ -349,6 +362,10 @@ public sealed class Dhcpv6RelayAgent
                 );
             }
         }
+
+        counters?.RecordV6Relay(
+            forwarded ? DhcpRelayCountEnum.RequestForwarded : DhcpRelayCountEnum.Dropped
+        );
     }
 
     /// <inheritdoc />
@@ -367,6 +384,7 @@ public sealed class Dhcpv6RelayAgent
                 message.MessageType,
                 remoteEndPoint
             );
+            counters?.RecordV6Relay(DhcpRelayCountEnum.Dropped);
             return null;
         }
 
@@ -379,6 +397,7 @@ public sealed class Dhcpv6RelayAgent
                 "Ignoring a RELAY-REPL from {RemoteEndPoint}, which is not a configured upstream server.",
                 remoteEndPoint
             );
+            counters?.RecordV6Relay(DhcpRelayCountEnum.Dropped);
             return null;
         }
 
@@ -392,6 +411,7 @@ public sealed class Dhcpv6RelayAgent
                 message.LinkAddress,
                 _addressProvider.Value
             );
+            counters?.RecordV6Relay(DhcpRelayCountEnum.Dropped);
             return null;
         }
 
@@ -403,6 +423,7 @@ public sealed class Dhcpv6RelayAgent
                 message.HopCount,
                 MaxHops
             );
+            counters?.RecordV6Relay(DhcpRelayCountEnum.Dropped);
             return null;
         }
 
@@ -412,6 +433,7 @@ public sealed class Dhcpv6RelayAgent
                 "Discarding a RELAY-REPL from {RemoteEndPoint} carrying no Relay Message option.",
                 remoteEndPoint
             );
+            counters?.RecordV6Relay(DhcpRelayCountEnum.Dropped);
             return null;
         }
 
@@ -428,6 +450,7 @@ public sealed class Dhcpv6RelayAgent
                 remoteEndPoint,
                 failureReason
             );
+            counters?.RecordV6Relay(DhcpRelayCountEnum.Dropped);
             return null;
         }
 
@@ -447,6 +470,7 @@ public sealed class Dhcpv6RelayAgent
                 remoteEndPoint,
                 innerReply.MessageType
             );
+            counters?.RecordV6Relay(DhcpRelayCountEnum.Dropped);
             return null;
         }
 
@@ -468,9 +492,11 @@ public sealed class Dhcpv6RelayAgent
                 clientDestination,
                 cancellationToken
             );
+            counters?.RecordV6Relay(DhcpRelayCountEnum.ReplyForwarded);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
+            counters?.RecordV6Relay(DhcpRelayCountEnum.Dropped);
             _logger.LogWarning(
                 exception,
                 "Error relaying a DHCPv6 reply down to {Destination}.",

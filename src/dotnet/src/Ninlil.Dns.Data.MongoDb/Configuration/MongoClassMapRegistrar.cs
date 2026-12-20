@@ -71,6 +71,10 @@ public static class MongoClassMapRegistrar
             RegisterEntity<ApiTokenEntity>();
             RegisterEntity<LogEntity>();
             RegisterEntity<MetricEntity>();
+            RegisterEntity<DnsQueryTopItemEntity>(map =>
+                map.GetMemberMap(item => item.BucketStartUtc)
+                    .SetSerializer(new UtcTicksSerializer())
+            );
             // A zone document without aging fields has the same defaults as a migrated SQL row.
             RegisterEntity<ZoneEntity>(map =>
             {

@@ -18,7 +18,8 @@ namespace Ninlil.Dns.Data.MongoDb.Maintenance;
 /// </summary>
 /// <remarks>
 ///     Startup requires the unique zone/name index on DNS name claims and the two unique DHCP
-///     custom-option indexes. The schema steps ensure them before recording their application.
+///     custom-option indexes, plus the two unique statistics rollup indexes. The schema steps
+///     ensure them before recording their application.
 ///     The unique indexes on <c>SecondaryZoneRefreshStates.ZoneId</c> and
 ///     <c>ClusterPeerConfigBackfills.ClusterNodeId</c> (one backfill request per peer) are
 ///     best effort, like the non-unique indexes. A failure to create a best-effort index is logged.
@@ -37,6 +38,45 @@ public static class MongoIndexCatalog
                 .Models,
             stoppingToken
         );
+
+    /// <summary>Requires the unique indexes that make concurrent rollup upserts safe.</summary>
+    internal static async Task EnsureStatisticsRollupIndexesAsync(
+        NinlilDnsMongoContext context,
+        CancellationToken stoppingToken
+    )
+    {
+        // Legacy samples can share a timestamp and need no rollup key.
+        IndexKeysDefinitionBuilder<MetricEntity> keys = Builders<MetricEntity>.IndexKeys;
+        await context.Metrics.Indexes.CreateOneAsync(
+            new CreateIndexModel<MetricEntity>(
+                keys.Ascending(row => row.NodeId)
+                    .Ascending(row => row.Category)
+                    .Ascending(row => row.Name)
+                    .Ascending(row => row.BucketSeconds)
+                    .Ascending(row => row.TimestampUtc),
+                new CreateIndexOptions<MetricEntity>
+                {
+                    Unique = true,
+                    PartialFilterExpression = Builders<MetricEntity>.Filter.Gt(
+                        row => row.BucketSeconds,
+                        0
+                    ),
+                }
+            ),
+            cancellationToken: stoppingToken
+        );
+        await context.DnsQueryTopItems.Indexes.CreateManyAsync(
+            new IndexSet<DnsQueryTopItemEntity>()
+                .Unique(
+                    item => item.NodeId,
+                    item => item.BucketStartUtc,
+                    item => item.Kind,
+                    item => item.Key
+                )
+                .Models,
+            stoppingToken
+        );
+    }
 
     /// <summary>
     ///     This method creates every index of every collection and drops the single-field query
@@ -115,13 +155,27 @@ public static class MongoIndexCatalog
             logger,
             stoppingToken
         );
+        await EnsureStatisticsRollupIndexesAsync(context, stoppingToken);
+        created += 2;
         created += await EnsureCollectionAsync(
             context.Metrics,
-            new IndexSet<MetricEntity>().Asc(
-                metric => metric.Category,
-                metric => metric.Name,
-                metric => metric.TimestampUtc
-            ),
+            new IndexSet<MetricEntity>()
+                .Asc(
+                    metric => metric.Category,
+                    metric => metric.BucketSeconds,
+                    metric => metric.TimestampUtc
+                )
+                .Asc(metric => metric.BucketSeconds, metric => metric.TimestampUtc)
+                .Asc(metric => metric.TimestampUtc),
+            logger,
+            stoppingToken,
+            "Category_1_Name_1_TimestampUtc_1"
+        );
+        created += await EnsureCollectionAsync(
+            context.DnsQueryTopItems,
+            new IndexSet<DnsQueryTopItemEntity>()
+                .Asc(item => item.Kind, item => item.BucketStartUtc)
+                .Asc(item => item.BucketStartUtc),
             logger,
             stoppingToken
         );

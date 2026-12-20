@@ -156,6 +156,7 @@ public static class ServiceCollectionEntityFrameworkCoreExtension
         instance.AddScoped<IApiTokenRepository, ApiTokenRepository>();
         instance.AddScoped<ILogRepository, LogRepository>();
         instance.AddScoped<IMetricRepository, MetricRepository>();
+        instance.AddScoped<IDnsQueryTopItemRepository, DnsQueryTopItemRepository>();
         instance.AddScoped<IZoneRepository, ZoneRepository>();
         instance.AddScoped<IDnsNameOwnerRepository, DnsNameOwnerRepository>();
         instance.AddScoped<IRecordRepository, RecordRepository>();

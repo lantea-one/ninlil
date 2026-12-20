@@ -21,14 +21,25 @@ public class MetricConfiguration : IEntityTypeConfiguration<MetricEntity>
         builder.HasKey(metric => metric.Id);
 
         builder.Property(metric => metric.Category).HasMaxLength(128).IsRequired();
-        builder.Property(metric => metric.Name).HasMaxLength(256).IsRequired();
+        builder.Property(metric => metric.Name).HasMaxLength(320).IsRequired();
 
-        // The dashboard asks for one named metric over a time range.
+        builder
+            .HasIndex(metric => new
+            {
+                metric.NodeId,
+                metric.Category,
+                metric.Name,
+                metric.BucketSeconds,
+                metric.TimestampUtc,
+            })
+            .IsUnique();
         builder.HasIndex(metric => new
         {
             metric.Category,
-            metric.Name,
+            metric.BucketSeconds,
             metric.TimestampUtc,
         });
+        builder.HasIndex(metric => new { metric.BucketSeconds, metric.TimestampUtc });
+        builder.HasIndex(metric => metric.TimestampUtc);
     }
 }

@@ -1,5 +1,7 @@
 using System.Net;
+using Microsoft.Extensions.DependencyInjection;
 using Ninlil.Dhcp.Common.Enum;
+using Ninlil.Dhcp.Common.Statistics;
 using Ninlil.Dhcp.Common.Wire;
 using Ninlil.Dhcp.Data.Abstractions.Entity;
 using Ninlil.Dns.Common.Enum;
@@ -288,6 +290,16 @@ public sealed class Dhcpv4RequestHandlerTests : IAsyncLifetime
         Assert.NotNull(reply);
         Assert.True(reply.TryGetMessageType(out Dhcpv4MessageTypeEnum messageType));
         Assert.Equal(Dhcpv4MessageTypeEnum.Nak, messageType);
+        IDhcpMessageCounters counters = _host.Host.Services.GetService<IDhcpMessageCounters>();
+        Assert.NotNull(counters);
+        counters.RecordV4Relay(DhcpRelayCountEnum.RequestForwarded);
+        DhcpMessageCountSnapshot snapshot = counters.Drain();
+        Assert.Equal(1, snapshot.V4Received[(int)Dhcpv4MessageTypeEnum.Discover]);
+        Assert.Equal(1, snapshot.V4Sent[(int)Dhcpv4MessageTypeEnum.Offer]);
+        Assert.Equal(2, snapshot.V4Received[(int)Dhcpv4MessageTypeEnum.Request]);
+        Assert.Equal(1, snapshot.V4Sent[(int)Dhcpv4MessageTypeEnum.Nak]);
+        Assert.Equal(1, snapshot.V4Relay[(int)DhcpRelayCountEnum.RequestForwarded]);
+        Assert.Equal(0, counters.Drain().V4Relay.Sum());
     }
 
     /// <summary>

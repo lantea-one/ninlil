@@ -8,8 +8,14 @@ namespace Ninlil.Dns.Data.Abstractions.Entity;
 /// </summary>
 public class MetricEntity : EntityBase
 {
+    /// <summary>The node that measured this value.</summary>
+    public Guid NodeId { get; set; }
+
+    /// <summary>The bucket width in seconds. Zero identifies a sample outside the rollup series.</summary>
+    public int BucketSeconds { get; set; }
+
     /// <summary>
-    ///     This property contains the UTC date and time the measurement applies to.
+    ///     This property contains the UTC start of the measurement bucket.
     /// </summary>
     public DateTimeOffset TimestampUtc { get; set; }
 

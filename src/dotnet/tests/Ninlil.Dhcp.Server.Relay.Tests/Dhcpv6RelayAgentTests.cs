@@ -4,6 +4,7 @@ using System.Net.Sockets;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Ninlil.Dhcp.Common.Enum;
+using Ninlil.Dhcp.Common.Statistics;
 using Ninlil.Dhcp.Common.Wire;
 using Ninlil.Dhcp.Protocol.Dhcpv6;
 using Ninlil.Dhcp.Server.Relay.Tests.Fakes;
@@ -94,7 +95,11 @@ public sealed class Dhcpv6RelayAgentTests : IDisposable
     [Fact]
     public async Task HandleRelayMessageAsync_HopCountAboveDefensiveLimit_IsDiscarded()
     {
-        using Dhcpv6RelayAgent agent = CreateAgent(upstreamServerAddresses: ["::1"]);
+        DhcpMessageCounters counters = new();
+        using Dhcpv6RelayAgent agent = CreateAgent(
+            upstreamServerAddresses: ["::1"],
+            counters: counters
+        );
 
         Dhcpv6Message innerReply = new() { MessageType = Dhcpv6MessageTypeEnum.Reply };
         innerReply.SetServerIdentifier([0x00, 0x02, 0x00, 0x00, 0xAB, 0xCD]);
@@ -116,6 +121,9 @@ public sealed class Dhcpv6RelayAgentTests : IDisposable
         );
 
         Assert.Null(reply);
+        var snapshot = counters.Drain();
+        Assert.Equal(1, snapshot.V6Relay[(int)DhcpRelayCountEnum.Dropped]);
+        Assert.Equal(1, snapshot.V6Relay.Sum());
     }
 
     [Fact]
@@ -385,7 +393,8 @@ public sealed class Dhcpv6RelayAgentTests : IDisposable
     /// </summary>
     private Dhcpv6RelayAgent CreateAgent(
         IReadOnlyList<string> upstreamServerAddresses,
-        int clientPort = 546
+        int clientPort = 546,
+        IDhcpMessageCounters counters = null
     ) =>
         new(
             Options.Create(
@@ -399,7 +408,8 @@ public sealed class Dhcpv6RelayAgentTests : IDisposable
             ),
             Options.Create(new Dhcpv6ProtocolOptions { ClientPort = clientPort }),
             new FixedDhcpv6RelayAgentAddressProvider(IPAddress.Parse("2001:db8:1::1")),
-            NullLogger<Dhcpv6RelayAgent>.Instance
+            NullLogger<Dhcpv6RelayAgent>.Instance,
+            counters
         );
 
     /// <summary>
