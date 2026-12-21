@@ -10,7 +10,7 @@ namespace Ninlil.Benchmarks.Storage;
 
 /// <summary>
 ///     This class measures the delivery-attempt page of a webhook subscription the way
-///     <c>WebhooksController</c> builds it: one page from <c>SearchByChannelIdAsync</c>
+///     <c>NotificationChannelsController</c> builds it: one page from <c>SearchByChannelIdAsync</c>
 ///     (sorted and sliced in the database) plus <c>CountByChannelIdAsync</c>.
 /// </summary>
 [Config(typeof(StorageConfig))]

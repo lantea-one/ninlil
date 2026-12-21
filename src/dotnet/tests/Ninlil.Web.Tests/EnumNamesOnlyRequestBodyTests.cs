@@ -538,35 +538,36 @@ public class EnumNamesOnlyRequestBodyTests(NinlilDnsWebApplicationFactory factor
     }
 
     [Fact]
-    public async Task PatchWebhook_WithADigitStringAuthMode_ReturnsBadRequest()
+    public async Task PatchNotificationChannel_WithADigitStringAuthMode_ReturnsBadRequest()
     {
         HttpClient client = await CreateAuthenticatedClientAsync();
         HttpResponseMessage create = await client.PostAsJsonAsync(
-            "/api/webhooks",
+            "/api/notification-channels",
             new
             {
                 name = $"enum-hook-{Guid.NewGuid():N}",
+                kind = "Webhook",
                 targetUrl = "https://example.invalid/hook",
                 eventTypeNames = new[] { "DnsZoneChanged" },
                 isDisabled = true,
             }
         );
         Assert.Equal(HttpStatusCode.Created, create.StatusCode);
-        WebhookSubscriptionDetail hook = (
-            await create.Content.ReadFromJsonAsync<WebhookSubscriptionCreateResponse>()
-        ).Subscription;
+        NotificationChannelDetail hook = (
+            await create.Content.ReadFromJsonAsync<NotificationChannelCreateResponse>()
+        ).Channel;
 
         try
         {
             HttpResponseMessage response = await client.SendAsync(
-                PatchRequest($"/api/webhooks/{hook.Id}", """{"authMode":"1"}""")
+                PatchRequest($"/api/notification-channels/{hook.Id}", """{"authMode":"1"}""")
             );
 
             await AssertBadRequestNamingAsync(response, "authMode", "Bearer");
         }
         finally
         {
-            await client.DeleteAsync($"/api/webhooks/{hook.Id}");
+            await client.DeleteAsync($"/api/notification-channels/{hook.Id}");
         }
     }
 

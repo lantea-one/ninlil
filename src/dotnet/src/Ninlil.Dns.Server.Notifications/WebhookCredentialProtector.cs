@@ -12,7 +12,7 @@ namespace Ninlil.Dns.Server.Notifications;
 ///     <c>TsigSecretProtector</c> and <c>CloudCredentialProtector</c>. Each field has its own
 ///     purpose string, so one ciphertext cannot be decrypted as the other: the credentials
 ///     authenticate this server to the endpoint, the secret lets the endpoint verify payloads,
-///     and the two are rotated independently. <c>WebhooksController</c> encrypts them
+///     and the two are rotated independently. <c>NotificationChannelsController</c> encrypts them
 ///     and <see cref="WebhookChannelSender" /> decrypts them.
 /// </summary>
 /// <param name="dataProtectionProvider">The provider both purpose-scoped protectors are created from.</param>

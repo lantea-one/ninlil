@@ -26,7 +26,7 @@ namespace Ninlil.Web.Tests;
 ///     <see cref="Controllers.FilterListEntriesController" />, <see cref="Controllers.ClientGroupsController" />,
 ///     <see cref="Controllers.ClientGroupNetworksController" />,
 ///     <see cref="Controllers.ClientGroupListAssignmentsController" />,
-///     <see cref="Controllers.ForwardersController" />, <see cref="Controllers.WebhooksController" />,
+///     <see cref="Controllers.ForwardersController" />, <see cref="Controllers.NotificationChannelsController" />,
 ///     <see cref="Controllers.PresetsController" />, <see cref="Controllers.EventBrokerSettingsController" />,
 ///     <see cref="Controllers.RateLimitingSettingsController" />,
 ///     <see cref="Controllers.DnsCookieSettingsController" />,
@@ -982,33 +982,37 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
     }
 
     [Fact]
-    public async Task GetWebhook_ForANonExistentId_Returns404WithNotFoundProblemDetails()
+    public async Task GetNotificationChannel_ForANonExistentId_Returns404WithNotFoundProblemDetails()
     {
         HttpClient client = await CreateAuthenticatedClientAsync();
-        Guid missingWebhookId = Guid.NewGuid();
+        Guid missingChannelId = Guid.NewGuid();
 
-        HttpResponseMessage response = await client.GetAsync($"/api/webhooks/{missingWebhookId}");
+        HttpResponseMessage response = await client.GetAsync(
+            $"/api/notification-channels/{missingChannelId}"
+        );
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
 
         JsonElement body = await ParseBodyAsync(response);
         Assert.Equal(404, body.GetProperty("status").GetInt32());
-        Assert.Equal("WebhookSubscription", body.GetProperty("entityType").GetString());
-        Assert.Equal(missingWebhookId.ToString(), body.GetProperty("entityId").GetString());
+        Assert.Equal("NotificationChannel", body.GetProperty("entityType").GetString());
+        Assert.Equal(missingChannelId.ToString(), body.GetProperty("entityId").GetString());
     }
 
     [Fact]
-    public async Task CreateWebhook_WithADuplicateName_Returns409WithConflictProblemDetails()
+    public async Task CreateNotificationChannel_WithADuplicateName_Returns409WithConflictProblemDetails()
     {
         HttpClient client = await CreateAuthenticatedClientAsync();
         string name = $"error-response-{Guid.NewGuid():N}";
 
         HttpResponseMessage firstResponse = await client.PostAsJsonAsync(
-            "/api/webhooks",
+            "/api/notification-channels",
             new
             {
                 name,
+                kind = "Webhook",
+                isDisabled = true,
                 targetUrl = "https://example.invalid/hook",
                 eventTypeNames = new[] { "DnsZoneChanged" },
             }
@@ -1016,10 +1020,12 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         firstResponse.EnsureSuccessStatusCode();
 
         HttpResponseMessage duplicateResponse = await client.PostAsJsonAsync(
-            "/api/webhooks",
+            "/api/notification-channels",
             new
             {
                 name,
+                kind = "Webhook",
+                isDisabled = true,
                 targetUrl = "https://example.invalid/other",
                 eventTypeNames = new[] { "DnsCacheEvicted" },
             }
@@ -1037,15 +1043,17 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
     }
 
     [Fact]
-    public async Task CreateWebhook_WithAMalformedTargetUrl_Returns400WithValidationProblemDetails()
+    public async Task CreateNotificationChannel_WithAMalformedTargetUrl_Returns400WithValidationProblemDetails()
     {
         HttpClient client = await CreateAuthenticatedClientAsync();
 
         HttpResponseMessage response = await client.PostAsJsonAsync(
-            "/api/webhooks",
+            "/api/notification-channels",
             new
             {
                 name = $"error-response-{Guid.NewGuid():N}",
+                kind = "Webhook",
+                isDisabled = true,
                 targetUrl = "not-a-url-at-all",
                 eventTypeNames = new[] { "DnsZoneChanged" },
             }
@@ -1057,22 +1065,24 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         JsonElement body = await ParseBodyAsync(response);
         Assert.Equal(400, body.GetProperty("status").GetInt32());
         Assert.Contains(
-            "not a valid absolute",
+            "'targetUrl' must be an absolute HTTP or HTTPS URL",
             body.GetProperty("detail").GetString(),
             StringComparison.Ordinal
         );
     }
 
     [Fact]
-    public async Task CreateWebhook_WithAnUnknownEventTypeName_Returns400WithValidationProblemDetails()
+    public async Task CreateNotificationChannel_WithAnUnknownEventTypeName_Returns400WithValidationProblemDetails()
     {
         HttpClient client = await CreateAuthenticatedClientAsync();
 
         HttpResponseMessage response = await client.PostAsJsonAsync(
-            "/api/webhooks",
+            "/api/notification-channels",
             new
             {
                 name = $"error-response-{Guid.NewGuid():N}",
+                kind = "Webhook",
+                isDisabled = true,
                 targetUrl = "https://example.invalid/hook",
                 eventTypeNames = new[] { "NotARealEventTypeAtAll" },
             }
@@ -1083,7 +1093,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         JsonElement body = await ParseBodyAsync(response);
         Assert.Equal(400, body.GetProperty("status").GetInt32());
         Assert.Contains(
-            "is not an event type webhooks deliver",
+            "is not an event type notifications deliver",
             body.GetProperty("detail").GetString(),
             StringComparison.Ordinal
         );
