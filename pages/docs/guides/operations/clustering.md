@@ -1,9 +1,9 @@
-# Clustering, events and webhooks
+# Clustering, events and notifications
 
 This page lets you join two or more Ninlil servers into a cluster, carry events to other systems
-through a message broker, and send events to a URL with webhooks. The README holds the complete
+through a message broker, and deliver events by webhook or email. The README holds the complete
 reference, including every behaviour of the backfill:
-[Clustering, events and webhooks](https://git.lantea.one/lantea-one/ninlil/src/branch/main/README.md#clustering-events-and-webhooks).
+[Clustering, events and notifications](https://git.lantea.one/lantea-one/ninlil/src/branch/main/README.md#clustering-events-and-notifications).
 
 - A **cluster** joins Ninlil servers, called **nodes**. Every node keeps its own database, caches and
   DNS answers, and serves queries by itself. The nodes exchange heartbeats and push configuration
@@ -11,13 +11,13 @@ reference, including every behaviour of the backfill:
 - **Events** are messages Ninlil publishes inside the process when something happens, such as a zone
   change. An optional **event broker** (RabbitMQ or ActiveMQ) carries them to other Ninlil instances
   and to other programs.
-- **Webhooks** send seven kinds of event to a URL you choose, as an HTTP `POST` with a JSON body.
-  Failed deliveries are retried and recorded.
+- **Notification channels** deliver seven kinds of events by webhook or email. Each channel
+  has its own template, destination and delivery history.
 
 A cluster copies users and roles (with password hashes and two-factor secrets), filter lists, access
 control rules, forwarders, global rewrites, five settings sections and deletion records. It does not
 copy zones and records (use [zone transfers](../dns/secondary-zones.md)), refresh and API tokens,
-webhook subscriptions, DHCP data, clients, TLS certificates or the JWT signing key.
+notification channels, DHCP data, clients, TLS certificates or the JWT signing key.
 
 ## Check the optional Valkey connection
 
@@ -289,21 +289,85 @@ values under the new section take precedence. Rename the keys in other configura
 files and update environment variables before restarting. Ninlil warns about obsolete
 names and ignores them. Update scripts and monitors to use the new names.
 
-## Notification templates and email
+## Notifications
 
-The delivery library supports webhook and email channels. The Webhooks page and
-`/api/webhooks` manage webhooks with the default JSON envelope. Custom templates,
-email and test sends are available to callers of the .NET library.
+Open **Notifications** and choose **New channel**. Pick **Webhook** or **Email**, give
+the channel a unique name and select the events to deliver. Save the channel, then open
+it for editing and choose **Send test**. This sends a synthetic event to the saved
+destination even if the channel is disabled. Tests make one attempt and leave no
+delivery history. Each node sends its own events. Configure the channel on every node
+that should send alerts.
 
-- A webhook with a `PayloadTemplate` sends the rendered text as UTF-8. For example,
+**Access and trust.** Grant `notifications:read` only to people who can see recipients,
+rendered messages and full destination URLs. Discord and Slack put a secret in the URL.
+Give `notifications:write` only to trusted operators. They can send email through the
+server and make HTTP requests to any address it can reach, including loopback and
+internal services. The delivery settings have separate `notificationdeliverysettings:read`
+and `notificationdeliverysettings:write` permissions.
+
+**Using the API.** Replace `/api/webhooks` with `/api/notification-channels` in existing
+integrations. The old route has no alias. Use `GET` for a page of channels, optionally
+filtered by `?kind=Email` or `?kind=Webhook`. Use `POST` to create a channel. The response
+holds the new ID under `channel.id` and reveals any authentication credentials and
+signing secret once. Use `GET`, `PUT`, `PATCH` or `DELETE` on `/api/notification-channels/{id}`.
+To change the kind, create a separate channel. When editing an authenticated webhook,
+supply fresh credentials if the URL changes. If a legacy URL embeds a username and
+password, remove them from the URL and enter them in the Basic authentication fields
+before saving. A patch to an unchanged destination can omit credentials to keep them.
+
+| Request under `/api/notification-channels` | Result |
+|---|---|
+| `GET event-types` | Names available for `eventTypeNames` |
+| `POST {id}/test` | Check `success`, `statusCode` and `errorMessage` to see how the attempt ended |
+| `GET {id}/deliveries` | Paged delivery history with the stored `payload`, attempt count and last error |
+
+**Webhook presets.** Select a preset for [ntfy](https://docs.ntfy.sh/publish/#publish-as-json),
+[Gotify](https://gotify.net/docs/pushmsg), [Discord](https://docs.discord.com/developers/resources/webhook#execute-webhook)
+or [Slack](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/).
+Supply your destination URL and check the template before saving. Leave the template
+empty for the standard Ninlil event envelope.
+
+For an ntfy alert, select `DnsZoneChanged`, use the root URL of your ntfy server and
+set the content type to `application/json`. Enter this template and replace the example
+topic with a private topic you control.
+
+```json
+{"topic":"ninlil-example","message":"Zone {{event.zoneName}} changed on {{server.hostName}}"}
+```
+
+For Discord, paste the webhook URL for the intended channel. Select the same event
+and content type. This example suppresses mentions in the message.
+
+```json
+{"content":"Zone {{event.zoneName}} changed on {{server.hostName}}","allowed_mentions":{"parse":[]}}
+```
+
+**Email.** Configure SMTP in Settings first. A channel accepts 1 to 20 recipients and
+requires a subject and an HTML body. For example, send this JSON to
+`POST /api/notification-channels` after substituting your recipient address.
+
+```json
+{
+  "name": "Zone changes",
+  "kind": "Email",
+  "eventTypeNames": ["DnsZoneChanged"],
+  "emailRecipients": ["operator@example.test"],
+  "emailSubjectTemplate": "Zone changed on {{server.hostName}}",
+  "emailBodyTemplate": "<p>Zone {{event.zoneName}} changed at {{occurredAtUtc}}.</p>",
+  "maxDeliveryAttempts": 2
+}
+```
+
+**Rendering and retries**
+
+- A webhook with a `payloadTemplate` sends the rendered text as UTF-8. For example,
   `{"topic":"ninlil","message":"Zone {{event.zoneName}} changed"}` uses the zone name
   from a `DnsZoneChanged` event. The default content type is `application/json`.
   Ninlil escapes substituted values for JSON and signs the exact bytes it sends when
   signing is enabled. A non-JSON template receives plain text substitutions.
 - Templates can use `{{eventType}}`, `{{occurredAtUtc}}`, `{{server.hostName}}` and
   `{{event.<property>}}` with a camelCase event property. A field defined on another
-  event type expands to empty text. Use `NotificationTemplateRenderer.Validate` to
-  find unknown names. Templates cannot evaluate expressions or run code.
+  event type expands to empty text. The API rejects unknown placeholders. Templates cannot evaluate expressions or run code.
 - Email uses the SMTP settings for identity messages. Ninlil strips line breaks from
   the subject and HTML-escapes values in the body. Each recipient gets a separate
   message. A partial failure can repeat a message because the one allowed retry
@@ -318,7 +382,7 @@ email and test sends are available to callers of the .NET library.
   selected event, or `DnsZoneChanged` if the list is empty. It contacts the configured
   destination once even for a disabled channel and writes no delivery history.
 
-## Create a webhook
+## Verify a signed webhook on loopback
 
 Ninlil stores each webhook subscription as a notification channel. On upgrade, each channel
 keeps its ID, encrypted credentials, signing secret and delivery history, including pending
@@ -331,7 +395,7 @@ stops before copying any subscriptions. Rename the duplicates with the previous 
 and retry the upgrade. If an upgrade stops during the copy, restart the upgraded version
 to resume it.
 
-The Webhooks page and API use `notifications:read` and `notifications:write`. Delivery settings
+The Notifications page and API use `notifications:read` and `notifications:write`. Delivery settings
 use `notificationdeliverysettings:read` and `notificationdeliverysettings:write`. Ninlil migrates
 existing role and user grants. If a session still carries the old grants, sign in again.
 
@@ -363,15 +427,15 @@ existing role and user grants. If a session still carries the old grants, sign i
    the `Authorization` header:
 
     ```bash
-    curl -k -X POST https://<node-a>/api/webhooks -H 'Authorization: Bearer <token-a>' -H 'Content-Type: application/json' -d '{"name":"zone-changes","targetUrl":"http://127.0.0.1:8099/hook","eventTypeNames":["DnsZoneChanged"],"authMode":"Bearer","authCredentials":{"BearerToken":"demo-token"},"enableHmacSigning":true,"maxDeliveryAttempts":3}'
+    curl -k -X POST https://<node-a>/api/notification-channels -H 'Authorization: Bearer <token-a>' -H 'Content-Type: application/json' -d '{"name":"zone-changes","kind":"Webhook","targetUrl":"http://127.0.0.1:8099/hook","eventTypeNames":["DnsZoneChanged"],"authMode":"Bearer","authCredentials":{"BearerToken":"demo-token"},"enableHmacSigning":true,"maxDeliveryAttempts":3}'
     ```
 
     ```text
-    {"subscription":{"id":"<webhook-id>","name":"zone-changes", ...},"authCredentials":{"BearerToken":"demo-token"},"hmacSigningSecret":"1hp++cErLc4L..."}
+    {"channel":{"id":"<channel-id>","name":"zone-changes", ...},"authCredentials":{"BearerToken":"demo-token"},"hmacSigningSecret":"1hp++cErLc4L..."}
     ```
 
     Copy the `id` and the `hmacSigningSecret`. This is the only time Ninlil shows the secret. The
-    console's **Webhooks** page does the same.
+    console's **Notifications** page does the same.
 3. Trigger an event by creating a zone:
 
     ```bash
@@ -397,25 +461,21 @@ existing role and user grants. If a session still carries the old grants, sign i
 6. The delivery shows as `Succeeded`:
 
     ```bash
-    curl -k https://<node-a>/api/webhooks/<webhook-id>/delivery-attempts -H 'Authorization: Bearer <token-a>'
+    curl -k https://<node-a>/api/notification-channels/<channel-id>/deliveries -H 'Authorization: Bearer <token-a>'
     ```
 
     ```text
-    {"items":[{"id":"...","subscriptionName":"zone-changes","eventTypeName":"DnsZoneChanged", ... "status":"Succeeded","attemptCount":1,"maxAttempts":3, ...}],"skip":0,"take":50,"totalCount":1}
+    {"items":[{"id":"...","channelName":"zone-changes","eventTypeName":"DnsZoneChanged", ... "status":"Succeeded","attemptCount":1,"maxAttempts":3, ...}],"skip":0,"take":50,"totalCount":1}
     ```
 
-The seven events a webhook can deliver are `DnsZoneChanged`, `DnsCacheEvicted`,
+The seven events a channel can deliver are `DnsZoneChanged`, `DnsCacheEvicted`,
 `DnssecZoneResigningCompleted`, `AcmeCertificateRenewalSucceeded`, `AcmeCertificateRenewalFailed`,
-`CloudDnsZoneSyncFailed` and `TrustAnchorRollover`. Any other name is refused:
+`CloudDnsZoneSyncFailed` and `TrustAnchorRollover`. The API rejects any other event name.
 
-```text
-'Nope' is not an event type webhooks deliver. Accepted: DnsZoneChanged, DnsCacheEvicted, DnssecZoneResigningCompleted, AcmeCertificateRenewalSucceeded, AcmeCertificateRenewalFailed, CloudDnsZoneSyncFailed, TrustAnchorRollover.
-```
-
-After a failed delivery Ninlil waits one second, then two, then four, up to 30 seconds, and tries up to
-`maxDeliveryAttempts` times (5 when you give none). The delivery is then `DeadLettered`. A webhook can
-reach any address the server can, so give `notifications:write` only to people you trust. The signing secret
-cannot be changed: delete the subscription and create it again to rotate it.
+A webhook defaults to five attempts. The retry delay doubles from one second to a maximum
+of 30 seconds. Email allows at most two attempts. After a permanent failure or the last
+failed attempt, the delivery becomes `DeadLettered`. To rotate a signing secret, delete
+the channel and create it again.
 
 ## Settings
 

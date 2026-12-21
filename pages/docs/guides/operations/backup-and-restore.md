@@ -7,7 +7,7 @@ machine or on another one. The README holds the complete reference:
 **Backup & Restore** writes one file, with the extension `.ltbk`. It holds:
 
 - the database tables for configuration and identity: zones and records, keys and credentials, users,
-  roles, sessions, API tokens, filtering, clients, forwarders, rewrites, webhooks, cluster peers and
+  roles, sessions, API tokens, filtering, clients, forwarders, rewrites, notification channels, cluster peers and
   every DHCP table;
 - the Data Protection key ring (`key-*.xml`), because every secret in the database opens only with
   it;

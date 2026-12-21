@@ -51,7 +51,8 @@ table, and [`LICENSE`](./LICENSE) for the MIT license text.
   - [Encrypted transports and DNS64](#encrypted-transports-and-dns64)
   - [DHCP, DHCPv6 and Router Advertisement](#dhcp-dhcpv6-and-router-advertisement)
   - [TFTP and PXE](#tftp-and-pxe)
-  - [Clustering, events and webhooks](#clustering-events-and-webhooks)
+  - [Clustering, events and notifications](#clustering-events-and-notifications)
+    - [Notifications](#notifications)
   - [Security](#security)
   - [Storage](#storage)
   - [Backup and restore](#backup-and-restore)
@@ -122,12 +123,12 @@ table, and [`LICENSE`](./LICENSE) for the MIT license text.
   view. The log records an UPDATE as `Update` even when its question type is SOA. Entries
   without an opcode read as `Query`. An upgrade cannot recover the operation or timing of
   those older entries. See [Search the query log](#search-the-query-log).
-- **Outbound subscribable webhooks** for zone changes, cache evictions, DNSSEC re-signing, ACME
+- **Webhook and email notifications** for zone changes, cache evictions, DNSSEC re-signing, ACME
   renewal outcomes, cloud sync failures, and trust-anchor rollovers, with persisted delivery retry
-  that survives a restart. See [Clustering, events and webhooks](#clustering-events-and-webhooks).
+  that survives a restart. See [Clustering, events and notifications](#clustering-events-and-notifications).
 - **Multi-node clustering**: membership, heartbeat, catalog-zone auto-sync, operational config
   sync, and identity/RBAC federation across nodes, with an aggregate cluster dashboard. See
-  [Clustering, events and webhooks](#clustering-events-and-webhooks).
+  [Clustering, events and notifications](#clustering-events-and-notifications).
 - **Configuration presets** (`Open` / `Baseline` / `Protective` / `Family` / `FIPS`) that apply a
   curated bundle of hardening settings and blocklist subscriptions in one call.
 - **Full-system, passphrase-encrypted backup and restore** (see [Backup and restore](#backup-and-restore)),
@@ -2406,7 +2407,7 @@ Not run: the checks below need a provider account.
   `SERVFAIL` until you add one.
 - **One failure does not stop the rest.** A zone that fails to sync gets a log warning and a
   `CloudDnsZoneSyncFailed` event; the other zones go on. A webhook can deliver the event (see
-  [Clustering, events and webhooks](#clustering-events-and-webhooks)).
+  [Clustering, events and notifications](#clustering-events-and-notifications)).
 - **Credentials.** Secrets are encrypted at rest and shown only when you create a set. A `PUT`
   replaces the secrets with the values you send. A `PATCH` without `credentials` changes only the
   name, the comments or the disabled flag. A zone whose credential set is disabled or missing is
@@ -2564,7 +2565,7 @@ Not run: issuing a certificate needs a public domain and a reachable CA.
   certificate for each domain that has none, or whose certificate expires within 30 days
   (`..._ACME_RENEW_BEFORE_EXPIRATION`). A failed attempt is recorded in `lastFailureMessage` and
   retried at the next pass. Webhooks can deliver `AcmeCertificateRenewalSucceeded` and
-  `AcmeCertificateRenewalFailed` (see [Clustering, events and webhooks](#clustering-events-and-webhooks)).
+  `AcmeCertificateRenewalFailed` (see [Clustering, events and notifications](#clustering-events-and-notifications)).
 - **Renewed certificates reach the listeners.** Each TLS listener checks the last-write time of its
   certificate file every 5 minutes (`..._CERTIFICATE_RELOAD_POLL_INTERVAL`) and loads a replaced
   file without a restart. A listener picks up renewals only while its path points at the ACME
@@ -3526,7 +3527,7 @@ return 409. Retry that request after the first one finishes.
   blocked service apply to every client. The assignment of a list to a group
   or client, and a rewrite scoped to a client or group, stay on the node where you made them,
   because clients and groups exist only there. Turning rewrites on through Safe Search turns them on
-  for every node. See also [Clustering, events and webhooks](#clustering-events-and-webhooks).
+  for every node. See also [Clustering, events and notifications](#clustering-events-and-notifications).
 - **Filtering applies to a cached answer.** The forwarded and recursive caches hold the real
   answer, and Ninlil filters and rewrites it per client on each reply.
 
@@ -4409,7 +4410,7 @@ When a scope has a DNS zone, Ninlil also writes an `A` or `AAAA` record for each
 - **A scope is removed with its settings, not its history.** Deleting a scope deletes its
   reservations and custom options. Its leases stay as records, and nothing renews them. A tag
   rule that names the scope stays and never matches.
-- **A cluster does not copy DHCP data** (see [Clustering, events and webhooks](#clustering-events-and-webhooks)).
+- **A cluster does not copy DHCP data** (see [Clustering, events and notifications](#clustering-events-and-notifications)).
   Each Ninlil instance that serves DHCP needs separate scopes, and two instances must not serve the
   same range. On MongoDB, do not point two instances at one database (see
   [Storage](#storage)).
@@ -4770,7 +4771,7 @@ forwarding policy. A hit keeps its original age. If the shared read takes 50 ms,
 returns an unusable answer, Ninlil asks its upstream. Only the local cache serves stale
 answers. Flushing a node's cache does not flush the caches on other nodes.
 
-### Clustering, events and webhooks
+### Clustering, events and notifications
 
 #### What it does
 
@@ -4785,8 +4786,8 @@ This guide covers three ways Ninlil moves information to other servers and syste
   same process directly. The admin console's live feed receives four of them over SignalR, at
   `/hubs/events`. An optional **event broker** (RabbitMQ or ActiveMQ) carries events to other Ninlil
   instances and to programs outside Ninlil.
-- **Webhooks** send seven kinds of event to a URL you choose, as an HTTP `POST` with a JSON body.
-  Failed deliveries are retried and recorded.
+- **Notification channels** deliver seven kinds of events by webhook or email. Each channel
+  has its own template, destination and delivery history.
 
 The cluster channel is a set of REST endpoints under `/api/cluster/channel/` on the web HTTPS port.
 Each request is signed with a TSIG key that the invite creates, and TLS encrypts the connection.
@@ -4807,7 +4808,7 @@ knowing](#behaviour-worth-knowing-12)). The backfill covers these items, and no 
 
 **What a cluster does not copy:** zones and records (use zone transfers or catalog zones, see
 [Secondary zones and transfers](#secondary-zones-and-transfers)), refresh tokens and API tokens,
-webhook subscriptions, DHCP data, clients and client groups, rewrites scoped to a client or group,
+notification channels, DHCP data, clients and client groups, rewrites scoped to a client or group,
 the entries of subscribed filter lists, TLS certificates and the JWT signing key. A backfill does
 not copy them either.
 
@@ -4911,7 +4912,7 @@ not copy them either.
    The console does the same on the **Cluster** page (**Invite a peer** and **Join a cluster**).
 5. Wait for the backfill. Node A records that it owes node B everything it holds. After the next
    heartbeat that reaches node B (30 seconds by default), node A sends every item in the
-   [table above](#clustering-events-and-webhooks) to node B and to node B only. A large set of
+   [table above](#clustering-events-and-notifications) to node B and to node B only. A large set of
    local filter list entries takes longer, because each item is one request. Zones, records and
    DHCP data are not copied. Follow it in node A's log (see [Behaviour worth
    knowing](#behaviour-worth-knowing-12)).
@@ -4993,21 +4994,85 @@ names and ignores them. Update scripts and monitors to use the new names.
 | `NINLIL_DNS_SERVER_WEBHOOKS_DELIVERY_SWEEP_INTERVAL` | `NINLIL_DNS_SERVER_NOTIFICATIONS_DELIVERY_SWEEP_INTERVAL` |
 | `NINLIL_DNS_SERVER_WEBHOOKS_DELIVERY_ATTEMPT_RETENTION_PERIOD` | `NINLIL_DNS_SERVER_NOTIFICATIONS_DELIVERY_ATTEMPT_RETENTION_PERIOD` |
 
-**Notification templates and email**
+#### Notifications
 
-The delivery library supports webhook and email channels. The Webhooks page and
-`/api/webhooks` manage webhooks with the default JSON envelope. Custom templates,
-email and test sends are available to callers of the .NET library.
+Open **Notifications** and choose **New channel**. Pick **Webhook** or **Email**, give
+the channel a unique name and select the events to deliver. Save the channel, then open
+it for editing and choose **Send test**. This sends a synthetic event to the saved
+destination even if the channel is disabled. Tests make one attempt and leave no
+delivery history. Each node sends its own events. Configure the channel on every node
+that should send alerts.
 
-- A webhook with a `PayloadTemplate` sends the rendered text as UTF-8. For example,
+**Access and trust.** Grant `notifications:read` only to people who can see recipients,
+rendered messages and full destination URLs. Discord and Slack put a secret in the URL.
+Give `notifications:write` only to trusted operators. They can send email through the
+server and make HTTP requests to any address it can reach, including loopback and
+internal services. The delivery settings have separate `notificationdeliverysettings:read`
+and `notificationdeliverysettings:write` permissions.
+
+**Using the API.** Replace `/api/webhooks` with `/api/notification-channels` in existing
+integrations. The old route has no alias. Use `GET` for a page of channels, optionally
+filtered by `?kind=Email` or `?kind=Webhook`. Use `POST` to create a channel. The response
+holds the new ID under `channel.id` and reveals any authentication credentials and
+signing secret once. Use `GET`, `PUT`, `PATCH` or `DELETE` on `/api/notification-channels/{id}`.
+To change the kind, create a separate channel. When editing an authenticated webhook,
+supply fresh credentials if the URL changes. If a legacy URL embeds a username and
+password, remove them from the URL and enter them in the Basic authentication fields
+before saving. A patch to an unchanged destination can omit credentials to keep them.
+
+| Request under `/api/notification-channels` | Result |
+|---|---|
+| `GET event-types` | Names available for `eventTypeNames` |
+| `POST {id}/test` | Check `success`, `statusCode` and `errorMessage` to see how the attempt ended |
+| `GET {id}/deliveries` | Paged delivery history with the stored `payload`, attempt count and last error |
+
+**Webhook presets.** Select a preset for [ntfy](https://docs.ntfy.sh/publish/#publish-as-json),
+[Gotify](https://gotify.net/docs/pushmsg), [Discord](https://docs.discord.com/developers/resources/webhook#execute-webhook)
+or [Slack](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/).
+Supply your destination URL and check the template before saving. Leave the template
+empty for the standard Ninlil event envelope.
+
+For an ntfy alert, select `DnsZoneChanged`, use the root URL of your ntfy server and
+set the content type to `application/json`. Enter this template and replace the example
+topic with a private topic you control.
+
+```json
+{"topic":"ninlil-example","message":"Zone {{event.zoneName}} changed on {{server.hostName}}"}
+```
+
+For Discord, paste the webhook URL for the intended channel. Select the same event
+and content type. This example suppresses mentions in the message.
+
+```json
+{"content":"Zone {{event.zoneName}} changed on {{server.hostName}}","allowed_mentions":{"parse":[]}}
+```
+
+**Email.** Configure SMTP in Settings first. A channel accepts 1 to 20 recipients and
+requires a subject and an HTML body. For example, send this JSON to
+`POST /api/notification-channels` after substituting your recipient address.
+
+```json
+{
+  "name": "Zone changes",
+  "kind": "Email",
+  "eventTypeNames": ["DnsZoneChanged"],
+  "emailRecipients": ["operator@example.test"],
+  "emailSubjectTemplate": "Zone changed on {{server.hostName}}",
+  "emailBodyTemplate": "<p>Zone {{event.zoneName}} changed at {{occurredAtUtc}}.</p>",
+  "maxDeliveryAttempts": 2
+}
+```
+
+**Rendering and retries**
+
+- A webhook with a `payloadTemplate` sends the rendered text as UTF-8. For example,
   `{"topic":"ninlil","message":"Zone {{event.zoneName}} changed"}` uses the zone name
   from a `DnsZoneChanged` event. The default content type is `application/json`.
   Ninlil escapes substituted values for JSON and signs the exact bytes it sends when
   signing is enabled. A non-JSON template receives plain text substitutions.
 - Templates can use `{{eventType}}`, `{{occurredAtUtc}}`, `{{server.hostName}}` and
   `{{event.<property>}}` with a camelCase event property. A field defined on another
-  event type expands to empty text. Use `NotificationTemplateRenderer.Validate` to
-  find unknown names. Templates cannot evaluate expressions or run code.
+  event type expands to empty text. The API rejects unknown placeholders. Templates cannot evaluate expressions or run code.
 - Email uses the SMTP settings for identity messages. Ninlil strips line breaks from
   the subject and HTML-escapes values in the body. Each recipient gets a separate
   message. A partial failure can repeat a message because the one allowed retry
@@ -5022,7 +5087,7 @@ email and test sends are available to callers of the .NET library.
   selected event, or `DnsZoneChanged` if the list is empty. It contacts the configured
   destination once even for a disabled channel and writes no delivery history.
 
-**Create a webhook.**
+**Verify a signed webhook on loopback**
 
 Ninlil stores each webhook subscription as a notification channel. On upgrade, each channel
 keeps its ID, encrypted credentials, signing secret and delivery history, including pending
@@ -5035,7 +5100,7 @@ stops before copying any subscriptions. Rename the duplicates with the previous 
 and retry the upgrade. If an upgrade stops during the copy, restart the upgraded version
 to resume it.
 
-The Webhooks page and API use `notifications:read` and `notifications:write`. Delivery settings
+The Notifications page and API use `notifications:read` and `notifications:write`. Delivery settings
 use `notificationdeliverysettings:read` and `notificationdeliverysettings:write`. Ninlil migrates
 existing role and user grants. If a session still carries the old grants, sign in again.
 
@@ -5067,15 +5132,15 @@ existing role and user grants. If a session still carries the old grants, sign i
    the `Authorization` header. `enableHmacSigning` adds a signature header (see below):
 
    ```bash
-   curl -k -X POST https://<node-a>/api/webhooks -H 'Authorization: Bearer <token-a>' -H 'Content-Type: application/json' -d '{"name":"zone-changes","targetUrl":"http://127.0.0.1:8099/hook","eventTypeNames":["DnsZoneChanged"],"authMode":"Bearer","authCredentials":{"BearerToken":"demo-token"},"enableHmacSigning":true,"maxDeliveryAttempts":3}'
+   curl -k -X POST https://<node-a>/api/notification-channels -H 'Authorization: Bearer <token-a>' -H 'Content-Type: application/json' -d '{"name":"zone-changes","kind":"Webhook","targetUrl":"http://127.0.0.1:8099/hook","eventTypeNames":["DnsZoneChanged"],"authMode":"Bearer","authCredentials":{"BearerToken":"demo-token"},"enableHmacSigning":true,"maxDeliveryAttempts":3}'
    ```
 
    ```text
-   {"subscription":{"id":"<webhook-id>","name":"zone-changes", ...},"authCredentials":{"BearerToken":"demo-token"},"hmacSigningSecret":"1hp++cErLc4L..."}
+   {"channel":{"id":"<channel-id>","name":"zone-changes", ...},"authCredentials":{"BearerToken":"demo-token"},"hmacSigningSecret":"1hp++cErLc4L..."}
    ```
 
    Copy the `id` and the `hmacSigningSecret`. This response is the only time Ninlil shows the
-   secret. The console's **Webhooks** page does the same and shows the secret once in a dialog.
+   secret. The console's **Notifications** page does the same and shows the secret once in a dialog.
 3. Trigger an event by creating a zone (a zone change fires `DnsZoneChanged`):
 
    ```bash
@@ -5163,11 +5228,11 @@ Each command below runs on node A unless it says otherwise.
 4. The webhook delivery shows as `Succeeded`:
 
    ```bash
-   curl -k https://<node-a>/api/webhooks/<webhook-id>/delivery-attempts -H 'Authorization: Bearer <token-a>'
+   curl -k https://<node-a>/api/notification-channels/<channel-id>/deliveries -H 'Authorization: Bearer <token-a>'
    ```
 
    ```text
-   {"items":[{"id":"...","subscriptionName":"zone-changes","eventTypeName":"DnsZoneChanged", ... "status":"Succeeded","attemptCount":1,"maxAttempts":3,"lastHttpStatusCode":204, ...}],"skip":0,"take":50,"totalCount":1}
+   {"items":[{"id":"...","channelName":"zone-changes","eventTypeName":"DnsZoneChanged", ... "status":"Succeeded","attemptCount":1,"maxAttempts":3,"lastHttpStatusCode":204, ...}],"skip":0,"take":50,"totalCount":1}
    ```
 
 5. With a broker, the log has the line from the broker step. `GET /status` (signed in) shows the
@@ -5266,7 +5331,7 @@ Each command below runs on node A unless it says otherwise.
 - **A user name is checked on the peers.** Creating a user asks every healthy peer whether the name
   exists and returns `409` if one has it. A peer that cannot be reached is skipped.
 - **A cluster with separate databases** applies each synchronized change locally when it
-  arrives. Only the data listed under [Clustering](#clustering-events-and-webhooks) travels this
+  arrives. Only the data listed under [Clustering](#clustering-events-and-notifications) travels this
   way. Valkey cannot copy zones, clients or other data between independent databases.
 - **Instances sharing a database** can use [Valkey](#valkey) to refresh DNS caches within
   a second or two of a save. The 60-second checks for zones and access rules still run.
@@ -5304,15 +5369,15 @@ Each command below runs on node A unless it says otherwise.
   unavailable until restarted.` Fix the credentials and restart the node.
 - **Delivery retries double the wait.** After a failed delivery Ninlil waits one second, then two,
   then four, up to 30 seconds ([`NINLIL_DNS_SERVER_NOTIFICATIONS_DELIVERY_INITIAL_RETRY_DELAY`](./ENVIRONMENT.md#webhooks-backup-self-update--clustering)
-  and `..._MAX_RETRY_DELAY`). A subscription tries a delivery up to `maxDeliveryAttempts` times
-  (5 when you give none). The delivery is then `DeadLettered`, and `GET /status` shows the
+  and `..._MAX_RETRY_DELAY`). A channel tries a delivery up to `maxDeliveryAttempts` times
+  (by default five for webhooks and two for email). The delivery is then `DeadLettered`, and `GET /status` shows the
   `notificationDelivery` component as `Degraded` for the next hour. A retry waits in the database, so it
   survives a restart. If Ninlil stops during the first attempt, before it saves the attempt, that
   delivery is lost.
 - **A webhook can reach any address the server can.** Ninlil does not limit target addresses: a
   `POST` to `http://127.0.0.1:8099/hook` works. Give `notifications:write` only to people you trust
   with that.
-- **The seven events a webhook can deliver:**
+- **The seven events a channel can deliver:**
 
   | Event name | When it fires | `data` fields |
   |---|---|---|
@@ -5325,14 +5390,14 @@ Each command below runs on node A unless it says otherwise.
   | `TrustAnchorRollover` | A root trust anchor becomes `Valid` or is revoked (RFC 5011). | `occurredAtUtc`, `keyTag`, `newState` |
 
   Any other name in `eventTypeNames` is refused with `400`, and the message lists the seven.
-- **What a delivery looks like.** Ninlil sends a `POST` with `Content-Type: application/json`. With
+- **Default webhook format.** Ninlil sends a `POST` with `Content-Type: application/json`. With
   `authMode` `Bearer` it adds `Authorization: Bearer <token>`, with `Basic` an HTTP Basic header
   (`{"Username":"...","Password":"..."}` in `authCredentials`), with `None` no header. With
   `enableHmacSigning` it adds `X-Ninlil-Signature`. The body is
   `{"eventType":"...","deliveredAtUtc":"...","data":{...}}`, and `deliveredAtUtc` is the time of the
   first attempt, also on a retry.
 - **The signing secret cannot be changed.** `PUT` and `PATCH` leave it alone. To rotate it, delete
-  the subscription and create it again.
+  the channel and create it again.
 
 #### Settings
 
@@ -5353,7 +5418,7 @@ Each command below runs on node A unless it says otherwise.
 - *Joining fails because the inviter cannot be reached, or because the code has expired.* Check that node B reaches node A's address and port, then create another invite on node A (an invite works for 15 minutes) and join again. A failed join leaves nothing behind, so you can repeat it.
 - *A peer stays `Unreachable`.* Check that the peer is running and that the address in its row (`host` and `port`) reaches its HTTPS port from this node. The peer turns `Healthy` at the next heartbeat after it answers.
 - *A token from one node gets `401` on another.* The nodes use different `NINLIL_JWT_SIGNING_KEY` values, or one of them runs another `NINLIL_JWT_ISSUER` or `NINLIL_JWT_AUDIENCE`. Set the same values on every node and restart.
-- *A webhook delivery is `DeadLettered`.* Read `lastErrorMessage` and `lastHttpStatusCode` in the delivery attempt (`GET /api/webhooks/<webhook-id>/delivery-attempts`). The receiver must answer with a status from 200 to 299.
+- *A webhook delivery is `DeadLettered`.* Read `lastErrorMessage` and `lastHttpStatusCode` in the delivery attempt (`GET /api/notification-channels/<channel-id>/deliveries`). The receiver must answer with a status from 200 to 299.
 - *A webhook never fires.* A subscription fires only for events this instance produced. Check that `isDisabled` is `false` and that the event name is in `eventTypeNames`.
 - *The log says `Failed to connect to the ActiveMQ event broker ...`.* See the ActiveMQ item above.
 
@@ -5764,7 +5829,7 @@ you out of every session, yours included; sign in again with a code from the app
   (`openssl rand -base64 48`) in [`NINLIL_JWT_SIGNING_KEY`](./ENVIRONMENT.md#identity-authentication--sso),
   or delete `data/jwt-signing-key.txt` so Ninlil generates a key, and start again.
 - *You are signed out when you move between cluster nodes.* See
-  [Clustering, events and webhooks](#clustering-events-and-webhooks).
+  [Clustering, events and notifications](#clustering-events-and-notifications).
 - *The bootstrap password is lost.* Ninlil prints a generated password once in the log, and never
   again. With another administrator account, reset the password with
   `POST /api/users/<admin-id>/reset-password` (the request body is described in Swagger UI). Without
@@ -5898,7 +5963,7 @@ uses the database.
 
 The copy moves everything an administrator configured (zones, records, users, roles, filtering,
 clients, DHCP scopes, reservations and leases). It leaves out history that can grow very large:
-the query log, the operational log and metrics, the zone change journal, webhook delivery
+the query log, the operational log and metrics, the zone change journal, notification delivery
 attempts and the cluster sync tombstones. The Data Protection key ring, the certificates and the
 configuration file stay where they are. Ninlil does not delete the old database.
 
@@ -6140,9 +6205,9 @@ only needs to know where to read.
 
 | Goes to an eligible replica | Always uses the primary |
 |---|---|
-| The admin console's list, detail and statistics pages (zones, records, users, roles, clients, DHCP, filtering, forwarders, webhooks, the query log search and so on) | Startup, migrations, snapshots and restores |
+| The admin console's list, detail and statistics pages (zones, records, users, roles, clients, DHCP, filtering, forwarders, notification channels, the query log search and so on) | Startup, migrations, snapshots and restores |
 | The in-memory DNS caches, when a refresh is only due to age (see below) | Every write, and every read that is followed by a write |
-| The cluster, forwarder and webhook health checks, and the query counts a cluster peer asks for | Sign-in, sessions, two-factor, API-token checks and the rest of `/api/auth` |
+| The cluster, forwarder and notification health checks, and the query counts a cluster peer asks for | Sign-in, sessions, two-factor, API-token checks and the rest of `/api/auth` |
 | | DHCP packet handling |
 | | Backup export |
 | | The zone, signed-zone, access-rule and TSIG key lookups of the DNS server |
@@ -6379,7 +6444,7 @@ The access-rule cache reloads its whole rule set from the primary once a minute.
 run again, and restores such a file. A backup holds:
 
 - the database tables for configuration and identity: zones and records, keys and credentials,
-  users, roles, sessions, API tokens, filtering, clients, forwarders, rewrites, webhooks, cluster
+  users, roles, sessions, API tokens, filtering, clients, forwarders, rewrites, notification channels, cluster
   peers and every DHCP table (scopes, reservations, options, tag rules and leases);
 - the Data Protection key ring (`key-*.xml`), because every secret in the database opens only with
   it;
@@ -6388,7 +6453,7 @@ run again, and restores such a file. A backup holds:
   console.
 
 A backup leaves out history and state that belongs to one node: the query log, the operational log
-and metrics, the zone change journal, webhook delivery attempts, secondary-zone refresh state and
+and metrics, the zone change journal, notification deliveries, secondary-zone refresh state and
 cluster sync tombstones. It also leaves out the JWT signing key, the cluster node id, the root trust
 anchor file and the ACME certificate files. A restore replaces all stored data with the content
 of the file. There is no partial or merged restore. Ninlil takes no backups by itself; run the
@@ -6669,7 +6734,7 @@ lists only the settings pages it may read.
 
 The sidebar holds one entry per area: Dashboard, Zones, DNS Rewrites, TSIG Keys, Cluster, Cloud
 Credentials, Filter Lists, Test a Domain, Clients, Static Address Mappings, Client Groups, the DHCP pages,
-Forwarders, Access Control Rules, Query Log, Webhooks, Presets & Settings, Users, Roles, API Tokens,
+Forwarders, Access Control Rules, Query Log, Notifications, Presets & Settings, Users, Roles, API Tokens,
 Backup & Restore and Services. The settings pages are grouped by subsystem: DNS Resolution & Protocol,
 Filtering & Privacy, Zone Management, Identity & Access, Integrations & Delivery, System and DHCP.
 The account menu in the top-right corner holds **Profile**, **Security** (your two-factor
