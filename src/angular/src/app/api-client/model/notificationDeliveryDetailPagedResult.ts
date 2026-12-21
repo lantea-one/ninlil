@@ -7,17 +7,17 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
-import { WebhookDeliveryAttemptDetail } from './webhookDeliveryAttemptDetail';
+import { NotificationDeliveryDetail } from './notificationDeliveryDetail';
 
 
 /**
  * This class wraps one page of a larger list, the shape the paginated list endpoints return. Paging is by offset and limit: with a capped page size that is enough at homelab and small-office scale, so cursor-based paging is not needed.
  */
-export interface WebhookDeliveryAttemptDetailPagedResult { 
+export interface NotificationDeliveryDetailPagedResult { 
     /**
      * The page\'s items.
      */
-    items?: Array<WebhookDeliveryAttemptDetail> | null;
+    items?: Array<NotificationDeliveryDetail> | null;
     /**
      * How many items were skipped before this page began.
      */
