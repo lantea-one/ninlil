@@ -4966,6 +4966,31 @@ not copy them either.
          Connected to the RabbitMQ event broker at <broker-host>:5672.
    ```
 
+**Notification delivery settings.** Open **Settings**, **Notification Delivery** to set the
+retry delays and webhook HTTP timeout. The API accepts `GET` and `PATCH` at
+`/api/notification-delivery-settings`. For monitoring, use `notificationDelivery` in
+`/status` and `notification-delivery-retry-sweep` in `/api/services`.
+
+On upgrade, Ninlil moves the delivery section in its runtime settings file once. By default
+this is `appsettings.json` in the content root, which also stores settings saved through the
+console. If you configured a separate runtime file, only that file is migrated. Existing
+values under the new section take precedence. Rename the keys in other configuration
+files and update environment variables before restarting. Ninlil warns about obsolete
+names and ignores them. Update scripts and monitors to use the new names.
+
+| Previous name | Current name |
+|---|---|
+| `DnsServer:Webhooks:Delivery` | `DnsServer:Notifications:Delivery` |
+| `/api/webhook-delivery-settings` | `/api/notification-delivery-settings` |
+| `webhook-delivery-retry-sweep` | `notification-delivery-retry-sweep` |
+| `webhookDelivery` | `notificationDelivery` |
+| `/settings/webhook-delivery` | `/settings/notification-delivery` |
+| `NINLIL_DNS_SERVER_WEBHOOKS_DELIVERY_REQUEST_TIMEOUT` | `NINLIL_DNS_SERVER_NOTIFICATIONS_DELIVERY_REQUEST_TIMEOUT` |
+| `NINLIL_DNS_SERVER_WEBHOOKS_DELIVERY_INITIAL_RETRY_DELAY` | `NINLIL_DNS_SERVER_NOTIFICATIONS_DELIVERY_INITIAL_RETRY_DELAY` |
+| `NINLIL_DNS_SERVER_WEBHOOKS_DELIVERY_MAX_RETRY_DELAY` | `NINLIL_DNS_SERVER_NOTIFICATIONS_DELIVERY_MAX_RETRY_DELAY` |
+| `NINLIL_DNS_SERVER_WEBHOOKS_DELIVERY_SWEEP_INTERVAL` | `NINLIL_DNS_SERVER_NOTIFICATIONS_DELIVERY_SWEEP_INTERVAL` |
+| `NINLIL_DNS_SERVER_WEBHOOKS_DELIVERY_ATTEMPT_RETENTION_PERIOD` | `NINLIL_DNS_SERVER_NOTIFICATIONS_DELIVERY_ATTEMPT_RETENTION_PERIOD` |
+
 **Create a webhook.**
 
 Ninlil stores each webhook subscription as a notification channel. On upgrade, each channel
@@ -5247,10 +5272,10 @@ Each command below runs on node A unless it says otherwise.
   connect to the ActiveMQ event broker at <host>:<port>; this transport instance will remain
   unavailable until restarted.` Fix the credentials and restart the node.
 - **Delivery retries double the wait.** After a failed delivery Ninlil waits one second, then two,
-  then four, up to 30 seconds ([`NINLIL_DNS_SERVER_WEBHOOKS_DELIVERY_INITIAL_RETRY_DELAY`](./ENVIRONMENT.md#webhooks-backup-self-update--clustering)
+  then four, up to 30 seconds ([`NINLIL_DNS_SERVER_NOTIFICATIONS_DELIVERY_INITIAL_RETRY_DELAY`](./ENVIRONMENT.md#webhooks-backup-self-update--clustering)
   and `..._MAX_RETRY_DELAY`). A subscription tries a delivery up to `maxDeliveryAttempts` times
   (5 when you give none). The delivery is then `DeadLettered`, and `GET /status` shows the
-  `webhookDelivery` component as `Degraded` for the next hour. A retry waits in the database, so it
+  `notificationDelivery` component as `Degraded` for the next hour. A retry waits in the database, so it
   survives a restart. If Ninlil stops during the first attempt, before it saves the attempt, that
   delivery is lost.
 - **A webhook can reach any address the server can.** Ninlil does not limit target addresses: a
@@ -5286,7 +5311,7 @@ Each command below runs on node A unless it says otherwise.
 | The key that signs access tokens | [`NINLIL_JWT_SIGNING_KEY`](./ENVIRONMENT.md#identity-authentication--sso) |
 | Which event transport runs | [`NINLIL_DNS_SERVER_EVENTS_TRANSPORT`](./ENVIRONMENT.md#query-pipeline--cross-cutting-dns-behavior) |
 | Broker connection | [Event broker (message queue) transports](./ENVIRONMENT.md#event-broker-message-queue-transports). Console page: **Settings**, **Event broker**. |
-| Webhook delivery timing | [`NINLIL_DNS_SERVER_WEBHOOKS_DELIVERY_*`](./ENVIRONMENT.md#webhooks-backup-self-update--clustering). Console page: **Settings**, **Webhook Delivery**. |
+| Notification delivery timing | [`NINLIL_DNS_SERVER_NOTIFICATIONS_DELIVERY_*`](./ENVIRONMENT.md#webhooks-backup-self-update--clustering). Console page: **Settings**, **Notification Delivery**. |
 
 #### When something goes wrong
 

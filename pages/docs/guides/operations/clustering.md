@@ -275,6 +275,18 @@ Optional. Do this on every node that should share events.
    channel. An instance acts only on events it made: a zone change from another instance does not start
    this instance's webhooks.
 
+**Notification delivery settings.** Open **Settings**, **Notification Delivery** to set the
+retry delays and webhook HTTP timeout. The API accepts `GET` and `PATCH` at
+`/api/notification-delivery-settings`. For monitoring, use `notificationDelivery` in
+`/status` and `notification-delivery-retry-sweep` in `/api/services`.
+
+On upgrade, Ninlil moves the delivery section in its runtime settings file once. By default
+this is `appsettings.json` in the content root, which also stores settings saved through the
+console. If you configured a separate runtime file, only that file is migrated. Existing
+values under the new section take precedence. Rename the keys in other configuration
+files and update environment variables before restarting. Ninlil warns about obsolete
+names and ignores them. Update scripts and monitors to use the new names.
+
 ## Create a webhook
 
 Ninlil stores each webhook subscription as a notification channel. On upgrade, each channel
@@ -382,7 +394,7 @@ cannot be changed: delete the subscription and create it again to rotate it.
 | Token signing key | `NINLIL_JWT_SIGNING_KEY` |
 | Event transport | `NINLIL_DNS_SERVER_EVENTS_TRANSPORT` |
 | Broker connection | [Event broker rows](https://git.lantea.one/lantea-one/ninlil/src/branch/main/ENVIRONMENT.md#event-broker-message-queue-transports). **Settings**, **Event broker**. |
-| Webhook delivery timing | `NINLIL_DNS_SERVER_WEBHOOKS_DELIVERY_*`. **Settings**, **Webhook Delivery**. |
+| Notification delivery timing | `NINLIL_DNS_SERVER_NOTIFICATIONS_DELIVERY_*`. **Settings**, **Notification Delivery**. |
 
 ## When something goes wrong
 
