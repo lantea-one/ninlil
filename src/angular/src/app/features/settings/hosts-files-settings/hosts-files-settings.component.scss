@@ -1,0 +1,51 @@
+h2 {
+  margin: 0;
+}
+
+h2,
+legend {
+  font-size: var(--ninlil-font-size-lg);
+}
+
+.path-row,
+.status-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ninlil-space-2);
+}
+
+.path-row {
+  align-items: end;
+  margin-block-end: var(--ninlil-space-3);
+}
+
+.path-field {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.path-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ninlil-space-2);
+}
+
+.setting-fields {
+  display: grid;
+  gap: var(--ninlil-space-2);
+  margin-block: var(--ninlil-space-4);
+}
+
+.status-card {
+  margin-block-start: var(--ninlil-space-4);
+}
+
+.status-header {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.status-path {
+  min-width: 12ch;
+  overflow-wrap: anywhere;
+}

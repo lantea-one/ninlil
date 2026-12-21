@@ -7,6 +7,8 @@ using Microsoft.Extensions.Options;
 using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Common.Wire;
 using Ninlil.Dns.Server.Filtering;
+using Ninlil.Dns.Server.HostsFiles;
+using Ninlil.Dns.Server.Recursive;
 using Ninlil.Web.Models;
 
 // Define our namespace.
@@ -67,8 +69,20 @@ public class FilterListEndToEndTests(NinlilDnsWebApplicationFactory factory)
         Guid? groupId = null;
         Guid? listId = null;
 
+        string path = Path.GetTempFileName();
+        var hostsOptions = factory.Services.GetRequiredService<
+            IOptionsMonitorCache<HostsFilesOptions>
+        >();
+        var loader = factory.Services.GetRequiredService<HostsFileLoader>();
         try
         {
+            await File.WriteAllTextAsync(path, $"192.0.2.5 {blockedName}");
+            hostsOptions.TryRemove(Microsoft.Extensions.Options.Options.DefaultName);
+            hostsOptions.TryAdd(
+                Microsoft.Extensions.Options.Options.DefaultName,
+                new HostsFilesOptions { Paths = [path] }
+            );
+            await loader.ReloadAsync();
             HttpResponseMessage groupResponse = await client.PostAsJsonAsync(
                 "/api/client-groups",
                 new { name = $"e2e-group-{suffix}" }
@@ -105,7 +119,10 @@ public class FilterListEndToEndTests(NinlilDnsWebApplicationFactory factory)
 
             // The list is empty, so the name is not blocked. This query also loads the filter
             // copies, so the next one proves they were refreshed by the API write.
-            Assert.NotEqual(DnsResponseCodeEnum.NxDomain, await SendQueryAsync(blockedName));
+            DnsResourceRecord hostsAnswer = Assert.Single(
+                (await SendQueryAsync(blockedName)).Answers
+            );
+            Assert.Equal(IPAddress.Parse("192.0.2.5"), new IPAddress(hostsAnswer.Data));
 
             HttpResponseMessage entryResponse = await client.PostAsJsonAsync(
                 $"/api/filter-lists/{listId}/entries",
@@ -115,20 +132,32 @@ public class FilterListEndToEndTests(NinlilDnsWebApplicationFactory factory)
             FilterListEntryDetail entry =
                 await entryResponse.Content.ReadFromJsonAsync<FilterListEntryDetail>();
 
-            Assert.Equal(DnsResponseCodeEnum.NxDomain, await SendQueryAsync(blockedName));
+            Assert.Equal(
+                DnsResponseCodeEnum.NxDomain,
+                (await SendQueryAsync(blockedName)).ResponseCode
+            );
 
             // A domain entry covers its subdomains, so this name is blocked too.
             string subdomain = $"www.{blockedName}";
-            Assert.Equal(DnsResponseCodeEnum.NxDomain, await SendQueryAsync(subdomain));
+            Assert.Equal(
+                DnsResponseCodeEnum.NxDomain,
+                (await SendQueryAsync(subdomain)).ResponseCode
+            );
 
             (
                 await client.DeleteAsync($"/api/filter-lists/{listId}/entries/{entry.Id}")
             ).EnsureSuccessStatusCode();
 
-            Assert.NotEqual(DnsResponseCodeEnum.NxDomain, await SendQueryAsync(subdomain));
+            Assert.NotEqual(
+                DnsResponseCodeEnum.NxDomain,
+                (await SendQueryAsync(subdomain)).ResponseCode
+            );
         }
         finally
         {
+            hostsOptions.TryRemove(Microsoft.Extensions.Options.Options.DefaultName);
+            await loader.ReloadAsync();
+            File.Delete(path);
             if (groupId is not null)
                 await client.DeleteAsync($"/api/client-groups/{groupId}");
 
@@ -139,12 +168,51 @@ public class FilterListEndToEndTests(NinlilDnsWebApplicationFactory factory)
         }
     }
 
+    /// <summary>The bare-name chain is available to recursive clients. Expanded names use the local resolver directly.</summary>
+    [Fact]
+    public async Task BareHostsName_UsesTheGuardOnlyForRecursiveClients()
+    {
+        _ = factory.Server;
+        string name = $"printer-{Guid.NewGuid():N}";
+        string path = Path.GetTempFileName();
+        var hosts = factory.Services.GetRequiredService<IOptionsMonitorCache<HostsFilesOptions>>();
+        var recursive = factory.Services.GetRequiredService<
+            IOptionsMonitorCache<RecursiveServerOptions>
+        >();
+        var loader = factory.Services.GetRequiredService<HostsFileLoader>();
+        const string key = "";
+        try
+        {
+            await File.WriteAllTextAsync(path, $"192.0.2.7 {name}");
+            hosts.TryRemove(key);
+            Assert.True(
+                hosts.TryAdd(key, new HostsFilesOptions { Paths = [path], ExpandDomain = "lan" })
+            );
+            await loader.ReloadAsync();
+            Assert.Equal(DnsResponseCodeEnum.Refused, (await SendQueryAsync(name)).ResponseCode);
+            Assert.Single((await SendQueryAsync(name + ".lan")).Answers);
+            recursive.TryRemove(key);
+            Assert.True(
+                recursive.TryAdd(key, new RecursiveServerOptions { EnableRecursion = true })
+            );
+            DnsResourceRecord answer = Assert.Single((await SendQueryAsync(name)).Answers);
+            Assert.Equal(IPAddress.Parse("192.0.2.7"), new IPAddress(answer.Data));
+            Assert.Equal(DnsName.Parse(name), answer.Name);
+        }
+        finally
+        {
+            recursive.TryRemove(key);
+            hosts.TryRemove(key);
+            await loader.ReloadAsync();
+            File.Delete(path);
+        }
+    }
+
     /// <summary>
     ///     This method sends one A query for <paramref name="name" /> from
-    ///     <see cref="FilteredAddress" /> to the host's Plain DNS listener and returns the
-    ///     response code.
+    ///     <see cref="FilteredAddress" /> to the host's Plain DNS listener and returns the decoded reply.
     /// </summary>
-    private async Task<DnsResponseCodeEnum> SendQueryAsync(string name)
+    private async Task<DnsMessage> SendQueryAsync(string name)
     {
         DnsMessage query = new()
         {
@@ -175,7 +243,7 @@ public class FilterListEndToEndTests(NinlilDnsWebApplicationFactory factory)
             .ReceiveAsync()
             .WaitAsync(TimeSpan.FromSeconds(20));
 
-        return DnsMessageReader.Read(result.Buffer).ResponseCode;
+        return DnsMessageReader.Read(result.Buffer);
     }
 
     private async Task<HttpClient> CreateAuthenticatedClientAsync()

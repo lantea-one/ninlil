@@ -15039,6 +15039,264 @@
         ]
       }
     },
+    "/api/hosts-files-settings": {
+      "get": {
+        "tags": [
+          "HostsFilesSettings"
+        ],
+        "summary": "Returns the current settings. Requires `hostsfilessettings:read`.",
+        "operationId": "apiHostsFilesSettingsGet",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostsFilesSettingsDetail"
+                },
+                "example": {
+                  "paths": [
+                    "/etc/ninlil/hosts",
+                    "/etc/ninlil/hosts.d"
+                  ],
+                  "expandDomain": "lan.example",
+                  "timeToLiveSeconds": 60,
+                  "pollInterval": "00:00:30"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "HostsFilesSettings"
+        ],
+        "summary": "Updates the settings on this node. The watcher applies them without a restart.\nPaths refer to this server's filesystem, so the write never propagates to cluster peers.\nRequires `hostsfilessettings:write`.",
+        "operationId": "apiHostsFilesSettingsPatch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HostsFilesSettingsPatchRequest"
+              },
+              "example": {
+                "paths": [
+                  "/etc/ninlil/hosts.d"
+                ],
+                "expandDomain": null,
+                "timeToLiveSeconds": null,
+                "pollInterval": null
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuntimeSettingsWriteResult"
+                },
+                "examples": {
+                  "Applied at once": {
+                    "summary": "Every field written is read live, so the change takes effect at once.",
+                    "value": {
+                      "note": "Written to the configuration file. This setting is read live, so it takes effect immediately -- no restart required."
+                    }
+                  },
+                  "Process restart needed": {
+                    "summary": "The settings are read once, at startup.",
+                    "value": {
+                      "note": "Written to the configuration file. This setting is read once, at startup, so a restart is required before this change takes effect."
+                    }
+                  },
+                  "Mixed: root hints or trust anchors": {
+                    "summary": "The recursive settings when one write changes rootHintServersOverride or trustAnchorsOverride (read once) and a field that applies at once.",
+                    "value": {
+                      "note": "Written to the configuration file. Most of these settings take effect immediately; 'rootHintServersOverride'/'trustAnchorsOverride' are read once, at startup (or first seed), so a change to either of those two fields specifically requires a restart to take effect."
+                    }
+                  },
+                  "Mixed: ACME or cluster settings": {
+                    "summary": "The ACME and cluster settings when one write mixes a field read once at startup with one that applies at once.",
+                    "value": {
+                      "note": "Written to the configuration file. Some of these settings take effect immediately; the others are read once, at startup, so a change to them requires a restart to take effect."
+                    }
+                  },
+                  "Mixed: query log privacy level": {
+                    "summary": "The query log settings when one write changes privacyLevel (live) and any other field (restart).",
+                    "value": {
+                      "note": "Written to the configuration file. 'privacyLevel' took effect immediately, no restart required; every other field in this same write ('enable'/'retentionPeriod'/'maxRetainedEntries'/'cleanupInterval') is only read once, at startup, so a restart is still needed for those changes to take effect."
+                    }
+                  },
+                  "Mixed: DHCP lease sweep interval": {
+                    "summary": "The DHCP core settings when one write changes leaseExpirySweepInterval (next sweep) and any other field (restart).",
+                    "value": {
+                      "note": "Written to the configuration file. 'leaseExpirySweepInterval' takes effect at the next sweep, no restart required; every other field in this same write ('serverIdentifierAddress'/'offerHoldDuration'/'declinedAddressQuarantineDuration') is only read once, at startup, so a restart is still needed for those changes to take effect."
+                    }
+                  },
+                  "Mixed: outbound query pool size": {
+                    "summary": "The outbound query settings when one write changes poolSizePerAddressFamily (restart) and enableSourcePortPool or excludedSourcePorts (live).",
+                    "value": {
+                      "note": "Written to the configuration file. 'enableSourcePortPool'/'excludedSourcePorts' took effect immediately, no restart required; 'poolSizePerAddressFamily' in this same write is read once per address family, so a full process restart is needed for that change to take effect."
+                    }
+                  },
+                  "Outbound query pool size: process restart needed": {
+                    "summary": "The outbound query settings when a write changes only poolSizePerAddressFamily.",
+                    "value": {
+                      "note": "Written to the configuration file. 'poolSizePerAddressFamily' is read once per address family, when the first outbound query for that family creates its socket gate, so a full process restart is needed for this change to take effect."
+                    }
+                  },
+                  "Transport enabled or disabled": {
+                    "summary": "A transport write that changes only enable: the listener is started or stopped at once.",
+                    "value": {
+                      "note": "Written to the configuration file, and the underlying transport listener was started or stopped to match -- this transport's enabled/disabled state took effect immediately, no restart required."
+                    }
+                  },
+                  "Transport: listener restart needed": {
+                    "summary": "A transport write that changes a port, certificate or tuning value and no enable flag.",
+                    "value": {
+                      "note": "Written to the configuration file. This value is read once, when this transport's own listener starts, so restarting it specifically (POST /api/services/{name}/restart) -- or a full process restart -- is needed for this change to take effect."
+                    }
+                  },
+                  "Transport: enable flag plus listener restart": {
+                    "summary": "A transport write that changes enable and another field.",
+                    "value": {
+                      "note": "Written to the configuration file. This transport's enabled/disabled state took effect immediately, no restart required; every other field in this same write is read once when this transport's own listener starts, so restarting it specifically (POST /api/services/{name}/restart) -- or a full process restart -- is needed for those changes to take effect."
+                    }
+                  },
+                  "DNS over HTTPS: process restart needed": {
+                    "summary": "A DNS over HTTPS write that changes path or maxMessageSizeBytes and not enable.",
+                    "value": {
+                      "note": "Written to the configuration file. 'path' and 'maxMessageSizeBytes' are read once, when the web host maps its routes at startup, so a full process restart is needed for this change to take effect. Restarting the dns-over-https service does not apply it."
+                    }
+                  },
+                  "DNS over HTTPS: enable flag plus process restart": {
+                    "summary": "A DNS over HTTPS write that changes enable and path or maxMessageSizeBytes.",
+                    "value": {
+                      "note": "Written to the configuration file. The enabled/disabled state took effect immediately, no restart required; 'path' and 'maxMessageSizeBytes' in this same write are read once, when the web host maps its routes at startup, so a full process restart is needed for them. Restarting the dns-over-https service does not apply them."
+                    }
+                  },
+                  "Web listener: process restart needed": {
+                    "summary": "Every write to the web listener settings.",
+                    "value": {
+                      "note": "Written to the configuration file. This host's own HTTP/HTTPS listener is bound once, at process startup, before this request could even have been answered -- a full process restart is required before this change takes effect. Reconnect at the new address only after that restart completes."
+                    }
+                  },
+                  "Pipeline: service restart needed": {
+                    "summary": "A DNS pipeline write that changes only workerCount, maxConcurrentQueries or channelCapacity.",
+                    "value": {
+                      "note": "Written to the configuration file. 'workerCount'/'maxConcurrentQueries'/'channelCapacity' size a fixed worker pool, concurrency limit and queue built once, when this pipeline's own service starts -- restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for this change to take effect."
+                    }
+                  },
+                  "Pipeline: UDP limits plus service restart": {
+                    "summary": "A DNS pipeline write that changes a UDP safety field and a worker, concurrency or channel field.",
+                    "value": {
+                      "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
+                    }
+                  },
+                  "Notification request timeout for new webhook requests": {
+                    "summary": "A notification delivery write that changes only requestTimeout.",
+                    "value": {
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
+                    }
+                  },
+                  "Notifications: retry delays plus request timeout": {
+                    "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
+                    "value": {
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
+                    }
+                  },
+                  "Single sign-on: process restart needed": {
+                    "summary": "A single sign-on write that changes any field except displayName.",
+                    "value": {
+                      "note": "Written to the configuration file. The OpenID Connect authentication scheme reads 'enable', 'authority', 'clientId', 'clientSecret' and 'scopes' only once, while the application is starting up -- a restart is required before a change to any of them changes how admin sign-in through your identity provider works. 'displayName' applies at once."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
+      }
+    },
+    "/api/hosts-files-settings/status": {
+      "get": {
+        "tags": [
+          "HostsFilesSettings"
+        ],
+        "summary": "Returns the loader's last result for each configured path. Requires `hostsfilessettings:read`.",
+        "operationId": "apiHostsFilesSettingsStatusGet",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HostsFileStatus"
+                  }
+                },
+                "example": [
+                  {
+                    "path": "/etc/ninlil/hosts.d",
+                    "kind": "Directory",
+                    "entriesLoaded": 12,
+                    "invalidLines": 1,
+                    "lastLoadUtc": "2026-01-02T03:04:05+00:00",
+                    "lastError": null
+                  },
+                  {
+                    "path": "/etc/ninlil/extra-hosts",
+                    "kind": "Missing",
+                    "entriesLoaded": 0,
+                    "invalidLines": 0,
+                    "lastLoadUtc": null,
+                    "lastError": "Path does not exist."
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
+      }
+    },
     "/api/hygiene-settings": {
       "get": {
         "tags": [
@@ -34297,6 +34555,99 @@
         "additionalProperties": false,
         "description": "This record is the REST shape of the forwarding engine settings (configuration section\n`DnsServer:Forwarding`) that `GET /api/forwarding-settings` returns. Nothing in it\nis secret, so a `PATCH` to the same endpoint accepts the same fields. The forwarders\nthemselves are a separate resource (`/api/forwarders`); this record holds the on/off\nswitch, failover and health-check tuning, and the forwarded-answer cache settings that apply\nto all of them."
       },
+      "HostsFileStatus": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "nullable": true
+          },
+          "kind": {
+            "type": "string",
+            "nullable": true
+          },
+          "entriesLoaded": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "invalidLines": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastLoadUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "lastError": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "HostsFilesSettingsDetail": {
+        "type": "object",
+        "properties": {
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Absolute file or directory paths in the order used to choose PTR names.",
+            "nullable": true
+          },
+          "expandDomain": {
+            "type": "string",
+            "description": "The suffix appended to single-label names. An empty string disables expansion.",
+            "nullable": true
+          },
+          "timeToLiveSeconds": {
+            "type": "integer",
+            "description": "The lifetime of hosts-file DNS answers, in seconds.",
+            "format": "int32"
+          },
+          "pollInterval": {
+            "type": "string",
+            "description": "The time between checks for changes missed by file watchers.",
+            "format": "date-span"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Hosts-file settings in effect on this node."
+      },
+      "HostsFilesSettingsPatchRequest": {
+        "type": "object",
+        "properties": {
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Up to 32 absolute paths in the order used to choose PTR names. An empty list clears the paths.",
+            "nullable": true
+          },
+          "expandDomain": {
+            "type": "string",
+            "description": "The suffix to append to single-label names. Use an empty string to disable expansion.",
+            "nullable": true
+          },
+          "timeToLiveSeconds": {
+            "type": "integer",
+            "description": "The lifetime of hosts-file DNS answers, from 1 to 86,400 seconds.",
+            "format": "int32",
+            "nullable": true
+          },
+          "pollInterval": {
+            "type": "string",
+            "description": "The polling interval, from 1 second to 1 day.",
+            "format": "date-span",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "A partial update to the hosts-file settings on this node. Omitted or null fields retain their values."
+      },
       "HygieneSettingsDetail": {
         "type": "object",
         "properties": {
@@ -37874,6 +38225,9 @@
     },
     {
       "name": "ForwardingSettings"
+    },
+    {
+      "name": "HostsFilesSettings"
     },
     {
       "name": "HygieneSettings"

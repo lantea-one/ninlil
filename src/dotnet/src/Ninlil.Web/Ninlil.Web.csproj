@@ -231,6 +231,15 @@
   </ItemGroup>
   <!-- EndConditionalPackageProject:Ninlil.Dns.Server.Notifications -->
 
+  <!-- ConditionalPackageProject:Ninlil.Dns.Server.HostsFiles -->
+  <ItemGroup Condition="'$(USE_LOCAL_INCLUDES)' != 'false' And Exists('..\Ninlil.Dns.Server.HostsFiles\Ninlil.Dns.Server.HostsFiles.csproj')">
+    <ProjectReference Include="..\Ninlil.Dns.Server.HostsFiles\Ninlil.Dns.Server.HostsFiles.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(USE_LOCAL_INCLUDES)' == 'false' Or !Exists('..\Ninlil.Dns.Server.HostsFiles\Ninlil.Dns.Server.HostsFiles.csproj')">
+    <PackageReference Include="Ninlil.Dns.Server.HostsFiles" Version="*" />
+  </ItemGroup>
+  <!-- EndConditionalPackageProject:Ninlil.Dns.Server.HostsFiles -->
+
   <!-- ConditionalPackageProject:Ninlil.Dns.Server.Rewrites -->
   <ItemGroup Condition="'$(USE_LOCAL_INCLUDES)' != 'false' And Exists('..\Ninlil.Dns.Server.Rewrites\Ninlil.Dns.Server.Rewrites.csproj')">
     <ProjectReference Include="..\Ninlil.Dns.Server.Rewrites\Ninlil.Dns.Server.Rewrites.csproj" />

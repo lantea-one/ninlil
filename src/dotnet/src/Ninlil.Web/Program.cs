@@ -83,6 +83,7 @@ using Ninlil.Dns.Server.Events.ActiveMq.Extension;
 using Ninlil.Dns.Server.Events.RabbitMq.Extension;
 using Ninlil.Dns.Server.Filtering.Extension;
 using Ninlil.Dns.Server.Forwarding.Extension;
+using Ninlil.Dns.Server.HostsFiles.Extension;
 using Ninlil.Dns.Server.Notifications.Extension;
 using Ninlil.Dns.Server.Presets.Extension;
 using Ninlil.Dns.Server.QueryLog.Extension;
@@ -598,9 +599,9 @@ builder.Services.AddNinlilDnsServerCore(builder.Configuration);
 
 // An enabled TKEY resolver handles key exchanges before any zone or forwarding resolver.
 // Registration order matters for the IDnsQueryResolver implementations:
-// DnsQueryDispatcher tries them in registration order, so Authoritative comes before
-// Forwarding, which comes before Recursive (see ServiceCollectionForwardingExtension). An
-// authoritative answer wins, a configured forwarder is tried next, and iterative resolution is
+// DnsQueryDispatcher tries them in registration order, so authoritative zones win over
+// hosts files. For bare names, the local guard checks DHCP before hosts files.
+// Forwarding handles remaining queries before iterative resolution, which is
 // the last resort. Tsig and Dnssec come first because the zone-transfer and zone-signing
 // services depend on them. Each feature stays behind its Enable flag or per-zone settings;
 // registering it only makes it available.
@@ -642,6 +643,7 @@ builder.Services.AddScoped<Ninlil.Web.ClusterSync.ClusterConfigSyncSettingsRecor
 
 builder.Services.AddNinlilDnsServerDnssec(builder.Configuration);
 builder.Services.AddNinlilDnsServerAuthoritative(builder.Configuration);
+builder.Services.AddNinlilDnsServerHostsFiles(builder.Configuration);
 builder.Services.AddNinlilDnsServerAcme(builder.Configuration);
 builder.Services.AddNinlilDnsServerForwarding(builder.Configuration);
 

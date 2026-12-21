@@ -103,6 +103,8 @@ api/forwarders.service.ts
 api/forwarders.serviceInterface.ts
 api/forwardingSettings.service.ts
 api/forwardingSettings.serviceInterface.ts
+api/hostsFilesSettings.service.ts
+api/hostsFilesSettings.serviceInterface.ts
 api/hygieneSettings.service.ts
 api/hygieneSettings.serviceInterface.ts
 api/identitySettings.service.ts
@@ -390,6 +392,9 @@ model/forwarderDetailPagedResult.ts
 model/forwarderFailoverStrategyEnum.ts
 model/forwarderWriteRequest.ts
 model/forwardingSettingsDetail.ts
+model/hostsFileStatus.ts
+model/hostsFilesSettingsDetail.ts
+model/hostsFilesSettingsPatchRequest.ts
 model/hygieneSettingsDetail.ts
 model/identitySettingsDetail.ts
 model/instantPauseRequest.ts

@@ -1,0 +1,227 @@
+@if (loading()) {
+  <c-spinner aria-label="Loading hosts file settings" />
+}
+
+@if (errorMessage(); as message) {
+  <c-alert color="danger" role="alert">{{ message }}</c-alert>
+}
+
+@if (loaded()) {
+  <c-card>
+    <c-card-header><h2>Hosts Files</h2></c-card-header>
+    <c-card-body>
+      <p>
+        Ninlil reads these paths from this node's file system. The paths are not copied to cluster
+        peers. For names without a dot, DHCP-registered names take precedence over hosts files.
+      </p>
+      <form [formGroup]="form" (ngSubmit)="save()">
+        <fieldset [disabled]="saving()">
+          <legend>File and directory paths</legend>
+          <p id="hosts-files-paths-help" cFormText>
+            Enter absolute paths to files or directories. Ninlil reads them in order and uses the
+            first name it finds for each address in reverse (PTR) lookups.
+          </p>
+          @if (!paths.length) {
+            <p>No paths configured.</p>
+          }
+
+          <div>
+            @for (path of paths.controls; track path; let index = $index) {
+              <div class="path-row">
+                <div class="path-field">
+                  <label cLabel [for]="'hosts-files-path-' + index">Path {{ index + 1 }}</label>
+                  <input
+                    cFormControl
+                    [id]="'hosts-files-path-' + index"
+                    [formControl]="path"
+                    [readOnly]="!canWrite"
+                    [attr.aria-invalid]="path.invalid && path.touched"
+                    [attr.aria-describedby]="
+                      path.invalid && path.touched
+                        ? 'hosts-files-paths-help hosts-files-path-error-' + index
+                        : 'hosts-files-paths-help'
+                    "
+                  />
+                  @if (path.invalid && path.touched) {
+                    <div class="text-danger" [id]="'hosts-files-path-error-' + index">
+                      Enter an absolute path.
+                    </div>
+                  }
+                </div>
+                @if (canWrite) {
+                  <div class="path-actions">
+                    <button
+                      cButton
+                      color="secondary"
+                      variant="outline"
+                      type="button"
+                      [disabled]="index === 0"
+                      [attr.aria-label]="'Move path ' + (index + 1) + ' up'"
+                      (click)="movePath(index, -1)"
+                    >
+                      Move up
+                    </button>
+                    <button
+                      cButton
+                      color="secondary"
+                      variant="outline"
+                      type="button"
+                      [disabled]="index === paths.length - 1"
+                      [attr.aria-label]="'Move path ' + (index + 1) + ' down'"
+                      (click)="movePath(index, 1)"
+                    >
+                      Move down
+                    </button>
+                    <button
+                      cButton
+                      color="danger"
+                      variant="outline"
+                      type="button"
+                      [attr.aria-label]="'Remove path ' + (index + 1)"
+                      (click)="removePath(index)"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+
+          @if (canWrite) {
+            <button
+              cButton
+              color="secondary"
+              variant="outline"
+              type="button"
+              [disabled]="paths.length >= maximumPaths"
+              (click)="addPath()"
+            >
+              Add path
+            </button>
+            @if (paths.length >= maximumPaths) {
+              <p cFormText>You can configure up to {{ maximumPaths }} paths.</p>
+            }
+          }
+
+          <div class="setting-fields">
+            <div>
+              <label cLabel for="hosts-files-expand-domain">Expand domain</label>
+              <input
+                cFormControl
+                id="hosts-files-expand-domain"
+                formControlName="expandDomain"
+                [readOnly]="!canWrite"
+                aria-describedby="hosts-files-domain-help"
+                [attr.aria-invalid]="
+                  form.controls.expandDomain.touched && form.controls.expandDomain.invalid
+                "
+              />
+              <p id="hosts-files-domain-help" cFormText>
+                A name such as nas also answers as nas.home.example when the domain is home.example.
+                Leave this blank to disable expansion.
+              </p>
+              @if (form.controls.expandDomain.touched && form.controls.expandDomain.invalid) {
+                <p class="text-danger">Enter a valid DNS domain.</p>
+              }
+            </div>
+            <div>
+              <label cLabel for="hosts-files-ttl">Time to live (seconds)</label>
+              <input
+                cFormControl
+                id="hosts-files-ttl"
+                formControlName="timeToLiveSeconds"
+                type="number"
+                min="1"
+                max="86400"
+                step="1"
+                [readOnly]="!canWrite"
+                aria-describedby="hosts-files-ttl-help"
+                [attr.aria-invalid]="
+                  form.controls.timeToLiveSeconds.touched && form.controls.timeToLiveSeconds.invalid
+                "
+              />
+              <p id="hosts-files-ttl-help" cFormText>Use a whole number from 1 to 86,400.</p>
+            </div>
+            <div>
+              <label cLabel for="hosts-files-poll-interval">Poll interval</label>
+              <input
+                cFormControl
+                id="hosts-files-poll-interval"
+                formControlName="pollInterval"
+                [readOnly]="!canWrite"
+                aria-describedby="hosts-files-poll-help"
+                [attr.aria-invalid]="
+                  form.controls.pollInterval.touched && form.controls.pollInterval.invalid
+                "
+              />
+              <p id="hosts-files-poll-help" cFormText>
+                Time between file checks. Use hours:minutes:seconds, from 00:00:01 to 1.00:00:00.
+              </p>
+            </div>
+          </div>
+          @if (canWrite) {
+            <button cButton color="primary" type="submit">
+              {{ saving() ? 'Saving…' : 'Save' }}
+            </button>
+          }
+        </fieldset>
+      </form>
+    </c-card-body>
+  </c-card>
+}
+
+<c-card class="status-card">
+  <c-card-header>
+    <div class="status-header">
+      <h2>Load status</h2>
+      <button
+        cButton
+        color="secondary"
+        variant="outline"
+        type="button"
+        [disabled]="statusLoading() || saving()"
+        (click)="refreshStatus()"
+      >
+        Refresh status
+      </button>
+    </div>
+  </c-card-header>
+  <c-card-body [attr.aria-busy]="statusLoading()">
+    <p>File changes can take a poll interval to appear here. Refresh to check again.</p>
+    @if (statusLoading()) {
+      <c-spinner aria-label="Loading hosts file status" />
+    }
+    @if (statusError(); as message) {
+      <c-alert color="danger" role="alert">{{ message }}</c-alert>
+    }
+    @if (status().length) {
+      <table cTable [responsive]="true">
+        <thead>
+          <tr>
+            <th scope="col">Path</th>
+            <th scope="col">Kind</th>
+            <th scope="col">Entries</th>
+            <th scope="col">Invalid lines</th>
+            <th scope="col">Last load</th>
+            <th scope="col">Last error</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (entry of status(); track $index) {
+            <tr>
+              <th class="status-path" scope="row">{{ entry.path }}</th>
+              <td>{{ entry.kind }}</td>
+              <td>{{ entry.entriesLoaded }}</td>
+              <td>{{ entry.invalidLines }}</td>
+              <td>{{ entry.lastLoadUtc ? (entry.lastLoadUtc | date: 'medium') : 'Never' }}</td>
+              <td [class.text-danger]="entry.lastError">{{ entry.lastError || 'None' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else if (!statusLoading() && !statusError()) {
+      <p>No load status to display.</p>
+    }
+  </c-card-body>
+</c-card>

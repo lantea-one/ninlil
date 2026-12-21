@@ -62,6 +62,11 @@ export const SETTINGS_NAV_GROUPS: readonly SettingsNavGroup[] = [
       },
       { label: 'Transports', path: '/settings/transports', permission: 'transportsettings:read' },
       { label: 'Forwarding', path: '/settings/forwarding', permission: 'forwardingsettings:read' },
+      {
+        label: 'Hosts Files',
+        path: '/settings/hosts-files',
+        permission: 'hostsfilessettings:read',
+      },
       { label: 'Pipeline', path: '/settings/pipeline', permission: 'dnspipelinesettings:read' },
       { label: 'Rate limiting', path: '/settings/rate-limiting', permission: 'ratelimiting:read' },
       {

@@ -1695,4 +1695,34 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
     )]
     public async Task Patch_OnDhcpRaSettingsAtABoundary_IsAccepted(string url, string body) =>
         await AssertAcceptedAsync(url, body);
+
+    private const string HostsFiles = "/api/hosts-files-settings";
+
+    /// <summary>Rejects invalid hosts-file settings without changing the runtime file.</summary>
+    [Theory]
+    [InlineData(HostsFiles, """{"paths":"invalid"}""", "paths")]
+    [InlineData(HostsFiles, """{"paths":[null]}""", "paths")]
+    [InlineData(HostsFiles, """{"expandDomain":"-bad.example"}""", "expandDomain")]
+    [InlineData(HostsFiles, """{"timeToLiveSeconds":0}""", "timeToLiveSeconds")]
+    [InlineData(HostsFiles, """{"timeToLiveSeconds":86401}""", "timeToLiveSeconds")]
+    [InlineData(HostsFiles, """{"pollInterval":"00:00:00.999"}""", "pollInterval")]
+    [InlineData(HostsFiles, """{"pollInterval":"1.00:00:00.001"}""", "pollInterval")]
+    public async Task Patch_OnHostsFilesSettingsWithAnInvalidValue_ReturnsBadRequestAndWritesNothing(
+        string url,
+        string body,
+        string fieldName
+    ) => await AssertRejectedAsync(url, body, fieldName);
+
+    /// <summary>Accepts the documented minimum and maximum values for hosts-file settings.</summary>
+    [Theory]
+    [InlineData(
+        HostsFiles,
+        """{"timeToLiveSeconds":1,"pollInterval":"00:00:01","expandDomain":""}"""
+    )]
+    [InlineData(
+        HostsFiles,
+        """{"timeToLiveSeconds":86400,"pollInterval":"1.00:00:00","expandDomain":"lan.example"}"""
+    )]
+    public async Task Patch_OnHostsFilesSettingsAtABoundary_IsAccepted(string url, string body) =>
+        await AssertAcceptedAsync(url, body);
 }
