@@ -61,10 +61,8 @@ public class DhcpDnsRegistrationService(
     private const uint DhcpRecordTimeToLiveSeconds = 300;
 
     /// <summary>
-    ///     This method handles one <c>DhcpLeaseChangedEvent</c>: it reads the lease (the event
-    ///     carries only its identifier) and acts on the row's state as it is now, not on the
-    ///     event's kind, so events handled out of order, or after a later change, still leave
-    ///     the record that matches the row. An <see cref="LeaseStateEnum.Active" /> lease takes
+    ///     Handles a <c>DhcpLeaseChangedEvent</c> by reading the current lease. This keeps
+    ///     DNS in sync even when events arrive late or out of order. An <see cref="LeaseStateEnum.Active" /> lease takes
     ///     the grant path; an <see cref="LeaseStateEnum.Expired" /> or
     ///     <see cref="LeaseStateEnum.Released" /> one (including a <c>declined:</c> quarantine
     ///     row) takes the removal path; an <see cref="LeaseStateEnum.Offered" /> or

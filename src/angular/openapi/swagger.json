@@ -15723,10 +15723,11 @@
                   "value": {
                     "enableHmacSigning": false,
                     "hmacSigningSecret": null,
-                    "name": "DNS operator",
+                    "name": "Device and lease alerts",
                     "kind": "Email",
                     "eventTypeNames": [
-                      "DnsZoneChanged"
+                      "ClientDiscovered",
+                      "DhcpLeaseChanged"
                     ],
                     "targetUrl": null,
                     "authMode": null,
@@ -15736,7 +15737,7 @@
                     "emailRecipients": [
                       "operator@example.test"
                     ],
-                    "emailSubjectTemplate": "DNS zone {{event.zoneName}} changed",
+                    "emailSubjectTemplate": "Ninlil alert for {{event.clientIdentifier}}",
                     "emailBodyTemplate": "<p>{{eventType}} occurred at {{occurredAtUtc}}.</p>",
                     "maxDeliveryAttempts": null,
                     "isDisabled": false,
@@ -15813,7 +15814,21 @@
                   "items": {
                     "type": "string"
                   }
-                }
+                },
+                "example": [
+                  "DnsZoneChanged",
+                  "DnsCacheEvicted",
+                  "DnssecZoneResigningCompleted",
+                  "AcmeCertificateRenewalSucceeded",
+                  "AcmeCertificateRenewalFailed",
+                  "CloudDnsZoneSyncFailed",
+                  "TrustAnchorRollover",
+                  "ClientDiscovered",
+                  "ClientWentOffline",
+                  "ClientCameOnline",
+                  "ClientAddressChanged",
+                  "DhcpLeaseChanged"
+                ]
               }
             }
           }
@@ -15912,10 +15927,12 @@
                 "$ref": "#/components/schemas/NotificationChannelWriteRequest"
               },
               "example": {
-                "name": "DNS operator",
+                "name": "Device and lease alerts",
                 "kind": "Email",
                 "eventTypeNames": [
-                  "DnsZoneChanged"
+                  "ClientWentOffline",
+                  "ClientCameOnline",
+                  "ClientAddressChanged"
                 ],
                 "targetUrl": null,
                 "authMode": null,
@@ -15926,7 +15943,7 @@
                   "operator@example.test",
                   "dns-team@example.test"
                 ],
-                "emailSubjectTemplate": "DNS zone {{event.zoneName}} changed",
+                "emailSubjectTemplate": "Ninlil alert for {{event.clientIdentifier}}",
                 "emailBodyTemplate": "<p>{{eventType}} occurred at {{occurredAtUtc}}.</p>",
                 "maxDeliveryAttempts": 2,
                 "isDisabled": false,

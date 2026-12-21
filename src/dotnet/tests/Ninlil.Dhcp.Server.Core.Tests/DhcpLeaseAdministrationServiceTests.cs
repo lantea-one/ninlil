@@ -90,6 +90,11 @@ public sealed class DhcpLeaseAdministrationServiceTests : IAsyncLifetime
             Assert.Single(_host.PublishedEvents) as DhcpLeaseChangedEvent;
         Assert.NotNull(publishedEvent);
         Assert.Equal(grantedLease.Id, publishedEvent.LeaseId);
+        Assert.Equal(grantedLease.IpAddress, publishedEvent.IpAddress);
+        Assert.Equal(grantedLease.ClientIdentifier, publishedEvent.ClientIdentifier);
+        Assert.Equal(grantedLease.ScopeName, publishedEvent.ScopeName);
+        Assert.Equal(grantedLease.HostName, publishedEvent.HostName);
+        Assert.Equal(grantedLease.ProtocolVersion, publishedEvent.ProtocolVersion);
         Assert.Equal(DhcpLeaseChangeKindEnum.Released, publishedEvent.ChangeKind);
 
         // A second client's DISCOVER now succeeds and is offered the same address.

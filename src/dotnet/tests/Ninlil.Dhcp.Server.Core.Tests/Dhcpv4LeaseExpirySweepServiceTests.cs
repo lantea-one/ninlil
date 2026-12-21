@@ -62,6 +62,11 @@ public sealed class Dhcpv4LeaseExpirySweepServiceTests : IAsyncLifetime
         );
         Assert.Equal(DhcpLeaseChangeKindEnum.Expired, published.ChangeKind);
         Assert.Equal(lease.Id, published.LeaseId);
+        Assert.Equal(lease.IpAddress, published.IpAddress);
+        Assert.Equal(lease.ClientIdentifier, published.ClientIdentifier);
+        Assert.Equal(lease.ScopeName, published.ScopeName);
+        Assert.Equal(lease.HostName, published.HostName);
+        Assert.Equal(lease.ProtocolVersion, published.ProtocolVersion);
     }
 
     [Fact]

@@ -69,7 +69,7 @@ public static class ServiceCollectionNotificationsExtension
 
         // One NotificationDeliverySubscriber<TEvent> per notification event type. DnsServerEventDispatcher
         // resolves subscribers for an event's exact runtime type, so the generic class closed
-        // over each type is enough. These seven registrations must match
+        // over each type is enough. These registrations must match
         // NotificationEventCatalog.EventTypes, which decides what a subscription may name.
         instance.AddSingleton<
             IDnsServerEventSubscriber<DnsZoneChangedEvent>,
@@ -98,6 +98,26 @@ public static class ServiceCollectionNotificationsExtension
         instance.AddSingleton<
             IDnsServerEventSubscriber<TrustAnchorRolloverEvent>,
             NotificationDeliverySubscriber<TrustAnchorRolloverEvent>
+        >();
+        instance.AddSingleton<
+            IDnsServerEventSubscriber<ClientDiscoveredEvent>,
+            NotificationDeliverySubscriber<ClientDiscoveredEvent>
+        >();
+        instance.AddSingleton<
+            IDnsServerEventSubscriber<ClientWentOfflineEvent>,
+            NotificationDeliverySubscriber<ClientWentOfflineEvent>
+        >();
+        instance.AddSingleton<
+            IDnsServerEventSubscriber<ClientCameOnlineEvent>,
+            NotificationDeliverySubscriber<ClientCameOnlineEvent>
+        >();
+        instance.AddSingleton<
+            IDnsServerEventSubscriber<ClientAddressChangedEvent>,
+            NotificationDeliverySubscriber<ClientAddressChangedEvent>
+        >();
+        instance.AddSingleton<
+            IDnsServerEventSubscriber<DhcpLeaseChangedEvent>,
+            NotificationDeliverySubscriber<DhcpLeaseChangedEvent>
         >();
 
         // We're done, return the IServiceCollection instance.

@@ -47,3 +47,29 @@ h3 {
   margin: var(--ninlil-space-2) 0 0;
   font-size: var(--ninlil-font-size-md);
 }
+
+.event-picker-label {
+  font-size: var(--ninlil-font-size-base);
+}
+
+.event-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ninlil-space-3) var(--ninlil-space-5);
+}
+
+.event-group {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.event-group-label {
+  font-size: var(--ninlil-font-size-sm);
+  font-weight: 600;
+}
+
+.event-description {
+  margin: 0 0 var(--ninlil-space-2);
+  font-size: var(--ninlil-font-size-xs);
+  color: var(--cui-secondary-color);
+}

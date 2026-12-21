@@ -4,11 +4,11 @@ namespace Ninlil.Dns.Server.Core.Events.Broker;
 /// <summary>
 ///     This class is the single classification point for every <see cref="IDnsServerEvent" />
 ///     type. Each type has a short, stable name, used as
-///     <see cref="DnsServerEventEnvelope.EventTypeName" /> and as webhook subscription event
+///     <see cref="DnsServerEventEnvelope.EventTypeName" /> and as notification channel event
 ///     name, and <see cref="DnsServerEventDeliveryFlags" /> that decide whether the type may be
 ///     dropped under load and whether it crosses the message broker. Explicit names, rather than
 ///     <see cref="Type.FullName" />, survive a class rename or namespace move without breaking
-///     queued broker messages or stored webhook subscriptions.
+///     queued broker messages or stored notification channels.
 ///     <para>
 ///         Every event type is listed here. Local delivery never depends on registration: the
 ///         publisher delivers an unlisted type to local subscribers and only skips the broker for
@@ -36,7 +36,7 @@ public static class DnsServerEventTypeRegistry
         ["DnsQueryAnswered"] = (typeof(DnsQueryAnsweredEvent), LossyBroker),
         ["DnsZoneChanged"] = (typeof(DnsZoneChangedEvent), Broker),
         ["DnsCacheEvicted"] = (typeof(DnsCacheEvictedEvent), Broker),
-        // Events chosen as webhook subscription targets, alongside the ones above.
+        // Events available to notification channels, alongside the ones above.
         ["DnssecZoneResigningCompleted"] = (typeof(DnssecZoneResigningCompletedEvent), Broker),
         ["AcmeCertificateRenewalSucceeded"] = (
             typeof(AcmeCertificateRenewalSucceededEvent),
@@ -45,13 +45,17 @@ public static class DnsServerEventTypeRegistry
         ["AcmeCertificateRenewalFailed"] = (typeof(AcmeCertificateRenewalFailedEvent), Broker),
         ["CloudDnsZoneSyncFailed"] = (typeof(CloudDnsZoneSyncFailedEvent), Broker),
         ["TrustAnchorRollover"] = (typeof(TrustAnchorRolloverEvent), Broker),
+        ["ClientDiscovered"] = (typeof(ClientDiscoveredEvent), Broker),
+        ["ClientWentOffline"] = (typeof(ClientWentOfflineEvent), Broker),
+        ["ClientCameOnline"] = (typeof(ClientCameOnlineEvent), Broker),
+        ["ClientAddressChanged"] = (typeof(ClientAddressChangedEvent), Broker),
+        ["DhcpLeaseChanged"] = (typeof(DhcpLeaseChangedEvent), Broker),
         // Change events that carry ids and flags only.
         ["DnsFilterListChanged"] = (typeof(DnsFilterListChangedEvent), Broker),
         ["DnsFilterListEntryChanged"] = (typeof(DnsFilterListEntryChangedEvent), Broker),
         ["DnsForwarderChanged"] = (typeof(DnsForwarderChangedEvent), Broker),
         ["DnsRewriteChanged"] = (typeof(DnsRewriteChangedEvent), Broker),
         ["DnsAccessControlRuleChanged"] = (typeof(DnsAccessControlRuleChangedEvent), Broker),
-        ["DhcpLeaseChanged"] = (typeof(DhcpLeaseChangedEvent), Broker),
         ["UserAccountChanged"] = (typeof(UserAccountChangedEvent), Broker),
         ["RoleChanged"] = (typeof(RoleChangedEvent), Broker),
         // Carries settings values in clear (secrets included): never crosses the broker.

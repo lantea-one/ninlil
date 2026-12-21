@@ -712,6 +712,8 @@ partial class NinlilDnsContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("ClientId");
 
+                b.HasIndex("LastSeenUtc");
+
                 b.HasIndex("ClientIdentifier", "ProtocolVersion")
                     .IsUnique();
 

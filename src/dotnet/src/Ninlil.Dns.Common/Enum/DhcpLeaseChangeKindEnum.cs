@@ -6,11 +6,9 @@ namespace Ninlil.Dns.Common.Enum;
 
 /// <summary>
 ///     This enumeration describes what happened to a DHCP lease when
-///     <c>Server.Core.Events.DhcpLeaseChangedEvent</c> is published for it. Apart from the lease
-///     identifier it is the only data the event carries; subscribers such as
-///     <c>Ninlil.Dhcp.Server.DnsIntegration.DhcpDnsRegistrationService</c> re-read the lease from
-///     <c>ILeaseRepository</c>, as with other id-only events like <c>DnsFilterListChangedEvent</c>
-///     and <c>UserAccountChangedEvent</c>.
+///     <c>Server.Core.Events.DhcpLeaseChangedEvent</c> is published for it.
+///     Notifications include lease details. Subscribers that need the current state
+///     can read the lease by its identifier.
 /// </summary>
 [JsonConverter<EnumDescriptionJsonConverter<DhcpLeaseChangeKindEnum>>]
 public enum DhcpLeaseChangeKindEnum

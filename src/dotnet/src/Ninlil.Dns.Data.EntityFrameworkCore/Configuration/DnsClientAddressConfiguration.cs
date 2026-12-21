@@ -37,6 +37,9 @@ public class DnsClientAddressConfiguration : IEntityTypeConfiguration<DnsClientA
         // A device's addresses are often loaded by device.
         builder.HasIndex(address => address.ClientId);
 
+        // The offline transition sweep selects a window of last sightings.
+        builder.HasIndex(address => address.LastSeenUtc);
+
         // The time columns are stored as UTC ticks so they can be ordered on SQLite (see
         // NinlilDnsContext); SearchByClientIdAsync orders by creation time.
         builder

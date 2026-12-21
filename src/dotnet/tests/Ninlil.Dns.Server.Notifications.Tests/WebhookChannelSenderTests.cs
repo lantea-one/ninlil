@@ -191,6 +191,64 @@ public sealed class WebhookChannelSenderTests
         Assert.Equal(0, harness.UnitOfWork.SaveChangesCallCount);
     }
 
+    /// <summary>Lease notifications expose the address and identifying fields in the default envelope.</summary>
+    [Fact]
+    public async Task Deliver_WithADhcpLeaseChange_SendsLeaseDetailsInTheEnvelope()
+    {
+        using Harness harness = new();
+        NotificationChannelEntity channel = CreateChannel("lease");
+        channel.EventTypeNames = ["DhcpLeaseChanged"];
+        DhcpLeaseChangedEvent domainEvent = new(
+            DateTimeOffset.UnixEpoch,
+            Guid.NewGuid(),
+            DhcpLeaseChangeKindEnum.Granted
+        )
+        {
+            IpAddress = "192.0.2.12",
+            ClientIdentifier = "02:00:00:00:00:01",
+            HostName = "example.test",
+            ScopeName = "Example scope",
+            ProtocolVersion = InternetProtocolVersionEnum.IPv4,
+        };
+
+        await harness.Service([channel]).DeliverAsync(domainEvent, CancellationToken.None);
+
+        using JsonDocument body = JsonDocument.Parse(Assert.Single(harness.Handler.Requests).Body);
+        Assert.Equal("DhcpLeaseChanged", body.RootElement.GetProperty("eventType").GetString());
+        JsonElement data = body.RootElement.GetProperty("data");
+        Assert.Equal(domainEvent.LeaseId, data.GetProperty("leaseId").GetGuid());
+        Assert.Equal("192.0.2.12", data.GetProperty("ipAddress").GetString());
+        Assert.Equal("02:00:00:00:00:01", data.GetProperty("clientIdentifier").GetString());
+        Assert.Equal("example.test", data.GetProperty("hostName").GetString());
+        Assert.Equal("Example scope", data.GetProperty("scopeName").GetString());
+        Assert.Equal("IPv4", data.GetProperty("protocolVersion").GetString());
+    }
+
+    /// <summary>Presence templates can render the device name, identifier and address.</summary>
+    [Fact]
+    public async Task Deliver_WithAClientDiscovery_RendersPresenceFieldsInThePayload()
+    {
+        using Harness harness = new();
+        NotificationChannelEntity channel = CreateChannel("presence");
+        channel.EventTypeNames = ["ClientDiscovered"];
+        channel.PayloadTemplate =
+            """{"name":"{{event.displayName}}","identifier":"{{event.clientIdentifier}}","address":"{{event.address}}"}""";
+        ClientDiscoveredEvent domainEvent = new(
+            DateTimeOffset.UnixEpoch,
+            Guid.NewGuid(),
+            "example.test",
+            "02:00:00:00:00:01",
+            "192.0.2.12"
+        );
+
+        await harness.Service([channel]).DeliverAsync(domainEvent, CancellationToken.None);
+
+        using JsonDocument body = JsonDocument.Parse(Assert.Single(harness.Handler.Requests).Body);
+        Assert.Equal("example.test", body.RootElement.GetProperty("name").GetString());
+        Assert.Equal("02:00:00:00:00:01", body.RootElement.GetProperty("identifier").GetString());
+        Assert.Equal("192.0.2.12", body.RootElement.GetProperty("address").GetString());
+    }
+
     private static NotificationChannelEntity CreateChannel(string name) =>
         new()
         {

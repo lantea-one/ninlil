@@ -34,7 +34,7 @@ public static class ServiceCollectionClientIdentityExtension
     ///         Also registers passive client presence tracking: <see cref="ClientPresenceOptions" />,
     ///         the in-memory <see cref="ClientPresenceTracker" /> (as <see cref="IClientPresenceRecorder" />
     ///         too, so any project can record a sighting through the <c>Server.Core</c> contract),
-    ///         the background flush and neighbor-table sampling services, and the DNS query
+    ///         the flush, offline transition and neighbor-table sampling services, and the DNS query
     ///         subscriber that turns every answered query into a sighting.
     ///     </para>
     ///     <para>
@@ -73,7 +73,11 @@ public static class ServiceCollectionClientIdentityExtension
             provider.GetRequiredService<ClientPresenceTracker>()
         );
         instance.AddSingleton<INeighborTableReader, NetlinkNeighborTableReader>();
-        instance.AddHostedService<ClientPresenceFlushService>();
+        instance.AddSingleton<ClientPresenceFlushService>();
+        instance.AddHostedService(provider =>
+            provider.GetRequiredService<ClientPresenceFlushService>()
+        );
+        instance.AddHostedService<ClientPresenceTransitionService>();
         instance.AddHostedService<DiscoveredClientRetentionService>();
         instance.AddHostedService<NeighborTablePresenceService>();
         instance.AddSingleton<

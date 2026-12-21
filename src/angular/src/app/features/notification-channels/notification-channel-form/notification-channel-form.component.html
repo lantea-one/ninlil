@@ -33,24 +33,42 @@
           </select>
         </div>
 
-        <div class="field full-width">
-          <label cLabel for="webhook-event-types">Event types</label>
-          <select
-            cSelect
-            id="webhook-event-types"
-            formControlName="eventTypeNames"
-            multiple
-            [size]="eventTypeOptions().length || 1"
-          >
-            @for (eventType of eventTypeOptions(); track eventType) {
-              <option [value]="eventType">{{ eventType }}</option>
+        <fieldset class="field full-width" id="webhook-event-types">
+          <legend class="event-picker-label">Event types</legend>
+          <div class="event-groups">
+            @for (group of eventTypeGroups(); track group.label; let groupIndex = $index) {
+              <fieldset class="event-group">
+                <legend class="event-group-label">{{ group.label }}</legend>
+                @for (event of group.options; track event.name; let eventIndex = $index) {
+                  @let checkboxId = 'notification-event-' + groupIndex + '-' + eventIndex;
+                  <c-form-check>
+                    <input
+                      #eventCheckbox
+                      cFormCheckInput
+                      type="checkbox"
+                      [id]="checkboxId"
+                      [value]="event.name"
+                      [checked]="form.controls.eventTypeNames.value.includes(event.name)"
+                      [attr.aria-describedby]="
+                        event.description ? checkboxId + '-description' : null
+                      "
+                      (change)="updateEventSelection(event.name, eventCheckbox.checked)"
+                    />
+                    <label cFormCheckLabel [for]="checkboxId">{{ event.label }}</label>
+                    @if (event.description) {
+                      <p class="event-description" [id]="checkboxId + '-description'">
+                        {{ event.description }}
+                      </p>
+                    }
+                  </c-form-check>
+                }
+              </fieldset>
             }
-          </select>
-          <p class="hint">Ctrl/Cmd-click (or Shift-click for a range) to select more than one.</p>
+          </div>
           @if (form.controls.eventTypeNames.hasError('required')) {
             <div class="field-error">Select at least one event type.</div>
           }
-        </div>
+        </fieldset>
 
         <section class="field-row">
           <div class="field">

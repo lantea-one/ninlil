@@ -759,6 +759,11 @@ public class NotificationChannelCrudTests(NinlilDnsWebApplicationFactory factory
 
         string[] names = await client.GetFromJsonAsync<string[]>($"{ChannelsPath}/event-types");
 
+        Assert.Contains("ClientDiscovered", names);
+        Assert.Contains("ClientWentOffline", names);
+        Assert.Contains("ClientCameOnline", names);
+        Assert.Contains("ClientAddressChanged", names);
+        Assert.Contains("DhcpLeaseChanged", names);
         Assert.Equal(
             NotificationEventCatalog.EventTypeNames.Order(StringComparer.Ordinal),
             names.Order(StringComparer.Ordinal)

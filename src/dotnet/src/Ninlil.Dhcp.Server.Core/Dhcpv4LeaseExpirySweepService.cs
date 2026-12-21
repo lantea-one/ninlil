@@ -150,7 +150,7 @@ public sealed class Dhcpv4LeaseExpirySweepService(
 
             expired++;
             eventPublisher.Publish(
-                new DhcpLeaseChangedEvent(now, lease.Id, DhcpLeaseChangeKindEnum.Expired)
+                LeaseChangeEventFactory.Create(now, lease, DhcpLeaseChangeKindEnum.Expired)
             );
         }
 

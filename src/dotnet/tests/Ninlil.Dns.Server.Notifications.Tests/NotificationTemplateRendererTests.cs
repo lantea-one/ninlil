@@ -94,7 +94,10 @@ public sealed class NotificationTemplateRendererTests
             {{eventType}} {{occurredAtUtc}} {{server.hostName}} {{event.zoneName}}
             {{event.reason}} {{event.entryCount}} {{event.signatureExpiresAtUtc}}
             {{event.domain}} {{event.expiresAtUtc}} {{event.errorMessage}}
-            {{event.keyTag}} {{event.newState}} {{event.nope}} {{event.ZoneName}} {{event.nope}} {{event.reason + 1}}
+            {{event.keyTag}} {{event.newState}} {{event.clientId}} {{event.displayName}}
+            {{event.clientIdentifier}} {{event.address}} {{event.leaseId}} {{event.changeKind}}
+            {{event.ipAddress}} {{event.hostName}} {{event.scopeName}} {{event.protocolVersion}}
+            {{event.nope}} {{event.ZoneName}} {{event.nope}} {{event.reason + 1}}
             """;
 
         Assert.Equal(

@@ -80,6 +80,7 @@ public sealed class MongoIndexCatalogTests(MongoDbEngineFixture fixture)
             "ClientIdentifier:1,ProtocolVersion:1",
             "ClientId:1",
             "LastSeenUtc:1",
+            "LastSeenUtc.DateTime:1",
         ],
         ["NinlilDnsClientGroupNetworks"] = ["ClientGroupId:1"],
         ["NinlilDnsClientGroupListAssignments"] = ["ClientGroupId:1", "ListId:1"],

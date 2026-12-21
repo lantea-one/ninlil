@@ -7,15 +7,8 @@ namespace Ninlil.Dns.Server.Notifications;
 
 /// <summary>
 ///     This class is the <see cref="IDnsServerEventSubscriber{TEvent}" /> for notifications,
-///     registered once for each of the seven notification event types (<c>DnsZoneChangedEvent</c>,
-///     <c>DnsCacheEvictedEvent</c>, <c>DnssecZoneResigningCompletedEvent</c>,
-///     <c>AcmeCertificateRenewalSucceededEvent</c>, <c>AcmeCertificateRenewalFailedEvent</c>,
-///     <c>CloudDnsZoneSyncFailedEvent</c>, <c>TrustAnchorRolloverEvent</c>; see
-///     <c>ServiceCollectionNotificationsExtension</c>); <see cref="NotificationEventCatalog" /> lists
-///     them and is what a subscription's event type names are checked against. One generic class
-///     is enough because
-///     <see cref="Ninlil.Dns.Server.Core.Events.DnsServerEventDispatcher" /> resolves subscribers
-///     for an event's exact runtime type.
+///     registered once per event type in <see cref="NotificationEventCatalog" />. The dispatcher
+///     resolves subscribers for the event's exact runtime type.
 ///     <para>
 ///         <see cref="HandleAsync" /> starts delivery on a detached task and returns at once,
 ///         like <c>ZoneNotifyEventSubscriber</c> and <c>CaaRecordReconciliationEventSubscriber</c>:
