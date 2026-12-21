@@ -87,6 +87,18 @@ public class DhcpScopeEntity : AuditableEntityBase
     public bool IsDisabled { get; set; }
 
     /// <summary>
+    ///     Addresses set aside from dynamic allocation. Each entry is one address or
+    ///     an inclusive start-end range in the scope's address family.
+    /// </summary>
+    public List<string> ExcludedRanges { get; set; } = [];
+
+    /// <summary>
+    ///     Whether the scope requires a reservation in this scope or a known client
+    ///     in the registry. The default permits unknown clients.
+    /// </summary>
+    public bool KnownClientsOnly { get; set; }
+
+    /// <summary>
     ///     This property contains the router (default gateway) addresses sent to every client, in
     ///     order of preference, as RFC 2132 Section 3.5's Router option (tag 3). Empty by default
     ///     (no gateway advertised). It applies to DHCPv4 only; IPv6 hosts learn their default

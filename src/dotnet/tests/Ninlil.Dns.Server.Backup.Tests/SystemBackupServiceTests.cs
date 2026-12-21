@@ -584,6 +584,8 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
             ProtocolVersion = InternetProtocolVersionEnum.IPv4,
             RangeStartAddress = "192.0.2.100",
             RangeEndAddress = "192.0.2.200",
+            ExcludedRanges = ["192.0.2.102", "192.0.2.110-192.0.2.119"],
+            KnownClientsOnly = true,
             SubnetPrefixLength = 24,
             CreatedAtUtc = now,
         };
@@ -709,6 +711,11 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
         Assert.NotNull(
             await verify.GetRequiredService<IClusterNodeRepository>().GetByIdAsync(peer.Id)
         );
+        DhcpScopeEntity restoredScope = await verify
+            .GetRequiredService<IDhcpScopeRepository>()
+            .GetByIdAsync(scope.Id);
+        Assert.True(restoredScope.KnownClientsOnly);
+        Assert.Equal(scope.ExcludedRanges, restoredScope.ExcludedRanges);
         Assert.Equal(
             scope.Id,
             (
