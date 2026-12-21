@@ -331,3 +331,38 @@ variable is in [ENVIRONMENT.md](https://git.lantea.one/lantea-one/ninlil/src/bra
 - [Zones and records](../dns/zones-and-records.md): the zone that holds the names of leased devices.
 - [README: DHCP, DHCPv6 and Router Advertisement](https://git.lantea.one/lantea-one/ninlil/src/branch/main/README.md#dhcp-dhcpv6-and-router-advertisement):
   which scope serves a device, tag rule criteria and the full limits.
+
+
+## Address exclusions and known clients
+
+In the scope form, enter one address or inclusive start-end range per line. The API
+accepts `excludedRanges` inside the scope's address pool. Prefix delegation does not
+accept exclusions. Overlapping ranges count once in pool statistics. Enabled reservations
+can use excluded addresses. Dynamic leases in an excluded range cannot renew.
+
+Turn on **Known clients only** to require an enabled reservation in the scope or a client
+registry entry. A discovered device counts after acknowledgement under **Clients →
+Discovered**. Client identifiers can be spoofed and do not authenticate devices.
+
+## Address conflict detection
+
+DHCPv4 probes fresh dynamic candidates with ICMP echo by default. It waits up to 500 ms
+per probe and checks at most three candidates per DISCOVER. A reply quarantines the address for the decline
+duration. Reservations and sticky leases bypass the probe. If the local ping facility
+fails, Ninlil logs a warning and continues allocation. A silent host can still use the
+address. Probes can delay later requests on the same listener during a burst.
+The supplied systemd units grant `CAP_NET_RAW` through their ambient and bounding capability settings.
+
+The DHCP core card under **Presets & Settings → DHCP** controls detection and the
+probe timeout. Restart Ninlil after changing these settings. See the
+[environment settings](https://git.lantea.one/lantea-one/ninlil/src/branch/main/ENVIRONMENT.md#dhcp-dhcpv6-router-advertisement--tftp)
+for configuration variables.
+
+## Reserve a lease
+
+Select **Reserve** in the DHCP lease list and confirm. The console links to the
+reservation when you have `dhcpscopes:read`. The API route
+`POST /api/dhcp-leases/{id}/reservation` requires `dhcpscopes:write` and returns
+the reservation. Active address leases qualify. Prefix delegations, expired leases
+and other inactive leases return `400`. An existing reservation for the address or
+identifier returns `409`.

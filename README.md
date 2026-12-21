@@ -4071,6 +4071,32 @@ When a scope has a DNS zone, Ninlil also writes an `A` or `AAAA` record for each
    subnet mask `255.255.255.0`. `defaultLeaseDuration` is the lease for a device that asks for
    none, and `maxLeaseDuration` caps what a device may ask for. In the console: **DHCP Scopes**.
 
+**Control dynamic address allocation.**
+
+A scope accepts `excludedRanges`, a list of addresses or inclusive `start-end` ranges
+inside its address pool. Use the scope form's exclusion editor to enter one range per line.
+Ranges must match the scope's address family. Prefix delegation scopes do not accept
+address exclusions. Overlapping ranges count once. Pool statistics subtract excluded
+addresses from the dynamic pool. Lease and reservation counts still describe stored rows.
+
+An enabled reservation can use an excluded address. A dynamic lease inside a newly
+excluded range cannot be renewed. Set `knownClientsOnly` to `true` to admit clients
+with an enabled reservation in the scope or an entry in the client registry. A discovered
+device counts after you acknowledge it. DHCP registrations and manual entries count too.
+Use **Clients → Discovered** to acknowledge a device. Client identifiers can be spoofed,
+so this setting does not authenticate devices. MongoDB records a schema step for
+allocation policies. Older servers refuse to start against that database because they cannot enforce the policies.
+
+DHCPv4 checks fresh dynamic candidates with ICMP echo by default. It waits up to 500 ms
+per probe and checks at most three candidates per DISCOVER. A reply quarantines
+the address for the configured decline duration. Reservations and sticky leases bypass
+the probe. If the local ping facility fails, Ninlil logs a warning and continues offering
+addresses. ICMP silence cannot guarantee that an address is free. Probes can delay later requests on the same listener during a burst.
+The supplied systemd units grant `CAP_NET_RAW` through their ambient and bounding capability settings.
+In **Presets & Settings → DHCP**, the DHCP core settings control detection and the probe
+timeout. Changes require a restart. See the [environment settings](./ENVIRONMENT.md#dhcp-dhcpv6-router-advertisement--tftp)
+for configuration variables.
+
 **Reserve an address for one device.**
 
 4. Give a device with the hardware address `aa:bb:cc:dd:ee:10` the fixed address
@@ -4087,6 +4113,13 @@ When a scope has a DNS zone, Ninlil also writes an `A` or `AAAA` record for each
    ```
 
    In the console: **DHCP Scopes**, the **Manage reservations** button of the scope.
+
+   To reserve an active address from the lease list, select **Reserve** and confirm.
+   The API equivalent is `POST /api/dhcp-leases/<lease-id>/reservation` and requires
+   `dhcpscopes:write`. The response contains the reservation. The console offers a link
+   to it when you have `dhcpscopes:read`. Only active, unexpired address leases qualify.
+   Delegated prefixes cannot be reserved. An existing reservation for the address or
+   identifier returns `409`.
 
 **Register leased names in DNS (optional).**
 
@@ -7015,7 +7048,7 @@ The two DHCP routes require `dhcpscopes:read`. Use `GET /api/statistics/dhcp/sum
 without a range or node filter for this node's configured modes and live local
 pool utilisation. Slot counts are decimal strings so large IPv6 pools keep their
 precision. Pool percentages count each occupied slot once, in order of active
-lease, offer, reservation and other occupancy such as quarantine. The raw counts
+lease, offer, reservation and other occupancy such as quarantine. Exclusions reduce the dynamic pool size. The raw counts
 can overlap and include reservations outside the pool.
 
 For message counts, relay outcomes and lease samples, use
