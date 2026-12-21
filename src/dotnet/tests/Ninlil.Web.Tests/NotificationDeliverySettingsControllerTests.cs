@@ -16,8 +16,7 @@ namespace Ninlil.Web.Tests;
 ///     as the bootstrap administrator: the compiled-in defaults, patches checked by reading the
 ///     host's temporary settings file
 ///     (<see cref="NinlilDnsWebApplicationFactory.RuntimeConfigurationFilePath" />), and the
-///     returned note, which has three forms because <c>RequestTimeout</c> takes effect on a
-///     different schedule from <c>InitialRetryDelay</c> and <c>MaxRetryDelay</c>. Each patch test
+///     returned note for each combination of timeout and retry settings. Each patch test
 ///     writes the defaults back afterwards.
 /// </summary>
 [Collection(WebTestCollection.Name)]
@@ -120,7 +119,7 @@ public class NotificationDeliverySettingsControllerTests(NinlilDnsWebApplication
     }
 
     [Fact]
-    public async Task Patch_WithOnlyRequestTimeout_ReturnsTheEventualReloadNote()
+    public async Task Patch_WithOnlyRequestTimeout_ReturnsTheNextRequestNote()
     {
         HttpClient client = await CreateAuthenticatedClientAsync();
 
@@ -136,10 +135,7 @@ public class NotificationDeliverySettingsControllerTests(NinlilDnsWebApplication
 
             RuntimeSettingsWriteResult result =
                 await response.Content.ReadFromJsonAsync<RuntimeSettingsWriteResult>();
-            Assert.Equal(
-                RuntimeSettingsWriteResult.NotificationRequestTimeoutEventualNote,
-                result.Note
-            );
+            Assert.Equal(RuntimeSettingsWriteResult.NotificationRequestTimeoutNote, result.Note);
 
             JsonObject root = (JsonObject)
                 JsonNode.Parse(await File.ReadAllTextAsync(factory.RuntimeConfigurationFilePath));

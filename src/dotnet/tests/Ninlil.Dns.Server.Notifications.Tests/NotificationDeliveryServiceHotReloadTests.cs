@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Server.Core.Events;
+using Ninlil.Dns.Server.Notifications.Extension;
 using Ninlil.Dns.Server.Notifications.Tests.Fakes;
 
 // Define our namespace.
@@ -60,6 +61,29 @@ public sealed class NotificationDeliveryServiceHotReloadTests : IAsyncLifetime
     }
 
     private string TargetUrl => $"{_fakeServer.Urls.First()}/webhook";
+
+    /// <summary>The named client reads its timeout on creation even while a handler is pooled.</summary>
+    [Fact]
+    public async Task CreateClient_AfterTimeoutReload_UsesTheUpdatedTimeoutImmediately()
+    {
+        IConfigurationRoot configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection()
+            .Build();
+        string key = $"{NotificationDeliveryOptions.SectionName}:RequestTimeout";
+        configuration[key] = "00:00:05";
+        ServiceCollection services = new();
+        services.AddNinlilDnsServerNotifications(configuration);
+        await using ServiceProvider provider = services.BuildServiceProvider();
+        IHttpClientFactory factory = provider.GetRequiredService<IHttpClientFactory>();
+        using HttpClient first = factory.CreateClient(WebhookChannelSender.HttpClientName);
+
+        configuration[key] = "00:00:17";
+        configuration.Reload();
+        using HttpClient next = factory.CreateClient(WebhookChannelSender.HttpClientName);
+
+        Assert.Equal(TimeSpan.FromSeconds(5), first.Timeout);
+        Assert.Equal(TimeSpan.FromSeconds(17), next.Timeout);
+    }
 
     [Fact]
     public async Task AWriteThroughPresetConfigurationFileApplier_ChangesTheRetryDelayTheVeryNextAttemptComputes_WithNoRestart()

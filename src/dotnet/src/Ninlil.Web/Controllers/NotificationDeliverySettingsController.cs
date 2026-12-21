@@ -145,7 +145,7 @@ public class NotificationDeliverySettingsController(
         string note = (touchedRequestTimeout, touchedHotReloadedField) switch
         {
             (true, true) => RuntimeSettingsWriteResult.NotificationMixedReloadNote,
-            (true, false) => RuntimeSettingsWriteResult.NotificationRequestTimeoutEventualNote,
+            (true, false) => RuntimeSettingsWriteResult.NotificationRequestTimeoutNote,
             _ => RuntimeSettingsWriteResult.HotReloadedNote,
         };
 

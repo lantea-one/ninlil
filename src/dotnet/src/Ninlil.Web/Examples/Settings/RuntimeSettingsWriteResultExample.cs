@@ -107,9 +107,9 @@ public class RuntimeSettingsWriteResultExample
                 RuntimeSettingsWriteResult.PipelineMixedReloadNote
             ),
             Example(
-                "Notification request timeout: applies to new handlers",
+                "Notification request timeout for new webhook requests",
                 "A notification delivery write that changes only requestTimeout.",
-                RuntimeSettingsWriteResult.NotificationRequestTimeoutEventualNote
+                RuntimeSettingsWriteResult.NotificationRequestTimeoutNote
             ),
             Example(
                 "Notifications: retry delays plus request timeout",
