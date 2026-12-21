@@ -38,6 +38,15 @@
   </ItemGroup>
   <!-- EndConditionalPackageProject:Ninlil.Dns.Data.Abstractions -->
 
+  <!-- ConditionalPackageProject:Ninlil.Dns.Identity -->
+  <ItemGroup Condition="'$(USE_LOCAL_INCLUDES)' != 'false' And Exists('..\Ninlil.Dns.Identity\Ninlil.Dns.Identity.csproj')">
+    <ProjectReference Include="..\Ninlil.Dns.Identity\Ninlil.Dns.Identity.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(USE_LOCAL_INCLUDES)' == 'false' Or !Exists('..\Ninlil.Dns.Identity\Ninlil.Dns.Identity.csproj')">
+    <PackageReference Include="Ninlil.Dns.Identity" Version="*" />
+  </ItemGroup>
+  <!-- EndConditionalPackageProject:Ninlil.Dns.Identity -->
+
   <!-- ConditionalPackageProject:Ninlil.Dns.Server.Core -->
   <ItemGroup Condition="'$(USE_LOCAL_INCLUDES)' != 'false' And Exists('..\Ninlil.Dns.Server.Core\Ninlil.Dns.Server.Core.csproj')">
     <ProjectReference Include="..\Ninlil.Dns.Server.Core\Ninlil.Dns.Server.Core.csproj" />

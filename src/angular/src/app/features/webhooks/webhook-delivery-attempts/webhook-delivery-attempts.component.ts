@@ -35,7 +35,7 @@ import { DEFAULT_PAGE_SIZE } from '../../../shared/pagination/default-page-size'
  * This component is a webhook's delivery history page (`/webhooks/:id/deliveries`,
  * `notifications:read`). It lists delivery attempts, newest first, a page at a time from
  * `GET /api/webhooks/{id}/delivery-attempts`, and can show and copy the payload each attempt sent.
- * The attempts are written by the delivery service (`WebhookDeliveryService`,
+ * The attempts are written by the delivery service (`NotificationDeliveryService`,
  * `NotificationDeliveryRetrySweepService`), so the page is read-only.
  */
 @Component({

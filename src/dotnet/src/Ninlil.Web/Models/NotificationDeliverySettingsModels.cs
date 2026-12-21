@@ -9,7 +9,7 @@ namespace Ninlil.Web.Models;
 /// </summary>
 /// <param name="InitialRetryDelay">The wait before the first retry of a failed delivery, doubled for each later retry. Defaults to 1 second.</param>
 /// <param name="MaxRetryDelay">The longest wait between retries. Defaults to 30 seconds.</param>
-/// <param name="RequestTimeout">How long one delivery request may take. Defaults to 10 seconds; a change applies as pooled HTTP handlers are replaced.</param>
+/// <param name="RequestTimeout">How long one delivery request may take. Defaults to 10 seconds. After reload the next webhook request uses the new timeout.</param>
 public record NotificationDeliverySettingsDetail(
     TimeSpan InitialRetryDelay,
     TimeSpan MaxRetryDelay,

@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Server.Core.Events;
+using Ninlil.Dns.Server.Notifications.Extension;
 using Ninlil.Dns.Server.Notifications.Tests.Fakes;
 
 // Define our namespace.
@@ -18,14 +19,14 @@ namespace Ninlil.Dns.Server.Notifications.Tests;
 ///     This class tests that a change to <see cref="NotificationDeliveryOptions.InitialRetryDelay" />
 ///     written with <see cref="Server.Presets.PresetConfigurationFileApplier" /> (as
 ///     <c>NotificationDeliverySettingsController.Patch</c> in <c>Ninlil.Web</c> does) changes the
-///     backoff of the next attempt of an existing <see cref="WebhookDeliveryService" />, without
+///     backoff of the next attempt of an existing <see cref="NotificationDeliveryService" />, without
 ///     a restart. It uses a reload-on-change JSON configuration file, so the value flows through
 ///     <see cref="IOptionsMonitor{TOptions}" /> as in production, and a local Kestrel server
 ///     that always fails. The test reads the saved
 ///     <see cref="NotificationDeliveryEntity.NextRetryDueUtc" /> instead of timing a wait,
 ///     since only <see cref="NotificationDeliveryRetrySweepService" /> waits between attempts.
 /// </summary>
-public sealed class WebhookDeliveryServiceHotReloadTests : IAsyncLifetime
+public sealed class NotificationDeliveryServiceHotReloadTests : IAsyncLifetime
 {
     private WebApplication _fakeServer;
     private int _requestCount;
@@ -61,6 +62,29 @@ public sealed class WebhookDeliveryServiceHotReloadTests : IAsyncLifetime
 
     private string TargetUrl => $"{_fakeServer.Urls.First()}/webhook";
 
+    /// <summary>The named client reads its timeout on creation even while a handler is pooled.</summary>
+    [Fact]
+    public async Task CreateClient_AfterTimeoutReload_UsesTheUpdatedTimeoutImmediately()
+    {
+        IConfigurationRoot configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection()
+            .Build();
+        string key = $"{NotificationDeliveryOptions.SectionName}:RequestTimeout";
+        configuration[key] = "00:00:05";
+        ServiceCollection services = new();
+        services.AddNinlilDnsServerNotifications(configuration);
+        await using ServiceProvider provider = services.BuildServiceProvider();
+        IHttpClientFactory factory = provider.GetRequiredService<IHttpClientFactory>();
+        using HttpClient first = factory.CreateClient(WebhookChannelSender.HttpClientName);
+
+        configuration[key] = "00:00:17";
+        configuration.Reload();
+        using HttpClient next = factory.CreateClient(WebhookChannelSender.HttpClientName);
+
+        Assert.Equal(TimeSpan.FromSeconds(5), first.Timeout);
+        Assert.Equal(TimeSpan.FromSeconds(17), next.Timeout);
+    }
+
     [Fact]
     public async Task AWriteThroughPresetConfigurationFileApplier_ChangesTheRetryDelayTheVeryNextAttemptComputes_WithNoRestart()
     {
@@ -84,7 +108,7 @@ public sealed class WebhookDeliveryServiceHotReloadTests : IAsyncLifetime
             services.Configure<NotificationDeliveryOptions>(
                 configuration.GetSection(NotificationDeliveryOptions.SectionName)
             );
-            services.AddHttpClient(WebhookDeliveryService.HttpClientName);
+            services.AddHttpClient(WebhookChannelSender.HttpClientName);
             await using ServiceProvider provider = services.BuildServiceProvider();
 
             IOptionsMonitor<NotificationDeliveryOptions> monitor = provider.GetRequiredService<
@@ -128,14 +152,18 @@ public sealed class WebhookDeliveryServiceHotReloadTests : IAsyncLifetime
                 MaxDeliveryAttempts = 5,
             };
 
-            WebhookDeliveryService deliveryService = new(
+            NotificationDeliveryService deliveryService = new(
                 new FakeNotificationChannelRepository([subscription]),
                 attemptRepository,
                 new FakeUnitOfWork(),
-                new WebhookCredentialProtector(new EphemeralDataProtectionProvider()),
-                provider.GetRequiredService<IHttpClientFactory>(),
+                [
+                    new WebhookChannelSender(
+                        new WebhookCredentialProtector(new EphemeralDataProtectionProvider()),
+                        provider.GetRequiredService<IHttpClientFactory>()
+                    ),
+                ],
                 monitor,
-                NullLogger<WebhookDeliveryService>.Instance
+                NullLogger<NotificationDeliveryService>.Instance
             );
 
             // Every attempt fails; the test only looks at the computed backoff.

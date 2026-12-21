@@ -8,7 +8,7 @@ namespace Ninlil.Dns.Server.Notifications.Tests;
 
 /// <summary>
 ///     This class is a read-only, in-memory <see cref="INotificationChannelRepository" /> for
-///     <see cref="WebhookDeliveryServiceTests" /> and <see cref="WebhookDeliveryServiceHotReloadTests" />,
+///     <see cref="NotificationDeliveryServiceTests" /> and <see cref="NotificationDeliveryServiceHotReloadTests" />,
 ///     which test HTTP delivery and need no database. <see cref="ListEnabledAsync" /> filters
 ///     out disabled subscriptions like the real repositories, which
 ///     <c>DisabledSubscriptionIsNeverCalled</c> relies on. Write methods throw.

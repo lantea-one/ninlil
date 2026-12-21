@@ -184,16 +184,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -481,16 +481,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -1538,16 +1538,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -3767,16 +3767,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -5447,16 +5447,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -6503,16 +6503,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -8102,16 +8102,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -8289,16 +8289,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -8476,16 +8476,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -8669,16 +8669,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -8861,16 +8861,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -9052,16 +9052,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -9239,16 +9239,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -9483,16 +9483,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -10281,16 +10281,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -11207,16 +11207,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -11397,16 +11397,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -11892,16 +11892,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -12689,16 +12689,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -12894,16 +12894,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -13144,16 +13144,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -14899,16 +14899,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -15091,16 +15091,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -15287,16 +15287,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -15491,16 +15491,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -15753,16 +15753,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -15941,16 +15941,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -16146,16 +16146,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -16335,16 +16335,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -16678,16 +16678,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -17105,16 +17105,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -17306,16 +17306,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -20946,16 +20946,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -21159,16 +21159,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -21347,16 +21347,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -22063,16 +22063,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -22330,16 +22330,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -22740,16 +22740,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -23762,16 +23762,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -23960,16 +23960,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -24147,16 +24147,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -24346,16 +24346,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -24544,16 +24544,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -25039,16 +25039,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -26587,16 +26587,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -27853,16 +27853,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -28110,16 +28110,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -28295,16 +28295,16 @@
                       "note": "Written to the configuration file. 'maxUdpPayloadSizeOctets'/'maxUdpAmplificationFactor'/'minUdpAmplificationFloorSizeOctets' took effect immediately, no restart required; 'workerCount'/'maxConcurrentQueries'/'channelCapacity' in this same write are read once when this pipeline's own service starts, so restarting it specifically (POST /api/services/query-processing-pipeline/restart) -- or a full process restart -- is needed for those changes to take effect."
                     }
                   },
-                  "Notification request timeout: applies to new handlers": {
+                  "Notification request timeout for new webhook requests": {
                     "summary": "A notification delivery write that changes only requestTimeout.",
                     "value": {
-                      "note": "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP handler the next time one is built for webhook deliveries -- an already-pooled handler (each lives roughly two minutes by default) keeps using its own prior timeout until then. No restart is needed; the change is simply not instant."
+                      "note": "Written to the configuration file. After reload, the next webhook request uses the new timeout. Requests already in progress keep their timeout. No restart is needed."
                     }
                   },
                   "Notifications: retry delays plus request timeout": {
                     "summary": "A notification delivery write that changes requestTimeout and a retry delay.",
                     "value": {
-                      "note": "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect immediately, no restart required; 'requestTimeout' in this same write only applies to a new outbound HTTP handler the next time one is built for webhook deliveries (each pooled handler lives roughly two minutes by default), so that specific change is not instant."
+                      "note": "Written to the configuration file. After reload, new webhook requests use the updated timeout and newly scheduled retries use the updated delays. No restart is needed."
                     }
                   },
                   "Single sign-on: process restart needed": {
@@ -34344,7 +34344,7 @@
           },
           "requestTimeout": {
             "type": "string",
-            "description": "How long one delivery request may take. Defaults to 10 seconds; a change applies as pooled HTTP handlers are replaced.",
+            "description": "How long one delivery request may take. Defaults to 10 seconds. After reload the next webhook request uses the new timeout.",
             "format": "date-span"
           }
         },

@@ -232,33 +232,18 @@ public record RuntimeSettingsWriteResult(string Note)
         + "needed for those changes to take effect.";
 
     /// <summary>
-    ///     This constant contains the note <see cref="Controllers.NotificationDeliverySettingsController" />
-    ///     returns when a write changed only <c>requestTimeout</c>. The other delivery fields are
-    ///     read through <see cref="Microsoft.Extensions.Options.IOptionsMonitor{TOptions}" /> on
-    ///     every delivery attempt, but the timeout is applied only to a new
-    ///     <see cref="System.Net.Http.HttpClient" /> handler that
-    ///     <see cref="System.Net.Http.IHttpClientFactory" /> builds for the webhook client. A pooled
-    ///     handler keeps its timeout for the rest of its lifetime (two minutes by default), so the
-    ///     change needs no action but is not instant.
+    ///     The notification settings response explains when the webhook client reads a new timeout.
     /// </summary>
-    public const string NotificationRequestTimeoutEventualNote =
-        "Written to the configuration file. 'requestTimeout' only applies to a new outbound HTTP "
-        + "handler the next time one is built for webhook deliveries -- an already-pooled handler "
-        + "(each lives roughly two minutes by default) keeps using its own prior timeout until "
-        + "then. No restart is needed; the change is simply not instant.";
+    public const string NotificationRequestTimeoutNote =
+        "Written to the configuration file. After reload, the next webhook request uses the new timeout. "
+        + "Requests already in progress keep their timeout. No restart is needed.";
 
     /// <summary>
-    ///     This constant contains the note <see cref="Controllers.NotificationDeliverySettingsController" />
-    ///     returns when one write changed <c>requestTimeout</c> (see
-    ///     <see cref="NotificationRequestTimeoutEventualNote" />) together with <c>initialRetryDelay</c>
-    ///     or <c>maxRetryDelay</c>, which apply at once.
+    ///     The notification settings response when both the timeout and retry delays change.
     /// </summary>
     public const string NotificationMixedReloadNote =
-        "Written to the configuration file. 'initialRetryDelay'/'maxRetryDelay' took effect "
-        + "immediately, no restart required; 'requestTimeout' in this same write only applies to "
-        + "a new outbound HTTP handler the next time one is built for webhook deliveries (each "
-        + "pooled handler lives roughly two minutes by default), so that specific change is not "
-        + "instant.";
+        "Written to the configuration file. After reload, new webhook requests use the updated timeout "
+        + "and newly scheduled retries use the updated delays. No restart is needed.";
 
     /// <summary>
     ///     This constant contains the note <see cref="Controllers.OidcSsoSettingsController.Patch" />

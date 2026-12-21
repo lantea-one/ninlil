@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Ninlil.Dns.Data.EntityFrameworkCore;
 using Ninlil.Dns.Data.EntityFrameworkCore.Extension;
+using Ninlil.Dns.Identity.Email;
 using Ninlil.Dns.Server.Notifications.Extension;
 
 // Define our namespace.
@@ -14,7 +15,7 @@ namespace Ninlil.Dns.Server.Notifications.Tests;
 ///     <see cref="Ninlil.Dns.Server.Notifications.Extension.ServiceCollectionNotificationsExtension.AddNinlilDnsServerNotifications" />,
 ///     which registers <see cref="NotificationDeliveryRetrySweepService" /> as a hosted service.
 ///     <see cref="NotificationDeliveryRetrySweepServiceTests" /> uses it to test the sweep against
-///     saved rows, where <see cref="WebhookDeliveryServiceTests" /> uses in-memory fakes.
+///     saved rows, where <see cref="NotificationDeliveryServiceTests" /> uses in-memory fakes.
 ///     <para>
 ///         Unlike <c>QueryLogTestHost</c> in <c>Ninlil.Dns.Server.QueryLog.Tests</c>, it takes a
 ///         database path, so two hosts could share one file to simulate a restart; the current
@@ -65,6 +66,7 @@ public sealed class WebhookTestHost : IAsyncDisposable
         ).ToString();
 
         builder.Services.AddNinlilDnsEntityFrameworkCore(builder.Configuration);
+        builder.Services.AddSingleton<IEmailSender, UnexpectedEmailSender>();
         builder.Services.AddNinlilDnsServerNotifications(builder.Configuration);
 
         Host = builder.Build();
@@ -83,5 +85,19 @@ public sealed class WebhookTestHost : IAsyncDisposable
     {
         Host?.Dispose();
         return ValueTask.CompletedTask;
+    }
+
+    /// <summary>
+    ///     Supplies the email dependency while keeping webhook tests free of SMTP connections.
+    /// </summary>
+    private sealed class UnexpectedEmailSender : IEmailSender
+    {
+        /// <inheritdoc />
+        public Task SendAsync(
+            string toAddress,
+            string subject,
+            string htmlBody,
+            CancellationToken stoppingToken = default
+        ) => throw new InvalidOperationException("The webhook host must not send email.");
     }
 }

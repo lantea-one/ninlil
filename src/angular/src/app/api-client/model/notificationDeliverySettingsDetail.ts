@@ -22,7 +22,7 @@ export interface NotificationDeliverySettingsDetail {
      */
     maxRetryDelay?: string;
     /**
-     * How long one delivery request may take. Defaults to 10 seconds; a change applies as pooled HTTP handlers are replaced.
+     * How long one delivery request may take. Defaults to 10 seconds. After reload the next webhook request uses the new timeout.
      */
     requestTimeout?: string;
 }
