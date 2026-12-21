@@ -38,6 +38,7 @@ import {
   toControlName,
 } from '../notification-channel.model';
 import { AuthService } from '../../../core/auth/auth.service';
+import { groupNotificationEvents } from './notification-event-groups.util';
 import { NOTIFICATION_WEBHOOK_PRESETS } from './notification-webhook-presets';
 
 /**
@@ -84,7 +85,10 @@ export class NotificationChannelFormComponent implements OnInit {
   /** Whether this instance is editing an existing subscription rather than creating a new one. */
   readonly isEditMode = this.channelId !== null;
 
-  readonly eventTypeOptions = signal<string[]>([]);
+  private readonly eventTypeOptions = signal<string[]>([]);
+
+  /** Groups the event types offered by the server for the form. */
+  readonly eventTypeGroups = computed(() => groupNotificationEvents(this.eventTypeOptions()));
   readonly kind = NotificationChannelKindEnum;
   readonly webhookPresets = NOTIFICATION_WEBHOOK_PRESETS;
   readonly selectedPreset = signal<(typeof NOTIFICATION_WEBHOOK_PRESETS)[number] | undefined>(
@@ -170,6 +174,20 @@ export class NotificationChannelFormComponent implements OnInit {
     } catch (error) {
       this.errorMessage.set(extractErrorMessage(error, 'Could not load notification event types.'));
     }
+  }
+
+  /** Keeps checkbox selections as a single list of event names for validation and saving. */
+  updateEventSelection(name: string, selected: boolean): void {
+    const control = this.form.controls.eventTypeNames;
+    const names = new Set(control.value);
+    if (selected) {
+      names.add(name);
+    } else {
+      names.delete(name);
+    }
+    control.setValue([...names]);
+    control.markAsDirty();
+    control.markAsTouched();
   }
 
   private applyKind(kind: NotificationChannelKindEnum): void {

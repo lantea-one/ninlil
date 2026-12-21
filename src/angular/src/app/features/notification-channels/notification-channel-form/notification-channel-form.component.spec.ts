@@ -105,10 +105,62 @@ describe('NotificationChannelFormComponent', () => {
 
   it('loads its event choices from the server catalog', async () => {
     const fixture = await createComponent(null);
-    const picker: HTMLSelectElement = fixture.nativeElement.querySelector('#webhook-event-types');
+    const picker: HTMLElement = fixture.nativeElement.querySelector('#webhook-event-types');
 
     expect(channelsApiSpy.apiNotificationChannelsEventTypesGet).toHaveBeenCalled();
-    expect(Array.from(picker.options, (option) => option.text)).toEqual(['DnsZoneChanged']);
+    expect(Array.from(picker.querySelectorAll('input'), (option) => option.value)).toEqual([
+      'DnsZoneChanged',
+    ]);
+  });
+
+  it('groups the catalog’s device and DHCP events under readable labels', async () => {
+    const fixture = await createComponent(null, () => {
+      channelsApiSpy.apiNotificationChannelsEventTypesGet.and.returnValue(
+        of(['ClientDiscovered', 'DhcpLeaseChanged', 'FutureEvent']),
+      );
+    });
+    const picker: HTMLElement = fixture.nativeElement.querySelector('#webhook-event-types');
+
+    expect(
+      Array.from(
+        picker.querySelectorAll(':scope fieldset > legend'),
+        (legend) => legend.textContent,
+      ),
+    ).toEqual(['Devices', 'DHCP', 'Other events']);
+    const discovery = picker.querySelector<HTMLInputElement>('input[value="ClientDiscovered"]');
+    const lease = picker.querySelector<HTMLInputElement>('input[value="DhcpLeaseChanged"]');
+    expect(discovery?.labels?.[0].textContent).toBe('Device discovered');
+    expect(lease?.labels?.[0].textContent).toBe('DHCP lease changed');
+    expect(picker.textContent).toContain('Ninlil finds a new device after establishing');
+    expect(picker.textContent).toContain('FutureEvent');
+    expect(picker.textContent).not.toContain('Device went offline');
+  });
+
+  it('saves the event names from the checked boxes and clears unchecked choices', async () => {
+    const fixture = await createComponent(null, () => {
+      channelsApiSpy.apiNotificationChannelsEventTypesGet.and.returnValue(
+        of(['ClientDiscovered', 'DhcpLeaseChanged', 'FutureEvent']),
+      );
+      channelsApiSpy.apiNotificationChannelsPost.and.returnValue(of({ channel: { id: 'alerts' } }));
+    });
+    const component = fixture.componentInstance;
+    component.form.patchValue({ name: 'Alerts', targetUrl: 'https://example.org' });
+    const picker: HTMLElement = fixture.nativeElement.querySelector('#webhook-event-types');
+    const discovery = picker.querySelector<HTMLInputElement>('input[value="ClientDiscovered"]');
+    const lease = picker.querySelector<HTMLInputElement>('input[value="DhcpLeaseChanged"]');
+    const future = picker.querySelector<HTMLInputElement>('input[value="FutureEvent"]');
+
+    discovery?.click();
+    lease?.click();
+    discovery?.click();
+    future?.click();
+    await component.save();
+
+    expect(channelsApiSpy.apiNotificationChannelsPost).toHaveBeenCalledWith({
+      notificationChannelCreateRequest: jasmine.objectContaining({
+        eventTypeNames: ['DhcpLeaseChanged', 'FutureEvent'],
+      }),
+    });
   });
 
   it('shows e-mail fields and saves recipients without webhook settings', async () => {
