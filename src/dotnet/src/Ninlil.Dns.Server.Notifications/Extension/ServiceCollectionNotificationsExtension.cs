@@ -22,7 +22,8 @@ public static class ServiceCollectionNotificationsExtension
     ///     composition root must also register
     ///     <see cref="Ninlil.Dns.Data.Abstractions.Repository.INotificationChannelRepository" />,
     ///     <see cref="Ninlil.Dns.Data.Abstractions.Repository.INotificationDeliveryRepository" />,
-    ///     <see cref="Ninlil.Dns.Data.Abstractions.Repository.IUnitOfWork" />.
+    ///     <see cref="Ninlil.Dns.Data.Abstractions.Repository.IUnitOfWork" /> and
+    ///     <see cref="Ninlil.Dns.Identity.Email.IEmailSender" />.
     /// </summary>
     /// <param name="instance">The current <see cref="IServiceCollection" /> instance.</param>
     /// <param name="configuration">The configuration <see cref="NotificationDeliveryOptions" /> binds from.</param>
@@ -60,6 +61,7 @@ public static class ServiceCollectionNotificationsExtension
             );
 
         instance.AddScoped<INotificationChannelSender, WebhookChannelSender>();
+        instance.AddScoped<INotificationChannelSender, EmailChannelSender>();
         instance.AddScoped<NotificationDeliveryService>();
 
         // Makes every retry; see NotificationDeliveryRetrySweepService.

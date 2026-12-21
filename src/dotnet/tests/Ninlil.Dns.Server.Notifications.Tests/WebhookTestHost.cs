@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Ninlil.Dns.Data.EntityFrameworkCore;
 using Ninlil.Dns.Data.EntityFrameworkCore.Extension;
+using Ninlil.Dns.Identity.Email;
 using Ninlil.Dns.Server.Notifications.Extension;
 
 // Define our namespace.
@@ -65,6 +66,7 @@ public sealed class WebhookTestHost : IAsyncDisposable
         ).ToString();
 
         builder.Services.AddNinlilDnsEntityFrameworkCore(builder.Configuration);
+        builder.Services.AddSingleton<IEmailSender, UnexpectedEmailSender>();
         builder.Services.AddNinlilDnsServerNotifications(builder.Configuration);
 
         Host = builder.Build();
@@ -83,5 +85,19 @@ public sealed class WebhookTestHost : IAsyncDisposable
     {
         Host?.Dispose();
         return ValueTask.CompletedTask;
+    }
+
+    /// <summary>
+    ///     Supplies the email dependency while keeping webhook tests free of SMTP connections.
+    /// </summary>
+    private sealed class UnexpectedEmailSender : IEmailSender
+    {
+        /// <inheritdoc />
+        public Task SendAsync(
+            string toAddress,
+            string subject,
+            string htmlBody,
+            CancellationToken stoppingToken = default
+        ) => throw new InvalidOperationException("The webhook host must not send email.");
     }
 }
