@@ -60,6 +60,7 @@ public abstract class NotificationChannelMigrationTestsBase(EngineFixtureBase fi
         string before = migrations[index - 1];
         IMigrator migrator = context.GetService<IMigrator>();
         await migrator.MigrateAsync(before);
+        MigratedWebhook webhook = new();
         Guid channel = Guid.NewGuid();
         Guid delivery = Guid.NewGuid();
         Guid role = Guid.NewGuid();
@@ -71,10 +72,10 @@ public abstract class NotificationChannelMigrationTestsBase(EngineFixtureBase fi
             "operator",
             Created,
             Target,
-            "[\"ZoneCreated\"]",
+            "[\"DnsZoneChanged\"]",
             "Bearer",
-            "opaque-token",
-            "opaque-hmac",
+            webhook.Credentials,
+            webhook.SigningSecret,
             3,
             false
         );
@@ -86,7 +87,7 @@ public abstract class NotificationChannelMigrationTestsBase(EngineFixtureBase fi
             Created.UtcTicks,
             channel,
             "operator",
-            "ZoneCreated",
+            "DnsZoneChanged",
             "{}",
             "Pending",
             1,
@@ -151,7 +152,7 @@ public abstract class NotificationChannelMigrationTestsBase(EngineFixtureBase fi
         }
 
         await context.Database.MigrateAsync();
-        await AssertConvertedAsync(context, channel, delivery, role, user);
+        await AssertConvertedAsync(context, channel, delivery, role, user, webhook);
 
         // Downgrade restores only webhooks. A different channel kind has no legacy equivalent.
         context.NotificationChannels.Add(
@@ -184,7 +185,7 @@ public abstract class NotificationChannelMigrationTestsBase(EngineFixtureBase fi
                 .ToListAsync()
         );
         await context.Database.MigrateAsync();
-        await AssertConvertedAsync(context, channel, delivery, role, user);
+        await AssertConvertedAsync(context, channel, delivery, role, user, webhook);
     }
 
     private static async Task AssertConvertedAsync(
@@ -192,7 +193,8 @@ public abstract class NotificationChannelMigrationTestsBase(EngineFixtureBase fi
         Guid channelId,
         Guid deliveryId,
         Guid role,
-        Guid user
+        Guid user,
+        MigratedWebhook webhook
     )
     {
         NotificationChannelEntity channel = await context
@@ -201,10 +203,9 @@ public abstract class NotificationChannelMigrationTestsBase(EngineFixtureBase fi
         Assert.Equal(channelId, channel.Id);
         Assert.Equal(NotificationChannelKindEnum.Webhook, channel.Kind);
         Assert.Equal(Target, channel.TargetUrl);
-        Assert.Equal(["ZoneCreated"], channel.EventTypeNames);
+        Assert.Equal(["DnsZoneChanged"], channel.EventTypeNames);
         Assert.Equal(WebhookAuthModeEnum.Bearer, channel.AuthMode);
-        Assert.Equal("opaque-token", channel.AuthCredentialsEncrypted);
-        Assert.Equal("opaque-hmac", channel.HmacSigningSecretEncrypted);
+        await webhook.AssertDeliveryAsync(channel);
         NotificationDeliveryEntity delivery = await context
             .NotificationDeliveries.AsNoTracking()
             .SingleAsync();
