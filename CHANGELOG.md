@@ -11,6 +11,10 @@ outside Forgejo.
 
 ## Unreleased
 
+### Added
+
+- **Notification channels can deliver device presence and DHCP lease changes.** Select events under Devices and DHCP in the console. The first discovery batch is silent, and online, offline and address-change alerts apply to favorites. See [Notifications](./README.md#notifications) ([#160](https://git.lantea.one/lantea-one/ninlil/issues/160)).
+
 ### Security
 
 - **The bundled .NET runtime and Microsoft.Bcl.Cryptography move to 10.0.16.** This update

@@ -5377,7 +5377,7 @@ Each command below runs on node A unless it says otherwise.
 - **A webhook can reach any address the server can.** Ninlil does not limit target addresses: a
   `POST` to `http://127.0.0.1:8099/hook` works. Give `notifications:write` only to people you trust
   with that.
-- **The seven events a channel can deliver:**
+- **The events a channel can deliver** include DNS infrastructure, device and DHCP events.
 
   | Event name | When it fires | `data` fields |
   |---|---|---|
@@ -5388,8 +5388,15 @@ Each command below runs on node A unless it says otherwise.
   | `AcmeCertificateRenewalFailed` | A certificate issue or renewal fails. The service retries at its next poll. | `occurredAtUtc`, `domain`, `errorMessage` |
   | `CloudDnsZoneSyncFailed` | A cloud-synced zone cannot be reconciled with its provider. | `occurredAtUtc`, `zoneId`, `zoneName`, `errorMessage` |
   | `TrustAnchorRollover` | A root trust anchor becomes `Valid` or is revoked (RFC 5011). | `occurredAtUtc`, `keyTag`, `newState` |
+  | `ClientDiscovered` | Presence tracking registers a new `Discovered` client after the initial batch. | `occurredAtUtc`, `clientId`, `displayName`, `clientIdentifier`, `address` |
+  | `ClientWentOffline` | A favorite device has no address seen within the online window. | `occurredAtUtc`, `clientId`, `displayName`, `clientIdentifier`, `address` |
+  | `ClientCameOnline` | A favorite device is seen again after the online window. | `occurredAtUtc`, `clientId`, `displayName`, `clientIdentifier`, `address` |
+  | `ClientAddressChanged` | A favorite device’s stored IP address changes. | `occurredAtUtc`, `clientId`, `displayName`, `clientIdentifier`, `address` |
+  | `DhcpLeaseChanged` | A DHCP lease changes state. | `occurredAtUtc`, `leaseId`, `changeKind`, `ipAddress`, `clientIdentifier`, `hostName`, `scopeName`, `protocolVersion` |
 
-  Any other name in `eventTypeNames` is refused with `400`, and the message lists the seven.
+  Any other name in `eventTypeNames` is refused with `400`, and the message lists the supported names.
+- **Device alerts follow passive sightings.** The first discovery batch is silent when the registry has no discovered devices. Later discoveries alert for every device. Online, offline and address-change alerts apply to favorites. A device stays online while any address is within the online window. The offline check runs each flush interval (30 seconds by default). Startup checks the last interval, so a restart can repeat a recent alert and a longer outage can leave a gap. Removing all discovered devices resets the discovery baseline. Changing the online window can skip or repeat alerts near the cutoff. Each server checks for departures independently. If several servers share a database, you can receive more than one alert for the same departure.
+- **Notification data can identify devices.** Device and DHCP events may include IP addresses, identifiers and host names. Restrict access to the event broker and delivery history. In the channel form, select trusted destinations and choose alerts under **Devices** and **DHCP**. Use Tab to move between checkboxes and Space to toggle one.
 - **Default webhook format.** Ninlil sends a `POST` with `Content-Type: application/json`. With
   `authMode` `Bearer` it adds `Authorization: Bearer <token>`, with `Basic` an HTTP Basic header
   (`{"Username":"...","Password":"..."}` in `authCredentials`), with `None` no header. With

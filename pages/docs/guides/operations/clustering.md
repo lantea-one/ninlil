@@ -468,9 +468,11 @@ existing role and user grants. If a session still carries the old grants, sign i
     {"items":[{"id":"...","channelName":"zone-changes","eventTypeName":"DnsZoneChanged", ... "status":"Succeeded","attemptCount":1,"maxAttempts":3, ...}],"skip":0,"take":50,"totalCount":1}
     ```
 
-The seven events a channel can deliver are `DnsZoneChanged`, `DnsCacheEvicted`,
+The DNS infrastructure events a channel can deliver include `DnsZoneChanged`, `DnsCacheEvicted`,
 `DnssecZoneResigningCompleted`, `AcmeCertificateRenewalSucceeded`, `AcmeCertificateRenewalFailed`,
-`CloudDnsZoneSyncFailed` and `TrustAnchorRollover`. The API rejects any other event name.
+`CloudDnsZoneSyncFailed` and `TrustAnchorRollover`. Device and DHCP events include `ClientDiscovered`, `ClientWentOffline`, `ClientCameOnline`, `ClientAddressChanged` and `DhcpLeaseChanged`. The API rejects names outside the catalog.
+
+The first discovery batch is silent when no discovered devices exist. Subsequent discoveries alert for all devices. Online, offline and address-change alerts apply to favorites. A device stays online while any address is within the online window. The offline check runs each flush interval and looks back one interval at startup. Changing the online window can skip or repeat alerts near the cutoff. Each server checks for departures independently. If several servers share a database, you can receive more than one alert for the same departure. Device and DHCP payloads may contain identifiers, IP addresses and host names. Restrict access to the event broker and send alerts only to trusted destinations. The console groups these events under Devices and DHCP.
 
 A webhook defaults to five attempts. The retry delay doubles from one second to a maximum
 of 30 seconds. Email allows at most two attempts. After a permanent failure or the last
