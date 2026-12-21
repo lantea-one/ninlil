@@ -23,13 +23,9 @@ namespace Ninlil.Web.Controllers;
 ///     <see cref="WebhooksController" />. Reading needs <c>notificationdeliverysettings:read</c> and
 ///     writing needs <c>notificationdeliverysettings:write</c>.
 ///     <para>
-///         <b><c>initialRetryDelay</c> and <c>maxRetryDelay</c> take effect at once;
-///         <c>requestTimeout</c> takes effect gradually.</b> <c>WebhookDeliveryService</c> and its
-///         <c>ConfigureHttpClient</c> registration read <see cref="IOptionsMonitor{TOptions}" />'s
-///         <c>CurrentValue</c> on every delivery attempt. The timeout, though, is applied only when
-///         <see cref="IHttpClientFactory" /> builds a new handler for the webhook client; a pooled
-///         handler keeps its old timeout until it is replaced (about two minutes by default). No
-///         restart is needed.
+///         <c>NotificationDeliveryService</c> reads the current retry delays when scheduling
+///         each retry. The webhook sender creates a client for each attempt, so the next
+///         request uses the latest <c>requestTimeout</c> even when the handler is pooled.
 ///     </para>
 /// </summary>
 /// <param name="notificationDeliveryOptions">The current notification delivery settings.</param>

@@ -22,21 +22,21 @@ using Ninlil.Dns.Server.Notifications.Tests.Fakes;
 namespace Ninlil.Dns.Server.Notifications.Tests;
 
 /// <summary>
-///     This class tests <see cref="WebhookDeliveryService" /> against a local Kestrel server that
+///     This class tests <see cref="NotificationDeliveryService" /> against a local Kestrel server that
 ///     acts as the webhook receiver and records each request, as <c>CloudflareDnsProviderTests</c>
 ///     does for the cloud connectors. Subscriptions and deliveries live in in-memory fakes. It
 ///     covers the request body, auth headers and HMAC signature, event-type and disabled
 ///     filtering, and the retry state machine, with retries driven by calling
-///     <see cref="WebhookDeliveryService.ResumeAttemptAsync" /> directly.
+///     <see cref="NotificationDeliveryService.ResumeAttemptAsync" /> directly.
 /// </summary>
-public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
+public sealed class NotificationDeliveryServiceTests : IAsyncLifetime
 {
     private WebApplication _fakeServer;
     private readonly List<CapturedRequest> _capturedRequests = [];
 
     /// <summary>
     ///     This field holds the <see cref="WebhookCredentialProtector" /> the tests encrypt
-    ///     credentials with and <see cref="WebhookDeliveryService" /> decrypts them with. It must
+    ///     credentials with and <see cref="WebhookChannelSender" /> decrypts them with. It must
     ///     be one instance: each <see cref="EphemeralDataProtectionProvider" /> has its own random
     ///     key, so one instance cannot decrypt what another encrypted.
     /// </summary>
@@ -121,7 +121,7 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
             IsDisabled = false,
         };
 
-        WebhookDeliveryService deliveryService = CreateDeliveryService([subscription]);
+        NotificationDeliveryService deliveryService = CreateDeliveryService([subscription]);
 
         DnsZoneChangedEvent domainEvent = new(DateTimeOffset.UtcNow, Guid.NewGuid(), "example.com");
 
@@ -171,7 +171,7 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
             MaxDeliveryAttempts = 3,
         };
 
-        WebhookDeliveryService deliveryService = CreateDeliveryService([subscription]);
+        NotificationDeliveryService deliveryService = CreateDeliveryService([subscription]);
 
         await deliveryService.DeliverAsync(
             new DnsZoneChangedEvent(DateTimeOffset.UtcNow, Guid.NewGuid(), "example.com"),
@@ -197,7 +197,7 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
             MaxDeliveryAttempts = 3,
         };
 
-        WebhookDeliveryService deliveryService = CreateDeliveryService([subscription]);
+        NotificationDeliveryService deliveryService = CreateDeliveryService([subscription]);
 
         await deliveryService.DeliverAsync(
             new DnsZoneChangedEvent(DateTimeOffset.UtcNow, Guid.NewGuid(), "example.com"),
@@ -229,7 +229,7 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
             MaxDeliveryAttempts = 3,
         };
 
-        WebhookDeliveryService deliveryService = CreateDeliveryService([
+        NotificationDeliveryService deliveryService = CreateDeliveryService([
             enabledSubscription,
             disabledSubscription,
         ]);
@@ -245,7 +245,7 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task DeliverAsync_WithMatchingEmailChannel_SkipsHttpDelivery()
+    public async Task DeliverAsync_WithNoEmailSenderRegistered_SkipsMatchingEmailChannel()
     {
         NotificationChannelEntity email = new()
         {
@@ -258,7 +258,7 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
             EventTypeNames = ["DnsZoneChanged"],
         };
         FakeNotificationDeliveryRepository attemptRepository = new();
-        WebhookDeliveryService service = CreateDeliveryService([email], attemptRepository);
+        NotificationDeliveryService service = CreateDeliveryService([email], attemptRepository);
 
         await service.DeliverAsync(
             new DnsZoneChangedEvent(DateTimeOffset.UtcNow, Guid.NewGuid(), "example.com"),
@@ -290,7 +290,7 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
             AttemptCount = 1,
             MaxAttempts = 3,
         };
-        WebhookDeliveryService service = CreateDeliveryService([email]);
+        NotificationDeliveryService service = CreateDeliveryService([email]);
 
         int attempted = await service.ResumeDueAsync([attempt], CancellationToken.None);
 
@@ -298,6 +298,38 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
         Assert.Empty(_capturedRequests);
         Assert.Equal(1, attempt.AttemptCount);
         Assert.Equal(NotificationDeliveryStatusEnum.DeadLettered, attempt.Status);
+    }
+
+    [Fact]
+    public async Task ResumeDueAsync_WithNoEmailSenderRegistered_DeadLettersWithoutSending()
+    {
+        NotificationChannelEntity email = new()
+        {
+            Id = Guid.NewGuid(),
+            Kind = NotificationChannelKindEnum.Email,
+            Name = "email",
+            TargetUrl = TargetUrl,
+        };
+        NotificationDeliveryEntity attempt = new()
+        {
+            Id = Guid.NewGuid(),
+            ChannelId = email.Id,
+            ChannelKind = email.Kind,
+            EventTypeName = "DnsZoneChanged",
+            Payload = "{}",
+            Status = NotificationDeliveryStatusEnum.Pending,
+            AttemptCount = 1,
+            MaxAttempts = 2,
+        };
+        NotificationDeliveryService service = CreateDeliveryService([email]);
+
+        int attempted = await service.ResumeDueAsync([attempt], CancellationToken.None);
+
+        Assert.Equal(0, attempted);
+        Assert.Empty(_capturedRequests);
+        Assert.Equal(1, attempt.AttemptCount);
+        Assert.Equal(NotificationDeliveryStatusEnum.DeadLettered, attempt.Status);
+        Assert.Null(attempt.NextRetryDueUtc);
     }
 
     [Fact]
@@ -315,7 +347,7 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
         };
 
         FakeNotificationDeliveryRepository attemptRepository = new();
-        WebhookDeliveryService deliveryService = CreateDeliveryService(
+        NotificationDeliveryService deliveryService = CreateDeliveryService(
             [subscription],
             attemptRepository
         );
@@ -360,7 +392,7 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
         };
 
         FakeNotificationDeliveryRepository attemptRepository = new();
-        WebhookDeliveryService deliveryService = CreateDeliveryService(
+        NotificationDeliveryService deliveryService = CreateDeliveryService(
             [subscription],
             attemptRepository
         );
@@ -398,12 +430,11 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
         FakeNotificationDeliveryRepository attemptRepository = new();
         FakeNotificationChannelRepository subscriptionRepository = new([subscription]);
 
-        WebhookDeliveryService deliveryService = new(
+        NotificationDeliveryService deliveryService = new(
             subscriptionRepository,
             attemptRepository,
             new FakeUnitOfWork(),
-            _credentialProtector,
-            BuildHttpClientFactory(),
+            [new WebhookChannelSender(_credentialProtector, BuildHttpClientFactory())],
             new StaticOptionsMonitor<NotificationDeliveryOptions>(
                 new NotificationDeliveryOptions
                 {
@@ -412,7 +443,7 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
                     RequestTimeout = TimeSpan.FromSeconds(5),
                 }
             ),
-            NullLogger<WebhookDeliveryService>.Instance
+            NullLogger<NotificationDeliveryService>.Instance
         );
 
         await deliveryService.DeliverAsync(
@@ -426,12 +457,11 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
         // FakeNotificationChannelRepository is read-only, so the delete is simulated with an
         // empty repository whose GetByIdAsync finds nothing, as after a real delete.
         subscriptionRepository = new FakeNotificationChannelRepository([]);
-        deliveryService = new WebhookDeliveryService(
+        deliveryService = new NotificationDeliveryService(
             subscriptionRepository,
             attemptRepository,
             new FakeUnitOfWork(),
-            _credentialProtector,
-            BuildHttpClientFactory(),
+            [new WebhookChannelSender(_credentialProtector, BuildHttpClientFactory())],
             new StaticOptionsMonitor<NotificationDeliveryOptions>(
                 new NotificationDeliveryOptions
                 {
@@ -440,7 +470,7 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
                     RequestTimeout = TimeSpan.FromSeconds(5),
                 }
             ),
-            NullLogger<WebhookDeliveryService>.Instance
+            NullLogger<NotificationDeliveryService>.Instance
         );
 
         await deliveryService.ResumeAttemptAsync(attempt, CancellationToken.None);
@@ -471,7 +501,7 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
         };
 
         FakeNotificationDeliveryRepository attemptRepository = new();
-        WebhookDeliveryService deliveryService = CreateDeliveryService(
+        NotificationDeliveryService deliveryService = CreateDeliveryService(
             [subscription],
             attemptRepository
         );
@@ -498,12 +528,12 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
     }
 
     /// <summary>
-    ///     This method builds a <see cref="WebhookDeliveryService" /> with an
+    ///     This method builds a <see cref="NotificationDeliveryService" /> with an
     ///     <see cref="IHttpClientFactory" /> from <see cref="BuildHttpClientFactory" />, fixed
     ///     short retry delays, and an in-memory <see cref="INotificationChannelRepository" />
     ///     holding <paramref name="subscriptions" />.
     /// </summary>
-    private WebhookDeliveryService CreateDeliveryService(
+    private NotificationDeliveryService CreateDeliveryService(
         IReadOnlyList<NotificationChannelEntity> subscriptions,
         INotificationDeliveryRepository attemptRepository = null,
         TimeSpan? initialRetryDelay = null,
@@ -517,14 +547,13 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
             RequestTimeout = TimeSpan.FromSeconds(5),
         };
 
-        return new WebhookDeliveryService(
+        return new NotificationDeliveryService(
             new FakeNotificationChannelRepository(subscriptions),
             attemptRepository ?? new FakeNotificationDeliveryRepository(),
             new FakeUnitOfWork(),
-            _credentialProtector,
-            BuildHttpClientFactory(),
+            [new WebhookChannelSender(_credentialProtector, BuildHttpClientFactory())],
             new StaticOptionsMonitor<NotificationDeliveryOptions>(deliveryOptions),
-            NullLogger<WebhookDeliveryService>.Instance
+            NullLogger<NotificationDeliveryService>.Instance
         );
     }
 
@@ -536,10 +565,13 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
     private static IHttpClientFactory BuildHttpClientFactory()
     {
         ServiceCollection services = new();
-        services.AddHttpClient(WebhookDeliveryService.HttpClientName);
+        services.AddHttpClient(WebhookChannelSender.HttpClientName);
         return services.BuildServiceProvider().GetRequiredService<IHttpClientFactory>();
     }
 
+    /// <summary>
+    ///     Holds the body and headers observed by the local webhook receiver.
+    /// </summary>
     private sealed record CapturedRequest(
         string Body,
         string AuthorizationHeader,

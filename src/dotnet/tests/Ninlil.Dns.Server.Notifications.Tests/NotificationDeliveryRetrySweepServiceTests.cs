@@ -353,7 +353,7 @@ public sealed class NotificationDeliveryRetrySweepServiceTests : IAsyncLifetime
 
     /// <summary>
     ///     This method saves a subscription and a delivery whose first attempt failed, without
-    ///     calling <see cref="WebhookDeliveryService.DeliverAsync" /> or sending a request: the row
+    ///     calling <see cref="NotificationDeliveryService.DeliverAsync" /> or sending a request: the row
     ///     is <see cref="NotificationDeliveryStatusEnum.Pending" /> with a
     ///     <see cref="NotificationDeliveryEntity.NextRetryDueUtc" /> already passed, as a delivery
     ///     waiting across a restart would be. The next <see cref="NotificationDeliveryRetrySweepService.SweepAsync" />

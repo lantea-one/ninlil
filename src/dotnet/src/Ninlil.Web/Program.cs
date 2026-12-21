@@ -690,8 +690,7 @@ switch (eventTransport)
         break;
 }
 
-// Outbound webhooks: WebhookCredentialProtector, WebhookDeliveryService with its HttpClient,
-// and one IDnsServerEventSubscriber<TEvent> per event type in the webhook event catalog.
+// Webhook and email senders share one subscriber per event type and one retry sweep.
 builder.Services.AddNinlilDnsServerNotifications(builder.Configuration);
 
 // The DNS transports. Plain DNS (UDP/TCP port 53) has no Enable flag and always starts: it is

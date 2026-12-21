@@ -10,7 +10,7 @@ namespace Ninlil.Dns.Server.Notifications.Tests.Fakes;
 ///     This class is a list-backed <see cref="INotificationDeliveryRepository" /> for the
 ///     delivery tests, which test the retry state machine and need no database. Its queries
 ///     match the EF Core repository's filters. <see cref="Items" /> is public so a test can
-///     check what <see cref="WebhookDeliveryService" /> saved (its
+///     check what <see cref="NotificationDeliveryService" /> saved (its
 ///     <see cref="NotificationDeliveryEntity.Status" />,
 ///     <see cref="NotificationDeliveryEntity.NextRetryDueUtc" /> and so on).
 /// </summary>

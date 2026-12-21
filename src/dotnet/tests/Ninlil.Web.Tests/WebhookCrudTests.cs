@@ -435,7 +435,7 @@ public class WebhookCrudTests(NinlilDnsWebApplicationFactory factory)
             await createResponse.Content.ReadFromJsonAsync<WebhookSubscriptionCreateResponse>();
 
         // Save two delivery-attempt rows through the repository, in the shape
-        // WebhookDeliveryService and NotificationDeliveryRetrySweepService write, and check what the
+        // NotificationDeliveryService and NotificationDeliveryRetrySweepService write, and check what the
         // endpoint returns.
         Guid succeededAttemptId = Guid.NewGuid();
         Guid pendingAttemptId = Guid.NewGuid();

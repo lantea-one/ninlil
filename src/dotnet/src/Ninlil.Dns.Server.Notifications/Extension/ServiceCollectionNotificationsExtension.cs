@@ -8,20 +8,20 @@ namespace Ninlil.Dns.Server.Notifications.Extension;
 
 /// <summary>
 ///     This class provides our <see cref="IServiceCollection" /> extension for wiring up
-///     Ninlil's outbound webhooks: <see cref="WebhookCredentialProtector" />, the delivery engine
-///     (<see cref="WebhookDeliveryService" /> and its named <see cref="HttpClient" />),
+///     Ninlil's outbound notifications: <see cref="WebhookCredentialProtector" />, the delivery engine
+///     (<see cref="NotificationDeliveryService" /> and the webhook sender’s named <see cref="HttpClient" />),
 ///     <see cref="NotificationDeliveryRetrySweepService" /> (retries, dead-lettering and retention),
-///     and <see cref="NotificationDeliverySubscriber{TEvent}" /> for each webhook event type.
+///     and <see cref="NotificationDeliverySubscriber{TEvent}" /> for each notification event type.
 /// </summary>
 public static class ServiceCollectionNotificationsExtension
 {
     /// <summary>
     ///     This method registers <see cref="WebhookCredentialProtector" />, the outbound delivery
     ///     engine, the retry sweep hosted service, and an
-    ///     <see cref="IDnsServerEventSubscriber{TEvent}" /> for each webhook event type. The
+    ///     <see cref="IDnsServerEventSubscriber{TEvent}" /> for each notification event type. The
     ///     composition root must also register
     ///     <see cref="Ninlil.Dns.Data.Abstractions.Repository.INotificationChannelRepository" />,
-    ///     <see cref="Ninlil.Dns.Data.Abstractions.Repository.INotificationDeliveryRepository" /> and
+    ///     <see cref="Ninlil.Dns.Data.Abstractions.Repository.INotificationDeliveryRepository" />,
     ///     <see cref="Ninlil.Dns.Data.Abstractions.Repository.IUnitOfWork" />.
     /// </summary>
     /// <param name="instance">The current <see cref="IServiceCollection" /> instance.</param>
@@ -43,12 +43,12 @@ public static class ServiceCollectionNotificationsExtension
             configuration.GetSection(NotificationDeliveryOptions.SectionName)
         );
 
-        // One named HttpClient for every delivery attempt. IHttpClientFactory runs this callback
+        // One named HttpClient for every webhook attempt. IHttpClientFactory runs this callback
         // for each client it creates, and it reads the timeout through IOptionsMonitor rather
         // than IOptions (whose Value is cached for the process lifetime), so a changed
         // RequestTimeout applies to the next attempt.
         instance
-            .AddHttpClient(WebhookDeliveryService.HttpClientName)
+            .AddHttpClient(WebhookChannelSender.HttpClientName)
             .ConfigureHttpClient(
                 (provider, client) =>
                 {
@@ -59,12 +59,13 @@ public static class ServiceCollectionNotificationsExtension
                 }
             );
 
-        instance.AddScoped<WebhookDeliveryService>();
+        instance.AddScoped<INotificationChannelSender, WebhookChannelSender>();
+        instance.AddScoped<NotificationDeliveryService>();
 
         // Makes every retry; see NotificationDeliveryRetrySweepService.
         instance.AddHostedService<NotificationDeliveryRetrySweepService>();
 
-        // One NotificationDeliverySubscriber<TEvent> per webhook event type. DnsServerEventDispatcher
+        // One NotificationDeliverySubscriber<TEvent> per notification event type. DnsServerEventDispatcher
         // resolves subscribers for an event's exact runtime type, so the generic class closed
         // over each type is enough. These seven registrations must match
         // NotificationEventCatalog.EventTypes, which decides what a subscription may name.

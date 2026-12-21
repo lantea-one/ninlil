@@ -18,14 +18,14 @@ namespace Ninlil.Dns.Server.Notifications.Tests;
 ///     This class tests that a change to <see cref="NotificationDeliveryOptions.InitialRetryDelay" />
 ///     written with <see cref="Server.Presets.PresetConfigurationFileApplier" /> (as
 ///     <c>NotificationDeliverySettingsController.Patch</c> in <c>Ninlil.Web</c> does) changes the
-///     backoff of the next attempt of an existing <see cref="WebhookDeliveryService" />, without
+///     backoff of the next attempt of an existing <see cref="NotificationDeliveryService" />, without
 ///     a restart. It uses a reload-on-change JSON configuration file, so the value flows through
 ///     <see cref="IOptionsMonitor{TOptions}" /> as in production, and a local Kestrel server
 ///     that always fails. The test reads the saved
 ///     <see cref="NotificationDeliveryEntity.NextRetryDueUtc" /> instead of timing a wait,
 ///     since only <see cref="NotificationDeliveryRetrySweepService" /> waits between attempts.
 /// </summary>
-public sealed class WebhookDeliveryServiceHotReloadTests : IAsyncLifetime
+public sealed class NotificationDeliveryServiceHotReloadTests : IAsyncLifetime
 {
     private WebApplication _fakeServer;
     private int _requestCount;
@@ -84,7 +84,7 @@ public sealed class WebhookDeliveryServiceHotReloadTests : IAsyncLifetime
             services.Configure<NotificationDeliveryOptions>(
                 configuration.GetSection(NotificationDeliveryOptions.SectionName)
             );
-            services.AddHttpClient(WebhookDeliveryService.HttpClientName);
+            services.AddHttpClient(WebhookChannelSender.HttpClientName);
             await using ServiceProvider provider = services.BuildServiceProvider();
 
             IOptionsMonitor<NotificationDeliveryOptions> monitor = provider.GetRequiredService<
@@ -128,14 +128,18 @@ public sealed class WebhookDeliveryServiceHotReloadTests : IAsyncLifetime
                 MaxDeliveryAttempts = 5,
             };
 
-            WebhookDeliveryService deliveryService = new(
+            NotificationDeliveryService deliveryService = new(
                 new FakeNotificationChannelRepository([subscription]),
                 attemptRepository,
                 new FakeUnitOfWork(),
-                new WebhookCredentialProtector(new EphemeralDataProtectionProvider()),
-                provider.GetRequiredService<IHttpClientFactory>(),
+                [
+                    new WebhookChannelSender(
+                        new WebhookCredentialProtector(new EphemeralDataProtectionProvider()),
+                        provider.GetRequiredService<IHttpClientFactory>()
+                    ),
+                ],
                 monitor,
-                NullLogger<WebhookDeliveryService>.Instance
+                NullLogger<NotificationDeliveryService>.Instance
             );
 
             // Every attempt fails; the test only looks at the computed backoff.

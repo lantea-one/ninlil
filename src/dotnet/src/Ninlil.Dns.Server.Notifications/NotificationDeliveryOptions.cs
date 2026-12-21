@@ -3,11 +3,10 @@ namespace Ninlil.Dns.Server.Notifications;
 
 /// <summary>
 ///     This class binds to the <c>DnsServer:Notifications:Delivery</c> section of the application's
-///     configuration and holds the HTTP timeout and retry backoff of
-///     <see cref="WebhookDeliveryService" /> and the sweep interval and retention period of
+///     configuration and holds the webhook HTTP timeout and retry backoff of
+///     <see cref="NotificationDeliveryService" /> and the sweep interval and retention period of
 ///     <see cref="NotificationDeliveryRetrySweepService" />. The maximum number of attempts is set per
-///     channel (<c>NotificationChannelEntity.MaxDeliveryAttempts</c>); these settings are
-///     the timing all channels share. The backoff starts at an initial delay and doubles up
+///     channel (<c>NotificationChannelEntity.MaxDeliveryAttempts</c>); email allows at most two attempts. The backoff starts at an initial delay and doubles up
 ///     to a ceiling, and a delivery that runs out of attempts is dead-lettered and logged. All
 ///     values are read at use, so changes apply without a restart.
 /// </summary>

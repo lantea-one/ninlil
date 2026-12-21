@@ -2,7 +2,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Data.Abstractions.Repository;
 
@@ -10,12 +9,12 @@ using Ninlil.Dns.Data.Abstractions.Repository;
 namespace Ninlil.Dns.Server.Notifications;
 
 /// <summary>
-///     This hosted service makes every second and later attempt of a webhook delivery. Retry
+///     This hosted service makes every second and later attempt of a notification delivery. Retry
 ///     times are saved in <see cref="NotificationDeliveryEntity.NextRetryDueUtc" /> instead of
 ///     being kept in an in-memory timer. Every <see cref="NotificationDeliveryOptions.SweepInterval" />
 ///     it asks <see cref="INotificationDeliveryRepository.ListDueForRetryAsync" /> for the
 ///     deliveries that are due, <see cref="RetryBatchSize" /> at a time, and resumes each batch
-///     through <see cref="WebhookDeliveryService.ResumeDueAsync" />.
+///     through <see cref="NotificationDeliveryService.ResumeDueAsync" />.
 ///     <para>
 ///         <b>Restarts.</b> A delivery interrupted by a restart, while waiting out its backoff or
 ///         during a retry, stays saved as
@@ -28,8 +27,8 @@ namespace Ninlil.Dns.Server.Notifications;
 ///     <para>
 ///         <b>No overlap.</b> Each sweep finishes, including every delivery it resumes, before
 ///         the next wait starts, so one process never resumes the same delivery twice at once.
-///         Within a sweep the HTTP attempts run in parallel and the database work in sequence
-///         (see <see cref="WebhookDeliveryService" />). A sweep that fails waits the interval
+///         Within a sweep the attempts run in parallel and the database work in sequence
+///         (see <see cref="NotificationDeliveryService" />). A sweep that fails waits the interval
 ///         before the next one.
 ///         There is no cross-process locking: this assumes one Ninlil process per database.
 ///         Cluster nodes each have their own storage (see <c>Ninlil.Dns.Server.Cluster</c>).
@@ -73,7 +72,7 @@ public sealed class NotificationDeliveryRetrySweepService(
         if (sweepInterval <= TimeSpan.Zero)
         {
             logger.LogWarning(
-                "The webhook delivery SweepInterval {SweepInterval} is not positive; using {DefaultInterval} instead.",
+                "The notification delivery SweepInterval {SweepInterval} is not positive; using {DefaultInterval} instead.",
                 sweepInterval,
                 DefaultSweepInterval
             );
@@ -98,7 +97,10 @@ public sealed class NotificationDeliveryRetrySweepService(
                 // service, and must not be retried at once: the wait below runs after a
                 // failure too, so a persistent failure does not spin. A due delivery stays
                 // saved, so nothing is lost.
-                logger.LogWarning(exception, "A webhook delivery retry sweep failed unexpectedly.");
+                logger.LogWarning(
+                    exception,
+                    "A notification delivery retry sweep failed unexpectedly."
+                );
             }
 
             try
@@ -118,7 +120,7 @@ public sealed class NotificationDeliveryRetrySweepService(
 
     /// <summary>
     ///     This method runs one sweep: it resumes every delivery due for a retry when the sweep
-    ///     starts (the HTTP attempts of a batch run in parallel), then removes completed
+    ///     starts (the attempts of a batch run in parallel), then removes completed
     ///     deliveries past the retention period. It is public so tests can run one sweep without
     ///     waiting for <see cref="NotificationDeliveryOptions.SweepInterval" />.
     ///     <para>
@@ -158,12 +160,7 @@ public sealed class NotificationDeliveryRetrySweepService(
             {
                 IReadOnlyList<NotificationDeliveryEntity> batch = await scope
                     .ServiceProvider.GetRequiredService<INotificationDeliveryRepository>()
-                    .ListDueForRetryAsync(
-                        sweepStartUtc,
-                        RetryBatchSize,
-                        stoppingToken,
-                        NotificationChannelKindEnum.Webhook
-                    );
+                    .ListDueForRetryAsync(sweepStartUtc, RetryBatchSize, stoppingToken);
                 read = batch.Count;
 
                 // Add returns false for a row passed to a resume earlier in this sweep.
@@ -176,12 +173,12 @@ public sealed class NotificationDeliveryRetrySweepService(
                 if (fresh > 0)
                 {
                     logger.LogDebug(
-                        "Webhook delivery retry sweep resuming {Count} due deliveries.",
+                        "Notification delivery retry sweep resuming {Count} due deliveries.",
                         fresh
                     );
 
                     await scope
-                        .ServiceProvider.GetRequiredService<WebhookDeliveryService>()
+                        .ServiceProvider.GetRequiredService<NotificationDeliveryService>()
                         .ResumeDueAsync(due, stoppingToken);
                     resumed += fresh;
                 }
@@ -207,7 +204,7 @@ public sealed class NotificationDeliveryRetrySweepService(
 
             if (removed > 0)
                 logger.LogInformation(
-                    "Webhook delivery retention cleanup removed {Count} completed delivery records past the retention window.",
+                    "Notification delivery retention cleanup removed {Count} completed delivery records past the retention window.",
                     removed
                 );
         }

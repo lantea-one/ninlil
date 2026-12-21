@@ -14,7 +14,7 @@ using Ninlil.Dns.Server.Core.Events;
 namespace Ninlil.Dns.Server.Notifications.Tests;
 
 /// <summary>
-///     This class tests <see cref="WebhookDeliveryService.DeliverAsync" /> and the retry sweep on
+///     This class tests <see cref="NotificationDeliveryService.DeliverAsync" /> and the retry sweep on
 ///     a SQLite-backed <see cref="WebhookTestHost" />: one real EF Core context per scope, so two
 ///     operations that overlap on it would fail like they do in production. A local Kestrel
 ///     server is the receiver and counts the requests it gets. It covers several matching
@@ -180,8 +180,8 @@ public sealed class WebhookDeliverySqliteTests : IAsyncLifetime
     private async Task DeliverAsync(Guid zoneId)
     {
         await using AsyncServiceScope scope = _testHost.Host.Services.CreateAsyncScope();
-        WebhookDeliveryService service =
-            scope.ServiceProvider.GetRequiredService<WebhookDeliveryService>();
+        NotificationDeliveryService service =
+            scope.ServiceProvider.GetRequiredService<NotificationDeliveryService>();
         await service.DeliverAsync(
             new DnsZoneChangedEvent(DateTimeOffset.UtcNow, zoneId, "example.com"),
             CancellationToken.None

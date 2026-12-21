@@ -14,7 +14,7 @@ namespace Ninlil.Dns.Server.Notifications.Tests;
 ///     <see cref="Ninlil.Dns.Server.Notifications.Extension.ServiceCollectionNotificationsExtension.AddNinlilDnsServerNotifications" />,
 ///     which registers <see cref="NotificationDeliveryRetrySweepService" /> as a hosted service.
 ///     <see cref="NotificationDeliveryRetrySweepServiceTests" /> uses it to test the sweep against
-///     saved rows, where <see cref="WebhookDeliveryServiceTests" /> uses in-memory fakes.
+///     saved rows, where <see cref="NotificationDeliveryServiceTests" /> uses in-memory fakes.
 ///     <para>
 ///         Unlike <c>QueryLogTestHost</c> in <c>Ninlil.Dns.Server.QueryLog.Tests</c>, it takes a
 ///         database path, so two hosts could share one file to simulate a restart; the current

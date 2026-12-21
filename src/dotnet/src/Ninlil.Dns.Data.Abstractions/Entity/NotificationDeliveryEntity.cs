@@ -8,7 +8,7 @@ namespace Ninlil.Dns.Data.Abstractions.Entity;
 ///     <see cref="NotificationChannelEntity" />, tracked from its first attempt to a terminal
 ///     outcome (<see cref="NotificationDeliveryStatusEnum.Succeeded" /> or
 ///     <see cref="NotificationDeliveryStatusEnum.DeadLettered" />). Keeping it on disk lets a
-///     pending retry survive a restart. <c>Server.Notifications.WebhookDeliveryService</c> creates
+///     pending retry survive a restart. <c>Server.Notifications.NotificationDeliveryService</c> creates
 ///     it after the first attempt and <c>NotificationDeliveryRetrySweepService</c> retries it.
 ///     <para>
 ///         Each retry updates the same row rather than adding one. It still derives from
@@ -72,7 +72,7 @@ public class NotificationDeliveryEntity : EntityBase
     /// <summary>
     ///     This property contains the maximum number of attempts for this delivery: a copy of the
     ///     channel's <see cref="NotificationChannelEntity.MaxDeliveryAttempts" /> when the row
-    ///     was created, so changing the channel later does not affect deliveries in flight.
+    ///     was created, capped at two for email. Channel edits do not affect this limit.
     /// </summary>
     public int MaxAttempts { get; set; }
 

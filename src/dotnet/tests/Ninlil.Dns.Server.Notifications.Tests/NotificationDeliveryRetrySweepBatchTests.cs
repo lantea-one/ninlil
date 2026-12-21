@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Data.Abstractions.Repository;
+using Ninlil.Dns.Server.Core.Events;
 using Ninlil.Dns.Server.Notifications.Tests.Fakes;
 
 // Define our namespace.
@@ -14,8 +15,9 @@ namespace Ninlil.Dns.Server.Notifications.Tests;
 ///     This class tests how <see cref="NotificationDeliveryRetrySweepService.SweepAsync" /> reads a
 ///     backlog: in batches of <see cref="NotificationDeliveryRetrySweepService.RetryBatchSize" />,
 ///     every due row resumed in the same sweep, and no row passed to a resume twice. It runs the
-///     real <see cref="WebhookDeliveryService" /> over in-memory fakes with no subscriptions, so
-///     a resumed row is dead-lettered at once and no request is sent. A counting
+///     real <see cref="NotificationDeliveryService" /> over in-memory repositories. Missing
+///     channels dead-letter on resume, while the fake email sender completes retries without SMTP.
+///     A counting
 ///     <see cref="FakeNotificationDeliveryRepository" /> reports how many reads a sweep made.
 /// </summary>
 public sealed class NotificationDeliveryRetrySweepBatchTests
@@ -60,9 +62,11 @@ public sealed class NotificationDeliveryRetrySweepBatchTests
             services.AddSingleton(
                 new WebhookCredentialProtector(new EphemeralDataProtectionProvider())
             );
-            services.AddHttpClient(WebhookDeliveryService.HttpClientName);
+            services.AddHttpClient(WebhookChannelSender.HttpClientName);
             services.AddSingleton<IOptionsMonitor<NotificationDeliveryOptions>>(options);
-            services.AddScoped<WebhookDeliveryService>();
+            services.AddScoped<INotificationChannelSender, WebhookChannelSender>();
+            services.AddScoped<INotificationChannelSender, SuccessfulEmailSender>();
+            services.AddScoped<NotificationDeliveryService>();
 
             ServiceProvider provider = services.BuildServiceProvider();
             Scopes = new CountingScopeFactory(provider.GetRequiredService<IServiceScopeFactory>());
@@ -107,6 +111,29 @@ public sealed class NotificationDeliveryRetrySweepBatchTests
                     }
                 );
         }
+    }
+
+    /// <summary>
+    ///     Completes stored email retries without SMTP. The sweep must reuse the saved payload.
+    /// </summary>
+    private sealed class SuccessfulEmailSender : INotificationChannelSender
+    {
+        /// <inheritdoc />
+        public NotificationChannelKindEnum Kind => NotificationChannelKindEnum.Email;
+
+        /// <inheritdoc />
+        public string Render(
+            NotificationChannelEntity channel,
+            IDnsServerEvent domainEvent,
+            string eventTypeName
+        ) => throw new InvalidOperationException("A retry uses the stored payload.");
+
+        /// <inheritdoc />
+        public Task<DeliveryAttemptOutcome> SendAsync(
+            NotificationChannelEntity channel,
+            string payload,
+            CancellationToken stoppingToken
+        ) => Task.FromResult(new DeliveryAttemptOutcome(true, null, null));
     }
 
     /// <summary>
@@ -163,11 +190,18 @@ public sealed class NotificationDeliveryRetrySweepBatchTests
     }
 
     [Fact]
-    public async Task SweepAsync_WithFullBatchOfOlderEmailRows_StillResumesDueWebhook()
+    public async Task SweepAsync_WithFullBatchOfOlderEmailRows_ProcessesBothKinds()
     {
-        Harness harness = new(TimeSpan.FromSeconds(5));
+        NotificationChannelEntity email = new()
+        {
+            Id = Guid.NewGuid(),
+            Name = "email",
+            Kind = NotificationChannelKindEnum.Email,
+        };
+        Harness harness = new(TimeSpan.FromSeconds(5), [email]);
         harness.AddDue(
             BatchSize,
+            channelId: email.Id,
             age: TimeSpan.FromHours(3),
             kind: NotificationChannelKindEnum.Email
         );
@@ -175,15 +209,19 @@ public sealed class NotificationDeliveryRetrySweepBatchTests
 
         (int resumed, _) = await harness.Service.SweepAsync();
 
-        Assert.Equal(1, resumed);
-        Assert.Equal(1, harness.Attempts.DueReadCount);
+        Assert.Equal(BatchSize + 1, resumed);
+        Assert.Equal(2, harness.Attempts.DueReadCount);
         Assert.Equal(
             NotificationDeliveryStatusEnum.DeadLettered,
             harness.Attempts.Items[^1].Status
         );
         Assert.All(
             harness.Attempts.Items.Take(BatchSize),
-            attempt => Assert.Equal(NotificationDeliveryStatusEnum.Pending, attempt.Status)
+            attempt =>
+            {
+                Assert.Equal(2, attempt.AttemptCount);
+                Assert.Equal(NotificationDeliveryStatusEnum.Succeeded, attempt.Status);
+            }
         );
     }
 
