@@ -1,3 +1,4 @@
+using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Server.Core.Events;
 using Ninlil.Dns.Server.Core.Events.Broker;
 
@@ -19,6 +20,23 @@ public class DnsServerEventTypeRegistryTests
                 && !type.IsInterface
                 && typeof(IDnsServerEvent).IsAssignableFrom(type)
             );
+
+    /// <summary>Lease consumers can construct and deconstruct the three core values independently of notification details.</summary>
+    [Fact]
+    public void DhcpLeaseChanged_WithoutOptionalDetails_PreservesTheLeaseContract()
+    {
+        Guid id = Guid.NewGuid();
+        DhcpLeaseChangedEvent lease = new(
+            DateTimeOffset.UnixEpoch,
+            id,
+            DhcpLeaseChangeKindEnum.Granted
+        );
+        var (time, leaseId, kind) = lease;
+        Assert.Equal(DateTimeOffset.UnixEpoch, time);
+        Assert.Equal(id, leaseId);
+        Assert.Equal(DhcpLeaseChangeKindEnum.Granted, kind);
+        Assert.Null(lease.IpAddress);
+    }
 
     [Fact]
     public void RegisteredTypes_CoverEveryConcreteEventType()
@@ -59,6 +77,11 @@ public class DnsServerEventTypeRegistryTests
     [InlineData("AcmeCertificateRenewalFailed", typeof(AcmeCertificateRenewalFailedEvent))]
     [InlineData("CloudDnsZoneSyncFailed", typeof(CloudDnsZoneSyncFailedEvent))]
     [InlineData("TrustAnchorRollover", typeof(TrustAnchorRolloverEvent))]
+    [InlineData("ClientDiscovered", typeof(ClientDiscoveredEvent))]
+    [InlineData("ClientWentOffline", typeof(ClientWentOfflineEvent))]
+    [InlineData("ClientCameOnline", typeof(ClientCameOnlineEvent))]
+    [InlineData("ClientAddressChanged", typeof(ClientAddressChangedEvent))]
+    [InlineData("DhcpLeaseChanged", typeof(DhcpLeaseChangedEvent))]
     public void GetType_OfAnExistingName_IsUnchanged(string name, Type expected) =>
         Assert.Equal(expected, DnsServerEventTypeRegistry.GetType(name));
 

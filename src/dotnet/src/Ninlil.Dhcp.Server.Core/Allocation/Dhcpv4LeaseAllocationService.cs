@@ -253,7 +253,7 @@ public sealed class Dhcpv4LeaseAllocationService(
         await SaveAsync(scope, lease, isNewLease, now, cancellationToken);
 
         eventPublisher.Publish(
-            new DhcpLeaseChangedEvent(now, lease.Id, DhcpLeaseChangeKindEnum.Granted)
+            LeaseChangeEventFactory.Create(now, lease, DhcpLeaseChangeKindEnum.Granted)
         );
 
         return lease;
@@ -292,6 +292,9 @@ public sealed class Dhcpv4LeaseAllocationService(
             return;
         }
 
+        string clientIdentifier = lease.ClientIdentifier;
+        string hostName = lease.HostName;
+
         // The row is re-keyed so no client owns it: the address stays blocked for everyone and
         // the declining client's slot is free for its next DISCOVER.
         QuarantineRow(lease, declinedAddress, now);
@@ -301,7 +304,13 @@ public sealed class Dhcpv4LeaseAllocationService(
         // The row may have been Active (RFC 2131 Section 4.4.1: a client checks the address after
         // the ACK), so its DNS record and client identity go with it.
         eventPublisher.Publish(
-            new DhcpLeaseChangedEvent(now, lease.Id, DhcpLeaseChangeKindEnum.Expired)
+            LeaseChangeEventFactory.Create(
+                now,
+                lease,
+                DhcpLeaseChangeKindEnum.Expired,
+                clientIdentifier,
+                hostName
+            )
         );
 
         logger.LogWarning(
@@ -357,7 +366,7 @@ public sealed class Dhcpv4LeaseAllocationService(
         await FollowScopeRenameAsync(scope, lease, cancellationToken);
 
         eventPublisher.Publish(
-            new DhcpLeaseChangedEvent(now, lease.Id, DhcpLeaseChangeKindEnum.Released)
+            LeaseChangeEventFactory.Create(now, lease, DhcpLeaseChangeKindEnum.Released)
         );
     }
 
@@ -582,13 +591,22 @@ public sealed class Dhcpv4LeaseAllocationService(
         )
             return false;
 
+        string clientIdentifier = lease.ClientIdentifier;
+        string hostName = lease.HostName;
+
         lease.ClientIdentifier = DhcpDeclinedAddress.KeyFor(address);
         lease.HostName = null;
 
         await SaveAsync(scope, lease, isNewLease: false, now, cancellationToken);
 
         eventPublisher.Publish(
-            new DhcpLeaseChangedEvent(now, lease.Id, DhcpLeaseChangeKindEnum.Expired)
+            LeaseChangeEventFactory.Create(
+                now,
+                lease,
+                DhcpLeaseChangeKindEnum.Expired,
+                clientIdentifier,
+                hostName
+            )
         );
         return true;
     }

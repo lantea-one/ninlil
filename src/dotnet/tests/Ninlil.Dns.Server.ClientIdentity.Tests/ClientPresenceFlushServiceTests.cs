@@ -10,6 +10,7 @@ using Ninlil.Dns.Data.EntityFrameworkCore;
 using Ninlil.Dns.Data.EntityFrameworkCore.Extension;
 using Ninlil.Dns.Server.ClientIdentity.Presence;
 using Ninlil.Dns.Server.Core.ClientIdentity;
+using Ninlil.Dns.Server.Core.Events;
 
 // Define our namespace.
 namespace Ninlil.Dns.Server.ClientIdentity.Tests;
@@ -19,10 +20,213 @@ namespace Ninlil.Dns.Server.ClientIdentity.Tests;
 ///     <see cref="ClientPresenceFlushService" /> together against a temporary SQLite database: each
 ///     sighting kind reaching the right stored address, family-safe address updates, source
 ///     addresses resolved through <see cref="IClientIdentityResolver" />, and sightings that must
-///     never move presence backwards. It also checks discovery of hardware identities.
+///     never move presence backwards. A recording publisher checks discovery and offline sweeps.
 /// </summary>
 public sealed class ClientPresenceFlushServiceTests : IAsyncLifetime
 {
+    private readonly RecordingPublisher _publisher = new();
+
+    /// <summary>Records the events published by a flush or offline sweep.</summary>
+    private sealed class RecordingPublisher : IDnsServerEventPublisher
+    {
+        /// <summary>The events in publication order.</summary>
+        public List<IDnsServerEvent> Events { get; } = [];
+
+        /// <inheritdoc />
+        public void Publish(IDnsServerEvent domainEvent) => Events.Add(domainEvent);
+    }
+
+    private async Task<Guid> SeedSeenAsync(
+        DateTimeOffset lastSeen,
+        bool favorite,
+        string ip = "192.0.2.10"
+    )
+    {
+        Guid id = Assert.Single(await SeedDeviceAsync((Mac, InternetProtocolVersionEnum.IPv4)));
+        await using AsyncServiceScope scope = _host.Services.CreateAsyncScope();
+        var addresses = scope.ServiceProvider.GetRequiredService<IDnsClientAddressRepository>();
+        var clients = scope.ServiceProvider.GetRequiredService<IDnsClientRepository>();
+        DnsClientAddressEntity row = await addresses.GetByIdAsync(id);
+        row.LastSeenUtc = lastSeen;
+        row.Address = ip;
+        addresses.Update(row);
+        DnsClientEntity client = await clients.GetByIdAsync(row.ClientId);
+        client.IsFavorite = favorite;
+        client.DisplayName = "Workstation";
+        clients.Update(client);
+        await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
+        return client.Id;
+    }
+
+    /// <summary>A fresh sighting after a gap announces the return of a favourite.</summary>
+    [Fact]
+    public async Task Flush_ForAFavoriteLastSeenBeforeTheWindow_PublishesClientCameOnline()
+    {
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        Guid clientId = await SeedSeenAsync(now.AddHours(-1), true);
+        _tracker.RecordIdentity(
+            Mac,
+            InternetProtocolVersionEnum.IPv4,
+            IPAddress.Parse("192.0.2.10"),
+            now
+        );
+        await _flush.FlushAsync();
+        Assert.Equal(
+            new ClientCameOnlineEvent(now, clientId, "Workstation", Mac, "192.0.2.10"),
+            Assert.Single(_publisher.Events)
+        );
+    }
+
+    private ClientPresenceTransitionService CreateSweep() =>
+        new(
+            _host.Services.GetRequiredService<IServiceScopeFactory>(),
+            _flush,
+            new StaticOptionsMonitor<ClientPresenceOptions>(_options),
+            NullLogger<ClientPresenceTransitionService>.Instance
+        );
+
+    /// <summary>The exact online boundary belongs only to the next sweep, even after restart.</summary>
+    [Fact]
+    public async Task Sweep_WhenLastSightingCrossesCutoff_PublishesOnce()
+    {
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        Guid id = await SeedSeenAsync(now - _options.OnlineWindow, true);
+        using ClientPresenceTransitionService service = CreateSweep();
+        Assert.Equal(0, await service.SweepAsync(now - _options.FlushInterval, now));
+        using ClientPresenceTransitionService restarted = CreateSweep();
+        DateTimeOffset next = now + _options.FlushInterval;
+        Assert.Equal(1, await restarted.SweepAsync(now, next));
+        Assert.Equal(0, await restarted.SweepAsync(next, next + _options.FlushInterval));
+        Assert.Equal(
+            new ClientWentOfflineEvent(next, id, "Workstation", Mac, "192.0.2.10"),
+            Assert.Single(_publisher.Events)
+        );
+    }
+
+    /// <summary>A sighting waiting for the next flush takes precedence over a stale candidate.</summary>
+    [Fact]
+    public async Task Sweep_WithABufferedSighting_DoesNotAnnounceDeparture()
+    {
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        await SeedSeenAsync(now - _options.OnlineWindow, true);
+        _tracker.RecordIdentity(
+            Mac,
+            InternetProtocolVersionEnum.IPv4,
+            IPAddress.Parse("192.0.2.10"),
+            now
+        );
+        using ClientPresenceTransitionService service = CreateSweep();
+        Assert.Equal(0, await service.SweepAsync(now, now + _options.FlushInterval));
+        Assert.Empty(_publisher.Events);
+    }
+
+    /// <summary>A device stays online while any of its identities is active.</summary>
+    [Fact]
+    public async Task Sweep_WithARecentSiblingAddress_DoesNotPublishOfflineOrReturn()
+    {
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        Guid clientId = await SeedSeenAsync(now - _options.OnlineWindow, true);
+        await using (AsyncServiceScope scope = _host.Services.CreateAsyncScope())
+        {
+            await scope
+                .ServiceProvider.GetRequiredService<IDnsClientAddressRepository>()
+                .AddAsync(
+                    new DnsClientAddressEntity
+                    {
+                        Id = Guid.NewGuid(),
+                        ClientId = clientId,
+                        ClientIdentifier = "00:03:00:01:aa:bb:cc:dd:ee:01",
+                        ProtocolVersion = InternetProtocolVersionEnum.IPv6,
+                        Address = "2001:db8::1",
+                        CreatedAtUtc = now,
+                        FirstSeenUtc = now,
+                        LastSeenUtc = now,
+                    }
+                );
+            await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
+        }
+        using ClientPresenceTransitionService service = CreateSweep();
+        Assert.Equal(0, await service.SweepAsync(now, now + _options.FlushInterval));
+        _tracker.RecordIdentity(
+            Mac,
+            InternetProtocolVersionEnum.IPv4,
+            IPAddress.Parse("192.0.2.10"),
+            now
+        );
+        await _flush.FlushAsync();
+        Assert.Empty(_publisher.Events);
+    }
+
+    /// <summary>The device's new address appears once, even with repeated sightings.</summary>
+    [Fact]
+    public async Task Flush_ForAFavoriteWithANewAddress_PublishesOnlyTheChange()
+    {
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        Guid id = await SeedSeenAsync(now.AddMinutes(-1), true);
+        foreach (int seconds in new[] { 0, 1 })
+        {
+            _tracker.RecordIdentity(
+                Mac,
+                InternetProtocolVersionEnum.IPv4,
+                IPAddress.Parse("192.0.2.11"),
+                now.AddSeconds(seconds)
+            );
+            await _flush.FlushAsync();
+        }
+        Assert.Equal(
+            new ClientAddressChangedEvent(now, id, "Workstation", Mac, "192.0.2.11"),
+            Assert.Single(_publisher.Events)
+        );
+    }
+
+    /// <summary>Non-favourites can go quiet and return at a new IP without state alerts.</summary>
+    [Fact]
+    public async Task SweepAndFlush_ForANonFavorite_PublishNoTransitions()
+    {
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        await SeedSeenAsync(now - _options.OnlineWindow, false);
+        using ClientPresenceTransitionService service = CreateSweep();
+        Assert.Equal(0, await service.SweepAsync(now, now + _options.FlushInterval));
+        _tracker.RecordIdentity(
+            Mac,
+            InternetProtocolVersionEnum.IPv4,
+            IPAddress.Parse("192.0.2.11"),
+            now
+        );
+        Assert.Equal(1, await _flush.FlushAsync());
+        Assert.Empty(_publisher.Events);
+    }
+
+    /// <summary>Manual registrations do not end the silent baseline. Later batches alert once per new MAC.</summary>
+    [Fact]
+    public async Task Flush_AfterSilentDiscoveryBatch_PublishesOneEventPerNewDevice()
+    {
+        await SeedSeenAsync(DateTimeOffset.UtcNow, false);
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        void Observe(int suffix) =>
+            _tracker.RecordHardwareAddress(
+                Convert.FromHexString($"AABBCCDDEE{suffix:X2}"),
+                IPAddress.Parse($"192.0.2.{suffix}"),
+                now
+            );
+        Observe(2);
+        Observe(3);
+        Assert.Equal(2, await _flush.FlushAsync());
+        Assert.Empty(_publisher.Events);
+        Observe(3);
+        Observe(4);
+        Observe(4);
+        Observe(5);
+        Assert.Equal(2, await _flush.FlushAsync());
+        Assert.Equal(2, _publisher.Events.Count);
+        var alerts = _publisher
+            .Events.Select(e => Assert.IsType<ClientDiscoveredEvent>(e))
+            .ToList();
+        Assert.Equal(new[] { "192.0.2.4", "192.0.2.5" }, alerts.Select(e => e.Address).Order());
+        Assert.Equal(2, alerts.Select(e => e.ClientId).Distinct().Count());
+        Assert.All(alerts, e => Assert.Equal(now, e.OccurredAtUtc));
+    }
+
     /// <summary>A sample MAC address.</summary>
     private const string Mac = "aa:bb:cc:dd:ee:01";
 
@@ -54,6 +258,7 @@ public sealed class ClientPresenceFlushServiceTests : IAsyncLifetime
         builder.Configuration["Storage:ConnectionString"] = $"Data Source={_databasePath}";
         builder.Services.AddNinlilDnsEntityFrameworkCore(builder.Configuration);
         builder.Services.AddSingleton<IClientIdentityResolver>(_resolver);
+        builder.Services.AddSingleton<IDnsServerEventPublisher>(_publisher);
         _host = builder.Build();
 
         await using AsyncServiceScope scope = _host.Services.CreateAsyncScope();

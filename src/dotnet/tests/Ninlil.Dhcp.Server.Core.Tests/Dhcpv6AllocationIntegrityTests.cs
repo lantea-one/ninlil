@@ -49,6 +49,14 @@ public sealed class Dhcpv6AllocationIntegrityTests : IAsyncLifetime
         IPAddress declined = AddressOf(await SolicitAsync(decliner));
         Assert.Equal(IPAddress.Parse("2001:db8:1::10"), declined);
         await RequestAsync(decliner, declined);
+        DhcpLeaseChangedEvent grant = Assert.IsType<DhcpLeaseChangedEvent>(
+            Assert.Single(_host.PublishedEvents)
+        );
+        Assert.Equal(DhcpLeaseChangeKindEnum.Granted, grant.ChangeKind);
+        Assert.Equal(declined.ToString(), grant.IpAddress);
+        Assert.Equal(FormatDuid(decliner), grant.ClientIdentifier);
+        Assert.Equal(scope.Name, grant.ScopeName);
+        Assert.Equal(InternetProtocolVersionEnum.IPv6, grant.ProtocolVersion);
         _host.PublishedEvents.Clear();
 
         Dhcpv6Message declineReply = await SendAsync(await DeclineAsync(decliner, declined));
@@ -59,6 +67,9 @@ public sealed class Dhcpv6AllocationIntegrityTests : IAsyncLifetime
             Assert.Single(_host.PublishedEvents)
         );
         Assert.Equal(DhcpLeaseChangeKindEnum.Expired, changed.ChangeKind);
+        Assert.Equal(grant.LeaseId, changed.LeaseId);
+        Assert.Equal(grant.ClientIdentifier, changed.ClientIdentifier);
+        Assert.Equal(grant.IpAddress, changed.IpAddress);
 
         // The decliner's next SOLICIT is not offered the declined address.
         IPAddress again = AddressOf(await SolicitAsync(decliner));

@@ -9,6 +9,7 @@ using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Data.Abstractions.Repository;
 using Ninlil.Dns.Server.Core.ClientIdentity;
+using Ninlil.Dns.Server.Core.Events;
 
 // Define our namespace.
 namespace Ninlil.Dns.Server.ClientIdentity.Presence;
@@ -233,11 +234,18 @@ public sealed class ClientPresenceFlushService(
         HashSet<string> registeredMacs = new(StringComparer.Ordinal);
         int advanced = 0;
 
-        foreach (
-            DnsClientAddressEntity row in await addressRepository.ListAsync(
-                stoppingToken: stoppingToken
-            )
-        )
+        IReadOnlyList<DnsClientAddressEntity> addresses = await addressRepository.ListAsync(
+            stoppingToken: stoppingToken
+        );
+        // The console counts a device as online if any identity is recent. Capture its
+        // newest sighting before updating any rows, including linked MAC and DUID rows.
+        Dictionary<Guid, DateTimeOffset?> previous = addresses
+            .GroupBy(row => row.ClientId)
+            .ToDictionary(group => group.Key, group => group.Max(row => row.LastSeenUtc));
+        Dictionary<Guid, DnsClientAddressEntity> latest = [];
+        List<DnsClientAddressEntity> changed = [];
+        List<IDnsServerEvent> events = [];
+        foreach (DnsClientAddressEntity row in addresses)
         {
             // Gather every sighting that belongs to this address: its identity, plus any
             // hardware sighting (of either address family) of a MAC its identifier embeds.
@@ -287,11 +295,32 @@ public sealed class ClientPresenceFlushService(
                 addressSighting = NewestInFamily(candidates, AddressFamily.InterNetworkV6);
 
             if (addressSighting is not null)
-                row.Address = addressSighting.Address.ToString();
+            {
+                string address = addressSighting.Address.ToString();
+                if (!string.Equals(row.Address, address, StringComparison.Ordinal))
+                    changed.Add(row);
+                row.Address = address;
+            }
+
+            if (
+                !latest.TryGetValue(row.ClientId, out DnsClientAddressEntity current)
+                || current.LastSeenUtc < row.LastSeenUtc
+            )
+                latest[row.ClientId] = row;
 
             addressRepository.Update(row);
             advanced++;
         }
+
+        if (advanced > 0)
+            await CollectTransitionsAsync(
+                services.GetRequiredService<IDnsClientRepository>(),
+                previous,
+                latest,
+                changed,
+                events,
+                stoppingToken
+            );
 
         int discovered = allowDiscovery
             ? await DiscoverAsync(
@@ -299,6 +328,7 @@ public sealed class ClientPresenceFlushService(
                 addressRepository,
                 hardware,
                 registeredMacs,
+                events,
                 stoppingToken
             )
             : 0;
@@ -314,7 +344,70 @@ public sealed class ClientPresenceFlushService(
             await services.GetRequiredService<IUnitOfWork>().SaveChangesAsync(stoppingToken);
         }
 
+        // A rolled-back discovery or address edit must never reach the broker or a channel.
+        if (events.Count != 0)
+        {
+            IDnsServerEventPublisher publisher =
+                services.GetRequiredService<IDnsServerEventPublisher>();
+            foreach (IDnsServerEvent domainEvent in events)
+                publisher.Publish(domainEvent);
+        }
         return advanced + discovered;
+    }
+
+    private async Task CollectTransitionsAsync(
+        IDnsClientRepository clients,
+        Dictionary<Guid, DateTimeOffset?> previous,
+        Dictionary<Guid, DnsClientAddressEntity> latest,
+        List<DnsClientAddressEntity> changed,
+        List<IDnsServerEvent> events,
+        CancellationToken stoppingToken
+    )
+    {
+        ClientPresenceOptions settings = options.CurrentValue;
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        // Measure the gap at sighting time so buffering cannot create a false return.
+        // A first sighting has no offline state to return from. A delayed observation
+        // already outside the window must not announce a device as online.
+        DnsClientAddressEntity[] returned =
+        [
+            .. latest.Values.Where(row =>
+                previous[row.ClientId] is { } last
+                && !settings.IsOnline(last, row.LastSeenUtc.Value)
+                && settings.IsOnline(row.LastSeenUtc, now)
+            ),
+        ];
+        if (returned.Length == 0 && changed.Count == 0)
+            return;
+
+        Guid[] ids = [.. returned.Concat(changed).Select(row => row.ClientId).Distinct()];
+        IReadOnlyList<DnsClientEntity> favorites = await clients.ListAsync(
+            client => client.IsFavorite && ids.Contains(client.Id),
+            stoppingToken
+        );
+        Dictionary<Guid, DnsClientEntity> byId = favorites.ToDictionary(client => client.Id);
+        foreach (DnsClientAddressEntity row in returned)
+            if (byId.TryGetValue(row.ClientId, out DnsClientEntity client))
+                events.Add(
+                    new ClientCameOnlineEvent(
+                        row.LastSeenUtc.Value,
+                        client.Id,
+                        client.DisplayName,
+                        row.ClientIdentifier,
+                        row.Address
+                    )
+                );
+        foreach (DnsClientAddressEntity row in changed)
+            if (byId.TryGetValue(row.ClientId, out DnsClientEntity client))
+                events.Add(
+                    new ClientAddressChangedEvent(
+                        row.LastSeenUtc.Value,
+                        client.Id,
+                        client.DisplayName,
+                        row.ClientIdentifier,
+                        row.Address
+                    )
+                );
     }
 
     private static Sighting NewestInFamily(List<Sighting> candidates, AddressFamily family) =>
@@ -327,10 +420,12 @@ public sealed class ClientPresenceFlushService(
         IDnsClientAddressRepository addressRepository,
         Dictionary<(string Mac, AddressFamily Family), Sighting> hardware,
         HashSet<string> registeredMacs,
+        List<IDnsServerEvent> events,
         CancellationToken stoppingToken
     )
     {
         IDnsClientRepository clients = services.GetRequiredService<IDnsClientRepository>();
+        bool? hasBaseline = null;
         int created = 0;
         foreach (var sightings in hardware.GroupBy(entry => entry.Key.Mac, entry => entry.Value))
         {
@@ -364,24 +459,40 @@ public sealed class ClientPresenceFlushService(
                 CreatedAtUtc = now,
             };
 
+            // Read once, before adding the first discovery. All devices in the same
+            // initial batch are silent, including after every discovered row is deleted.
+            hasBaseline ??=
+                await clients.CountAsync(
+                    new DnsClientSearchCriteria(Origin: DnsClientOriginEnum.Discovered),
+                    stoppingToken
+                ) > 0;
+
             await clients.AddAsync(client, stoppingToken);
-            await addressRepository.AddAsync(
-                new DnsClientAddressEntity
-                {
-                    Id = Guid.NewGuid(),
-                    ClientId = client.Id,
-                    ClientIdentifier = string.Join(
-                        ':',
-                        Enumerable.Range(0, 6).Select(index => mac.Substring(index * 2, 2))
-                    ),
-                    ProtocolVersion = InternetProtocolVersionEnum.IPv4,
-                    Address = address,
-                    FirstSeenUtc = firstSeen,
-                    LastSeenUtc = lastSeen,
-                    CreatedAtUtc = now,
-                },
-                stoppingToken
-            );
+            DnsClientAddressEntity row = new()
+            {
+                Id = Guid.NewGuid(),
+                ClientId = client.Id,
+                ClientIdentifier = string.Join(
+                    ':',
+                    Enumerable.Range(0, 6).Select(index => mac.Substring(index * 2, 2))
+                ),
+                ProtocolVersion = InternetProtocolVersionEnum.IPv4,
+                Address = address,
+                FirstSeenUtc = firstSeen,
+                LastSeenUtc = lastSeen,
+                CreatedAtUtc = now,
+            };
+            await addressRepository.AddAsync(row, stoppingToken);
+            if (hasBaseline.Value)
+                events.Add(
+                    new ClientDiscoveredEvent(
+                        firstSeen,
+                        client.Id,
+                        client.DisplayName,
+                        row.ClientIdentifier,
+                        row.Address
+                    )
+                );
             created++;
         }
 

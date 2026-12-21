@@ -55,7 +55,7 @@ public sealed class DhcpLeaseAdministrationService(
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         eventPublisher.Publish(
-            new DhcpLeaseChangedEvent(now, lease.Id, DhcpLeaseChangeKindEnum.Released)
+            LeaseChangeEventFactory.Create(now, lease, DhcpLeaseChangeKindEnum.Released)
         );
 
         return lease;

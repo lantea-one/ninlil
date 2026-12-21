@@ -63,6 +63,7 @@ public sealed class Dhcpv4LeaseChangedEventPublishingTests : IAsyncLifetime
 
         Dhcpv4Message request = NewMessage(clientHardwareAddress, 0x2000);
         request.SetMessageType(Dhcpv4MessageTypeEnum.Request);
+        request.SetHostName("printer");
         request.SetServerIdentifier(serverIdentifier);
         request.SetRequestedIpAddress(offer.YourIpAddress);
 
@@ -75,6 +76,11 @@ public sealed class Dhcpv4LeaseChangedEventPublishingTests : IAsyncLifetime
 
         LeaseEntity lease = await _host.FindLeaseAsync("event-grant-scope", "02:02:02:02:02:02");
         Assert.Equal(lease.Id, published.LeaseId);
+        Assert.Equal(lease.IpAddress, published.IpAddress);
+        Assert.Equal(lease.ClientIdentifier, published.ClientIdentifier);
+        Assert.Equal(lease.ScopeName, published.ScopeName);
+        Assert.Equal("printer", published.HostName);
+        Assert.Equal(lease.ProtocolVersion, published.ProtocolVersion);
     }
 
     [Fact]

@@ -60,7 +60,7 @@ public class DhcpClientRegistryAutoPopulationService(
 {
     /// <summary>
     ///     This method handles one <c>DhcpLeaseChangedEvent</c>: for a grant it reads the lease
-    ///     (the event carries only its identifier), records the sighting, and adds the identifier
+    ///     by id, records the sighting, and adds the identifier
     ///     to the registry if it is new, either under a linked device or as a new device.
     /// </summary>
     /// <param name="leaseId">The identifier of the lease that changed.</param>
