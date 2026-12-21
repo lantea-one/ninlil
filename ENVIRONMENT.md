@@ -513,16 +513,16 @@ the settings below govern only its automatic refresh from the IEEE's own publish
 
 ## Webhooks, backup, self-update & clustering
 
-Outbound event webhooks with persisted retry, encrypted full-system backup, the check-only
+Outbound notifications with persisted retry, encrypted full-system backup, the check-only
 self-update service, and multi-node clustering.
 
 | Variable | Controls | Default |
 |---|---|---|
-| `NINLIL_DNS_SERVER_WEBHOOKS_DELIVERY_REQUEST_TIMEOUT` | Per-attempt HTTP timeout for a webhook delivery POST. | `00:00:10` |
-| `NINLIL_DNS_SERVER_WEBHOOKS_DELIVERY_INITIAL_RETRY_DELAY` | Initial backoff delay before the first retry after a failed delivery. | `00:00:01` |
-| `NINLIL_DNS_SERVER_WEBHOOKS_DELIVERY_MAX_RETRY_DELAY` | Maximum backoff delay between retries. | `00:00:30` |
-| `NINLIL_DNS_SERVER_WEBHOOKS_DELIVERY_SWEEP_INTERVAL` | How often the persisted retry-sweep background service looks for deliveries due for another attempt. | `00:00:05` |
-| `NINLIL_DNS_SERVER_WEBHOOKS_DELIVERY_ATTEMPT_RETENTION_PERIOD` | How long a completed delivery attempt's history is retained before it's aged out. | `30.00:00:00` |
+| `NINLIL_DNS_SERVER_NOTIFICATIONS_DELIVERY_REQUEST_TIMEOUT` | HTTP timeout for each notification sent by webhook. | `00:00:10` |
+| `NINLIL_DNS_SERVER_NOTIFICATIONS_DELIVERY_INITIAL_RETRY_DELAY` | Delay before the first retry of a failed notification. | `00:00:01` |
+| `NINLIL_DNS_SERVER_NOTIFICATIONS_DELIVERY_MAX_RETRY_DELAY` | Longest delay between notification retries. | `00:00:30` |
+| `NINLIL_DNS_SERVER_NOTIFICATIONS_DELIVERY_SWEEP_INTERVAL` | How often the notification retry service checks for deliveries due for another attempt. | `00:00:05` |
+| `NINLIL_DNS_SERVER_NOTIFICATIONS_DELIVERY_ATTEMPT_RETENTION_PERIOD` | How long Ninlil keeps completed notification deliveries. | `30.00:00:00` |
 | `NINLIL_DNS_SERVER_BACKUP_MINIMUM_PASSPHRASE_LENGTH` | Minimum required length for a backup archive's own encryption passphrase. | `12` |
 | `NINLIL_DNS_SERVER_BACKUP_MAXIMUM_RESTORED_PAYLOAD_BYTES` | The most decompressed bytes a restore reads from one archive, summed over all entries. It stops a zip bomb; there is no reason to change it in production. | `4294967296` (4 GiB) |
 | `NINLIL_DNS_SERVER_SELF_UPDATE_ENABLE_AUTOMATIC_CHECK` | Whether the self-update checker runs automatically, at startup and then on the interval below. It only checks and shows a notice; it never applies an update. With no feed URL (the row after next) each check records an "unconfigured" status and fetches nothing. A manual check (`POST /api/self-update/check`) runs whatever this says. | `true` |

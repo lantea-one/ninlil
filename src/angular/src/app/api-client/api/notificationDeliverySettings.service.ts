@@ -17,41 +17,41 @@ import { Observable }                                        from 'rxjs';
 import { OpenApiHttpParams, QueryParamStyle } from '../query.params';
 
 // @ts-ignore
-import { RuntimeSettingsWriteResult } from '../model/runtimeSettingsWriteResult';
+import { NotificationDeliverySettingsDetail } from '../model/notificationDeliverySettingsDetail';
 // @ts-ignore
-import { WebhookDeliverySettingsDetail } from '../model/webhookDeliverySettingsDetail';
+import { RuntimeSettingsWriteResult } from '../model/runtimeSettingsWriteResult';
 
 // @ts-ignore
 import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
 import { Configuration }                                     from '../configuration';
 import { BaseService } from '../api.base.service';
 import {
-    WebhookDeliverySettingsServiceInterface,
-    ApiWebhookDeliverySettingsPatchRequestParams
-} from './webhookDeliverySettings.serviceInterface';
+    NotificationDeliverySettingsServiceInterface,
+    ApiNotificationDeliverySettingsPatchRequestParams
+} from './notificationDeliverySettings.serviceInterface';
 
 
 
 @Injectable({
   providedIn: 'root'
 })
-export class WebhookDeliverySettingsService extends BaseService implements WebhookDeliverySettingsServiceInterface {
+export class NotificationDeliverySettingsService extends BaseService implements NotificationDeliverySettingsServiceInterface {
 
     constructor(protected httpClient: HttpClient, @Optional() @Inject(BASE_PATH) basePath: string|string[], @Optional() configuration?: Configuration) {
         super(basePath, configuration);
     }
 
     /**
-     * This action returns the current webhook delivery settings. Requires &#x60;notificationdeliverysettings:read&#x60;.
-     * @endpoint get /api/webhook-delivery-settings
+     * This action returns the current notification delivery settings. Requires &#x60;notificationdeliverysettings:read&#x60;.
+     * @endpoint get /api/notification-delivery-settings
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public apiWebhookDeliverySettingsGet(observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<WebhookDeliverySettingsDetail>;
-    public apiWebhookDeliverySettingsGet(observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<WebhookDeliverySettingsDetail>>;
-    public apiWebhookDeliverySettingsGet(observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<WebhookDeliverySettingsDetail>>;
-    public apiWebhookDeliverySettingsGet(observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+    public apiNotificationDeliverySettingsGet(observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<NotificationDeliverySettingsDetail>;
+    public apiNotificationDeliverySettingsGet(observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<NotificationDeliverySettingsDetail>>;
+    public apiNotificationDeliverySettingsGet(observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<NotificationDeliverySettingsDetail>>;
+    public apiNotificationDeliverySettingsGet(observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
 
         let localVarHeaders = this.defaultHeaders;
 
@@ -84,9 +84,9 @@ export class WebhookDeliverySettingsService extends BaseService implements Webho
             }
         }
 
-        let localVarPath = `/api/webhook-delivery-settings`;
+        let localVarPath = `/api/notification-delivery-settings`;
         const { basePath, withCredentials } = this.configuration;
-        return this.httpClient.request<WebhookDeliverySettingsDetail>('get', `${basePath}${localVarPath}`,
+        return this.httpClient.request<NotificationDeliverySettingsDetail>('get', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
                 responseType: <any>responseType_,
@@ -100,17 +100,17 @@ export class WebhookDeliverySettingsService extends BaseService implements Webho
     }
 
     /**
-     * This action merges a partial update into &#x60;DnsServer:Webhooks:Delivery&#x60; as an RFC 7396 merge patch, written to the configuration file. The response note depends on whether &#x60;requestTimeout&#x60; was changed alone, with another field, or not at all. Returns 400 for a value that is not a positive TimeSpan. Requires &#x60;notificationdeliverysettings:write&#x60;.
-     * @endpoint patch /api/webhook-delivery-settings
+     * This action merges a partial update into &#x60;DnsServer:Notifications:Delivery&#x60; as an RFC 7396 merge patch, written to the configuration file. The response note depends on whether &#x60;requestTimeout&#x60; was changed alone, with another field, or not at all. Returns 400 for a value that is not a positive TimeSpan. Requires &#x60;notificationdeliverysettings:write&#x60;.
+     * @endpoint patch /api/notification-delivery-settings
      * @param requestParameters
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public apiWebhookDeliverySettingsPatch(requestParameters?: ApiWebhookDeliverySettingsPatchRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<RuntimeSettingsWriteResult>;
-    public apiWebhookDeliverySettingsPatch(requestParameters?: ApiWebhookDeliverySettingsPatchRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<RuntimeSettingsWriteResult>>;
-    public apiWebhookDeliverySettingsPatch(requestParameters?: ApiWebhookDeliverySettingsPatchRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<RuntimeSettingsWriteResult>>;
-    public apiWebhookDeliverySettingsPatch(requestParameters?: ApiWebhookDeliverySettingsPatchRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+    public apiNotificationDeliverySettingsPatch(requestParameters?: ApiNotificationDeliverySettingsPatchRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<RuntimeSettingsWriteResult>;
+    public apiNotificationDeliverySettingsPatch(requestParameters?: ApiNotificationDeliverySettingsPatchRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<RuntimeSettingsWriteResult>>;
+    public apiNotificationDeliverySettingsPatch(requestParameters?: ApiNotificationDeliverySettingsPatchRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<RuntimeSettingsWriteResult>>;
+    public apiNotificationDeliverySettingsPatch(requestParameters?: ApiNotificationDeliverySettingsPatchRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
         const body = requestParameters?.body;
 
         let localVarHeaders = this.defaultHeaders;
@@ -153,7 +153,7 @@ export class WebhookDeliverySettingsService extends BaseService implements Webho
             }
         }
 
-        let localVarPath = `/api/webhook-delivery-settings`;
+        let localVarPath = `/api/notification-delivery-settings`;
         const { basePath, withCredentials } = this.configuration;
         return this.httpClient.request<RuntimeSettingsWriteResult>('patch', `${basePath}${localVarPath}`,
             {

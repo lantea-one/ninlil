@@ -328,17 +328,19 @@ public abstract class ReplicaCacheTestsBase(ReplicatedEngineHost host)
     }
 
     /// <summary>
-    ///     A health check that only reads (the webhook delivery check) reads the replica: a
+    ///     A health check that only reads (the notification delivery check) reads the replica: a
     ///     dead-lettered delivery written on the primary is invisible to it while the replica is
     ///     behind and turns it Degraded once the replica has caught up.
     /// </summary>
     [Fact]
-    public async Task WebhookHealthCheck_ReadsTheReplica()
+    public async Task NotificationHealthCheck_ReadsTheReplica()
     {
         string database = await PrepareDatabaseAsync();
         await using ServiceProvider services = await BuildServicesAsync(database);
         IStorageReadRouter router = services.GetRequiredService<IStorageReadRouter>();
-        WebhookDeliveryHealthCheck check = new(services.GetRequiredService<IServiceScopeFactory>());
+        NotificationDeliveryHealthCheck check = new(
+            services.GetRequiredService<IServiceScopeFactory>()
+        );
 
         HealthCheckResult whilePaused = await WhilePausedAsync(
             database,

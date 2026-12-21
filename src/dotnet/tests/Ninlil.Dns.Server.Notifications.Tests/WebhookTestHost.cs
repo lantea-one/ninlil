@@ -51,16 +51,16 @@ public sealed class WebhookTestHost : IAsyncDisposable
         HostApplicationBuilder builder =
             Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder();
         builder.Configuration["Storage:ConnectionString"] = $"Data Source={databasePath}";
-        builder.Configuration["DnsServer:Webhooks:Delivery:InitialRetryDelay"] =
+        builder.Configuration["DnsServer:Notifications:Delivery:InitialRetryDelay"] =
             initialRetryDelay.ToString();
-        builder.Configuration["DnsServer:Webhooks:Delivery:MaxRetryDelay"] =
+        builder.Configuration["DnsServer:Notifications:Delivery:MaxRetryDelay"] =
             maxRetryDelay.ToString();
-        builder.Configuration["DnsServer:Webhooks:Delivery:RequestTimeout"] = TimeSpan
+        builder.Configuration["DnsServer:Notifications:Delivery:RequestTimeout"] = TimeSpan
             .FromSeconds(5)
             .ToString();
-        builder.Configuration["DnsServer:Webhooks:Delivery:SweepInterval"] =
+        builder.Configuration["DnsServer:Notifications:Delivery:SweepInterval"] =
             sweepInterval.ToString();
-        builder.Configuration["DnsServer:Webhooks:Delivery:AttemptRetentionPeriod"] = (
+        builder.Configuration["DnsServer:Notifications:Delivery:AttemptRetentionPeriod"] = (
             attemptRetentionPeriod ?? TimeSpan.FromDays(30)
         ).ToString();
 

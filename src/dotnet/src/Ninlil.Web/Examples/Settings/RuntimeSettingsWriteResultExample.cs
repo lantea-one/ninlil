@@ -107,14 +107,14 @@ public class RuntimeSettingsWriteResultExample
                 RuntimeSettingsWriteResult.PipelineMixedReloadNote
             ),
             Example(
-                "Webhook request timeout: applies to new handlers",
-                "A webhook delivery write that changes only requestTimeout.",
-                RuntimeSettingsWriteResult.WebhookRequestTimeoutEventualNote
+                "Notification request timeout: applies to new handlers",
+                "A notification delivery write that changes only requestTimeout.",
+                RuntimeSettingsWriteResult.NotificationRequestTimeoutEventualNote
             ),
             Example(
-                "Webhook: retry delays plus request timeout",
-                "A webhook delivery write that changes requestTimeout and a retry delay.",
-                RuntimeSettingsWriteResult.WebhookMixedReloadNote
+                "Notifications: retry delays plus request timeout",
+                "A notification delivery write that changes requestTimeout and a retry delay.",
+                RuntimeSettingsWriteResult.NotificationMixedReloadNote
             ),
             Example(
                 "Single sign-on: process restart needed",

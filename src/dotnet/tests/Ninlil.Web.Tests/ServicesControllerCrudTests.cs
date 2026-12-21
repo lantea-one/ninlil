@@ -126,6 +126,8 @@ public class ServicesControllerCrudTests(NinlilDnsWebApplicationFactory factory)
         >();
 
         Assert.Equal(ExpectedServiceCount, services.Count);
+        Assert.Contains(services, service => service.Name == "notification-delivery-retry-sweep");
+        Assert.DoesNotContain(services, service => service.Name == "webhook-delivery-retry-sweep");
 
         // Every name is distinct.
         Assert.Equal(

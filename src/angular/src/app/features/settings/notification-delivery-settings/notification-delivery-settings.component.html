@@ -3,7 +3,7 @@
 } @else {
   <c-card class="form-card">
     <c-card-header>
-      <strong>Webhook delivery</strong>
+      <strong>Notification delivery</strong>
     </c-card-header>
 
     <c-card-body>
@@ -14,20 +14,20 @@
       <form cForm [formGroup]="form" class="settings-form">
         <div class="field-row">
           <div class="field">
-            <label cLabel for="webhookdelivery-initial-retry">Initial retry delay</label>
+            <label cLabel for="notificationdelivery-initial-retry">Initial retry delay</label>
             <input
               cFormControl
-              id="webhookdelivery-initial-retry"
+              id="notificationdelivery-initial-retry"
               formControlName="initialRetryDelay"
               placeholder="00:00:01"
             />
           </div>
 
           <div class="field">
-            <label cLabel for="webhookdelivery-max-retry">Max retry delay</label>
+            <label cLabel for="notificationdelivery-max-retry">Max retry delay</label>
             <input
               cFormControl
-              id="webhookdelivery-max-retry"
+              id="notificationdelivery-max-retry"
               formControlName="maxRetryDelay"
               placeholder="00:00:30"
             />
@@ -35,23 +35,21 @@
         </div>
 
         <div class="field">
-          <label cLabel for="webhookdelivery-request-timeout">Request timeout</label>
+          <label cLabel for="notificationdelivery-request-timeout">Request timeout</label>
           <input
             cFormControl
-            id="webhookdelivery-request-timeout"
+            id="notificationdelivery-request-timeout"
             formControlName="requestTimeout"
             placeholder="00:00:10"
           />
           <div cFormText>
-            Applies to a new outbound HTTP handler the next time one is built for webhook deliveries
-            (roughly every two minutes) -- not instant like the two retry delays above, but no
-            restart is ever needed either.
+            Applies to webhook HTTP requests when the outbound handler is rebuilt, usually within
+            two minutes. The retry delays apply to the next retry.
           </div>
         </div>
 
         <div cFormText>
-          A single subscription's own maximum attempt count is configured per subscription, not
-          here.
+          Set the maximum number of attempts for each subscription on the Webhooks page.
         </div>
       </form>
     </c-card-body>

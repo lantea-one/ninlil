@@ -15,9 +15,9 @@ using Ninlil.Dns.Server.Notifications.Tests.Fakes;
 namespace Ninlil.Dns.Server.Notifications.Tests;
 
 /// <summary>
-///     This class tests that a change to <see cref="WebhookDeliveryOptions.InitialRetryDelay" />
+///     This class tests that a change to <see cref="NotificationDeliveryOptions.InitialRetryDelay" />
 ///     written with <see cref="Server.Presets.PresetConfigurationFileApplier" /> (as
-///     <c>WebhookDeliverySettingsController.Patch</c> in <c>Ninlil.Web</c> does) changes the
+///     <c>NotificationDeliverySettingsController.Patch</c> in <c>Ninlil.Web</c> does) changes the
 ///     backoff of the next attempt of an existing <see cref="WebhookDeliveryService" />, without
 ///     a restart. It uses a reload-on-change JSON configuration file, so the value flows through
 ///     <see cref="IOptionsMonitor{TOptions}" /> as in production, and a local Kestrel server
@@ -81,32 +81,32 @@ public sealed class WebhookDeliveryServiceHotReloadTests : IAsyncLifetime
                 .Build();
 
             ServiceCollection services = new();
-            services.Configure<WebhookDeliveryOptions>(
-                configuration.GetSection(WebhookDeliveryOptions.SectionName)
+            services.Configure<NotificationDeliveryOptions>(
+                configuration.GetSection(NotificationDeliveryOptions.SectionName)
             );
             services.AddHttpClient(WebhookDeliveryService.HttpClientName);
             await using ServiceProvider provider = services.BuildServiceProvider();
 
-            IOptionsMonitor<WebhookDeliveryOptions> monitor = provider.GetRequiredService<
-                IOptionsMonitor<WebhookDeliveryOptions>
+            IOptionsMonitor<NotificationDeliveryOptions> monitor = provider.GetRequiredService<
+                IOptionsMonitor<NotificationDeliveryOptions>
             >();
 
             // Seed a short initial retry delay and a generous max/timeout.
             await Server.Presets.PresetConfigurationFileApplier.ApplyAsync(
                 [
                     new Server.Presets.PresetConfigurationSetting(
-                        WebhookDeliveryOptions.SectionName,
-                        nameof(WebhookDeliveryOptions.InitialRetryDelay),
+                        NotificationDeliveryOptions.SectionName,
+                        nameof(NotificationDeliveryOptions.InitialRetryDelay),
                         "00:00:00.010"
                     ),
                     new Server.Presets.PresetConfigurationSetting(
-                        WebhookDeliveryOptions.SectionName,
-                        nameof(WebhookDeliveryOptions.MaxRetryDelay),
+                        NotificationDeliveryOptions.SectionName,
+                        nameof(NotificationDeliveryOptions.MaxRetryDelay),
                         "00:01:00"
                     ),
                     new Server.Presets.PresetConfigurationSetting(
-                        WebhookDeliveryOptions.SectionName,
-                        nameof(WebhookDeliveryOptions.RequestTimeout),
+                        NotificationDeliveryOptions.SectionName,
+                        nameof(NotificationDeliveryOptions.RequestTimeout),
                         "00:00:05"
                     ),
                 ],
@@ -156,13 +156,13 @@ public sealed class WebhookDeliveryServiceHotReloadTests : IAsyncLifetime
                 $"Expected the short 10ms InitialRetryDelay to drive the first computed backoff, got {firstDelay}."
             );
 
-            // The same write WebhookDeliverySettingsController.Patch makes, raising the initial
+            // The same write NotificationDeliverySettingsController.Patch makes, raising the initial
             // retry delay a hundredfold.
             await Server.Presets.PresetConfigurationFileApplier.ApplyAsync(
                 [
                     new Server.Presets.PresetConfigurationSetting(
-                        WebhookDeliveryOptions.SectionName,
-                        nameof(WebhookDeliveryOptions.InitialRetryDelay),
+                        NotificationDeliveryOptions.SectionName,
+                        nameof(NotificationDeliveryOptions.InitialRetryDelay),
                         "00:00:01"
                     ),
                 ],
@@ -209,7 +209,7 @@ public sealed class WebhookDeliveryServiceHotReloadTests : IAsyncLifetime
     ///     debounce delay.
     /// </summary>
     private static async Task WaitForReloadAsync(
-        IOptionsMonitor<WebhookDeliveryOptions> monitor,
+        IOptionsMonitor<NotificationDeliveryOptions> monitor,
         Func<bool> condition
     )
     {

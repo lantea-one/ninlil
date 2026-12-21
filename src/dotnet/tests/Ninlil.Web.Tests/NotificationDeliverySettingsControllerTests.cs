@@ -11,8 +11,8 @@ using Ninlil.Web.Models;
 namespace Ninlil.Web.Tests;
 
 /// <summary>
-///     This class covers <see cref="WebhookDeliverySettingsController" /> (retry timing and request
-///     timeout in <c>WebhookDeliveryOptions</c>) over HTTP on the shared in-process host, signed in
+///     This class covers <see cref="NotificationDeliverySettingsController" /> (retry timing and request
+///     timeout in <c>NotificationDeliveryOptions</c>) over HTTP on the shared in-process host, signed in
 ///     as the bootstrap administrator: the compiled-in defaults, patches checked by reading the
 ///     host's temporary settings file
 ///     (<see cref="NinlilDnsWebApplicationFactory.RuntimeConfigurationFilePath" />), and the
@@ -21,7 +21,7 @@ namespace Ninlil.Web.Tests;
 ///     writes the defaults back afterwards.
 /// </summary>
 [Collection(WebTestCollection.Name)]
-public class WebhookDeliverySettingsControllerTests(NinlilDnsWebApplicationFactory factory)
+public class NotificationDeliverySettingsControllerTests(NinlilDnsWebApplicationFactory factory)
 {
     private async Task<HttpClient> CreateAuthenticatedClientAsync()
     {
@@ -55,18 +55,29 @@ public class WebhookDeliverySettingsControllerTests(NinlilDnsWebApplicationFacto
             ),
         };
 
+    /// <summary>Only the notification settings route accepts requests.</summary>
+    [Fact]
+    public async Task Get_NotificationDeliverySettings_ReplacesTheWebhookRoute()
+    {
+        HttpClient client = await CreateAuthenticatedClientAsync();
+        HttpResponseMessage current = await client.GetAsync("/api/notification-delivery-settings");
+        HttpResponseMessage legacy = await client.GetAsync("/api/webhook-delivery-settings");
+        Assert.Equal(HttpStatusCode.OK, current.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, legacy.StatusCode);
+    }
+
     [Fact]
     public async Task Get_ReturnsTheCompiledInDefaultsWhenNothingHasBeenConfigured()
     {
         HttpClient client = await CreateAuthenticatedClientAsync();
 
-        HttpResponseMessage response = await client.GetAsync("/api/webhook-delivery-settings");
+        HttpResponseMessage response = await client.GetAsync("/api/notification-delivery-settings");
         response.EnsureSuccessStatusCode();
 
-        WebhookDeliverySettingsDetail detail =
-            await response.Content.ReadFromJsonAsync<WebhookDeliverySettingsDetail>();
+        NotificationDeliverySettingsDetail detail =
+            await response.Content.ReadFromJsonAsync<NotificationDeliverySettingsDetail>();
 
-        // The compiled-in defaults of WebhookDeliveryOptions.
+        // The compiled-in defaults of NotificationDeliveryOptions.
         Assert.Equal(TimeSpan.FromSeconds(1), detail.InitialRetryDelay);
         Assert.Equal(TimeSpan.FromSeconds(30), detail.MaxRetryDelay);
         Assert.Equal(TimeSpan.FromSeconds(10), detail.RequestTimeout);
@@ -81,7 +92,7 @@ public class WebhookDeliverySettingsControllerTests(NinlilDnsWebApplicationFacto
         {
             HttpResponseMessage response = await client.SendAsync(
                 PatchRequest(
-                    "/api/webhook-delivery-settings",
+                    "/api/notification-delivery-settings",
                     new { initialRetryDelay = "00:00:02", maxRetryDelay = "00:01:00" }
                 )
             );
@@ -93,7 +104,7 @@ public class WebhookDeliverySettingsControllerTests(NinlilDnsWebApplicationFacto
 
             JsonObject root = (JsonObject)
                 JsonNode.Parse(await File.ReadAllTextAsync(factory.RuntimeConfigurationFilePath));
-            JsonObject section = (JsonObject)root["DnsServer"]["Webhooks"]["Delivery"];
+            JsonObject section = (JsonObject)root["DnsServer"]["Notifications"]["Delivery"];
             Assert.Equal("00:00:02", section["InitialRetryDelay"].GetValue<string>());
             Assert.Equal("00:01:00", section["MaxRetryDelay"].GetValue<string>());
         }
@@ -101,7 +112,7 @@ public class WebhookDeliverySettingsControllerTests(NinlilDnsWebApplicationFacto
         {
             await client.SendAsync(
                 PatchRequest(
-                    "/api/webhook-delivery-settings",
+                    "/api/notification-delivery-settings",
                     new { initialRetryDelay = "00:00:01", maxRetryDelay = "00:00:30" }
                 )
             );
@@ -116,23 +127,32 @@ public class WebhookDeliverySettingsControllerTests(NinlilDnsWebApplicationFacto
         try
         {
             HttpResponseMessage response = await client.SendAsync(
-                PatchRequest("/api/webhook-delivery-settings", new { requestTimeout = "00:00:20" })
+                PatchRequest(
+                    "/api/notification-delivery-settings",
+                    new { requestTimeout = "00:00:20" }
+                )
             );
             response.EnsureSuccessStatusCode();
 
             RuntimeSettingsWriteResult result =
                 await response.Content.ReadFromJsonAsync<RuntimeSettingsWriteResult>();
-            Assert.Equal(RuntimeSettingsWriteResult.WebhookRequestTimeoutEventualNote, result.Note);
+            Assert.Equal(
+                RuntimeSettingsWriteResult.NotificationRequestTimeoutEventualNote,
+                result.Note
+            );
 
             JsonObject root = (JsonObject)
                 JsonNode.Parse(await File.ReadAllTextAsync(factory.RuntimeConfigurationFilePath));
-            JsonObject section = (JsonObject)root["DnsServer"]["Webhooks"]["Delivery"];
+            JsonObject section = (JsonObject)root["DnsServer"]["Notifications"]["Delivery"];
             Assert.Equal("00:00:20", section["RequestTimeout"].GetValue<string>());
         }
         finally
         {
             await client.SendAsync(
-                PatchRequest("/api/webhook-delivery-settings", new { requestTimeout = "00:00:10" })
+                PatchRequest(
+                    "/api/notification-delivery-settings",
+                    new { requestTimeout = "00:00:10" }
+                )
             );
         }
     }
@@ -146,7 +166,7 @@ public class WebhookDeliverySettingsControllerTests(NinlilDnsWebApplicationFacto
         {
             HttpResponseMessage response = await client.SendAsync(
                 PatchRequest(
-                    "/api/webhook-delivery-settings",
+                    "/api/notification-delivery-settings",
                     new { requestTimeout = "00:00:15", maxRetryDelay = "00:00:45" }
                 )
             );
@@ -154,13 +174,13 @@ public class WebhookDeliverySettingsControllerTests(NinlilDnsWebApplicationFacto
 
             RuntimeSettingsWriteResult result =
                 await response.Content.ReadFromJsonAsync<RuntimeSettingsWriteResult>();
-            Assert.Equal(RuntimeSettingsWriteResult.WebhookMixedReloadNote, result.Note);
+            Assert.Equal(RuntimeSettingsWriteResult.NotificationMixedReloadNote, result.Note);
         }
         finally
         {
             await client.SendAsync(
                 PatchRequest(
-                    "/api/webhook-delivery-settings",
+                    "/api/notification-delivery-settings",
                     new { requestTimeout = "00:00:10", maxRetryDelay = "00:00:30" }
                 )
             );
@@ -174,7 +194,7 @@ public class WebhookDeliverySettingsControllerTests(NinlilDnsWebApplicationFacto
 
         HttpResponseMessage response = await client.SendAsync(
             PatchRequest(
-                "/api/webhook-delivery-settings",
+                "/api/notification-delivery-settings",
                 new { initialRetryDelay = "not-a-timespan" }
             )
         );
@@ -188,7 +208,7 @@ public class WebhookDeliverySettingsControllerTests(NinlilDnsWebApplicationFacto
         HttpClient client = await CreateAuthenticatedClientAsync();
 
         HttpResponseMessage response = await client.SendAsync(
-            PatchRequest("/api/webhook-delivery-settings", new { })
+            PatchRequest("/api/notification-delivery-settings", new { })
         );
         response.EnsureSuccessStatusCode();
 
@@ -198,11 +218,11 @@ public class WebhookDeliverySettingsControllerTests(NinlilDnsWebApplicationFacto
     }
 
     [Fact]
-    public async Task WebhookDeliverySettingsEndpoint_WithoutAToken_ReturnsUnauthorized()
+    public async Task NotificationDeliverySettingsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {
         HttpClient client = factory.CreateClient();
 
-        HttpResponseMessage response = await client.GetAsync("/api/webhook-delivery-settings");
+        HttpResponseMessage response = await client.GetAsync("/api/notification-delivery-settings");
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }

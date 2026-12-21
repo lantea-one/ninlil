@@ -1,33 +1,35 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { WebhookDeliverySettingsService } from '../../../api-client';
+import { NotificationDeliverySettingsService } from '../../../api-client';
 import { NotificationService } from '../../../shared/notification/notification.service';
-import { WebhookDeliverySettingsComponent } from './webhook-delivery-settings.component';
+import { NotificationDeliverySettingsComponent } from './notification-delivery-settings.component';
 
+/** Lets the settings load settle before assertions run. */
 function flushMicrotasks(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
 /**
- * These tests cover the Webhook Delivery page: loading, saving with the backend note and a save
- * error. TestBed with a spy-backed settings service and `NotificationService`.
+ * Covers loading and saving on the Notification Delivery page with a stubbed settings API.
+ * Verifies that the UI surfaces save notes and errors.
  */
-describe('WebhookDeliverySettingsComponent', () => {
+describe('NotificationDeliverySettingsComponent', () => {
   let apiSpy: {
-    apiWebhookDeliverySettingsGet: jasmine.Spy;
-    apiWebhookDeliverySettingsPatch: jasmine.Spy;
+    apiNotificationDeliverySettingsGet: jasmine.Spy;
+    apiNotificationDeliverySettingsPatch: jasmine.Spy;
   };
   let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
 
+  /** Starts the page with a stubbed notification settings API. */
   async function createComponent(configureApi?: () => void) {
-    apiSpy = jasmine.createSpyObj('WebhookDeliverySettingsService', [
-      'apiWebhookDeliverySettingsGet',
-      'apiWebhookDeliverySettingsPatch',
+    apiSpy = jasmine.createSpyObj('NotificationDeliverySettingsService', [
+      'apiNotificationDeliverySettingsGet',
+      'apiNotificationDeliverySettingsPatch',
     ]);
     notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
 
-    apiSpy.apiWebhookDeliverySettingsGet.and.returnValue(
+    apiSpy.apiNotificationDeliverySettingsGet.and.returnValue(
       of({
         initialRetryDelay: '00:00:01',
         maxRetryDelay: '00:00:30',
@@ -37,14 +39,14 @@ describe('WebhookDeliverySettingsComponent', () => {
     configureApi?.();
 
     await TestBed.configureTestingModule({
-      imports: [WebhookDeliverySettingsComponent],
+      imports: [NotificationDeliverySettingsComponent],
       providers: [
-        { provide: WebhookDeliverySettingsService, useValue: apiSpy },
+        { provide: NotificationDeliverySettingsService, useValue: apiSpy },
         { provide: NotificationService, useValue: notificationSpy },
       ],
     }).compileComponents();
 
-    const fixture = TestBed.createComponent(WebhookDeliverySettingsComponent);
+    const fixture = TestBed.createComponent(NotificationDeliverySettingsComponent);
     fixture.detectChanges();
     await flushMicrotasks();
     fixture.detectChanges();
@@ -54,14 +56,14 @@ describe('WebhookDeliverySettingsComponent', () => {
   it('loads the current effective settings on init', async () => {
     const fixture = await createComponent();
 
-    expect(apiSpy.apiWebhookDeliverySettingsGet).toHaveBeenCalled();
+    expect(apiSpy.apiNotificationDeliverySettingsGet).toHaveBeenCalled();
     expect(fixture.componentInstance.form.controls.requestTimeout.value).toBe('00:00:10');
     expect(fixture.componentInstance.loading()).toBeFalse();
   });
 
   it('save() PATCHes the full form, then surfaces whatever note the backend returns', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiWebhookDeliverySettingsPatch.and.returnValue(
+      apiSpy.apiNotificationDeliverySettingsPatch.and.returnValue(
         of({ note: 'Written to the configuration file. ... not instant.' }),
       );
     });
@@ -69,7 +71,7 @@ describe('WebhookDeliverySettingsComponent', () => {
     fixture.componentInstance.form.patchValue({ requestTimeout: '00:00:20' });
     await fixture.componentInstance.save();
 
-    expect(apiSpy.apiWebhookDeliverySettingsPatch).toHaveBeenCalledWith({
+    expect(apiSpy.apiNotificationDeliverySettingsPatch).toHaveBeenCalledWith({
       body: jasmine.objectContaining({ requestTimeout: '00:00:20' }),
     });
     expect(notificationSpy.success).toHaveBeenCalledWith(jasmine.stringContaining('not instant'));
@@ -77,7 +79,7 @@ describe('WebhookDeliverySettingsComponent', () => {
 
   it('shows an error message when saving fails', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiWebhookDeliverySettingsPatch.and.returnValue(
+      apiSpy.apiNotificationDeliverySettingsPatch.and.returnValue(
         throwError(() => new HttpErrorResponse({ status: 400, error: 'bad value' })),
       );
     });

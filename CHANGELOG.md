@@ -20,6 +20,25 @@ outside Forgejo.
 
 ### Removed
 
+**Notification delivery settings replace the webhook delivery names.** Startup moves saved
+values in Ninlil's runtime file once, including the default `appsettings.json` when it is
+the runtime file. Rename variables and other configuration keys manually. Update integrations
+and monitoring before upgrading. The previous names have no aliases
+([#152](https://git.lantea.one/lantea-one/ninlil/issues/152)).
+
+| Previous name | Current name |
+|---|---|
+| `DnsServer:Webhooks:Delivery` | `DnsServer:Notifications:Delivery` |
+| `/api/webhook-delivery-settings` | `/api/notification-delivery-settings` |
+| `webhook-delivery-retry-sweep` | `notification-delivery-retry-sweep` |
+| `webhookDelivery` | `notificationDelivery` |
+| `/settings/webhook-delivery` | `/settings/notification-delivery` |
+| `NINLIL_DNS_SERVER_WEBHOOKS_DELIVERY_REQUEST_TIMEOUT` | `NINLIL_DNS_SERVER_NOTIFICATIONS_DELIVERY_REQUEST_TIMEOUT` |
+| `NINLIL_DNS_SERVER_WEBHOOKS_DELIVERY_INITIAL_RETRY_DELAY` | `NINLIL_DNS_SERVER_NOTIFICATIONS_DELIVERY_INITIAL_RETRY_DELAY` |
+| `NINLIL_DNS_SERVER_WEBHOOKS_DELIVERY_MAX_RETRY_DELAY` | `NINLIL_DNS_SERVER_NOTIFICATIONS_DELIVERY_MAX_RETRY_DELAY` |
+| `NINLIL_DNS_SERVER_WEBHOOKS_DELIVERY_SWEEP_INTERVAL` | `NINLIL_DNS_SERVER_NOTIFICATIONS_DELIVERY_SWEEP_INTERVAL` |
+| `NINLIL_DNS_SERVER_WEBHOOKS_DELIVERY_ATTEMPT_RETENTION_PERIOD` | `NINLIL_DNS_SERVER_NOTIFICATIONS_DELIVERY_ATTEMPT_RETENTION_PERIOD` |
+
 - **Library API (NuGet).** `IClientIdentityResolver.ResolveAsync` returns
   `ValueTask<ClientIdentityResolution>` instead of `Task<ClientIdentityResolution>`, so an answer
   from memory allocates no task. Code that implements the interface changes its return type

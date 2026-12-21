@@ -12,7 +12,7 @@ namespace Ninlil.Dns.Server.Notifications;
 /// <summary>
 ///     This hosted service makes every second and later attempt of a webhook delivery. Retry
 ///     times are saved in <see cref="NotificationDeliveryEntity.NextRetryDueUtc" /> instead of
-///     being kept in an in-memory timer. Every <see cref="WebhookDeliveryOptions.SweepInterval" />
+///     being kept in an in-memory timer. Every <see cref="NotificationDeliveryOptions.SweepInterval" />
 ///     it asks <see cref="INotificationDeliveryRepository.ListDueForRetryAsync" /> for the
 ///     deliveries that are due, <see cref="RetryBatchSize" /> at a time, and resumes each batch
 ///     through <see cref="WebhookDeliveryService.ResumeDueAsync" />.
@@ -36,7 +36,7 @@ namespace Ninlil.Dns.Server.Notifications;
 ///     </para>
 ///     <para>
 ///         Each sweep also removes completed deliveries older than
-///         <see cref="WebhookDeliveryOptions.AttemptRetentionPeriod" />
+///         <see cref="NotificationDeliveryOptions.AttemptRetentionPeriod" />
 ///         (<see cref="INotificationDeliveryRepository.DeleteCompletedOlderThanAsync" />), as
 ///         <c>DnsQueryLogCleanupService</c> does for the query log.
 ///     </para>
@@ -46,13 +46,13 @@ namespace Ninlil.Dns.Server.Notifications;
 /// <param name="logger">The logger this service records the outcome of each sweep to.</param>
 public sealed class NotificationDeliveryRetrySweepService(
     IServiceScopeFactory scopeFactory,
-    IOptionsMonitor<WebhookDeliveryOptions> options,
+    IOptionsMonitor<NotificationDeliveryOptions> options,
     ILogger<NotificationDeliveryRetrySweepService> logger
 ) : BackgroundService
 {
     /// <summary>
     ///     This field contains the wait between sweeps used when
-    ///     <see cref="WebhookDeliveryOptions.SweepInterval" /> is zero or negative, which would
+    ///     <see cref="NotificationDeliveryOptions.SweepInterval" /> is zero or negative, which would
     ///     otherwise make the loop spin. It matches the option's default.
     /// </summary>
     private static readonly TimeSpan DefaultSweepInterval = TimeSpan.FromSeconds(5);
@@ -120,7 +120,7 @@ public sealed class NotificationDeliveryRetrySweepService(
     ///     This method runs one sweep: it resumes every delivery due for a retry when the sweep
     ///     starts (the HTTP attempts of a batch run in parallel), then removes completed
     ///     deliveries past the retention period. It is public so tests can run one sweep without
-    ///     waiting for <see cref="WebhookDeliveryOptions.SweepInterval" />.
+    ///     waiting for <see cref="NotificationDeliveryOptions.SweepInterval" />.
     ///     <para>
     ///         <b>Batches.</b> Each batch of up to <see cref="RetryBatchSize" /> rows, oldest due
     ///         first, is read and resumed in a scope of its own, so the batch's rows are tracked

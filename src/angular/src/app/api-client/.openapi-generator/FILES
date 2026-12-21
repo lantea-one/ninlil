@@ -111,6 +111,8 @@ api/macVendorSettings.service.ts
 api/macVendorSettings.serviceInterface.ts
 api/ninlilWeb.service.ts
 api/ninlilWeb.serviceInterface.ts
+api/notificationDeliverySettings.service.ts
+api/notificationDeliverySettings.serviceInterface.ts
 api/notifySettings.service.ts
 api/notifySettings.serviceInterface.ts
 api/oidcSsoSettings.service.ts
@@ -169,8 +171,6 @@ api/users.service.ts
 api/users.serviceInterface.ts
 api/webListenSettings.service.ts
 api/webListenSettings.serviceInterface.ts
-api/webhookDeliverySettings.service.ts
-api/webhookDeliverySettings.serviceInterface.ts
 api/webhooks.service.ts
 api/webhooks.serviceInterface.ts
 api/zoneSigningSettings.service.ts
@@ -403,6 +403,7 @@ model/macVendorSettingsDetail.ts
 model/managedServiceCategoryEnum.ts
 model/managedServiceSummary.ts
 model/models.ts
+model/notificationDeliverySettingsDetail.ts
 model/notificationDeliveryStatusEnum.ts
 model/notifySettingsDetail.ts
 model/oidcSsoSettingsDetail.ts
@@ -480,7 +481,6 @@ model/webListenSettingsDetail.ts
 model/webhookAuthModeEnum.ts
 model/webhookDeliveryAttemptDetail.ts
 model/webhookDeliveryAttemptDetailPagedResult.ts
-model/webhookDeliverySettingsDetail.ts
 model/webhookSubscriptionCreateRequest.ts
 model/webhookSubscriptionCreateResponse.ts
 model/webhookSubscriptionDetail.ts

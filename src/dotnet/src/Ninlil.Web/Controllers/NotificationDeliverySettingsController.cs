@@ -6,8 +6,8 @@ using Ninlil.Dns.Common.Exceptions;
 using Ninlil.Dns.Identity.Authorization;
 using Ninlil.Dns.Server.Notifications;
 using Ninlil.Dns.Server.Presets;
+using Ninlil.Web.Examples.NotificationDeliverySettings;
 using Ninlil.Web.Examples.Settings;
-using Ninlil.Web.Examples.WebhookDeliverySettings;
 using Ninlil.Web.Extension;
 using Ninlil.Web.Models;
 using Ninlil.Web.Options;
@@ -17,8 +17,8 @@ using Swashbuckle.AspNetCore.Filters;
 namespace Ninlil.Web.Controllers;
 
 /// <summary>
-///     This controller reads and writes <see cref="WebhookDeliveryOptions" />: the retry backoff
-///     and outbound HTTP timeout shared by every webhook subscription's deliveries. Each
+///     This controller reads and writes <see cref="NotificationDeliveryOptions" />: the retry backoff
+///     and outbound HTTP timeout shared by notification deliveries. Each
 ///     subscription's attempt limit (<c>maxDeliveryAttempts</c>) is managed separately, through
 ///     <see cref="WebhooksController" />. Reading needs <c>notificationdeliverysettings:read</c> and
 ///     writing needs <c>notificationdeliverysettings:write</c>.
@@ -32,33 +32,36 @@ namespace Ninlil.Web.Controllers;
 ///         restart is needed.
 ///     </para>
 /// </summary>
-/// <param name="webhookDeliveryOptions">The current webhook delivery settings.</param>
+/// <param name="notificationDeliveryOptions">The current notification delivery settings.</param>
 /// <param name="runtimeConfigurationOptions">Names the JSON configuration file a write is merged into.</param>
 [ApiController]
-[Route("api/webhook-delivery-settings")]
-public class WebhookDeliverySettingsController(
-    IOptionsMonitor<WebhookDeliveryOptions> webhookDeliveryOptions,
+[Route("api/notification-delivery-settings")]
+public class NotificationDeliverySettingsController(
+    IOptionsMonitor<NotificationDeliveryOptions> notificationDeliveryOptions,
     RuntimeConfigurationOptions runtimeConfigurationOptions
 ) : ControllerBase
 {
     /// <summary>
-    ///     This action returns the current webhook delivery settings. Requires
+    ///     This action returns the current notification delivery settings. Requires
     ///     <c>notificationdeliverysettings:read</c>.
     /// </summary>
     [HttpGet]
     [RequirePermission("notificationdeliverysettings:read")]
-    [SwaggerResponseExample(StatusCodes.Status200OK, typeof(WebhookDeliverySettingsDetailExample))]
-    public ActionResult<WebhookDeliverySettingsDetail> Get() =>
+    [SwaggerResponseExample(
+        StatusCodes.Status200OK,
+        typeof(NotificationDeliverySettingsDetailExample)
+    )]
+    public ActionResult<NotificationDeliverySettingsDetail> Get() =>
         Ok(
-            new WebhookDeliverySettingsDetail(
-                webhookDeliveryOptions.CurrentValue.InitialRetryDelay,
-                webhookDeliveryOptions.CurrentValue.MaxRetryDelay,
-                webhookDeliveryOptions.CurrentValue.RequestTimeout
+            new NotificationDeliverySettingsDetail(
+                notificationDeliveryOptions.CurrentValue.InitialRetryDelay,
+                notificationDeliveryOptions.CurrentValue.MaxRetryDelay,
+                notificationDeliveryOptions.CurrentValue.RequestTimeout
             )
         );
 
     /// <summary>
-    ///     This action merges a partial update into <c>DnsServer:Webhooks:Delivery</c> as an RFC
+    ///     This action merges a partial update into <c>DnsServer:Notifications:Delivery</c> as an RFC
     ///     7396 merge patch, written to the configuration file. The response
     ///     note depends on whether <c>requestTimeout</c> was changed alone, with another field, or
     ///     not at all. Returns 400 for a value that is not a positive TimeSpan. Requires
@@ -66,7 +69,10 @@ public class WebhookDeliverySettingsController(
     /// </summary>
     [HttpPatch]
     [RequirePermission("notificationdeliverysettings:write")]
-    [SwaggerRequestExample(typeof(JsonElement), typeof(WebhookDeliverySettingsPatchRequestExample))]
+    [SwaggerRequestExample(
+        typeof(JsonElement),
+        typeof(NotificationDeliverySettingsPatchRequestExample)
+    )]
     [SwaggerResponseExample(StatusCodes.Status200OK, typeof(RuntimeSettingsWriteResultExample))]
     public async Task<ActionResult<RuntimeSettingsWriteResult>> Patch([FromBody] JsonElement patch)
     {
@@ -86,8 +92,8 @@ public class WebhookDeliverySettingsController(
         {
             settings.Add(
                 new PresetConfigurationSetting(
-                    WebhookDeliveryOptions.SectionName,
-                    nameof(WebhookDeliveryOptions.InitialRetryDelay),
+                    NotificationDeliveryOptions.SectionName,
+                    nameof(NotificationDeliveryOptions.InitialRetryDelay),
                     initialRetryDelay.ToString()
                 )
             );
@@ -105,8 +111,8 @@ public class WebhookDeliverySettingsController(
         {
             settings.Add(
                 new PresetConfigurationSetting(
-                    WebhookDeliveryOptions.SectionName,
-                    nameof(WebhookDeliveryOptions.MaxRetryDelay),
+                    NotificationDeliveryOptions.SectionName,
+                    nameof(NotificationDeliveryOptions.MaxRetryDelay),
                     maxRetryDelay.ToString()
                 )
             );
@@ -124,8 +130,8 @@ public class WebhookDeliverySettingsController(
         {
             settings.Add(
                 new PresetConfigurationSetting(
-                    WebhookDeliveryOptions.SectionName,
-                    nameof(WebhookDeliveryOptions.RequestTimeout),
+                    NotificationDeliveryOptions.SectionName,
+                    nameof(NotificationDeliveryOptions.RequestTimeout),
                     requestTimeout.ToString()
                 )
             );
@@ -142,8 +148,8 @@ public class WebhookDeliverySettingsController(
 
         string note = (touchedRequestTimeout, touchedHotReloadedField) switch
         {
-            (true, true) => RuntimeSettingsWriteResult.WebhookMixedReloadNote,
-            (true, false) => RuntimeSettingsWriteResult.WebhookRequestTimeoutEventualNote,
+            (true, true) => RuntimeSettingsWriteResult.NotificationMixedReloadNote,
+            (true, false) => RuntimeSettingsWriteResult.NotificationRequestTimeoutEventualNote,
             _ => RuntimeSettingsWriteResult.HotReloadedNote,
         };
 

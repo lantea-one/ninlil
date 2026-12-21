@@ -25,7 +25,7 @@ public static class ServiceCollectionNotificationsExtension
     ///     <see cref="Ninlil.Dns.Data.Abstractions.Repository.IUnitOfWork" />.
     /// </summary>
     /// <param name="instance">The current <see cref="IServiceCollection" /> instance.</param>
-    /// <param name="configuration">The configuration <see cref="WebhookDeliveryOptions" /> binds from.</param>
+    /// <param name="configuration">The configuration <see cref="NotificationDeliveryOptions" /> binds from.</param>
     /// <returns>The modified <paramref name="instance" /> of <see cref="IServiceCollection" />.</returns>
     public static IServiceCollection AddNinlilDnsServerNotifications(
         this IServiceCollection instance,
@@ -39,8 +39,8 @@ public static class ServiceCollectionNotificationsExtension
 
         instance.AddSingleton<WebhookCredentialProtector>();
 
-        instance.Configure<WebhookDeliveryOptions>(
-            configuration.GetSection(WebhookDeliveryOptions.SectionName)
+        instance.Configure<NotificationDeliveryOptions>(
+            configuration.GetSection(NotificationDeliveryOptions.SectionName)
         );
 
         // One named HttpClient for every delivery attempt. IHttpClientFactory runs this callback
@@ -52,8 +52,8 @@ public static class ServiceCollectionNotificationsExtension
             .ConfigureHttpClient(
                 (provider, client) =>
                 {
-                    WebhookDeliveryOptions deliveryOptions = provider
-                        .GetRequiredService<IOptionsMonitor<WebhookDeliveryOptions>>()
+                    NotificationDeliveryOptions deliveryOptions = provider
+                        .GetRequiredService<IOptionsMonitor<NotificationDeliveryOptions>>()
                         .CurrentValue;
                     client.Timeout = deliveryOptions.RequestTimeout;
                 }
