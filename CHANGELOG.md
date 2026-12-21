@@ -48,6 +48,13 @@ and monitoring before upgrading. The previous names have no aliases
 
 ### Behaviour worth knowing
 
+**The [notification library](./README.md#clustering-events-and-webhooks) renders a separate
+payload for each channel.** Webhooks can sign a custom body. Email uses the identity SMTP
+settings and retries at most once, including recipients who accepted the first message.
+The Webhooks page and API still manage webhooks with the default envelope
+([#154](https://git.lantea.one/lantea-one/ninlil/issues/154),
+[#155](https://git.lantea.one/lantea-one/ninlil/issues/155)).
+
 - **Webhook subscriptions become notification channels.** The upgrade keeps IDs, encrypted
   credentials, signing secrets and delivery history. Give MongoDB subscriptions unique names
   before upgrading. User and role grants move from `webhooks:read` and `webhooks:write` to

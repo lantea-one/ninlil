@@ -23,8 +23,7 @@ import { IfPermissionDirective } from '../../../shared/if-permission/if-permissi
  * This component is the "Notification Delivery" settings page (`/settings/notification-delivery`). It edits
  * `NotificationDeliveryOptions` through `GET` and `PATCH /api/notification-delivery-settings`
  * with `notificationdeliverysettings:read` and `notificationdeliverysettings:write`. The
- * retry delays apply to the next retry. Webhook requests use the new timeout when the
- * HTTP handler is rebuilt.
+ * updated delays apply when scheduling retries. Each new webhook request uses the current timeout.
  */
 @Component({
   selector: 'app-notification-delivery-settings',

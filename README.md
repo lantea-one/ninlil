@@ -4967,7 +4967,9 @@ not copy them either.
    ```
 
 **Notification delivery settings.** Open **Settings**, **Notification Delivery** to set the
-retry delays and webhook HTTP timeout. The API accepts `GET` and `PATCH` at
+retry delays and webhook HTTP timeout. After reload, the next webhook request uses the
+new timeout. Requests in progress keep their timeout. Retry delays apply when Ninlil
+schedules a retry. The API accepts `GET` and `PATCH` at
 `/api/notification-delivery-settings`. For monitoring, use `notificationDelivery` in
 `/status` and `notification-delivery-retry-sweep` in `/api/services`.
 
@@ -4990,6 +4992,35 @@ names and ignores them. Update scripts and monitors to use the new names.
 | `NINLIL_DNS_SERVER_WEBHOOKS_DELIVERY_MAX_RETRY_DELAY` | `NINLIL_DNS_SERVER_NOTIFICATIONS_DELIVERY_MAX_RETRY_DELAY` |
 | `NINLIL_DNS_SERVER_WEBHOOKS_DELIVERY_SWEEP_INTERVAL` | `NINLIL_DNS_SERVER_NOTIFICATIONS_DELIVERY_SWEEP_INTERVAL` |
 | `NINLIL_DNS_SERVER_WEBHOOKS_DELIVERY_ATTEMPT_RETENTION_PERIOD` | `NINLIL_DNS_SERVER_NOTIFICATIONS_DELIVERY_ATTEMPT_RETENTION_PERIOD` |
+
+**Notification templates and email**
+
+The delivery library supports webhook and email channels. The Webhooks page and
+`/api/webhooks` manage webhooks with the default JSON envelope. Custom templates,
+email and test sends are available to callers of the .NET library.
+
+- A webhook with a `PayloadTemplate` sends the rendered text as UTF-8. For example,
+  `{"topic":"ninlil","message":"Zone {{event.zoneName}} changed"}` uses the zone name
+  from a `DnsZoneChanged` event. The default content type is `application/json`.
+  Ninlil escapes substituted values for JSON and signs the exact bytes it sends when
+  signing is enabled. A non-JSON template receives plain text substitutions.
+- Templates can use `{{eventType}}`, `{{occurredAtUtc}}`, `{{server.hostName}}` and
+  `{{event.<property>}}` with a camelCase event property. A field defined on another
+  event type expands to empty text. Use `NotificationTemplateRenderer.Validate` to
+  find unknown names. Templates cannot evaluate expressions or run code.
+- Email uses the SMTP settings for identity messages. Ninlil strips line breaks from
+  the subject and HTML-escapes values in the body. Each recipient gets a separate
+  message. A partial failure can repeat a message because the one allowed retry
+  sends the saved subject and body to every recipient again. A limit of one disables
+  the retry. An empty SMTP host immediately dead-letters the delivery with
+  `SMTP is not configured`.
+- Retries keep the original message and use the channel's current recipients or
+  webhook URL, credentials and content type. Let pending deliveries finish before
+  changing the destination or content type. Otherwise, an earlier message can reach
+  a new recipient or carry a content type that no longer matches the body.
+- `NotificationDeliveryService.SendTestAsync` sends a synthetic example of the first
+  selected event, or `DnsZoneChanged` if the list is empty. It contacts the configured
+  destination once even for a disabled channel and writes no delivery history.
 
 **Create a webhook.**
 
