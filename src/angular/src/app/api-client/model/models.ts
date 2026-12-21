@@ -81,6 +81,7 @@ export * from './customFilterEntryRequest';
 export * from './customFilterEntryResult';
 export * from './deliveryAttemptOutcome';
 export * from './dhcpCoreSettingsDetail';
+export * from './dhcpHostNameConflictPolicyEnum';
 export * from './dhcpLeaseDetail';
 export * from './dhcpLeaseDetailPagedResult';
 export * from './dhcpOptionCatalogEntryDetail';

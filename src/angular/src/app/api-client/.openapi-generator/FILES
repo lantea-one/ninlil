@@ -272,6 +272,7 @@ model/customFilterEntryRequest.ts
 model/customFilterEntryResult.ts
 model/deliveryAttemptOutcome.ts
 model/dhcpCoreSettingsDetail.ts
+model/dhcpHostNameConflictPolicyEnum.ts
 model/dhcpLeaseDetail.ts
 model/dhcpLeaseDetailPagedResult.ts
 model/dhcpOptionCatalogEntryDetail.ts

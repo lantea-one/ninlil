@@ -8,6 +8,7 @@
  * Do not edit the class manually.
  */
 import { DhcpScopeKindEnum } from './dhcpScopeKindEnum';
+import { DhcpHostNameConflictPolicyEnum } from './dhcpHostNameConflictPolicyEnum';
 import { InternetProtocolVersionEnum } from './internetProtocolVersionEnum';
 
 
@@ -42,6 +43,7 @@ export interface DhcpScopeDetail {
      * Whether admission requires a scope reservation or a known device in the client registry.
      */
     knownClientsOnly?: boolean;
+    hostNameConflictPolicy?: DhcpHostNameConflictPolicyEnum;
 }
 export namespace DhcpScopeDetail {
 }
