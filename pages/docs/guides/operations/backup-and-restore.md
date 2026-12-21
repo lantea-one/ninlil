@@ -26,6 +26,12 @@ dynamically registered DNS name. Servers that only understand format 1 refuse th
 You can still restore a format 1 backup on this server. Its zones start with no name owners,
 GSS updates disabled and no networks allowed to send unsigned updates.
 
+Ninlil restores webhook subscriptions from format 1 and format 2 archives as notification
+channels. Restore preserves their IDs and encrypted fields and updates the corresponding
+role and user permissions. New archives store channels in `database/NotificationChannels.json`.
+Older builds that require `database/WebhookSubscriptions.json` cannot restore them. Keep a
+pre-upgrade backup for rollback.
+
 Backups include each zone's aging settings and each dynamic record's last refresh time.
 When you restore a backup without these fields, aging stays off, both the no-refresh and
 refresh intervals default to seven days, and records without a refresh time are static.

@@ -277,6 +277,21 @@ Optional. Do this on every node that should share events.
 
 ## Create a webhook
 
+Ninlil stores each webhook subscription as a notification channel. On upgrade, each channel
+keeps its ID, encrypted credentials, signing secret and delivery history, including pending
+retries. Stop every instance that uses the database before upgrading. Start one upgraded
+instance and let it finish migrating before starting any other instances. Concurrent writes
+to the old collections during the copy can lose changes.
+
+On MongoDB, give subscriptions unique names before upgrading. If names collide, startup
+stops before copying any subscriptions. Rename the duplicates with the previous version
+and retry the upgrade. If an upgrade stops during the copy, restart the upgraded version
+to resume it.
+
+The Webhooks page and API use `notifications:read` and `notifications:write`. Delivery settings
+use `notificationdeliverysettings:read` and `notificationdeliverysettings:write`. Ninlil migrates
+existing role and user grants. If a session still carries the old grants, sign in again.
+
 1. Start a receiver. For a test, save this as `receiver.py` and run `python3 receiver.py` in a second
    terminal. It prints each request and answers `204`:
 
@@ -300,7 +315,7 @@ Optional. Do this on every node that should share events.
     http.server.HTTPServer(("127.0.0.1", 8099), Receiver).serve_forever()
     ```
 
-2. Create the subscription (permission `webhooks:write`). Subscriptions are not copied between nodes, so
+2. Create the subscription (permission `notifications:write`). Subscriptions are not copied between nodes, so
    repeat this on each node that should send. `BearerToken` is the secret your receiver checks in
    the `Authorization` header:
 
@@ -356,7 +371,7 @@ The seven events a webhook can deliver are `DnsZoneChanged`, `DnsCacheEvicted`,
 
 After a failed delivery Ninlil waits one second, then two, then four, up to 30 seconds, and tries up to
 `maxDeliveryAttempts` times (5 when you give none). The delivery is then `DeadLettered`. A webhook can
-reach any address the server can, so give `webhooks:write` only to people you trust. The signing secret
+reach any address the server can, so give `notifications:write` only to people you trust. The signing secret
 cannot be changed: delete the subscription and create it again to rotate it.
 
 ## Settings

@@ -101,7 +101,7 @@ explains the rest.
 | Access Control Rules | Which networks may recurse or skip rate limits | `accesscontrol:read` |
 | Test a Domain | Check a name against domain lists and client schedules | `filterlists:read` |
 | Query Log | Past queries | `querylog:read` |
-| Webhooks | Event subscriptions and their deliveries | `webhooks:read` |
+| Webhooks | Event subscriptions and their deliveries | `notifications:read` |
 | Presets & Settings | Every settings page | the read permission of at least one settings page |
 | Users | Accounts | `users:read` |
 | Roles | Roles and their permissions | `roles:read` |
