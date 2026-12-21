@@ -10,9 +10,9 @@
 
 
 /**
- * This record is the webhook delivery settings (configuration section `DnsServer:Webhooks:Delivery`) that `GET /api/webhook-delivery-settings` returns: the retry backoff and HTTP timeout every subscription\'s deliveries use. A `PATCH` to the same endpoint accepts the same fields.
+ * This record is the notification delivery settings (configuration section `DnsServer:Notifications:Delivery`) that `GET /api/notification-delivery-settings` returns: the retry backoff and HTTP timeout notification deliveries use. A `PATCH` to the same endpoint accepts the same fields.
  */
-export interface WebhookDeliverySettingsDetail { 
+export interface NotificationDeliverySettingsDetail { 
     /**
      * The wait before the first retry of a failed delivery, doubled for each later retry. Defaults to 1 second.
      */
