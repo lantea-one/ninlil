@@ -1,27 +1,14 @@
 import { WebhookAuthModeEnum } from '../../api-client';
 import {
-  CURATED_WEBHOOK_EVENT_TYPE_NAMES,
   authCredentialsPayloadIsComplete,
   buildAuthCredentialsPayload,
   credentialFieldsForAuthMode,
   summarizeEventTypeNames,
   toControlName,
-} from './webhook.model';
+} from './notification-channel.model';
 
-/** These tests cover the event type list, the credential fields per auth mode and the helpers. */
-describe('webhook.model', () => {
-  it('CURATED_WEBHOOK_EVENT_TYPE_NAMES contains exactly the 7 actually-delivering event types', () => {
-    expect(CURATED_WEBHOOK_EVENT_TYPE_NAMES).toEqual([
-      'DnsZoneChanged',
-      'DnsCacheEvicted',
-      'DnssecZoneResigningCompleted',
-      'AcmeCertificateRenewalSucceeded',
-      'AcmeCertificateRenewalFailed',
-      'CloudDnsZoneSyncFailed',
-      'TrustAnchorRollover',
-    ]);
-  });
-
+/** These tests cover the credential fields per auth mode and the helpers. */
+describe('notification-channel.model', () => {
   it('credentialFieldsForAuthMode() returns no fields for None', () => {
     expect(credentialFieldsForAuthMode(WebhookAuthModeEnum.None)).toEqual([]);
   });

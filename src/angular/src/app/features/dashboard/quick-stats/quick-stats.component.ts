@@ -5,7 +5,7 @@ import { QuickStat } from '../dashboard.model';
 
 /**
  * This component renders the Dashboard's quick-stat tiles: counts of zones, forwarders, filter
- * lists and webhooks, from {@link DashboardStatsService}. A `null` count (usually a resource the
+ * lists and notification channels, from {@link DashboardStatsService}. A `null` count (usually a resource the
  * user may not list) shows an em dash instead of a misleading `0`.
  */
 @Component({

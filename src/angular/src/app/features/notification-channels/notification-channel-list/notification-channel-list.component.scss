@@ -15,17 +15,15 @@
   overflow: auto;
 }
 
-.webhook-table {
+.notification-channel-table {
   width: 100%;
   margin-bottom: 0;
   font-size: var(--ninlil-font-size-sm);
 }
 
-.target-url-cell {
+.destination-cell {
   max-width: 320px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .actions-cell {

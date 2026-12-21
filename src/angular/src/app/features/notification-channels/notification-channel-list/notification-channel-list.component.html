@@ -1,8 +1,13 @@
 <div class="list-header">
-  <h1>Webhooks</h1>
-  <a *appIfPermission="'notifications:write'" cButton color="primary" routerLink="/webhooks/new">
+  <h1>Notifications</h1>
+  <a
+    *appIfPermission="'notifications:write'"
+    cButton
+    color="primary"
+    routerLink="/notification-channels/new"
+  >
     <svg cIcon name="cilPlus" size="sm"></svg>
-    New webhook
+    New channel
   </a>
 </div>
 
@@ -12,15 +17,20 @@
 
 @if (loading()) {
   <c-spinner class="loading-spinner" />
-} @else if (subscriptions().length === 0) {
+} @else if (channels().length === 0) {
   <app-empty-state
     icon="cilLink"
-    heading="No webhooks yet"
-    description="Create one to receive an outbound POST whenever a subscribed event occurs."
+    heading="No notification channels yet"
+    description="Create a channel to send matching events by webhook or email."
   >
-    <a *appIfPermission="'notifications:write'" cButton color="primary" routerLink="/webhooks/new">
+    <a
+      *appIfPermission="'notifications:write'"
+      cButton
+      color="primary"
+      routerLink="/notification-channels/new"
+    >
       <svg cIcon name="cilPlus" size="sm"></svg>
-      New webhook
+      New channel
     </a>
   </app-empty-state>
 } @else {
@@ -30,61 +40,59 @@
       cTable
       hover
       [responsive]="true"
-      [dataSource]="subscriptions()"
-      class="webhook-table"
+      [dataSource]="channels()"
+      class="notification-channel-table"
     >
       <ng-container cdkColumnDef="name">
         <th cdk-header-cell *cdkHeaderCellDef>Name</th>
-        <td cdk-cell *cdkCellDef="let subscription">{{ subscription.name }}</td>
+        <td cdk-cell *cdkCellDef="let channel">{{ channel.name }}</td>
       </ng-container>
 
-      <ng-container cdkColumnDef="targetUrl">
-        <th cdk-header-cell *cdkHeaderCellDef>Target URL</th>
-        <td cdk-cell *cdkCellDef="let subscription" class="target-url-cell">
-          {{ subscription.targetUrl }}
+      <ng-container cdkColumnDef="kind">
+        <th cdk-header-cell *cdkHeaderCellDef>Kind</th>
+        <td cdk-cell *cdkCellDef="let channel">{{ channel.kind }}</td>
+      </ng-container>
+
+      <ng-container cdkColumnDef="destination">
+        <th cdk-header-cell *cdkHeaderCellDef>Destination</th>
+        <td cdk-cell *cdkCellDef="let channel" class="destination-cell">
+          {{ destinationFor(channel) }}
         </td>
       </ng-container>
 
       <ng-container cdkColumnDef="eventTypeNames">
         <th cdk-header-cell *cdkHeaderCellDef>Events</th>
-        <td cdk-cell *cdkCellDef="let subscription">
-          {{ summarizeEventTypeNames(subscription.eventTypeNames) }}
+        <td cdk-cell *cdkCellDef="let channel">
+          {{ summarizeEventTypeNames(channel.eventTypeNames) }}
         </td>
-      </ng-container>
-
-      <ng-container cdkColumnDef="authMode">
-        <th cdk-header-cell *cdkHeaderCellDef>Auth</th>
-        <td cdk-cell *cdkCellDef="let subscription">{{ subscription.authMode }}</td>
       </ng-container>
 
       <ng-container cdkColumnDef="disabled">
         <th cdk-header-cell *cdkHeaderCellDef>Status</th>
-        <td cdk-cell *cdkCellDef="let subscription">
+        <td cdk-cell *cdkCellDef="let channel">
           <button
             cButton
             size="sm"
             variant="ghost"
-            [color]="subscription.isDisabled ? 'secondary' : 'success'"
-            [cTooltip]="
-              subscription.isDisabled ? 'Enable this subscription' : 'Disable this subscription'
-            "
+            [color]="channel.isDisabled ? 'secondary' : 'success'"
+            [cTooltip]="channel.isDisabled ? 'Enable this channel' : 'Disable this channel'"
             [disabled]="!('notifications:write' | hasPermission)"
-            (click)="toggleDisabled(subscription)"
+            (click)="toggleDisabled(channel)"
           >
-            {{ subscription.isDisabled ? 'Disabled' : 'Enabled' }}
+            {{ channel.isDisabled ? 'Disabled' : 'Enabled' }}
           </button>
         </td>
       </ng-container>
 
       <ng-container cdkColumnDef="actions">
         <th cdk-header-cell *cdkHeaderCellDef></th>
-        <td cdk-cell *cdkCellDef="let subscription" class="actions-cell">
+        <td cdk-cell *cdkCellDef="let channel" class="actions-cell">
           <a
             cButton
             size="sm"
             variant="ghost"
             color="secondary"
-            [routerLink]="['/webhooks', subscription.id, 'deliveries']"
+            [routerLink]="['/notification-channels', channel.id, 'deliveries']"
             cTooltip="View delivery history"
             aria-label="View delivery history"
           >
@@ -96,9 +104,9 @@
             size="sm"
             variant="ghost"
             color="secondary"
-            [routerLink]="['/webhooks', subscription.id, 'edit']"
-            cTooltip="Edit subscription"
-            aria-label="Edit subscription"
+            [routerLink]="['/notification-channels', channel.id, 'edit']"
+            cTooltip="Edit channel"
+            aria-label="Edit channel"
           >
             <svg cIcon name="cilPencil" size="sm"></svg>
           </a>
@@ -108,9 +116,9 @@
             size="sm"
             variant="ghost"
             color="danger"
-            cTooltip="Delete subscription"
-            aria-label="Delete subscription"
-            (click)="deleteSubscription(subscription)"
+            cTooltip="Delete channel"
+            aria-label="Delete channel"
+            (click)="deleteChannel(channel)"
           >
             <svg cIcon name="cilTrash" size="sm"></svg>
           </button>

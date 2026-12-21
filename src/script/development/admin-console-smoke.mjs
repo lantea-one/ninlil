@@ -516,11 +516,18 @@ async function seedData(api, options, seedLog) {
       vendorClassIdentifierMatch: 'smoke', vendorClassIdentifierMatchMode: 'Prefix',
     })).id;
   });
-  await step('webhook', async () => {
-    ids.webhookId = (await api.ok('POST', '/api/webhooks', {
-      name: 'Smoke webhook', targetUrl: 'http://127.0.0.1:9/hook', eventTypeNames: ['DnsZoneChanged'], authMode: 'None',
+  await step('notification-channel', async () => {
+    ids.webhookId = (await api.ok('POST', '/api/notification-channels', {
+      name: 'Smoke webhook', kind: 'Webhook', targetUrl: 'http://127.0.0.1:9/hook', eventTypeNames: ['DnsZoneChanged'], authMode: 'None',
       enableHmacSigning: false, maxDeliveryAttempts: 1, isDisabled: true,
-    })).id;
+    })).channel.id;
+  });
+  await step('email-channel', async () => {
+    ids.emailChannelId = (await api.ok('POST', '/api/notification-channels', {
+      name: 'Smoke email', kind: 'Email', eventTypeNames: ['DnsZoneChanged'], isDisabled: true,
+      emailRecipients: ['smoke@example.invalid'], emailSubjectTemplate: 'Zone changed',
+      emailBodyTemplate: '<p>Zone {{event.zoneName}} changed.</p>', maxDeliveryAttempts: 2,
+    })).channel.id;
   });
   await seedLimitedUsers(api, ids, step);
   return ids;
@@ -912,15 +919,16 @@ function buildAdminPages(ids, api, options) {
 
   for (const [area, listRoute] of [
     ['dns-rewrites', '/dns-rewrites'], ['tsig-keys', '/tsig-keys'], ['cloud-provider-credentials', '/cloud-provider-credentials'],
-    ['access-control-rules', '/access-control-rules'], ['query-log', '/query-log'], ['webhooks', '/webhooks'],
+    ['access-control-rules', '/access-control-rules'], ['query-log', '/query-log'], ['notification-channels', '/notification-channels'],
     ['client-static-address-mappings', '/client-static-address-mappings'],
   ]) {
     add(`${area}-list`, listRoute);
     if (area !== 'query-log') add(`${area}-new`, `${listRoute}/new`);
   }
   add('cluster', '/cluster');
-  add('webhook-deliveries', needs(`/webhooks/${ids.webhookId}/deliveries`, 'webhookId'));
-  add('webhook-edit', needs(`/webhooks/${ids.webhookId}/edit`, 'webhookId'));
+  add('webhook-deliveries', needs(`/notification-channels/${ids.webhookId}/deliveries`, 'webhookId'));
+  add('email-channel-edit', needs(`/notification-channels/${ids.emailChannelId}/edit`, 'emailChannelId'));
+  add('webhook-edit', needs(`/notification-channels/${ids.webhookId}/edit`, 'webhookId'));
 
   add('filter-lists-list', '/filter-lists');
   add('filter-list-new', '/filter-lists/new');
@@ -1316,7 +1324,7 @@ function writeReport(options, report) {
 async function main() {
   const options = parseArguments(process.argv.slice(2));
   if (options.list) {
-    const pages = buildAdminPages({ records: {}, ...Object.fromEntries(['zoneId', 'secondaryZoneId', 'signedZoneId', 'signedKeyId', 'nokeyZoneId', 'clientId', 'clientScheduleId', 'groupId', 'forwarderId', 'scopeId', 'scope6Id', 'reservationId', 'tagRuleId', 'webhookId'].map((key) => [key, 'x'])) }, null, { out: '.' });
+    const pages = buildAdminPages({ records: {}, ...Object.fromEntries(['zoneId', 'secondaryZoneId', 'signedZoneId', 'signedKeyId', 'nokeyZoneId', 'clientId', 'clientScheduleId', 'groupId', 'forwarderId', 'scopeId', 'scope6Id', 'reservationId', 'tagRuleId', 'webhookId', 'emailChannelId'].map((key) => [key, 'x'])) }, null, { out: '.' });
     for (const page of pages) console.log(page.slug, ...(page.variants ?? []));
     return 0;
   }

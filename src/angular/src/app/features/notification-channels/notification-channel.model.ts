@@ -1,22 +1,5 @@
 import { WebhookAuthModeEnum } from '../../api-client';
 
-/**
- * This constant lists the event types the webhook form offers: the seven that have a
- * `NotificationDeliverySubscriber<TEvent>` registered (`ServiceCollectionNotificationsExtension`), in the
- * order they read best. The list mirrors the server's webhook event catalog
- * (`NotificationEventCatalog`), and the server answers 400 for every other event type name, so the form
- * must not offer one.
- */
-export const CURATED_WEBHOOK_EVENT_TYPE_NAMES: readonly string[] = [
-  'DnsZoneChanged',
-  'DnsCacheEvicted',
-  'DnssecZoneResigningCompleted',
-  'AcmeCertificateRenewalSucceeded',
-  'AcmeCertificateRenewalFailed',
-  'CloudDnsZoneSyncFailed',
-  'TrustAnchorRollover',
-] as const;
-
 /** This constant lists the auth modes a webhook delivery `POST` can use. */
 export const WEBHOOK_AUTH_MODE_OPTIONS: readonly WebhookAuthModeEnum[] = [
   WebhookAuthModeEnum.None,
@@ -36,7 +19,7 @@ export interface WebhookCredentialFieldDefinition {
 /**
  * This constant maps each {@link WebhookAuthModeEnum} to its credential fields: `BearerToken` for
  * Bearer, `Username` and `Password` for Basic, none for None. It must match
- * `WebhooksController.TryValidateAuthCredentials`.
+ * `NotificationChannelsController.TryValidateAuthCredentials`.
  */
 export const CREDENTIAL_FIELDS_BY_AUTH_MODE: Readonly<
   Record<WebhookAuthModeEnum, readonly WebhookCredentialFieldDefinition[]>
@@ -58,7 +41,7 @@ export function credentialFieldsForAuthMode(
 
 /**
  * This function turns a credential key (`"BearerToken"`, `"Username"`, ...) into the form control
- * name `WebhookFormComponent` uses (`"bearerToken"`, `"username"`, ...).
+ * name `NotificationChannelFormComponent` uses (`"bearerToken"`, `"username"`, ...).
  */
 export function toControlName(dictionaryKey: string): string {
   return dictionaryKey.length === 0
@@ -88,7 +71,7 @@ export function authCredentialsPayloadIsComplete(
   return Object.values(payload).every((value) => value.trim().length > 0);
 }
 
-/** This function joins a webhook's event type names into one comma-separated string for its list row. */
+/** This function joins a channel's event type names into one comma-separated string for its list row. */
 export function summarizeEventTypeNames(
   eventTypeNames: readonly string[] | null | undefined,
 ): string {

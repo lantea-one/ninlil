@@ -4,41 +4,48 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
 import {
   WebhookAuthModeEnum,
+  NotificationChannelKindEnum,
   NotificationDeliveryStatusEnum,
-  WebhooksService,
+  NotificationChannelsService,
 } from '../../../api-client';
 import { Clipboard } from '@angular/cdk/clipboard';
 import {
-  WebhookDeliveryAttemptsComponent,
+  NotificationDeliveriesComponent,
   formatPayload,
-} from './webhook-delivery-attempts.component';
+} from './notification-deliveries.component';
 
+/** Waits for the initial API promises to update the view. */
 function flushMicrotasks(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
 /**
- * These tests cover a webhook's delivery history: loading and paging, status colors, errors, the
+ * These tests cover a notification channel's delivery history: loading and paging, status colors, errors, the
  * payload dialog and copy, and the pretty-print helper. TestBed with a spy-backed
- * `WebhooksService` and a stubbed route.
+ * `NotificationChannelsService` and a stubbed route.
  */
-describe('WebhookDeliveryAttemptsComponent', () => {
-  let webhooksApiSpy: {
-    apiWebhooksIdGet: jasmine.Spy;
-    apiWebhooksIdDeliveryAttemptsGet: jasmine.Spy;
+describe('NotificationDeliveriesComponent', () => {
+  let notificationChannelsApiSpy: {
+    apiNotificationChannelsIdGet: jasmine.Spy;
+    apiNotificationChannelsIdDeliveriesGet: jasmine.Spy;
   };
 
-  async function createComponent(subscriptionId: string | null = 'hook-1') {
-    webhooksApiSpy = jasmine.createSpyObj('WebhooksService', [
-      'apiWebhooksIdGet',
-      'apiWebhooksIdDeliveryAttemptsGet',
+  /** Creates the delivery page for the requested channel kind. */
+  async function createComponent(
+    channelId: string | null = 'hook-1',
+    kind: NotificationChannelKindEnum = NotificationChannelKindEnum.Webhook,
+  ) {
+    notificationChannelsApiSpy = jasmine.createSpyObj('NotificationChannelsService', [
+      'apiNotificationChannelsIdGet',
+      'apiNotificationChannelsIdDeliveriesGet',
     ]);
 
-    webhooksApiSpy.apiWebhooksIdGet.and.returnValue(
+    notificationChannelsApiSpy.apiNotificationChannelsIdGet.and.returnValue(
       of({
         id: 'hook-1',
         name: 'zone-change-notifier',
-        targetUrl: 'https://example.com/webhooks/ninlil',
+        kind,
+        targetUrl: 'https://example.com/notification-channels/ninlil',
         eventTypeNames: ['DnsZoneChanged'],
         authMode: WebhookAuthModeEnum.None,
         hasHmacSigningSecret: false,
@@ -46,20 +53,21 @@ describe('WebhookDeliveryAttemptsComponent', () => {
         isDisabled: false,
       }),
     );
-    webhooksApiSpy.apiWebhooksIdDeliveryAttemptsGet.and.returnValue(
+    notificationChannelsApiSpy.apiNotificationChannelsIdDeliveriesGet.and.returnValue(
       of({
         items: [
           {
             id: 'attempt-1',
-            subscriptionId: 'hook-1',
-            subscriptionName: 'zone-change-notifier',
+            channelId: 'hook-1',
+            channelName: 'zone-change-notifier',
+            channelKind: kind,
             eventTypeName: 'DnsZoneChanged',
             status: NotificationDeliveryStatusEnum.Succeeded,
             attemptCount: 1,
             maxAttempts: 5,
             lastAttemptedAtUtc: '2026-09-10T22:03:11+00:00',
             lastHttpStatusCode: 200,
-            payloadJson: '{"zoneId":"z-1","changeKind":"Updated"}',
+            payload: '{"zoneId":"z-1","changeKind":"Updated"}',
             completedAtUtc: '2026-09-10T22:03:12+00:00',
           },
         ],
@@ -70,38 +78,40 @@ describe('WebhookDeliveryAttemptsComponent', () => {
     );
 
     await TestBed.configureTestingModule({
-      imports: [WebhookDeliveryAttemptsComponent],
+      imports: [NotificationDeliveriesComponent],
       providers: [
         provideRouter([]),
-        { provide: WebhooksService, useValue: webhooksApiSpy },
+        { provide: NotificationChannelsService, useValue: notificationChannelsApiSpy },
         {
           provide: ActivatedRoute,
           useValue: {
             snapshot: {
-              paramMap: convertToParamMap(subscriptionId ? { id: subscriptionId } : {}),
+              paramMap: convertToParamMap(channelId ? { id: channelId } : {}),
             },
           },
         },
       ],
     }).compileComponents();
 
-    const fixture = TestBed.createComponent(WebhookDeliveryAttemptsComponent);
+    const fixture = TestBed.createComponent(NotificationDeliveriesComponent);
     fixture.detectChanges();
     await flushMicrotasks();
     fixture.detectChanges();
     return fixture;
   }
 
-  it('loads the subscription name and the first page of delivery attempts on init', async () => {
+  it('loads the channel name and the first page of delivery attempts on init', async () => {
     const fixture = await createComponent();
 
-    expect(webhooksApiSpy.apiWebhooksIdGet).toHaveBeenCalledWith({ id: 'hook-1' });
-    expect(webhooksApiSpy.apiWebhooksIdDeliveryAttemptsGet).toHaveBeenCalledWith({
+    expect(notificationChannelsApiSpy.apiNotificationChannelsIdGet).toHaveBeenCalledWith({
+      id: 'hook-1',
+    });
+    expect(notificationChannelsApiSpy.apiNotificationChannelsIdDeliveriesGet).toHaveBeenCalledWith({
       id: 'hook-1',
       skip: 0,
       take: 25,
     });
-    expect(fixture.componentInstance.subscription()?.name).toBe('zone-change-notifier');
+    expect(fixture.componentInstance.channel()?.name).toBe('zone-change-notifier');
     expect(fixture.componentInstance.attempts().length).toBe(1);
     expect(fixture.componentInstance.totalCount()).toBe(1);
     expect(fixture.componentInstance.loading()).toBeFalse();
@@ -112,7 +122,7 @@ describe('WebhookDeliveryAttemptsComponent', () => {
 
     await fixture.componentInstance.onPageChange({ pageIndex: 1, pageSize: 10 });
 
-    expect(webhooksApiSpy.apiWebhooksIdDeliveryAttemptsGet).toHaveBeenCalledWith({
+    expect(notificationChannelsApiSpy.apiNotificationChannelsIdDeliveriesGet).toHaveBeenCalledWith({
       id: 'hook-1',
       skip: 10,
       take: 10,
@@ -134,20 +144,20 @@ describe('WebhookDeliveryAttemptsComponent', () => {
   });
 
   it('shows an error message when loading the delivery history fails', async () => {
-    webhooksApiSpy = jasmine.createSpyObj('WebhooksService', [
-      'apiWebhooksIdGet',
-      'apiWebhooksIdDeliveryAttemptsGet',
+    notificationChannelsApiSpy = jasmine.createSpyObj('NotificationChannelsService', [
+      'apiNotificationChannelsIdGet',
+      'apiNotificationChannelsIdDeliveriesGet',
     ]);
-    webhooksApiSpy.apiWebhooksIdGet.and.returnValue(of(null));
-    webhooksApiSpy.apiWebhooksIdDeliveryAttemptsGet.and.returnValue(
+    notificationChannelsApiSpy.apiNotificationChannelsIdGet.and.returnValue(of(null));
+    notificationChannelsApiSpy.apiNotificationChannelsIdDeliveriesGet.and.returnValue(
       throwError(() => new HttpErrorResponse({ status: 404, error: 'not found' })),
     );
 
     await TestBed.configureTestingModule({
-      imports: [WebhookDeliveryAttemptsComponent],
+      imports: [NotificationDeliveriesComponent],
       providers: [
         provideRouter([]),
-        { provide: WebhooksService, useValue: webhooksApiSpy },
+        { provide: NotificationChannelsService, useValue: notificationChannelsApiSpy },
         {
           provide: ActivatedRoute,
           useValue: { snapshot: { paramMap: convertToParamMap({ id: 'hook-1' }) } },
@@ -155,14 +165,14 @@ describe('WebhookDeliveryAttemptsComponent', () => {
       ],
     }).compileComponents();
 
-    const fixture = TestBed.createComponent(WebhookDeliveryAttemptsComponent);
+    const fixture = TestBed.createComponent(NotificationDeliveriesComponent);
     fixture.detectChanges();
     await flushMicrotasks();
     fixture.detectChanges();
 
     expect(fixture.componentInstance.errorMessage()).toBe('not found');
   });
-  it("shows a delivery's request body, pretty-printed, in the payload dialog", async () => {
+  it("shows a delivery's payload, pretty-printed, in the payload dialog", async () => {
     const fixture = await createComponent();
     const component = fixture.componentInstance;
 
@@ -195,8 +205,16 @@ describe('WebhookDeliveryAttemptsComponent', () => {
     const fixture = await createComponent();
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
 
-    expect(fixture.componentInstance.displayedColumns).toContain('completedAtUtc');
+    expect(fixture.componentInstance.displayedColumns()).toContain('completedAtUtc');
     expect(text).toContain('Completed');
+  });
+
+  it('omits the HTTP status column for email deliveries', async () => {
+    const fixture = await createComponent('hook-1', NotificationChannelKindEnum.Email);
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+
+    expect(text).toContain('Completed');
+    expect(text).not.toContain('Last HTTP status');
   });
 
   describe('formatPayload', () => {

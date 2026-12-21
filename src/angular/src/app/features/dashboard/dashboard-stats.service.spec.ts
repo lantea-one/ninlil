@@ -5,7 +5,7 @@ import {
   FilterListsService as FilterListsApiService,
   ForwardersService as ForwardersApiService,
   NinlilWebService,
-  WebhooksService as WebhooksApiService,
+  NotificationChannelsService as NotificationChannelsApiService,
   ZonesService as ZonesApiService,
 } from '../../api-client';
 import { AuthService } from '../../core/auth/auth.service';
@@ -23,7 +23,7 @@ describe('DashboardStatsService', () => {
   let filterListsApiSpy: { apiFilterListsGet: jasmine.Spy };
   let clientSummary: jasmine.Spy;
   let hasPermission: jasmine.Spy;
-  let webhooksApiSpy: { apiWebhooksGet: jasmine.Spy };
+  let channelsApiSpy: { apiNotificationChannelsGet: jasmine.Spy };
 
   beforeEach(() => {
     clientSummary = jasmine
@@ -34,7 +34,9 @@ describe('DashboardStatsService', () => {
     zonesApiSpy = { apiZonesGet: jasmine.createSpy('apiZonesGet') };
     forwardersApiSpy = { apiForwardersGet: jasmine.createSpy('apiForwardersGet') };
     filterListsApiSpy = { apiFilterListsGet: jasmine.createSpy('apiFilterListsGet') };
-    webhooksApiSpy = { apiWebhooksGet: jasmine.createSpy('apiWebhooksGet') };
+    channelsApiSpy = {
+      apiNotificationChannelsGet: jasmine.createSpy('apiNotificationChannelsGet'),
+    };
 
     TestBed.configureTestingModule({
       providers: [
@@ -45,7 +47,7 @@ describe('DashboardStatsService', () => {
         { provide: ZonesApiService, useValue: zonesApiSpy },
         { provide: ForwardersApiService, useValue: forwardersApiSpy },
         { provide: FilterListsApiService, useValue: filterListsApiSpy },
-        { provide: WebhooksApiService, useValue: webhooksApiSpy },
+        { provide: NotificationChannelsApiService, useValue: channelsApiSpy },
       ],
     });
 
@@ -75,6 +77,7 @@ describe('DashboardStatsService', () => {
   });
 
   it('fetchQuickStats() reads totalCount from each of the 4 list endpoints, requesting skip=0&take=1', async () => {
+    hasPermission.withArgs('notifications:read').and.returnValue(true);
     zonesApiSpy.apiZonesGet.and.returnValue(of({ items: [], skip: 0, take: 1, totalCount: 12 }));
     forwardersApiSpy.apiForwardersGet.and.returnValue(
       of({ items: [], skip: 0, take: 1, totalCount: 3 }),
@@ -82,7 +85,7 @@ describe('DashboardStatsService', () => {
     filterListsApiSpy.apiFilterListsGet.and.returnValue(
       of({ items: [], skip: 0, take: 1, totalCount: 2 }),
     );
-    webhooksApiSpy.apiWebhooksGet.and.returnValue(
+    channelsApiSpy.apiNotificationChannelsGet.and.returnValue(
       of({ items: [], skip: 0, take: 1, totalCount: 0 }),
     );
 
@@ -91,14 +94,21 @@ describe('DashboardStatsService', () => {
     expect(zonesApiSpy.apiZonesGet).toHaveBeenCalledWith({ skip: 0, take: 1 });
     expect(forwardersApiSpy.apiForwardersGet).toHaveBeenCalledWith({ skip: 0, take: 1 });
     expect(filterListsApiSpy.apiFilterListsGet).toHaveBeenCalledWith({ skip: 0, take: 1 });
-    expect(webhooksApiSpy.apiWebhooksGet).toHaveBeenCalledWith({ skip: 0, take: 1 });
+    expect(channelsApiSpy.apiNotificationChannelsGet).toHaveBeenCalledWith({ skip: 0, take: 1 });
 
     expect(stats).toEqual([
       { label: 'Zones', icon: 'cilGlobeAlt', count: 12 },
       { label: 'Forwarders', icon: 'cilShareAll', count: 3 },
       { label: 'Filter Lists', icon: 'cilBan', count: 2 },
-      { label: 'Webhooks', icon: 'cilLink', count: 0 },
+      { label: 'Notifications', icon: 'cilLink', count: 0 },
     ]);
+  });
+
+  it('omits the notification count for users who lack channel read permission', async () => {
+    const stats = await service.fetchQuickStats();
+
+    expect(stats).not.toContain(jasmine.objectContaining({ label: 'Notifications' }));
+    expect(channelsApiSpy.apiNotificationChannelsGet).not.toHaveBeenCalled();
   });
 
   it('shows the pending discovery count only to users who can read clients', async () => {
@@ -119,7 +129,7 @@ describe('DashboardStatsService', () => {
     filterListsApiSpy.apiFilterListsGet.and.returnValue(
       of({ items: [], skip: 0, take: 1, totalCount: 2 }),
     );
-    webhooksApiSpy.apiWebhooksGet.and.returnValue(
+    channelsApiSpy.apiNotificationChannelsGet.and.returnValue(
       of({ items: [], skip: 0, take: 1, totalCount: 0 }),
     );
 

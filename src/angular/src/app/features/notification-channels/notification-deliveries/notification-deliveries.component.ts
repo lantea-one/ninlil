@@ -18,10 +18,11 @@ import {
 import { IconDirective } from '@coreui/icons-angular';
 import { firstValueFrom } from 'rxjs';
 import {
-  WebhookDeliveryAttemptDetail,
+  NotificationDeliveryDetail,
   NotificationDeliveryStatusEnum,
-  WebhookSubscriptionDetail,
-  WebhooksService,
+  NotificationChannelDetail,
+  NotificationChannelKindEnum,
+  NotificationChannelsService,
 } from '../../../api-client';
 import {
   CoreuiPaginationComponent,
@@ -32,14 +33,14 @@ import { extractErrorMessage } from '../../../shared/http-error/http-error.util'
 import { DEFAULT_PAGE_SIZE } from '../../../shared/pagination/default-page-size';
 
 /**
- * This component is a webhook's delivery history page (`/webhooks/:id/deliveries`,
+ * This component is a notification channel's delivery history page (`/notification-channels/:id/deliveries`,
  * `notifications:read`). It lists delivery attempts, newest first, a page at a time from
- * `GET /api/webhooks/{id}/delivery-attempts`, and can show and copy the payload each attempt sent.
+ * `GET /api/notification-channels/{id}/deliveries`, and can show and copy the payload each attempt sent.
  * The attempts are written by the delivery service (`NotificationDeliveryService`,
  * `NotificationDeliveryRetrySweepService`), so the page is read-only.
  */
 @Component({
-  selector: 'app-webhook-delivery-attempts',
+  selector: 'app-notification-deliveries',
   imports: [
     DatePipe,
     RouterLink,
@@ -58,42 +59,43 @@ import { DEFAULT_PAGE_SIZE } from '../../../shared/pagination/default-page-size'
     CoreuiPaginationComponent,
     EmptyStateComponent,
   ],
-  templateUrl: './webhook-delivery-attempts.component.html',
-  styleUrl: './webhook-delivery-attempts.component.scss',
+  templateUrl: './notification-deliveries.component.html',
+  styleUrl: './notification-deliveries.component.scss',
 })
-export class WebhookDeliveryAttemptsComponent {
-  private readonly webhooksApi = inject(WebhooksService);
+export class NotificationDeliveriesComponent {
+  private readonly notificationChannelsApi = inject(NotificationChannelsService);
   private readonly route = inject(ActivatedRoute);
   private readonly clipboard = inject(Clipboard);
 
-  /** The subscription id, from the `:id` route parameter. */
-  private readonly subscriptionId = this.route.snapshot.paramMap.get('id') ?? '';
+  /** The channel id, from the `:id` route parameter. */
+  private readonly channelId = this.route.snapshot.paramMap.get('id') ?? '';
 
-  readonly displayedColumns = [
+  /** Displays HTTP status only for deliveries that use HTTP. */
+  readonly displayedColumns = computed(() => [
     'eventTypeName',
     'status',
     'attemptCount',
     'lastAttemptedAtUtc',
     'nextRetryDueUtc',
-    'lastHttpStatusCode',
+    ...(this.channel()?.kind === NotificationChannelKindEnum.Email ? [] : ['lastHttpStatusCode']),
     'lastErrorMessage',
     'completedAtUtc',
     'payload',
-  ];
+  ]);
 
-  /** The delivery whose request body is shown in the payload dialog, or `null` while it's closed. */
-  readonly payloadAttempt = signal<WebhookDeliveryAttemptDetail | null>(null);
+  /** The delivery whose payload is shown in the payload dialog, or `null` while it's closed. */
+  readonly payloadAttempt = signal<NotificationDeliveryDetail | null>(null);
 
   /** The shown payload, pretty-printed, or the stored text unchanged if it is not JSON. */
-  readonly formattedPayload = computed(() => formatPayload(this.payloadAttempt()?.payloadJson));
+  readonly formattedPayload = computed(() => formatPayload(this.payloadAttempt()?.payload));
 
   /** Whether the dialog's copy button has just copied, to swap its icon and tooltip. */
   readonly payloadCopied = signal(false);
 
-  /** The subscription name, shown in the heading once loaded. */
-  readonly subscription = signal<WebhookSubscriptionDetail | null>(null);
+  /** The channel name, shown in the heading once loaded. */
+  readonly channel = signal<NotificationChannelDetail | null>(null);
 
-  readonly attempts = signal<WebhookDeliveryAttemptDetail[]>([]);
+  readonly attempts = signal<NotificationDeliveryDetail[]>([]);
   readonly totalCount = signal(0);
   readonly pageSize = signal(DEFAULT_PAGE_SIZE);
   readonly pageIndex = signal(0);
@@ -101,7 +103,7 @@ export class WebhookDeliveryAttemptsComponent {
   readonly errorMessage = signal<string | null>(null);
 
   constructor() {
-    void this.loadSubscription();
+    void this.loadChannel();
     void this.loadPage();
   }
 
@@ -125,7 +127,7 @@ export class WebhookDeliveryAttemptsComponent {
   }
 
   /** This method opens the payload dialog for one delivery. */
-  showPayload(attempt: WebhookDeliveryAttemptDetail): void {
+  showPayload(attempt: NotificationDeliveryDetail): void {
     this.payloadCopied.set(false);
     this.payloadAttempt.set(attempt);
   }
@@ -135,30 +137,29 @@ export class WebhookDeliveryAttemptsComponent {
     this.payloadAttempt.set(null);
   }
 
-  /** This method copies the payload exactly as it was sent, not the pretty-printed form. */
+  /** This method copies the original stored text. */
   copyPayload(): void {
-    const payload = this.payloadAttempt()?.payloadJson;
+    const payload = this.payloadAttempt()?.payload;
     if (!payload) return;
     this.payloadCopied.set(this.clipboard.copy(payload));
   }
 
-  private async loadSubscription(): Promise<void> {
-    if (!this.subscriptionId) return;
+  private async loadChannel(): Promise<void> {
+    if (!this.channelId) return;
 
     try {
-      const subscription = await firstValueFrom(
-        this.webhooksApi.apiWebhooksIdGet({ id: this.subscriptionId }),
+      const channel = await firstValueFrom(
+        this.notificationChannelsApi.apiNotificationChannelsIdGet({ id: this.channelId }),
       );
-      this.subscription.set(subscription);
+      this.channel.set(channel);
     } catch {
-      // If the lookup fails (e.g. the subscription was just deleted), the heading shows the id;
-      // the history still loads.
+      // If the lookup fails (e.g. the channel was just deleted), the heading stays generic and history still loads.
     }
   }
 
   private async loadPage(): Promise<void> {
-    if (!this.subscriptionId) {
-      this.errorMessage.set('No subscription was specified.');
+    if (!this.channelId) {
+      this.errorMessage.set('No channel was specified.');
       this.loading.set(false);
       return;
     }
@@ -168,8 +169,8 @@ export class WebhookDeliveryAttemptsComponent {
 
     try {
       const page = await firstValueFrom(
-        this.webhooksApi.apiWebhooksIdDeliveryAttemptsGet({
-          id: this.subscriptionId,
+        this.notificationChannelsApi.apiNotificationChannelsIdDeliveriesGet({
+          id: this.channelId,
           skip: this.pageIndex() * this.pageSize(),
           take: this.pageSize(),
         }),
@@ -178,7 +179,7 @@ export class WebhookDeliveryAttemptsComponent {
       this.totalCount.set(page.totalCount ?? 0);
     } catch (error) {
       this.errorMessage.set(
-        extractErrorMessage(error, 'Could not load this subscription’s delivery history.'),
+        extractErrorMessage(error, 'Could not load this channel’s delivery history.'),
       );
     } finally {
       this.loading.set(false);
@@ -187,14 +188,13 @@ export class WebhookDeliveryAttemptsComponent {
 }
 
 /**
- * This function pretty-prints a delivery's stored request body for reading. The body is what the
- * server sent, so anything that doesn't parse is shown unchanged rather than hidden.
+ * This function pretty-prints JSON payloads for reading and leaves other text unchanged.
  */
-export function formatPayload(payloadJson: string | null | undefined): string {
-  if (!payloadJson) return '';
+export function formatPayload(payload: string | null | undefined): string {
+  if (!payload) return '';
   try {
-    return JSON.stringify(JSON.parse(payloadJson), null, 2);
+    return JSON.stringify(JSON.parse(payload), null, 2);
   } catch {
-    return payloadJson;
+    return payload;
   }
 }

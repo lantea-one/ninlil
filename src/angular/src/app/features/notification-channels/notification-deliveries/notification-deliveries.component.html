@@ -1,10 +1,10 @@
 <div class="list-header">
   <div>
-    <a routerLink="/webhooks" class="back-link">
+    <a routerLink="/notification-channels" class="back-link">
       <svg cIcon name="cilArrowLeft" size="sm"></svg>
-      Webhooks
+      Notifications
     </a>
-    <h1>Delivery history{{ subscription() ? ' — ' + subscription()!.name : '' }}</h1>
+    <h1>Delivery history{{ channel() ? ' — ' + channel()!.name : '' }}</h1>
   </div>
 </div>
 
@@ -18,7 +18,7 @@
   <app-empty-state
     icon="cilHistory"
     heading="No deliveries yet"
-    description="A delivery is recorded here as soon as this subscription's own first matching event is attempted."
+    description="A delivery is recorded here as soon as this channel's own first matching event is attempted."
   />
 } @else {
   <div class="table-card">
@@ -90,15 +90,15 @@
       <ng-container cdkColumnDef="payload">
         <th cdk-header-cell *cdkHeaderCellDef></th>
         <td cdk-cell *cdkCellDef="let attempt" class="actions-cell">
-          @if (attempt.payloadJson) {
+          @if (attempt.payload) {
             <button
               cButton
               size="sm"
               variant="ghost"
               color="secondary"
               type="button"
-              cTooltip="View the request body"
-              aria-label="View the request body"
+              cTooltip="View the payload"
+              aria-label="View the payload"
               (click)="showPayload(attempt)"
             >
               <svg cIcon name="cilCode" size="sm"></svg>
@@ -107,8 +107,8 @@
         </td>
       </ng-container>
 
-      <tr cdk-header-row *cdkHeaderRowDef="displayedColumns"></tr>
-      <tr cdk-row *cdkRowDef="let row; columns: displayedColumns"></tr>
+      <tr cdk-header-row *cdkHeaderRowDef="displayedColumns()"></tr>
+      <tr cdk-row *cdkRowDef="let row; columns: displayedColumns()"></tr>
     </table>
 
     <app-coreui-pagination
@@ -128,11 +128,11 @@
   scrollable
 >
   <c-modal-header>
-    <h5 cModalTitle>{{ payloadAttempt()?.eventTypeName }} request body</h5>
+    <h5 cModalTitle>{{ payloadAttempt()?.eventTypeName }} payload</h5>
   </c-modal-header>
   <c-modal-body>
     <p class="payload-hint">
-      The JSON body this delivery sends on every attempt, exactly as the subscriber receives it.
+      This is the saved payload for every attempt. Copy preserves the original text.
     </p>
     <pre class="payload">{{ formattedPayload() }}</pre>
   </c-modal-body>

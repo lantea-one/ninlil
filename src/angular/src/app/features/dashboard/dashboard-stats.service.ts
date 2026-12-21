@@ -6,7 +6,7 @@ import {
   ForwardersService as ForwardersApiService,
   NinlilWebService,
   StatusResponse,
-  WebhooksService as WebhooksApiService,
+  NotificationChannelsService as NotificationChannelsApiService,
   ZonesService as ZonesApiService,
 } from '../../api-client';
 import { AuthService } from '../../core/auth/auth.service';
@@ -27,8 +27,8 @@ const FORWARDERS_ICON = navItemIcon('forwarders');
 /** This constant is the Filter Lists tile's icon: the Filter Lists menu entry's. */
 const FILTER_LISTS_ICON = navItemIcon('filter-lists');
 
-/** This constant is the Webhooks tile's icon: the Webhooks menu entry's. */
-const WEBHOOKS_ICON = navItemIcon('webhooks');
+/** This constant is the Notifications tile's icon: the Notifications menu entry's. */
+const NOTIFICATIONS_ICON = navItemIcon('notification-channels');
 
 /**
  * This interface is the one field the count needs from every generated `*PagedResult` model, so
@@ -48,7 +48,7 @@ export class DashboardStatsService {
   private readonly zonesApi = inject(ZonesApiService);
   private readonly forwardersApi = inject(ForwardersApiService);
   private readonly filterListsApi = inject(FilterListsApiService);
-  private readonly webhooksApi = inject(WebhooksApiService);
+  private readonly channelsApi = inject(NotificationChannelsApiService);
   private readonly clientsApi = inject(ClientsService);
   private readonly auth = inject(AuthService);
 
@@ -58,7 +58,7 @@ export class DashboardStatsService {
   }
 
   /**
-   * This method requests one `skip=0&take=1` page from each of the four list endpoints and reads
+   * This method requests one `skip=0&take=1` page from each list endpoint it uses and reads
    * `totalCount`. Each request catches its error and yields `count: null`, so a user without
    * one resource's read permission still sees the other tiles. It never rejects. Each tile's icon
    * is the one of the menu entry of the same page.
@@ -72,9 +72,13 @@ export class DashboardStatsService {
       this.fetchCount('Filter Lists', FILTER_LISTS_ICON, () =>
         this.filterListsApi.apiFilterListsGet({ skip: 0, take: 1 }),
       ),
-      this.fetchCount('Webhooks', WEBHOOKS_ICON, () =>
-        this.webhooksApi.apiWebhooksGet({ skip: 0, take: 1 }),
-      ),
+      ...(this.auth.hasPermission('notifications:read')
+        ? [
+            this.fetchCount('Notifications', NOTIFICATIONS_ICON, () =>
+              this.channelsApi.apiNotificationChannelsGet({ skip: 0, take: 1 }),
+            ),
+          ]
+        : []),
       ...(this.auth.hasPermission('clients:read') ? [this.fetchDiscoveredCount()] : []),
     ]);
   }

@@ -1,0 +1,311 @@
+@if (loading()) {
+  <c-spinner class="loading-spinner" />
+} @else {
+  <c-card class="form-card">
+    <c-card-header>
+      <strong>{{ isEditMode ? 'Edit notification channel' : 'New notification channel' }}</strong>
+    </c-card-header>
+
+    <c-card-body>
+      @if (errorMessage()) {
+        <c-alert color="danger" [dismissible]="false" role="alert">{{ errorMessage() }}</c-alert>
+      }
+
+      <form cForm [formGroup]="form" class="notification-channel-form">
+        <div class="field full-width">
+          <label cLabel for="webhook-name">Name</label>
+          <input
+            cFormControl
+            id="webhook-name"
+            formControlName="name"
+            placeholder="alert-zone-changes"
+          />
+          @if (form.controls.name.hasError('required')) {
+            <div class="field-error">A name is required.</div>
+          }
+        </div>
+
+        <div class="field">
+          <label cLabel for="notification-kind">Kind</label>
+          <select cSelect id="notification-kind" formControlName="kind">
+            <option [ngValue]="kind.Webhook">Webhook</option>
+            <option [ngValue]="kind.Email">E-mail</option>
+          </select>
+        </div>
+
+        <div class="field full-width">
+          <label cLabel for="webhook-event-types">Event types</label>
+          <select
+            cSelect
+            id="webhook-event-types"
+            formControlName="eventTypeNames"
+            multiple
+            [size]="eventTypeOptions().length || 1"
+          >
+            @for (eventType of eventTypeOptions(); track eventType) {
+              <option [value]="eventType">{{ eventType }}</option>
+            }
+          </select>
+          <p class="hint">Ctrl/Cmd-click (or Shift-click for a range) to select more than one.</p>
+          @if (form.controls.eventTypeNames.hasError('required')) {
+            <div class="field-error">Select at least one event type.</div>
+          }
+        </div>
+
+        <section class="field-row">
+          <div class="field">
+            <label cLabel for="webhook-max-attempts">Max delivery attempts</label>
+            <input
+              cFormControl
+              type="number"
+              min="1"
+              [attr.max]="selectedKind() === kind.Email ? 2 : null"
+              id="webhook-max-attempts"
+              formControlName="maxDeliveryAttempts"
+            />
+          </div>
+        </section>
+
+        @if (selectedKind() === kind.Webhook) {
+          <div class="field">
+            <label cLabel for="webhook-preset">Webhook template preset</label>
+            <select cSelect id="webhook-preset" #preset (change)="applyPreset(preset.value)">
+              <option value="">Choose a preset</option>
+              @for (choice of webhookPresets; track choice.name) {
+                <option [value]="choice.name">{{ choice.name }}</option>
+              }
+            </select>
+            @if (selectedPreset(); as selected) {
+              <p class="hint">{{ selected.instructions }}</p>
+            }
+          </div>
+          <div class="field full-width">
+            <label cLabel for="webhook-target-url">Target URL</label>
+            <input
+              cFormControl
+              id="webhook-target-url"
+              formControlName="targetUrl"
+              [placeholder]="targetUrlHint()"
+            />
+            <p class="hint">
+              Anyone who can read notifications can see the full URL, including tokens in it. Use
+              the authentication fields for Basic or Bearer credentials.
+            </p>
+            @if (form.controls.targetUrl.hasError('required')) {
+              <div class="field-error">A target URL is required.</div>
+            }
+          </div>
+
+          <div class="field full-width">
+            <label cLabel for="webhook-payload-template">Payload template</label>
+            <textarea
+              cFormControl
+              id="webhook-payload-template"
+              formControlName="payloadTemplate"
+              rows="5"
+            ></textarea>
+            <p class="hint">Leave blank to send the standard Ninlil JSON payload.</p>
+          </div>
+          <div class="field">
+            <label cLabel for="webhook-payload-content-type">Payload content type</label>
+            <input
+              cFormControl
+              id="webhook-payload-content-type"
+              formControlName="payloadContentType"
+              placeholder="application/json"
+            />
+          </div>
+          <h3>Authentication</h3>
+
+          @if (isEditMode && !credentialsEditable()) {
+            <p class="hint">
+              The stored auth credential(s) are never shown here. Rotate credentials if you change
+              the target URL for an authenticated webhook.
+            </p>
+            <button
+              cButton
+              variant="outline"
+              color="secondary"
+              type="button"
+              (click)="startRotatingCredentials()"
+            >
+              Rotate auth credentials
+            </button>
+          } @else {
+            @if (isEditMode) {
+              <p class="hint">
+                Choose the auth mode and, if not "None", enter every credential field below -- these
+                replace the stored auth credentials entirely once saved.
+              </p>
+            }
+            <div class="field">
+              <label cLabel for="webhook-auth-mode">Auth mode</label>
+              <select cSelect id="webhook-auth-mode" formControlName="authMode">
+                @for (mode of authModeOptions; track mode) {
+                  <option [value]="mode">{{ mode }}</option>
+                }
+              </select>
+            </div>
+
+            @if (credentialFields().length > 0) {
+              <section class="field-row">
+                @for (field of credentialFields(); track field.key) {
+                  <div class="field">
+                    <label cLabel [for]="'webhook-credential-' + field.key">{{
+                      field.label
+                    }}</label>
+                    <input
+                      cFormControl
+                      [id]="'webhook-credential-' + field.key"
+                      [formControlName]="toControlName(field.key)"
+                      [type]="field.key === 'Username' ? 'text' : 'password'"
+                    />
+                  </div>
+                }
+              </section>
+            }
+          }
+
+          <h3>HMAC payload signing</h3>
+
+          @if (isEditMode) {
+            <p class="hint">
+              {{
+                hasHmacSigningSecret()
+                  ? 'This channel has an HMAC signing secret configured. It cannot be changed here -- delete and recreate the channel to rotate or disable it.'
+                  : 'This channel has no HMAC signing secret configured. One can only be added at creation time -- delete and recreate the channel to enable signing.'
+              }}
+            </p>
+          } @else {
+            <c-form-check class="mb-3">
+              <input
+                cFormCheckInput
+                type="checkbox"
+                id="webhook-enable-hmac"
+                formControlName="enableHmacSigning"
+              />
+              <label cFormCheckLabel for="webhook-enable-hmac">
+                Sign outbound payloads with HMAC-SHA256
+              </label>
+            </c-form-check>
+            @if (form.controls.enableHmacSigning.value) {
+              <div class="field full-width">
+                <label cLabel for="webhook-hmac-secret"
+                  >Signing secret (leave blank to generate one)</label
+                >
+                <input cFormControl id="webhook-hmac-secret" formControlName="hmacSigningSecret" />
+              </div>
+            }
+          }
+        } @else {
+          @if (smtpMissing()) {
+            <c-alert color="warning" [dismissible]="false">
+              Set an SMTP host and sender address in
+              <a routerLink="/settings/smtp">SMTP settings</a> to deliver e-mail.
+            </c-alert>
+          }
+          <div class="field full-width">
+            <label cLabel for="notification-email-recipients">Recipients</label>
+            <textarea
+              cFormControl
+              id="notification-email-recipients"
+              formControlName="emailRecipients"
+              rows="3"
+            ></textarea>
+            <p class="hint">Enter up to 20 addresses. Separate them with commas or line breaks.</p>
+          </div>
+          <div class="field full-width">
+            <label cLabel for="notification-email-subject">Subject template</label>
+            <input
+              cFormControl
+              id="notification-email-subject"
+              formControlName="emailSubjectTemplate"
+            />
+          </div>
+          <div class="field full-width">
+            <label cLabel for="notification-email-body">Body template</label>
+            <textarea
+              cFormControl
+              id="notification-email-body"
+              formControlName="emailBodyTemplate"
+              rows="5"
+            ></textarea>
+          </div>
+        }
+
+        <p class="hint" ngNonBindable>
+          Templates can use <code>{{ eventType }}</code
+          >, <code>{{ occurredAtUtc }}</code
+          >, <code>{{ server.hostName }}</code> and event properties such as
+          <code>{{ event.zoneName }}</code
+          >. Event properties depend on the selected event.
+        </p>
+
+        <c-form-check class="mb-3">
+          <input
+            cFormCheckInput
+            type="checkbox"
+            id="webhook-disabled"
+            formControlName="isDisabled"
+          />
+          <label cFormCheckLabel for="webhook-disabled">Disabled</label>
+        </c-form-check>
+
+        <div class="field full-width">
+          <label cLabel for="webhook-comments">Comments</label>
+          <textarea
+            cFormControl
+            id="webhook-comments"
+            formControlName="comments"
+            rows="2"
+          ></textarea>
+        </div>
+      </form>
+      @if (testMessage(); as outcome) {
+        <c-alert
+          [color]="outcome.success ? 'success' : 'danger'"
+          [dismissible]="false"
+          role="status"
+          data-testid="notification-test-outcome"
+        >
+          {{ outcome.text }}
+        </c-alert>
+      }
+    </c-card-body>
+
+    <c-card-footer class="d-flex justify-content-end gap-2">
+      <a cButton color="secondary" variant="ghost" routerLink="/notification-channels">Cancel</a>
+      @if (isEditMode && loaded()) {
+        <button
+          cButton
+          variant="outline"
+          color="primary"
+          type="button"
+          [disabled]="sendingTest() || submitting()"
+          (click)="sendTest()"
+          title="Uses the saved channel settings"
+        >
+          {{ sendingTest() ? 'Sending test…' : 'Send test' }}
+        </button>
+      }
+      <button
+        cButton
+        color="primary"
+        [disabled]="form.invalid || !loaded() || submitting() || sendingTest()"
+        (click)="save()"
+      >
+        @if (submitting()) {
+          <c-spinner size="sm" />
+        } @else {
+          Save
+        }
+      </button>
+    </c-card-footer>
+  </c-card>
+}
+
+<app-reveal-secret-dialog
+  [visible]="revealDialogVisible()"
+  [data]="revealDialogData()"
+  (closed)="onSecretDialogClosed()"
+/>

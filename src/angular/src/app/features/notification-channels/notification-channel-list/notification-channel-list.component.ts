@@ -9,7 +9,11 @@ import {
 } from '@coreui/angular';
 import { IconDirective } from '@coreui/icons-angular';
 import { firstValueFrom } from 'rxjs';
-import { WebhookSubscriptionDetail, WebhooksService } from '../../../api-client';
+import {
+  NotificationChannelDetail,
+  NotificationChannelKindEnum,
+  NotificationChannelsService,
+} from '../../../api-client';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
@@ -21,20 +25,20 @@ import {
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';
-import { summarizeEventTypeNames } from '../webhook.model';
+import { summarizeEventTypeNames } from '../notification-channel.model';
 import { IfPermissionDirective } from '../../../shared/if-permission/if-permission.directive';
 import { HasPermissionPipe } from '../../../shared/if-permission/has-permission.pipe';
 import { DEFAULT_PAGE_SIZE } from '../../../shared/pagination/default-page-size';
 
 /**
- * This component is the Webhooks page (`/webhooks`, `notifications:read`). It lists subscriptions a page
- * at a time from `GET /api/webhooks` and links to each one's delivery history; the response never
+ * This component is the Notifications page (`/notification-channels`, `notifications:read`). It lists channels a page
+ * at a time from `GET /api/notification-channels` and links to each one's delivery history; the response never
  * includes the credentials or signing secret. With `notifications:write` it offers create, edit,
  * delete and an enable/disable toggle (`PATCH`); without it the toggle is disabled and the rest
  * hidden.
  */
 @Component({
-  selector: 'app-webhook-list',
+  selector: 'app-notification-channel-list',
   imports: [
     IfPermissionDirective,
     HasPermissionPipe,
@@ -49,11 +53,11 @@ import { DEFAULT_PAGE_SIZE } from '../../../shared/pagination/default-page-size'
     ConfirmDialogComponent,
     EmptyStateComponent,
   ],
-  templateUrl: './webhook-list.component.html',
-  styleUrl: './webhook-list.component.scss',
+  templateUrl: './notification-channel-list.component.html',
+  styleUrl: './notification-channel-list.component.scss',
 })
-export class WebhookListComponent {
-  private readonly webhooksApi = inject(WebhooksService);
+export class NotificationChannelListComponent {
+  private readonly notificationChannelsApi = inject(NotificationChannelsService);
   private readonly notification = inject(NotificationService);
 
   /** Whether the delete confirmation dialog is shown. */
@@ -69,14 +73,14 @@ export class WebhookListComponent {
 
   readonly displayedColumns = [
     'name',
-    'targetUrl',
+    'kind',
+    'destination',
     'eventTypeNames',
-    'authMode',
     'disabled',
     'actions',
   ];
 
-  readonly subscriptions = signal<WebhookSubscriptionDetail[]>([]);
+  readonly channels = signal<NotificationChannelDetail[]>([]);
   readonly totalCount = signal(0);
   readonly pageSize = signal(DEFAULT_PAGE_SIZE);
   readonly pageIndex = signal(0);
@@ -87,6 +91,13 @@ export class WebhookListComponent {
     void this.loadPage();
   }
 
+  /** Returns the destination displayed on the channel list for each delivery kind. */
+  destinationFor(channel: NotificationChannelDetail): string {
+    return channel.kind === NotificationChannelKindEnum.Email
+      ? channel.emailRecipients?.join(', ') || '—'
+      : channel.targetUrl || '—';
+  }
+
   /** This method loads the page the pagination bar asks for. */
   async onPageChange(event: PageChangeEvent): Promise<void> {
     this.pageIndex.set(event.pageIndex);
@@ -94,44 +105,44 @@ export class WebhookListComponent {
     await this.loadPage();
   }
 
-  /** This method flips a subscription's `isDisabled` with a one-field merge patch (RFC 7396). */
-  async toggleDisabled(subscription: WebhookSubscriptionDetail): Promise<void> {
-    if (!subscription.id) return;
+  /** This method flips a channel's `isDisabled` with a one-field merge patch (RFC 7396). */
+  async toggleDisabled(channel: NotificationChannelDetail): Promise<void> {
+    if (!channel.id) return;
 
     try {
       await firstValueFrom(
-        this.webhooksApi.apiWebhooksIdPatch({
-          id: subscription.id,
-          body: { isDisabled: !subscription.isDisabled },
+        this.notificationChannelsApi.apiNotificationChannelsIdPatch({
+          id: channel.id,
+          body: { isDisabled: !channel.isDisabled },
         }),
       );
       await this.loadPage();
-      this.notification.success(
-        subscription.isDisabled ? 'Subscription enabled.' : 'Subscription disabled.',
-      );
+      this.notification.success(channel.isDisabled ? 'Channel enabled.' : 'Channel disabled.');
     } catch (error) {
-      this.notification.error(extractErrorMessage(error, 'Could not update this subscription.'));
+      this.notification.error(extractErrorMessage(error, 'Could not update this channel.'));
     }
   }
 
-  /** This method asks for confirmation, then deletes a subscription. */
-  async deleteSubscription(subscription: WebhookSubscriptionDetail): Promise<void> {
-    if (!subscription.id) return;
+  /** This method asks for confirmation, then deletes a channel. */
+  async deleteChannel(channel: NotificationChannelDetail): Promise<void> {
+    if (!channel.id) return;
 
     const confirmed = await this.confirm({
-      title: `Delete ${subscription.name}?`,
+      title: `Delete ${channel.name}?`,
       message:
-        'This permanently deletes the subscription. No further events will ever be delivered to its target URL. This cannot be undone.',
+        'This permanently deletes the channel. Ninlil stops sending notifications through this channel. This cannot be undone.',
     });
 
     if (!confirmed) return;
 
     try {
-      await firstValueFrom(this.webhooksApi.apiWebhooksIdDelete({ id: subscription.id }));
-      this.notification.success('Subscription deleted.');
+      await firstValueFrom(
+        this.notificationChannelsApi.apiNotificationChannelsIdDelete({ id: channel.id }),
+      );
+      this.notification.success('Channel deleted.');
       await this.loadPage();
     } catch (error) {
-      this.notification.error(extractErrorMessage(error, 'Could not delete this subscription.'));
+      this.notification.error(extractErrorMessage(error, 'Could not delete this channel.'));
     }
   }
 
@@ -160,15 +171,15 @@ export class WebhookListComponent {
 
     try {
       const page = await firstValueFrom(
-        this.webhooksApi.apiWebhooksGet({
+        this.notificationChannelsApi.apiNotificationChannelsGet({
           skip: this.pageIndex() * this.pageSize(),
           take: this.pageSize(),
         }),
       );
-      this.subscriptions.set(page.items ?? []);
+      this.channels.set(page.items ?? []);
       this.totalCount.set(page.totalCount ?? 0);
     } catch (error) {
-      this.errorMessage.set(extractErrorMessage(error, 'Could not load webhook subscriptions.'));
+      this.errorMessage.set(extractErrorMessage(error, 'Could not load webhook channels.'));
     } finally {
       this.loading.set(false);
     }
