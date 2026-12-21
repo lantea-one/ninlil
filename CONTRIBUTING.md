@@ -260,7 +260,10 @@ command fail. List the projects with `ls src/dotnet/tests`.
 - **Live forwarders.** `Ninlil.Dns.Server.Forwarding.ClientProtocols.Tests` queries Cloudflare
   over HTTPS (TCP 443) and TLS (TCP 853) and AdGuard over QUIC (UDP 8853). When outbound TCP 853
   is restricted, set the test-only `TEST_NINLIL_DOT_HOST` to the name of a reachable DoT resolver
-  with an IPv4 address, as the Windows job does. Its certificate must be trusted for that name.
+  with an IPv4 address. Its certificate must be trusted for that name. Both CI jobs use
+  `dns.lantea.one`. The Linux test container uses the Forgejo Actions variable
+  `NINLIL_CI_DOT_IPV4` for its LAN address when set. To reproduce that mapping locally, pass
+  `TEST_NINLIL_DOT_IPV4` along with `TEST_NINLIL_DOT_HOST` to `.forgejo/scripts/in-container.sh`.
   An unreachable resolver fails the test.
 - **IPv6.** An IPv6 test starts with
   `if (!LocalAddresses.CanBind(IPAddress.IPv6Loopback)) return;` (the `Fakes/LocalAddresses.cs`

@@ -168,6 +168,11 @@ jobs:
         shell: 'bash'
       ##
       - name: 'Run Tests Without Docker'
+        env:
+          # Split DNS on the runner can return an unreachable public address. Keep the
+          # certificate name and supply the LAN address only to this test container.
+          TEST_NINLIL_DOT_HOST: 'dns.lantea.one'
+          TEST_NINLIL_DOT_IPV4: '${{ vars.NINLIL_CI_DOT_IPV4 }}'
         run: |-
           # The two-second TTL in the live DNSSEC rollover test requires a separate run.
           ./.forgejo/scripts/in-container.sh dotnet bash -c '
