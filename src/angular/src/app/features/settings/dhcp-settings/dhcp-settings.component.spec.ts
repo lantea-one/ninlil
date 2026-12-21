@@ -206,6 +206,64 @@ describe('DhcpSettingsComponent', () => {
     });
   });
 
+  it('loads the DHCPv4 conflict settings and saves a fractional timeout with a restart note', async () => {
+    const fixture = await createComponent(undefined, {
+      enableAddressConflictDetection: false,
+      addressConflictProbeTimeout: '00:00:00.3750000',
+    });
+    const toggle: HTMLInputElement | null = fixture.nativeElement.querySelector(
+      '#dhcp-core-enable-address-conflict-detection',
+    );
+    const timeout: HTMLInputElement | null = fixture.nativeElement.querySelector(
+      '#dhcp-core-address-conflict-probe-timeout',
+    );
+    expect(toggle?.checked).toBeFalse();
+    expect(timeout?.value).toBe('00:00:00.3750000');
+    if (!toggle || !timeout) return;
+
+    dhcpSettingsApiSpy.apiDhcpSettingsCorePatch.and.returnValue(
+      of({ note: 'Saved. A restart is required for this change to take effect.' }),
+    );
+    toggle.click();
+    timeout.value = '00:00:00.625';
+    timeout.dispatchEvent(new Event('input'));
+    await fixture.componentInstance.saveCore();
+
+    expect(dhcpSettingsApiSpy.apiDhcpSettingsCorePatch).toHaveBeenCalledWith({
+      body: { enableAddressConflictDetection: true, addressConflictProbeTimeout: '00:00:00.625' },
+    });
+    expect(notificationSpy.success).toHaveBeenCalledWith(
+      'Saved. A restart is required for this change to take effect.',
+    );
+  });
+
+  it('rejects probe timeouts outside the server range and keeps both boundary values valid', async () => {
+    const fixture = await createComponent();
+    const toggle: HTMLInputElement | null = fixture.nativeElement.querySelector(
+      '#dhcp-core-enable-address-conflict-detection',
+    );
+    const timeout: HTMLInputElement | null = fixture.nativeElement.querySelector(
+      '#dhcp-core-address-conflict-probe-timeout',
+    );
+    expect(toggle?.checked).toBeTrue();
+    expect(timeout?.value).toBe('00:00:00.500');
+    if (!timeout) return;
+
+    for (const invalid of ['', 'soon', '00:00:00', '00:00:00.0009999', '24.20:31:23.6470001']) {
+      timeout.value = invalid;
+      timeout.dispatchEvent(new Event('input'));
+      expect(fixture.componentInstance.coreForm.invalid).withContext(invalid).toBeTrue();
+      await fixture.componentInstance.saveCore();
+    }
+    expect(dhcpSettingsApiSpy.apiDhcpSettingsCorePatch).not.toHaveBeenCalled();
+
+    for (const valid of ['00:00:00.001', '24.20:31:23.647']) {
+      timeout.value = valid;
+      timeout.dispatchEvent(new Event('input'));
+      expect(fixture.componentInstance.coreForm.valid).withContext(valid).toBeTrue();
+    }
+  });
+
   it('saveCore() sends a cleared server identifier as null', async () => {
     const fixture = await createComponent(undefined, {
       serverIdentifierAddress: '192.0.2.1',

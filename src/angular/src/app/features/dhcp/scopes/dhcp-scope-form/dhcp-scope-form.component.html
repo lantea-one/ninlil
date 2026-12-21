@@ -99,6 +99,41 @@
           </div>
         </div>
 
+        @if (!showDelegatedPrefixLengthField()) {
+          <div class="field full-width">
+            <label cLabel for="dhcp-scope-excluded-ranges">Address exclusions</label>
+            <textarea
+              cFormControl
+              id="dhcp-scope-excluded-ranges"
+              formControlName="excludedRanges"
+              rows="3"
+              aria-describedby="dhcp-scope-excluded-ranges-help"
+            ></textarea>
+            <div cFormText id="dhcp-scope-excluded-ranges-help">
+              Enter one address or inclusive start-end range per line. Use addresses within this
+              scope's range. A reservation can still use an excluded address.
+            </div>
+          </div>
+        }
+
+        <div class="field full-width">
+          <c-form-check [switch]="true">
+            <input
+              cFormCheckInput
+              id="dhcp-scope-known-clients-only"
+              type="checkbox"
+              role="switch"
+              formControlName="knownClientsOnly"
+              aria-describedby="dhcp-scope-known-clients-only-help"
+            />
+            <label cFormCheckLabel for="dhcp-scope-known-clients-only">Known clients only</label>
+          </c-form-check>
+          <div cFormText id="dhcp-scope-known-clients-only-help">
+            A client qualifies if it has a reservation in this scope or an entry in the client
+            registry. A discovered device qualifies once you acknowledge it.
+          </div>
+        </div>
+
         <div class="field-row">
           <div class="field">
             <label cLabel for="dhcp-scope-default-lease">Default lease duration</label>

@@ -1,7 +1,8 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { DhcpLeasesService, DhcpScopesService } from '../../../../api-client';
+import { DhcpLeaseDetail, DhcpLeasesService, DhcpScopesService } from '../../../../api-client';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 import { DhcpLeaseListComponent } from './dhcp-lease-list.component';
@@ -16,19 +17,35 @@ function flushMicrotasks(): Promise<void> {
  * scope APIs, `AuthService` and `NotificationService`.
  */
 describe('DhcpLeaseListComponent', () => {
-  let leasesApiSpy: { apiDhcpLeasesGet: jasmine.Spy; apiDhcpLeasesIdReleasePost: jasmine.Spy };
+  let leasesApiSpy: {
+    apiDhcpLeasesGet: jasmine.Spy;
+    apiDhcpLeasesIdReleasePost: jasmine.Spy;
+    apiDhcpLeasesIdReservationPost: jasmine.Spy;
+  };
   let scopesApiSpy: { apiDhcpScopesGet: jasmine.Spy };
   let authServiceSpy: { hasPermission: jasmine.Spy };
   let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
 
-  async function createComponent(canManage = true) {
+  /** Creates the lease view with independent release and scope write permissions. */
+  async function createComponent(
+    canManage = true,
+    canReserve = canManage,
+    canReadScopes = canReserve,
+  ) {
     leasesApiSpy = jasmine.createSpyObj('DhcpLeasesService', [
       'apiDhcpLeasesGet',
       'apiDhcpLeasesIdReleasePost',
+      'apiDhcpLeasesIdReservationPost',
     ]);
     scopesApiSpy = jasmine.createSpyObj('DhcpScopesService', ['apiDhcpScopesGet']);
     authServiceSpy = jasmine.createSpyObj('AuthService', ['hasPermission']);
-    authServiceSpy.hasPermission.and.returnValue(canManage);
+    authServiceSpy.hasPermission.and.callFake((permission: string) =>
+      permission === 'dhcpleases:manage'
+        ? canManage
+        : permission === 'dhcpscopes:read'
+          ? canReadScopes
+          : canReserve,
+    );
     notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
 
     scopesApiSpy.apiDhcpScopesGet.and.returnValue(
@@ -113,6 +130,7 @@ describe('DhcpLeaseListComponent', () => {
     leasesApiSpy = jasmine.createSpyObj('DhcpLeasesService', [
       'apiDhcpLeasesGet',
       'apiDhcpLeasesIdReleasePost',
+      'apiDhcpLeasesIdReservationPost',
     ]);
     scopesApiSpy = jasmine.createSpyObj('DhcpScopesService', ['apiDhcpScopesGet']);
     authServiceSpy = jasmine.createSpyObj('AuthService', ['hasPermission']);
@@ -169,6 +187,90 @@ describe('DhcpLeaseListComponent', () => {
     );
     expect(releaseButtons.length).toBe(0);
   });
+
+  it('reserves an active address after confirmation and links to the reservation', async () => {
+    const fixture = await createComponent(false, true);
+    const page: HTMLElement = fixture.nativeElement;
+    expect(page.querySelector('button[aria-label^="Release "]')).toBeNull();
+    leasesApiSpy.apiDhcpLeasesIdReservationPost.and.returnValue(
+      of({ id: 'reservation-1', scopeId: 'scope-1' }),
+    );
+    const button = page.querySelector<HTMLButtonElement>('button[aria-label^="Reserve "]');
+
+    expect(button).withContext('The active address can be reserved').not.toBeNull();
+    if (!button) return;
+    button.click();
+    expect(leasesApiSpy.apiDhcpLeasesIdReservationPost).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.confirmDialogData()?.message).toContain('192.168.1.50');
+
+    fixture.componentInstance.onConfirmDialogResolved(true);
+    await flushMicrotasks();
+    fixture.detectChanges();
+
+    expect(leasesApiSpy.apiDhcpLeasesIdReservationPost).toHaveBeenCalledOnceWith({ id: 'lease-1' });
+    expect(page.querySelector('a[href="/dhcp-scopes/scope-1/reservations/reservation-1/edit"]'))
+      .withContext('The created reservation can be opened')
+      .not.toBeNull();
+  });
+
+  it('offers Reserve without requesting a scope list when scope read is absent', async () => {
+    const fixture = await createComponent(false, true, false);
+    const page: HTMLElement = fixture.nativeElement;
+    expect(scopesApiSpy.apiDhcpScopesGet).not.toHaveBeenCalled();
+    expect(page.querySelector('#dhcp-lease-scope-filter')).toBeNull();
+    expect(page.querySelector('button[aria-label^="Reserve "]')).not.toBeNull();
+  });
+
+  it('hides Reserve when the user only has lease management permission', async () => {
+    const fixture = await createComponent(true, false);
+    const page: HTMLElement = fixture.nativeElement;
+    expect(page.querySelector('button[aria-label^="Reserve "]')).toBeNull();
+  });
+
+  it('hides Reserve for prefix delegation, declined and expired leases', async () => {
+    const fixture = await createComponent();
+    const component = fixture.componentInstance;
+    const active = component.leases()[0];
+    const unavailable: DhcpLeaseDetail[] = [
+      { ...active, id: 'prefix', prefixLength: 60 },
+      { ...active, id: 'decline', clientIdentifier: 'declined:192.168.1.50' },
+      { ...active, id: 'stale', leaseExpiresAtUtc: '2000-01-01T00:00:00Z' },
+    ];
+    component.leases.set(unavailable);
+    fixture.detectChanges();
+
+    const page: HTMLElement = fixture.nativeElement;
+    expect(page.querySelector('button[aria-label^="Reserve "]')).toBeNull();
+  });
+
+  it('leaves the lease unchanged when the operator cancels reservation', async () => {
+    const fixture = await createComponent();
+    const component = fixture.componentInstance;
+    const pending = component.reserve(component.leases()[0]);
+    component.onConfirmDialogResolved(false);
+    await pending;
+
+    expect(leasesApiSpy.apiDhcpLeasesIdReservationPost).not.toHaveBeenCalled();
+    expect(component.createdReservations().size).toBe(0);
+  });
+
+  for (const status of [401, 403, 409]) {
+    it(`reports status ${status} from the reservation endpoint and clears the pending action`, async () => {
+      const fixture = await createComponent();
+      const component = fixture.componentInstance;
+      leasesApiSpy.apiDhcpLeasesIdReservationPost.and.returnValue(
+        throwError(() => new HttpErrorResponse({ status })),
+      );
+
+      const pending = component.reserve(component.leases()[0]);
+      component.onConfirmDialogResolved(true);
+      await pending;
+
+      expect(notificationSpy.error).toHaveBeenCalled();
+      expect(component.reservingLeaseId()).toBeNull();
+      expect(component.createdReservations().size).toBe(0);
+    });
+  }
 
   it('release() confirms first, then calls the release endpoint and replaces the lease row', async () => {
     const fixture = await createComponent();

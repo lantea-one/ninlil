@@ -90,6 +90,37 @@ describe('DhcpScopeFormComponent', () => {
     expect(notificationSpy.success).toHaveBeenCalled();
   });
 
+  it('saves trimmed exclusion entries and the known-clients-only setting', async () => {
+    const fixture = await createComponent(null);
+    scopesApiSpy.apiDhcpScopesPost.and.returnValue(of({ id: 'scope-1' }));
+    fixture.componentInstance.form.patchValue({
+      name: 'lan',
+      rangeStartAddress: '192.168.1.100',
+      rangeEndAddress: '192.168.1.200',
+    });
+    const page: HTMLElement = fixture.nativeElement;
+    const exclusions = page.querySelector<HTMLTextAreaElement>('#dhcp-scope-excluded-ranges');
+    const knownOnly = page.querySelector<HTMLInputElement>('#dhcp-scope-known-clients-only');
+
+    expect(exclusions).withContext('The form offers an exclusion list').not.toBeNull();
+    expect(knownOnly).withContext('The form offers a known-clients-only switch').not.toBeNull();
+    if (!exclusions || !knownOnly) return;
+    exclusions.value = ' 192.168.1.101\n\n192.168.1.120-192.168.1.125 ';
+    exclusions.dispatchEvent(new Event('input', { bubbles: true }));
+    knownOnly.click();
+
+    await fixture.componentInstance.save();
+
+    expect(scopesApiSpy.apiDhcpScopesPost).toHaveBeenCalledWith(
+      jasmine.objectContaining({
+        dhcpScopeWriteRequest: jasmine.objectContaining({
+          excludedRanges: ['192.168.1.101', '192.168.1.120-192.168.1.125'],
+          knownClientsOnly: true,
+        }),
+      }),
+    );
+  });
+
   it('loads an existing scope in edit mode and PUTs on save', async () => {
     scopesApiSpy = jasmine.createSpyObj('DhcpScopesService', [
       'apiDhcpScopesIdGet',
@@ -107,6 +138,8 @@ describe('DhcpScopeFormComponent', () => {
         maxLeaseDuration: '1.00:00:00',
         isDisabled: false,
         gatewayAddresses: ['192.168.1.1'],
+        excludedRanges: ['192.168.1.190', '192.168.1.193-192.168.1.195'],
+        knownClientsOnly: true,
         dnsServerAddresses: [],
         comments: null,
       }),
@@ -137,11 +170,21 @@ describe('DhcpScopeFormComponent', () => {
 
     expect(fixture.componentInstance.isEditMode()).toBeTrue();
     expect(fixture.componentInstance.form.controls.name.value).toBe('lan');
+    expect(fixture.componentInstance.form.controls.excludedRanges.value).toBe(
+      '192.168.1.190\n192.168.1.193-192.168.1.195',
+    );
+    expect(fixture.componentInstance.form.controls.knownClientsOnly.value).toBeTrue();
 
     await fixture.componentInstance.save();
 
     expect(scopesApiSpy.apiDhcpScopesIdPut).toHaveBeenCalledWith(
-      jasmine.objectContaining({ id: 'scope-1' }),
+      jasmine.objectContaining({
+        id: 'scope-1',
+        dhcpScopeWriteRequest: jasmine.objectContaining({
+          excludedRanges: ['192.168.1.190', '192.168.1.193-192.168.1.195'],
+          knownClientsOnly: true,
+        }),
+      }),
     );
     expect(notificationSpy.success).toHaveBeenCalled();
   });
@@ -282,7 +325,14 @@ describe('DhcpScopeFormComponent', () => {
       delegatedPrefixLength: 60,
       rangeStartAddress: '2001:db8::',
       rangeEndAddress: '2001:db8:ffff::',
+      excludedRanges: '2001:db8::10',
+      knownClientsOnly: true,
     });
+
+    fixture.detectChanges();
+    const page: HTMLElement = fixture.nativeElement;
+    expect(page.querySelector('#dhcp-scope-excluded-ranges')).toBeNull();
+    expect(page.querySelector('#dhcp-scope-known-clients-only')).not.toBeNull();
 
     await fixture.componentInstance.save();
 
@@ -291,6 +341,8 @@ describe('DhcpScopeFormComponent', () => {
         dhcpScopeWriteRequest: jasmine.objectContaining({
           kind: 'PrefixDelegation',
           delegatedPrefixLength: 60,
+          excludedRanges: [],
+          knownClientsOnly: true,
         }),
       }),
     );
