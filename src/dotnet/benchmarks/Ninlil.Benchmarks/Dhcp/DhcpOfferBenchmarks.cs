@@ -47,8 +47,11 @@ public class DhcpOfferBenchmarks : DnsPathBenchmarkBase
         services.AddSingleton<IDnsServerEventPublisher, DiscardingEventPublisher>();
         services.AddNinlilDhcpServerCore(configuration);
         services.Configure<DhcpServerOptions>(options =>
-            options.ServerIdentifierAddress = "192.0.2.1"
-        );
+        {
+            options.ServerIdentifierAddress = "192.0.2.1";
+            // Measure the database and allocator without sending packets to benchmark addresses.
+            options.EnableAddressConflictDetection = false;
+        });
     }
 
     /// <inheritdoc />

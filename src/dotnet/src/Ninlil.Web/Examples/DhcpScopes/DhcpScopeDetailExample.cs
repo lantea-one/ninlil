@@ -39,5 +39,9 @@ public class DhcpScopeDetailExample : IExamplesProvider<DhcpScopeDetail>
             "192.168.1.10",
             DhcpScopeKindEnum.AddressAssignment,
             null
-        );
+        )
+        {
+            ExcludedRanges = ["192.168.1.155-192.168.1.159"],
+            KnownClientsOnly = true,
+        };
 }

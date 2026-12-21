@@ -91,6 +91,12 @@ public static class MongoSchemaSteps
     );
 
     /// <summary>
+    ///     A server that ignores DHCP allocation policies could hand out excluded addresses
+    ///     or serve unknown clients. Existing scope documents need no backfill.
+    /// </summary>
+    public const string DhcpScopeAllocationPolicies = nameof(DhcpScopeAllocationPolicies);
+
+    /// <summary>
     ///     This property contains every step this build knows, in the order they run.
     /// </summary>
     public static IReadOnlyList<string> Known { get; } =
@@ -106,5 +112,6 @@ public static class MongoSchemaSteps
         StatisticsRollups,
         DiscoveredClients,
         NotificationChannelsReplaceWebhookSubscriptions,
+        DhcpScopeAllocationPolicies,
     ];
 }

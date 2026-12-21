@@ -128,12 +128,17 @@ public class DhcpCrudTests(NinlilDnsWebApplicationFactory factory)
         );
         Assert.Equal(HttpStatusCode.BadRequest, badRangeResponse.StatusCode);
 
-        // Listing reflects the new scope.
-        HttpResponseMessage listResponse = await client.GetAsync("/api/dhcp-scopes");
-        listResponse.EnsureSuccessStatusCode();
-        PagedResult<DhcpScopeDetail> page = await listResponse.Content.ReadFromJsonAsync<
-            PagedResult<DhcpScopeDetail>
-        >();
+        // Other tests share the host and can fill one or more pages before this scope.
+        int skip = 0;
+        PagedResult<DhcpScopeDetail> page;
+        do
+        {
+            page = await client.GetFromJsonAsync<PagedResult<DhcpScopeDetail>>(
+                $"/api/dhcp-scopes?skip={skip}"
+            );
+            Assert.NotEmpty(page.Items);
+            skip += page.Items.Count;
+        } while (skip < page.TotalCount && !page.Items.Any(scope => scope.Id == created.Id));
         Assert.Contains(page.Items, scope => scope.Id == created.Id);
 
         // PATCH narrows the range and disables the scope.

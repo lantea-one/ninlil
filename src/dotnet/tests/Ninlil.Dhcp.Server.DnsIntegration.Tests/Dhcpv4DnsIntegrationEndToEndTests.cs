@@ -60,6 +60,8 @@ public sealed class Dhcpv4DnsIntegrationEndToEndTests : IAsyncLifetime
         HostApplicationBuilder builder = Host.CreateApplicationBuilder();
         builder.Configuration["Storage:ConnectionString"] = $"Data Source={_databasePath}";
         builder.Configuration["DhcpServer:Core:ServerIdentifierAddress"] = ServerIdentifierAddress;
+        // The DNS integration fixture uses synthetic addresses and has no network peers.
+        builder.Configuration["DhcpServer:Core:EnableAddressConflictDetection"] = "false";
 
         builder
             .Services.AddNinlilDnsEntityFrameworkCore(builder.Configuration)

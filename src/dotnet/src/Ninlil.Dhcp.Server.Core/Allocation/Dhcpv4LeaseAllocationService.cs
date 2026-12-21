@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Ninlil.Dhcp.Common.Wire;
 using Ninlil.Dhcp.Data.Abstractions.Entity;
@@ -68,6 +69,8 @@ namespace Ninlil.Dhcp.Server.Core.Allocation;
 ///     publish nothing, since an offer is tentative.
 /// </param>
 /// <param name="logger">The logger allocation problems are recorded to.</param>
+/// <param name="knownClientPolicy">Checks admission for scopes restricted to known clients.</param>
+/// <param name="conflictProbe">Checks fresh dynamic candidates for an ICMP responder.</param>
 public sealed class Dhcpv4LeaseAllocationService(
     ILeaseRepository leaseRepository,
     IDhcpReservationRepository reservationRepository,
@@ -76,9 +79,38 @@ public sealed class Dhcpv4LeaseAllocationService(
     IDhcpServerIdentifierProvider serverIdentifierProvider,
     IOptions<DhcpServerOptions> options,
     IDnsServerEventPublisher eventPublisher,
-    ILogger<Dhcpv4LeaseAllocationService> logger
+    ILogger<Dhcpv4LeaseAllocationService> logger,
+    IDhcpKnownClientPolicy knownClientPolicy,
+    IDhcpAddressConflictProbe conflictProbe
 ) : IDhcpv4LeaseAllocationService
 {
+    /// <summary>
+    ///     Supports callers that construct the allocator without registry services.
+    ///     Restricted scopes deny allocation when the admission policy is unavailable.
+    /// </summary>
+    public Dhcpv4LeaseAllocationService(
+        ILeaseRepository leaseRepository,
+        IDhcpReservationRepository reservationRepository,
+        IDhcpScopeRepository scopeRepository,
+        IUnitOfWork unitOfWork,
+        IDhcpServerIdentifierProvider serverIdentifierProvider,
+        IOptions<DhcpServerOptions> options,
+        IDnsServerEventPublisher eventPublisher,
+        ILogger<Dhcpv4LeaseAllocationService> logger
+    )
+        : this(
+            leaseRepository,
+            reservationRepository,
+            scopeRepository,
+            unitOfWork,
+            serverIdentifierProvider,
+            options,
+            eventPublisher,
+            logger,
+            null,
+            new DhcpAddressConflictProbe(NullLogger<DhcpAddressConflictProbe>.Instance)
+        ) { }
+
     /// <inheritdoc />
     public async Task<LeaseEntity> OfferAsync(
         DhcpScopeEntity scope,
@@ -87,6 +119,15 @@ public sealed class Dhcpv4LeaseAllocationService(
     )
     {
         string clientKey = Dhcpv4ClientIdentifier.Format(request);
+        if (
+            scope.KnownClientsOnly
+            && (
+                knownClientPolicy is null
+                || !await knownClientPolicy.IsKnownAsync(scope, clientKey, cancellationToken)
+            )
+        )
+            return null;
+
         DateTimeOffset now = DateTimeOffset.UtcNow;
 
         IReadOnlyList<LeaseEntity> leases = await leaseRepository.ListByScopeIdAsync(
@@ -137,6 +178,8 @@ public sealed class Dhcpv4LeaseAllocationService(
             return null;
         }
 
+        // The offer hold starts after any ICMP timeouts.
+        now = DateTimeOffset.UtcNow;
         bool isNewLease = existing is null;
 
         // Another client's row at the candidate is non-blocking (every path skipped blocking
@@ -167,6 +210,15 @@ public sealed class Dhcpv4LeaseAllocationService(
     )
     {
         string clientKey = Dhcpv4ClientIdentifier.Format(request);
+        if (
+            scope.KnownClientsOnly
+            && (
+                knownClientPolicy is null
+                || !await knownClientPolicy.IsKnownAsync(scope, clientKey, cancellationToken)
+            )
+        )
+            return null;
+
         DateTimeOffset now = DateTimeOffset.UtcNow;
 
         DhcpReservationEntity reservation = await reservationRepository.FindByClientIdentifierAsync(
@@ -191,7 +243,10 @@ public sealed class Dhcpv4LeaseAllocationService(
             // Pool rules apply only to addresses that are not the client's reservation. A
             // reserved address may lie outside the dynamic range (a fixed address for one device
             // often does), so the range check is skipped for it.
-            if (!IsWithinScopeRange(scope, address))
+            if (
+                !IsWithinScopeRange(scope, address)
+                || DhcpExclusions.ForScope(scope).Contains(address)
+            )
                 return null;
 
             DhcpReservationEntity addressReservation =
@@ -436,6 +491,7 @@ public sealed class Dhcpv4LeaseAllocationService(
         if (
             !IPAddress.TryParse(existing.IpAddress, out IPAddress existingAddress)
             || !IsWithinScopeRange(scope, existingAddress)
+            || DhcpExclusions.ForScope(scope).Contains(existingAddress)
             || existingAddress.Equals(serverIdentifierProvider.Value)
         )
             return null;
@@ -465,39 +521,10 @@ public sealed class Dhcpv4LeaseAllocationService(
         CancellationToken cancellationToken
     )
     {
+        DhcpExclusions exclusions = DhcpExclusions.ForScope(scope);
         DateTimeOffset now = DateTimeOffset.UtcNow;
 
         IPAddress serverIdentifier = serverIdentifierProvider.Value;
-
-        // The requested address (RFC 2132 Section 9.1), if free, in range and not reserved.
-        if (
-            request.TryGetRequestedIpAddress(out IPAddress requestedAddress)
-            && IsWithinScopeRange(scope, requestedAddress)
-            && !requestedAddress.Equals(serverIdentifier)
-        )
-        {
-            DhcpReservationEntity requestedAddressReservation =
-                await reservationRepository.FindByIpAddressAsync(
-                    scope.Id,
-                    requestedAddress.ToString(),
-                    cancellationToken
-                );
-
-            if (requestedAddressReservation is not { IsDisabled: false })
-            {
-                LeaseEntity conflicting = leases.FirstOrDefault(lease =>
-                    !ReferenceEquals(lease, own)
-                    && string.Equals(
-                        lease.IpAddress,
-                        requestedAddress.ToString(),
-                        StringComparison.OrdinalIgnoreCase
-                    )
-                );
-
-                if (conflicting is null || !IsLeaseBlocking(conflicting, now))
-                    return requestedAddress;
-            }
-        }
 
         // Scan the pool in ascending order for the first address that is not reserved and not
         // held by a blocking lease.
@@ -533,25 +560,62 @@ public sealed class Dhcpv4LeaseAllocationService(
                 StringComparer.OrdinalIgnoreCase
             );
 
-        foreach (IPAddress candidate in Dhcpv4NetworkHelper.Enumerate(rangeStart, rangeEnd))
+        // RFC 2131 §4.3.1 considers the requested address before a new one. Share the probe budget
+        // with the pool scan and never check the same candidate twice.
+        IEnumerable<IPAddress> Candidates()
         {
-            string candidateKey = candidate.ToString();
+            bool requested =
+                request.TryGetRequestedIpAddress(out IPAddress hint)
+                && IsWithinScopeRange(scope, hint)
+                && !exclusions.Contains(hint);
+            if (requested)
+                yield return hint;
+            foreach (IPAddress address in exclusions.EnumerateAllowed(rangeStart, rangeEnd))
+                if (!requested || !address.Equals(hint))
+                    yield return address;
+        }
 
-            if (candidate.Equals(serverIdentifier))
-                continue;
-
-            if (reservedAddresses.Contains(candidateKey))
+        const int maxProbes = 3;
+        int probes = 0;
+        foreach (IPAddress candidate in Candidates())
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            string key = candidate.ToString();
+            if (candidate.Equals(serverIdentifier) || reservedAddresses.Contains(key))
                 continue;
 
             if (
-                leasesByAddress.TryGetValue(candidateKey, out LeaseEntity occupyingLease)
-                && IsLeaseBlocking(occupyingLease, now)
+                leasesByAddress.TryGetValue(key, out LeaseEntity occupying)
+                && IsLeaseBlocking(occupying, now)
             )
                 continue;
+            if (!options.Value.EnableAddressConflictDetection)
+                return candidate;
 
-            return candidate;
+            if (
+                !await conflictProbe.IsInUseAsync(
+                    candidate,
+                    options.Value.AddressConflictProbeTimeout,
+                    cancellationToken
+                )
+            )
+                return candidate;
+
+            // Reuse an expired row at this address to respect the unique scope/address
+            // index. A ping conflict has no DHCP owner and is not a lease expiry event.
+            DateTimeOffset detected = DateTimeOffset.UtcNow;
+            LeaseEntity quarantine =
+                occupying ?? NewLease(scope, DhcpDeclinedAddress.KeyFor(candidate), candidate);
+            QuarantineRow(quarantine, candidate, detected);
+            await SaveAsync(scope, quarantine, occupying is null, detected, cancellationToken);
+            logger.LogInformation(
+                "DHCPv4 candidate {Address} in scope {ScopeName} answered ICMP and is quarantined.",
+                candidate,
+                scope.Name
+            );
+            if (++probes >= maxProbes)
+                break;
         }
-
         return null;
     }
 

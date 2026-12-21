@@ -121,6 +121,11 @@ public class DhcpSettingsController(
     /// </summary>
     private static readonly TimeSpan DurationMaximum = TimeSpan.FromDays(36500);
 
+    // Ping limits its timeout to a signed 32-bit millisecond value.
+    private static readonly TimeSpan ConflictProbeTimeoutMaximum = TimeSpan.FromMilliseconds(
+        int.MaxValue
+    );
+
     /// <summary>
     ///     This action returns the settings shared by the local DHCP engines. Requires
     ///     <c>dhcpsettings:read</c>.
@@ -136,6 +141,10 @@ public class DhcpSettingsController(
                 coreOptions.Value.DeclinedAddressQuarantineDuration,
                 liveCoreOptions.CurrentValue.LeaseExpirySweepInterval
             )
+            {
+                EnableAddressConflictDetection = coreOptions.Value.EnableAddressConflictDetection,
+                AddressConflictProbeTimeout = coreOptions.Value.AddressConflictProbeTimeout,
+            }
         );
 
     /// <summary>
@@ -209,6 +218,36 @@ public class DhcpSettingsController(
                     DhcpServerOptions.SectionName,
                     nameof(DhcpServerOptions.DeclinedAddressQuarantineDuration),
                     declinedAddressQuarantineDuration.ToString()
+                )
+            );
+
+        if (
+            patch.TryGetMergePatchBoolean(
+                "enableAddressConflictDetection",
+                out bool enableAddressConflictDetection
+            )
+        )
+            settings.Add(
+                new PresetConfigurationSetting(
+                    DhcpServerOptions.SectionName,
+                    nameof(DhcpServerOptions.EnableAddressConflictDetection),
+                    enableAddressConflictDetection
+                )
+            );
+
+        if (
+            patch.TryGetMergePatchDuration(
+                "addressConflictProbeTimeout",
+                out TimeSpan addressConflictProbeTimeout,
+                PositiveDurationMinimum,
+                ConflictProbeTimeoutMaximum
+            )
+        )
+            settings.Add(
+                new PresetConfigurationSetting(
+                    DhcpServerOptions.SectionName,
+                    nameof(DhcpServerOptions.AddressConflictProbeTimeout),
+                    addressConflictProbeTimeout.ToString()
                 )
             );
 

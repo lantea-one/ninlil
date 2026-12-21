@@ -29,5 +29,9 @@ public class DhcpScopeWriteRequestExample : IExamplesProvider<DhcpScopeWriteRequ
             GatewayAddresses: ["192.168.1.1"],
             DnsServerAddresses: ["192.168.1.1"],
             Comments: "Main household network"
-        );
+        )
+        {
+            ExcludedRanges = ["192.168.1.155-192.168.1.159"],
+            KnownClientsOnly = true,
+        };
 }

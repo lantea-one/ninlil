@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Ninlil.Dhcp.Data.Abstractions.Entity;
 using Ninlil.Dhcp.Data.Abstractions.Enum;
 using Ninlil.Dhcp.Data.Abstractions.Repository;
+using Ninlil.Dhcp.Server.Core.Network;
 using Ninlil.Dhcp.Server.Core.Statistics;
 using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Common.Exceptions;
@@ -141,7 +142,7 @@ public class DhcpScopesController(
     ///     broadcast address of its subnet (except in a /31 or /32), an enabled range
     ///     that shares an address with another enabled scope of the same IP version and kind, an invalid gateway, DNS server or next-server address, a gateway or DNS server address of
     ///     the other family than the scope's protocol, any gateway on a DHCPv6 scope, a boot file name over
-    ///     128 bytes, an invalid kind and delegated-prefix combination, or an unknown DNS zone; and
+    ///     128 bytes, an invalid kind and delegated-prefix combination, an invalid exclusion range, or an unknown DNS zone; and
     ///     409 when the name is taken. Requires <c>dhcpscopes:write</c>.
     /// </summary>
     [HttpPost]
@@ -153,7 +154,7 @@ public class DhcpScopesController(
         CancellationToken stoppingToken
     )
     {
-        if (!TryValidate(request, out string error))
+        if (!TryValidate(request, out List<string> excludedRanges, out string error))
             throw new ValidationException(error);
 
         if (await scopeRepository.FindByNameAsync(request.Name, stoppingToken) is not null)
@@ -190,6 +191,8 @@ public class DhcpScopesController(
             MaxLeaseDuration = request.MaxLeaseDuration,
             IsDisabled = request.IsDisabled,
             GatewayAddresses = request.GatewayAddresses ?? [],
+            ExcludedRanges = excludedRanges,
+            KnownClientsOnly = request.KnownClientsOnly,
             DnsServerAddresses = request.DnsServerAddresses ?? [],
             Comments = request.Comments,
             DnsZoneId = request.DnsZoneId,
@@ -224,7 +227,7 @@ public class DhcpScopesController(
         if (scope is null)
             throw new NotFoundException("DhcpScope", id.ToString());
 
-        if (!TryValidate(request, out string error))
+        if (!TryValidate(request, out List<string> excludedRanges, out string error))
             throw new ValidationException(error);
 
         // Leases and reservations are bound to the address family, so it cannot change.
@@ -268,6 +271,8 @@ public class DhcpScopesController(
         scope.MaxLeaseDuration = request.MaxLeaseDuration;
         scope.IsDisabled = request.IsDisabled;
         scope.GatewayAddresses = request.GatewayAddresses ?? [];
+        scope.ExcludedRanges = excludedRanges;
+        scope.KnownClientsOnly = request.KnownClientsOnly;
         scope.DnsServerAddresses = request.DnsServerAddresses ?? [];
         scope.Comments = request.Comments;
         scope.DnsZoneId = request.DnsZoneId;
@@ -375,6 +380,13 @@ public class DhcpScopesController(
         if (patch.TryGetMergePatchField("isDisabled", out JsonElement isDisabled))
             scope.IsDisabled = isDisabled.GetBoolean();
 
+        List<string> excludedRanges = scope.ExcludedRanges;
+        if (patch.TryGetMergePatchField("excludedRanges", out JsonElement exclusions))
+            excludedRanges = ReadExcludedRanges(exclusions);
+
+        if (patch.TryGetMergePatchBoolean("knownClientsOnly", out bool knownClientsOnly))
+            scope.KnownClientsOnly = knownClientsOnly;
+
         if (patch.TryGetMergePatchField("gatewayAddresses", out JsonElement gatewayAddresses))
         {
             scope.GatewayAddresses = ParseAddressList(gatewayAddresses);
@@ -481,6 +493,20 @@ public class DhcpScopesController(
             )
         )
             throw new ValidationException(kindError);
+
+        if (
+            !DhcpExclusions.TryNormalize(
+                scope.Kind,
+                scope.ProtocolVersion,
+                scope.RangeStartAddress,
+                scope.RangeEndAddress,
+                excludedRanges,
+                out List<string> normalizedExclusions,
+                out string exclusionError
+            )
+        )
+            throw new ValidationException(exclusionError);
+        scope.ExcludedRanges = normalizedExclusions;
 
         // The placement rules look at the scope as patched and run on every patch, so the API
         // never stores a range the rules refuse.
@@ -645,6 +671,23 @@ public class DhcpScopesController(
         return true;
     }
 
+    private static List<string> ReadExcludedRanges(JsonElement element)
+    {
+        if (element.ValueKind == JsonValueKind.Null)
+            return [];
+        if (element.ValueKind != JsonValueKind.Array)
+            throw new ValidationException("'excludedRanges' must be an array of strings.");
+
+        List<string> ranges = [];
+        foreach (JsonElement item in element.EnumerateArray())
+        {
+            if (item.ValueKind != JsonValueKind.String)
+                throw new ValidationException("'excludedRanges' must contain only strings.");
+            ranges.Add(item.GetString());
+        }
+        return ranges;
+    }
+
     /// <summary>
     ///     This method parses a merge-patch field holding a JSON array of IP address strings; an
     ///     empty array means no addresses.
@@ -735,8 +778,13 @@ public class DhcpScopesController(
     ///     This method checks every field of a scope write request before anything is saved, so a
     ///     POST or PUT either succeeds fully or changes nothing.
     /// </summary>
-    private static bool TryValidate(DhcpScopeWriteRequest request, out string error)
+    private static bool TryValidate(
+        DhcpScopeWriteRequest request,
+        out List<string> excludedRanges,
+        out string error
+    )
     {
+        excludedRanges = [];
         error = null;
 
         if (request is null || string.IsNullOrWhiteSpace(request.Name))
@@ -847,7 +895,15 @@ public class DhcpScopesController(
         )
             return false;
 
-        return true;
+        return DhcpExclusions.TryNormalize(
+            request.Kind,
+            request.ProtocolVersion,
+            request.RangeStartAddress,
+            request.RangeEndAddress,
+            request.ExcludedRanges,
+            out excludedRanges,
+            out error
+        );
     }
 
     /// <summary>
@@ -1020,5 +1076,9 @@ public class DhcpScopesController(
             scope.NextServerAddress,
             scope.Kind,
             scope.DelegatedPrefixLength
-        );
+        )
+        {
+            ExcludedRanges = scope.ExcludedRanges ?? [],
+            KnownClientsOnly = scope.KnownClientsOnly,
+        };
 }

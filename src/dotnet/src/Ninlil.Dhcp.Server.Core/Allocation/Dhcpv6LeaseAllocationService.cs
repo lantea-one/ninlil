@@ -54,6 +54,7 @@ namespace Ninlil.Dhcp.Server.Core.Allocation;
 ///     <see cref="DhcpLeaseChangedEvent" />, as in <c>Dhcpv4LeaseAllocationService</c>.
 /// </param>
 /// <param name="logger">The logger allocation problems are recorded to.</param>
+/// <param name="knownClientPolicy">Checks admission for scopes restricted to known clients.</param>
 public sealed class Dhcpv6LeaseAllocationService(
     ILeaseRepository leaseRepository,
     IDhcpReservationRepository reservationRepository,
@@ -61,9 +62,34 @@ public sealed class Dhcpv6LeaseAllocationService(
     IUnitOfWork unitOfWork,
     IOptions<DhcpServerOptions> options,
     IDnsServerEventPublisher eventPublisher,
-    ILogger<Dhcpv6LeaseAllocationService> logger
+    ILogger<Dhcpv6LeaseAllocationService> logger,
+    IDhcpKnownClientPolicy knownClientPolicy
 ) : IDhcpv6LeaseAllocationService
 {
+    /// <summary>
+    ///     Supports callers that construct the allocator without registry services.
+    ///     Restricted scopes deny allocation when the admission policy is unavailable.
+    /// </summary>
+    public Dhcpv6LeaseAllocationService(
+        ILeaseRepository leaseRepository,
+        IDhcpReservationRepository reservationRepository,
+        IDhcpScopeRepository scopeRepository,
+        IUnitOfWork unitOfWork,
+        IOptions<DhcpServerOptions> options,
+        IDnsServerEventPublisher eventPublisher,
+        ILogger<Dhcpv6LeaseAllocationService> logger
+    )
+        : this(
+            leaseRepository,
+            reservationRepository,
+            scopeRepository,
+            unitOfWork,
+            options,
+            eventPublisher,
+            logger,
+            null
+        ) { }
+
     /// <inheritdoc />
     public async Task<LeaseEntity> OfferAddressAsync(
         DhcpScopeEntity scope,
@@ -72,6 +98,15 @@ public sealed class Dhcpv6LeaseAllocationService(
         CancellationToken cancellationToken = default
     )
     {
+        if (
+            scope.KnownClientsOnly
+            && (
+                knownClientPolicy is null
+                || !await knownClientPolicy.IsKnownAsync(scope, clientKey, cancellationToken)
+            )
+        )
+            return null;
+
         DateTimeOffset now = DateTimeOffset.UtcNow;
 
         IReadOnlyList<LeaseEntity> leases = await leaseRepository.ListByScopeIdAsync(
@@ -155,6 +190,15 @@ public sealed class Dhcpv6LeaseAllocationService(
         CancellationToken cancellationToken = default
     )
     {
+        if (
+            scope.KnownClientsOnly
+            && (
+                knownClientPolicy is null
+                || !await knownClientPolicy.IsKnownAsync(scope, clientKey, cancellationToken)
+            )
+        )
+            return null;
+
         DateTimeOffset now = DateTimeOffset.UtcNow;
 
         DhcpReservationEntity reservation = await reservationRepository.FindByClientIdentifierAsync(
@@ -177,7 +221,10 @@ public sealed class Dhcpv6LeaseAllocationService(
         {
             // A reserved address may lie outside the dynamic range, so only other addresses are
             // range-checked.
-            if (!IsWithinScopeRange(scope, address))
+            if (
+                !IsWithinScopeRange(scope, address)
+                || DhcpExclusions.ForScope(scope).Contains(address)
+            )
                 return null;
 
             DhcpReservationEntity addressReservation =
@@ -316,6 +363,15 @@ public sealed class Dhcpv6LeaseAllocationService(
         CancellationToken cancellationToken = default
     )
     {
+        if (
+            scope.KnownClientsOnly
+            && (
+                knownClientPolicy is null
+                || !await knownClientPolicy.IsKnownAsync(scope, clientKey, cancellationToken)
+            )
+        )
+            return null;
+
         DateTimeOffset now = DateTimeOffset.UtcNow;
 
         IReadOnlyList<LeaseEntity> leases = await leaseRepository.ListByScopeIdAsync(
@@ -395,6 +451,15 @@ public sealed class Dhcpv6LeaseAllocationService(
         CancellationToken cancellationToken = default
     )
     {
+        if (
+            scope.KnownClientsOnly
+            && (
+                knownClientPolicy is null
+                || !await knownClientPolicy.IsKnownAsync(scope, clientKey, cancellationToken)
+            )
+        )
+            return null;
+
         DateTimeOffset now = DateTimeOffset.UtcNow;
 
         if (
@@ -560,6 +625,7 @@ public sealed class Dhcpv6LeaseAllocationService(
             existing.PrefixLength is not null
             || !IPAddress.TryParse(existing.IpAddress, out IPAddress existingAddress)
             || !IsWithinScopeRange(scope, existingAddress)
+            || DhcpExclusions.ForScope(scope).Contains(existingAddress)
         )
             return null;
 
@@ -587,10 +653,11 @@ public sealed class Dhcpv6LeaseAllocationService(
         CancellationToken cancellationToken
     )
     {
+        DhcpExclusions exclusions = DhcpExclusions.ForScope(scope);
         DateTimeOffset now = DateTimeOffset.UtcNow;
 
         // The IAADDR hint from the client's IA_NA, if free, in range and not reserved.
-        if (hint is not null && IsWithinScopeRange(scope, hint))
+        if (hint is not null && IsWithinScopeRange(scope, hint) && !exclusions.Contains(hint))
         {
             DhcpReservationEntity hintReservation =
                 await reservationRepository.FindByIpAddressAsync(
@@ -648,7 +715,9 @@ public sealed class Dhcpv6LeaseAllocationService(
             );
 
         foreach (
-            IPAddress candidate in Dhcpv6NetworkHelper.EnumerateAddresses(rangeStart, rangeEnd)
+            IPAddress candidate in exclusions
+                .EnumerateAllowed(rangeStart, rangeEnd)
+                .Take(Dhcpv6NetworkHelper.MaximumPoolScanCandidates)
         )
         {
             string candidateKey = candidate.ToString();

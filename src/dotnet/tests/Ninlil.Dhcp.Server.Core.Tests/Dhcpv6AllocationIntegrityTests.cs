@@ -37,6 +37,34 @@ public sealed class Dhcpv6AllocationIntegrityTests : IAsyncLifetime
     /// <inheritdoc />
     public async Task DisposeAsync() => await _host.DisposeAsync();
 
+    /// <summary>IPv6 exclusions skip whole intervals, even when a hint or request falls inside one.</summary>
+    [Fact]
+    public async Task Solicit_WithALargeExcludedPrefix_SkipsToTheFirstAllowedAddress()
+    {
+        DhcpScopeEntity scope = await _host.SeedAddressScopeAsync(
+            "large",
+            "2001:db8:1::10",
+            "2001:db8:1::2:0:1"
+        );
+        await using (AsyncServiceScope update = _host.Host.Services.CreateAsyncScope())
+        {
+            scope.ExcludedRanges = ["2001:db8:1::10-2001:db8:1::1:ffff:ffff"];
+            update.ServiceProvider.GetRequiredService<IDhcpScopeRepository>().Update(scope);
+            await update.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
+        }
+        IPAddress excluded = IPAddress.Parse("2001:db8:1::20");
+        Assert.Equal(
+            IPAddress.Parse("2001:db8:1::2:0:0"),
+            AddressOf(await SolicitAsync(Duid(3), excluded))
+        );
+        Assert.Equal(
+            Dhcpv6StatusCodeEnum.NoBinding,
+            NaStatus(await RequestAsync(Duid(3), excluded))
+        );
+        await _host.SeedReservationAsync(scope.Id, FormatDuid(Duid(4)), excluded.ToString());
+        Assert.Equal(excluded, AddressOf(await SolicitAsync(Duid(4))));
+    }
+
     [Fact]
     public async Task Decline_KeepsTheAddressQuarantinedForEveryClientAndRefusesTheDecliner()
     {
