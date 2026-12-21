@@ -818,6 +818,14 @@ export const routes: Routes = [
             canActivate: [permissionGuard('hygienesettings:read')],
           },
           {
+            path: 'hosts-files',
+            loadComponent: () =>
+              import('./features/settings/hosts-files-settings/hosts-files-settings.component').then(
+                (m) => m.HostsFilesSettingsComponent,
+              ),
+            canActivate: [permissionGuard('hostsfilessettings:read')],
+          },
+          {
             path: 'forwarding',
             loadComponent: () =>
               import('./features/settings/forwarding-settings/forwarding-settings.component').then(
