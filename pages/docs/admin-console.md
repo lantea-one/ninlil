@@ -101,7 +101,7 @@ explains the rest.
 | Access Control Rules | Which networks may recurse or skip rate limits | `accesscontrol:read` |
 | Test a Domain | Check a name against domain lists and client schedules | `filterlists:read` |
 | Query Log | Past queries | `querylog:read` |
-| Webhooks | Event subscriptions and their deliveries | `notifications:read` |
+| Notifications | Webhook and email channels and their deliveries | `notifications:read` |
 | Presets & Settings | Every settings page | the read permission of at least one settings page |
 | Users | Accounts | `users:read` |
 | Roles | Roles and their permissions | `roles:read` |
@@ -111,7 +111,7 @@ explains the rest.
 
 The guides explain each area: [Zones and records](guides/dns/zones-and-records.md),
 [Filtering](guides/dns/filtering.md), [DHCP](guides/dhcp/dhcp.md),
-[Clustering, events and webhooks](guides/operations/clustering.md) and
+[Clustering, events and notifications](guides/operations/clustering.md) and
 [Backup and restore](guides/operations/backup-and-restore.md).
 
 #### Lists and forms
@@ -136,7 +136,7 @@ client blocks remain in force.
    [`GET /status`](rest-api.md#check-that-ninlil-is-healthy). Without the `status:read` permission,
    only the **Overall** tile shows, with the hint "Sign in with the `status:read` permission to see
    the full per-component breakdown."
-4. **At a Glance** counts zones, forwarders, filter lists and webhooks. A dash instead of a number
+4. **At a Glance** counts zones, forwarders, filter lists and notification channels. A dash instead of a number
    means the account may not read that list.
 5. **Live Activity** shows the newest 50 events, newest first, with the time and a one-line
    summary. The badge in its header shows the connection: `connecting`, `connected`,

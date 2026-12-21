@@ -113,7 +113,7 @@ nav:
           - 'Security': 'guides/security/security.md'
           - 'Single sign-on and e-mail secrets': 'guides/security/sso-and-email-secrets.md'
       - 'Operations':
-          - 'Clustering, events and webhooks': 'guides/operations/clustering.md'
+          - 'Clustering, events and notifications': 'guides/operations/clustering.md'
           - 'Storage': 'guides/operations/storage.md'
           - 'Backup and restore': 'guides/operations/backup-and-restore.md'
           - 'Self-update': 'guides/operations/self-update.md'

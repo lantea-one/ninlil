@@ -726,40 +726,40 @@ export const routes: Routes = [
         ],
       },
       {
-        // Outbound webhook subscriptions (`/api/webhooks`) and their delivery history.
-        path: 'webhooks',
+        // Outbound notification channels (`/api/notification-channels`) and their delivery history.
+        path: 'notification-channels',
         canActivate: [permissionGuard('notifications:read')],
         children: [
           {
             path: '',
             loadComponent: () =>
-              import('./features/webhooks/webhook-list/webhook-list.component').then(
-                (m) => m.WebhookListComponent,
+              import('./features/notification-channels/notification-channel-list/notification-channel-list.component').then(
+                (m) => m.NotificationChannelListComponent,
               ),
           },
           {
             path: 'new',
             loadComponent: () =>
-              import('./features/webhooks/webhook-form/webhook-form.component').then(
-                (m) => m.WebhookFormComponent,
+              import('./features/notification-channels/notification-channel-form/notification-channel-form.component').then(
+                (m) => m.NotificationChannelFormComponent,
               ),
             canActivate: [permissionGuard('notifications:write')],
           },
           {
             path: ':id/edit',
             loadComponent: () =>
-              import('./features/webhooks/webhook-form/webhook-form.component').then(
-                (m) => m.WebhookFormComponent,
+              import('./features/notification-channels/notification-channel-form/notification-channel-form.component').then(
+                (m) => m.NotificationChannelFormComponent,
               ),
             canActivate: [permissionGuard('notifications:write')],
           },
-          // Read-only delivery attempts for one subscription
-          // (`GET /api/webhooks/{id}/delivery-attempts`), so only the parent's notifications:read.
+          // Read-only delivery attempts for one channel
+          // (`GET /api/notification-channels/{id}/deliveries`), so only the parent's notifications:read.
           {
             path: ':id/deliveries',
             loadComponent: () =>
-              import('./features/webhooks/webhook-delivery-attempts/webhook-delivery-attempts.component').then(
-                (m) => m.WebhookDeliveryAttemptsComponent,
+              import('./features/notification-channels/notification-deliveries/notification-deliveries.component').then(
+                (m) => m.NotificationDeliveriesComponent,
               ),
           },
         ],

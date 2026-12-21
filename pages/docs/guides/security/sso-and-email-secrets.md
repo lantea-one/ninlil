@@ -78,7 +78,7 @@ it.
 
 In a cluster, the reverse-proxy shared secret and the event broker passwords also travel to the other
 nodes, over the encrypted and signed cluster channel. Each node encrypts them with its own key ring.
-See [Clustering, events and webhooks](../operations/clustering.md).
+See [Clustering, events and notifications](../operations/clustering.md).
 
 ## Check that it worked
 

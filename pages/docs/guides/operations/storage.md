@@ -342,4 +342,4 @@ Configuration backups exclude statistics.
 
 - [Upgrades](../../upgrades.md): migration snapshots and exit code 78.
 - [Backup and restore](backup-and-restore.md)
-- [Clustering, events and webhooks](clustering.md)
+- [Clustering, events and notifications](clustering.md)

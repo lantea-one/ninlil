@@ -41,7 +41,7 @@ export interface RevealSecretDialogData {
 
 /**
  * This component is the shared dialog that shows a secret once, with a copy button per value. The
- * TSIG key, cloud credential, API token and webhook forms, the cluster invite, the Users page's
+ * TSIG key, cloud credential, API token and notification channel forms, the cluster invite, the Users page's
  * password reset and two-factor recovery codes on the Security page all use it. The server
  * returns these values only in the create or rotate response; after the dialog closes, they
  * cannot be shown again.

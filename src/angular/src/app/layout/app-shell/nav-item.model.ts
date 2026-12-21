@@ -116,7 +116,12 @@ export const NAV_ITEMS: readonly NavItem[] = [
     permission: 'accesscontrol:read',
   },
   { label: 'Query Log', path: 'query-log', icon: 'cilHistory', permission: 'querylog:read' },
-  { label: 'Webhooks', path: 'webhooks', icon: 'cilLink', permission: 'notifications:read' },
+  {
+    label: 'Notifications',
+    path: 'notification-channels',
+    icon: 'cilLink',
+    permission: 'notifications:read',
+  },
   {
     label: 'Presets & Settings',
     path: 'settings',

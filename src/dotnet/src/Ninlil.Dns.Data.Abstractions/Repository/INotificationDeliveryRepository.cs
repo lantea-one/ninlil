@@ -63,7 +63,7 @@ public interface INotificationDeliveryRepository : IRepository<NotificationDeliv
     /// <summary>
     ///     This method returns one page of the deliveries of a channel, newest first
     ///     (<c>CreatedAtUtc</c> descending, then <c>Id</c> descending), sorted and sliced in the
-    ///     database. <c>WebhooksController</c> serves the delivery-attempts list with it.
+    ///     database. <c>NotificationChannelsController</c> serves the deliveries list with it.
     /// </summary>
     /// <param name="channelId">The channel whose deliveries to list.</param>
     /// <param name="skip">The number of rows to skip.</param>

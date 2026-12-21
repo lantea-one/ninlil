@@ -22,6 +22,23 @@ describe('groupPermissionsByResource', () => {
     expect(groups.map((group) => group.resource)).toEqual(['clientgroups', 'notifications']);
   });
 
+  it('groups channel permissions separately from delivery settings permissions', () => {
+    const groups = groupPermissionsByResource([
+      'notificationdeliverysettings:write',
+      'notifications:read',
+      'notifications:write',
+      'notificationdeliverysettings:read',
+    ]);
+
+    expect(groups).toEqual([
+      {
+        resource: 'notificationdeliverysettings',
+        permissions: ['notificationdeliverysettings:write', 'notificationdeliverysettings:read'],
+      },
+      { resource: 'notifications', permissions: ['notifications:read', 'notifications:write'] },
+    ]);
+  });
+
   it('returns an empty array for an empty input', () => {
     expect(groupPermissionsByResource([])).toEqual([]);
   });

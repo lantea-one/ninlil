@@ -20,7 +20,7 @@ namespace Ninlil.Web.Controllers;
 ///     This controller reads and writes <see cref="NotificationDeliveryOptions" />: the retry backoff
 ///     and outbound HTTP timeout shared by notification deliveries. Each
 ///     subscription's attempt limit (<c>maxDeliveryAttempts</c>) is managed separately, through
-///     <see cref="WebhooksController" />. Reading needs <c>notificationdeliverysettings:read</c> and
+///     <see cref="NotificationChannelsController" />. Reading needs <c>notificationdeliverysettings:read</c> and
 ///     writing needs <c>notificationdeliverysettings:write</c>.
 ///     <para>
 ///         <c>NotificationDeliveryService</c> reads the current retry delays when scheduling

@@ -33,7 +33,9 @@ describe('QuickStatsComponent', () => {
 
   it('renders an em dash, not "0", for a stat that could not be fetched', async () => {
     const fixture = await createComponent();
-    fixture.componentRef.setInput('stats', [{ label: 'Webhooks', icon: 'cilLink', count: null }]);
+    fixture.componentRef.setInput('stats', [
+      { label: 'Notifications', icon: 'cilLink', count: null },
+    ]);
     fixture.detectChanges();
 
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('—');

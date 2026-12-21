@@ -1,0 +1,146 @@
+<div class="list-header">
+  <div>
+    <a routerLink="/notification-channels" class="back-link">
+      <svg cIcon name="cilArrowLeft" size="sm"></svg>
+      Notifications
+    </a>
+    <h1>Delivery history{{ channel() ? ' — ' + channel()!.name : '' }}</h1>
+  </div>
+</div>
+
+@if (errorMessage()) {
+  <p class="error-message">{{ errorMessage() }}</p>
+}
+
+@if (loading()) {
+  <c-spinner class="loading-spinner" />
+} @else if (attempts().length === 0) {
+  <app-empty-state
+    icon="cilHistory"
+    heading="No deliveries yet"
+    description="A delivery is recorded here as soon as this channel's own first matching event is attempted."
+  />
+} @else {
+  <div class="table-card">
+    <table
+      cdk-table
+      cTable
+      hover
+      [responsive]="true"
+      [dataSource]="attempts()"
+      class="attempts-table"
+    >
+      <ng-container cdkColumnDef="eventTypeName">
+        <th cdk-header-cell *cdkHeaderCellDef>Event</th>
+        <td cdk-cell *cdkCellDef="let attempt">{{ attempt.eventTypeName }}</td>
+      </ng-container>
+
+      <ng-container cdkColumnDef="status">
+        <th cdk-header-cell *cdkHeaderCellDef>Status</th>
+        <td cdk-cell *cdkCellDef="let attempt">
+          <c-badge [color]="statusBadgeColor(attempt.status)">{{ attempt.status }}</c-badge>
+        </td>
+      </ng-container>
+
+      <ng-container cdkColumnDef="attemptCount">
+        <th cdk-header-cell *cdkHeaderCellDef>Attempts</th>
+        <td cdk-cell *cdkCellDef="let attempt">
+          {{ attempt.attemptCount }} / {{ attempt.maxAttempts }}
+        </td>
+      </ng-container>
+
+      <ng-container cdkColumnDef="lastAttemptedAtUtc">
+        <th cdk-header-cell *cdkHeaderCellDef>Last attempted</th>
+        <td cdk-cell *cdkCellDef="let attempt">
+          {{ attempt.lastAttemptedAtUtc ? (attempt.lastAttemptedAtUtc | date: 'medium') : '—' }}
+        </td>
+      </ng-container>
+
+      <ng-container cdkColumnDef="nextRetryDueUtc">
+        <th cdk-header-cell *cdkHeaderCellDef>Next retry due</th>
+        <td cdk-cell *cdkCellDef="let attempt">
+          {{ attempt.nextRetryDueUtc ? (attempt.nextRetryDueUtc | date: 'medium') : '—' }}
+        </td>
+      </ng-container>
+
+      <ng-container cdkColumnDef="lastHttpStatusCode">
+        <th cdk-header-cell *cdkHeaderCellDef>Last HTTP status</th>
+        <td cdk-cell *cdkCellDef="let attempt">{{ attempt.lastHttpStatusCode ?? '—' }}</td>
+      </ng-container>
+
+      <ng-container cdkColumnDef="lastErrorMessage">
+        <th cdk-header-cell *cdkHeaderCellDef>Last error</th>
+        <td
+          cdk-cell
+          *cdkCellDef="let attempt"
+          class="last-error-cell"
+          [cTooltip]="attempt.lastErrorMessage ?? ''"
+        >
+          {{ attempt.lastErrorMessage ?? '—' }}
+        </td>
+      </ng-container>
+
+      <ng-container cdkColumnDef="completedAtUtc">
+        <th cdk-header-cell *cdkHeaderCellDef>Completed</th>
+        <td cdk-cell *cdkCellDef="let attempt">
+          {{ attempt.completedAtUtc ? (attempt.completedAtUtc | date: 'medium') : '—' }}
+        </td>
+      </ng-container>
+
+      <ng-container cdkColumnDef="payload">
+        <th cdk-header-cell *cdkHeaderCellDef></th>
+        <td cdk-cell *cdkCellDef="let attempt" class="actions-cell">
+          @if (attempt.payload) {
+            <button
+              cButton
+              size="sm"
+              variant="ghost"
+              color="secondary"
+              type="button"
+              cTooltip="View the payload"
+              aria-label="View the payload"
+              (click)="showPayload(attempt)"
+            >
+              <svg cIcon name="cilCode" size="sm"></svg>
+            </button>
+          }
+        </td>
+      </ng-container>
+
+      <tr cdk-header-row *cdkHeaderRowDef="displayedColumns()"></tr>
+      <tr cdk-row *cdkRowDef="let row; columns: displayedColumns()"></tr>
+    </table>
+
+    <app-coreui-pagination
+      [pageIndex]="pageIndex()"
+      [pageSize]="pageSize()"
+      [totalCount]="totalCount()"
+      (pageChange)="onPageChange($event)"
+    />
+  </div>
+}
+
+<c-modal
+  [visible]="payloadAttempt() !== null"
+  (visibleChange)="$event || closePayload()"
+  alignment="center"
+  size="lg"
+  scrollable
+>
+  <c-modal-header>
+    <h5 cModalTitle>{{ payloadAttempt()?.eventTypeName }} payload</h5>
+  </c-modal-header>
+  <c-modal-body>
+    <p class="payload-hint">
+      This is the saved payload for every attempt. Copy preserves the original text.
+    </p>
+    <pre class="payload">{{ formattedPayload() }}</pre>
+  </c-modal-body>
+  <c-modal-footer>
+    <button cButton color="secondary" variant="ghost" type="button" (click)="copyPayload()">
+      <svg cIcon [name]="payloadCopied() ? 'cilCheck' : 'cilCopy'" size="sm"></svg>
+      {{ payloadCopied() ? 'Copied' : 'Copy' }}
+    </button>
+    <button cButton color="secondary" type="button" (click)="closePayload()">Close</button>
+  </c-modal-footer>
+</c-modal>

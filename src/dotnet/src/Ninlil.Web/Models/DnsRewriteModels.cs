@@ -29,7 +29,7 @@ public record DnsRewriteWriteRequest(
 /// <summary>
 ///     This class carries a DNS rewrite, as returned by the list, get and write endpoints of
 ///     <c>/api/dns-rewrites</c>. Nothing in it is secret, so there is no reveal-once handling as
-///     with <c>TsigKeyDetail</c> or <c>WebhookSubscriptionDetail</c>.
+///     with <c>TsigKeyDetail</c> or <c>NotificationChannelDetail</c>.
 /// </summary>
 /// <param name="Id">The rewrite's identifier.</param>
 /// <param name="Domain">The rewrite's domain pattern, as stored.</param>

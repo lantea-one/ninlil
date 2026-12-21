@@ -31,6 +31,7 @@ public sealed class MongoNotificationMigrationTests(MongoDbEngineFixture fixture
         );
         NinlilDnsMongoContext context =
             database.Services.GetRequiredService<NinlilDnsMongoContext>();
+        MigratedWebhook webhook = new();
         BsonBinaryData subscriptionId = new(Guid.NewGuid(), GuidRepresentation.Standard);
         BsonBinaryData deliveryId = new(Guid.NewGuid(), GuidRepresentation.Standard);
         IMongoCollection<BsonDocument> subscriptions = context.Database.GetCollection<BsonDocument>(
@@ -46,11 +47,11 @@ public sealed class MongoNotificationMigrationTests(MongoDbEngineFixture fixture
                 { "Name", "Existing webhook" },
                 { "TargetUrl", "https://example.test/hooks" },
                 { "AuthMode", "Bearer" },
-                { "AuthCredentialsEncrypted", "stored-credential" },
-                { "HmacSigningSecretEncrypted", "stored-signing-secret" },
+                { "AuthCredentialsEncrypted", webhook.Credentials },
+                { "HmacSigningSecretEncrypted", webhook.SigningSecret },
                 {
                     "EventTypeNames",
-                    new BsonArray { "DnsZoneChangedEvent" }
+                    new BsonArray { "DnsZoneChanged" }
                 },
             }
         );
@@ -118,10 +119,10 @@ public sealed class MongoNotificationMigrationTests(MongoDbEngineFixture fixture
         Assert.Equal("Webhook", channel["Kind"].AsString);
         Assert.Equal("https://example.test/hooks", channel["TargetUrl"].AsString);
         Assert.Equal("Bearer", channel["AuthMode"].AsString);
-        Assert.Equal("stored-credential", channel["AuthCredentialsEncrypted"].AsString);
-        Assert.Equal("stored-signing-secret", channel["HmacSigningSecretEncrypted"].AsString);
+        Assert.Equal(webhook.Credentials, channel["AuthCredentialsEncrypted"].AsString);
+        Assert.Equal(webhook.SigningSecret, channel["HmacSigningSecretEncrypted"].AsString);
         Assert.Equal(
-            "DnsZoneChangedEvent",
+            "DnsZoneChanged",
             Assert.Single(channel["EventTypeNames"].AsBsonArray).AsString
         );
 
@@ -147,6 +148,7 @@ public sealed class MongoNotificationMigrationTests(MongoDbEngineFixture fixture
             .NotificationDeliveries.Find(_ => true)
             .SingleAsync();
         Assert.Equal(WebhookAuthModeEnum.Bearer, typedChannel.AuthMode);
+        await webhook.AssertDeliveryAsync(typedChannel);
         Assert.Equal(dueAt, typedDelivery.NextRetryDueUtc);
         Assert.False(delivery.Contains("SubscriptionId"));
         Assert.False(delivery.Contains("SubscriptionName"));

@@ -20,6 +20,13 @@ outside Forgejo.
 
 ### Removed
 
+**The notification channels API replaces `/api/webhooks` without an alias.** Update callers to
+`/api/notification-channels` and use `/{id}/deliveries` for history. Read the created ID from
+`channel.id`. The console moves from `/webhooks` to `/notification-channels`.
+See [Notifications](./README.md#notifications)
+([#156](https://git.lantea.one/lantea-one/ninlil/issues/156),
+[#157](https://git.lantea.one/lantea-one/ninlil/issues/157)).
+
 **Notification delivery settings replace the webhook delivery names.** Startup moves saved
 values in Ninlil's runtime file once, including the default `appsettings.json` when it is
 the runtime file. Rename variables and other configuration keys manually. Update integrations
@@ -48,10 +55,12 @@ and monitoring before upgrading. The previous names have no aliases
 
 ### Behaviour worth knowing
 
-**The [notification library](./README.md#clustering-events-and-webhooks) renders a separate
+**The [notification library](./README.md#clustering-events-and-notifications) renders a separate
 payload for each channel.** Webhooks can sign a custom body. Email uses the identity SMTP
 settings and retries at most once, including recipients who accepted the first message.
-The Webhooks page and API still manage webhooks with the default envelope
+The Notifications page offers four webhook presets, a test action and per-channel history
+([#158](https://git.lantea.one/lantea-one/ninlil/issues/158),
+[#159](https://git.lantea.one/lantea-one/ninlil/issues/159))
 ([#154](https://git.lantea.one/lantea-one/ninlil/issues/154),
 [#155](https://git.lantea.one/lantea-one/ninlil/issues/155)).
 
@@ -113,7 +122,7 @@ The Webhooks page and API still manage webhooks with the default envelope
   timestamps, then recorded origin IDs, and then row IDs for distinct identities. A bootstrap
   row uses its holding node as its origin. The losing row is renamed to
   `<name>-conflict-<origin-id>-<row-id>`, so two accounts or roles from one origin can both
-  be preserved. Existing conflict names stay valid. See [Clustering](./README.md#clustering-events-and-webhooks)
+  be preserved. Existing conflict names stay valid. See [Clustering](./README.md#clustering-events-and-notifications)
   ([#465](https://git.lantea.one/lantea-one/ninlil/issues/465)).
 - **Cluster identity appliers use the configured node ID for rows with no recorded origin.**
   For code that uses the `Ninlil.Dns.Server.ClusterSync` package, the constructors of
@@ -284,7 +293,7 @@ The Webhooks page and API still manage webhooks with the default envelope
   Password hashes, two-factor secrets and synced secrets travel inside the signed, encrypted
   cluster channel, so treat an invite code as full trust. The log shows each pass as `Config
   backfill to peer node '<name>' started`, `done: <n> items delivered` or `failed`. See
-  [Clustering, events and webhooks](./README.md#clustering-events-and-webhooks)
+  [Clustering, events and notifications](./README.md#clustering-events-and-notifications)
   ([#59](https://git.lantea.one/lantea-one/ninlil/issues/59)).
 - **Renaming a DHCP scope keeps its leases.** A lease refers to its scope by id, so a renamed
   scope keeps its leases, the DHCP engine renews them, and their DNS records stay registered. On
@@ -405,7 +414,7 @@ a REST API and an admin console.
   [Security](./README.md#security).
 - **Clusters, events and webhooks.** Nodes share configuration, users and roles, and publish events
   to webhooks and to a message broker. See [Clustering, events and
-  webhooks](./README.md#clustering-events-and-webhooks).
+  webhooks](./README.md#clustering-events-and-notifications).
 - **Five storage engines and encrypted backups.** SQLite, PostgreSQL, MySQL, SQL Server and
   MongoDB, with migration snapshots, read replicas and passphrase-encrypted backups. The query
   path and the storage layer are measured with the benchmark project (see the Benchmark section of
@@ -508,7 +517,7 @@ DHCP ([DHCP, DHCPv6 and Router Advertisement](./README.md#dhcp-dhcpv6-and-router
   relayed unchanged.
 - **A cluster pushes a change once, when you save it.** A node that joins or returns later converges
   at the next save. DHCP data and webhook subscriptions are not copied. See [Clustering, events and
-  webhooks](./README.md#clustering-events-and-webhooks).
+  webhooks](./README.md#clustering-events-and-notifications).
 - **Webhooks deliver seven event types.**
 - **MongoDB cannot be the source or the target of a storage switch.** A standalone MongoDB server
   saves several documents non-atomically; a replica set is atomic. See

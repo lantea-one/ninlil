@@ -15599,6 +15599,557 @@
         }
       }
     },
+    "/api/notification-channels": {
+      "get": {
+        "tags": [
+          "NotificationChannels"
+        ],
+        "summary": "Lists channels without secrets, optionally restricting the results to one kind.",
+        "operationId": "apiNotificationChannelsGet",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/NotificationChannelKindEnum"
+            }
+          },
+          {
+            "name": "skip",
+            "in": "query",
+            "description": "This property contains how many items to skip before the returned page begins.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "take",
+            "in": "query",
+            "description": "This property contains the maximum number of items to return.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationChannelDetailPagedResult"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "6d4afb64-9280-4510-9b48-3266a0304869",
+                      "name": "Zone webhook",
+                      "kind": "Webhook",
+                      "eventTypeNames": [
+                        "DnsZoneChanged"
+                      ],
+                      "targetUrl": "https://hooks.example.test/zone-changes",
+                      "authMode": "Bearer",
+                      "hasHmacSigningSecret": true,
+                      "payloadTemplate": "{\"message\":\"Changed zone {{event.zoneName}}\"}",
+                      "payloadContentType": "application/json",
+                      "emailRecipients": null,
+                      "emailSubjectTemplate": null,
+                      "emailBodyTemplate": null,
+                      "maxDeliveryAttempts": 5,
+                      "isDisabled": false,
+                      "comments": null,
+                      "createdAtUtc": "2026-09-01T10:00:00+00:00",
+                      "updatedAtUtc": null
+                    }
+                  ],
+                  "skip": 0,
+                  "take": 50,
+                  "totalCount": 1
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "NotificationChannels"
+        ],
+        "summary": "Creates a channel and returns its initial outbound webhook secrets, if any.",
+        "operationId": "apiNotificationChannelsPost",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationChannelCreateRequest"
+              },
+              "examples": {
+                "Webhook": {
+                  "value": {
+                    "enableHmacSigning": true,
+                    "hmacSigningSecret": null,
+                    "name": "Zone webhook",
+                    "kind": "Webhook",
+                    "eventTypeNames": [
+                      "DnsZoneChanged"
+                    ],
+                    "targetUrl": "https://hooks.example.test/zone-changes",
+                    "authMode": "Bearer",
+                    "authCredentials": {
+                      "BearerToken": "example-token"
+                    },
+                    "payloadTemplate": "{\"message\":\"Changed zone {{event.zoneName}}\"}",
+                    "payloadContentType": "application/json",
+                    "emailRecipients": null,
+                    "emailSubjectTemplate": null,
+                    "emailBodyTemplate": null,
+                    "maxDeliveryAttempts": null,
+                    "isDisabled": false,
+                    "comments": null
+                  }
+                },
+                "Email": {
+                  "value": {
+                    "enableHmacSigning": false,
+                    "hmacSigningSecret": null,
+                    "name": "DNS operator",
+                    "kind": "Email",
+                    "eventTypeNames": [
+                      "DnsZoneChanged"
+                    ],
+                    "targetUrl": null,
+                    "authMode": null,
+                    "authCredentials": null,
+                    "payloadTemplate": null,
+                    "payloadContentType": null,
+                    "emailRecipients": [
+                      "operator@example.test"
+                    ],
+                    "emailSubjectTemplate": "DNS zone {{event.zoneName}} changed",
+                    "emailBodyTemplate": "<p>{{eventType}} occurred at {{occurredAtUtc}}.</p>",
+                    "maxDeliveryAttempts": null,
+                    "isDisabled": false,
+                    "comments": null
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationChannelCreateResponse"
+                },
+                "example": {
+                  "channel": {
+                    "id": "6d4afb64-9280-4510-9b48-3266a0304869",
+                    "name": "Zone webhook",
+                    "kind": "Webhook",
+                    "eventTypeNames": [
+                      "DnsZoneChanged"
+                    ],
+                    "targetUrl": "https://hooks.example.test/zone-changes",
+                    "authMode": "Bearer",
+                    "hasHmacSigningSecret": true,
+                    "payloadTemplate": "{\"message\":\"Changed zone {{event.zoneName}}\"}",
+                    "payloadContentType": "application/json",
+                    "emailRecipients": null,
+                    "emailSubjectTemplate": null,
+                    "emailBodyTemplate": null,
+                    "maxDeliveryAttempts": 5,
+                    "isDisabled": false,
+                    "comments": null,
+                    "createdAtUtc": "2026-09-01T10:00:00+00:00",
+                    "updatedAtUtc": null
+                  },
+                  "authCredentials": {
+                    "BearerToken": "example-token"
+                  },
+                  "hmacSigningSecret": "example-signing-secret"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
+      }
+    },
+    "/api/notification-channels/event-types": {
+      "get": {
+        "tags": [
+          "NotificationChannels"
+        ],
+        "summary": "Lists the event names accepted when creating or editing a channel.",
+        "operationId": "apiNotificationChannelsEventTypesGet",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
+      }
+    },
+    "/api/notification-channels/{id}": {
+      "get": {
+        "tags": [
+          "NotificationChannels"
+        ],
+        "summary": "Reads one channel without credentials or its signing secret.",
+        "operationId": "apiNotificationChannelsIdGet",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationChannelDetail"
+                },
+                "example": {
+                  "id": "6d4afb64-9280-4510-9b48-3266a0304869",
+                  "name": "Zone webhook",
+                  "kind": "Webhook",
+                  "eventTypeNames": [
+                    "DnsZoneChanged"
+                  ],
+                  "targetUrl": "https://hooks.example.test/zone-changes",
+                  "authMode": "Bearer",
+                  "hasHmacSigningSecret": true,
+                  "payloadTemplate": "{\"message\":\"Changed zone {{event.zoneName}}\"}",
+                  "payloadContentType": "application/json",
+                  "emailRecipients": null,
+                  "emailSubjectTemplate": null,
+                  "emailBodyTemplate": null,
+                  "maxDeliveryAttempts": 5,
+                  "isDisabled": false,
+                  "comments": null,
+                  "createdAtUtc": "2026-09-01T10:00:00+00:00",
+                  "updatedAtUtc": null
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "NotificationChannels"
+        ],
+        "summary": "Replaces channel settings and webhook authentication credentials. The kind and HMAC\nsigning secret are immutable.",
+        "operationId": "apiNotificationChannelsIdPut",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationChannelWriteRequest"
+              },
+              "example": {
+                "name": "DNS operator",
+                "kind": "Email",
+                "eventTypeNames": [
+                  "DnsZoneChanged"
+                ],
+                "targetUrl": null,
+                "authMode": null,
+                "authCredentials": null,
+                "payloadTemplate": null,
+                "payloadContentType": null,
+                "emailRecipients": [
+                  "operator@example.test",
+                  "dns-team@example.test"
+                ],
+                "emailSubjectTemplate": "DNS zone {{event.zoneName}} changed",
+                "emailBodyTemplate": "<p>{{eventType}} occurred at {{occurredAtUtc}}.</p>",
+                "maxDeliveryAttempts": 2,
+                "isDisabled": false,
+                "comments": null
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "NotificationChannels"
+        ],
+        "summary": "Updates the fields present in a JSON merge patch. Webhook authentication credentials\ncan be retained when the destination and auth mode stay the same.",
+        "operationId": "apiNotificationChannelsIdPatch",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { },
+              "example": {
+                "isDisabled": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "NotificationChannels"
+        ],
+        "summary": "Deletes the channel with the given ID.",
+        "operationId": "apiNotificationChannelsIdDelete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
+      }
+    },
+    "/api/notification-channels/{id}/deliveries": {
+      "get": {
+        "tags": [
+          "NotificationChannels"
+        ],
+        "summary": "Lists one channel's recorded deliveries, newest first.",
+        "operationId": "apiNotificationChannelsIdDeliveriesGet",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "skip",
+            "in": "query",
+            "description": "This property contains how many items to skip before the returned page begins.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "take",
+            "in": "query",
+            "description": "This property contains the maximum number of items to return.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationDeliveryDetailPagedResult"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "f48c2999-06ed-4c20-9a37-e929758a6c6d",
+                      "channelId": "6d4afb64-9280-4510-9b48-3266a0304869",
+                      "channelName": "Zone webhook",
+                      "channelKind": "Webhook",
+                      "eventTypeName": "DnsZoneChanged",
+                      "payload": "{\"message\":\"Changed zone example.test\"}",
+                      "status": "Succeeded",
+                      "attemptCount": 1,
+                      "maxAttempts": 5,
+                      "lastAttemptedAtUtc": "2026-09-01T10:02:00+00:00",
+                      "nextRetryDueUtc": null,
+                      "lastHttpStatusCode": 204,
+                      "lastErrorMessage": null,
+                      "completedAtUtc": "2026-09-01T10:02:00+00:00",
+                      "createdAtUtc": "2026-09-01T10:02:00+00:00"
+                    }
+                  ],
+                  "skip": 0,
+                  "take": 50,
+                  "totalCount": 1
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
+      }
+    },
+    "/api/notification-channels/{id}/test": {
+      "post": {
+        "tags": [
+          "NotificationChannels"
+        ],
+        "summary": "Sends a synthetic notification once to the saved destination and returns the outcome.\nA test can run against a disabled channel, leaves no delivery history and never retries.",
+        "operationId": "apiNotificationChannelsIdTestPost",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryAttemptOutcome"
+                },
+                "example": {
+                  "success": true,
+                  "statusCode": 204,
+                  "errorMessage": null,
+                  "isPermanent": false
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
+      }
+    },
     "/api/notification-delivery-settings": {
       "get": {
         "tags": [
@@ -25978,451 +26529,6 @@
         ]
       }
     },
-    "/api/webhooks": {
-      "get": {
-        "tags": [
-          "Webhooks"
-        ],
-        "summary": "This action lists webhook subscriptions, one page at a time, without their credentials\nor signing secrets. Requires `notifications:read`.",
-        "operationId": "apiWebhooksGet",
-        "parameters": [
-          {
-            "name": "skip",
-            "in": "query",
-            "description": "This property contains how many items to skip before the returned page begins.",
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          },
-          {
-            "name": "take",
-            "in": "query",
-            "description": "This property contains the maximum number of items to return.",
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/WebhookSubscriptionDetailPagedResult"
-                },
-                "example": {
-                  "items": [
-                    {
-                      "id": "d4e5f6a7-8091-4a2b-93c4-d5e6f7a8b9c1",
-                      "name": "zone-change-notifier",
-                      "targetUrl": "https://ops.example.com/webhooks/ninlil",
-                      "eventTypeNames": [
-                        "DnsZoneChanged",
-                        "TrustAnchorRollover"
-                      ],
-                      "authMode": "Bearer",
-                      "hasHmacSigningSecret": true,
-                      "maxDeliveryAttempts": 5,
-                      "isDisabled": false,
-                      "comments": "Notifies the on-call ops channel whenever a zone changes or a trust anchor rolls over.",
-                      "createdAtUtc": "2026-07-15T10:00:00+00:00",
-                      "updatedAtUtc": null
-                    },
-                    {
-                      "id": "e5f6a7b8-9021-4b3c-a4d5-e6f7a8b9c1d2",
-                      "name": "cloud-sync-failure-alerts",
-                      "targetUrl": "https://alerts.example.org/hooks/ninlil-cloud-sync",
-                      "eventTypeNames": [
-                        "CloudDnsZoneSyncFailed",
-                        "AcmeCertificateRenewalFailed"
-                      ],
-                      "authMode": "None",
-                      "hasHmacSigningSecret": false,
-                      "maxDeliveryAttempts": 3,
-                      "isDisabled": true,
-                      "comments": "Paused while the alerting endpoint is being migrated.",
-                      "createdAtUtc": "2026-05-01T08:30:00+00:00",
-                      "updatedAtUtc": "2026-08-25T14:45:00+00:00"
-                    }
-                  ],
-                  "skip": 0,
-                  "take": 50,
-                  "totalCount": 2
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          },
-          {
-            "ApiToken": [ ]
-          }
-        ]
-      },
-      "post": {
-        "tags": [
-          "Webhooks"
-        ],
-        "summary": "This action creates a webhook subscription. When HMAC signing is enabled and no secret\nis supplied, a random 32-byte secret is generated. The plaintext credentials and signing\nsecret are returned in this response only; later reads never include them. Returns 400\nfor a missing name, a target that is not an absolute http(s) URL, an event type webhooks do not deliver,\ncredentials that do not fit the auth mode, or a non-positive attempt limit, and 409 when\nthe name is taken. Requires `notifications:write`.",
-        "operationId": "apiWebhooksPost",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WebhookSubscriptionCreateRequest"
-              },
-              "example": {
-                "name": "zone-change-notifier",
-                "targetUrl": "https://ops.example.com/webhooks/ninlil",
-                "eventTypeNames": [
-                  "DnsZoneChanged",
-                  "TrustAnchorRollover"
-                ],
-                "authMode": "Bearer",
-                "authCredentials": {
-                  "BearerToken": "example-not-a-real-bearer-token"
-                },
-                "enableHmacSigning": true,
-                "hmacSigningSecret": null,
-                "maxDeliveryAttempts": 5,
-                "isDisabled": false,
-                "comments": "Notifies the on-call ops channel whenever a zone changes or a trust anchor rolls over."
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/WebhookSubscriptionCreateResponse"
-                },
-                "example": {
-                  "subscription": {
-                    "id": "d4e5f6a7-8091-4a2b-93c4-d5e6f7a8b9c1",
-                    "name": "zone-change-notifier",
-                    "targetUrl": "https://ops.example.com/webhooks/ninlil",
-                    "eventTypeNames": [
-                      "DnsZoneChanged",
-                      "TrustAnchorRollover"
-                    ],
-                    "authMode": "Bearer",
-                    "hasHmacSigningSecret": true,
-                    "maxDeliveryAttempts": 5,
-                    "isDisabled": false,
-                    "comments": "Notifies the on-call ops channel whenever a zone changes or a trust anchor rolls over.",
-                    "createdAtUtc": "2026-07-15T10:00:00+00:00",
-                    "updatedAtUtc": null
-                  },
-                  "authCredentials": {
-                    "BearerToken": "example-not-a-real-bearer-token"
-                  },
-                  "hmacSigningSecret": "ZXhhbXBsZS13ZWJob29rLWhtYWMtc2lnbmluZy1zZWNyZXQtbm90LXJlYWw="
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          },
-          {
-            "ApiToken": [ ]
-          }
-        ]
-      }
-    },
-    "/api/webhooks/{id}": {
-      "get": {
-        "tags": [
-          "Webhooks"
-        ],
-        "summary": "This action returns one webhook subscription, without its credentials or signing\nsecret. Returns 404 for an unknown id. Requires `notifications:read`.",
-        "operationId": "apiWebhooksIdGet",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/WebhookSubscriptionDetail"
-                },
-                "example": {
-                  "id": "d4e5f6a7-8091-4a2b-93c4-d5e6f7a8b9c1",
-                  "name": "zone-change-notifier",
-                  "targetUrl": "https://ops.example.com/webhooks/ninlil",
-                  "eventTypeNames": [
-                    "DnsZoneChanged",
-                    "TrustAnchorRollover"
-                  ],
-                  "authMode": "Bearer",
-                  "hasHmacSigningSecret": true,
-                  "maxDeliveryAttempts": 5,
-                  "isDisabled": false,
-                  "comments": "Notifies the on-call ops channel whenever a zone changes or a trust anchor rolls over.",
-                  "createdAtUtc": "2026-07-15T10:00:00+00:00",
-                  "updatedAtUtc": null
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          },
-          {
-            "ApiToken": [ ]
-          }
-        ]
-      },
-      "put": {
-        "tags": [
-          "Webhooks"
-        ],
-        "summary": "This action replaces a webhook subscription's settings and authentication credentials.\nThe HMAC signing secret is left unchanged (see\n`WebhookSubscriptionWriteRequest`). Validation and errors are as for\n`POST /api/webhooks`, plus 404 for an unknown id. Requires `notifications:write`.",
-        "operationId": "apiWebhooksIdPut",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WebhookSubscriptionWriteRequest"
-              },
-              "example": {
-                "name": "zone-change-notifier",
-                "targetUrl": "https://ops.example.com/webhooks/ninlil",
-                "eventTypeNames": [
-                  "DnsZoneChanged",
-                  "TrustAnchorRollover",
-                  "DnssecZoneResigningCompleted"
-                ],
-                "authMode": "Bearer",
-                "authCredentials": {
-                  "BearerToken": "example-not-a-real-bearer-token"
-                },
-                "maxDeliveryAttempts": 5,
-                "isDisabled": false,
-                "comments": "Notifies the on-call ops channel whenever a zone changes, a trust anchor rolls over, or a zone is re-signed."
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          },
-          {
-            "ApiToken": [ ]
-          }
-        ]
-      },
-      "patch": {
-        "tags": [
-          "Webhooks"
-        ],
-        "summary": "This action updates a webhook subscription as an RFC 7396 merge patch: an absent field\nis unchanged, a JSON `null` clears a nullable field, and any other value replaces\nit. Changing `authMode` requires a matching `authCredentials` in the same\npatch. The HMAC signing secret cannot be changed. Requires `notifications:write`.",
-        "operationId": "apiWebhooksIdPatch",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": { },
-              "example": {
-                "isDisabled": true,
-                "comments": "Paused while the target endpoint is under maintenance."
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          },
-          {
-            "ApiToken": [ ]
-          }
-        ]
-      },
-      "delete": {
-        "tags": [
-          "Webhooks"
-        ],
-        "summary": "This action deletes a webhook subscription. Returns 404 for an unknown id. Requires\n`notifications:write`.",
-        "operationId": "apiWebhooksIdDelete",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          },
-          {
-            "ApiToken": [ ]
-          }
-        ]
-      }
-    },
-    "/api/webhooks/{id}/delivery-attempts": {
-      "get": {
-        "tags": [
-          "Webhooks"
-        ],
-        "summary": "This action lists one subscription's delivery attempts, newest first, one page at a\ntime: every delivery that the webhook delivery and its retry job have recorded for it,\nfrom the first try to its final outcome or pending retry. It is read only; the API has no way to create, edit or\nretry an attempt. Returns 404 for an unknown subscription. Requires\n`notifications:read`.",
-        "operationId": "apiWebhooksIdDeliveryAttemptsGet",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "skip",
-            "in": "query",
-            "description": "This property contains how many items to skip before the returned page begins.",
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          },
-          {
-            "name": "take",
-            "in": "query",
-            "description": "This property contains the maximum number of items to return.",
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/WebhookDeliveryAttemptDetailPagedResult"
-                },
-                "example": {
-                  "items": [
-                    {
-                      "id": "f1a2b3c4-5d6e-4f70-8a1b-2c3d4e5f6a7b",
-                      "subscriptionId": "d4e5f6a7-8091-4a2b-93c4-d5e6f7a8b9c1",
-                      "subscriptionName": "zone-change-notifier",
-                      "eventTypeName": "DnsZoneChanged",
-                      "payloadJson": "{\"eventType\":\"DnsZoneChanged\",\"zoneId\":\"11111111-1111-1111-1111-111111111111\"}",
-                      "status": "Pending",
-                      "attemptCount": 2,
-                      "maxAttempts": 5,
-                      "lastAttemptedAtUtc": "2026-09-11T08:15:32+00:00",
-                      "nextRetryDueUtc": "2026-09-11T08:16:04+00:00",
-                      "lastHttpStatusCode": 503,
-                      "lastErrorMessage": "The subscriber's endpoint returned HTTP 503 Service Unavailable.",
-                      "completedAtUtc": null,
-                      "createdAtUtc": "2026-09-11T08:15:30+00:00"
-                    },
-                    {
-                      "id": "a2b3c4d5-6e7f-4081-9b2c-3d4e5f6a7b8c",
-                      "subscriptionId": "d4e5f6a7-8091-4a2b-93c4-d5e6f7a8b9c1",
-                      "subscriptionName": "zone-change-notifier",
-                      "eventTypeName": "TrustAnchorRollover",
-                      "payloadJson": "{\"eventType\":\"TrustAnchorRollover\",\"zone\":\"example.com\"}",
-                      "status": "Succeeded",
-                      "attemptCount": 1,
-                      "maxAttempts": 5,
-                      "lastAttemptedAtUtc": "2026-09-10T22:03:11+00:00",
-                      "nextRetryDueUtc": null,
-                      "lastHttpStatusCode": 200,
-                      "lastErrorMessage": null,
-                      "completedAtUtc": "2026-09-10T22:03:11+00:00",
-                      "createdAtUtc": "2026-09-10T22:03:11+00:00"
-                    }
-                  ],
-                  "skip": 0,
-                  "take": 50,
-                  "totalCount": 2
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          },
-          {
-            "ApiToken": [ ]
-          }
-        ]
-      }
-    },
     "/api/web-listen-settings": {
       "get": {
         "tags": [
@@ -30466,6 +30572,27 @@
         "additionalProperties": false,
         "description": "Describes the stored entry and the state of its built-in list after a custom entry request."
       },
+      "DeliveryAttemptOutcome": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "statusCode": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "errorMessage": {
+            "type": "string",
+            "nullable": true
+          },
+          "isPermanent": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "DhcpCoreSettingsDetail": {
         "type": "object",
         "properties": {
@@ -32888,7 +33015,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "This class carries a DNS rewrite, as returned by the list, get and write endpoints of\n`/api/dns-rewrites`. Nothing in it is secret, so there is no reveal-once handling as\nwith `TsigKeyDetail` or `WebhookSubscriptionDetail`."
+        "description": "This class carries a DNS rewrite, as returned by the list, get and write endpoints of\n`/api/dns-rewrites`. Nothing in it is secret, so there is no reveal-once handling as\nwith `TsigKeyDetail` or `NotificationChannelDetail`."
       },
       "DnsRewriteDetailPagedResult": {
         "type": "object",
@@ -34328,6 +34455,447 @@
         },
         "additionalProperties": false,
         "description": "This record describes one managed service, as listed by\n`GET /api/services`: a DNS transport listener or background maintenance loop, and\nwhether it is running."
+      },
+      "NotificationChannelCreateRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The channel name, unique across channel kinds.",
+            "nullable": true
+          },
+          "kind": {
+            "$ref": "#/components/schemas/NotificationChannelKindEnum"
+          },
+          "eventTypeNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The event names selected from the notification catalog.",
+            "nullable": true
+          },
+          "targetUrl": {
+            "type": "string",
+            "description": "The webhook's absolute HTTP or HTTPS destination.",
+            "nullable": true
+          },
+          "authMode": {
+            "$ref": "#/components/schemas/WebhookAuthModeEnum"
+          },
+          "authCredentials": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "nullable": true
+            },
+            "description": "The webhook's replacement `BearerToken` or `Username` and `Password`.",
+            "nullable": true
+          },
+          "payloadTemplate": {
+            "type": "string",
+            "description": "The optional webhook body template. An omitted template sends the standard JSON event envelope.",
+            "nullable": true
+          },
+          "payloadContentType": {
+            "type": "string",
+            "description": "The webhook body media type, defaulting to `application/json`.",
+            "nullable": true
+          },
+          "emailRecipients": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "One to twenty recipient addresses for an email channel.",
+            "nullable": true
+          },
+          "emailSubjectTemplate": {
+            "type": "string",
+            "description": "The email subject template.",
+            "nullable": true
+          },
+          "emailBodyTemplate": {
+            "type": "string",
+            "description": "The email HTML body template.",
+            "nullable": true
+          },
+          "maxDeliveryAttempts": {
+            "type": "integer",
+            "description": "The positive attempt limit. Defaults to five for webhooks and two for email.",
+            "format": "int32",
+            "nullable": true
+          },
+          "isDisabled": {
+            "type": "boolean",
+            "description": "Pauses automatic notification delivery."
+          },
+          "comments": {
+            "type": "string",
+            "description": "Optional operator notes.",
+            "nullable": true
+          },
+          "enableHmacSigning": {
+            "type": "boolean",
+            "description": "Signs webhook requests with the supplied or generated secret."
+          },
+          "hmacSigningSecret": {
+            "type": "string",
+            "description": "The optional webhook signing secret. If omitted, Ninlil generates it.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Creates a channel and optionally provisions its webhook signing secret."
+      },
+      "NotificationChannelCreateResponse": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "$ref": "#/components/schemas/NotificationChannelDetail"
+          },
+          "authCredentials": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "nullable": true
+            },
+            "description": "The outbound credentials supplied at creation, if any.",
+            "nullable": true
+          },
+          "hmacSigningSecret": {
+            "type": "string",
+            "description": "The new webhook signing secret, if signing is enabled.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Returns the created channel and its initial webhook secrets once."
+      },
+      "NotificationChannelDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The channel identifier.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The operator-chosen channel name.",
+            "nullable": true
+          },
+          "kind": {
+            "$ref": "#/components/schemas/NotificationChannelKindEnum"
+          },
+          "eventTypeNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The subscribed event names.",
+            "nullable": true
+          },
+          "targetUrl": {
+            "type": "string",
+            "description": "The target URL for a webhook channel.",
+            "nullable": true
+          },
+          "authMode": {
+            "$ref": "#/components/schemas/WebhookAuthModeEnum"
+          },
+          "hasHmacSigningSecret": {
+            "type": "boolean",
+            "description": "Whether webhook signing is enabled."
+          },
+          "payloadTemplate": {
+            "type": "string",
+            "description": "The optional webhook body template.",
+            "nullable": true
+          },
+          "payloadContentType": {
+            "type": "string",
+            "description": "The webhook body media type, when configured.",
+            "nullable": true
+          },
+          "emailRecipients": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The recipient addresses for an email channel.",
+            "nullable": true
+          },
+          "emailSubjectTemplate": {
+            "type": "string",
+            "description": "The email subject template.",
+            "nullable": true
+          },
+          "emailBodyTemplate": {
+            "type": "string",
+            "description": "The email HTML body template.",
+            "nullable": true
+          },
+          "maxDeliveryAttempts": {
+            "type": "integer",
+            "description": "The limit for attempts of one delivery.",
+            "format": "int32"
+          },
+          "isDisabled": {
+            "type": "boolean",
+            "description": "Whether automatic delivery is paused."
+          },
+          "comments": {
+            "type": "string",
+            "description": "Optional operator notes.",
+            "nullable": true
+          },
+          "createdAtUtc": {
+            "type": "string",
+            "description": "The channel creation time.",
+            "format": "date-time"
+          },
+          "updatedAtUtc": {
+            "type": "string",
+            "description": "The last modification time, if any.",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Returns the channel's settings and timestamps without credentials or signing secrets."
+      },
+      "NotificationChannelDetailPagedResult": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationChannelDetail"
+            },
+            "description": "The page's items.",
+            "nullable": true
+          },
+          "skip": {
+            "type": "integer",
+            "description": "How many items were skipped before this page began.",
+            "format": "int32"
+          },
+          "take": {
+            "type": "integer",
+            "description": "The maximum number of items this page could contain.",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "description": "The total number of items across every page.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "This class wraps one page of a larger list, the shape the paginated list endpoints return.\nPaging is by offset and limit: with a capped page size that is enough at homelab and\nsmall-office scale, so cursor-based paging is not needed."
+      },
+      "NotificationChannelKindEnum": {
+        "enum": [
+          "Webhook",
+          "Email"
+        ],
+        "type": "string"
+      },
+      "NotificationChannelWriteRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The channel name, unique across channel kinds.",
+            "nullable": true
+          },
+          "kind": {
+            "$ref": "#/components/schemas/NotificationChannelKindEnum"
+          },
+          "eventTypeNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The event names selected from the notification catalog.",
+            "nullable": true
+          },
+          "targetUrl": {
+            "type": "string",
+            "description": "The webhook's absolute HTTP or HTTPS destination.",
+            "nullable": true
+          },
+          "authMode": {
+            "$ref": "#/components/schemas/WebhookAuthModeEnum"
+          },
+          "authCredentials": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "nullable": true
+            },
+            "description": "The webhook's replacement `BearerToken` or `Username` and `Password`.",
+            "nullable": true
+          },
+          "payloadTemplate": {
+            "type": "string",
+            "description": "The optional webhook body template. An omitted template sends the standard JSON event envelope.",
+            "nullable": true
+          },
+          "payloadContentType": {
+            "type": "string",
+            "description": "The webhook body media type, defaulting to `application/json`.",
+            "nullable": true
+          },
+          "emailRecipients": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "One to twenty recipient addresses for an email channel.",
+            "nullable": true
+          },
+          "emailSubjectTemplate": {
+            "type": "string",
+            "description": "The email subject template.",
+            "nullable": true
+          },
+          "emailBodyTemplate": {
+            "type": "string",
+            "description": "The email HTML body template.",
+            "nullable": true
+          },
+          "maxDeliveryAttempts": {
+            "type": "integer",
+            "description": "The positive attempt limit. Defaults to five for webhooks and two for email.",
+            "format": "int32",
+            "nullable": true
+          },
+          "isDisabled": {
+            "type": "boolean",
+            "description": "Pauses automatic notification delivery."
+          },
+          "comments": {
+            "type": "string",
+            "description": "Optional operator notes.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Defines the common settings and the fields for either a webhook or an email channel."
+      },
+      "NotificationDeliveryDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The delivery identifier.",
+            "format": "uuid"
+          },
+          "channelId": {
+            "type": "string",
+            "description": "The destination channel identifier.",
+            "format": "uuid"
+          },
+          "channelName": {
+            "type": "string",
+            "description": "The channel name at the time of delivery.",
+            "nullable": true
+          },
+          "channelKind": {
+            "$ref": "#/components/schemas/NotificationChannelKindEnum"
+          },
+          "eventTypeName": {
+            "type": "string",
+            "description": "The registered event name.",
+            "nullable": true
+          },
+          "payload": {
+            "type": "string",
+            "description": "The rendered body captured once and reused on retries.",
+            "nullable": true
+          },
+          "status": {
+            "$ref": "#/components/schemas/NotificationDeliveryStatusEnum"
+          },
+          "attemptCount": {
+            "type": "integer",
+            "description": "The attempts made so far.",
+            "format": "int32"
+          },
+          "maxAttempts": {
+            "type": "integer",
+            "description": "The attempt limit at the time the delivery was created.",
+            "format": "int32"
+          },
+          "lastAttemptedAtUtc": {
+            "type": "string",
+            "description": "The last attempt time, if any.",
+            "format": "date-time",
+            "nullable": true
+          },
+          "nextRetryDueUtc": {
+            "type": "string",
+            "description": "When the pending delivery next attempts delivery, if applicable.",
+            "format": "date-time",
+            "nullable": true
+          },
+          "lastHttpStatusCode": {
+            "type": "integer",
+            "description": "The receiver's latest HTTP status, when applicable.",
+            "format": "int32",
+            "nullable": true
+          },
+          "lastErrorMessage": {
+            "type": "string",
+            "description": "The last failure, if any.",
+            "nullable": true
+          },
+          "completedAtUtc": {
+            "type": "string",
+            "description": "The time a final status was reached, if any.",
+            "format": "date-time",
+            "nullable": true
+          },
+          "createdAtUtc": {
+            "type": "string",
+            "description": "The time the delivery entered the history.",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Returns a stored notification delivery and its latest attempt state."
+      },
+      "NotificationDeliveryDetailPagedResult": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationDeliveryDetail"
+            },
+            "description": "The page's items.",
+            "nullable": true
+          },
+          "skip": {
+            "type": "integer",
+            "description": "How many items were skipped before this page began.",
+            "format": "int32"
+          },
+          "take": {
+            "type": "integer",
+            "description": "The maximum number of items this page could contain.",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "description": "The total number of items across every page.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "This class wraps one page of a larger list, the shape the paginated list endpoints return.\nPaging is by offset and limit: with a capped page size that is enough at homelab and\nsmall-office scale, so cursor-based paging is not needed."
       },
       "NotificationDeliverySettingsDetail": {
         "type": "object",
@@ -36368,342 +36936,6 @@
         ],
         "type": "string"
       },
-      "WebhookDeliveryAttemptDetail": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "description": "The delivery's identifier.",
-            "format": "uuid"
-          },
-          "subscriptionId": {
-            "type": "string",
-            "description": "The identifier of the subscription the delivery is for.",
-            "format": "uuid"
-          },
-          "subscriptionName": {
-            "type": "string",
-            "description": "The subscription's name when the delivery was created, so the record stays meaningful if\nthe subscription is renamed or deleted.",
-            "nullable": true
-          },
-          "eventTypeName": {
-            "type": "string",
-            "description": "The registered event type name the delivery carries (for example `\"DnsZoneChanged\"`).",
-            "nullable": true
-          },
-          "payloadJson": {
-            "type": "string",
-            "description": "The JSON request body sent on every attempt. It is captured once, when the delivery is\ncreated, so a retry, even after a restart, sends the same bytes.",
-            "nullable": true
-          },
-          "status": {
-            "$ref": "#/components/schemas/NotificationDeliveryStatusEnum"
-          },
-          "attemptCount": {
-            "type": "integer",
-            "description": "How many attempts have been made so far.",
-            "format": "int32"
-          },
-          "maxAttempts": {
-            "type": "integer",
-            "description": "The most attempts the delivery may make: the subscription's\n`WebhookSubscriptionDetail.maxDeliveryAttempts` when the delivery was created.",
-            "format": "int32"
-          },
-          "lastAttemptedAtUtc": {
-            "type": "string",
-            "description": "When the last attempt was made, or null if none has been.",
-            "format": "date-time",
-            "nullable": true
-          },
-          "nextRetryDueUtc": {
-            "type": "string",
-            "description": "When the next retry is due, or null once `status` is final.",
-            "format": "date-time",
-            "nullable": true
-          },
-          "lastHttpStatusCode": {
-            "type": "integer",
-            "description": "The HTTP status code the receiver returned to the last attempt, or null\nif that attempt failed before a response arrived.",
-            "format": "int32",
-            "nullable": true
-          },
-          "lastErrorMessage": {
-            "type": "string",
-            "description": "A short description of the last failure, or null if the last attempt succeeded.",
-            "nullable": true
-          },
-          "completedAtUtc": {
-            "type": "string",
-            "description": "When the delivery reached a final status, or null while it is pending.",
-            "format": "date-time",
-            "nullable": true
-          },
-          "createdAtUtc": {
-            "type": "string",
-            "description": "When the delivery was first recorded.",
-            "format": "date-time"
-          }
-        },
-        "additionalProperties": false,
-        "description": "This class carries one webhook delivery and its attempts so far, as returned by\n`GET /api/webhooks/{id}/delivery-attempts` from the stored attempt history. It is\nread-only: only the webhook delivery and its retry job write deliveries, as they make\nattempts."
-      },
-      "WebhookDeliveryAttemptDetailPagedResult": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/WebhookDeliveryAttemptDetail"
-            },
-            "description": "The page's items.",
-            "nullable": true
-          },
-          "skip": {
-            "type": "integer",
-            "description": "How many items were skipped before this page began.",
-            "format": "int32"
-          },
-          "take": {
-            "type": "integer",
-            "description": "The maximum number of items this page could contain.",
-            "format": "int32"
-          },
-          "totalCount": {
-            "type": "integer",
-            "description": "The total number of items across every page.",
-            "format": "int32"
-          }
-        },
-        "additionalProperties": false,
-        "description": "This class wraps one page of a larger list, the shape the paginated list endpoints return.\nPaging is by offset and limit: with a capped page size that is enough at homelab and\nsmall-office scale, so cursor-based paging is not needed."
-      },
-      "WebhookSubscriptionCreateRequest": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "An operator-chosen, human-readable, unique name for the subscription.",
-            "nullable": true
-          },
-          "targetUrl": {
-            "type": "string",
-            "description": "The absolute http or https URL every matching event is POSTed to.",
-            "nullable": true
-          },
-          "eventTypeNames": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "The event types to deliver, by name. Only the\nseven types webhooks deliver are accepted: `DnsZoneChanged`, `DnsCacheEvicted`,\n`DnssecZoneResigningCompleted`, `AcmeCertificateRenewalSucceeded`,\n`AcmeCertificateRenewalFailed`, `CloudDnsZoneSyncFailed` and\n`TrustAnchorRollover`; any other name returns 400.",
-            "nullable": true
-          },
-          "authMode": {
-            "$ref": "#/components/schemas/WebhookAuthModeEnum"
-          },
-          "authCredentials": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string",
-              "nullable": true
-            },
-            "description": "The delivery POST's credentials, required when `authMode` is not `None`:\n`{\"BearerToken\":\"...\"}` for `Bearer`, or\n`{\"Username\":\"...\",\"Password\":\"...\"}` for `Basic`. They always come from the\noperator (the server never generates them) and are returned once, in this endpoint's\nresponse.",
-            "nullable": true
-          },
-          "enableHmacSigning": {
-            "type": "boolean",
-            "description": "Whether deliveries are signed with an HMAC secret in the `X-Ninlil-Signature` header,\nso the receiver can verify them."
-          },
-          "hmacSigningSecret": {
-            "type": "string",
-            "description": "The HMAC signing secret, used only when `enableHmacSigning` is\ntrue. When omitted, a random 32-byte secret is generated. Either way the\nplaintext secret is shown once, in this endpoint's response. Neither `PUT` nor\n`PATCH` can change it, as with a TSIG key's secret (see\n`TsigKeyWriteRequest`); to rotate or remove it, delete and recreate the\nsubscription.",
-            "nullable": true
-          },
-          "maxDeliveryAttempts": {
-            "type": "integer",
-            "description": "How many times one event is attempted before the delivery is given up. Must be positive;\ndefaults to 5.",
-            "format": "int32"
-          },
-          "isDisabled": {
-            "type": "boolean",
-            "description": "Whether the subscription is disabled."
-          },
-          "comments": {
-            "type": "string",
-            "description": "Free-form operator notes about the subscription.",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false,
-        "description": "This class carries the fields used to create a new outbound webhook subscription\n(`POST /api/webhooks`). `WebhookSubscriptionCreateResponse` is the only\nplace `authCredentials` and the HMAC signing secret are ever returned."
-      },
-      "WebhookSubscriptionCreateResponse": {
-        "type": "object",
-        "properties": {
-          "subscription": {
-            "$ref": "#/components/schemas/WebhookSubscriptionDetail"
-          },
-          "authCredentials": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string",
-              "nullable": true
-            },
-            "description": "The delivery POST's credentials, or null when\n`WebhookSubscriptionDetail.authMode` is `None`.",
-            "nullable": true
-          },
-          "hmacSigningSecret": {
-            "type": "string",
-            "description": "The HMAC signing secret, as supplied or generated, or null when signing\nis off.",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false,
-        "description": "This class carries a newly created webhook subscription with its plaintext credentials\nand, if signing is on, its plaintext HMAC signing secret. It is the only response that\nincludes either: like every secret-bearing entity, a secret is revealed once at creation."
-      },
-      "WebhookSubscriptionDetail": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "description": "The subscription's identifier.",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string",
-            "description": "The subscription's name.",
-            "nullable": true
-          },
-          "targetUrl": {
-            "type": "string",
-            "description": "The absolute URL every matching event is POSTed to.",
-            "nullable": true
-          },
-          "eventTypeNames": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "The event types the subscription receives.",
-            "nullable": true
-          },
-          "authMode": {
-            "$ref": "#/components/schemas/WebhookAuthModeEnum"
-          },
-          "hasHmacSigningSecret": {
-            "type": "boolean",
-            "description": "Whether the subscription has an HMAC signing secret, so a caller can tell that signing is\non without the secret being exposed."
-          },
-          "maxDeliveryAttempts": {
-            "type": "integer",
-            "description": "How many times one event is attempted.",
-            "format": "int32"
-          },
-          "isDisabled": {
-            "type": "boolean",
-            "description": "Whether the subscription is disabled."
-          },
-          "comments": {
-            "type": "string",
-            "description": "Free-form operator notes about the subscription.",
-            "nullable": true
-          },
-          "createdAtUtc": {
-            "type": "string",
-            "description": "When the subscription was created.",
-            "format": "date-time"
-          },
-          "updatedAtUtc": {
-            "type": "string",
-            "description": "When the subscription was last modified, or null if never.",
-            "format": "date-time",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false,
-        "description": "This class carries a webhook subscription without its secrets, as returned by the list and\nget endpoints and nested in `WebhookSubscriptionCreateResponse`, the one\nresponse that includes `WebhookSubscriptionCreateResponse.authCredentials` and\n`WebhookSubscriptionCreateResponse.hmacSigningSecret`."
-      },
-      "WebhookSubscriptionDetailPagedResult": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/WebhookSubscriptionDetail"
-            },
-            "description": "The page's items.",
-            "nullable": true
-          },
-          "skip": {
-            "type": "integer",
-            "description": "How many items were skipped before this page began.",
-            "format": "int32"
-          },
-          "take": {
-            "type": "integer",
-            "description": "The maximum number of items this page could contain.",
-            "format": "int32"
-          },
-          "totalCount": {
-            "type": "integer",
-            "description": "The total number of items across every page.",
-            "format": "int32"
-          }
-        },
-        "additionalProperties": false,
-        "description": "This class wraps one page of a larger list, the shape the paginated list endpoints return.\nPaging is by offset and limit: with a capped page size that is enough at homelab and\nsmall-office scale, so cursor-based paging is not needed."
-      },
-      "WebhookSubscriptionWriteRequest": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "The subscription's name.",
-            "nullable": true
-          },
-          "targetUrl": {
-            "type": "string",
-            "description": "The absolute URL every matching event is POSTed to.",
-            "nullable": true
-          },
-          "eventTypeNames": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "The event types to deliver, replacing the whole set. Only the seven types webhooks deliver are accepted; any other name returns 400.",
-            "nullable": true
-          },
-          "authMode": {
-            "$ref": "#/components/schemas/WebhookAuthModeEnum"
-          },
-          "authCredentials": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string",
-              "nullable": true
-            },
-            "description": "The delivery POST's credentials, replacing the stored ones.",
-            "nullable": true
-          },
-          "maxDeliveryAttempts": {
-            "type": "integer",
-            "description": "How many times one event is attempted. Must be positive; defaults to 5.",
-            "format": "int32"
-          },
-          "isDisabled": {
-            "type": "boolean",
-            "description": "Whether the subscription is disabled."
-          },
-          "comments": {
-            "type": "string",
-            "description": "Free-form operator notes about the subscription.",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false,
-        "description": "This class carries the fields used to fully replace an existing webhook subscription's\nsettings and credentials (`PUT /api/webhooks/{id}`). Unlike a TSIG key's generated\nsecret, `authCredentials` comes from the operator, who already knows the value,\nso a `PUT` replaces it too, as with `CloudProviderCredentialWriteRequest`.\nThe HMAC signing secret (see `WebhookSubscriptionCreateRequest.hmacSigningSecret`)\ncannot be changed this way; delete and recreate the subscription instead."
-      },
       "ZoneCaaReconciliationResponse": {
         "type": "object",
         "properties": {
@@ -37499,6 +37731,9 @@
       "name": "NinlilWeb"
     },
     {
+      "name": "NotificationChannels"
+    },
+    {
       "name": "NotificationDeliverySettings"
     },
     {
@@ -37584,9 +37819,6 @@
     },
     {
       "name": "Users"
-    },
-    {
-      "name": "Webhooks"
     },
     {
       "name": "WebListenSettings"

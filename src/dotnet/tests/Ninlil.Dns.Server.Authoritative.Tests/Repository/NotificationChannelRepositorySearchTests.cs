@@ -8,7 +8,7 @@ namespace Ninlil.Dns.Server.Authoritative.Tests.Repository;
 /// <summary>
 ///     This class tests the paging of <see cref="Ninlil.Dns.Data.EntityFrameworkCore.Repository.NotificationChannelRepository" /> (<c>SearchAsync</c>, <c>CountAsync</c>) against a
 ///     temporary SQLite database (<see cref="RepositorySearchTestHost" />): the page is cut by the
-///     database with <c>ORDER BY</c>/<c>OFFSET</c>/<c>LIMIT</c>, as <c>WebhooksController</c>'s listing needs, rather
+///     database with <c>ORDER BY</c>/<c>OFFSET</c>/<c>LIMIT</c>, as <c>NotificationChannelsController</c>'s listing needs, rather
 ///     than in memory. This pages the
 ///     channels themselves, not their delivery attempts.
 /// </summary>

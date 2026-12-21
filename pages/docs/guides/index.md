@@ -37,7 +37,7 @@ One page for each task area. The README holds the complete text of every guide:
 
 | Guide | Use it to |
 |---|---|
-| [Clustering, events and webhooks](operations/clustering.md) | Join servers and send events out |
+| [Clustering, events and notifications](operations/clustering.md) | Join servers and send events out |
 | [Storage](operations/storage.md) | Choose or switch the database |
 | [Backup and restore](operations/backup-and-restore.md) | Keep and recover the whole system |
 | [Self-update](operations/self-update.md) | Learn about newer releases |

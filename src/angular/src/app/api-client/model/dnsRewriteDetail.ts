@@ -11,7 +11,7 @@ import { DnsRewriteTargetKindEnum } from './dnsRewriteTargetKindEnum';
 
 
 /**
- * This class carries a DNS rewrite, as returned by the list, get and write endpoints of `/api/dns-rewrites`. Nothing in it is secret, so there is no reveal-once handling as with `TsigKeyDetail` or `WebhookSubscriptionDetail`.
+ * This class carries a DNS rewrite, as returned by the list, get and write endpoints of `/api/dns-rewrites`. Nothing in it is secret, so there is no reveal-once handling as with `TsigKeyDetail` or `NotificationChannelDetail`.
  */
 export interface DnsRewriteDetail { 
     /**
