@@ -71,6 +71,7 @@ public sealed class NotificationChannelsController(
     /// <summary>Lists the event names accepted when creating or editing a channel.</summary>
     [HttpGet("event-types")]
     [RequirePermission("notifications:read")]
+    [SwaggerResponseExample(StatusCodes.Status200OK, typeof(NotificationEventTypesExample))]
     public ActionResult<string[]> EventTypes() =>
         Ok(NotificationEventCatalog.EventTypeNames.ToArray());
 

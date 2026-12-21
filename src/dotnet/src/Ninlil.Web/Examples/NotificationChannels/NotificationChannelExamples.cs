@@ -7,6 +7,13 @@ using Swashbuckle.AspNetCore.Filters;
 // Define our namespace.
 namespace Ninlil.Web.Examples.NotificationChannels;
 
+/// <summary>Shows the current event catalog returned to clients choosing alert triggers.</summary>
+public sealed class NotificationEventTypesExample : IExamplesProvider<string[]>
+{
+    /// <inheritdoc />
+    public string[] GetExamples() => [.. NotificationEventCatalog.EventTypeNames];
+}
+
 /// <summary>Shows both channel kinds in the OpenAPI create operation.</summary>
 public sealed class NotificationChannelCreateRequestExample
     : IMultipleExamplesProvider<NotificationChannelCreateRequest>
@@ -35,11 +42,11 @@ public sealed class NotificationChannelCreateRequestExample
                 Name = "Email",
                 Value = new()
                 {
-                    Name = "DNS operator",
+                    Name = "Device and lease alerts",
                     Kind = NotificationChannelKindEnum.Email,
-                    EventTypeNames = ["DnsZoneChanged"],
+                    EventTypeNames = ["ClientDiscovered", "DhcpLeaseChanged"],
                     EmailRecipients = ["operator@example.test"],
-                    EmailSubjectTemplate = "DNS zone {{event.zoneName}} changed",
+                    EmailSubjectTemplate = "Ninlil alert for {{event.clientIdentifier}}",
                     EmailBodyTemplate = "<p>{{eventType}} occurred at {{occurredAtUtc}}.</p>",
                 },
             },
@@ -54,11 +61,11 @@ public sealed class NotificationChannelWriteRequestExample
     public NotificationChannelWriteRequest GetExamples() =>
         new()
         {
-            Name = "DNS operator",
+            Name = "Device and lease alerts",
             Kind = NotificationChannelKindEnum.Email,
-            EventTypeNames = ["DnsZoneChanged"],
+            EventTypeNames = ["ClientWentOffline", "ClientCameOnline", "ClientAddressChanged"],
             EmailRecipients = ["operator@example.test", "dns-team@example.test"],
-            EmailSubjectTemplate = "DNS zone {{event.zoneName}} changed",
+            EmailSubjectTemplate = "Ninlil alert for {{event.clientIdentifier}}",
             EmailBodyTemplate = "<p>{{eventType}} occurred at {{occurredAtUtc}}.</p>",
             MaxDeliveryAttempts = 2,
         };

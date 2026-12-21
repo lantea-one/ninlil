@@ -15,6 +15,11 @@ namespace Ninlil.Dns.Server.Notifications.Tests;
 /// </summary>
 public sealed class NotificationEventCatalogTests
 {
+    /// <summary>Discovery is available to both kinds of channel.</summary>
+    [Fact]
+    public void IsDeliverable_ForClientDiscovered_ReturnsTrue() =>
+        Assert.True(NotificationEventCatalog.IsDeliverable("ClientDiscovered"));
+
     [Fact]
     public void AddNinlilDnsServerNotifications_RegistersOneSubscriberForEachCatalogTypeAndNoOther()
     {
@@ -44,7 +49,7 @@ public sealed class NotificationEventCatalogTests
             NotificationEventCatalog.EventTypes.OrderBy(type => type.Name),
             registeredEventTypes.OrderBy(type => type.Name)
         );
-        Assert.Equal(7, registeredEventTypes.Count);
+        Assert.Equal(12, registeredEventTypes.Count);
     }
 
     [Fact]

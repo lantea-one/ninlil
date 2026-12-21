@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Server.Core.Events;
 
 // Define our namespace.
@@ -94,6 +95,8 @@ public static partial class NotificationTemplateRenderer
     internal static IDnsServerEvent CreateTestEvent(string eventTypeName)
     {
         const string exampleName = "example.test";
+        const string exampleIdentifier = "02:00:00:00:00:01";
+        const string exampleAddress = "192.0.2.12";
         DateTimeOffset now = DateTimeOffset.UtcNow;
 
         return eventTypeName switch
@@ -123,6 +126,46 @@ public static partial class NotificationTemplateRenderer
                 "Example zone sync failure"
             ),
             "TrustAnchorRollover" => new TrustAnchorRolloverEvent(now, 12345, "Valid"),
+            "ClientDiscovered" => new ClientDiscoveredEvent(
+                now,
+                Guid.Empty,
+                exampleName,
+                exampleIdentifier,
+                exampleAddress
+            ),
+            "ClientWentOffline" => new ClientWentOfflineEvent(
+                now,
+                Guid.Empty,
+                exampleName,
+                exampleIdentifier,
+                exampleAddress
+            ),
+            "ClientCameOnline" => new ClientCameOnlineEvent(
+                now,
+                Guid.Empty,
+                exampleName,
+                exampleIdentifier,
+                exampleAddress
+            ),
+            "ClientAddressChanged" => new ClientAddressChangedEvent(
+                now,
+                Guid.Empty,
+                exampleName,
+                exampleIdentifier,
+                exampleAddress
+            ),
+            "DhcpLeaseChanged" => new DhcpLeaseChangedEvent(
+                now,
+                Guid.Empty,
+                DhcpLeaseChangeKindEnum.Granted
+            )
+            {
+                IpAddress = exampleAddress,
+                ClientIdentifier = exampleIdentifier,
+                HostName = exampleName,
+                ScopeName = "Example scope",
+                ProtocolVersion = InternetProtocolVersionEnum.IPv4,
+            },
             _ => throw new ArgumentOutOfRangeException(nameof(eventTypeName)),
         };
     }
