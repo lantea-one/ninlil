@@ -13,6 +13,10 @@ outside Forgejo.
 
 ### Added
 
+- **DNS answers can use node-local hosts files.** Configure ordered paths, domain
+  expansion and TTL in the console and inspect load status. See [Hosts files](./README.md#hosts-files)
+  ([#173](https://git.lantea.one/lantea-one/ninlil/issues/173)).
+
 - **DHCP scopes support exclusions and known clients.** Set ranges and admission policy in
   the console, reserve active leases from the lease list, and configure DHCPv4 conflict
   detection in DHCP settings. See the [DHCP guide](./pages/docs/guides/dhcp/dhcp.md)

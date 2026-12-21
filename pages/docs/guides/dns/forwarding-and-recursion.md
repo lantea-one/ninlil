@@ -9,8 +9,8 @@ in two ways:
   following the delegations down to the server that holds the answer.
 
 Both are off by default, because a server that answers anyone can be misused in an attack. A query
-reaches them in this order: a name inside a zone Ninlil hosts is answered from the zone, otherwise
-Ninlil tries forwarding if it is on, and if no forwarder answered it tries recursion if that is on.
+reaches them in this order: a name inside a zone Ninlil hosts is answered from the zone.
+Next, a hosts file can supply an address or reverse answer. Otherwise, Ninlil tries forwarding if it is on, and if no forwarder answered it tries recursion if that is on.
 Ninlil validates DNSSEC for forwarded and recursive answers.
 
 ## Home network defaults
@@ -35,13 +35,13 @@ DNS server for a private network, add a forwarder zone for `168.192.in-addr.arpa
        override it. If several zones contain the name, a scope whose address range includes
        the client takes priority. Zone name breaks ties. Once the lease record disappears
        from the zone cache, it stops answering.
-    2. **Hosts files.** This position is reserved for hosts-file lookups. File import is
-       not yet available.
+    2. **Hosts files.** Configured hosts files answer A and AAAA questions for bare names.
+       A name with no address of the requested family returns NODATA.
     3. **Local domain.** Set `DnsServer:Hygiene:LocalDomain` to `lan` to try `printer.lan`
        for `printer.` in a zone Ninlil hosts. An empty value (the default) disables this step.
        A forwarder zone cannot supply these answers. The reply uses the bare owner and stored
        TTL. For a CNAME, the client follows the alias. This lookup expands a query, whereas
-       the planned hosts-file `ExpandDomain` setting adds a qualified name for a file entry.
+       the hosts-file `ExpandDomain` setting adds a qualified name for a file entry.
     4. **Unknown names.** Ninlil returns NXDOMAIN without an SOA so that a new registration
        can be found immediately. Set `DnsServer:Hygiene:KeepSingleLabelNamesLocal` to `false`
        to allow unknown names upstream. Local lookups still run first.
@@ -84,6 +84,65 @@ To check the defaults, run `dig @127.0.0.1 -p 15300 -x 192.168.1.1` and
 conditional forwarder. The trailing dot keeps the client from appending a search domain.
 Ninlil rejects standard queries containing multiple questions with FORMERR before choosing
 an upstream ([RFC 9619 §4](https://www.rfc-editor.org/rfc/rfc9619.html#section-4)).
+
+## Hosts files
+
+Ninlil can answer A, AAAA and PTR queries from files on the server. The default path list
+is empty. Add `/etc/hosts` on Linux or `C:\Windows\System32\drivers\etc\hosts` on Windows
+to use the system hosts file. A directory adds its regular files in name order. Ninlil
+skips symlinks inside directories and does not recurse. Paths apply to this node only.
+
+Open **Presets & Settings → Hosts Files** to edit the ordered paths, expand bare names with a domain
+and set the answer TTL and polling interval. With expansion set to `lan`, a file entry
+`printer` also answers as `printer.lan`. The first name for an address supplies its PTR
+answer, using the expanded name when applicable. Filtering, rewrites and authoritative zones take precedence over hosts files.
+
+For a bare name such as `printer`, the local-name check runs when the client requests
+recursion and has permission to use it. Ninlil checks DHCP registrations, hosts files
+and the local domain in that order before using a global upstream. A matching conditional
+forwarder takes precedence. The expanded name `printer.lan` can also answer clients
+without recursion access.
+
+An A or AAAA query for a known name with no address of that family returns NODATA.
+Other types such as MX and TXT continue to the next resolver. The TTL defaults to 60 seconds.
+Expansion creates an additional name in the table. The DNS hygiene local domain instead
+tries a qualified name in a local zone after DHCP and hosts files miss.
+
+For example, create `/etc/ninlil/hosts.d` and put `192.0.2.5 printer laser` in a file there.
+To load the system file first and the directory second, send this JSON to
+`PATCH /api/hosts-files-settings` on the node that owns those paths.
+
+```json
+{
+  "paths": ["/etc/hosts", "/etc/ninlil/hosts.d"],
+  "expandDomain": "lan",
+  "timeToLiveSeconds": 60,
+  "pollInterval": "00:00:30"
+}
+```
+
+Both `printer.lan` and `laser.lan` now point to `192.0.2.5`. The PTR answer is
+`printer.lan` unless an earlier file already names that address. Set `paths` to `[]`
+to stop using hosts files. An empty `expandDomain` disables expansion.
+
+Ninlil watches files and checks sizes and modification times every 30 seconds by default.
+A reload publishes the whole table at once without restarting the server.
+An unreadable or missing configured path keeps
+its last loaded entries until it becomes readable, is removed from the configuration or Ninlil restarts.
+Removing a file from a readable directory removes its entries. The status table shows
+load errors and invalid line counts without exposing rejected file contents.
+
+The service reads files as its operating-system account. Grant
+`hostsfilessettings:write` only to administrators who may choose any file that account
+can read. The settings API is at `GET/PATCH /api/hosts-files-settings` and
+`GET /api/hosts-files-settings/status` reports load status with
+`hostsfilessettings:read`.
+
+The list accepts 32 paths. TTL ranges from 1 to 86400 seconds and polling from one
+second to one day. The loader limits each file to 16 MiB, the total to 1,000,000 parsed
+names and the file count to 4096. To fit a DNS message, a single name serves up to
+4000 distinct IPv4 and 2048 distinct IPv6 addresses in file order. Ninlil logs a warning
+when an answer reaches the limit and has to omit more addresses.
 
 ## Before you start
 
