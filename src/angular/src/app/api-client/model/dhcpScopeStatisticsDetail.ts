@@ -26,7 +26,7 @@ export interface DhcpScopeStatisticsDetail {
     protocolVersion?: InternetProtocolVersionEnum;
     kind?: DhcpScopeKindEnum;
     /**
-     * How many slots the scope\'s range holds, as a decimal string. A slot is an address for an `AddressAssignment` scope, or a block-aligned delegable prefix for a `PrefixDelegation` scope.
+     * How many non-excluded slots the scope\'s range holds, as a decimal string. A slot is an address for an `AddressAssignment` scope, or a block-aligned delegable prefix for a `PrefixDelegation` scope.
      */
     totalSlots?: string | null;
     /**
@@ -42,7 +42,7 @@ export interface DhcpScopeStatisticsDetail {
      */
     reservedCount?: number;
     /**
-     * `totalSlots` minus every distinct slot held by a blocking lease or an                 enabled reservation, as a decimal string; never negative.
+     * `totalSlots` minus every distinct non-excluded slot held by a blocking lease or an                 enabled reservation, as a decimal string; never negative.
      */
     availableSlots?: string | null;
 }

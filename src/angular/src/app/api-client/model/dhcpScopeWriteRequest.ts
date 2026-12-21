@@ -73,6 +73,14 @@ export interface DhcpScopeWriteRequest {
      * The length, in bits, of each prefix the scope delegates. Required when `kind` is `PrefixDelegation`, and must be null otherwise.
      */
     delegatedPrefixLength?: number | null;
+    /**
+     * Single addresses and inclusive start-end ranges skipped by dynamic allocation.
+     */
+    excludedRanges?: Array<string> | null;
+    /**
+     * Whether admission requires a scope reservation or a known device in the client registry.
+     */
+    knownClientsOnly?: boolean;
 }
 export namespace DhcpScopeWriteRequest {
 }
