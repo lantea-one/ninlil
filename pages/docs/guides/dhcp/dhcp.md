@@ -246,9 +246,9 @@ its end (`NINLIL_DHCP_SERVER_CORE_LEASE_EXPIRY_SWEEP_INTERVAL`).
 
 ## Register leased names in DNS
 
-A scope with a DNS zone gets an `A` record (DHCPv6: `AAAA`) for each leased device that sends a
-host name. The zone must be a `Primary` or `CloudPrimary` zone ([Zones and
-records](../dns/zones-and-records.md)) and you need `zones:write`.
+Ninlil tries to register each leased device that sends a host name with an `A` record for
+DHCPv4 or an `AAAA` record for DHCPv6. Choose a [Primary or CloudPrimary zone](../dns/zones-and-records.md).
+Updating the scope requires `dhcpscopes:write`. The console uses `zones:read` to list zones.
 
 1. Name the zone for the scope. `<zone-id>` is the zone's `id`:
 
@@ -269,10 +269,32 @@ records](../dns/zones-and-records.md)) and you need `zones:write`.
     ```
 
 The record has a TTL of 300 seconds. Ninlil removes it when the lease is released, declined or
-expired. If the name holds a record that you entered, or belongs to another device's active lease,
-Ninlil writes no record and logs a Warning on every renewal: `DHCP->DNS registration refused for
-client <identifier> with host name <name>: owner name <fqdn> is unavailable because ...`. The
-device keeps its lease.
+expired.
+
+### Choose what happens when a name is taken
+
+After selecting a DNS zone, set **Host name conflict policy** on the scope form.
+A static record blocks the name for both IPv4 and IPv6. Another client's active lease
+keeps its name within the same address family.
+
+- **Refuse registration** (`Refuse`) is the default for new and existing scopes. The device
+  keeps its lease without a DNS registration. Ninlil logs `DHCP->DNS registration refused`
+  on every renewal while the conflict remains.
+- **Append a client suffix** (`AppendSuffix`) tries one alternative, such as
+  `laptop-a1b2c3.example.test`. The six hexadecimal digits come from the start of the
+  SHA-256 hash of the lease's client identifier encoded as UTF-8. Ninlil shortens the
+  original label as needed so the result fits in 63 octets. Renewals keep the same
+  suffixed name. If that name is taken too, Ninlil refuses registration and logs the
+  warning. The device still keeps its lease.
+
+To enable the suffix through the API, send the following patch.
+
+```bash
+curl -k -X PATCH https://127.0.0.1:18443/api/dhcp-scopes/<scope-id> -H 'Authorization: Bearer <token>' -H 'Content-Type: application/json' -d '{"hostNameConflictPolicy":"AppendSuffix"}'
+```
+
+Switching back to `Refuse` leaves existing suffixed records in place until the next
+event for each lease. Bare-name lookups use the registered label, including any suffix.
 
 ## Check that it worked
 

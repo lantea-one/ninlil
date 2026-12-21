@@ -4228,14 +4228,19 @@ for configuration variables.
 
 **Register leased names in DNS (optional).**
 
-5. Name the zone for the scope. A device that sends a host name then gets an `A` record in that
-   zone while its lease is active. The zone must be a `Primary` or `CloudPrimary` zone:
+5. Choose a `Primary` or `CloudPrimary` zone for the scope. Ninlil tries to register the host
+   name each device sends as an `A` or `AAAA` record while its lease is active.
 
    ```bash
    curl -k -X PATCH https://127.0.0.1:18443/api/dhcp-scopes/<scope-id> -H 'Authorization: Bearer <token>' -H 'Content-Type: application/json' -d '{"dnsZoneId":"<zone-id>"}'
    ```
 
    The answer is `204` with no body.
+
+   Once you choose a zone, the scope form shows **Host name conflict policy**. To try
+   a stable suffix when a name is taken, choose **Append a client suffix** or send
+   `{"hostNameConflictPolicy":"AppendSuffix"}` to the same PATCH endpoint. The
+   default is **Refuse registration** (`Refuse`).
 
 **Send one more option to every device of the scope (optional).**
 
@@ -4528,11 +4533,15 @@ for configuration variables.
   released, declined or expired, and keeps the PTR record in step when the zone manages PTR
   records (see [Zones and records](#zones-and-records)). Registration works for DHCPv6 leases
   while DHCPv4 runs as a relay.
-  **A name that is taken gets no record.** If the name holds a record that Ninlil's DHCP did not
-  write (an `A`, `AAAA`, `CNAME`, `NS` or `TXT` record you entered), or belongs to another
-  device's active lease, Ninlil writes no record and logs a Warning on every renewal, `DHCP->DNS
-  registration refused for client <identifier> with host name <name>: owner name <fqdn> is
-  unavailable because ...`. The device keeps its lease.
+  Static records block the name for both IPv4 and IPv6. Another active lease blocks it
+  within the same address family. On a conflict, `Refuse` leaves the device without a DNS
+  registration and logs a warning on every renewal.
+  `AppendSuffix` tries one alternative, such as `laptop-a1b2c3`. Ninlil uses the first six
+  hexadecimal digits of the SHA-256 hash of the lease's client identifier and shortens
+  the label as needed to keep it within 63 octets. Renewals keep that name. If it is
+  also taken, Ninlil refuses the registration and logs a warning. The device keeps its
+  lease in either case. Switching back to `Refuse` leaves the suffixed record in place
+  until the next lease event.
   In its DHCPv6 reply to a Client FQDN option, Ninlil sets `S=1` when it will try to register the
   name (the scope has an eligible zone and the device sent a name) and `N=1` otherwise (RFC 4704
   Section 4.1). `S=1` promises an attempt, not a result: a refused name still gets `S=1`.
@@ -4643,8 +4652,8 @@ for configuration variables.
 - *A reservation is ignored.* The identifier does not match. Compare it with the one in the lease
   list, and remember the `01:` prefix of option `61`.
 - *No DNS record for a device.* The scope needs a zone of type `Primary` or `CloudPrimary`, and
-  the device must send a host name. The log shows `DHCP->DNS registration refused` when the name is
-  taken.
+  the device must send a host name. Check the log for `DHCP->DNS registration refused`
+  if the requested name and any configured alternative are unavailable.
 - *The relay drops everything.* The log has `Dropping a DHCPv4 request this relay would otherwise
   forward: no upstream server addresses are configured
   (DhcpServer:Relay:Dhcpv4:UpstreamServerAddresses)`. Save `upstreamServerAddresses` and restart.
