@@ -17,9 +17,9 @@ describe('groupPermissionsByResource', () => {
   });
 
   it('sorts groups alphabetically by resource, regardless of input order', () => {
-    const groups = groupPermissionsByResource(['webhooks:read', 'clientgroups:read']);
+    const groups = groupPermissionsByResource(['notifications:read', 'clientgroups:read']);
 
-    expect(groups.map((group) => group.resource)).toEqual(['clientgroups', 'webhooks']);
+    expect(groups.map((group) => group.resource)).toEqual(['clientgroups', 'notifications']);
   });
 
   it('returns an empty array for an empty input', () => {

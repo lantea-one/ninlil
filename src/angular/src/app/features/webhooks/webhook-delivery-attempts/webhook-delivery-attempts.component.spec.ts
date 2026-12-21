@@ -4,7 +4,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
 import {
   WebhookAuthModeEnum,
-  WebhookDeliveryAttemptStatusEnum,
+  NotificationDeliveryStatusEnum,
   WebhooksService,
 } from '../../../api-client';
 import { Clipboard } from '@angular/cdk/clipboard';
@@ -54,7 +54,7 @@ describe('WebhookDeliveryAttemptsComponent', () => {
             subscriptionId: 'hook-1',
             subscriptionName: 'zone-change-notifier',
             eventTypeName: 'DnsZoneChanged',
-            status: WebhookDeliveryAttemptStatusEnum.Succeeded,
+            status: NotificationDeliveryStatusEnum.Succeeded,
             attemptCount: 1,
             maxAttempts: 5,
             lastAttemptedAtUtc: '2026-09-10T22:03:11+00:00',
@@ -123,14 +123,14 @@ describe('WebhookDeliveryAttemptsComponent', () => {
     const fixture = await createComponent();
 
     expect(
-      fixture.componentInstance.statusBadgeColor(WebhookDeliveryAttemptStatusEnum.Succeeded),
+      fixture.componentInstance.statusBadgeColor(NotificationDeliveryStatusEnum.Succeeded),
     ).toBe('success');
     expect(
-      fixture.componentInstance.statusBadgeColor(WebhookDeliveryAttemptStatusEnum.DeadLettered),
+      fixture.componentInstance.statusBadgeColor(NotificationDeliveryStatusEnum.DeadLettered),
     ).toBe('danger');
-    expect(
-      fixture.componentInstance.statusBadgeColor(WebhookDeliveryAttemptStatusEnum.Pending),
-    ).toBe('warning');
+    expect(fixture.componentInstance.statusBadgeColor(NotificationDeliveryStatusEnum.Pending)).toBe(
+      'warning',
+    );
   });
 
   it('shows an error message when loading the delivery history fails', async () => {

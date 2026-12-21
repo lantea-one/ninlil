@@ -728,7 +728,7 @@ export const routes: Routes = [
       {
         // Outbound webhook subscriptions (`/api/webhooks`) and their delivery history.
         path: 'webhooks',
-        canActivate: [permissionGuard('webhooks:read')],
+        canActivate: [permissionGuard('notifications:read')],
         children: [
           {
             path: '',
@@ -743,7 +743,7 @@ export const routes: Routes = [
               import('./features/webhooks/webhook-form/webhook-form.component').then(
                 (m) => m.WebhookFormComponent,
               ),
-            canActivate: [permissionGuard('webhooks:write')],
+            canActivate: [permissionGuard('notifications:write')],
           },
           {
             path: ':id/edit',
@@ -751,10 +751,10 @@ export const routes: Routes = [
               import('./features/webhooks/webhook-form/webhook-form.component').then(
                 (m) => m.WebhookFormComponent,
               ),
-            canActivate: [permissionGuard('webhooks:write')],
+            canActivate: [permissionGuard('notifications:write')],
           },
           // Read-only delivery attempts for one subscription
-          // (`GET /api/webhooks/{id}/delivery-attempts`), so only the parent's webhooks:read.
+          // (`GET /api/webhooks/{id}/delivery-attempts`), so only the parent's notifications:read.
           {
             path: ':id/deliveries',
             loadComponent: () =>
@@ -1055,7 +1055,7 @@ export const routes: Routes = [
               import('./features/settings/webhook-delivery-settings/webhook-delivery-settings.component').then(
                 (m) => m.WebhookDeliverySettingsComponent,
               ),
-            canActivate: [permissionGuard('webhookdeliverysettings:read')],
+            canActivate: [permissionGuard('notificationdeliverysettings:read')],
           },
           {
             path: 'pipeline',

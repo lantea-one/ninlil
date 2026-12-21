@@ -22,7 +22,7 @@ import { IfPermissionDirective } from '../../../shared/if-permission/if-permissi
 /**
  * This component is the "Webhook Delivery" settings page (`/settings/webhook-delivery`). It edits
  * `WebhookDeliveryOptions` through `GET` and `PATCH /api/webhook-delivery-settings`
- * (`webhookdeliverysettings:read`, `webhookdeliverysettings:write`): the retry backoff and HTTP
+ * (`notificationdeliverysettings:read`, `notificationdeliverysettings:write`): the retry backoff and HTTP
  * timeout shared by every webhook delivery. Each subscription's `MaxDeliveryAttempts` is set on
  * the subscription itself. The retry delays apply to the next attempt; `requestTimeout` applies
  * when the HTTP handler is next rebuilt (about every two minutes). The backend's note says which
