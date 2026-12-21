@@ -5,8 +5,8 @@ namespace Ninlil.Dns.Data.Integration.Tests.Replication;
 
 /// <summary>
 ///     This class covers <see cref="ReplicatedEngineHost.RetryOnPortConflictAsync" /> and
-///     <see cref="ReplicatedEngineHost.IsPortConflict" />, the retry that the MongoDB replica set
-///     host uses when Docker finds a reserved host port taken. It uses fake attempts that throw
+///     <see cref="ReplicatedEngineHost.IsPortConflict" />, the retry that MongoDB replica sets
+///     and Valkey use when Docker cannot publish a host port. It uses fake attempts that throw
 ///     Docker's message, so it needs no container and no real collision.
 /// </summary>
 public sealed class PortConflictRetryTests
@@ -18,8 +18,12 @@ public sealed class PortConflictRetryTests
     ///     This test checks that a port conflict costs a retry: cleanup runs and the next
     ///     attempt succeeds.
     /// </summary>
-    [Fact]
-    public async Task Retry_WhenTheFirstAttemptsFindAPortTaken_RunsAgainAfterCleanup()
+    [Theory]
+    [InlineData(DockerMessage)]
+    [InlineData(
+        "error while calling RootlessKit PortManager.AddPort(): listen tcp4 0.0.0.0:34380: bind: address already in use"
+    )]
+    public async Task Retry_WhenTheFirstAttemptsFindAPortTaken_RunsAgainAfterCleanup(string message)
     {
         List<int> attempts = [];
         int cleanups = 0;
@@ -29,7 +33,7 @@ public sealed class PortConflictRetryTests
             {
                 attempts.Add(number);
                 return number < 2
-                    ? Task.FromException(new InvalidOperationException(DockerMessage))
+                    ? Task.FromException(new InvalidOperationException(message))
                     : Task.CompletedTask;
             },
             () =>
