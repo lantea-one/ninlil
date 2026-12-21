@@ -61,7 +61,7 @@ export interface WebhooksServiceInterface {
     configuration: Configuration;
 
     /**
-     * This action lists webhook subscriptions, one page at a time, without their credentials or signing secrets. Requires &#x60;webhooks:read&#x60;.
+     * This action lists webhook subscriptions, one page at a time, without their credentials or signing secrets. Requires &#x60;notifications:read&#x60;.
      * 
      * @endpoint get /api/webhooks
 * @param requestParameters
@@ -69,7 +69,7 @@ export interface WebhooksServiceInterface {
     apiWebhooksGet(requestParameters: ApiWebhooksGetRequestParams, extraHttpRequestParams?: any): Observable<WebhookSubscriptionDetailPagedResult>;
 
     /**
-     * This action deletes a webhook subscription. Returns 404 for an unknown id. Requires &#x60;webhooks:write&#x60;.
+     * This action deletes a webhook subscription. Returns 404 for an unknown id. Requires &#x60;notifications:write&#x60;.
      * 
      * @endpoint delete /api/webhooks/{id}
 * @param requestParameters
@@ -77,7 +77,7 @@ export interface WebhooksServiceInterface {
     apiWebhooksIdDelete(requestParameters: ApiWebhooksIdDeleteRequestParams, extraHttpRequestParams?: any): Observable<{}>;
 
     /**
-     * This action lists one subscription\&#39;s delivery attempts, newest first, one page at a time: every delivery that the webhook delivery and its retry job have recorded for it, from the first try to its final outcome or pending retry. It is read only; the API has no way to create, edit or retry an attempt. Returns 404 for an unknown subscription. Requires &#x60;webhooks:read&#x60;.
+     * This action lists one subscription\&#39;s delivery attempts, newest first, one page at a time: every delivery that the webhook delivery and its retry job have recorded for it, from the first try to its final outcome or pending retry. It is read only; the API has no way to create, edit or retry an attempt. Returns 404 for an unknown subscription. Requires &#x60;notifications:read&#x60;.
      * 
      * @endpoint get /api/webhooks/{id}/delivery-attempts
 * @param requestParameters
@@ -85,7 +85,7 @@ export interface WebhooksServiceInterface {
     apiWebhooksIdDeliveryAttemptsGet(requestParameters: ApiWebhooksIdDeliveryAttemptsGetRequestParams, extraHttpRequestParams?: any): Observable<WebhookDeliveryAttemptDetailPagedResult>;
 
     /**
-     * This action returns one webhook subscription, without its credentials or signing secret. Returns 404 for an unknown id. Requires &#x60;webhooks:read&#x60;.
+     * This action returns one webhook subscription, without its credentials or signing secret. Returns 404 for an unknown id. Requires &#x60;notifications:read&#x60;.
      * 
      * @endpoint get /api/webhooks/{id}
 * @param requestParameters
@@ -93,7 +93,7 @@ export interface WebhooksServiceInterface {
     apiWebhooksIdGet(requestParameters: ApiWebhooksIdGetRequestParams, extraHttpRequestParams?: any): Observable<WebhookSubscriptionDetail>;
 
     /**
-     * This action updates a webhook subscription as an RFC 7396 merge patch: an absent field is unchanged, a JSON &#x60;null&#x60; clears a nullable field, and any other value replaces it. Changing &#x60;authMode&#x60; requires a matching &#x60;authCredentials&#x60; in the same patch. The HMAC signing secret cannot be changed. Requires &#x60;webhooks:write&#x60;.
+     * This action updates a webhook subscription as an RFC 7396 merge patch: an absent field is unchanged, a JSON &#x60;null&#x60; clears a nullable field, and any other value replaces it. Changing &#x60;authMode&#x60; requires a matching &#x60;authCredentials&#x60; in the same patch. The HMAC signing secret cannot be changed. Requires &#x60;notifications:write&#x60;.
      * 
      * @endpoint patch /api/webhooks/{id}
 * @param requestParameters
@@ -101,7 +101,7 @@ export interface WebhooksServiceInterface {
     apiWebhooksIdPatch(requestParameters: ApiWebhooksIdPatchRequestParams, extraHttpRequestParams?: any): Observable<{}>;
 
     /**
-     * This action replaces a webhook subscription\&#39;s settings and authentication credentials. The HMAC signing secret is left unchanged (see &#x60;WebhookSubscriptionWriteRequest&#x60;). Validation and errors are as for &#x60;POST /api/webhooks&#x60;, plus 404 for an unknown id. Requires &#x60;webhooks:write&#x60;.
+     * This action replaces a webhook subscription\&#39;s settings and authentication credentials. The HMAC signing secret is left unchanged (see &#x60;WebhookSubscriptionWriteRequest&#x60;). Validation and errors are as for &#x60;POST /api/webhooks&#x60;, plus 404 for an unknown id. Requires &#x60;notifications:write&#x60;.
      * 
      * @endpoint put /api/webhooks/{id}
 * @param requestParameters
@@ -109,7 +109,7 @@ export interface WebhooksServiceInterface {
     apiWebhooksIdPut(requestParameters: ApiWebhooksIdPutRequestParams, extraHttpRequestParams?: any): Observable<{}>;
 
     /**
-     * This action creates a webhook subscription. When HMAC signing is enabled and no secret is supplied, a random 32-byte secret is generated. The plaintext credentials and signing secret are returned in this response only; later reads never include them. Returns 400 for a missing name, a target that is not an absolute http(s) URL, an event type webhooks do not deliver, credentials that do not fit the auth mode, or a non-positive attempt limit, and 409 when the name is taken. Requires &#x60;webhooks:write&#x60;.
+     * This action creates a webhook subscription. When HMAC signing is enabled and no secret is supplied, a random 32-byte secret is generated. The plaintext credentials and signing secret are returned in this response only; later reads never include them. Returns 400 for a missing name, a target that is not an absolute http(s) URL, an event type webhooks do not deliver, credentials that do not fit the auth mode, or a non-positive attempt limit, and 409 when the name is taken. Requires &#x60;notifications:write&#x60;.
      * 
      * @endpoint post /api/webhooks
 * @param requestParameters

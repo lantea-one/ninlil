@@ -28,14 +28,14 @@ export interface WebhookDeliverySettingsServiceInterface {
     configuration: Configuration;
 
     /**
-     * This action returns the current webhook delivery settings. Requires &#x60;webhookdeliverysettings:read&#x60;.
+     * This action returns the current webhook delivery settings. Requires &#x60;notificationdeliverysettings:read&#x60;.
      * 
      * @endpoint get /api/webhook-delivery-settings
 */
     apiWebhookDeliverySettingsGet(extraHttpRequestParams?: any): Observable<WebhookDeliverySettingsDetail>;
 
     /**
-     * This action merges a partial update into &#x60;DnsServer:Webhooks:Delivery&#x60; as an RFC 7396 merge patch, written to the configuration file. The response note depends on whether &#x60;requestTimeout&#x60; was changed alone, with another field, or not at all. Returns 400 for a value that is not a positive TimeSpan. Requires &#x60;webhookdeliverysettings:write&#x60;.
+     * This action merges a partial update into &#x60;DnsServer:Webhooks:Delivery&#x60; as an RFC 7396 merge patch, written to the configuration file. The response note depends on whether &#x60;requestTimeout&#x60; was changed alone, with another field, or not at all. Returns 400 for a value that is not a positive TimeSpan. Requires &#x60;notificationdeliverysettings:write&#x60;.
      * 
      * @endpoint patch /api/webhook-delivery-settings
 * @param requestParameters

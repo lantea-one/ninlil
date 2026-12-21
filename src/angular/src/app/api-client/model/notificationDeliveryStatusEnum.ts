@@ -9,10 +9,10 @@
  */
 
 
-export const WebhookDeliveryAttemptStatusEnum = {
+export const NotificationDeliveryStatusEnum = {
     Pending: 'Pending',
     Succeeded: 'Succeeded',
     DeadLettered: 'DeadLettered',
 } as const;
-export type WebhookDeliveryAttemptStatusEnum = typeof WebhookDeliveryAttemptStatusEnum[keyof typeof WebhookDeliveryAttemptStatusEnum];
+export type NotificationDeliveryStatusEnum = typeof NotificationDeliveryStatusEnum[keyof typeof NotificationDeliveryStatusEnum];
 
