@@ -104,7 +104,7 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
         const string bearerToken = "super-secret-token";
         const string hmacSecret = "hmac-shared-secret";
 
-        WebhookSubscriptionEntity subscription = new()
+        NotificationChannelEntity subscription = new()
         {
             Id = Guid.NewGuid(),
             Name = "matching-subscription",
@@ -152,7 +152,7 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
     [Fact]
     public async Task MatchingSubscriptionWithBasicAuthSendsTheExpectedAuthorizationHeader()
     {
-        WebhookSubscriptionEntity subscription = new()
+        NotificationChannelEntity subscription = new()
         {
             Id = Guid.NewGuid(),
             Name = "basic-auth-subscription",
@@ -187,7 +187,7 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
     [Fact]
     public async Task NonMatchingSubscriptionNeverReceivesTheEvent()
     {
-        WebhookSubscriptionEntity subscription = new()
+        NotificationChannelEntity subscription = new()
         {
             Id = Guid.NewGuid(),
             Name = "non-matching-subscription",
@@ -210,7 +210,7 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
     [Fact]
     public async Task DisabledSubscriptionIsNeverCalled()
     {
-        WebhookSubscriptionEntity enabledSubscription = new()
+        NotificationChannelEntity enabledSubscription = new()
         {
             Id = Guid.NewGuid(),
             Name = "enabled-subscription",
@@ -219,7 +219,7 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
             IsDisabled = false,
             MaxDeliveryAttempts = 3,
         };
-        WebhookSubscriptionEntity disabledSubscription = new()
+        NotificationChannelEntity disabledSubscription = new()
         {
             Id = Guid.NewGuid(),
             Name = "disabled-subscription",
@@ -245,11 +245,67 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task DeliverAsync_WithMatchingEmailChannel_SkipsHttpDelivery()
+    {
+        NotificationChannelEntity email = new()
+        {
+            Id = Guid.NewGuid(),
+            Kind = NotificationChannelKindEnum.Email,
+            Name = "matching-email",
+            // An HTTP URL makes an accidental send observable even for a stale webhook target.
+            TargetUrl = TargetUrl,
+            EmailRecipients = ["recipient@example.com"],
+            EventTypeNames = ["DnsZoneChanged"],
+        };
+        FakeNotificationDeliveryRepository attemptRepository = new();
+        WebhookDeliveryService service = CreateDeliveryService([email], attemptRepository);
+
+        await service.DeliverAsync(
+            new DnsZoneChangedEvent(DateTimeOffset.UtcNow, Guid.NewGuid(), "example.com"),
+            CancellationToken.None
+        );
+
+        Assert.Empty(_capturedRequests);
+        Assert.Empty(attemptRepository.Items);
+    }
+
+    [Fact]
+    public async Task ResumeDueAsync_WhenTargetKindDiffers_DeadLettersWithoutSending()
+    {
+        NotificationChannelEntity email = new()
+        {
+            Id = Guid.NewGuid(),
+            Kind = NotificationChannelKindEnum.Email,
+            Name = "email",
+            TargetUrl = TargetUrl,
+        };
+        NotificationDeliveryEntity attempt = new()
+        {
+            Id = Guid.NewGuid(),
+            ChannelId = email.Id,
+            ChannelKind = NotificationChannelKindEnum.Webhook,
+            EventTypeName = "DnsZoneChanged",
+            Payload = "{}",
+            Status = NotificationDeliveryStatusEnum.Pending,
+            AttemptCount = 1,
+            MaxAttempts = 3,
+        };
+        WebhookDeliveryService service = CreateDeliveryService([email]);
+
+        int attempted = await service.ResumeDueAsync([attempt], CancellationToken.None);
+
+        Assert.Equal(0, attempted);
+        Assert.Empty(_capturedRequests);
+        Assert.Equal(1, attempt.AttemptCount);
+        Assert.Equal(NotificationDeliveryStatusEnum.DeadLettered, attempt.Status);
+    }
+
+    [Fact]
     public async Task FailingEndpointIsRetriedUpToMaxDeliveryAttemptsThenDeadLetters()
     {
         _failuresBeforeSuccess = int.MaxValue;
 
-        WebhookSubscriptionEntity subscription = new()
+        NotificationChannelEntity subscription = new()
         {
             Id = Guid.NewGuid(),
             Name = "always-failing-subscription",
@@ -258,7 +314,7 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
             MaxDeliveryAttempts = 3,
         };
 
-        FakeWebhookDeliveryAttemptRepository attemptRepository = new();
+        FakeNotificationDeliveryRepository attemptRepository = new();
         WebhookDeliveryService deliveryService = CreateDeliveryService(
             [subscription],
             attemptRepository
@@ -272,16 +328,16 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
             CancellationToken.None
         );
 
-        WebhookDeliveryAttemptEntity attempt = Assert.Single(attemptRepository.Items);
-        Assert.Equal(WebhookDeliveryAttemptStatusEnum.Pending, attempt.Status);
+        NotificationDeliveryEntity attempt = Assert.Single(attemptRepository.Items);
+        Assert.Equal(NotificationDeliveryStatusEnum.Pending, attempt.Status);
         Assert.Equal(1, attempt.AttemptCount);
 
         await deliveryService.ResumeAttemptAsync(attempt, CancellationToken.None);
-        Assert.Equal(WebhookDeliveryAttemptStatusEnum.Pending, attempt.Status);
+        Assert.Equal(NotificationDeliveryStatusEnum.Pending, attempt.Status);
         Assert.Equal(2, attempt.AttemptCount);
 
         await deliveryService.ResumeAttemptAsync(attempt, CancellationToken.None);
-        Assert.Equal(WebhookDeliveryAttemptStatusEnum.DeadLettered, attempt.Status);
+        Assert.Equal(NotificationDeliveryStatusEnum.DeadLettered, attempt.Status);
         Assert.Equal(3, attempt.AttemptCount);
         Assert.Null(attempt.NextRetryDueUtc);
         Assert.NotNull(attempt.CompletedAtUtc);
@@ -294,7 +350,7 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
     {
         _failuresBeforeSuccess = 1;
 
-        WebhookSubscriptionEntity subscription = new()
+        NotificationChannelEntity subscription = new()
         {
             Id = Guid.NewGuid(),
             Name = "eventually-succeeding-subscription",
@@ -303,7 +359,7 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
             MaxDeliveryAttempts = 5,
         };
 
-        FakeWebhookDeliveryAttemptRepository attemptRepository = new();
+        FakeNotificationDeliveryRepository attemptRepository = new();
         WebhookDeliveryService deliveryService = CreateDeliveryService(
             [subscription],
             attemptRepository
@@ -314,14 +370,14 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
             CancellationToken.None
         );
 
-        WebhookDeliveryAttemptEntity attempt = Assert.Single(attemptRepository.Items);
-        Assert.Equal(WebhookDeliveryAttemptStatusEnum.Pending, attempt.Status);
+        NotificationDeliveryEntity attempt = Assert.Single(attemptRepository.Items);
+        Assert.Equal(NotificationDeliveryStatusEnum.Pending, attempt.Status);
 
         await deliveryService.ResumeAttemptAsync(attempt, CancellationToken.None);
 
         // One failed attempt, then a successful retry; MaxDeliveryAttempts (5) is not reached.
         Assert.Equal(2, _capturedRequests.Count);
-        Assert.Equal(WebhookDeliveryAttemptStatusEnum.Succeeded, attempt.Status);
+        Assert.Equal(NotificationDeliveryStatusEnum.Succeeded, attempt.Status);
         Assert.Equal(2, attempt.AttemptCount);
         Assert.Null(attempt.NextRetryDueUtc);
         Assert.NotNull(attempt.CompletedAtUtc);
@@ -330,7 +386,7 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
     [Fact]
     public async Task ResumeAttemptAsync_ForADeletedSubscription_DeadLettersImmediatelyWithoutAttempting()
     {
-        WebhookSubscriptionEntity subscription = new()
+        NotificationChannelEntity subscription = new()
         {
             Id = Guid.NewGuid(),
             Name = "soon-to-be-deleted-subscription",
@@ -339,8 +395,8 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
             MaxDeliveryAttempts = 5,
         };
 
-        FakeWebhookDeliveryAttemptRepository attemptRepository = new();
-        FakeWebhookSubscriptionRepository subscriptionRepository = new([subscription]);
+        FakeNotificationDeliveryRepository attemptRepository = new();
+        FakeNotificationChannelRepository subscriptionRepository = new([subscription]);
 
         WebhookDeliveryService deliveryService = new(
             subscriptionRepository,
@@ -364,12 +420,12 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
             CancellationToken.None
         );
 
-        WebhookDeliveryAttemptEntity attempt = Assert.Single(attemptRepository.Items);
+        NotificationDeliveryEntity attempt = Assert.Single(attemptRepository.Items);
         int requestsBeforeResume = _capturedRequests.Count;
 
-        // FakeWebhookSubscriptionRepository is read-only, so the delete is simulated with an
+        // FakeNotificationChannelRepository is read-only, so the delete is simulated with an
         // empty repository whose GetByIdAsync finds nothing, as after a real delete.
-        subscriptionRepository = new FakeWebhookSubscriptionRepository([]);
+        subscriptionRepository = new FakeNotificationChannelRepository([]);
         deliveryService = new WebhookDeliveryService(
             subscriptionRepository,
             attemptRepository,
@@ -389,7 +445,7 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
 
         await deliveryService.ResumeAttemptAsync(attempt, CancellationToken.None);
 
-        Assert.Equal(WebhookDeliveryAttemptStatusEnum.DeadLettered, attempt.Status);
+        Assert.Equal(NotificationDeliveryStatusEnum.DeadLettered, attempt.Status);
         Assert.Null(attempt.NextRetryDueUtc);
         Assert.Contains("no longer exists", attempt.LastErrorMessage);
 
@@ -404,7 +460,7 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
         // subscription is disabled below.
         _failuresBeforeSuccess = int.MaxValue;
 
-        WebhookSubscriptionEntity subscription = new()
+        NotificationChannelEntity subscription = new()
         {
             Id = Guid.NewGuid(),
             Name = "will-be-disabled-subscription",
@@ -414,7 +470,7 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
             IsDisabled = false,
         };
 
-        FakeWebhookDeliveryAttemptRepository attemptRepository = new();
+        FakeNotificationDeliveryRepository attemptRepository = new();
         WebhookDeliveryService deliveryService = CreateDeliveryService(
             [subscription],
             attemptRepository
@@ -425,7 +481,7 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
             CancellationToken.None
         );
 
-        WebhookDeliveryAttemptEntity attempt = Assert.Single(attemptRepository.Items);
+        NotificationDeliveryEntity attempt = Assert.Single(attemptRepository.Items);
         int attemptCountBeforeResume = attempt.AttemptCount;
         int requestsBeforeResume = _capturedRequests.Count;
         DateTimeOffset nextRetryDueBeforeResume = attempt.NextRetryDueUtc!.Value;
@@ -437,19 +493,19 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
         // Deferred: no attempt spent, no request made, still Pending and due again later.
         Assert.Equal(attemptCountBeforeResume, attempt.AttemptCount);
         Assert.Equal(requestsBeforeResume, _capturedRequests.Count);
-        Assert.Equal(WebhookDeliveryAttemptStatusEnum.Pending, attempt.Status);
+        Assert.Equal(NotificationDeliveryStatusEnum.Pending, attempt.Status);
         Assert.True(attempt.NextRetryDueUtc > nextRetryDueBeforeResume);
     }
 
     /// <summary>
     ///     This method builds a <see cref="WebhookDeliveryService" /> with an
     ///     <see cref="IHttpClientFactory" /> from <see cref="BuildHttpClientFactory" />, fixed
-    ///     short retry delays, and an in-memory <see cref="IWebhookSubscriptionRepository" />
+    ///     short retry delays, and an in-memory <see cref="INotificationChannelRepository" />
     ///     holding <paramref name="subscriptions" />.
     /// </summary>
     private WebhookDeliveryService CreateDeliveryService(
-        IReadOnlyList<WebhookSubscriptionEntity> subscriptions,
-        IWebhookDeliveryAttemptRepository attemptRepository = null,
+        IReadOnlyList<NotificationChannelEntity> subscriptions,
+        INotificationDeliveryRepository attemptRepository = null,
         TimeSpan? initialRetryDelay = null,
         TimeSpan? maxRetryDelay = null
     )
@@ -462,8 +518,8 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
         };
 
         return new WebhookDeliveryService(
-            new FakeWebhookSubscriptionRepository(subscriptions),
-            attemptRepository ?? new FakeWebhookDeliveryAttemptRepository(),
+            new FakeNotificationChannelRepository(subscriptions),
+            attemptRepository ?? new FakeNotificationDeliveryRepository(),
             new FakeUnitOfWork(),
             _credentialProtector,
             BuildHttpClientFactory(),

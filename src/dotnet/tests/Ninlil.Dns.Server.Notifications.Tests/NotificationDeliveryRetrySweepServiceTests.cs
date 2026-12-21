@@ -122,8 +122,8 @@ public sealed class NotificationDeliveryRetrySweepServiceTests : IAsyncLifetime
         (int resumed, _) = await sweepService.SweepAsync();
         Assert.Equal(1, resumed);
 
-        WebhookDeliveryAttemptEntity attempt = await GetAttemptAsync(attemptId);
-        Assert.Equal(WebhookDeliveryAttemptStatusEnum.Succeeded, attempt.Status);
+        NotificationDeliveryEntity attempt = await GetAttemptAsync(attemptId);
+        Assert.Equal(NotificationDeliveryStatusEnum.Succeeded, attempt.Status);
         Assert.Equal(2, attempt.AttemptCount);
     }
 
@@ -142,8 +142,8 @@ public sealed class NotificationDeliveryRetrySweepServiceTests : IAsyncLifetime
         (int resumed, _) = await sweepService.SweepAsync();
         Assert.Equal(1, resumed);
 
-        WebhookDeliveryAttemptEntity attempt = await GetAttemptAsync(attemptId);
-        Assert.Equal(WebhookDeliveryAttemptStatusEnum.DeadLettered, attempt.Status);
+        NotificationDeliveryEntity attempt = await GetAttemptAsync(attemptId);
+        Assert.Equal(NotificationDeliveryStatusEnum.DeadLettered, attempt.Status);
         Assert.Equal(2, attempt.AttemptCount);
     }
 
@@ -162,8 +162,8 @@ public sealed class NotificationDeliveryRetrySweepServiceTests : IAsyncLifetime
         Assert.Equal(3, _barrierMaxConcurrent);
         foreach (Guid attemptId in attemptIds)
         {
-            WebhookDeliveryAttemptEntity attempt = await GetAttemptAsync(attemptId);
-            Assert.Equal(WebhookDeliveryAttemptStatusEnum.Succeeded, attempt.Status);
+            NotificationDeliveryEntity attempt = await GetAttemptAsync(attemptId);
+            Assert.Equal(NotificationDeliveryStatusEnum.Succeeded, attempt.Status);
             Assert.Equal(2, attempt.AttemptCount);
         }
     }
@@ -223,21 +223,21 @@ public sealed class NotificationDeliveryRetrySweepServiceTests : IAsyncLifetime
 
         await using (AsyncServiceScope scope = _testHost.Host.Services.CreateAsyncScope())
         {
-            IWebhookDeliveryAttemptRepository repository =
-                scope.ServiceProvider.GetRequiredService<IWebhookDeliveryAttemptRepository>();
+            INotificationDeliveryRepository repository =
+                scope.ServiceProvider.GetRequiredService<INotificationDeliveryRepository>();
             IUnitOfWork unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
 
             // An old Succeeded row, past a one-hour retention window.
             await repository.AddAsync(
-                new WebhookDeliveryAttemptEntity
+                new NotificationDeliveryEntity
                 {
                     Id = Guid.NewGuid(),
                     CreatedAtUtc = now.AddHours(-3),
-                    SubscriptionId = Guid.NewGuid(),
-                    SubscriptionName = "old-succeeded",
+                    ChannelId = Guid.NewGuid(),
+                    ChannelName = "old-succeeded",
                     EventTypeName = "DnsZoneChanged",
-                    PayloadJson = "{}",
-                    Status = WebhookDeliveryAttemptStatusEnum.Succeeded,
+                    Payload = "{}",
+                    Status = NotificationDeliveryStatusEnum.Succeeded,
                     AttemptCount = 1,
                     MaxAttempts = 5,
                     LastAttemptedAtUtc = now.AddHours(-3),
@@ -247,15 +247,15 @@ public sealed class NotificationDeliveryRetrySweepServiceTests : IAsyncLifetime
 
             // A recent DeadLettered row, inside the retention window, which must stay.
             await repository.AddAsync(
-                new WebhookDeliveryAttemptEntity
+                new NotificationDeliveryEntity
                 {
                     Id = Guid.NewGuid(),
                     CreatedAtUtc = now.AddMinutes(-5),
-                    SubscriptionId = Guid.NewGuid(),
-                    SubscriptionName = "recent-dead-lettered",
+                    ChannelId = Guid.NewGuid(),
+                    ChannelName = "recent-dead-lettered",
                     EventTypeName = "DnsZoneChanged",
-                    PayloadJson = "{}",
-                    Status = WebhookDeliveryAttemptStatusEnum.DeadLettered,
+                    Payload = "{}",
+                    Status = NotificationDeliveryStatusEnum.DeadLettered,
                     AttemptCount = 3,
                     MaxAttempts = 3,
                     LastAttemptedAtUtc = now.AddMinutes(-5),
@@ -265,15 +265,15 @@ public sealed class NotificationDeliveryRetrySweepServiceTests : IAsyncLifetime
 
             // An old Pending row, which must stay whatever its age, since it may still be retried.
             await repository.AddAsync(
-                new WebhookDeliveryAttemptEntity
+                new NotificationDeliveryEntity
                 {
                     Id = Guid.NewGuid(),
                     CreatedAtUtc = now.AddHours(-3),
-                    SubscriptionId = Guid.NewGuid(),
-                    SubscriptionName = "old-but-still-pending",
+                    ChannelId = Guid.NewGuid(),
+                    ChannelName = "old-but-still-pending",
                     EventTypeName = "DnsZoneChanged",
-                    PayloadJson = "{}",
-                    Status = WebhookDeliveryAttemptStatusEnum.Pending,
+                    Payload = "{}",
+                    Status = NotificationDeliveryStatusEnum.Pending,
                     AttemptCount = 1,
                     MaxAttempts = 5,
                     LastAttemptedAtUtc = now.AddHours(-3),
@@ -288,16 +288,16 @@ public sealed class NotificationDeliveryRetrySweepServiceTests : IAsyncLifetime
         // The test calls it directly with a one-hour cutoff instead of building a host with that
         // retention period, as DnsQueryLogCleanupServiceTests does for the query log.
         await using AsyncServiceScope verifyScope = _testHost.Host.Services.CreateAsyncScope();
-        IWebhookDeliveryAttemptRepository verifyRepository =
-            verifyScope.ServiceProvider.GetRequiredService<IWebhookDeliveryAttemptRepository>();
+        INotificationDeliveryRepository verifyRepository =
+            verifyScope.ServiceProvider.GetRequiredService<INotificationDeliveryRepository>();
 
         int removed = await verifyRepository.DeleteCompletedOlderThanAsync(now.AddHours(-1));
         Assert.Equal(1, removed);
 
-        IReadOnlyList<WebhookDeliveryAttemptEntity> remaining = await verifyRepository.ListAsync();
+        IReadOnlyList<NotificationDeliveryEntity> remaining = await verifyRepository.ListAsync();
         Assert.Equal(2, remaining.Count);
-        Assert.Contains(remaining, item => item.SubscriptionName == "recent-dead-lettered");
-        Assert.Contains(remaining, item => item.SubscriptionName == "old-but-still-pending");
+        Assert.Contains(remaining, item => item.ChannelName == "recent-dead-lettered");
+        Assert.Contains(remaining, item => item.ChannelName == "old-but-still-pending");
     }
 
     /// <summary>
@@ -312,8 +312,8 @@ public sealed class NotificationDeliveryRetrySweepServiceTests : IAsyncLifetime
 
         await using (AsyncServiceScope scope = _testHost.Host.Services.CreateAsyncScope())
         {
-            IWebhookDeliveryAttemptRepository repository =
-                scope.ServiceProvider.GetRequiredService<IWebhookDeliveryAttemptRepository>();
+            INotificationDeliveryRepository repository =
+                scope.ServiceProvider.GetRequiredService<INotificationDeliveryRepository>();
             IUnitOfWork unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
 
             foreach (
@@ -325,15 +325,15 @@ public sealed class NotificationDeliveryRetrySweepServiceTests : IAsyncLifetime
             )
             {
                 await repository.AddAsync(
-                    new WebhookDeliveryAttemptEntity
+                    new NotificationDeliveryEntity
                     {
                         Id = Guid.NewGuid(),
                         CreatedAtUtc = completedAtUtc,
-                        SubscriptionId = Guid.NewGuid(),
-                        SubscriptionName = name,
+                        ChannelId = Guid.NewGuid(),
+                        ChannelName = name,
                         EventTypeName = "DnsZoneChanged",
-                        PayloadJson = "{}",
-                        Status = WebhookDeliveryAttemptStatusEnum.Succeeded,
+                        Payload = "{}",
+                        Status = NotificationDeliveryStatusEnum.Succeeded,
                         AttemptCount = 1,
                         MaxAttempts = 5,
                         LastAttemptedAtUtc = completedAtUtc,
@@ -354,8 +354,8 @@ public sealed class NotificationDeliveryRetrySweepServiceTests : IAsyncLifetime
     /// <summary>
     ///     This method saves a subscription and a delivery whose first attempt failed, without
     ///     calling <see cref="WebhookDeliveryService.DeliverAsync" /> or sending a request: the row
-    ///     is <see cref="WebhookDeliveryAttemptStatusEnum.Pending" /> with a
-    ///     <see cref="WebhookDeliveryAttemptEntity.NextRetryDueUtc" /> already passed, as a delivery
+    ///     is <see cref="NotificationDeliveryStatusEnum.Pending" /> with a
+    ///     <see cref="NotificationDeliveryEntity.NextRetryDueUtc" /> already passed, as a delivery
     ///     waiting across a restart would be. The next <see cref="NotificationDeliveryRetrySweepService.SweepAsync" />
     ///     picks it up without any waiting.
     /// </summary>
@@ -366,13 +366,13 @@ public sealed class NotificationDeliveryRetrySweepServiceTests : IAsyncLifetime
     )
     {
         await using AsyncServiceScope scope = _testHost.Host.Services.CreateAsyncScope();
-        IWebhookSubscriptionRepository subscriptionRepository =
-            scope.ServiceProvider.GetRequiredService<IWebhookSubscriptionRepository>();
-        IWebhookDeliveryAttemptRepository attemptRepository =
-            scope.ServiceProvider.GetRequiredService<IWebhookDeliveryAttemptRepository>();
+        INotificationChannelRepository subscriptionRepository =
+            scope.ServiceProvider.GetRequiredService<INotificationChannelRepository>();
+        INotificationDeliveryRepository attemptRepository =
+            scope.ServiceProvider.GetRequiredService<INotificationDeliveryRepository>();
         IUnitOfWork unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
 
-        WebhookSubscriptionEntity subscription = new()
+        NotificationChannelEntity subscription = new()
         {
             Id = Guid.NewGuid(),
             Name = subscriptionName,
@@ -385,15 +385,15 @@ public sealed class NotificationDeliveryRetrySweepServiceTests : IAsyncLifetime
         Guid attemptId = Guid.NewGuid();
         DateTimeOffset now = DateTimeOffset.UtcNow;
         await attemptRepository.AddAsync(
-            new WebhookDeliveryAttemptEntity
+            new NotificationDeliveryEntity
             {
                 Id = attemptId,
                 CreatedAtUtc = now,
-                SubscriptionId = subscription.Id,
-                SubscriptionName = subscription.Name,
+                ChannelId = subscription.Id,
+                ChannelName = subscription.Name,
                 EventTypeName = "DnsZoneChanged",
-                PayloadJson = """{"eventType":"DnsZoneChanged","data":{}}""",
-                Status = WebhookDeliveryAttemptStatusEnum.Pending,
+                Payload = """{"eventType":"DnsZoneChanged","data":{}}""",
+                Status = NotificationDeliveryStatusEnum.Pending,
                 AttemptCount = 1,
                 MaxAttempts = MaxDeliveryAttempts,
                 LastAttemptedAtUtc = now,
@@ -407,11 +407,11 @@ public sealed class NotificationDeliveryRetrySweepServiceTests : IAsyncLifetime
         return attemptId;
     }
 
-    private async Task<WebhookDeliveryAttemptEntity> GetAttemptAsync(Guid attemptId)
+    private async Task<NotificationDeliveryEntity> GetAttemptAsync(Guid attemptId)
     {
         await using AsyncServiceScope scope = _testHost.Host.Services.CreateAsyncScope();
-        IWebhookDeliveryAttemptRepository repository =
-            scope.ServiceProvider.GetRequiredService<IWebhookDeliveryAttemptRepository>();
+        INotificationDeliveryRepository repository =
+            scope.ServiceProvider.GetRequiredService<INotificationDeliveryRepository>();
         return await repository.GetByIdAsync(attemptId);
     }
 

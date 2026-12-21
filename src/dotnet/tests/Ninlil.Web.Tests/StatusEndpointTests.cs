@@ -102,35 +102,45 @@ public class StatusEndpointTests(NinlilDnsWebApplicationFactory factory)
     }
 
     [Fact]
-    public async Task Status_WithARecentlyDeadLetteredDelivery_ReportsWebhookDeliveryAsDegraded()
+    public async Task Status_WithRecentDeadLetters_ReportsOnlyWebhookDeliveriesAsDegraded()
     {
-        // Save a recently dead-lettered delivery attempt, the final state
-        // WebhookDeliveryService and NotificationDeliveryRetrySweepService write once MaxAttempts is
-        // used up, and check that WebhookDeliveryHealthCheck finds it through the repository.
+        string webhookName = $"status-check-webhook-{Guid.NewGuid():N}";
+        string emailName = $"status-check-email-{Guid.NewGuid():N}";
+
+        // Both kinds have fresh dead letters, so the check must filter by kind as well as age.
         using (IServiceScope scope = factory.Services.CreateScope())
         {
-            IWebhookDeliveryAttemptRepository attemptRepository =
-                scope.ServiceProvider.GetRequiredService<IWebhookDeliveryAttemptRepository>();
+            INotificationDeliveryRepository attemptRepository =
+                scope.ServiceProvider.GetRequiredService<INotificationDeliveryRepository>();
             IUnitOfWork unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
 
-            await attemptRepository.AddAsync(
-                new WebhookDeliveryAttemptEntity
+            foreach (
+                (NotificationChannelKindEnum kind, string name) in new[]
                 {
-                    Id = Guid.NewGuid(),
-                    CreatedAtUtc = DateTimeOffset.UtcNow.AddMinutes(-1),
-                    SubscriptionId = Guid.NewGuid(),
-                    SubscriptionName = $"status-check-probe-{Guid.NewGuid():N}",
-                    EventTypeName = "DnsZoneChanged",
-                    PayloadJson = """{"eventType":"DnsZoneChanged"}""",
-                    Status = WebhookDeliveryAttemptStatusEnum.DeadLettered,
-                    AttemptCount = 5,
-                    MaxAttempts = 5,
-                    LastAttemptedAtUtc = DateTimeOffset.UtcNow,
-                    LastHttpStatusCode = 500,
-                    LastErrorMessage = "Internal Server Error",
-                    CompletedAtUtc = DateTimeOffset.UtcNow,
+                    (NotificationChannelKindEnum.Webhook, webhookName),
+                    (NotificationChannelKindEnum.Email, emailName),
                 }
-            );
+            )
+            {
+                await attemptRepository.AddAsync(
+                    new NotificationDeliveryEntity
+                    {
+                        Id = Guid.NewGuid(),
+                        CreatedAtUtc = DateTimeOffset.UtcNow.AddMinutes(-1),
+                        ChannelId = Guid.NewGuid(),
+                        ChannelName = name,
+                        ChannelKind = kind,
+                        EventTypeName = "DnsZoneChanged",
+                        Payload = "{}",
+                        Status = NotificationDeliveryStatusEnum.DeadLettered,
+                        AttemptCount = 2,
+                        MaxAttempts = 2,
+                        LastAttemptedAtUtc = DateTimeOffset.UtcNow,
+                        LastErrorMessage = "Endpoint unavailable",
+                        CompletedAtUtc = DateTimeOffset.UtcNow,
+                    }
+                );
+            }
             await unitOfWork.SaveChangesAsync();
         }
 
@@ -144,5 +154,7 @@ public class StatusEndpointTests(NinlilDnsWebApplicationFactory factory)
             component => component.Name == "webhookDelivery"
         );
         Assert.Equal("Degraded", webhookDeliveryComponent.Status);
+        Assert.Contains(webhookName, webhookDeliveryComponent.Description);
+        Assert.DoesNotContain(emailName, webhookDeliveryComponent.Description);
     }
 }

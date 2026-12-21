@@ -46,7 +46,7 @@ public class BackupRestoreResponseExample : IExamplesProvider<BackupRestoreRespo
                 ["DnsClientStaticAddressMappings"] = 0,
                 ["DnsAccessControlRules"] = 0,
                 ["DnsForwarders"] = 0,
-                ["WebhookSubscriptions"] = 0,
+                ["NotificationChannels"] = 0,
                 ["DnsRewrites"] = 0,
                 ["DhcpScopes"] = 1,
                 ["DhcpReservations"] = 2,

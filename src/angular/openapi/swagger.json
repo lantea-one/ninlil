@@ -1178,7 +1178,7 @@
                     "DnsClientStaticAddressMappings": 0,
                     "DnsAccessControlRules": 0,
                     "DnsForwarders": 0,
-                    "WebhookSubscriptions": 0,
+                    "NotificationChannels": 0,
                     "DnsRewrites": 0,
                     "DhcpScopes": 1,
                     "DhcpReservations": 2,
@@ -25796,7 +25796,7 @@
         "tags": [
           "WebhookDeliverySettings"
         ],
-        "summary": "This action returns the current webhook delivery settings. Requires\n`webhookdeliverysettings:read`.",
+        "summary": "This action returns the current webhook delivery settings. Requires\n`notificationdeliverysettings:read`.",
         "operationId": "apiWebhookDeliverySettingsGet",
         "responses": {
           "200": {
@@ -25828,7 +25828,7 @@
         "tags": [
           "WebhookDeliverySettings"
         ],
-        "summary": "This action merges a partial update into `DnsServer:Webhooks:Delivery` as an RFC\n7396 merge patch, written to the configuration file. The response\nnote depends on whether `requestTimeout` was changed alone, with another field, or\nnot at all. Returns 400 for a value that is not a positive TimeSpan. Requires\n`webhookdeliverysettings:write`.",
+        "summary": "This action merges a partial update into `DnsServer:Webhooks:Delivery` as an RFC\n7396 merge patch, written to the configuration file. The response\nnote depends on whether `requestTimeout` was changed alone, with another field, or\nnot at all. Returns 400 for a value that is not a positive TimeSpan. Requires\n`notificationdeliverysettings:write`.",
         "operationId": "apiWebhookDeliverySettingsPatch",
         "requestBody": {
           "content": {
@@ -25983,7 +25983,7 @@
         "tags": [
           "Webhooks"
         ],
-        "summary": "This action lists webhook subscriptions, one page at a time, without their credentials\nor signing secrets. Requires `webhooks:read`.",
+        "summary": "This action lists webhook subscriptions, one page at a time, without their credentials\nor signing secrets. Requires `notifications:read`.",
         "operationId": "apiWebhooksGet",
         "parameters": [
           {
@@ -26069,7 +26069,7 @@
         "tags": [
           "Webhooks"
         ],
-        "summary": "This action creates a webhook subscription. When HMAC signing is enabled and no secret\nis supplied, a random 32-byte secret is generated. The plaintext credentials and signing\nsecret are returned in this response only; later reads never include them. Returns 400\nfor a missing name, a target that is not an absolute http(s) URL, an event type webhooks do not deliver,\ncredentials that do not fit the auth mode, or a non-positive attempt limit, and 409 when\nthe name is taken. Requires `webhooks:write`.",
+        "summary": "This action creates a webhook subscription. When HMAC signing is enabled and no secret\nis supplied, a random 32-byte secret is generated. The plaintext credentials and signing\nsecret are returned in this response only; later reads never include them. Returns 400\nfor a missing name, a target that is not an absolute http(s) URL, an event type webhooks do not deliver,\ncredentials that do not fit the auth mode, or a non-positive attempt limit, and 409 when\nthe name is taken. Requires `notifications:write`.",
         "operationId": "apiWebhooksPost",
         "requestBody": {
           "content": {
@@ -26146,7 +26146,7 @@
         "tags": [
           "Webhooks"
         ],
-        "summary": "This action returns one webhook subscription, without its credentials or signing\nsecret. Returns 404 for an unknown id. Requires `webhooks:read`.",
+        "summary": "This action returns one webhook subscription, without its credentials or signing\nsecret. Returns 404 for an unknown id. Requires `notifications:read`.",
         "operationId": "apiWebhooksIdGet",
         "parameters": [
           {
@@ -26200,7 +26200,7 @@
         "tags": [
           "Webhooks"
         ],
-        "summary": "This action replaces a webhook subscription's settings and authentication credentials.\nThe HMAC signing secret is left unchanged (see\n`WebhookSubscriptionWriteRequest`). Validation and errors are as for\n`POST /api/webhooks`, plus 404 for an unknown id. Requires `webhooks:write`.",
+        "summary": "This action replaces a webhook subscription's settings and authentication credentials.\nThe HMAC signing secret is left unchanged (see\n`WebhookSubscriptionWriteRequest`). Validation and errors are as for\n`POST /api/webhooks`, plus 404 for an unknown id. Requires `notifications:write`.",
         "operationId": "apiWebhooksIdPut",
         "parameters": [
           {
@@ -26256,7 +26256,7 @@
         "tags": [
           "Webhooks"
         ],
-        "summary": "This action updates a webhook subscription as an RFC 7396 merge patch: an absent field\nis unchanged, a JSON `null` clears a nullable field, and any other value replaces\nit. Changing `authMode` requires a matching `authCredentials` in the same\npatch. The HMAC signing secret cannot be changed. Requires `webhooks:write`.",
+        "summary": "This action updates a webhook subscription as an RFC 7396 merge patch: an absent field\nis unchanged, a JSON `null` clears a nullable field, and any other value replaces\nit. Changing `authMode` requires a matching `authCredentials` in the same\npatch. The HMAC signing secret cannot be changed. Requires `notifications:write`.",
         "operationId": "apiWebhooksIdPatch",
         "parameters": [
           {
@@ -26298,7 +26298,7 @@
         "tags": [
           "Webhooks"
         ],
-        "summary": "This action deletes a webhook subscription. Returns 404 for an unknown id. Requires\n`webhooks:write`.",
+        "summary": "This action deletes a webhook subscription. Returns 404 for an unknown id. Requires\n`notifications:write`.",
         "operationId": "apiWebhooksIdDelete",
         "parameters": [
           {
@@ -26331,7 +26331,7 @@
         "tags": [
           "Webhooks"
         ],
-        "summary": "This action lists one subscription's delivery attempts, newest first, one page at a\ntime: every delivery that the webhook delivery and its retry job have recorded for it,\nfrom the first try to its final outcome or pending retry. It is read only; the API has no way to create, edit or\nretry an attempt. Returns 404 for an unknown subscription. Requires\n`webhooks:read`.",
+        "summary": "This action lists one subscription's delivery attempts, newest first, one page at a\ntime: every delivery that the webhook delivery and its retry job have recorded for it,\nfrom the first try to its final outcome or pending retry. It is read only; the API has no way to create, edit or\nretry an attempt. Returns 404 for an unknown subscription. Requires\n`notifications:read`.",
         "operationId": "apiWebhooksIdDeliveryAttemptsGet",
         "parameters": [
           {
@@ -34329,6 +34329,14 @@
         "additionalProperties": false,
         "description": "This record describes one managed service, as listed by\n`GET /api/services`: a DNS transport listener or background maintenance loop, and\nwhether it is running."
       },
+      "NotificationDeliveryStatusEnum": {
+        "enum": [
+          "Pending",
+          "Succeeded",
+          "DeadLettered"
+        ],
+        "type": "string"
+      },
       "NotifySettingsDetail": {
         "type": "object",
         "properties": {
@@ -36367,7 +36375,7 @@
             "nullable": true
           },
           "status": {
-            "$ref": "#/components/schemas/WebhookDeliveryAttemptStatusEnum"
+            "$ref": "#/components/schemas/NotificationDeliveryStatusEnum"
           },
           "attemptCount": {
             "type": "integer",
@@ -36446,14 +36454,6 @@
         },
         "additionalProperties": false,
         "description": "This class wraps one page of a larger list, the shape the paginated list endpoints return.\nPaging is by offset and limit: with a capped page size that is enough at homelab and\nsmall-office scale, so cursor-based paging is not needed."
-      },
-      "WebhookDeliveryAttemptStatusEnum": {
-        "enum": [
-          "Pending",
-          "Succeeded",
-          "DeadLettered"
-        ],
-        "type": "string"
       },
       "WebhookDeliverySettingsDetail": {
         "type": "object",

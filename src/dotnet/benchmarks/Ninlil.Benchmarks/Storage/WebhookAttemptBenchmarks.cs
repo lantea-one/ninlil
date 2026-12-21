@@ -10,22 +10,22 @@ namespace Ninlil.Benchmarks.Storage;
 
 /// <summary>
 ///     This class measures the delivery-attempt page of a webhook subscription the way
-///     <c>WebhooksController</c> builds it: one page from <c>SearchBySubscriptionIdAsync</c>
-///     (sorted and sliced in the database) plus <c>CountBySubscriptionIdAsync</c>.
+///     <c>WebhooksController</c> builds it: one page from <c>SearchByChannelIdAsync</c>
+///     (sorted and sliced in the database) plus <c>CountByChannelIdAsync</c>.
 /// </summary>
 [Config(typeof(StorageConfig))]
 public class WebhookAttemptBenchmarks : StorageBenchmarkBase
 {
-    private Guid _subscriptionId;
+    private Guid _channelId;
 
     /// <inheritdoc />
     protected override async Task OnSetupAsync() =>
-        _subscriptionId = await InScopeAsync(async provider =>
+        _channelId = await InScopeAsync(async provider =>
             (
                 await provider
-                    .GetRequiredService<IWebhookSubscriptionRepository>()
+                    .GetRequiredService<INotificationChannelRepository>()
                     .ListAsync(subscription =>
-                        subscription.Name == BenchmarkDataSet.WebhookSubscriptionName
+                        subscription.Name == BenchmarkDataSet.WebhookChannelName
                     )
             )[0].Id
         );
@@ -33,12 +33,12 @@ public class WebhookAttemptBenchmarks : StorageBenchmarkBase
     private Task<int> Page(int skip) =>
         InScopeAsync(async provider =>
         {
-            IWebhookDeliveryAttemptRepository repository =
-                provider.GetRequiredService<IWebhookDeliveryAttemptRepository>();
+            INotificationDeliveryRepository repository =
+                provider.GetRequiredService<INotificationDeliveryRepository>();
 
-            IReadOnlyList<WebhookDeliveryAttemptEntity> attempts =
-                await repository.SearchBySubscriptionIdAsync(_subscriptionId, skip, 50);
-            int total = await repository.CountBySubscriptionIdAsync(_subscriptionId);
+            IReadOnlyList<NotificationDeliveryEntity> attempts =
+                await repository.SearchByChannelIdAsync(_channelId, skip, 50);
+            int total = await repository.CountByChannelIdAsync(_channelId);
 
             return attempts.Count + total;
         });

@@ -36,7 +36,7 @@ import {
 
 /**
  * This component is the create and edit page for a webhook subscription (`/webhooks/new` and
- * `/webhooks/:id/edit`, `webhooks:write`); edit mode is chosen by the `id` route parameter. It
+ * `/webhooks/:id/edit`, `notifications:write`); edit mode is chosen by the `id` route parameter. It
  * saves with `POST /api/webhooks` or `PATCH /api/webhooks/{id}`. A subscription has two kinds of
  * secret, handled differently:
  *

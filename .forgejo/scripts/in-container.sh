@@ -20,6 +20,8 @@
 #             database containers (Testcontainers), and routes those containers' published ports
 #             through the bridge gateway or the rootless daemon's private loopback.
 #
+# TEST_NINLIL_DOT_HOST selects the live TLS resolver for .NET tests. TEST_NINLIL_DOT_IPV4
+# optionally pins that name to its LAN address in this container only.
 # BUILD_VERSION, BUILD_PACKAGE_VERSION, BUILD_ASSEMBLY_VERSION, RELEASE_TAG, ARCH_VERSION,
 # DEB_VERSION, RPM_VERSION, RPM_RELEASE, NPM_CI_TIMEOUT and NPM_CI_KILL_AFTER (see npm-ci.sh) are
 # passed through when they are set. Exits with the command's status, or 1 when the toolchain image fails to build (its build log is printed then).
@@ -103,6 +105,12 @@ arguments=(
     --env NPM_CI_TIMEOUT
     --env NPM_CI_KILL_AFTER
 )
+if [[ "${toolchain}" == 'dotnet' && -n "${TEST_NINLIL_DOT_HOST:-}" ]]; then
+    arguments+=(--env TEST_NINLIL_DOT_HOST)
+    if [[ -n "${TEST_NINLIL_DOT_IPV4:-}" ]]; then
+        arguments+=(--add-host "${TEST_NINLIL_DOT_HOST}:${TEST_NINLIL_DOT_IPV4}")
+    fi
+fi
 if [[ "${docker_socket}" == 'true' ]]; then
     arguments+=(
         --volume /var/run/docker.sock:/var/run/docker.sock

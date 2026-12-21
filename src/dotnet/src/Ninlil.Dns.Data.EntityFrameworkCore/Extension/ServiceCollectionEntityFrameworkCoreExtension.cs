@@ -187,8 +187,8 @@ public static class ServiceCollectionEntityFrameworkCoreExtension
         instance.AddScoped<IDnsClientScheduleRepository, DnsClientScheduleRepository>();
         instance.AddScoped<IDnsClientGroupScheduleRepository, DnsClientGroupScheduleRepository>();
         instance.AddScoped<IDnsForwarderRepository, DnsForwarderRepository>();
-        instance.AddScoped<IWebhookSubscriptionRepository, WebhookSubscriptionRepository>();
-        instance.AddScoped<IWebhookDeliveryAttemptRepository, WebhookDeliveryAttemptRepository>();
+        instance.AddScoped<INotificationChannelRepository, NotificationChannelRepository>();
+        instance.AddScoped<INotificationDeliveryRepository, NotificationDeliveryRepository>();
         instance.AddScoped<IDnsRewriteRepository, DnsRewriteRepository>();
         instance.AddScoped<IDnsQueryLogRepository, DnsQueryLogRepository>();
         instance.AddScoped<IDnsAccessControlRuleRepository, DnsAccessControlRuleRepository>();

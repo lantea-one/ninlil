@@ -97,14 +97,15 @@ public sealed class MongoIndexCatalogTests(MongoDbEngineFixture fixture)
             "Upstream:1,OccurredAtUtc:-1",
             "Opcode:1,OccurredAtUtc:-1",
         ],
-        ["NinlilDnsWebhookDeliveryAttempts"] =
+        ["NinlilDnsNotificationDeliveries"] =
         [
             "Status:1,NextRetryDueUtc:1",
+            "ChannelKind:1,Status:1,NextRetryDueUtc:1",
             "CompletedAtUtc:1",
-            "SubscriptionId:1",
-            "SubscriptionId:1,CreatedAtUtc:-1,_id:-1",
+            "ChannelId:1",
+            "ChannelId:1,CreatedAtUtc:-1,_id:-1",
         ],
-        ["NinlilDnsWebhookSubscriptions"] = ["Name:1"],
+        ["NinlilDnsNotificationChannels"] = ["Name:1", "Kind:1,Name:1"],
         ["NinlilDhcpScopes"] = ["Name:1"],
         ["NinlilDhcpLeases"] =
         [
@@ -320,12 +321,12 @@ public sealed class MongoIndexCatalogTests(MongoDbEngineFixture fixture)
             Assert.DoesNotContain("COLLSCAN", plan);
         }
 
-        // A subscription's attempts page (newest first, ties broken on the id) is read straight
+        // A channel's delivery history page (newest first, ties broken on the id) is read straight
         // off the index, with no blocking sort stage.
         string pagePlan = await ExplainFindAsync(
             context,
-            "NinlilDnsWebhookDeliveryAttempts",
-            new BsonDocument("SubscriptionId", Guid4(Guid.NewGuid())),
+            "NinlilDnsNotificationDeliveries",
+            new BsonDocument("ChannelId", Guid4(Guid.NewGuid())),
             new BsonDocument { { "CreatedAtUtc", -1 }, { "_id", -1 } }
         );
         Assert.Contains("IXSCAN", pagePlan);

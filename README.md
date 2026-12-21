@@ -4968,6 +4968,21 @@ not copy them either.
 
 **Create a webhook.**
 
+Ninlil stores each webhook subscription as a notification channel. On upgrade, each channel
+keeps its ID, encrypted credentials, signing secret and delivery history, including pending
+retries. Stop every instance that uses the database before upgrading. Start one upgraded
+instance and let it finish migrating before starting any other instances. Concurrent writes
+to the old collections during the copy can lose changes.
+
+On MongoDB, give subscriptions unique names before upgrading. If names collide, startup
+stops before copying any subscriptions. Rename the duplicates with the previous version
+and retry the upgrade. If an upgrade stops during the copy, restart the upgraded version
+to resume it.
+
+The Webhooks page and API use `notifications:read` and `notifications:write`. Delivery settings
+use `notificationdeliverysettings:read` and `notificationdeliverysettings:write`. Ninlil migrates
+existing role and user grants. If a session still carries the old grants, sign in again.
+
 1. Start a receiver. For a first test, save this program as `receiver.py` and run
    `python3 receiver.py` in a second terminal. It prints each request and answers `204`:
 
@@ -5239,7 +5254,7 @@ Each command below runs on node A unless it says otherwise.
   survives a restart. If Ninlil stops during the first attempt, before it saves the attempt, that
   delivery is lost.
 - **A webhook can reach any address the server can.** Ninlil does not limit target addresses: a
-  `POST` to `http://127.0.0.1:8099/hook` works. Give `webhooks:write` only to people you trust
+  `POST` to `http://127.0.0.1:8099/hook` works. Give `notifications:write` only to people you trust
   with that.
 - **The seven events a webhook can deliver:**
 
@@ -6327,6 +6342,12 @@ Backup payload format 2 preserves zone update settings and the principal that ow
 dynamically registered DNS name. Servers that only understand format 1 refuse these backups.
 You can still restore a format 1 backup on this server. Its zones start with no name owners,
 GSS updates disabled and no networks allowed to send unsigned updates.
+
+Ninlil restores webhook subscriptions from format 1 and format 2 archives as notification
+channels. Restore preserves their IDs and encrypted fields and updates the corresponding
+role and user permissions. New archives store channels in `database/NotificationChannels.json`.
+Older builds that require `database/WebhookSubscriptions.json` cannot restore them. Keep a
+pre-upgrade backup for rollback.
 
 Backups include each zone's aging settings and each dynamic record's last refresh time.
 When you restore a backup without these fields, aging stays off, both the no-refresh and

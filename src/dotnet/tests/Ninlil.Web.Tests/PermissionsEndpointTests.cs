@@ -69,7 +69,14 @@ public class PermissionsEndpointTests(NinlilDnsWebApplicationFactory factory)
         Assert.Contains("roles:write", permissions);
         Assert.Contains("users:read", permissions);
         Assert.Contains("users:write", permissions);
-        Assert.Contains("webhooks:write", permissions);
+        Assert.Contains("notifications:read", permissions);
+        Assert.Contains("notifications:write", permissions);
+        Assert.Contains("notificationdeliverysettings:read", permissions);
+        Assert.Contains("notificationdeliverysettings:write", permissions);
+        Assert.DoesNotContain("webhooks:read", permissions);
+        Assert.DoesNotContain("webhooks:write", permissions);
+        Assert.DoesNotContain("webhookdeliverysettings:read", permissions);
+        Assert.DoesNotContain("webhookdeliverysettings:write", permissions);
 
         // ServicesController uses a separate :manage verb for start, stop and restart, so that
         // write access elsewhere never also grants the power to take DNS resolution offline (see

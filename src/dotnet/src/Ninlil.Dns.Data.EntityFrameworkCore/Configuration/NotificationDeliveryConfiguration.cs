@@ -6,38 +6,40 @@ using Ninlil.Dns.Data.Abstractions.Entity;
 namespace Ninlil.Dns.Data.EntityFrameworkCore.Configuration;
 
 /// <summary>
-///     This class maps <see cref="WebhookDeliveryAttemptEntity" /> onto the
-///     <c>NinlilDnsWebhookDeliveryAttempts</c> table, with the indexes the retry and retention
-///     queries of <see cref="Ninlil.Dns.Data.Abstractions.Repository.IWebhookDeliveryAttemptRepository" />
+///     This class maps <see cref="NotificationDeliveryEntity" /> onto the
+///     <c>NinlilDnsNotificationDeliveries</c> table, with the indexes the retry and retention
+///     queries of <see cref="Ninlil.Dns.Data.Abstractions.Repository.INotificationDeliveryRepository" />
 ///     rely on. Like <see cref="DnsQueryLogEntryConfiguration" />, the table can grow large.
 /// </summary>
-public class WebhookDeliveryAttemptConfiguration
-    : IEntityTypeConfiguration<WebhookDeliveryAttemptEntity>
+public class NotificationDeliveryConfiguration
+    : IEntityTypeConfiguration<NotificationDeliveryEntity>
 {
     /// <summary>
     ///     This method configures the entity type.
     /// </summary>
     /// <param name="builder">The builder used to configure the entity type.</param>
-    public void Configure(EntityTypeBuilder<WebhookDeliveryAttemptEntity> builder)
+    public void Configure(EntityTypeBuilder<NotificationDeliveryEntity> builder)
     {
-        builder.ToTable("NinlilDnsWebhookDeliveryAttempts");
+        builder.ToTable("NinlilDnsNotificationDeliveries");
 
         builder.HasKey(attempt => attempt.Id);
 
-        // The attempts page of a subscription filters on SubscriptionId and orders by CreatedAtUtc
+        // The attempts page of a channel filters on ChannelId and orders by CreatedAtUtc
         // then Id, newest first. The index ends in Id so the engine reads the page straight off
-        // the index, without sorting every attempt of the subscription.
+        // the index, without sorting every attempt of the channel.
         // The name is explicit because the default is 66 characters and MySQL allows 64.
         builder
             .HasIndex(attempt => new
             {
-                attempt.SubscriptionId,
+                attempt.ChannelId,
                 attempt.CreatedAtUtc,
                 attempt.Id,
             })
-            .HasDatabaseName("IX_NinlilDnsWebhookAttempts_SubscriptionId_CreatedAtUtc_Id");
+            .HasDatabaseName("IX_NinlilDnsNotificationDeliveries_ChannelId_CreatedAtUtc_Id");
 
-        builder.Property(attempt => attempt.SubscriptionName).HasMaxLength(255);
+        builder.Property(attempt => attempt.ChannelName).HasMaxLength(255);
+
+        builder.Property(attempt => attempt.ChannelKind).HasConversion<string>().HasMaxLength(32);
 
         builder.Property(attempt => attempt.EventTypeName).HasMaxLength(128);
 

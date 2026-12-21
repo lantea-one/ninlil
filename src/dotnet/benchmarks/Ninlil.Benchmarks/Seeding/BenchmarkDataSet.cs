@@ -36,7 +36,7 @@ public static class BenchmarkDataSet
     ///     This constant contains the version of the generator; it is part of the database name
     ///     and of the marker zone name.
     /// </summary>
-    public const int Version = 7;
+    public const int Version = 8;
 
     /// <summary>
     ///     This constant contains the seed of the random generator.
@@ -52,7 +52,7 @@ public static class BenchmarkDataSet
     ///     This constant contains the name of the one webhook subscription that owns the
     ///     delivery attempts.
     /// </summary>
-    public const string WebhookSubscriptionName = "bench-subscription";
+    public const string WebhookChannelName = "bench-subscription";
 
     /// <summary>
     ///     This constant contains the name of the DHCP scope prefix; scope n is
@@ -814,20 +814,20 @@ public static class BenchmarkDataSet
         DateTimeOffset now
     )
     {
-        WebhookSubscriptionEntity subscription = new()
+        NotificationChannelEntity subscription = new()
         {
             Id = Guid.NewGuid(),
             CreatedAtUtc = now,
-            Name = WebhookSubscriptionName,
+            Name = WebhookChannelName,
             TargetUrl = "https://hooks.invalid/bench",
             EventTypeNames = ["DnsCacheEvicted"],
         };
-        await writer.AddAllAsync<WebhookSubscriptionEntity, IWebhookSubscriptionRepository>(
+        await writer.AddAllAsync<NotificationChannelEntity, INotificationChannelRepository>(
             "webhook subscription",
             [subscription]
         );
 
-        await writer.AddAllAsync<WebhookDeliveryAttemptEntity, IWebhookDeliveryAttemptRepository>(
+        await writer.AddAllAsync<NotificationDeliveryEntity, INotificationDeliveryRepository>(
             "webhook attempts",
             Enumerable
                 .Range(0, shape.WebhookAttempts)
@@ -835,15 +835,15 @@ public static class BenchmarkDataSet
                 {
                     DateTimeOffset created =
                         now - TimeSpan.FromSeconds(random.Next(0, 30 * 86_400));
-                    return new WebhookDeliveryAttemptEntity
+                    return new NotificationDeliveryEntity
                     {
                         Id = Guid.NewGuid(),
                         CreatedAtUtc = created,
-                        SubscriptionId = subscription.Id,
-                        SubscriptionName = subscription.Name,
+                        ChannelId = subscription.Id,
+                        ChannelName = subscription.Name,
                         EventTypeName = "DnsCacheEvicted",
-                        PayloadJson = "{\"evicted\":42}",
-                        Status = WebhookDeliveryAttemptStatusEnum.Succeeded,
+                        Payload = "{\"evicted\":42}",
+                        Status = NotificationDeliveryStatusEnum.Succeeded,
                         AttemptCount = 1,
                         MaxAttempts = 5,
                         LastAttemptedAtUtc = created,

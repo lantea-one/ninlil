@@ -403,6 +403,7 @@ model/macVendorSettingsDetail.ts
 model/managedServiceCategoryEnum.ts
 model/managedServiceSummary.ts
 model/models.ts
+model/notificationDeliveryStatusEnum.ts
 model/notifySettingsDetail.ts
 model/oidcSsoSettingsDetail.ts
 model/outboundQuerySettingsDetail.ts
@@ -479,7 +480,6 @@ model/webListenSettingsDetail.ts
 model/webhookAuthModeEnum.ts
 model/webhookDeliveryAttemptDetail.ts
 model/webhookDeliveryAttemptDetailPagedResult.ts
-model/webhookDeliveryAttemptStatusEnum.ts
 model/webhookDeliverySettingsDetail.ts
 model/webhookSubscriptionCreateRequest.ts
 model/webhookSubscriptionCreateResponse.ts

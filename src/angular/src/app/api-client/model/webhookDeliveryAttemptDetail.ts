@@ -7,7 +7,7 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
-import { WebhookDeliveryAttemptStatusEnum } from './webhookDeliveryAttemptStatusEnum';
+import { NotificationDeliveryStatusEnum } from './notificationDeliveryStatusEnum';
 
 
 /**
@@ -34,7 +34,7 @@ export interface WebhookDeliveryAttemptDetail {
      * The JSON request body sent on every attempt. It is captured once, when the delivery is created, so a retry, even after a restart, sends the same bytes.
      */
     payloadJson?: string | null;
-    status?: WebhookDeliveryAttemptStatusEnum;
+    status?: NotificationDeliveryStatusEnum;
     /**
      * How many attempts have been made so far.
      */

@@ -278,16 +278,16 @@ public class NinlilDnsMongoContext(
         Collection<DnsForwarderEntity>("NinlilDnsForwarders");
 
     /// <summary>
-    ///     This property contains every outbound webhook subscription.
+    ///     This property contains every outbound notification channel.
     /// </summary>
-    public IMongoCollection<WebhookSubscriptionEntity> WebhookSubscriptions =>
-        Collection<WebhookSubscriptionEntity>("NinlilDnsWebhookSubscriptions");
+    public IMongoCollection<NotificationChannelEntity> NotificationChannels =>
+        Collection<NotificationChannelEntity>("NinlilDnsNotificationChannels");
 
     /// <summary>
-    ///     This property contains every persisted outbound webhook delivery attempt.
+    ///     This property contains every persisted outbound notification delivery.
     /// </summary>
-    public IMongoCollection<WebhookDeliveryAttemptEntity> WebhookDeliveryAttempts =>
-        Collection<WebhookDeliveryAttemptEntity>("NinlilDnsWebhookDeliveryAttempts");
+    public IMongoCollection<NotificationDeliveryEntity> NotificationDeliveries =>
+        Collection<NotificationDeliveryEntity>("NinlilDnsNotificationDeliveries");
 
     /// <summary>
     ///     This property contains every DNS rewrite.

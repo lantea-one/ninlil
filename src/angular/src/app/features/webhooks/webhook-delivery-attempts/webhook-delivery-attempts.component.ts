@@ -19,7 +19,7 @@ import { IconDirective } from '@coreui/icons-angular';
 import { firstValueFrom } from 'rxjs';
 import {
   WebhookDeliveryAttemptDetail,
-  WebhookDeliveryAttemptStatusEnum,
+  NotificationDeliveryStatusEnum,
   WebhookSubscriptionDetail,
   WebhooksService,
 } from '../../../api-client';
@@ -33,7 +33,7 @@ import { DEFAULT_PAGE_SIZE } from '../../../shared/pagination/default-page-size'
 
 /**
  * This component is a webhook's delivery history page (`/webhooks/:id/deliveries`,
- * `webhooks:read`). It lists delivery attempts, newest first, a page at a time from
+ * `notifications:read`). It lists delivery attempts, newest first, a page at a time from
  * `GET /api/webhooks/{id}/delivery-attempts`, and can show and copy the payload each attempt sent.
  * The attempts are written by the delivery service (`WebhookDeliveryService`,
  * `NotificationDeliveryRetrySweepService`), so the page is read-only.
@@ -113,11 +113,11 @@ export class WebhookDeliveryAttemptsComponent {
   }
 
   /** This method returns the badge color for a delivery attempt's status. */
-  statusBadgeColor(status: WebhookDeliveryAttemptStatusEnum | undefined): string {
+  statusBadgeColor(status: NotificationDeliveryStatusEnum | undefined): string {
     switch (status) {
-      case WebhookDeliveryAttemptStatusEnum.Succeeded:
+      case NotificationDeliveryStatusEnum.Succeeded:
         return 'success';
-      case WebhookDeliveryAttemptStatusEnum.DeadLettered:
+      case NotificationDeliveryStatusEnum.DeadLettered:
         return 'danger';
       default:
         return 'warning';

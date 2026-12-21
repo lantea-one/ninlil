@@ -6,7 +6,7 @@ namespace Ninlil.Dns.Server.Notifications;
 ///     configuration and holds the HTTP timeout and retry backoff of
 ///     <see cref="WebhookDeliveryService" /> and the sweep interval and retention period of
 ///     <see cref="NotificationDeliveryRetrySweepService" />. The maximum number of attempts is set per
-///     subscription (<c>WebhookSubscriptionEntity.MaxDeliveryAttempts</c>); these settings are
+///     subscription (<c>NotificationChannelEntity.MaxDeliveryAttempts</c>); these settings are
 ///     the timing all subscriptions share. The backoff starts at an initial delay and doubles up
 ///     to a ceiling, and a delivery that runs out of attempts is dead-lettered and logged. All
 ///     values are read at use, so changes apply without a restart.
@@ -50,12 +50,12 @@ public sealed class WebhookDeliveryOptions
 
     /// <summary>
     ///     This property contains how long a delivery that has already reached a terminal outcome
-    ///     (<see cref="Ninlil.Dns.Common.Enum.WebhookDeliveryAttemptStatusEnum.Succeeded" /> or
-    ///     <see cref="Ninlil.Dns.Common.Enum.WebhookDeliveryAttemptStatusEnum.DeadLettered" />)
+    ///     (<see cref="Ninlil.Dns.Common.Enum.NotificationDeliveryStatusEnum.Succeeded" /> or
+    ///     <see cref="Ninlil.Dns.Common.Enum.NotificationDeliveryStatusEnum.DeadLettered" />)
     ///     is kept, counted from its completion, before <see cref="NotificationDeliveryRetrySweepService" />
     ///     removes it, so the table does not grow without bound on a long-running server (as
     ///     <c>QueryLoggingOptions.RetentionPeriod</c> does for the query log). Zero or less turns
-    ///     removal off. A <see cref="Ninlil.Dns.Common.Enum.WebhookDeliveryAttemptStatusEnum.Pending" />
+    ///     removal off. A <see cref="Ninlil.Dns.Common.Enum.NotificationDeliveryStatusEnum.Pending" />
     ///     delivery is never removed, whatever its age, since it may still be retried.
     /// </summary>
     public TimeSpan AttemptRetentionPeriod { get; set; } = TimeSpan.FromDays(30);

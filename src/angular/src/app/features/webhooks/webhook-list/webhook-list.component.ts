@@ -27,9 +27,9 @@ import { HasPermissionPipe } from '../../../shared/if-permission/has-permission.
 import { DEFAULT_PAGE_SIZE } from '../../../shared/pagination/default-page-size';
 
 /**
- * This component is the Webhooks page (`/webhooks`, `webhooks:read`). It lists subscriptions a page
+ * This component is the Webhooks page (`/webhooks`, `notifications:read`). It lists subscriptions a page
  * at a time from `GET /api/webhooks` and links to each one's delivery history; the response never
- * includes the credentials or signing secret. With `webhooks:write` it offers create, edit,
+ * includes the credentials or signing secret. With `notifications:write` it offers create, edit,
  * delete and an enable/disable toggle (`PATCH`); without it the toggle is disabled and the rest
  * hidden.
  */

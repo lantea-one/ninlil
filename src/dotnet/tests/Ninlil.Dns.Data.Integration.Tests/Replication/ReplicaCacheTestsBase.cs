@@ -347,16 +347,16 @@ public abstract class ReplicaCacheTestsBase(ReplicatedEngineHost host)
                 await using (AsyncServiceScope scope = services.CreateAsyncScope())
                 {
                     await scope
-                        .ServiceProvider.GetRequiredService<IWebhookDeliveryAttemptRepository>()
+                        .ServiceProvider.GetRequiredService<INotificationDeliveryRepository>()
                         .AddAsync(
-                            new WebhookDeliveryAttemptEntity
+                            new NotificationDeliveryEntity
                             {
                                 Id = Guid.NewGuid(),
-                                SubscriptionId = Guid.NewGuid(),
-                                SubscriptionName = "health-check",
+                                ChannelId = Guid.NewGuid(),
+                                ChannelName = "health-check",
                                 EventTypeName = "zone.changed",
-                                PayloadJson = "{}",
-                                Status = WebhookDeliveryAttemptStatusEnum.DeadLettered,
+                                Payload = "{}",
+                                Status = NotificationDeliveryStatusEnum.DeadLettered,
                                 AttemptCount = 3,
                                 MaxAttempts = 3,
                                 CompletedAtUtc = DateTimeOffset.UtcNow,

@@ -108,8 +108,8 @@ public static class MongoClassMapRegistrar
             RegisterEntity<DnsClientGroupListAssignmentEntity>();
             RegisterEntity<DnsClientListAssignmentEntity>();
             RegisterEntity<DnsForwarderEntity>();
-            RegisterEntity<WebhookSubscriptionEntity>();
-            RegisterEntity<WebhookDeliveryAttemptEntity>();
+            RegisterEntity<NotificationChannelEntity>();
+            RegisterEntity<NotificationDeliveryEntity>();
             RegisterEntity<DnsRewriteEntity>();
             // A document without outcome fields must read like a migrated relational row.
             RegisterEntity<DnsQueryLogEntryEntity>(map =>

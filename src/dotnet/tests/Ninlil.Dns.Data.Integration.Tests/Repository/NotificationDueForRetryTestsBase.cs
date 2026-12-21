@@ -9,44 +9,80 @@ namespace Ninlil.Dns.Data.Integration.Tests.Repository;
 
 /// <summary>
 ///     This class holds the tests of
-///     <see cref="IWebhookDeliveryAttemptRepository.ListDueForRetryAsync" />, the bounded read of
-///     the webhook retry sweep, that run against every engine: one subclass per engine supplies
+///     <see cref="INotificationDeliveryRepository.ListDueForRetryAsync" />, the bounded read of
+///     the notification retry sweep, that run against every engine: one subclass per engine supplies
 ///     the fixture and a fresh database.
 /// </summary>
-public abstract class WebhookDueForRetryTestsBase(EngineFixtureBase fixture)
+public abstract class NotificationDueForRetryTestsBase(EngineFixtureBase fixture)
 {
     private static readonly DateTimeOffset Start = new(2026, 10, 29, 8, 0, 0, TimeSpan.Zero);
 
-    private static WebhookDeliveryAttemptEntity Attempt(
-        WebhookDeliveryAttemptStatusEnum status,
+    private static NotificationDeliveryEntity Attempt(
+        NotificationDeliveryStatusEnum status,
         DateTimeOffset? nextRetryDueUtc
     ) =>
         new()
         {
             Id = Guid.NewGuid(),
             CreatedAtUtc = Start,
-            SubscriptionId = Guid.NewGuid(),
-            SubscriptionName = "sub",
+            ChannelId = Guid.NewGuid(),
+            ChannelName = "sub",
             EventTypeName = "ZoneCreated",
-            PayloadJson = "{}",
+            Payload = "{}",
             Status = status,
             AttemptCount = 1,
             MaxAttempts = 5,
             NextRetryDueUtc = nextRetryDueUtc,
-            CompletedAtUtc = status == WebhookDeliveryAttemptStatusEnum.Pending ? null : Start,
+            CompletedAtUtc = status == NotificationDeliveryStatusEnum.Pending ? null : Start,
         };
 
     private static async Task SaveAsync(
         EngineDatabase database,
-        IEnumerable<WebhookDeliveryAttemptEntity> attempts
+        IEnumerable<NotificationDeliveryEntity> attempts
     )
     {
         await using AsyncServiceScope scope = database.Services.CreateAsyncScope();
-        IWebhookDeliveryAttemptRepository repository =
-            scope.ServiceProvider.GetRequiredService<IWebhookDeliveryAttemptRepository>();
-        foreach (WebhookDeliveryAttemptEntity attempt in attempts)
+        INotificationDeliveryRepository repository =
+            scope.ServiceProvider.GetRequiredService<INotificationDeliveryRepository>();
+        foreach (NotificationDeliveryEntity attempt in attempts)
             await repository.AddAsync(attempt);
         await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
+    }
+
+    /// <summary>
+    ///     An older e-mail retry must not consume a slot in a webhook-only batch.
+    /// </summary>
+    [Fact]
+    public async Task ListDueForRetryAsync_WithKind_FiltersBeforeTheBatchLimit()
+    {
+        await using EngineDatabase database = await fixture.CreateDatabaseAsync();
+        NotificationDeliveryEntity mail = Attempt(NotificationDeliveryStatusEnum.Pending, Start);
+        mail.ChannelKind = NotificationChannelKindEnum.Email;
+        NotificationDeliveryEntity webhook = Attempt(
+            NotificationDeliveryStatusEnum.Pending,
+            Start.AddMinutes(1)
+        );
+        await SaveAsync(database, [mail, webhook]);
+        await using AsyncServiceScope scope = database.Services.CreateAsyncScope();
+        INotificationDeliveryRepository reader =
+            scope.ServiceProvider.GetRequiredService<INotificationDeliveryRepository>();
+        Assert.Equal(
+            webhook.Id,
+            Assert
+                .Single(
+                    await reader.ListDueForRetryAsync(
+                        Start.AddHours(1),
+                        1,
+                        default,
+                        NotificationChannelKindEnum.Webhook
+                    )
+                )
+                .Id
+        );
+        Assert.Equal(
+            mail.Id,
+            Assert.Single(await reader.ListDueForRetryAsync(Start.AddHours(1), 1)).Id
+        );
     }
 
     /// <summary>
@@ -71,24 +107,24 @@ public abstract class WebhookDueForRetryTestsBase(EngineFixtureBase fixture)
             Start.AddMinutes(20),
             asOf,
         ];
-        List<WebhookDeliveryAttemptEntity> due =
+        List<NotificationDeliveryEntity> due =
         [
-            .. dueTimes.Select(time => Attempt(WebhookDeliveryAttemptStatusEnum.Pending, time)),
+            .. dueTimes.Select(time => Attempt(NotificationDeliveryStatusEnum.Pending, time)),
         ];
-        List<WebhookDeliveryAttemptEntity> notDue =
+        List<NotificationDeliveryEntity> notDue =
         [
-            Attempt(WebhookDeliveryAttemptStatusEnum.Pending, asOf.AddMinutes(1)),
-            Attempt(WebhookDeliveryAttemptStatusEnum.Pending, null),
-            Attempt(WebhookDeliveryAttemptStatusEnum.Succeeded, null),
-            Attempt(WebhookDeliveryAttemptStatusEnum.DeadLettered, null),
+            Attempt(NotificationDeliveryStatusEnum.Pending, asOf.AddMinutes(1)),
+            Attempt(NotificationDeliveryStatusEnum.Pending, null),
+            Attempt(NotificationDeliveryStatusEnum.Succeeded, null),
+            Attempt(NotificationDeliveryStatusEnum.DeadLettered, null),
         ];
         await SaveAsync(database, [.. due, .. notDue]);
 
         await using AsyncServiceScope scope = database.Services.CreateAsyncScope();
-        IWebhookDeliveryAttemptRepository reader =
-            scope.ServiceProvider.GetRequiredService<IWebhookDeliveryAttemptRepository>();
+        INotificationDeliveryRepository reader =
+            scope.ServiceProvider.GetRequiredService<INotificationDeliveryRepository>();
 
-        IReadOnlyList<WebhookDeliveryAttemptEntity> all = await reader.ListDueForRetryAsync(
+        IReadOnlyList<NotificationDeliveryEntity> all = await reader.ListDueForRetryAsync(
             asOf,
             100
         );
@@ -98,7 +134,7 @@ public abstract class WebhookDueForRetryTestsBase(EngineFixtureBase fixture)
         );
         Assert.Equal(dueTimes.Order(), all.Select(attempt => attempt.NextRetryDueUtc.Value));
 
-        IReadOnlyList<WebhookDeliveryAttemptEntity> three = await reader.ListDueForRetryAsync(
+        IReadOnlyList<NotificationDeliveryEntity> three = await reader.ListDueForRetryAsync(
             asOf,
             3
         );
@@ -122,13 +158,13 @@ public abstract class WebhookDueForRetryTestsBase(EngineFixtureBase fixture)
     {
         await using EngineDatabase database = await fixture.CreateDatabaseAsync();
         DateTimeOffset asOf = Start.AddDays(1);
-        List<WebhookDeliveryAttemptEntity> rows =
+        List<NotificationDeliveryEntity> rows =
         [
             .. Enumerable
                 .Range(0, 1203)
                 .Select(number =>
                     Attempt(
-                        WebhookDeliveryAttemptStatusEnum.Pending,
+                        NotificationDeliveryStatusEnum.Pending,
                         Start.AddSeconds(number * 7 % 1203)
                     )
                 ),
@@ -141,17 +177,19 @@ public abstract class WebhookDueForRetryTestsBase(EngineFixtureBase fixture)
         while (true)
         {
             await using AsyncServiceScope scope = database.Services.CreateAsyncScope();
-            IWebhookDeliveryAttemptRepository repository =
-                scope.ServiceProvider.GetRequiredService<IWebhookDeliveryAttemptRepository>();
+            INotificationDeliveryRepository repository =
+                scope.ServiceProvider.GetRequiredService<INotificationDeliveryRepository>();
 
-            IReadOnlyList<WebhookDeliveryAttemptEntity> batch =
-                await repository.ListDueForRetryAsync(asOf, 500);
+            IReadOnlyList<NotificationDeliveryEntity> batch = await repository.ListDueForRetryAsync(
+                asOf,
+                500
+            );
             batchSizes.Add(batch.Count);
             read.AddRange(batch.Select(attempt => (attempt.Id, attempt.NextRetryDueUtc.Value)));
 
-            foreach (WebhookDeliveryAttemptEntity attempt in batch)
+            foreach (NotificationDeliveryEntity attempt in batch)
             {
-                attempt.Status = WebhookDeliveryAttemptStatusEnum.Succeeded;
+                attempt.Status = NotificationDeliveryStatusEnum.Succeeded;
                 attempt.NextRetryDueUtc = null;
                 attempt.CompletedAtUtc = asOf;
                 repository.Update(attempt);
@@ -172,41 +210,42 @@ public abstract class WebhookDueForRetryTestsBase(EngineFixtureBase fixture)
     }
 }
 
-/// <summary>This class runs <see cref="WebhookDueForRetryTestsBase" /> on SQLite (no Docker).</summary>
+/// <summary>This class runs <see cref="NotificationDueForRetryTestsBase" /> on SQLite (no Docker).</summary>
 [Collection(SqliteCollection.Name)]
-public sealed class SqliteWebhookDueForRetryTests(SqliteEngineFixture fixture)
-    : WebhookDueForRetryTestsBase(fixture);
+public sealed class SqliteNotificationDueForRetryTests(SqliteEngineFixture fixture)
+    : NotificationDueForRetryTestsBase(fixture);
 
-/// <summary>This class runs <see cref="WebhookDueForRetryTestsBase" /> on PostgreSQL (Docker).</summary>
+/// <summary>This class runs <see cref="NotificationDueForRetryTestsBase" /> on PostgreSQL (Docker).</summary>
 [Collection(PostgreSqlCollection.Name)]
 [Trait("Category", "RequiresDocker")]
-public sealed class PostgreSqlWebhookDueForRetryTests(PostgreSqlEngineFixture fixture)
-    : WebhookDueForRetryTestsBase(fixture);
+public sealed class PostgreSqlNotificationDueForRetryTests(PostgreSqlEngineFixture fixture)
+    : NotificationDueForRetryTestsBase(fixture);
 
-/// <summary>This class runs <see cref="WebhookDueForRetryTestsBase" /> on MySQL (Docker).</summary>
+/// <summary>This class runs <see cref="NotificationDueForRetryTestsBase" /> on MySQL (Docker).</summary>
 [Collection(MySqlCollection.Name)]
 [Trait("Category", "RequiresDocker")]
-public sealed class MySqlWebhookDueForRetryTests(MySqlEngineFixture fixture)
-    : WebhookDueForRetryTestsBase(fixture);
+public sealed class MySqlNotificationDueForRetryTests(MySqlEngineFixture fixture)
+    : NotificationDueForRetryTestsBase(fixture);
 
-/// <summary>This class runs <see cref="WebhookDueForRetryTestsBase" /> on SQL Server (Docker).</summary>
+/// <summary>This class runs <see cref="NotificationDueForRetryTestsBase" /> on SQL Server (Docker).</summary>
 [Collection(SqlServerCollection.Name)]
 [Trait("Category", "RequiresDocker")]
-public sealed class SqlServerWebhookDueForRetryTests(SqlServerEngineFixture fixture)
-    : WebhookDueForRetryTestsBase(fixture);
+public sealed class SqlServerNotificationDueForRetryTests(SqlServerEngineFixture fixture)
+    : NotificationDueForRetryTestsBase(fixture);
 
 /// <summary>
-///     This class runs <see cref="WebhookDueForRetryTestsBase" /> on a MongoDB replica set (Docker).
+///     This class runs <see cref="NotificationDueForRetryTestsBase" /> on a MongoDB replica set (Docker).
 /// </summary>
 [Collection(MongoDbCollection.Name)]
 [Trait("Category", "RequiresDocker")]
-public sealed class MongoDbWebhookDueForRetryTests(MongoDbEngineFixture fixture)
-    : WebhookDueForRetryTestsBase(fixture);
+public sealed class MongoDbNotificationDueForRetryTests(MongoDbEngineFixture fixture)
+    : NotificationDueForRetryTestsBase(fixture);
 
 /// <summary>
-///     This class runs <see cref="WebhookDueForRetryTestsBase" /> on a standalone MongoDB (Docker).
+///     This class runs <see cref="NotificationDueForRetryTestsBase" /> on a standalone MongoDB (Docker).
 /// </summary>
 [Collection(MongoDbStandaloneCollection.Name)]
 [Trait("Category", "RequiresDocker")]
-public sealed class MongoDbStandaloneWebhookDueForRetryTests(MongoDbStandaloneEngineFixture fixture)
-    : WebhookDueForRetryTestsBase(fixture);
+public sealed class MongoDbStandaloneNotificationDueForRetryTests(
+    MongoDbStandaloneEngineFixture fixture
+) : NotificationDueForRetryTestsBase(fixture);

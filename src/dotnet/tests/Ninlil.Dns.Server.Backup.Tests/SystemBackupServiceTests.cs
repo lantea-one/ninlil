@@ -1,3 +1,5 @@
+using System.IO.Compression;
+using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -105,6 +107,153 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
             .Create(new DirectoryInfo(_keyRingDirectory), builder => { })
             .CreateProtector("Ninlil.Dns.Server.Backup.Tests.Secret");
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task Restore_ForAnArchiveWithWebhookSubscriptions_RestoresWebhookChannels(
+        int formatVersion
+    )
+    {
+        const string permissionType = "https://ninlil.one/claims/permission";
+        Guid roleId = Guid.NewGuid();
+        Guid userId = Guid.NewGuid();
+        Guid channelId = Guid.NewGuid();
+
+        await using (AsyncServiceScope scope = _host.Services.CreateAsyncScope())
+        {
+            IRoleRepository roles = scope.ServiceProvider.GetRequiredService<IRoleRepository>();
+            IUserRepository users = scope.ServiceProvider.GetRequiredService<IUserRepository>();
+            IUnitOfWork unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+            await roles.AddAsync(
+                new RoleEntity
+                {
+                    Id = roleId,
+                    Name = "legacy-role",
+                    NormalizedName = "LEGACY-ROLE",
+                }
+            );
+            await users.AddAsync(
+                new UserEntity
+                {
+                    Id = userId,
+                    UserName = "legacy-user",
+                    NormalizedUserName = "LEGACY-USER",
+                }
+            );
+            await unitOfWork.SaveChangesAsync();
+
+            await roles.AddClaimAsync(roleId, permissionType, "webhooks:read");
+            await roles.AddClaimAsync(roleId, permissionType, "webhookdeliverysettings:write");
+            await users.AddClaimsAsync(
+                userId,
+                [
+                    (permissionType, "webhooks:write"),
+                    (permissionType, "webhookdeliverysettings:read"),
+                    ("fixture-metadata", "webhooks:read"),
+                ]
+            );
+            await unitOfWork.SaveChangesAsync();
+        }
+
+        IBackupService backupService = _host.Services.GetRequiredService<IBackupService>();
+        byte[] archive = await backupService.CreateBackupAsync(null);
+        using MemoryStream legacyZip = new();
+        legacyZip.Write(BackupArchiveCodec.Unwrap(archive));
+        using (ZipArchive zip = new(legacyZip, ZipArchiveMode.Update, leaveOpen: true))
+        {
+            ZipArchiveEntry manifestEntry = zip.GetEntry("manifest.json");
+            JsonObject manifest;
+            using (Stream stream = manifestEntry.Open())
+                manifest = JsonNode.Parse(stream).AsObject();
+
+            JsonObject counts = manifest["EntityCounts"].AsObject();
+            counts.Remove("NotificationChannels");
+            counts["WebhookSubscriptions"] = 1;
+            zip.GetEntry("database/NotificationChannels.json").Delete();
+
+            if (formatVersion == 1)
+            {
+                manifest["FormatVersion"] = 1;
+                counts.Remove("DnsNameOwners");
+                zip.GetEntry("database/DnsNameOwners.json").Delete();
+            }
+
+            manifestEntry.Delete();
+            using (StreamWriter writer = new(zip.CreateEntry("manifest.json").Open()))
+                writer.Write(manifest.ToJsonString());
+
+            using (
+                StreamWriter writer = new(
+                    zip.CreateEntry("database/WebhookSubscriptions.json").Open()
+                )
+            )
+                writer.Write(
+                    $$"""
+                    [{
+                        "Id": "{{channelId}}",
+                        "Name": "legacy-channel",
+                        "TargetUrl": "https://example.com/hook",
+                        "EventTypeNames": ["DnsZoneChanged"],
+                        "AuthMode": "bearer",
+                        "AuthCredentialsEncrypted": "fixture-credential",
+                        "HmacSigningSecretEncrypted": "fixture-signing-secret",
+                        "MaxDeliveryAttempts": 4,
+                        "IsDisabled": true
+                    }]
+                    """
+                );
+        }
+
+        using MemoryStream legacyArchive = new(BackupArchiveCodec.Wrap(legacyZip.ToArray()));
+        BackupRestoreSummary summary = null;
+        Exception restoreError = await Record.ExceptionAsync(async () =>
+        {
+            summary = await backupService.RestoreBackupAsync(legacyArchive, null);
+        });
+        Assert.Null(restoreError);
+        Assert.Equal(1, summary.EntityCounts["NotificationChannels"]);
+
+        await using AsyncServiceScope verifyScope = _host.Services.CreateAsyncScope();
+        NotificationChannelEntity channel = await verifyScope
+            .ServiceProvider.GetRequiredService<INotificationChannelRepository>()
+            .GetByIdAsync(channelId);
+        Assert.NotNull(channel);
+        Assert.Equal(NotificationChannelKindEnum.Webhook, channel.Kind);
+        Assert.Equal("https://example.com/hook", channel.TargetUrl);
+        Assert.Equal(["DnsZoneChanged"], channel.EventTypeNames);
+        Assert.Equal(WebhookAuthModeEnum.Bearer, channel.AuthMode);
+        Assert.Equal("fixture-credential", channel.AuthCredentialsEncrypted);
+        Assert.Equal("fixture-signing-secret", channel.HmacSigningSecretEncrypted);
+        Assert.Equal(4, channel.MaxDeliveryAttempts);
+        Assert.True(channel.IsDisabled);
+
+        IReadOnlyList<RoleClaimEntity> roleClaims = await verifyScope
+            .ServiceProvider.GetRequiredService<IRoleRepository>()
+            .ListClaimsAsync(roleId);
+        Assert.Equal(
+            ["notificationdeliverysettings:write", "notifications:read"],
+            roleClaims
+                .Where(claim => claim.ClaimType == permissionType)
+                .Select(claim => claim.ClaimValue)
+                .Order()
+        );
+
+        IReadOnlyList<UserClaimEntity> userClaims = await verifyScope
+            .ServiceProvider.GetRequiredService<IUserRepository>()
+            .ListClaimsAsync(userId);
+        Assert.Equal(
+            ["notificationdeliverysettings:read", "notifications:write"],
+            userClaims
+                .Where(claim => claim.ClaimType == permissionType)
+                .Select(claim => claim.ClaimValue)
+                .Order()
+        );
+        Assert.Contains(
+            userClaims,
+            claim => claim.ClaimType == "fixture-metadata" && claim.ClaimValue == "webhooks:read"
+        );
+    }
+
     [Fact]
     public async Task ARoundTripPreservesEveryEntityAndKeepsAnEncryptedSecretDecryptable()
     {
@@ -112,13 +261,14 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
             _host.Services.GetRequiredService<IServiceScopeFactory>();
 
         // Seed a zone with a record, a TSIG key whose secret is encrypted with the test key
-        // ring, and a role, a user, a role assignment and a direct claim.
+        // ring, a notification channel, and both kinds of identity claim.
         Guid zoneId = Guid.NewGuid();
         Guid recordId = Guid.NewGuid();
         Guid ownerId = Guid.NewGuid();
         DateTimeOffset claimedAt = DateTimeOffset.FromUnixTimeSeconds(1750000000);
         DateTimeOffset refreshedAt = claimedAt.AddHours(1).AddTicks(7);
         Guid tsigKeyId = Guid.NewGuid();
+        Guid channelId = Guid.NewGuid();
         Guid roleId = Guid.NewGuid();
         Guid userId = Guid.NewGuid();
 
@@ -190,6 +340,18 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
                     CreatedAtUtc = DateTimeOffset.UtcNow,
                 }
             );
+            await seedScope
+                .ServiceProvider.GetRequiredService<INotificationChannelRepository>()
+                .AddAsync(
+                    new NotificationChannelEntity
+                    {
+                        Id = channelId,
+                        Name = "backup-round-trip-channel",
+                        Kind = NotificationChannelKindEnum.Email,
+                        EmailRecipients = ["backup@example.com", "admin@example.com"],
+                        EmailSubjectTemplate = "Backup result",
+                    }
+                );
             await roleRepository.AddAsync(
                 new RoleEntity
                 {
@@ -213,7 +375,7 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
 
             await roleRepository.AddClaimAsync(roleId, "Permission", "zones:read");
             await userRepository.AddToRoleAsync(userId, roleId);
-            await userRepository.AddClaimsAsync(userId, [("Permission", "webhooks:read")]);
+            await userRepository.AddClaimsAsync(userId, [("Permission", "notifications:read")]);
             await unitOfWork.SaveChangesAsync();
         }
 
@@ -268,6 +430,7 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
         Assert.Equal(1, summary.EntityCounts["Records"]);
         Assert.Equal(1, summary.EntityCounts["DnsNameOwners"]);
         Assert.Equal(1, summary.EntityCounts["TsigKeys"]);
+        Assert.Equal(1, summary.EntityCounts["NotificationChannels"]);
         Assert.Equal(1, summary.EntityCounts["Roles"]);
         Assert.Equal(1, summary.EntityCounts["Users"]);
 
@@ -314,6 +477,14 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
             CreateSecretProtector().Unprotect(restoredKey.SecretEncrypted)
         );
 
+        NotificationChannelEntity restoredChannel = await verifyScope
+            .ServiceProvider.GetRequiredService<INotificationChannelRepository>()
+            .GetByIdAsync(channelId);
+        Assert.NotNull(restoredChannel);
+        Assert.Equal(NotificationChannelKindEnum.Email, restoredChannel.Kind);
+        Assert.Equal(["backup@example.com", "admin@example.com"], restoredChannel.EmailRecipients);
+        Assert.Equal("Backup result", restoredChannel.EmailSubjectTemplate);
+
         // The identity relationships, which the catalog does not cover, must also be back on
         // the same user and role identifiers.
         IUserRepository verifyUserRepository =
@@ -331,7 +502,7 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
             await verifyUserRepository.ListClaimsAsync(userId);
         Assert.Contains(
             restoredUserClaims,
-            claim => claim.ClaimType == "Permission" && claim.ClaimValue == "webhooks:read"
+            claim => claim.ClaimType == "Permission" && claim.ClaimValue == "notifications:read"
         );
 
         IReadOnlyList<RoleClaimEntity> restoredRoleClaims =

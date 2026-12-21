@@ -18,11 +18,11 @@ namespace Ninlil.Web.Tests;
 ///     over HTTP on the shared in-process host, signed in as the bootstrap administrator: the
 ///     create, list, get, replace, patch and delete lifecycle, the authentication credentials and
 ///     HMAC signing secret being returned once on creation and left out of every later response,
-///     validation of event type names against the seven deliverable types (a registered but
+///     exclusion of other notification channel kinds, validation of event type names against the seven deliverable types (a registered but
 ///     undeliverable name such as <c>DnsQueryAnswered</c> is rejected) and of the target
 ///     URL and authentication mode, and rejection without a token. It also covers
 ///     <c>GET /api/webhooks/{id}/delivery-attempts</c>, with attempt rows saved directly through
-///     <see cref="IWebhookDeliveryAttemptRepository" />; the delivery engine that writes them is
+///     <see cref="INotificationDeliveryRepository" />; the delivery engine that writes them is
 ///     covered in the <c>Server.Notifications</c> tests. Every subscription created here is disabled
 ///     (so a zone change made by a parallel test cannot add delivery rows to it) and the ones
 ///     that are not needed afterwards are deleted.
@@ -441,20 +441,21 @@ public class WebhookCrudTests(NinlilDnsWebApplicationFactory factory)
         Guid pendingAttemptId = Guid.NewGuid();
         using (IServiceScope scope = factory.Services.CreateScope())
         {
-            IWebhookDeliveryAttemptRepository attemptRepository =
-                scope.ServiceProvider.GetRequiredService<IWebhookDeliveryAttemptRepository>();
+            INotificationDeliveryRepository attemptRepository =
+                scope.ServiceProvider.GetRequiredService<INotificationDeliveryRepository>();
             IUnitOfWork unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
 
             await attemptRepository.AddAsync(
-                new WebhookDeliveryAttemptEntity
+                new NotificationDeliveryEntity
                 {
                     Id = succeededAttemptId,
                     CreatedAtUtc = DateTimeOffset.UtcNow.AddMinutes(-5),
-                    SubscriptionId = created.Subscription.Id,
-                    SubscriptionName = name,
+                    ChannelId = created.Subscription.Id,
+                    ChannelName = name,
+                    ChannelKind = NotificationChannelKindEnum.Webhook,
                     EventTypeName = "DnsZoneChanged",
-                    PayloadJson = """{"eventType":"DnsZoneChanged"}""",
-                    Status = WebhookDeliveryAttemptStatusEnum.Succeeded,
+                    Payload = """{"eventType":"DnsZoneChanged"}""",
+                    Status = NotificationDeliveryStatusEnum.Succeeded,
                     AttemptCount = 1,
                     MaxAttempts = 5,
                     LastAttemptedAtUtc = DateTimeOffset.UtcNow.AddMinutes(-5),
@@ -463,15 +464,16 @@ public class WebhookCrudTests(NinlilDnsWebApplicationFactory factory)
                 }
             );
             await attemptRepository.AddAsync(
-                new WebhookDeliveryAttemptEntity
+                new NotificationDeliveryEntity
                 {
                     Id = pendingAttemptId,
                     CreatedAtUtc = DateTimeOffset.UtcNow,
-                    SubscriptionId = created.Subscription.Id,
-                    SubscriptionName = name,
+                    ChannelId = created.Subscription.Id,
+                    ChannelName = name,
+                    ChannelKind = NotificationChannelKindEnum.Webhook,
                     EventTypeName = "DnsZoneChanged",
-                    PayloadJson = """{"eventType":"DnsZoneChanged"}""",
-                    Status = WebhookDeliveryAttemptStatusEnum.Pending,
+                    Payload = """{"eventType":"DnsZoneChanged"}""",
+                    Status = NotificationDeliveryStatusEnum.Pending,
                     AttemptCount = 1,
                     MaxAttempts = 5,
                     LastAttemptedAtUtc = DateTimeOffset.UtcNow,
@@ -495,16 +497,98 @@ public class WebhookCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(2, page.TotalCount);
         // Newest first.
         Assert.Equal(pendingAttemptId, page.Items[0].Id);
-        Assert.Equal(WebhookDeliveryAttemptStatusEnum.Pending, page.Items[0].Status);
+        Assert.Equal(NotificationDeliveryStatusEnum.Pending, page.Items[0].Status);
         Assert.Equal(1, page.Items[0].AttemptCount);
         Assert.Equal(503, page.Items[0].LastHttpStatusCode);
         Assert.Equal("Service Unavailable", page.Items[0].LastErrorMessage);
         Assert.NotNull(page.Items[0].NextRetryDueUtc);
 
         Assert.Equal(succeededAttemptId, page.Items[1].Id);
-        Assert.Equal(WebhookDeliveryAttemptStatusEnum.Succeeded, page.Items[1].Status);
+        Assert.Equal(NotificationDeliveryStatusEnum.Succeeded, page.Items[1].Status);
         Assert.Equal(200, page.Items[1].LastHttpStatusCode);
         Assert.NotNull(page.Items[1].CompletedAtUtc);
+    }
+
+    [Fact]
+    public async Task WebhookRoutes_ForAnEmailChannel_ExcludeItFromQueriesAndRejectUpdates()
+    {
+        using HttpClient client = await CreateAuthenticatedClientAsync();
+        PagedResult<WebhookSubscriptionDetail> baseline = await client.GetFromJsonAsync<
+            PagedResult<WebhookSubscriptionDetail>
+        >("/api/webhooks");
+
+        Guid channelId = Guid.NewGuid();
+        string name = $"email-{channelId:N}";
+        string channelPath = $"/api/webhooks/{channelId}";
+        await using AsyncServiceScope scope = factory.Services.CreateAsyncScope();
+        INotificationChannelRepository channels =
+            scope.ServiceProvider.GetRequiredService<INotificationChannelRepository>();
+        IUnitOfWork unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+        await channels.AddAsync(
+            new NotificationChannelEntity
+            {
+                Id = channelId,
+                Name = name,
+                Kind = NotificationChannelKindEnum.Email,
+                EventTypeNames = ["DnsZoneChanged"],
+                EmailRecipients = ["operator@example.invalid"],
+                IsDisabled = true,
+                CreatedAtUtc = DateTimeOffset.UtcNow,
+            }
+        );
+        await unitOfWork.SaveChangesAsync();
+
+        try
+        {
+            PagedResult<WebhookSubscriptionDetail> page = await client.GetFromJsonAsync<
+                PagedResult<WebhookSubscriptionDetail>
+            >("/api/webhooks");
+            Assert.Equal(baseline.TotalCount, page.TotalCount);
+            Assert.DoesNotContain(page.Items, item => item.Id == channelId);
+
+            // Names are unique across notifications, including channels outside this API.
+            var proposedWebhook = new
+            {
+                name,
+                targetUrl = "https://example.invalid/webhook",
+                eventTypeNames = new[] { "DnsZoneChanged" },
+                isDisabled = true,
+            };
+            using HttpResponseMessage create = await client.PostAsJsonAsync(
+                "/api/webhooks",
+                proposedWebhook
+            );
+            Assert.Equal(HttpStatusCode.Conflict, create.StatusCode);
+
+            using HttpResponseMessage get = await client.GetAsync(channelPath);
+            Assert.Equal(HttpStatusCode.NotFound, get.StatusCode);
+            using HttpResponseMessage history = await client.GetAsync(
+                $"{channelPath}/delivery-attempts"
+            );
+            Assert.Equal(HttpStatusCode.NotFound, history.StatusCode);
+            using HttpResponseMessage replace = await client.PutAsJsonAsync(
+                channelPath,
+                proposedWebhook
+            );
+            Assert.Equal(HttpStatusCode.NotFound, replace.StatusCode);
+            using HttpRequestMessage patchRequest = PatchRequest(
+                channelPath,
+                new { comments = "updated" }
+            );
+            using HttpResponseMessage patch = await client.SendAsync(patchRequest);
+            Assert.Equal(HttpStatusCode.NotFound, patch.StatusCode);
+            using HttpResponseMessage delete = await client.DeleteAsync(channelPath);
+            Assert.Equal(HttpStatusCode.NotFound, delete.StatusCode);
+        }
+        finally
+        {
+            NotificationChannelEntity channel = await channels.GetByIdAsync(channelId);
+            if (channel is not null)
+            {
+                channels.Remove(channel);
+                await unitOfWork.SaveChangesAsync();
+            }
+        }
     }
 
     [Fact]

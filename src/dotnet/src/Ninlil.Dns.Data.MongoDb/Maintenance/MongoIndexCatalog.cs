@@ -18,7 +18,7 @@ namespace Ninlil.Dns.Data.MongoDb.Maintenance;
 /// </summary>
 /// <remarks>
 ///     Startup requires the unique zone/name index on DNS name claims and the two unique DHCP
-///     custom-option indexes, plus the two unique statistics rollup indexes. The schema steps
+///     custom-option indexes, the two unique statistics rollup indexes and unique notification channel names. The schema steps
 ///     ensure them before recording their application.
 ///     The unique indexes on <c>SecondaryZoneRefreshStates.ZoneId</c> and
 ///     <c>ClusterPeerConfigBackfills.ClusterNodeId</c> (one backfill request per peer) are
@@ -36,6 +36,16 @@ public static class MongoIndexCatalog
             new IndexSet<DnsNameOwnerEntity>()
                 .Unique(owner => owner.ZoneId, owner => owner.Name)
                 .Models,
+            stoppingToken
+        );
+
+    /// <summary>Requires unique channel names before retiring the webhook collections.</summary>
+    internal static Task EnsureNotificationChannelIndexesAsync(
+        NinlilDnsMongoContext context,
+        CancellationToken stoppingToken
+    ) =>
+        context.NotificationChannels.Indexes.CreateManyAsync(
+            new IndexSet<NotificationChannelEntity>().Unique(channel => channel.Name).Models,
             stoppingToken
         );
 
@@ -333,23 +343,29 @@ public static class MongoIndexCatalog
         // Webhooks: the retry queue, retention, and one subscription's attempts newest first (the index ends in
         // the id so the page order, which breaks ties on the id, is read straight off the index).
         created += await EnsureCollectionAsync(
-            context.WebhookDeliveryAttempts,
-            new IndexSet<WebhookDeliveryAttemptEntity>()
+            context.NotificationDeliveries,
+            new IndexSet<NotificationDeliveryEntity>()
                 .Asc(attempt => attempt.Status, attempt => attempt.NextRetryDueUtc)
+                .Asc(
+                    attempt => attempt.ChannelKind,
+                    attempt => attempt.Status,
+                    attempt => attempt.NextRetryDueUtc
+                )
                 .Asc(attempt => attempt.CompletedAtUtc)
-                .Asc(attempt => attempt.SubscriptionId)
+                .Asc(attempt => attempt.ChannelId)
                 .AscDescDesc(
-                    attempt => attempt.SubscriptionId,
+                    attempt => attempt.ChannelId,
                     attempt => attempt.CreatedAtUtc,
                     attempt => attempt.Id
                 ),
             logger,
-            stoppingToken,
-            "SubscriptionId_1_CreatedAtUtc_-1"
+            stoppingToken
         );
         created += await EnsureCollectionAsync(
-            context.WebhookSubscriptions,
-            new IndexSet<WebhookSubscriptionEntity>().Asc(subscription => subscription.Name),
+            context.NotificationChannels,
+            new IndexSet<NotificationChannelEntity>()
+                .Unique(channel => channel.Name)
+                .Asc(channel => channel.Kind, channel => channel.Name),
             logger,
             stoppingToken
         );

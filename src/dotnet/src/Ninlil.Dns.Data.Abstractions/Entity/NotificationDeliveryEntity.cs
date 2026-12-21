@@ -4,10 +4,10 @@ using Ninlil.Dns.Common.Enum;
 namespace Ninlil.Dns.Data.Abstractions.Entity;
 
 /// <summary>
-///     This class represents one persisted webhook delivery: one event sent to one
-///     <see cref="WebhookSubscriptionEntity" />, tracked from its first attempt to a terminal
-///     outcome (<see cref="WebhookDeliveryAttemptStatusEnum.Succeeded" /> or
-///     <see cref="WebhookDeliveryAttemptStatusEnum.DeadLettered" />). Keeping it on disk lets a
+///     This class represents one persisted delivery of an event to a
+///     <see cref="NotificationChannelEntity" />, tracked from its first attempt to a terminal
+///     outcome (<see cref="NotificationDeliveryStatusEnum.Succeeded" /> or
+///     <see cref="NotificationDeliveryStatusEnum.DeadLettered" />). Keeping it on disk lets a
 ///     pending retry survive a restart. <c>Server.Notifications.WebhookDeliveryService</c> creates
 ///     it after the first attempt and <c>NotificationDeliveryRetrySweepService</c> retries it.
 ///     <para>
@@ -20,25 +20,29 @@ namespace Ninlil.Dns.Data.Abstractions.Entity;
 ///     <para>
 ///         <b>Delivery is at-least-once, not exactly-once.</b> If the process dies after the
 ///         subscriber returned success but before the row was saved, the next sweep finds it
-///         <c>Pending</c> with a past <see cref="NextRetryDueUtc" /> and sends the POST again.
+///         <c>Pending</c> with a past <see cref="NextRetryDueUtc" /> and sends the notification again.
 ///         Webhook receivers (Stripe's included) are expected to be idempotent for this reason.
 ///     </para>
 /// </summary>
-public class WebhookDeliveryAttemptEntity : EntityBase
+public class NotificationDeliveryEntity : EntityBase
 {
     /// <summary>
-    ///     This property contains the identifier of the target <see cref="WebhookSubscriptionEntity" />.
+    ///     This property contains the identifier of the target <see cref="NotificationChannelEntity" />.
     ///     It is a plain <see cref="Guid" /> with no foreign key, like
     ///     <see cref="ZoneChangeJournalEntryEntity.ZoneId" />, so the row outlives a deleted
-    ///     subscription and the reference works the same on every storage engine.
+    ///     channel and the reference works the same on every storage engine.
     /// </summary>
-    public Guid SubscriptionId { get; set; }
+    public Guid ChannelId { get; set; }
 
     /// <summary>
-    ///     This property contains the subscription's name when this delivery was created, so the
-    ///     record stays readable after the subscription is renamed or deleted.
+    ///     This property contains the channel's name when this delivery was created, so the
+    ///     record stays readable after the channel is renamed or deleted.
     /// </summary>
-    public string SubscriptionName { get; set; }
+    public string ChannelName { get; set; }
+
+    /// <summary>The channel kind when the delivery is created.</summary>
+    public NotificationChannelKindEnum ChannelKind { get; set; } =
+        NotificationChannelKindEnum.Webhook;
 
     /// <summary>
     ///     This property contains the <c>DnsServerEventTypeRegistry</c> name of the event this
@@ -47,17 +51,17 @@ public class WebhookDeliveryAttemptEntity : EntityBase
     public string EventTypeName { get; set; }
 
     /// <summary>
-    ///     This property contains the JSON request body sent on every attempt. It is captured once
+    ///     This property contains the rendered body sent on every attempt. It is captured once
     ///     at creation, so every retry, including one by a restarted process, sends the same bytes;
     ///     after a restart the event object no longer exists to serialize again.
     /// </summary>
-    public string PayloadJson { get; set; }
+    public string Payload { get; set; }
 
     /// <summary>
     ///     This property contains where this delivery stands in its lifecycle.
     /// </summary>
-    public WebhookDeliveryAttemptStatusEnum Status { get; set; } =
-        WebhookDeliveryAttemptStatusEnum.Pending;
+    public NotificationDeliveryStatusEnum Status { get; set; } =
+        NotificationDeliveryStatusEnum.Pending;
 
     /// <summary>
     ///     This property contains how many delivery attempts have been made. It is at least 1 in
@@ -67,8 +71,8 @@ public class WebhookDeliveryAttemptEntity : EntityBase
 
     /// <summary>
     ///     This property contains the maximum number of attempts for this delivery: a copy of the
-    ///     subscription's <see cref="WebhookSubscriptionEntity.MaxDeliveryAttempts" /> when the row
-    ///     was created, so changing the subscription later does not affect deliveries in flight.
+    ///     channel's <see cref="NotificationChannelEntity.MaxDeliveryAttempts" /> when the row
+    ///     was created, so changing the channel later does not affect deliveries in flight.
     /// </summary>
     public int MaxAttempts { get; set; }
 
@@ -87,7 +91,7 @@ public class WebhookDeliveryAttemptEntity : EntityBase
 
     /// <summary>
     ///     This property contains the HTTP status code the subscriber returned on the most recent
-    ///     attempt, or <see langword="null" /> if that attempt failed before a response (a
+    ///     attempt, or <see langword="null" /> for e-mail deliveries or if the last webhook attempt failed before a response (a
     ///     connection failure, timeout or similar).
     /// </summary>
     public int? LastHttpStatusCode { get; set; }
@@ -100,10 +104,10 @@ public class WebhookDeliveryAttemptEntity : EntityBase
 
     /// <summary>
     ///     This property contains the UTC date and time this delivery reached its terminal
-    ///     outcome (<see cref="WebhookDeliveryAttemptStatusEnum.Succeeded" /> or
-    ///     <see cref="WebhookDeliveryAttemptStatusEnum.DeadLettered" />), or
+    ///     outcome (<see cref="NotificationDeliveryStatusEnum.Succeeded" /> or
+    ///     <see cref="NotificationDeliveryStatusEnum.DeadLettered" />), or
     ///     <see langword="null" /> while <see cref="Status" /> is still
-    ///     <see cref="WebhookDeliveryAttemptStatusEnum.Pending" />.
+    ///     <see cref="NotificationDeliveryStatusEnum.Pending" />.
     /// </summary>
     public DateTimeOffset? CompletedAtUtc { get; set; }
 }

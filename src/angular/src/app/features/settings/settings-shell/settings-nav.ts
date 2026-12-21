@@ -163,7 +163,7 @@ export const SETTINGS_NAV_GROUPS: readonly SettingsNavGroup[] = [
       {
         label: 'Webhook Delivery',
         path: '/settings/webhook-delivery',
-        permission: 'webhookdeliverysettings:read',
+        permission: 'notificationdeliverysettings:read',
       },
     ],
   },

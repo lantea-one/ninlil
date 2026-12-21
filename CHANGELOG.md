@@ -29,6 +29,19 @@ outside Forgejo.
 
 ### Behaviour worth knowing
 
+- **Webhook subscriptions become notification channels.** The upgrade keeps IDs, encrypted
+  credentials, signing secrets and delivery history. Give MongoDB subscriptions unique names
+  before upgrading. User and role grants move from `webhooks:read` and `webhooks:write` to
+  `notifications:read` and `notifications:write`, and from `webhookdeliverysettings:read` and
+  `webhookdeliverysettings:write` to `notificationdeliverysettings:read` and
+  `notificationdeliverysettings:write`. The NuGet package is now `Ninlil.Dns.Server.Notifications`
+  ([#150](https://git.lantea.one/lantea-one/ninlil/issues/150),
+  [#151](https://git.lantea.one/lantea-one/ninlil/issues/151)).
+- **Backup restore accepts legacy webhook subscriptions.** Formats 1 and 2 preserve IDs,
+  encrypted fields and permission grants. Keep a pre-upgrade archive if you may need to return
+  to a version that requires the old entry name
+  ([#153](https://git.lantea.one/lantea-one/ninlil/issues/153)).
+
 - **Swagger UI shows which operations accept admin credentials.** Public and cluster peer
   operations no longer request a bearer or API token. The e-mail change and password reset
   operations list each option separately. See [REST API](./README.md#rest-api)

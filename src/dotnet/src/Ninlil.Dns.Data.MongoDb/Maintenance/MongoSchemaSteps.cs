@@ -83,6 +83,14 @@ public static class MongoSchemaSteps
     public const string DiscoveredClients = nameof(DiscoveredClients);
 
     /// <summary>
+    ///     Marks the unified notification collections and permission names, which older builds do
+    ///     not recognize.
+    /// </summary>
+    public const string NotificationChannelsReplaceWebhookSubscriptions = nameof(
+        NotificationChannelsReplaceWebhookSubscriptions
+    );
+
+    /// <summary>
     ///     This property contains every step this build knows, in the order they run.
     /// </summary>
     public static IReadOnlyList<string> Known { get; } =
@@ -97,5 +105,6 @@ public static class MongoSchemaSteps
         RecordAging,
         StatisticsRollups,
         DiscoveredClients,
+        NotificationChannelsReplaceWebhookSubscriptions,
     ];
 }

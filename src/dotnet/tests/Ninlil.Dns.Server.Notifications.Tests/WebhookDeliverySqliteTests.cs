@@ -86,13 +86,10 @@ public sealed class WebhookDeliverySqliteTests : IAsyncLifetime
 
         await DeliverAsync(zoneId);
 
-        IReadOnlyList<WebhookDeliveryAttemptEntity> rows = await ListAttemptsAsync();
-        Assert.Contains(rows, row => row.SubscriptionId == first);
-        Assert.Contains(rows, row => row.SubscriptionId == second);
-        Assert.All(
-            rows,
-            row => Assert.Equal(WebhookDeliveryAttemptStatusEnum.Succeeded, row.Status)
-        );
+        IReadOnlyList<NotificationDeliveryEntity> rows = await ListAttemptsAsync();
+        Assert.Contains(rows, row => row.ChannelId == first);
+        Assert.Contains(rows, row => row.ChannelId == second);
+        Assert.All(rows, row => Assert.Equal(NotificationDeliveryStatusEnum.Succeeded, row.Status));
         Assert.Equal(2, rows.Count);
         Assert.Equal(2, _requestCount);
     }
@@ -110,9 +107,9 @@ public sealed class WebhookDeliverySqliteTests : IAsyncLifetime
 
         await DeliverAsync(Guid.NewGuid());
 
-        WebhookDeliveryAttemptEntity row = Assert.Single(await ListAttemptsAsync());
-        Assert.Equal(id, row.SubscriptionId);
-        Assert.Equal(WebhookDeliveryAttemptStatusEnum.DeadLettered, row.Status);
+        NotificationDeliveryEntity row = Assert.Single(await ListAttemptsAsync());
+        Assert.Equal(id, row.ChannelId);
+        Assert.Equal(NotificationDeliveryStatusEnum.DeadLettered, row.Status);
         Assert.Contains(UnreadableMessage, row.LastErrorMessage);
         Assert.Null(row.NextRetryDueUtc);
         Assert.Equal(0, _requestCount);
@@ -128,8 +125,8 @@ public sealed class WebhookDeliverySqliteTests : IAsyncLifetime
 
         await DeliverAsync(Guid.NewGuid());
 
-        WebhookDeliveryAttemptEntity row = Assert.Single(await ListAttemptsAsync());
-        Assert.Equal(WebhookDeliveryAttemptStatusEnum.DeadLettered, row.Status);
+        NotificationDeliveryEntity row = Assert.Single(await ListAttemptsAsync());
+        Assert.Equal(NotificationDeliveryStatusEnum.DeadLettered, row.Status);
         Assert.Contains(UnreadableMessage, row.LastErrorMessage);
         Assert.Equal(0, _requestCount);
     }
@@ -137,14 +134,14 @@ public sealed class WebhookDeliverySqliteTests : IAsyncLifetime
     [Fact]
     public async Task SweepAsync_ForAPendingRowWithAnUnreadableCredential_DeadLettersItOnceAndFindsNothingNext()
     {
-        Guid subscriptionId = await SeedSubscriptionAsync(
+        Guid channelId = await SeedSubscriptionAsync(
             "pending-unreadable",
             authCredentialsEncrypted: _foreignProtector.ProtectAuthCredentials(
                 """{"BearerToken":"x"}"""
             ),
             authMode: WebhookAuthModeEnum.Bearer
         );
-        Guid attemptId = await SeedDueRowAsync(subscriptionId);
+        Guid attemptId = await SeedDueRowAsync(channelId);
 
         NotificationDeliveryRetrySweepService sweep = GetSweepService();
         (int first, _) = await sweep.SweepAsync();
@@ -152,8 +149,8 @@ public sealed class WebhookDeliverySqliteTests : IAsyncLifetime
 
         Assert.Equal(1, first);
         Assert.Equal(0, second);
-        WebhookDeliveryAttemptEntity row = await GetAttemptAsync(attemptId);
-        Assert.Equal(WebhookDeliveryAttemptStatusEnum.DeadLettered, row.Status);
+        NotificationDeliveryEntity row = await GetAttemptAsync(attemptId);
+        Assert.Equal(NotificationDeliveryStatusEnum.DeadLettered, row.Status);
         Assert.Contains(UnreadableMessage, row.LastErrorMessage);
         Assert.Equal(0, _requestCount);
     }
@@ -161,11 +158,11 @@ public sealed class WebhookDeliverySqliteTests : IAsyncLifetime
     [Fact]
     public async Task SweepAsync_ForAPendingRowWithAnUnreadableSigningSecret_DeadLettersItOnceAndFindsNothingNext()
     {
-        Guid subscriptionId = await SeedSubscriptionAsync(
+        Guid channelId = await SeedSubscriptionAsync(
             "pending-unreadable-secret",
             hmacSigningSecretEncrypted: _foreignProtector.ProtectHmacSigningSecret("secret")
         );
-        Guid attemptId = await SeedDueRowAsync(subscriptionId);
+        Guid attemptId = await SeedDueRowAsync(channelId);
 
         NotificationDeliveryRetrySweepService sweep = GetSweepService();
         (int first, _) = await sweep.SweepAsync();
@@ -174,7 +171,7 @@ public sealed class WebhookDeliverySqliteTests : IAsyncLifetime
         Assert.Equal(1, first);
         Assert.Equal(0, second);
         Assert.Equal(
-            WebhookDeliveryAttemptStatusEnum.DeadLettered,
+            NotificationDeliveryStatusEnum.DeadLettered,
             (await GetAttemptAsync(attemptId)).Status
         );
         Assert.Equal(0, _requestCount);
@@ -199,11 +196,11 @@ public sealed class WebhookDeliverySqliteTests : IAsyncLifetime
     )
     {
         await using AsyncServiceScope scope = _testHost.Host.Services.CreateAsyncScope();
-        IWebhookSubscriptionRepository repository =
-            scope.ServiceProvider.GetRequiredService<IWebhookSubscriptionRepository>();
+        INotificationChannelRepository repository =
+            scope.ServiceProvider.GetRequiredService<INotificationChannelRepository>();
         IUnitOfWork unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
 
-        WebhookSubscriptionEntity subscription = new()
+        NotificationChannelEntity subscription = new()
         {
             Id = Guid.NewGuid(),
             Name = name,
@@ -219,25 +216,25 @@ public sealed class WebhookDeliverySqliteTests : IAsyncLifetime
         return subscription.Id;
     }
 
-    private async Task<Guid> SeedDueRowAsync(Guid subscriptionId)
+    private async Task<Guid> SeedDueRowAsync(Guid channelId)
     {
         await using AsyncServiceScope scope = _testHost.Host.Services.CreateAsyncScope();
-        IWebhookDeliveryAttemptRepository repository =
-            scope.ServiceProvider.GetRequiredService<IWebhookDeliveryAttemptRepository>();
+        INotificationDeliveryRepository repository =
+            scope.ServiceProvider.GetRequiredService<INotificationDeliveryRepository>();
         IUnitOfWork unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
 
         DateTimeOffset now = DateTimeOffset.UtcNow;
         Guid attemptId = Guid.NewGuid();
         await repository.AddAsync(
-            new WebhookDeliveryAttemptEntity
+            new NotificationDeliveryEntity
             {
                 Id = attemptId,
                 CreatedAtUtc = now,
-                SubscriptionId = subscriptionId,
-                SubscriptionName = "seeded",
+                ChannelId = channelId,
+                ChannelName = "seeded",
                 EventTypeName = "DnsZoneChanged",
-                PayloadJson = """{"eventType":"DnsZoneChanged","data":{}}""",
-                Status = WebhookDeliveryAttemptStatusEnum.Pending,
+                Payload = """{"eventType":"DnsZoneChanged","data":{}}""",
+                Status = NotificationDeliveryStatusEnum.Pending,
                 AttemptCount = 1,
                 MaxAttempts = 5,
                 LastAttemptedAtUtc = now,
@@ -248,19 +245,19 @@ public sealed class WebhookDeliverySqliteTests : IAsyncLifetime
         return attemptId;
     }
 
-    private async Task<IReadOnlyList<WebhookDeliveryAttemptEntity>> ListAttemptsAsync()
+    private async Task<IReadOnlyList<NotificationDeliveryEntity>> ListAttemptsAsync()
     {
         await using AsyncServiceScope scope = _testHost.Host.Services.CreateAsyncScope();
         return await scope
-            .ServiceProvider.GetRequiredService<IWebhookDeliveryAttemptRepository>()
+            .ServiceProvider.GetRequiredService<INotificationDeliveryRepository>()
             .ListAsync();
     }
 
-    private async Task<WebhookDeliveryAttemptEntity> GetAttemptAsync(Guid attemptId)
+    private async Task<NotificationDeliveryEntity> GetAttemptAsync(Guid attemptId)
     {
         await using AsyncServiceScope scope = _testHost.Host.Services.CreateAsyncScope();
         return await scope
-            .ServiceProvider.GetRequiredService<IWebhookDeliveryAttemptRepository>()
+            .ServiceProvider.GetRequiredService<INotificationDeliveryRepository>()
             .GetByIdAsync(attemptId);
     }
 

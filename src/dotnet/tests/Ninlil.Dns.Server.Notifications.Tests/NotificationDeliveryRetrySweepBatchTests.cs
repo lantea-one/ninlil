@@ -16,7 +16,7 @@ namespace Ninlil.Dns.Server.Notifications.Tests;
 ///     every due row resumed in the same sweep, and no row passed to a resume twice. It runs the
 ///     real <see cref="WebhookDeliveryService" /> over in-memory fakes with no subscriptions, so
 ///     a resumed row is dead-lettered at once and no request is sent. A counting
-///     <see cref="FakeWebhookDeliveryAttemptRepository" /> reports how many reads a sweep made.
+///     <see cref="FakeNotificationDeliveryRepository" /> reports how many reads a sweep made.
 /// </summary>
 public sealed class NotificationDeliveryRetrySweepBatchTests
 {
@@ -29,7 +29,7 @@ public sealed class NotificationDeliveryRetrySweepBatchTests
     /// </summary>
     private sealed class Harness
     {
-        public FakeWebhookDeliveryAttemptRepository Attempts { get; } = new();
+        public FakeNotificationDeliveryRepository Attempts { get; } = new();
 
         public CountingScopeFactory Scopes { get; }
 
@@ -43,7 +43,7 @@ public sealed class NotificationDeliveryRetrySweepBatchTests
         /// <param name="unitOfWork">The unit of work every scope shares.</param>
         public Harness(
             TimeSpan sweepInterval,
-            IReadOnlyList<WebhookSubscriptionEntity> subscriptions = null,
+            IReadOnlyList<NotificationChannelEntity> subscriptions = null,
             IUnitOfWork unitOfWork = null
         )
         {
@@ -52,9 +52,9 @@ public sealed class NotificationDeliveryRetrySweepBatchTests
             );
 
             ServiceCollection services = new();
-            services.AddSingleton<IWebhookDeliveryAttemptRepository>(Attempts);
-            services.AddSingleton<IWebhookSubscriptionRepository>(
-                new FakeWebhookSubscriptionRepository(subscriptions ?? [])
+            services.AddSingleton<INotificationDeliveryRepository>(Attempts);
+            services.AddSingleton<INotificationChannelRepository>(
+                new FakeNotificationChannelRepository(subscriptions ?? [])
             );
             services.AddSingleton(unitOfWork ?? new FakeUnitOfWork());
             services.AddSingleton(
@@ -79,21 +79,28 @@ public sealed class NotificationDeliveryRetrySweepBatchTests
         /// </summary>
         /// <param name="count">How many rows to add.</param>
         /// <param name="age">How long ago the oldest row fell due.</param>
-        /// <param name="subscriptionId">The subscription the rows belong to; no subscription exists, so a resume dead-letters the row.</param>
-        public void AddDue(int count, Guid? subscriptionId = null, TimeSpan? age = null)
+        /// <param name="channelId">The subscription the rows belong to; no subscription exists, so a resume dead-letters the row.</param>
+        /// <param name="kind">The delivery kind.</param>
+        public void AddDue(
+            int count,
+            Guid? channelId = null,
+            TimeSpan? age = null,
+            NotificationChannelKindEnum kind = NotificationChannelKindEnum.Webhook
+        )
         {
             DateTimeOffset start = DateTimeOffset.UtcNow - (age ?? TimeSpan.FromHours(2));
             for (int index = 0; index < count; index++)
                 Attempts.Items.Add(
-                    new WebhookDeliveryAttemptEntity
+                    new NotificationDeliveryEntity
                     {
                         Id = Guid.NewGuid(),
                         CreatedAtUtc = start,
-                        SubscriptionId = subscriptionId ?? Guid.NewGuid(),
-                        SubscriptionName = "batch-test",
+                        ChannelId = channelId ?? Guid.NewGuid(),
+                        ChannelName = "batch-test",
+                        ChannelKind = kind,
                         EventTypeName = "DnsZoneChanged",
-                        PayloadJson = "{}",
-                        Status = WebhookDeliveryAttemptStatusEnum.Pending,
+                        Payload = "{}",
+                        Status = NotificationDeliveryStatusEnum.Pending,
                         AttemptCount = 1,
                         MaxAttempts = 5,
                         NextRetryDueUtc = start.AddMilliseconds(index),
@@ -151,7 +158,32 @@ public sealed class NotificationDeliveryRetrySweepBatchTests
         Assert.All(harness.Attempts.DueReadLimits, limit => Assert.Equal(BatchSize, limit));
         Assert.All(
             harness.Attempts.Items,
-            attempt => Assert.Equal(WebhookDeliveryAttemptStatusEnum.DeadLettered, attempt.Status)
+            attempt => Assert.Equal(NotificationDeliveryStatusEnum.DeadLettered, attempt.Status)
+        );
+    }
+
+    [Fact]
+    public async Task SweepAsync_WithFullBatchOfOlderEmailRows_StillResumesDueWebhook()
+    {
+        Harness harness = new(TimeSpan.FromSeconds(5));
+        harness.AddDue(
+            BatchSize,
+            age: TimeSpan.FromHours(3),
+            kind: NotificationChannelKindEnum.Email
+        );
+        harness.AddDue(1);
+
+        (int resumed, _) = await harness.Service.SweepAsync();
+
+        Assert.Equal(1, resumed);
+        Assert.Equal(1, harness.Attempts.DueReadCount);
+        Assert.Equal(
+            NotificationDeliveryStatusEnum.DeadLettered,
+            harness.Attempts.Items[^1].Status
+        );
+        Assert.All(
+            harness.Attempts.Items.Take(BatchSize),
+            attempt => Assert.Equal(NotificationDeliveryStatusEnum.Pending, attempt.Status)
         );
     }
 
@@ -197,7 +229,7 @@ public sealed class NotificationDeliveryRetrySweepBatchTests
         // A negative interval makes a disabled subscription's deferred row fall due an hour ago,
         // so a resume does not move it out of the due state. The untouched rows fell due ten
         // minutes ago, so the deferred rows are the oldest and come back first.
-        WebhookSubscriptionEntity disabled = DisabledSubscription();
+        NotificationChannelEntity disabled = DisabledSubscription();
         Harness harness = new(TimeSpan.FromHours(-1), [disabled]);
         harness.AddDue(BatchSize + 100, disabled.Id, TimeSpan.FromMinutes(10));
 
@@ -215,7 +247,7 @@ public sealed class NotificationDeliveryRetrySweepBatchTests
     {
         // The untouched rows fell due two hours ago, before the deferral time of an hour ago, so
         // the 100 rows left after the first batch come before the deferred ones.
-        WebhookSubscriptionEntity disabled = DisabledSubscription();
+        NotificationChannelEntity disabled = DisabledSubscription();
         Harness harness = new(TimeSpan.FromHours(-1), [disabled]);
         harness.AddDue(BatchSize + 100, disabled.Id);
 
@@ -230,7 +262,7 @@ public sealed class NotificationDeliveryRetrySweepBatchTests
     [Fact]
     public async Task SweepAsync_WhenFewerThanABatchStayDue_ReadsOnce()
     {
-        WebhookSubscriptionEntity disabled = DisabledSubscription();
+        NotificationChannelEntity disabled = DisabledSubscription();
         Harness harness = new(TimeSpan.FromHours(-1), [disabled]);
         harness.AddDue(300, disabled.Id);
 
@@ -254,7 +286,7 @@ public sealed class NotificationDeliveryRetrySweepBatchTests
         Assert.Equal(2, harness.Attempts.DueReadCount);
     }
 
-    private static WebhookSubscriptionEntity DisabledSubscription() =>
+    private static NotificationChannelEntity DisabledSubscription() =>
         new()
         {
             Id = Guid.NewGuid(),

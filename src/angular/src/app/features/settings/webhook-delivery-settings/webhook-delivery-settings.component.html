@@ -57,7 +57,7 @@
     </c-card-body>
 
     <c-card-footer
-      *appIfPermission="'webhookdeliverysettings:write'"
+      *appIfPermission="'notificationdeliverysettings:write'"
       class="d-flex justify-content-end"
     >
       <button cButton color="primary" [disabled]="form.invalid || submitting()" (click)="save()">

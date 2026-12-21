@@ -20,8 +20,8 @@ public static class ServiceCollectionNotificationsExtension
     ///     engine, the retry sweep hosted service, and an
     ///     <see cref="IDnsServerEventSubscriber{TEvent}" /> for each webhook event type. The
     ///     composition root must also register
-    ///     <see cref="Ninlil.Dns.Data.Abstractions.Repository.IWebhookSubscriptionRepository" />,
-    ///     <see cref="Ninlil.Dns.Data.Abstractions.Repository.IWebhookDeliveryAttemptRepository" /> and
+    ///     <see cref="Ninlil.Dns.Data.Abstractions.Repository.INotificationChannelRepository" />,
+    ///     <see cref="Ninlil.Dns.Data.Abstractions.Repository.INotificationDeliveryRepository" /> and
     ///     <see cref="Ninlil.Dns.Data.Abstractions.Repository.IUnitOfWork" />.
     /// </summary>
     /// <param name="instance">The current <see cref="IServiceCollection" /> instance.</param>

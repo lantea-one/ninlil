@@ -6,13 +6,13 @@ using Ninlil.Dns.Data.Abstractions.Repository;
 namespace Ninlil.Dns.Server.Authoritative.Tests.Repository;
 
 /// <summary>
-///     This class tests the paging of <see cref="Ninlil.Dns.Data.EntityFrameworkCore.Repository.WebhookSubscriptionRepository" /> (<c>SearchAsync</c>, <c>CountAsync</c>) against a
+///     This class tests the paging of <see cref="Ninlil.Dns.Data.EntityFrameworkCore.Repository.NotificationChannelRepository" /> (<c>SearchAsync</c>, <c>CountAsync</c>) against a
 ///     temporary SQLite database (<see cref="RepositorySearchTestHost" />): the page is cut by the
 ///     database with <c>ORDER BY</c>/<c>OFFSET</c>/<c>LIMIT</c>, as <c>WebhooksController</c>'s listing needs, rather
 ///     than in memory. This pages the
-///     subscriptions themselves, not their delivery attempts.
+///     channels themselves, not their delivery attempts.
 /// </summary>
-public sealed class WebhookSubscriptionRepositorySearchTests : IAsyncLifetime
+public sealed class NotificationChannelRepositorySearchTests : IAsyncLifetime
 {
     private readonly RepositorySearchTestHost _testHost = new();
 
@@ -21,7 +21,7 @@ public sealed class WebhookSubscriptionRepositorySearchTests : IAsyncLifetime
     public Task DisposeAsync() => _testHost.DisposeAsync().AsTask();
 
     /// <summary>
-    ///     This method seeds five subscriptions with names out of alphabetical
+    ///     This method seeds five channels with names out of alphabetical
     ///     creation order, so a passing ordering assertion can only be explained by a real
     ///     <c>ORDER BY</c> translated at the database, not by creation/insertion order happening
     ///     to already match.
@@ -29,22 +29,22 @@ public sealed class WebhookSubscriptionRepositorySearchTests : IAsyncLifetime
     private async Task SeedAsync()
     {
         await using AsyncServiceScope scope = _testHost.Host.Services.CreateAsyncScope();
-        IWebhookSubscriptionRepository repository =
-            scope.ServiceProvider.GetRequiredService<IWebhookSubscriptionRepository>();
+        INotificationChannelRepository repository =
+            scope.ServiceProvider.GetRequiredService<INotificationChannelRepository>();
         IUnitOfWork unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
 
         string[] namesInSeedOrder =
         [
-            "delta-subscription",
-            "bravo-subscription",
-            "echo-subscription",
-            "alpha-subscription",
-            "charlie-subscription",
+            "delta-channel",
+            "bravo-channel",
+            "echo-channel",
+            "alpha-channel",
+            "charlie-channel",
         ];
 
         foreach (string name in namesInSeedOrder)
             await repository.AddAsync(
-                new WebhookSubscriptionEntity
+                new NotificationChannelEntity
                 {
                     Id = Guid.NewGuid(),
                     CreatedAtUtc = DateTimeOffset.UtcNow,
@@ -58,29 +58,23 @@ public sealed class WebhookSubscriptionRepositorySearchTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task SearchAsync_ReturnsEverySubscriptionOrderedByNameRegardlessOfSeedOrder()
+    public async Task SearchAsync_ReturnsEveryChannelOrderedByNameRegardlessOfSeedOrder()
     {
         await SeedAsync();
 
         await using AsyncServiceScope scope = _testHost.Host.Services.CreateAsyncScope();
-        IWebhookSubscriptionRepository repository =
-            scope.ServiceProvider.GetRequiredService<IWebhookSubscriptionRepository>();
+        INotificationChannelRepository repository =
+            scope.ServiceProvider.GetRequiredService<INotificationChannelRepository>();
 
-        IReadOnlyList<WebhookSubscriptionEntity> results = await repository.SearchAsync(
+        IReadOnlyList<NotificationChannelEntity> results = await repository.SearchAsync(
             skip: 0,
             take: 50
         );
 
         Assert.Equal(5, results.Count);
         Assert.Equal(
-            [
-                "alpha-subscription",
-                "bravo-subscription",
-                "charlie-subscription",
-                "delta-subscription",
-                "echo-subscription",
-            ],
-            [.. results.Select(subscription => subscription.Name)]
+            ["alpha-channel", "bravo-channel", "charlie-channel", "delta-channel", "echo-channel"],
+            [.. results.Select(channel => channel.Name)]
         );
     }
 
@@ -90,40 +84,34 @@ public sealed class WebhookSubscriptionRepositorySearchTests : IAsyncLifetime
         await SeedAsync();
 
         await using AsyncServiceScope scope = _testHost.Host.Services.CreateAsyncScope();
-        IWebhookSubscriptionRepository repository =
-            scope.ServiceProvider.GetRequiredService<IWebhookSubscriptionRepository>();
+        INotificationChannelRepository repository =
+            scope.ServiceProvider.GetRequiredService<INotificationChannelRepository>();
 
-        IReadOnlyList<WebhookSubscriptionEntity> firstPage = await repository.SearchAsync(
+        IReadOnlyList<NotificationChannelEntity> firstPage = await repository.SearchAsync(
             skip: 0,
             take: 2
         );
-        IReadOnlyList<WebhookSubscriptionEntity> thirdPage = await repository.SearchAsync(
+        IReadOnlyList<NotificationChannelEntity> thirdPage = await repository.SearchAsync(
             skip: 4,
             take: 2
         );
 
-        Assert.Equal(
-            ["alpha-subscription", "bravo-subscription"],
-            [.. firstPage.Select(s => s.Name)]
-        );
-        Assert.Equal(["echo-subscription"], [.. thirdPage.Select(s => s.Name)]);
-        Assert.DoesNotContain(
-            thirdPage,
-            subscription => firstPage.Any(first => first.Id == subscription.Id)
-        );
+        Assert.Equal(["alpha-channel", "bravo-channel"], [.. firstPage.Select(s => s.Name)]);
+        Assert.Equal(["echo-channel"], [.. thirdPage.Select(s => s.Name)]);
+        Assert.DoesNotContain(thirdPage, channel => firstPage.Any(first => first.Id == channel.Id));
     }
 
     [Fact]
-    public async Task CountAsync_ReflectsTheFullSubscriptionCountRegardlessOfPageSize()
+    public async Task CountAsync_ReflectsTheFullChannelCountRegardlessOfPageSize()
     {
         await SeedAsync();
 
         await using AsyncServiceScope scope = _testHost.Host.Services.CreateAsyncScope();
-        IWebhookSubscriptionRepository repository =
-            scope.ServiceProvider.GetRequiredService<IWebhookSubscriptionRepository>();
+        INotificationChannelRepository repository =
+            scope.ServiceProvider.GetRequiredService<INotificationChannelRepository>();
 
         int count = await repository.CountAsync();
-        IReadOnlyList<WebhookSubscriptionEntity> onePage = await repository.SearchAsync(
+        IReadOnlyList<NotificationChannelEntity> onePage = await repository.SearchAsync(
             skip: 0,
             take: 2
         );
@@ -138,10 +126,10 @@ public sealed class WebhookSubscriptionRepositorySearchTests : IAsyncLifetime
         await SeedAsync();
 
         await using AsyncServiceScope scope = _testHost.Host.Services.CreateAsyncScope();
-        IWebhookSubscriptionRepository repository =
-            scope.ServiceProvider.GetRequiredService<IWebhookSubscriptionRepository>();
+        INotificationChannelRepository repository =
+            scope.ServiceProvider.GetRequiredService<INotificationChannelRepository>();
 
-        IReadOnlyList<WebhookSubscriptionEntity> results = await repository.SearchAsync(
+        IReadOnlyList<NotificationChannelEntity> results = await repository.SearchAsync(
             skip: 100,
             take: 50
         );

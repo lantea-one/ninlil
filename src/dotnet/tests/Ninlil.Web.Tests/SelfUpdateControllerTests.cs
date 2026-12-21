@@ -64,11 +64,32 @@ public class SelfUpdateControllerTests(NinlilDnsWebApplicationFactory factory)
     /// </summary>
     private static (HttpListener Listener, string FeedUrl) StartFakeReleaseFeed(string jsonBody)
     {
-        HttpListener listener = new();
-        int port = GetFreeLoopbackPort();
-        string prefix = $"http://127.0.0.1:{port}/";
-        listener.Prefixes.Add(prefix);
-        listener.Start();
+        HttpListener listener;
+        string prefix;
+        // HttpListener cannot bind port 0. Retry when another process claims the probed port.
+        for (int attempt = 1; ; attempt++)
+        {
+            listener = new HttpListener();
+            int port = GetFreeLoopbackPort();
+            prefix = $"http://127.0.0.1:{port}/";
+            listener.Prefixes.Add(prefix);
+            try
+            {
+                listener.Start();
+                break;
+            }
+            catch (HttpListenerException exception)
+                when (attempt < 3 && exception.NativeErrorCode is 48 or 98 or 183 or 10048)
+            {
+                // EADDRINUSE on macOS and Linux, or an existing listener on Windows.
+                listener.Close();
+            }
+            catch
+            {
+                listener.Close();
+                throw;
+            }
+        }
 
         _ = Task.Run(async () =>
         {
@@ -95,9 +116,7 @@ public class SelfUpdateControllerTests(NinlilDnsWebApplicationFactory factory)
     }
 
     /// <summary>
-    ///     This method finds a free loopback TCP port by binding to port 0 and releasing it at
-    ///     once. Another process could take the port in between, which is accepted for a
-    ///     short-lived test listener.
+    ///     Finds a candidate TCP port for the release feed listener, which cannot bind port 0.
     /// </summary>
     private static int GetFreeLoopbackPort()
     {
