@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Data.Abstractions.Repository;
 
@@ -10,16 +11,16 @@ namespace Ninlil.Dns.Server.Notifications;
 
 /// <summary>
 ///     This hosted service makes every second and later attempt of a webhook delivery. Retry
-///     times are saved in <see cref="WebhookDeliveryAttemptEntity.NextRetryDueUtc" /> instead of
+///     times are saved in <see cref="NotificationDeliveryEntity.NextRetryDueUtc" /> instead of
 ///     being kept in an in-memory timer. Every <see cref="WebhookDeliveryOptions.SweepInterval" />
-///     it asks <see cref="IWebhookDeliveryAttemptRepository.ListDueForRetryAsync" /> for the
+///     it asks <see cref="INotificationDeliveryRepository.ListDueForRetryAsync" /> for the
 ///     deliveries that are due, <see cref="RetryBatchSize" /> at a time, and resumes each batch
 ///     through <see cref="WebhookDeliveryService.ResumeDueAsync" />.
 ///     <para>
 ///         <b>Restarts.</b> A delivery interrupted by a restart, while waiting out its backoff or
 ///         during a retry, stays saved as
-///         <see cref="Ninlil.Dns.Common.Enum.WebhookDeliveryAttemptStatusEnum.Pending" /> with a
-///         <see cref="WebhookDeliveryAttemptEntity.NextRetryDueUtc" /> that has passed or soon will.
+///         <see cref="Ninlil.Dns.Common.Enum.NotificationDeliveryStatusEnum.Pending" /> with a
+///         <see cref="NotificationDeliveryEntity.NextRetryDueUtc" /> that has passed or soon will.
 ///         The first sweep runs at startup and resumes it by the same path as any other due
 ///         delivery, so no separate crash-recovery bookkeeping is needed. A retry interrupted
 ///         mid-request may be sent again, so delivery is at least once.
@@ -36,7 +37,7 @@ namespace Ninlil.Dns.Server.Notifications;
 ///     <para>
 ///         Each sweep also removes completed deliveries older than
 ///         <see cref="WebhookDeliveryOptions.AttemptRetentionPeriod" />
-///         (<see cref="IWebhookDeliveryAttemptRepository.DeleteCompletedOlderThanAsync" />), as
+///         (<see cref="INotificationDeliveryRepository.DeleteCompletedOlderThanAsync" />), as
 ///         <c>DnsQueryLogCleanupService</c> does for the query log.
 ///     </para>
 /// </summary>
@@ -155,13 +156,18 @@ public sealed class NotificationDeliveryRetrySweepService(
 
             await using (AsyncServiceScope scope = scopeFactory.CreateAsyncScope())
             {
-                IReadOnlyList<WebhookDeliveryAttemptEntity> batch = await scope
-                    .ServiceProvider.GetRequiredService<IWebhookDeliveryAttemptRepository>()
-                    .ListDueForRetryAsync(sweepStartUtc, RetryBatchSize, stoppingToken);
+                IReadOnlyList<NotificationDeliveryEntity> batch = await scope
+                    .ServiceProvider.GetRequiredService<INotificationDeliveryRepository>()
+                    .ListDueForRetryAsync(
+                        sweepStartUtc,
+                        RetryBatchSize,
+                        stoppingToken,
+                        NotificationChannelKindEnum.Webhook
+                    );
                 read = batch.Count;
 
                 // Add returns false for a row passed to a resume earlier in this sweep.
-                List<WebhookDeliveryAttemptEntity> due =
+                List<NotificationDeliveryEntity> due =
                 [
                     .. batch.Where(attempt => resumedIds.Add(attempt.Id)),
                 ];
@@ -196,7 +202,7 @@ public sealed class NotificationDeliveryRetrySweepService(
             DateTimeOffset cutoffUtc =
                 DateTimeOffset.UtcNow - options.CurrentValue.AttemptRetentionPeriod;
             removed = await scope
-                .ServiceProvider.GetRequiredService<IWebhookDeliveryAttemptRepository>()
+                .ServiceProvider.GetRequiredService<INotificationDeliveryRepository>()
                 .DeleteCompletedOlderThanAsync(cutoffUtc, stoppingToken);
 
             if (removed > 0)

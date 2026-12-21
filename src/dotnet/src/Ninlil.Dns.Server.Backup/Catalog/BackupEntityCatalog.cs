@@ -32,7 +32,7 @@ namespace Ninlil.Dns.Server.Backup.Catalog;
 ///         full AXFR once); <see cref="DnsQueryLogEntryEntity" /> (the persistent query log);
 ///         <see cref="SecondaryZoneRefreshStateEntity" /> (node-local runtime state: after a
 ///         restore or an engine switch a missing row starts a fresh Expire interval); and
-///         <see cref="WebhookDeliveryAttemptEntity" /> (webhook delivery history). Cluster sync
+///         <see cref="NotificationDeliveryEntity" /> (webhook delivery history). Cluster sync
 ///         tombstones (<see cref="ClusterSyncTombstoneEntity" />) are left out too: they only
 ///         guard against stale changes still in flight between peers, and the pending config backfill
 ///         requests (<see cref="ClusterPeerConfigBackfillEntity" />) are left out because a restore
@@ -60,7 +60,7 @@ public static class BackupEntityCatalog
         typeof(ZoneChangeJournalEntryEntity),
         typeof(DnsQueryLogEntryEntity),
         typeof(SecondaryZoneRefreshStateEntity),
-        typeof(WebhookDeliveryAttemptEntity),
+        typeof(NotificationDeliveryEntity),
         typeof(ClusterSyncTombstoneEntity),
         typeof(ClusterPeerConfigBackfillEntity),
     ];
@@ -125,8 +125,8 @@ public static class BackupEntityCatalog
             "DnsAccessControlRules"
         ),
         BackupEntityDescriptor.For<DnsForwarderEntity, IDnsForwarderRepository>("DnsForwarders"),
-        BackupEntityDescriptor.For<WebhookSubscriptionEntity, IWebhookSubscriptionRepository>(
-            "WebhookSubscriptions"
+        BackupEntityDescriptor.For<NotificationChannelEntity, INotificationChannelRepository>(
+            "NotificationChannels"
         ),
         BackupEntityDescriptor.For<DnsRewriteEntity, IDnsRewriteRepository>("DnsRewrites"),
         BackupEntityDescriptor.For<DhcpScopeEntity, IDhcpScopeRepository>("DhcpScopes"),

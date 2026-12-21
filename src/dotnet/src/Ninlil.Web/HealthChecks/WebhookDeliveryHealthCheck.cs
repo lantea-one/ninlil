@@ -11,9 +11,9 @@ namespace Ninlil.Web.HealthChecks;
 /// <summary>
 ///     This class implements the <c>webhookDelivery</c> health check of <c>GET /status</c>: has
 ///     any webhook delivery used up its retries
-///     (<see cref="WebhookDeliveryAttemptStatusEnum.DeadLettered" />) within
+///     (<see cref="NotificationDeliveryStatusEnum.DeadLettered" />) within
 ///     <see cref="RecentWindow" />? It uses the generic <c>ListAsync(predicate)</c> of
-///     <see cref="IWebhookDeliveryAttemptRepository" />, which both storage providers translate
+///     <see cref="INotificationDeliveryRepository" />, which both storage providers translate
 ///     into a filtered query (a SQL <c>WHERE</c> or a MongoDB filter), so no rows are loaded and
 ///     filtered in memory.
 ///     <para>
@@ -28,7 +28,7 @@ namespace Ninlil.Web.HealthChecks;
 ///         as with an unreachable forwarder in <see cref="UpstreamForwarderHealthCheck" />.
 ///     </para>
 /// </summary>
-/// <param name="scopeFactory">The factory used to reach a scoped <see cref="IWebhookDeliveryAttemptRepository" />.</param>
+/// <param name="scopeFactory">The factory used to reach a scoped <see cref="INotificationDeliveryRepository" />.</param>
 public sealed class WebhookDeliveryHealthCheck(IServiceScopeFactory scopeFactory) : IHealthCheck
 {
     /// <summary>
@@ -40,23 +40,24 @@ public sealed class WebhookDeliveryHealthCheck(IServiceScopeFactory scopeFactory
     /// <inheritdoc />
     public async Task<HealthCheckResult> CheckHealthAsync(
         HealthCheckContext context,
-        CancellationToken cancellationToken = default
+        CancellationToken stoppingToken = default
     )
     {
         // Health is a read that tolerates replica lag; it reads the primary when no replica serves.
         await using AsyncServiceScope scope = scopeFactory.CreateReplicaReadScope();
-        IWebhookDeliveryAttemptRepository attemptRepository =
-            scope.ServiceProvider.GetRequiredService<IWebhookDeliveryAttemptRepository>();
+        INotificationDeliveryRepository attemptRepository =
+            scope.ServiceProvider.GetRequiredService<INotificationDeliveryRepository>();
 
         DateTimeOffset cutoffUtc = DateTimeOffset.UtcNow - RecentWindow;
 
-        IReadOnlyList<WebhookDeliveryAttemptEntity> recentlyDeadLettered =
+        IReadOnlyList<NotificationDeliveryEntity> recentlyDeadLettered =
             await attemptRepository.ListAsync(
                 attempt =>
-                    attempt.Status == WebhookDeliveryAttemptStatusEnum.DeadLettered
+                    attempt.ChannelKind == NotificationChannelKindEnum.Webhook
+                    && attempt.Status == NotificationDeliveryStatusEnum.DeadLettered
                     && attempt.CompletedAtUtc != null
                     && attempt.CompletedAtUtc >= cutoffUtc,
-                cancellationToken
+                stoppingToken
             );
 
         if (recentlyDeadLettered.Count == 0)
@@ -67,7 +68,7 @@ public sealed class WebhookDeliveryHealthCheck(IServiceScopeFactory scopeFactory
         List<string> affectedSubscriptionNames =
         [
             .. recentlyDeadLettered
-                .Select(attempt => attempt.SubscriptionName)
+                .Select(attempt => attempt.ChannelName)
                 .Distinct(StringComparer.Ordinal),
         ];
 

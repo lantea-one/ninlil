@@ -90,15 +90,15 @@ public abstract class WebhookAttemptMigrationTestsBase(EngineFixtureBase fixture
         );
     }
 
-    private static async Task<IReadOnlyList<WebhookDeliveryAttemptEntity>> ReadAsync(
+    private static async Task<IReadOnlyList<NotificationDeliveryEntity>> ReadAsync(
         EngineDatabase database,
         Guid subscriptionId
     )
     {
         await using AsyncServiceScope scope = database.Services.CreateAsyncScope();
         return await scope
-            .ServiceProvider.GetRequiredService<IWebhookDeliveryAttemptRepository>()
-            .SearchBySubscriptionIdAsync(subscriptionId, 0, 100);
+            .ServiceProvider.GetRequiredService<INotificationDeliveryRepository>()
+            .SearchByChannelIdAsync(subscriptionId, 0, 100);
     }
 
     /// <summary>
@@ -118,7 +118,7 @@ public abstract class WebhookAttemptMigrationTestsBase(EngineFixtureBase fixture
 
             await context.Database.MigrateAsync();
 
-            IReadOnlyList<WebhookDeliveryAttemptEntity> attempts = await ReadAsync(
+            IReadOnlyList<NotificationDeliveryEntity> attempts = await ReadAsync(
                 database,
                 subscriptionId
             );
@@ -150,7 +150,7 @@ public abstract class WebhookAttemptMigrationTestsBase(EngineFixtureBase fixture
             // once more, so reading them back shows Down kept the instants.
             await context.Database.MigrateAsync();
 
-            IReadOnlyList<WebhookDeliveryAttemptEntity> attempts = await ReadAsync(
+            IReadOnlyList<NotificationDeliveryEntity> attempts = await ReadAsync(
                 database,
                 subscriptionId
             );

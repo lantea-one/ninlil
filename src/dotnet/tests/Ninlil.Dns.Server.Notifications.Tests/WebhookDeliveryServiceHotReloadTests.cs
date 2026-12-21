@@ -22,7 +22,7 @@ namespace Ninlil.Dns.Server.Notifications.Tests;
 ///     a restart. It uses a reload-on-change JSON configuration file, so the value flows through
 ///     <see cref="IOptionsMonitor{TOptions}" /> as in production, and a local Kestrel server
 ///     that always fails. The test reads the saved
-///     <see cref="WebhookDeliveryAttemptEntity.NextRetryDueUtc" /> instead of timing a wait,
+///     <see cref="NotificationDeliveryEntity.NextRetryDueUtc" /> instead of timing a wait,
 ///     since only <see cref="NotificationDeliveryRetrySweepService" /> waits between attempts.
 /// </summary>
 public sealed class WebhookDeliveryServiceHotReloadTests : IAsyncLifetime
@@ -118,8 +118,8 @@ public sealed class WebhookDeliveryServiceHotReloadTests : IAsyncLifetime
                 () => monitor.CurrentValue.InitialRetryDelay == TimeSpan.FromMilliseconds(10)
             );
 
-            FakeWebhookDeliveryAttemptRepository attemptRepository = new();
-            WebhookSubscriptionEntity subscription = new()
+            FakeNotificationDeliveryRepository attemptRepository = new();
+            NotificationChannelEntity subscription = new()
             {
                 Id = Guid.NewGuid(),
                 Name = "hot-reload-subscription",
@@ -129,7 +129,7 @@ public sealed class WebhookDeliveryServiceHotReloadTests : IAsyncLifetime
             };
 
             WebhookDeliveryService deliveryService = new(
-                new FakeWebhookSubscriptionRepository([subscription]),
+                new FakeNotificationChannelRepository([subscription]),
                 attemptRepository,
                 new FakeUnitOfWork(),
                 new WebhookCredentialProtector(new EphemeralDataProtectionProvider()),
@@ -146,7 +146,7 @@ public sealed class WebhookDeliveryServiceHotReloadTests : IAsyncLifetime
                 CancellationToken.None
             );
 
-            WebhookDeliveryAttemptEntity attempt = Assert.Single(attemptRepository.Items);
+            NotificationDeliveryEntity attempt = Assert.Single(attemptRepository.Items);
             Assert.Equal(1, attempt.AttemptCount);
 
             TimeSpan firstDelay =

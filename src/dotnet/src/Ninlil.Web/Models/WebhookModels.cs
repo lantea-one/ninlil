@@ -177,7 +177,7 @@ public record WebhookDeliveryAttemptDetail(
     string SubscriptionName,
     string EventTypeName,
     string PayloadJson,
-    WebhookDeliveryAttemptStatusEnum Status,
+    NotificationDeliveryStatusEnum Status,
     int AttemptCount,
     int MaxAttempts,
     DateTimeOffset? LastAttemptedAtUtc,

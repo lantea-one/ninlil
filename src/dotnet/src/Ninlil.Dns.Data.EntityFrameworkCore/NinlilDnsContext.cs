@@ -284,16 +284,16 @@ public class NinlilDnsContext(DbContextOptions<NinlilDnsContext> options) : DbCo
     public DbSet<DnsForwarderEntity> DnsForwarders => Set<DnsForwarderEntity>();
 
     /// <summary>
-    ///     This property contains every outbound webhook subscription.
+    ///     This property contains every notification channel.
     /// </summary>
-    public DbSet<WebhookSubscriptionEntity> WebhookSubscriptions =>
-        Set<WebhookSubscriptionEntity>();
+    public DbSet<NotificationChannelEntity> NotificationChannels =>
+        Set<NotificationChannelEntity>();
 
     /// <summary>
-    ///     This property contains every persisted outbound webhook delivery attempt.
+    ///     This property contains every persisted notification delivery.
     /// </summary>
-    public DbSet<WebhookDeliveryAttemptEntity> WebhookDeliveryAttempts =>
-        Set<WebhookDeliveryAttemptEntity>();
+    public DbSet<NotificationDeliveryEntity> NotificationDeliveries =>
+        Set<NotificationDeliveryEntity>();
 
     /// <summary>
     ///     This property contains every DNS rewrite.

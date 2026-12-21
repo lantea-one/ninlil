@@ -27,7 +27,7 @@ public class WebhookRetrySweepBenchmarks : StorageBenchmarkBase
 {
     private const int DueRows = 10_000;
 
-    private static readonly Guid MarkerSubscriptionId = new("b0b0b0b0-0000-4000-8000-000000000011");
+    private static readonly Guid MarkerChannelId = new("b0b0b0b0-0000-4000-8000-000000000011");
 
     /// <inheritdoc />
     protected override async Task OnSetupAsync()
@@ -59,19 +59,19 @@ public class WebhookRetrySweepBenchmarks : StorageBenchmarkBase
         DateTimeOffset now = DateTimeOffset.UtcNow;
         SeedWriter writer = new(Database.Services, TextWriter.Null);
         writer
-            .AddAllAsync<WebhookDeliveryAttemptEntity, IWebhookDeliveryAttemptRepository>(
+            .AddAllAsync<NotificationDeliveryEntity, INotificationDeliveryRepository>(
                 "due attempts",
                 Enumerable
                     .Range(0, DueRows)
-                    .Select(n => new WebhookDeliveryAttemptEntity
+                    .Select(n => new NotificationDeliveryEntity
                     {
                         Id = Guid.NewGuid(),
                         CreatedAtUtc = now.AddMinutes(-20),
-                        SubscriptionId = MarkerSubscriptionId,
-                        SubscriptionName = "bench-retry-sweep",
+                        ChannelId = MarkerChannelId,
+                        ChannelName = "bench-retry-sweep",
                         EventTypeName = "DnsCacheEvicted",
-                        PayloadJson = "{\"evicted\":42}",
-                        Status = WebhookDeliveryAttemptStatusEnum.Pending,
+                        Payload = "{\"evicted\":42}",
+                        Status = NotificationDeliveryStatusEnum.Pending,
                         AttemptCount = 1,
                         MaxAttempts = 5,
                         LastAttemptedAtUtc = now.AddMinutes(-20),
@@ -86,11 +86,11 @@ public class WebhookRetrySweepBenchmarks : StorageBenchmarkBase
     private Task RemoveMarkerRowsAsync() =>
         InScopeAsync(async provider =>
         {
-            IWebhookDeliveryAttemptRepository repository =
-                provider.GetRequiredService<IWebhookDeliveryAttemptRepository>();
+            INotificationDeliveryRepository repository =
+                provider.GetRequiredService<INotificationDeliveryRepository>();
             foreach (
-                WebhookDeliveryAttemptEntity row in await repository.ListAsync(attempt =>
-                    attempt.SubscriptionId == MarkerSubscriptionId
+                NotificationDeliveryEntity row in await repository.ListAsync(attempt =>
+                    attempt.ChannelId == MarkerChannelId
                 )
             )
                 repository.Remove(row);
@@ -105,15 +105,15 @@ public class WebhookRetrySweepBenchmarks : StorageBenchmarkBase
     /// </summary>
     private static async Task ResumeAsync(
         IServiceProvider provider,
-        IReadOnlyList<WebhookDeliveryAttemptEntity> due
+        IReadOnlyList<NotificationDeliveryEntity> due
     )
     {
-        IWebhookDeliveryAttemptRepository repository =
-            provider.GetRequiredService<IWebhookDeliveryAttemptRepository>();
+        INotificationDeliveryRepository repository =
+            provider.GetRequiredService<INotificationDeliveryRepository>();
         DateTimeOffset now = DateTimeOffset.UtcNow;
-        foreach (WebhookDeliveryAttemptEntity attempt in due)
+        foreach (NotificationDeliveryEntity attempt in due)
         {
-            attempt.Status = WebhookDeliveryAttemptStatusEnum.Succeeded;
+            attempt.Status = NotificationDeliveryStatusEnum.Succeeded;
             attempt.NextRetryDueUtc = null;
             attempt.CompletedAtUtc = now;
             repository.Update(attempt);
@@ -127,8 +127,8 @@ public class WebhookRetrySweepBenchmarks : StorageBenchmarkBase
     public Task<int> ReadAllAtOnce() =>
         InScopeAsync(async provider =>
         {
-            IReadOnlyList<WebhookDeliveryAttemptEntity> due = await provider
-                .GetRequiredService<IWebhookDeliveryAttemptRepository>()
+            IReadOnlyList<NotificationDeliveryEntity> due = await provider
+                .GetRequiredService<INotificationDeliveryRepository>()
                 .ListDueForRetryAsync(DateTimeOffset.UtcNow, int.MaxValue);
             await ResumeAsync(provider, due);
             return due.Count;
@@ -147,8 +147,8 @@ public class WebhookRetrySweepBenchmarks : StorageBenchmarkBase
         {
             int count = await InScopeAsync(async provider =>
             {
-                IReadOnlyList<WebhookDeliveryAttemptEntity> due = await provider
-                    .GetRequiredService<IWebhookDeliveryAttemptRepository>()
+                IReadOnlyList<NotificationDeliveryEntity> due = await provider
+                    .GetRequiredService<INotificationDeliveryRepository>()
                     .ListDueForRetryAsync(asOf, 500);
                 await ResumeAsync(provider, due);
                 return due.Count;

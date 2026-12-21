@@ -7,15 +7,15 @@ using Ninlil.Dns.Data.Abstractions.Repository;
 namespace Ninlil.Dns.Data.EntityFrameworkCore.Repository;
 
 /// <summary>
-///     This class implements <see cref="IWebhookDeliveryAttemptRepository" /> against
+///     This class implements <see cref="INotificationDeliveryRepository" /> against
 ///     <see cref="NinlilDnsContext" />. The retention sweep uses <c>ExecuteDeleteAsync</c>, a
 ///     single <c>DELETE ... WHERE ...</c> without loading rows, as
 ///     <see cref="DnsQueryLogRepository.DeleteOlderThanAsync" /> does.
 /// </summary>
 /// <param name="context">The database context to operate against.</param>
-public class WebhookDeliveryAttemptRepository(NinlilDnsContext context)
-    : EntityFrameworkRepositoryBase<WebhookDeliveryAttemptEntity>(context),
-        IWebhookDeliveryAttemptRepository
+public class NotificationDeliveryRepository(NinlilDnsContext context)
+    : EntityFrameworkRepositoryBase<NotificationDeliveryEntity>(context),
+        INotificationDeliveryRepository
 {
     /// <inheritdoc />
     /// <remarks>
@@ -23,17 +23,22 @@ public class WebhookDeliveryAttemptRepository(NinlilDnsContext context)
     ///     index. The id breaks ties so that the same rows come back for the same data. The rows
     ///     are tracked, because the sweep changes and saves them.
     /// </remarks>
-    public async Task<IReadOnlyList<WebhookDeliveryAttemptEntity>> ListDueForRetryAsync(
+    public async Task<IReadOnlyList<NotificationDeliveryEntity>> ListDueForRetryAsync(
         DateTimeOffset asOfUtc,
         int maxCount,
-        CancellationToken stoppingToken = default
+        CancellationToken stoppingToken = default,
+        NotificationChannelKindEnum? channelKind = null
     )
     {
         if (maxCount < 1)
             return [];
 
-        return await Set.Where(attempt =>
-                attempt.Status == WebhookDeliveryAttemptStatusEnum.Pending
+        IQueryable<NotificationDeliveryEntity> deliveries = channelKind.HasValue
+            ? Set.Where(attempt => attempt.ChannelKind == channelKind.Value)
+            : Set;
+        return await deliveries
+            .Where(attempt =>
+                attempt.Status == NotificationDeliveryStatusEnum.Pending
                 && attempt.NextRetryDueUtc != null
                 && attempt.NextRetryDueUtc <= asOfUtc
             )
@@ -49,21 +54,21 @@ public class WebhookDeliveryAttemptRepository(NinlilDnsContext context)
         CancellationToken stoppingToken = default
     ) =>
         await Set.Where(attempt =>
-                attempt.Status != WebhookDeliveryAttemptStatusEnum.Pending
+                attempt.Status != NotificationDeliveryStatusEnum.Pending
                 && attempt.CompletedAtUtc != null
                 && attempt.CompletedAtUtc < cutoffUtc
             )
             .ExecuteDeleteAsync(stoppingToken);
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<WebhookDeliveryAttemptEntity>> SearchBySubscriptionIdAsync(
-        Guid subscriptionId,
+    public async Task<IReadOnlyList<NotificationDeliveryEntity>> SearchByChannelIdAsync(
+        Guid channelId,
         int skip,
         int take,
         CancellationToken stoppingToken = default
     ) =>
         await Set.AsNoTracking()
-            .Where(attempt => attempt.SubscriptionId == subscriptionId)
+            .Where(attempt => attempt.ChannelId == channelId)
             .OrderByDescending(attempt => attempt.CreatedAtUtc)
             .ThenByDescending(attempt => attempt.Id)
             .Skip(skip)
@@ -71,8 +76,8 @@ public class WebhookDeliveryAttemptRepository(NinlilDnsContext context)
             .ToListAsync(stoppingToken);
 
     /// <inheritdoc />
-    public async Task<int> CountBySubscriptionIdAsync(
-        Guid subscriptionId,
+    public async Task<int> CountByChannelIdAsync(
+        Guid channelId,
         CancellationToken stoppingToken = default
-    ) => await Set.CountAsync(attempt => attempt.SubscriptionId == subscriptionId, stoppingToken);
+    ) => await Set.CountAsync(attempt => attempt.ChannelId == channelId, stoppingToken);
 }

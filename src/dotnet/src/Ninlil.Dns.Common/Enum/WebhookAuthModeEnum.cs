@@ -5,10 +5,10 @@ using Ninlil.Common.Serializer.Attribute;
 namespace Ninlil.Dns.Common.Enum;
 
 /// <summary>
-///     This enumeration lists the ways a <c>WebhookSubscriptionEntity</c> can authenticate its
+///     This enumeration lists the ways a <c>NotificationChannelEntity</c> can authenticate its
 ///     delivery POST to the subscriber's endpoint. It is Ninlil vocabulary, not an external
 ///     standard. The mode decides the shape of the JSON that
-///     <c>WebhookSubscriptionEntity.AuthCredentialsEncrypted</c> decrypts to, in the same way
+///     <c>NotificationChannelEntity.AuthCredentialsEncrypted</c> decrypts to, in the same way
 ///     <see cref="CloudDnsProviderTypeEnum" /> decides the shape of
 ///     <c>CloudDnsProviderCredentialEntity.CredentialsEncrypted</c>.
 /// </summary>

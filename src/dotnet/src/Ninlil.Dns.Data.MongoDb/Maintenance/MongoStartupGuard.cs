@@ -101,6 +101,8 @@ public static class MongoStartupGuard
                         await DhcpCustomOptionUniqueIndexes.RunAsync(context, stoppingToken),
                     MongoSchemaSteps.DiscoveredClients =>
                         await DnsClientAcknowledgementBackfill.RunAsync(context, stoppingToken),
+                    MongoSchemaSteps.NotificationChannelsReplaceWebhookSubscriptions =>
+                        await UpgradeNotificationsAsync(context, stoppingToken),
                     _ => 0,
                 };
 
@@ -118,7 +120,7 @@ public static class MongoStartupGuard
                 )
             {
                 // A refusal a step throws itself (existing duplicates) already tells the
-                // operator what to do, so it passes through unwrapped and the step stays unrecorded.
+                // operator what to do, so it passes through unwrapped.
                 throw new DatabaseStartupRefusedException(
                     $"The MongoDB schema step {step} failed: {exception.Message} It is safe to "
                         + "retry: fix the cause and start again.",
@@ -141,6 +143,48 @@ public static class MongoStartupGuard
         // Indexes last: the backfills above may rewrite documents, and the indexes are the
         // slowest step on a large existing database.
         await MongoIndexCatalog.EnsureAsync(context, logger, stoppingToken);
+    }
+
+    private static async Task<int> UpgradeNotificationsAsync(
+        NinlilDnsMongoContext context,
+        CancellationToken stoppingToken
+    )
+    {
+        const string step = MongoSchemaSteps.NotificationChannelsReplaceWebhookSubscriptions;
+        FilterDefinition<BsonDocument> markerFilter = Builders<BsonDocument>.Filter.Eq("_id", step);
+        BsonDocument marker = await context
+            .SchemaSteps.Find(markerFilter)
+            .FirstOrDefaultAsync(stoppingToken);
+        if (marker is not null && !marker.GetValue("cleanupPending", false).AsBoolean)
+            return 0;
+
+        if (marker is null)
+        {
+            await MongoNotificationChannelBackfill.ValidateLegacyNamesAsync(context, stoppingToken);
+
+            // An older build must refuse startup before any destination rows exist. Otherwise
+            // it could edit or delete source rows after an interrupted copy.
+            await context.SchemaSteps.UpdateOneAsync(
+                markerFilter,
+                Builders<BsonDocument>
+                    .Update.SetOnInsert("cleanupPending", true)
+                    .SetOnInsert("appliedAtUtc", DateTime.UtcNow)
+                    .SetOnInsert("applicationVersion", ApplicationVersion),
+                new UpdateOptions { IsUpsert = true },
+                stoppingToken
+            );
+        }
+
+        // A pending step repeats the copy. Upserts retain rows copied before an interruption,
+        // including when cleanup has already dropped one of the source collections.
+        int changed = await MongoNotificationChannelBackfill.CopyAsync(context, stoppingToken);
+        changed += await MongoNotificationChannelBackfill.CompleteAsync(context, stoppingToken);
+        await context.SchemaSteps.UpdateOneAsync(
+            markerFilter,
+            Builders<BsonDocument>.Update.Unset("cleanupPending"),
+            cancellationToken: stoppingToken
+        );
+        return changed;
     }
 
     private static string ApplicationVersion { get; } =

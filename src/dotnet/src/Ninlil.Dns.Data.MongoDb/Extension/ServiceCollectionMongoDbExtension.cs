@@ -191,11 +191,8 @@ public static class ServiceCollectionMongoDbExtension
             DnsClientGroupScheduleMongoRepository
         >();
         instance.AddScoped<IDnsForwarderRepository, DnsForwarderMongoRepository>();
-        instance.AddScoped<IWebhookSubscriptionRepository, WebhookSubscriptionMongoRepository>();
-        instance.AddScoped<
-            IWebhookDeliveryAttemptRepository,
-            WebhookDeliveryAttemptMongoRepository
-        >();
+        instance.AddScoped<INotificationChannelRepository, NotificationChannelMongoRepository>();
+        instance.AddScoped<INotificationDeliveryRepository, NotificationDeliveryMongoRepository>();
         instance.AddScoped<IDnsRewriteRepository, DnsRewriteMongoRepository>();
         instance.AddScoped<IDnsQueryLogRepository, DnsQueryLogMongoRepository>();
         instance.AddScoped<IDnsAccessControlRuleRepository, DnsAccessControlRuleMongoRepository>();

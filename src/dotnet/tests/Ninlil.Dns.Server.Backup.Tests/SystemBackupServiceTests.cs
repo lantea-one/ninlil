@@ -213,7 +213,7 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
 
             await roleRepository.AddClaimAsync(roleId, "Permission", "zones:read");
             await userRepository.AddToRoleAsync(userId, roleId);
-            await userRepository.AddClaimsAsync(userId, [("Permission", "webhooks:read")]);
+            await userRepository.AddClaimsAsync(userId, [("Permission", "notifications:read")]);
             await unitOfWork.SaveChangesAsync();
         }
 
@@ -331,7 +331,7 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
             await verifyUserRepository.ListClaimsAsync(userId);
         Assert.Contains(
             restoredUserClaims,
-            claim => claim.ClaimType == "Permission" && claim.ClaimValue == "webhooks:read"
+            claim => claim.ClaimType == "Permission" && claim.ClaimValue == "notifications:read"
         );
 
         IReadOnlyList<RoleClaimEntity> restoredRoleClaims =

@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Data.Abstractions.Repository;
 
@@ -6,32 +7,32 @@ using Ninlil.Dns.Data.Abstractions.Repository;
 namespace Ninlil.Dns.Server.Notifications.Tests.Fakes;
 
 /// <summary>
-///     This class is a list-backed <see cref="IWebhookDeliveryAttemptRepository" /> for the
+///     This class is a list-backed <see cref="INotificationDeliveryRepository" /> for the
 ///     delivery tests, which test the retry state machine and need no database. Its queries
 ///     match the EF Core repository's filters. <see cref="Items" /> is public so a test can
 ///     check what <see cref="WebhookDeliveryService" /> saved (its
-///     <see cref="WebhookDeliveryAttemptEntity.Status" />,
-///     <see cref="WebhookDeliveryAttemptEntity.NextRetryDueUtc" /> and so on).
+///     <see cref="NotificationDeliveryEntity.Status" />,
+///     <see cref="NotificationDeliveryEntity.NextRetryDueUtc" /> and so on).
 /// </summary>
-public sealed class FakeWebhookDeliveryAttemptRepository : IWebhookDeliveryAttemptRepository
+public sealed class FakeNotificationDeliveryRepository : INotificationDeliveryRepository
 {
-    public readonly List<WebhookDeliveryAttemptEntity> Items = [];
+    public readonly List<NotificationDeliveryEntity> Items = [];
 
-    public Task<WebhookDeliveryAttemptEntity> GetByIdAsync(
+    public Task<NotificationDeliveryEntity> GetByIdAsync(
         Guid id,
         CancellationToken stoppingToken = default
     ) => Task.FromResult(Items.FirstOrDefault(item => item.Id == id));
 
-    public Task<IReadOnlyList<WebhookDeliveryAttemptEntity>> ListAsync(
-        Expression<Func<WebhookDeliveryAttemptEntity, bool>> predicate = null,
+    public Task<IReadOnlyList<NotificationDeliveryEntity>> ListAsync(
+        Expression<Func<NotificationDeliveryEntity, bool>> predicate = null,
         CancellationToken stoppingToken = default
     ) =>
-        Task.FromResult<IReadOnlyList<WebhookDeliveryAttemptEntity>>(
+        Task.FromResult<IReadOnlyList<NotificationDeliveryEntity>>(
             predicate is null ? [.. Items] : [.. Items.Where(predicate.Compile())]
         );
 
     public Task AddAsync(
-        WebhookDeliveryAttemptEntity entity,
+        NotificationDeliveryEntity entity,
         CancellationToken stoppingToken = default
     )
     {
@@ -39,9 +40,9 @@ public sealed class FakeWebhookDeliveryAttemptRepository : IWebhookDeliveryAttem
         return Task.CompletedTask;
     }
 
-    public void Update(WebhookDeliveryAttemptEntity entity) { }
+    public void Update(NotificationDeliveryEntity entity) { }
 
-    public void Remove(WebhookDeliveryAttemptEntity entity) => Items.Remove(entity);
+    public void Remove(NotificationDeliveryEntity entity) => Items.Remove(entity);
 
     /// <summary>
     ///     Gets the number of <see cref="ListDueForRetryAsync" /> calls, so a test can check how
@@ -54,18 +55,20 @@ public sealed class FakeWebhookDeliveryAttemptRepository : IWebhookDeliveryAttem
     /// </summary>
     public List<int> DueReadLimits { get; } = [];
 
-    public Task<IReadOnlyList<WebhookDeliveryAttemptEntity>> ListDueForRetryAsync(
+    public Task<IReadOnlyList<NotificationDeliveryEntity>> ListDueForRetryAsync(
         DateTimeOffset asOfUtc,
         int maxCount,
-        CancellationToken stoppingToken = default
+        CancellationToken stoppingToken = default,
+        NotificationChannelKindEnum? channelKind = null
     )
     {
         DueReadCount++;
         DueReadLimits.Add(maxCount);
-        return Task.FromResult<IReadOnlyList<WebhookDeliveryAttemptEntity>>([
+        return Task.FromResult<IReadOnlyList<NotificationDeliveryEntity>>([
             .. Items
                 .Where(item =>
-                    item.Status == Ninlil.Dns.Common.Enum.WebhookDeliveryAttemptStatusEnum.Pending
+                    item.Status == NotificationDeliveryStatusEnum.Pending
+                    && (channelKind is null || item.ChannelKind == channelKind)
                     && item.NextRetryDueUtc is not null
                     && item.NextRetryDueUtc <= asOfUtc
                 )
@@ -81,30 +84,30 @@ public sealed class FakeWebhookDeliveryAttemptRepository : IWebhookDeliveryAttem
     )
     {
         int removed = Items.RemoveAll(item =>
-            item.Status != Ninlil.Dns.Common.Enum.WebhookDeliveryAttemptStatusEnum.Pending
+            item.Status != NotificationDeliveryStatusEnum.Pending
             && item.CompletedAtUtc is not null
             && item.CompletedAtUtc < cutoffUtc
         );
         return Task.FromResult(removed);
     }
 
-    public Task<IReadOnlyList<WebhookDeliveryAttemptEntity>> SearchBySubscriptionIdAsync(
-        Guid subscriptionId,
+    public Task<IReadOnlyList<NotificationDeliveryEntity>> SearchByChannelIdAsync(
+        Guid channelId,
         int skip,
         int take,
         CancellationToken stoppingToken = default
     ) =>
-        Task.FromResult<IReadOnlyList<WebhookDeliveryAttemptEntity>>([
+        Task.FromResult<IReadOnlyList<NotificationDeliveryEntity>>([
             .. Items
-                .Where(item => item.SubscriptionId == subscriptionId)
+                .Where(item => item.ChannelId == channelId)
                 .OrderByDescending(item => item.CreatedAtUtc)
                 .ThenByDescending(item => item.Id)
                 .Skip(skip)
                 .Take(take),
         ]);
 
-    public Task<int> CountBySubscriptionIdAsync(
-        Guid subscriptionId,
+    public Task<int> CountByChannelIdAsync(
+        Guid channelId,
         CancellationToken stoppingToken = default
-    ) => Task.FromResult(Items.Count(item => item.SubscriptionId == subscriptionId));
+    ) => Task.FromResult(Items.Count(item => item.ChannelId == channelId));
 }

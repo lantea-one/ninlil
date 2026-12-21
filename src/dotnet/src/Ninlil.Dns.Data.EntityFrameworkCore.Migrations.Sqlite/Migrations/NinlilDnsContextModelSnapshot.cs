@@ -1540,6 +1540,150 @@ partial class NinlilDnsContextModelSnapshot : ModelSnapshot
                 b.ToTable("NinlilDnsMetrics", (string)null);
             });
 
+        modelBuilder.Entity("Ninlil.Dns.Data.Abstractions.Entity.NotificationChannelEntity", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("AuthCredentialsEncrypted")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("AuthMode")
+                    .HasMaxLength(32)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Comments")
+                    .HasMaxLength(4096)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("EmailBodyTemplate")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("EmailRecipients")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("EmailSubjectTemplate")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("EventTypeNames")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("HmacSigningSecretEncrypted")
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("IsDisabled")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("MaxDeliveryAttempts")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid?>("OriginatingNodeId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("PayloadContentType")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("PayloadTemplate")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("TargetUrl")
+                    .HasMaxLength(2048)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Name")
+                    .IsUnique();
+
+                b.HasIndex("Kind", "Name");
+
+                b.ToTable("NinlilDnsNotificationChannels", (string)null);
+            });
+
+        modelBuilder.Entity("Ninlil.Dns.Data.Abstractions.Entity.NotificationDeliveryEntity", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("AttemptCount")
+                    .HasColumnType("INTEGER");
+
+                b.Property<Guid>("ChannelId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ChannelKind")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ChannelName")
+                    .HasMaxLength(255)
+                    .HasColumnType("TEXT");
+
+                b.Property<long?>("CompletedAtUtc")
+                    .HasColumnType("INTEGER");
+
+                b.Property<long>("CreatedAtUtc")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("EventTypeName")
+                    .HasMaxLength(128)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset?>("LastAttemptedAtUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("LastErrorMessage")
+                    .HasMaxLength(4096)
+                    .HasColumnType("TEXT");
+
+                b.Property<int?>("LastHttpStatusCode")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("MaxAttempts")
+                    .HasColumnType("INTEGER");
+
+                b.Property<long?>("NextRetryDueUtc")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Payload")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CompletedAtUtc");
+
+                b.HasIndex("Status", "NextRetryDueUtc");
+
+                b.HasIndex("ChannelId", "CreatedAtUtc", "Id")
+                    .HasDatabaseName("IX_NinlilDnsNotificationDeliveries_ChannelId_CreatedAtUtc_Id");
+
+                b.ToTable("NinlilDnsNotificationDeliveries", (string)null);
+            });
+
         modelBuilder.Entity("Ninlil.Dns.Data.Abstractions.Entity.RecordEntity", b =>
             {
                 b.Property<Guid>("Id")
@@ -1949,125 +2093,6 @@ partial class NinlilDnsContextModelSnapshot : ModelSnapshot
                 b.HasIndex("RoleId");
 
                 b.ToTable("NinlilDnsUserRoles", (string)null);
-            });
-
-        modelBuilder.Entity("Ninlil.Dns.Data.Abstractions.Entity.WebhookDeliveryAttemptEntity", b =>
-            {
-                b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("TEXT");
-
-                b.Property<int>("AttemptCount")
-                    .HasColumnType("INTEGER");
-
-                b.Property<long?>("CompletedAtUtc")
-                    .HasColumnType("INTEGER");
-
-                b.Property<long>("CreatedAtUtc")
-                    .HasColumnType("INTEGER");
-
-                b.Property<string>("EventTypeName")
-                    .HasMaxLength(128)
-                    .HasColumnType("TEXT");
-
-                b.Property<DateTimeOffset?>("LastAttemptedAtUtc")
-                    .HasColumnType("TEXT");
-
-                b.Property<string>("LastErrorMessage")
-                    .HasMaxLength(4096)
-                    .HasColumnType("TEXT");
-
-                b.Property<int?>("LastHttpStatusCode")
-                    .HasColumnType("INTEGER");
-
-                b.Property<int>("MaxAttempts")
-                    .HasColumnType("INTEGER");
-
-                b.Property<long?>("NextRetryDueUtc")
-                    .HasColumnType("INTEGER");
-
-                b.Property<string>("PayloadJson")
-                    .HasColumnType("TEXT");
-
-                b.Property<string>("Status")
-                    .IsRequired()
-                    .HasMaxLength(32)
-                    .HasColumnType("TEXT");
-
-                b.Property<Guid>("SubscriptionId")
-                    .HasColumnType("TEXT");
-
-                b.Property<string>("SubscriptionName")
-                    .HasMaxLength(255)
-                    .HasColumnType("TEXT");
-
-                b.HasKey("Id");
-
-                b.HasIndex("CompletedAtUtc");
-
-                b.HasIndex("Status", "NextRetryDueUtc");
-
-                b.HasIndex("SubscriptionId", "CreatedAtUtc", "Id")
-                    .HasDatabaseName("IX_NinlilDnsWebhookAttempts_SubscriptionId_CreatedAtUtc_Id");
-
-                b.ToTable("NinlilDnsWebhookDeliveryAttempts", (string)null);
-            });
-
-        modelBuilder.Entity("Ninlil.Dns.Data.Abstractions.Entity.WebhookSubscriptionEntity", b =>
-            {
-                b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("TEXT");
-
-                b.Property<string>("AuthCredentialsEncrypted")
-                    .HasColumnType("TEXT");
-
-                b.Property<string>("AuthMode")
-                    .IsRequired()
-                    .HasMaxLength(32)
-                    .HasColumnType("TEXT");
-
-                b.Property<string>("Comments")
-                    .HasMaxLength(4096)
-                    .HasColumnType("TEXT");
-
-                b.Property<DateTimeOffset>("CreatedAtUtc")
-                    .HasColumnType("TEXT");
-
-                b.Property<string>("EventTypeNames")
-                    .HasColumnType("TEXT");
-
-                b.Property<string>("HmacSigningSecretEncrypted")
-                    .HasColumnType("TEXT");
-
-                b.Property<bool>("IsDisabled")
-                    .HasColumnType("INTEGER");
-
-                b.Property<int>("MaxDeliveryAttempts")
-                    .HasColumnType("INTEGER");
-
-                b.Property<string>("Name")
-                    .IsRequired()
-                    .HasMaxLength(255)
-                    .HasColumnType("TEXT");
-
-                b.Property<Guid?>("OriginatingNodeId")
-                    .HasColumnType("TEXT");
-
-                b.Property<string>("TargetUrl")
-                    .IsRequired()
-                    .HasMaxLength(2048)
-                    .HasColumnType("TEXT");
-
-                b.Property<DateTimeOffset?>("UpdatedAtUtc")
-                    .HasColumnType("TEXT");
-
-                b.HasKey("Id");
-
-                b.HasIndex("Name")
-                    .IsUnique();
-
-                b.ToTable("NinlilDnsWebhookSubscriptions", (string)null);
             });
 
         modelBuilder.Entity("Ninlil.Dns.Data.Abstractions.Entity.ZoneChangeJournalEntryEntity", b =>

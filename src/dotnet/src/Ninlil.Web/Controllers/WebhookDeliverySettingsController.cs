@@ -20,8 +20,8 @@ namespace Ninlil.Web.Controllers;
 ///     This controller reads and writes <see cref="WebhookDeliveryOptions" />: the retry backoff
 ///     and outbound HTTP timeout shared by every webhook subscription's deliveries. Each
 ///     subscription's attempt limit (<c>maxDeliveryAttempts</c>) is managed separately, through
-///     <see cref="WebhooksController" />. Reading needs <c>webhookdeliverysettings:read</c> and
-///     writing needs <c>webhookdeliverysettings:write</c>.
+///     <see cref="WebhooksController" />. Reading needs <c>notificationdeliverysettings:read</c> and
+///     writing needs <c>notificationdeliverysettings:write</c>.
 ///     <para>
 ///         <b><c>initialRetryDelay</c> and <c>maxRetryDelay</c> take effect at once;
 ///         <c>requestTimeout</c> takes effect gradually.</b> <c>WebhookDeliveryService</c> and its
@@ -43,10 +43,10 @@ public class WebhookDeliverySettingsController(
 {
     /// <summary>
     ///     This action returns the current webhook delivery settings. Requires
-    ///     <c>webhookdeliverysettings:read</c>.
+    ///     <c>notificationdeliverysettings:read</c>.
     /// </summary>
     [HttpGet]
-    [RequirePermission("webhookdeliverysettings:read")]
+    [RequirePermission("notificationdeliverysettings:read")]
     [SwaggerResponseExample(StatusCodes.Status200OK, typeof(WebhookDeliverySettingsDetailExample))]
     public ActionResult<WebhookDeliverySettingsDetail> Get() =>
         Ok(
@@ -62,10 +62,10 @@ public class WebhookDeliverySettingsController(
     ///     7396 merge patch, written to the configuration file. The response
     ///     note depends on whether <c>requestTimeout</c> was changed alone, with another field, or
     ///     not at all. Returns 400 for a value that is not a positive TimeSpan. Requires
-    ///     <c>webhookdeliverysettings:write</c>.
+    ///     <c>notificationdeliverysettings:write</c>.
     /// </summary>
     [HttpPatch]
-    [RequirePermission("webhookdeliverysettings:write")]
+    [RequirePermission("notificationdeliverysettings:write")]
     [SwaggerRequestExample(typeof(JsonElement), typeof(WebhookDeliverySettingsPatchRequestExample))]
     [SwaggerResponseExample(StatusCodes.Status200OK, typeof(RuntimeSettingsWriteResultExample))]
     public async Task<ActionResult<RuntimeSettingsWriteResult>> Patch([FromBody] JsonElement patch)

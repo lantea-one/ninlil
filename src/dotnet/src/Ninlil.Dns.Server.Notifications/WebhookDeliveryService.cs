@@ -16,7 +16,7 @@ namespace Ninlil.Dns.Server.Notifications;
 
 /// <summary>
 ///     This class is the outbound webhook delivery engine. For an <see cref="IDnsServerEvent" />
-///     it finds every enabled <see cref="WebhookSubscriptionEntity" /> whose <c>EventTypeNames</c>
+///     it finds every enabled webhook <see cref="NotificationChannelEntity" /> whose <c>EventTypeNames</c>
 ///     include the event's <see cref="DnsServerEventTypeRegistry" /> name and POSTs a JSON
 ///     payload to each subscription's <c>TargetUrl</c>, with the configured bearer or basic
 ///     <c>Authorization</c> header and, when a signing secret is set, a
@@ -24,7 +24,7 @@ namespace Ninlil.Dns.Server.Notifications;
 ///     <para>
 ///         <b>Only the first attempt of a delivery is made from <see cref="DeliverAsync" />.</b>
 ///         It is made at once, which keeps delivery fast when the endpoint is up, and its outcome
-///         is then saved as a <see cref="WebhookDeliveryAttemptEntity" />. Every later attempt is
+///         is then saved as a <see cref="NotificationDeliveryEntity" />. Every later attempt is
 ///         made by <see cref="NotificationDeliveryRetrySweepService" /> through
 ///         <see cref="ResumeDueAsync" /> when the saved <c>NextRetryDueUtc</c> is reached;
 ///         nothing here waits out a backoff in memory. So a pending retry, and the wait before it,
@@ -60,8 +60,8 @@ namespace Ninlil.Dns.Server.Notifications;
 /// </param>
 /// <param name="logger">The logger this engine records delivery attempts and failures to.</param>
 public sealed class WebhookDeliveryService(
-    IWebhookSubscriptionRepository subscriptionRepository,
-    IWebhookDeliveryAttemptRepository attemptRepository,
+    INotificationChannelRepository subscriptionRepository,
+    INotificationDeliveryRepository attemptRepository,
     IUnitOfWork unitOfWork,
     WebhookCredentialProtector credentialProtector,
     IHttpClientFactory httpClientFactory,
@@ -100,7 +100,7 @@ public sealed class WebhookDeliveryService(
     /// <summary>
     ///     This method makes the first delivery attempt of an event to every enabled subscription
     ///     whose event-type filter matches it, then saves one
-    ///     <see cref="WebhookDeliveryAttemptEntity" /> per subscription: succeeded, pending with a
+    ///     <see cref="NotificationDeliveryEntity" /> per subscription: succeeded, pending with a
     ///     retry time, or dead-lettered at once when <c>MaxDeliveryAttempts</c> is <c>1</c> or the
     ///     subscription's credentials cannot be decrypted. The attempts run in parallel, so a slow
     ///     or unreachable target does not delay the others; the rows are added and saved together
@@ -120,13 +120,14 @@ public sealed class WebhookDeliveryService(
     {
         string eventTypeName = DnsServerEventTypeRegistry.GetName(domainEvent);
 
-        IReadOnlyList<WebhookSubscriptionEntity> enabledSubscriptions =
+        IReadOnlyList<NotificationChannelEntity> enabledSubscriptions =
             await subscriptionRepository.ListEnabledAsync(stoppingToken);
 
-        List<WebhookSubscriptionEntity> matchingSubscriptions =
+        List<NotificationChannelEntity> matchingSubscriptions =
         [
             .. enabledSubscriptions.Where(subscription =>
-                subscription.EventTypeNames.Contains(eventTypeName, StringComparer.Ordinal)
+                subscription.Kind == NotificationChannelKindEnum.Webhook
+                && subscription.EventTypeNames.Contains(eventTypeName, StringComparer.Ordinal)
             ),
         ];
 
@@ -143,17 +144,18 @@ public sealed class WebhookDeliveryService(
 
         for (int index = 0; index < matchingSubscriptions.Count; index++)
         {
-            WebhookSubscriptionEntity subscription = matchingSubscriptions[index];
+            NotificationChannelEntity subscription = matchingSubscriptions[index];
             DeliveryAttemptOutcome outcome = outcomes[index];
 
-            WebhookDeliveryAttemptEntity attempt = new()
+            NotificationDeliveryEntity attempt = new()
             {
                 Id = Guid.NewGuid(),
                 CreatedAtUtc = DateTimeOffset.UtcNow,
-                SubscriptionId = subscription.Id,
-                SubscriptionName = subscription.Name,
+                ChannelId = subscription.Id,
+                ChannelName = subscription.Name,
+                ChannelKind = subscription.Kind,
                 EventTypeName = eventTypeName,
-                PayloadJson = body,
+                Payload = body,
                 AttemptCount = 1,
                 MaxAttempts = Math.Max(1, subscription.MaxDeliveryAttempts),
                 LastAttemptedAtUtc = DateTimeOffset.UtcNow,
@@ -175,7 +177,7 @@ public sealed class WebhookDeliveryService(
     /// <param name="attempt">The persisted delivery to resume, as read by the sweep.</param>
     /// <param name="stoppingToken">The token used to observe cancellation of the operation.</param>
     public async Task ResumeAttemptAsync(
-        WebhookDeliveryAttemptEntity attempt,
+        NotificationDeliveryEntity attempt,
         CancellationToken stoppingToken
     ) => await ResumeDueAsync([attempt], stoppingToken);
 
@@ -197,37 +199,47 @@ public sealed class WebhookDeliveryService(
     /// <param name="stoppingToken">The token used to observe cancellation of the operation.</param>
     /// <returns>How many deliveries were attempted (not deferred or dead-lettered for a missing subscription).</returns>
     public async Task<int> ResumeDueAsync(
-        IReadOnlyList<WebhookDeliveryAttemptEntity> due,
+        IReadOnlyList<NotificationDeliveryEntity> due,
         CancellationToken stoppingToken
     )
     {
-        Dictionary<Guid, WebhookSubscriptionEntity> subscriptions = [];
-        foreach (Guid subscriptionId in due.Select(attempt => attempt.SubscriptionId).Distinct())
-            subscriptions[subscriptionId] = await subscriptionRepository.GetByIdAsync(
-                subscriptionId,
+        List<NotificationDeliveryEntity> webhooks =
+        [
+            .. due.Where(attempt => attempt.ChannelKind == NotificationChannelKindEnum.Webhook),
+        ];
+        if (webhooks.Count == 0)
+            return 0;
+
+        Dictionary<Guid, NotificationChannelEntity> subscriptions = [];
+        foreach (Guid channelId in webhooks.Select(attempt => attempt.ChannelId).Distinct())
+            subscriptions[channelId] = await subscriptionRepository.GetByIdAsync(
+                channelId,
                 stoppingToken
             );
 
         List<(
-            WebhookDeliveryAttemptEntity Attempt,
-            WebhookSubscriptionEntity Subscription
+            NotificationDeliveryEntity Attempt,
+            NotificationChannelEntity Subscription
         )> toAttempt = [];
 
-        foreach (WebhookDeliveryAttemptEntity attempt in due)
+        foreach (NotificationDeliveryEntity attempt in webhooks)
         {
-            WebhookSubscriptionEntity subscription = subscriptions[attempt.SubscriptionId];
+            NotificationChannelEntity subscription = subscriptions[attempt.ChannelId];
 
-            if (subscription is null)
+            if (subscription is null || subscription.Kind != attempt.ChannelKind)
             {
-                attempt.Status = WebhookDeliveryAttemptStatusEnum.DeadLettered;
-                attempt.LastErrorMessage = "The target subscription no longer exists.";
+                attempt.Status = NotificationDeliveryStatusEnum.DeadLettered;
+                attempt.LastErrorMessage = subscription is null
+                    ? "The target subscription no longer exists."
+                    : "The target channel no longer accepts webhook deliveries.";
                 attempt.NextRetryDueUtc = null;
                 attempt.CompletedAtUtc = DateTimeOffset.UtcNow;
 
                 logger.LogWarning(
-                    "Dead-lettering webhook delivery {AttemptId} (subscription '{SubscriptionName}'): the target subscription has been deleted.",
+                    "Dead-lettering webhook delivery {AttemptId} (subscription '{SubscriptionName}'): {Reason}",
                     attempt.Id,
-                    attempt.SubscriptionName
+                    attempt.ChannelName,
+                    attempt.LastErrorMessage
                 );
 
                 attemptRepository.Update(attempt);
@@ -251,13 +263,13 @@ public sealed class WebhookDeliveryService(
 
         DeliveryAttemptOutcome[] outcomes = await AttemptAllAsync(
             [.. toAttempt.Select(item => item.Subscription)],
-            index => toAttempt[index].Attempt.PayloadJson,
+            index => toAttempt[index].Attempt.Payload,
             stoppingToken
         );
 
         for (int index = 0; index < toAttempt.Count; index++)
         {
-            WebhookDeliveryAttemptEntity attempt = toAttempt[index].Attempt;
+            NotificationDeliveryEntity attempt = toAttempt[index].Attempt;
             DeliveryAttemptOutcome outcome = outcomes[index];
 
             attempt.AttemptCount++;
@@ -283,7 +295,7 @@ public sealed class WebhookDeliveryService(
     /// <param name="body">Gives the request body for the subscription at an index.</param>
     /// <param name="stoppingToken">The token used to observe cancellation of the operation.</param>
     private async Task<DeliveryAttemptOutcome[]> AttemptAllAsync(
-        IReadOnlyList<WebhookSubscriptionEntity> subscriptions,
+        IReadOnlyList<NotificationChannelEntity> subscriptions,
         Func<int, string> body,
         CancellationToken stoppingToken
     )
@@ -310,9 +322,9 @@ public sealed class WebhookDeliveryService(
     }
 
     /// <summary>
-    ///     This method sets the <see cref="WebhookDeliveryAttemptEntity.Status" />,
-    ///     <see cref="WebhookDeliveryAttemptEntity.NextRetryDueUtc" /> and
-    ///     <see cref="WebhookDeliveryAttemptEntity.CompletedAtUtc" /> of
+    ///     This method sets the <see cref="NotificationDeliveryEntity.Status" />,
+    ///     <see cref="NotificationDeliveryEntity.NextRetryDueUtc" /> and
+    ///     <see cref="NotificationDeliveryEntity.CompletedAtUtc" /> of
     ///     <paramref name="attempt" /> from an attempt's outcome and logs it. Both
     ///     <see cref="DeliverAsync" /> and <see cref="ResumeDueAsync" /> use it, so they agree on
     ///     when a delivery has succeeded or run out of attempts. A permanent failure (see
@@ -320,14 +332,14 @@ public sealed class WebhookDeliveryService(
     ///     whatever its attempt count, because no retry can succeed.
     /// </summary>
     private void ApplyOutcome(
-        WebhookDeliveryAttemptEntity attempt,
+        NotificationDeliveryEntity attempt,
         DeliveryAttemptOutcome outcome,
         string subscriptionName
     )
     {
         if (outcome.Success)
         {
-            attempt.Status = WebhookDeliveryAttemptStatusEnum.Succeeded;
+            attempt.Status = NotificationDeliveryStatusEnum.Succeeded;
             attempt.NextRetryDueUtc = null;
             attempt.CompletedAtUtc = DateTimeOffset.UtcNow;
 
@@ -343,7 +355,7 @@ public sealed class WebhookDeliveryService(
 
         if (!outcome.IsPermanent && attempt.AttemptCount < attempt.MaxAttempts)
         {
-            attempt.Status = WebhookDeliveryAttemptStatusEnum.Pending;
+            attempt.Status = NotificationDeliveryStatusEnum.Pending;
             attempt.NextRetryDueUtc = DateTimeOffset.UtcNow.Add(
                 ComputeBackoffDelay(attempt.AttemptCount)
             );
@@ -359,7 +371,7 @@ public sealed class WebhookDeliveryService(
             return;
         }
 
-        attempt.Status = WebhookDeliveryAttemptStatusEnum.DeadLettered;
+        attempt.Status = NotificationDeliveryStatusEnum.DeadLettered;
         attempt.NextRetryDueUtc = null;
         attempt.CompletedAtUtc = DateTimeOffset.UtcNow;
 
@@ -394,7 +406,7 @@ public sealed class WebhookDeliveryService(
     ///     calls may run at once.
     /// </summary>
     private async Task<DeliveryAttemptOutcome> TryDeliverOnceAsync(
-        WebhookSubscriptionEntity subscription,
+        NotificationChannelEntity subscription,
         string body,
         CancellationToken stoppingToken
     )
@@ -480,10 +492,10 @@ public sealed class WebhookDeliveryService(
     ///     decrypting its stored credentials, or returns <see langword="null" /> when its
     ///     <c>AuthMode</c> is <c>None</c> or no credentials are stored.
     /// </summary>
-    private AuthenticationHeaderValue BuildAuthHeader(WebhookSubscriptionEntity subscription)
+    private AuthenticationHeaderValue BuildAuthHeader(NotificationChannelEntity subscription)
     {
         if (
-            subscription.AuthMode == WebhookAuthModeEnum.None
+            subscription.AuthMode is null or WebhookAuthModeEnum.None
             || subscription.AuthCredentialsEncrypted is null
         )
             return null;
@@ -518,7 +530,7 @@ public sealed class WebhookDeliveryService(
     ///     <see cref="SignatureHeaderName" />), or returns <see langword="null" /> when the
     ///     subscription has no signing secret.
     /// </summary>
-    private string BuildSignature(WebhookSubscriptionEntity subscription, string body)
+    private string BuildSignature(NotificationChannelEntity subscription, string body)
     {
         if (subscription.HmacSigningSecretEncrypted is null)
             return null;
