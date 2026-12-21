@@ -6722,6 +6722,87 @@
         ]
       }
     },
+    "/api/dhcp-leases/{id}/reservation": {
+      "post": {
+        "tags": [
+          "DhcpLeases"
+        ],
+        "summary": "Creates an enabled reservation for the client and address of a current lease.\nReturns 400 for invalid leases including delegated prefixes, 404 for a missing\nlease or scope and 409 for a reserved client or address. Requires\n`dhcpscopes:write`.",
+        "operationId": "apiDhcpLeasesIdReservationPost",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DhcpReservationDetail"
+                },
+                "example": {
+                  "id": "b2c3d4e5-6f70-4839-a1b2-c3d4e5f6a1b2",
+                  "scopeId": "a1b2c3d4-5e6f-4708-9192-a3b4c5d6e7f1",
+                  "clientIdentifier": "00:11:22:33:44:55",
+                  "ipAddress": "192.168.1.50",
+                  "hostName": "office-printer",
+                  "isDisabled": false,
+                  "comments": "Front office printer",
+                  "createdAtUtc": "2026-06-01T09:10:00+00:00",
+                  "updatedAtUtc": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
+      }
+    },
     "/api/dhcp-option-catalog": {
       "get": {
         "tags": [
@@ -7448,7 +7529,11 @@
                       "bootFileName": null,
                       "nextServerAddress": null,
                       "kind": "AddressAssignment",
-                      "delegatedPrefixLength": null
+                      "delegatedPrefixLength": null,
+                      "excludedRanges": [
+                        "192.168.1.155-192.168.1.159"
+                      ],
+                      "knownClientsOnly": true
                     }
                   ],
                   "skip": 0,
@@ -7472,7 +7557,7 @@
         "tags": [
           "DhcpScopes"
         ],
-        "summary": "This action creates a DHCP scope. Returns 400 for a missing name, a range address of the\nwrong family, a bad prefix length, a non-positive lease duration or a default above the\nmaximum, a range that does not lie inside one subnet of the prefix length, an IPv4 range that includes the network or\nbroadcast address of its subnet (except in a /31 or /32), an enabled range\nthat shares an address with another enabled scope of the same IP version and kind, an invalid gateway, DNS server or next-server address, a gateway or DNS server address of\nthe other family than the scope's protocol, any gateway on a DHCPv6 scope, a boot file name over\n128 bytes, an invalid kind and delegated-prefix combination, or an unknown DNS zone; and\n409 when the name is taken. Requires `dhcpscopes:write`.",
+        "summary": "This action creates a DHCP scope. Returns 400 for a missing name, a range address of the\nwrong family, a bad prefix length, a non-positive lease duration or a default above the\nmaximum, a range that does not lie inside one subnet of the prefix length, an IPv4 range that includes the network or\nbroadcast address of its subnet (except in a /31 or /32), an enabled range\nthat shares an address with another enabled scope of the same IP version and kind, an invalid gateway, DNS server or next-server address, a gateway or DNS server address of\nthe other family than the scope's protocol, any gateway on a DHCPv6 scope, a boot file name over\n128 bytes, an invalid kind and delegated-prefix combination, an invalid exclusion range, or an unknown DNS zone; and\n409 when the name is taken. Requires `dhcpscopes:write`.",
         "operationId": "apiDhcpScopesPost",
         "requestBody": {
           "content": {
@@ -7500,7 +7585,11 @@
                 "bootFileName": null,
                 "nextServerAddress": null,
                 "kind": "AddressAssignment",
-                "delegatedPrefixLength": null
+                "delegatedPrefixLength": null,
+                "excludedRanges": [
+                  "192.168.1.155-192.168.1.159"
+                ],
+                "knownClientsOnly": true
               }
             }
           }
@@ -7536,7 +7625,11 @@
                   "bootFileName": "pxelinux.0",
                   "nextServerAddress": "192.168.1.10",
                   "kind": "AddressAssignment",
-                  "delegatedPrefixLength": null
+                  "delegatedPrefixLength": null,
+                  "excludedRanges": [
+                    "192.168.1.155-192.168.1.159"
+                  ],
+                  "knownClientsOnly": true
                 }
               }
             }
@@ -7601,7 +7694,11 @@
                   "bootFileName": "pxelinux.0",
                   "nextServerAddress": "192.168.1.10",
                   "kind": "AddressAssignment",
-                  "delegatedPrefixLength": null
+                  "delegatedPrefixLength": null,
+                  "excludedRanges": [
+                    "192.168.1.155-192.168.1.159"
+                  ],
+                  "knownClientsOnly": true
                 }
               }
             }
@@ -7659,7 +7756,11 @@
                 "bootFileName": null,
                 "nextServerAddress": null,
                 "kind": "AddressAssignment",
-                "delegatedPrefixLength": null
+                "delegatedPrefixLength": null,
+                "excludedRanges": [
+                  "192.168.1.155-192.168.1.159"
+                ],
+                "knownClientsOnly": true
               }
             }
           }
@@ -7701,7 +7802,9 @@
               "schema": { },
               "example": {
                 "rangeStartAddress": "192.168.1.150",
-                "isDisabled": true
+                "excludedRanges": [
+                  "192.168.1.155-192.168.1.159"
+                ]
               }
             }
           }
@@ -7966,7 +8069,9 @@
                   "serverIdentifierAddress": null,
                   "offerHoldDuration": "00:00:30",
                   "declinedAddressQuarantineDuration": "00:10:00",
-                  "leaseExpirySweepInterval": "00:01:00"
+                  "leaseExpirySweepInterval": "00:01:00",
+                  "enableAddressConflictDetection": true,
+                  "addressConflictProbeTimeout": "00:00:00.5000000"
                 }
               }
             }
@@ -7992,7 +8097,9 @@
             "application/json": {
               "schema": { },
               "example": {
-                "serverIdentifierAddress": "192.168.1.1"
+                "serverIdentifierAddress": "192.168.1.1",
+                "enableAddressConflictDetection": true,
+                "addressConflictProbeTimeout": "00:00:00.250"
               }
             }
           }
@@ -30632,6 +30739,15 @@
             "type": "string",
             "description": "How often the server looks for leases that have expired. Defaults to one minute. This is the\none core setting that applies without a restart: the value shown is the one in effect now.",
             "format": "date-span"
+          },
+          "enableAddressConflictDetection": {
+            "type": "boolean",
+            "description": "Whether DHCPv4 checks fresh addresses for conflicts before offering them. Defaults to\ntrue. The value shown is the one loaded at startup."
+          },
+          "addressConflictProbeTimeout": {
+            "type": "string",
+            "description": "How long DHCPv4 waits for each conflict probe. Defaults to 500 milliseconds.\nThe value shown is the one loaded at startup.",
+            "format": "date-span"
           }
         },
         "additionalProperties": false,
@@ -31339,6 +31455,18 @@
             "type": "integer",
             "format": "int32",
             "nullable": true
+          },
+          "excludedRanges": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Single addresses and inclusive start-end ranges skipped by dynamic allocation.",
+            "nullable": true
+          },
+          "knownClientsOnly": {
+            "type": "boolean",
+            "description": "Whether admission requires a scope reservation or a known device in the client registry."
           }
         },
         "additionalProperties": false,
@@ -31419,7 +31547,7 @@
           },
           "totalSlots": {
             "type": "string",
-            "description": "How many slots the scope's range holds, as a decimal string. A slot is an address for an\n`AddressAssignment` scope, or a block-aligned delegable\nprefix for a `PrefixDelegation` scope.",
+            "description": "How many non-excluded slots the scope's range holds, as a decimal string. A slot is an address for an\n`AddressAssignment` scope, or a block-aligned delegable\nprefix for a `PrefixDelegation` scope.",
             "nullable": true
           },
           "leasedCount": {
@@ -31439,7 +31567,7 @@
           },
           "availableSlots": {
             "type": "string",
-            "description": "`totalSlots` minus every distinct slot held by a blocking lease or an\n                enabled reservation, as a decimal string; never negative.",
+            "description": "`totalSlots` minus every distinct non-excluded slot held by a blocking lease or an\n                enabled reservation, as a decimal string; never negative.",
             "nullable": true
           }
         },
@@ -31531,6 +31659,18 @@
             "description": "The length, in bits, of each prefix the scope delegates. Required when\n`kind` is `PrefixDelegation`, and must be\nnull otherwise.",
             "format": "int32",
             "nullable": true
+          },
+          "excludedRanges": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Single addresses and inclusive start-end ranges skipped by dynamic allocation.",
+            "nullable": true
+          },
+          "knownClientsOnly": {
+            "type": "boolean",
+            "description": "Whether admission requires a scope reservation or a known device in the client registry."
           }
         },
         "additionalProperties": false,

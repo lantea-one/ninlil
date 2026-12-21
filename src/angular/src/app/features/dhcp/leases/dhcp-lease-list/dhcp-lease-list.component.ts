@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { CdkTableModule } from '@angular/cdk/table';
 import { DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import {
   BadgeComponent,
@@ -19,6 +20,7 @@ import { firstValueFrom } from 'rxjs';
 import {
   DhcpLeaseDetail,
   DhcpLeasesService,
+  DhcpReservationDetail,
   DhcpScopeDetail,
   DhcpScopesService,
   LeaseStateEnum,
@@ -54,7 +56,10 @@ export function isDeclinedLease(lease: DhcpLeaseDetail): boolean {
  * page at a time from `GET /api/dhcp-leases`, optionally filtered by scope; the server applies
  * both the paging and the filter. The DHCP server creates leases, so there is no create or edit.
  *
- * <p>The one write action is force-releasing a stuck or stale lease
+ * <p>An operator with `dhcpscopes:write` can create a reservation from an active address lease
+ * (`POST /api/dhcp-leases/{id}/reservation`).
+ *
+ * <p>An operator can also force-release a stuck or stale lease
  * (`POST /api/dhcp-leases/{id}/release`). Its button shows only with `dhcpleases:manage`, and it
  * asks for confirmation first: the address can be handed to another client at once and any DNS
  * record the lease registered is removed.
@@ -68,6 +73,7 @@ export function isDeclinedLease(lease: DhcpLeaseDetail): boolean {
   imports: [
     DatePipe,
     ReactiveFormsModule,
+    RouterLink,
     CdkTableModule,
     BadgeComponent,
     ButtonDirective,
@@ -114,10 +120,22 @@ export class DhcpLeaseListComponent {
   /** Whether the user holds `dhcpleases:manage`; the release button shows only then. */
   readonly canManage = this.authService.hasPermission('dhcpleases:manage');
 
+  /** Whether the operator can create scope reservations. */
+  readonly canReserve = this.authService.hasPermission('dhcpscopes:write');
+
+  /** Scope read access enables the scope filter and reservation links. */
+  readonly canReadScopes = this.authService.hasPermission('dhcpscopes:read');
+
+  /** The lease whose reservation request is in flight, if any. */
+  readonly reservingLeaseId = signal<string | null>(null);
+
+  /** Reservations created from this list, keyed by the original lease id. */
+  readonly createdReservations = signal<ReadonlyMap<string, DhcpReservationDetail>>(new Map());
+
   /** The id of the lease whose release is in flight, if any. */
   readonly releasingLeaseId = signal<string | null>(null);
 
-  /** Whether the release confirmation dialog is shown. */
+  /** Whether an action's confirmation dialog is shown. */
   readonly confirmDialogVisible = signal(false);
 
   /** The text the confirmation dialog shows, if any. */
@@ -139,7 +157,7 @@ export class DhcpLeaseListComponent {
   readonly errorMessage = signal<string | null>(null);
 
   constructor() {
-    void this.loadScopes();
+    if (this.canReadScopes) void this.loadScopes();
     void this.loadPage();
   }
 
@@ -167,7 +185,13 @@ export class DhcpLeaseListComponent {
    * and any DNS record the lease registered is removed.
    */
   async release(lease: DhcpLeaseDetail): Promise<void> {
-    if (!lease.id) return;
+    if (
+      !lease.id ||
+      this.confirmDialogVisible() ||
+      this.reservingLeaseId() ||
+      this.releasingLeaseId()
+    )
+      return;
     const leaseId = lease.id;
 
     const declined = isDeclinedLease(lease);
@@ -207,6 +231,56 @@ export class DhcpLeaseListComponent {
     }
   }
 
+  /** Checks whether this row represents an address the operator can reserve. */
+  canReserveLease(lease: DhcpLeaseDetail): boolean {
+    return (
+      this.canReserve &&
+      !!lease.id &&
+      !!lease.ipAddress &&
+      !!lease.clientIdentifier &&
+      lease.state === LeaseStateEnum.Active &&
+      lease.prefixLength == null &&
+      !isDeclinedLease(lease) &&
+      (!lease.leaseExpiresAtUtc || Date.parse(lease.leaseExpiresAtUtc) > Date.now())
+    );
+  }
+
+  /** Confirms the address and client before creating a reservation in the lease's scope. */
+  async reserve(lease: DhcpLeaseDetail): Promise<void> {
+    const leaseId = lease.id;
+    if (
+      !leaseId ||
+      !this.canReserveLease(lease) ||
+      this.createdReservations().has(leaseId) ||
+      this.confirmDialogVisible() ||
+      this.reservingLeaseId() ||
+      this.releasingLeaseId()
+    )
+      return;
+
+    const confirmed = await this.confirm({
+      title: 'Reserve this address?',
+      message: `Reserve ${lease.ipAddress} for ${lease.clientIdentifier} in scope "${lease.scopeName}"?`,
+      confirmLabel: 'Reserve',
+    });
+    if (!confirmed) return;
+
+    this.reservingLeaseId.set(leaseId);
+    try {
+      const reservation = await firstValueFrom(
+        this.leasesApi.apiDhcpLeasesIdReservationPost({ id: leaseId }),
+      );
+      this.createdReservations.update((reservations) =>
+        new Map(reservations).set(leaseId, reservation),
+      );
+      this.notification.success('Reservation created.');
+    } catch (error) {
+      this.notification.error(extractErrorMessage(error, 'Could not reserve this lease.'));
+    } finally {
+      this.reservingLeaseId.set(null);
+    }
+  }
+
   /** This method hides the confirmation dialog and settles the pending {@link confirm} promise. */
   onConfirmDialogResolved(confirmed: boolean): void {
     this.confirmDialogVisible.set(false);
@@ -238,8 +312,7 @@ export class DhcpLeaseListComponent {
       const page = await firstValueFrom(this.scopesApi.apiDhcpScopesGet({ skip: 0, take: 200 }));
       this.scopes.set(page.items ?? []);
     } catch {
-      // Without the scopes (e.g. no dhcpscopes:read) the filter is empty; the lease list still
-      // loads for every scope.
+      // A failed filter lookup must leave the all-scopes list available.
     }
   }
 

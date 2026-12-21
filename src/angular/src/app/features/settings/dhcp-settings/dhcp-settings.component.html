@@ -69,6 +69,45 @@
           }
           <div cFormText>How often the server looks for expired leases. Applies at once.</div>
         </div>
+        <div class="field full-width">
+          <c-form-check [switch]="true">
+            <input
+              cFormCheckInput
+              type="checkbox"
+              role="switch"
+              id="dhcp-core-enable-address-conflict-detection"
+              formControlName="enableAddressConflictDetection"
+              aria-describedby="dhcp-core-conflict-detection-help"
+            />
+            <label cFormCheckLabel for="dhcp-core-enable-address-conflict-detection">
+              Check for DHCPv4 address conflicts
+            </label>
+          </c-form-check>
+          <div cFormText id="dhcp-core-conflict-detection-help">
+            Send an ICMP echo request before offering a fresh dynamic address.
+          </div>
+        </div>
+
+        <div class="field">
+          <label cLabel for="dhcp-core-address-conflict-probe-timeout"
+            >Conflict probe timeout</label
+          >
+          <input
+            cFormControl
+            id="dhcp-core-address-conflict-probe-timeout"
+            formControlName="addressConflictProbeTimeout"
+            placeholder="00:00:00.500"
+            aria-describedby="dhcp-core-conflict-timeout-help"
+            [attr.aria-invalid]="coreForm.controls.addressConflictProbeTimeout.invalid"
+          />
+          <div cFormText id="dhcp-core-conflict-timeout-help">
+            Time to wait for each reply. For half a second, enter 00:00:00.500.
+          </div>
+          @if (coreForm.controls.addressConflictProbeTimeout.invalid) {
+            <div class="field-error">Enter a duration from 00:00:00.001 to 24.20:31:23.647.</div>
+          }
+        </div>
+
         <div cFormText class="restart-note">
           The sweep interval applies at once; every other field here needs this server to restart.
         </div>

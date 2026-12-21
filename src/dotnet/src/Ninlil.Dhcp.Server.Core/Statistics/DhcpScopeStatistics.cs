@@ -13,7 +13,7 @@ namespace Ninlil.Dhcp.Server.Core.Statistics;
 /// </summary>
 /// <param name="ScopeId">The identifier of the scope these figures describe.</param>
 /// <param name="TotalSlots">
-///     The number of slots in the scope's range: addresses for an <c>AddressAssignment</c>
+///     The number of slots in the scope's range: non-excluded addresses for an <c>AddressAssignment</c>
 ///     scope, block-aligned prefixes for a <c>PrefixDelegation</c> scope (see
 ///     <see cref="IDhcpScopeStatisticsService" />). Zero when <c>RangeStartAddress</c> or
 ///     <c>RangeEndAddress</c> does not parse or the end comes before the start.
@@ -34,7 +34,7 @@ namespace Ninlil.Dhcp.Server.Core.Statistics;
 ///     not counted.
 /// </param>
 /// <param name="AvailableSlots">
-///     <see cref="TotalSlots" /> minus the distinct in-range addresses held by a lease (including
+///     <see cref="TotalSlots" /> minus the distinct non-excluded in-range addresses held by a lease (including
 ///     a declined address in quarantine) or an enabled reservation. It is never negative: an
 ///     over-committed scope (after its range was narrowed, say) reports zero.
 /// </param>

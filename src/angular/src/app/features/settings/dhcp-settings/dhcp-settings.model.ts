@@ -97,3 +97,24 @@ export function positiveDurationValidator(control: AbstractControl): ValidationE
   );
   return total > 0 ? null : { positiveDuration: true };
 }
+
+/**
+ * Validates the DHCPv4 conflict probe time span against the server's inclusive millisecond
+ * limits. Match the API's duration format and compare in ticks to keep fractional seconds exact.
+ */
+export function conflictProbeTimeoutValidator(control: AbstractControl): ValidationErrors | null {
+  const text = String(control.value ?? '').trim();
+  if (text.length === 0) return { conflictProbeTimeout: true };
+
+  const match = /^(?:(\d+)\.)?([01]?\d|2[0-3]):([0-5]?\d):([0-5]?\d)(?:\.(\d{1,7}))?$/.exec(text);
+  if (!match) return { conflictProbeTimeout: true };
+
+  const [, days, hours, minutes, seconds, fraction] = match;
+  const wholeSeconds =
+    Number(days ?? 0) * 86_400 + Number(hours) * 3_600 + Number(minutes) * 60 + Number(seconds);
+  const ticks = wholeSeconds * 10_000_000 + Number((fraction ?? '').padEnd(7, '0'));
+  const ticksPerMillisecond = 10_000;
+  return ticks >= ticksPerMillisecond && ticks <= 2_147_483_647 * ticksPerMillisecond
+    ? null
+    : { conflictProbeTimeout: true };
+}

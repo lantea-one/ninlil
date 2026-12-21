@@ -83,6 +83,8 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(TimeSpan.FromSeconds(30), detail.OfferHoldDuration);
         Assert.Equal(TimeSpan.FromMinutes(10), detail.DeclinedAddressQuarantineDuration);
         Assert.Equal(TimeSpan.FromMinutes(1), detail.LeaseExpirySweepInterval);
+        Assert.True(detail.EnableAddressConflictDetection);
+        Assert.Equal(TimeSpan.FromMilliseconds(500), detail.AddressConflictProbeTimeout);
     }
 
     [Fact]
@@ -157,6 +159,56 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
             JsonNode.Parse(await File.ReadAllTextAsync(factory.RuntimeConfigurationFilePath));
         JsonObject section = (JsonObject)root["DhcpServer"]["Core"];
         Assert.Equal("192.168.99.1", section["ServerIdentifierAddress"].GetValue<string>());
+    }
+
+    /// <summary>Both conflict-detection settings are persisted and require a restart.</summary>
+    [Fact]
+    public async Task PatchCore_WithConflictDetectionSettings_PersistsThemAndRequiresRestart()
+    {
+        using HttpClient client = await CreateAuthenticatedClientAsync();
+
+        using HttpResponseMessage response = await client.SendAsync(
+            PatchRequest(
+                "/api/dhcp-settings/core",
+                new
+                {
+                    enableAddressConflictDetection = false,
+                    addressConflictProbeTimeout = "00:00:00.750",
+                }
+            )
+        );
+        response.EnsureSuccessStatusCode();
+
+        RuntimeSettingsWriteResult result =
+            await response.Content.ReadFromJsonAsync<RuntimeSettingsWriteResult>();
+        Assert.Equal(RuntimeSettingsWriteResult.RestartRequiredNote, result.Note);
+
+        JsonNode root = JsonNode.Parse(
+            await File.ReadAllTextAsync(factory.RuntimeConfigurationFilePath)
+        );
+        JsonNode section = root["DhcpServer"]?["Core"];
+        Assert.NotNull(section);
+        Assert.False(section["EnableAddressConflictDetection"].GetValue<bool>());
+        Assert.Equal(
+            TimeSpan.FromMilliseconds(750),
+            TimeSpan.Parse(section["AddressConflictProbeTimeout"].GetValue<string>())
+        );
+    }
+
+    /// <summary>The timeout must fit the positive millisecond range accepted by Ping.</summary>
+    [Theory]
+    [InlineData("00:00:00")]
+    [InlineData("24.20:31:23.648")]
+    public async Task PatchCore_WithAnOutOfRangeConflictProbeTimeout_ReturnsBadRequest(
+        string timeout
+    )
+    {
+        using HttpClient client = await CreateAuthenticatedClientAsync();
+        using HttpResponseMessage response = await client.SendAsync(
+            PatchRequest("/api/dhcp-settings/core", new { addressConflictProbeTimeout = timeout })
+        );
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]

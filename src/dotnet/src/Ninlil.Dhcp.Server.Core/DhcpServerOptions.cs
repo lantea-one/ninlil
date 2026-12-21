@@ -83,6 +83,12 @@ public sealed class DhcpServerOptions
     /// </summary>
     public TimeSpan OfferHoldDuration { get; set; } = TimeSpan.FromSeconds(30);
 
+    /// <summary>Whether DHCPv4 probes fresh dynamic candidates with ICMP echo before offering them.</summary>
+    public bool EnableAddressConflictDetection { get; set; } = true;
+
+    /// <summary>How long to wait for a reply to each DHCPv4 address conflict probe.</summary>
+    public TimeSpan AddressConflictProbeTimeout { get; set; } = TimeSpan.FromMilliseconds(500);
+
     /// <summary>
     ///     This property contains how long an address a client DECLINEd (RFC 2131 Section 4.3.3:
     ///     the client found it already in use, for example by ARP) is withheld from every client

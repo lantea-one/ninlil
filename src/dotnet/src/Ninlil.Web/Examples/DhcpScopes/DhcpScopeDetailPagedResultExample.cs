@@ -39,7 +39,11 @@ public class DhcpScopeDetailPagedResultExample : IExamplesProvider<PagedResult<D
                     null,
                     DhcpScopeKindEnum.AddressAssignment,
                     null
-                ),
+                )
+                {
+                    ExcludedRanges = ["192.168.1.155-192.168.1.159"],
+                    KnownClientsOnly = true,
+                },
             ],
             0,
             50,

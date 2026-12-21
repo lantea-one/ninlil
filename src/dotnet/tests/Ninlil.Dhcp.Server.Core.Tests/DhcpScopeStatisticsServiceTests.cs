@@ -37,6 +37,44 @@ public sealed class DhcpScopeStatisticsServiceTests : IAsyncLifetime
         await _v6Host.DisposeAsync();
     }
 
+    /// <summary>A reservation in an excluded interval stays reported without reducing dynamic capacity again.</summary>
+    [Fact]
+    public async Task ComputeAsync_WithOverlappingExclusionsAndAReservation_CountsEachExcludedAddressOnce()
+    {
+        DhcpScopeEntity scope = await _v4Host.SeedScopeAsync(
+            "stats-exclusions",
+            "192.0.2.10",
+            "192.0.2.19"
+        );
+        scope.ExcludedRanges = ["192.0.2.10-192.0.2.13", "192.0.2.12-192.0.2.14", "192.0.2.15"];
+        await _v4Host.SeedReservationAsync(scope.Id, "aa:bb:cc:dd:ee:01", "192.0.2.11");
+        await _v4Host.SeedReservationAsync(scope.Id, "aa:bb:cc:dd:ee:02", "192.0.2.17");
+
+        DhcpScopeStatistics result = await _v4Host.ComputeStatisticsAsync(scope);
+
+        Assert.Equal(new BigInteger(4), result.TotalSlots);
+        Assert.Equal(new BigInteger(3), result.AvailableSlots);
+        Assert.Equal(2, result.ReservedCount);
+        Assert.Equal(1, result.ReservedSlots);
+    }
+
+    /// <summary>The capacity calculation counts a large IPv6 interval arithmetically.</summary>
+    [Fact]
+    public async Task ComputeAsync_WithAnIPv6Exclusion_AccountsForTheWholeInterval()
+    {
+        DhcpScopeEntity scope = await _v6Host.SeedAddressScopeAsync(
+            "stats-ipv6-exclusions",
+            "2001:db8::",
+            "2001:db8::ffff:ffff:ffff:ffff"
+        );
+        scope.ExcludedRanges = ["2001:db8::-2001:db8::7fff:ffff:ffff:ffff"];
+
+        DhcpScopeStatistics result = await _v6Host.ComputeStatisticsAsync(scope);
+
+        Assert.Equal(BigInteger.One << 63, result.TotalSlots);
+        Assert.Equal(result.TotalSlots, result.AvailableSlots);
+    }
+
     [Fact]
     public async Task ComputeAsync_ForAnIPv4AddressAssignmentScope_ComputesGenuineFigures()
     {

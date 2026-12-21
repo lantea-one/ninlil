@@ -16,7 +16,7 @@ public interface IDhcpScopeStatisticsService
     ///         <b>Total slots.</b> For an
     ///         <see cref="Ninlil.Dhcp.Data.Abstractions.Enum.DhcpScopeKindEnum.AddressAssignment" />
     ///         scope, the number of addresses from <c>RangeStartAddress</c> to
-    ///         <c>RangeEndAddress</c> inclusive. For an IPv6
+    ///         <c>RangeEndAddress</c> inclusive, minus the distinct excluded addresses. For an IPv6
     ///         <see cref="Ninlil.Dhcp.Data.Abstractions.Enum.DhcpScopeKindEnum.PrefixDelegation" />
     ///         scope, the number of <c>DelegatedPrefixLength</c>-bit prefixes in the range, with the
     ///         start rounded down to a prefix boundary as
@@ -34,7 +34,7 @@ public interface IDhcpScopeStatisticsService
     ///         <b>Available slots.</b> The set of distinct addresses held by a blocking lease (not
     ///         <c>Released</c> and not past <c>LeaseExpiresAtUtc</c>, the rule of
     ///         <c>Allocation.Dhcpv4LeaseAllocationService.IsLeaseBlocking</c>) or an enabled
-    ///         reservation is built, keeping only addresses inside the range, and its size is
+    ///         reservation is built, keeping only non-excluded addresses inside the range, and its size is
     ///         subtracted from the total. Using a set means a reserved address that is also leased
     ///         is counted once, and a reservation outside the range does not count.
     ///     </para>

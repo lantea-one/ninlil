@@ -62,7 +62,14 @@ public record DhcpScopeWriteRequest(
     string NextServerAddress = null,
     DhcpScopeKindEnum Kind = DhcpScopeKindEnum.AddressAssignment,
     int? DelegatedPrefixLength = null
-);
+)
+{
+    /// <summary>Single addresses and inclusive start-end ranges skipped by dynamic allocation.</summary>
+    public List<string> ExcludedRanges { get; init; }
+
+    /// <summary>Whether admission requires a scope reservation or a known device in the client registry.</summary>
+    public bool KnownClientsOnly { get; init; }
+}
 
 /// <summary>
 ///     This class carries a DHCP scope, as returned by the list, get and write endpoints of
@@ -89,7 +96,14 @@ public record DhcpScopeDetail(
     string NextServerAddress,
     DhcpScopeKindEnum Kind,
     int? DelegatedPrefixLength
-);
+)
+{
+    /// <summary>Single addresses and inclusive start-end ranges skipped by dynamic allocation.</summary>
+    public IReadOnlyList<string> ExcludedRanges { get; init; } = [];
+
+    /// <summary>Whether admission requires a scope reservation or a known device in the client registry.</summary>
+    public bool KnownClientsOnly { get; init; }
+}
 
 /// <summary>
 ///     This record is the REST shape of one scope's utilization
@@ -103,7 +117,7 @@ public record DhcpScopeDetail(
 /// <param name="ProtocolVersion">Whether this is a DHCPv4 or a DHCPv6 scope.</param>
 /// <param name="Kind">What the scope hands out.</param>
 /// <param name="TotalSlots">
-///     How many slots the scope's range holds, as a decimal string. A slot is an address for an
+///     How many non-excluded slots the scope's range holds, as a decimal string. A slot is an address for an
 ///     <c>AddressAssignment</c> scope, or a block-aligned delegable
 ///     prefix for a <c>PrefixDelegation</c> scope.
 /// </param>
@@ -111,7 +125,7 @@ public record DhcpScopeDetail(
 /// <param name="OfferedCount">How many slots are offered and awaiting the client's request.</param>
 /// <param name="ReservedCount">How many enabled static reservations the scope has.</param>
 /// <param name="AvailableSlots">
-///     <c>totalSlots</c> minus every distinct slot held by a blocking lease or an
+///     <c>totalSlots</c> minus every distinct non-excluded slot held by a blocking lease or an
 ///     enabled reservation, as a decimal string; never negative.
 /// </param>
 public record DhcpScopeStatisticsDetail(
@@ -366,7 +380,20 @@ public record DhcpCoreSettingsDetail(
     TimeSpan OfferHoldDuration,
     TimeSpan DeclinedAddressQuarantineDuration,
     TimeSpan LeaseExpirySweepInterval
-);
+)
+{
+    /// <summary>
+    ///     Whether DHCPv4 checks fresh addresses for conflicts before offering them. Defaults to
+    ///     <see langword="true" />. The value shown is the one loaded at startup.
+    /// </summary>
+    public bool EnableAddressConflictDetection { get; init; } = true;
+
+    /// <summary>
+    ///     How long DHCPv4 waits for each conflict probe. Defaults to 500 milliseconds.
+    ///     The value shown is the one loaded at startup.
+    /// </summary>
+    public TimeSpan AddressConflictProbeTimeout { get; init; } = TimeSpan.FromMilliseconds(500);
+}
 
 /// <summary>
 ///     This record is the REST shape of the DHCPv4 UDP listener's settings

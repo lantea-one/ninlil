@@ -39,6 +39,7 @@ import {
   hasChangedFields,
 } from '../../../shared/settings-patch/changed-fields.util';
 import {
+  conflictProbeTimeoutValidator,
   joinLines,
   maxRecursiveDnsServersValidator,
   parseOptionalLines,
@@ -178,6 +179,11 @@ export class DhcpSettingsComponent implements OnInit {
 
   readonly coreForm = this.formBuilder.group({
     serverIdentifierAddress: [''],
+    enableAddressConflictDetection: [true],
+    addressConflictProbeTimeout: [
+      '00:00:00.500',
+      [Validators.required, conflictProbeTimeoutValidator],
+    ],
     offerHoldDuration: ['00:02:00', [Validators.required]],
     declinedAddressQuarantineDuration: ['00:15:00', [Validators.required]],
     leaseExpirySweepInterval: ['00:01:00', [Validators.required, positiveDurationValidator]],
@@ -352,6 +358,8 @@ export class DhcpSettingsComponent implements OnInit {
   private coreBody(value: ReturnType<typeof this.coreForm.getRawValue>) {
     return {
       serverIdentifierAddress: value.serverIdentifierAddress || null,
+      enableAddressConflictDetection: value.enableAddressConflictDetection,
+      addressConflictProbeTimeout: value.addressConflictProbeTimeout.trim(),
       offerHoldDuration: value.offerHoldDuration,
       declinedAddressQuarantineDuration: value.declinedAddressQuarantineDuration,
       leaseExpirySweepInterval: value.leaseExpirySweepInterval,
@@ -618,6 +626,8 @@ export class DhcpSettingsComponent implements OnInit {
 
       this.coreForm.patchValue({
         serverIdentifierAddress: core.serverIdentifierAddress ?? '',
+        enableAddressConflictDetection: core.enableAddressConflictDetection ?? true,
+        addressConflictProbeTimeout: core.addressConflictProbeTimeout ?? '00:00:00.500',
         offerHoldDuration: core.offerHoldDuration ?? '00:02:00',
         declinedAddressQuarantineDuration: core.declinedAddressQuarantineDuration ?? '00:15:00',
         leaseExpirySweepInterval: core.leaseExpirySweepInterval ?? '00:01:00',

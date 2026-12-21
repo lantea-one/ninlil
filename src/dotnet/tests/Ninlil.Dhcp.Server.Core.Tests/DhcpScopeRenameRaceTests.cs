@@ -184,7 +184,9 @@ public sealed class DhcpScopeRenameRaceTests : IAsyncLifetime
             provider.GetRequiredService<IDhcpServerIdentifierProvider>(),
             provider.GetRequiredService<IOptions<DhcpServerOptions>>(),
             new NullPublisher(),
-            NullLogger<Dhcpv4LeaseAllocationService>.Instance
+            NullLogger<Dhcpv4LeaseAllocationService>.Instance,
+            provider.GetRequiredService<IDhcpKnownClientPolicy>(),
+            provider.GetRequiredService<IDhcpAddressConflictProbe>()
         );
 
     /// <summary>
@@ -204,7 +206,8 @@ public sealed class DhcpScopeRenameRaceTests : IAsyncLifetime
             provider.GetRequiredService<IUnitOfWork>(),
             provider.GetRequiredService<IOptions<DhcpServerOptions>>(),
             new NullPublisher(),
-            NullLogger<Dhcpv6LeaseAllocationService>.Instance
+            NullLogger<Dhcpv6LeaseAllocationService>.Instance,
+            provider.GetRequiredService<IDhcpKnownClientPolicy>()
         );
 
     /// <summary>

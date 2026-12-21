@@ -13,6 +13,8 @@ import { Observable }                                        from 'rxjs';
 
 import { DhcpLeaseDetail } from '../model/models';
 import { DhcpLeaseDetailPagedResult } from '../model/models';
+import { DhcpReservationDetail } from '../model/models';
+import { ProblemDetails } from '../model/models';
 
 
 import { Configuration }                                     from '../configuration';
@@ -29,6 +31,10 @@ export interface ApiDhcpLeasesIdGetRequestParams {
 }
 
 export interface ApiDhcpLeasesIdReleasePostRequestParams {
+    id: string;
+}
+
+export interface ApiDhcpLeasesIdReservationPostRequestParams {
     id: string;
 }
 
@@ -60,5 +66,13 @@ export interface DhcpLeasesServiceInterface {
 * @param requestParameters
      */
     apiDhcpLeasesIdReleasePost(requestParameters: ApiDhcpLeasesIdReleasePostRequestParams, extraHttpRequestParams?: any): Observable<DhcpLeaseDetail>;
+
+    /**
+     * Creates an enabled reservation for the client and address of a current lease. Returns 400 for invalid leases including delegated prefixes, 404 for a missing lease or scope and 409 for a reserved client or address. Requires &#x60;dhcpscopes:write&#x60;.
+     * 
+     * @endpoint post /api/dhcp-leases/{id}/reservation
+* @param requestParameters
+     */
+    apiDhcpLeasesIdReservationPost(requestParameters: ApiDhcpLeasesIdReservationPostRequestParams, extraHttpRequestParams?: any): Observable<DhcpReservationDetail>;
 
 }

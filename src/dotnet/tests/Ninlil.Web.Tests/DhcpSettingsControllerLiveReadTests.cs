@@ -53,11 +53,15 @@ public class DhcpSettingsControllerLiveReadTests
         DhcpServerOptions startup = new()
         {
             OfferHoldDuration = TimeSpan.FromSeconds(30),
+            EnableAddressConflictDetection = false,
+            AddressConflictProbeTimeout = TimeSpan.FromMilliseconds(750),
             LeaseExpirySweepInterval = TimeSpan.FromMinutes(1),
         };
         DhcpServerOptions current = new()
         {
             OfferHoldDuration = TimeSpan.FromSeconds(99),
+            EnableAddressConflictDetection = true,
+            AddressConflictProbeTimeout = TimeSpan.FromSeconds(1),
             LeaseExpirySweepInterval = TimeSpan.FromMinutes(5),
         };
         DhcpSettingsController controller = CreateController(startup, current, new RaOptions());
@@ -68,6 +72,8 @@ public class DhcpSettingsControllerLiveReadTests
 
         Assert.Equal(TimeSpan.FromMinutes(5), detail.LeaseExpirySweepInterval);
         Assert.Equal(TimeSpan.FromSeconds(30), detail.OfferHoldDuration);
+        Assert.False(detail.EnableAddressConflictDetection);
+        Assert.Equal(TimeSpan.FromMilliseconds(750), detail.AddressConflictProbeTimeout);
     }
 
     [Fact]

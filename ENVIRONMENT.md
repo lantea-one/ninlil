@@ -61,10 +61,10 @@ mapping, not from hand arithmetic.
 
 <!-- EnvironmentVariableDocumentationTests matches the "Total:" sentence with a regular expression
 (TotalsPattern). Keep its wording and change only the numbers. -->
-Total: **353 individual settings** across 64 bound configuration classes, plus **3 standalone**
+Total: **355 individual settings** across 64 bound configuration classes, plus **3 standalone**
 variables read directly by configuration key (the two bootstrap administrator credentials and
 `NINLIL_ALLOWED_HOSTS`), plus **7 framework-level** variables that redirect onto .NET's unprefixed
-equivalents, giving **363 environment variables in total**. The `NINLIL_DOTNET_*` runtime settings
+equivalents, giving **365 environment variables in total**. The `NINLIL_DOTNET_*` runtime settings
 in the [.NET runtime settings](#net-runtime-settings) section are recognized names, not part of that
 total.
 
@@ -548,6 +548,8 @@ Advertisement content, and the PXE-boot TFTP server. Every DHCP-family transport
 | `NINLIL_DHCP_SERVER_CORE_SERVER_IDENTIFIER_ADDRESS` | The address this DHCP server identifies itself with (auto-detected from the primary interface when unset). | *(none — auto-detected)* |
 | `NINLIL_DHCP_SERVER_CORE_SERVER_DUID` | This server's own DHCPv6 Unique Identifier (auto-generated and persisted when unset). | *(none — auto-generated)* |
 | `NINLIL_DHCP_SERVER_CORE_SERVER_IPV6_ADDRESS` | The server's own IPv6 address, used for a DHCPv6 option whose value is the server address. When unset or not a valid non-link-local IPv6 address, the first such address on an interface that is up is detected at startup. Set it when the host has several IPv6 interfaces. | *(none — auto-detected)* |
+| `NINLIL_DHCP_SERVER_CORE_ENABLE_ADDRESS_CONFLICT_DETECTION` | Check fresh DHCPv4 candidates with ICMP echo before offering them. Each DISCOVER tries at most three probes. | `true` |
+| `NINLIL_DHCP_SERVER_CORE_ADDRESS_CONFLICT_PROBE_TIMEOUT` | Time to wait for each echo reply, from 1 to 2,147,483,647 milliseconds. | `00:00:00.5000000` |
 | `NINLIL_DHCP_SERVER_CORE_OFFER_HOLD_DURATION` | How long a DHCPv4 OFFER's address is held reserved awaiting the client's REQUEST. | `00:00:30` |
 | `NINLIL_DHCP_SERVER_CORE_DECLINED_ADDRESS_QUARANTINE_DURATION` | How long an address a client DECLINEd is quarantined before being offered again. | `00:10:00` |
 | `NINLIL_DHCP_SERVER_CORE_LEASE_EXPIRY_SWEEP_INTERVAL` | How often the natural-lease-expiry sweep runs. | `00:01:00` |

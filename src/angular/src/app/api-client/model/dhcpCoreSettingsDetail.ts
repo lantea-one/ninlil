@@ -29,5 +29,13 @@ export interface DhcpCoreSettingsDetail {
      * How often the server looks for leases that have expired. Defaults to one minute. This is the one core setting that applies without a restart: the value shown is the one in effect now.
      */
     leaseExpirySweepInterval?: string;
+    /**
+     * Whether DHCPv4 checks fresh addresses for conflicts before offering them. Defaults to true. The value shown is the one loaded at startup.
+     */
+    enableAddressConflictDetection?: boolean;
+    /**
+     * How long DHCPv4 waits for each conflict probe. Defaults to 500 milliseconds. The value shown is the one loaded at startup.
+     */
+    addressConflictProbeTimeout?: string;
 }
 

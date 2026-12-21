@@ -1,6 +1,6 @@
 /**
  * This function splits one-entry-per-line textarea text into trimmed, non-empty entries, for a
- * scope's gateway and DNS server lists.
+ * scope's gateway, DNS server and address exclusion lists.
  */
 export function splitLines(text: string): string[] {
   return text

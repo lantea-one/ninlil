@@ -51,7 +51,21 @@ public static class ServiceCollectionDhcpServerCoreExtension
             configuration.GetSection(DhcpServerOptions.SectionName)
         );
 
+        instance
+            .AddOptions<DhcpServerOptions>()
+            .Validate(
+                options =>
+                    options.AddressConflictProbeTimeout.TotalMilliseconds
+                        is >= 1
+                            and <= int.MaxValue,
+                "DhcpServer:Core:AddressConflictProbeTimeout must be between 1 and 2147483647 milliseconds."
+            )
+            .ValidateOnStart();
+
         instance.AddSingleton<IDhcpServerIdentifierProvider, DhcpServerIdentifierProvider>();
+        instance.TryAddSingleton<DhcpUnknownClientLogLimiter>();
+        instance.TryAddScoped<IDhcpKnownClientPolicy, DhcpKnownClientPolicy>();
+        instance.TryAddSingleton<IDhcpAddressConflictProbe, DhcpAddressConflictProbe>();
         instance.AddScoped<IDhcpv4ScopeResolver, Dhcpv4ScopeResolver>();
         instance.AddScoped<IDhcpv4LeaseAllocationService, Dhcpv4LeaseAllocationService>();
         instance.AddScoped<IDhcpv4OptionOverlayService, Dhcpv4OptionOverlayService>();
@@ -98,6 +112,8 @@ public static class ServiceCollectionDhcpServerCoreExtension
 
         instance.AddSingleton<IDhcpv6ServerIdentifierProvider, Dhcpv6ServerIdentifierProvider>();
         instance.AddSingleton<IDhcpv6ServerAddressProvider, Dhcpv6ServerAddressProvider>();
+        instance.TryAddSingleton<DhcpUnknownClientLogLimiter>();
+        instance.TryAddScoped<IDhcpKnownClientPolicy, DhcpKnownClientPolicy>();
         instance.AddScoped<IDhcpv6ScopeResolver, Dhcpv6ScopeResolver>();
         instance.AddScoped<IDhcpv6LeaseAllocationService, Dhcpv6LeaseAllocationService>();
         instance.AddScoped<IDhcpv6OptionOverlayService, Dhcpv6OptionOverlayService>();

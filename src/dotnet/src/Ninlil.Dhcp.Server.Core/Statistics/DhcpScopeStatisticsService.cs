@@ -31,7 +31,8 @@ public sealed class DhcpScopeStatisticsService(
     {
         ArgumentNullException.ThrowIfNull(scope);
 
-        BigInteger totalSlots = ComputeTotalSlots(scope);
+        DhcpExclusions exclusions = DhcpExclusions.ForScope(scope);
+        BigInteger totalSlots = ComputeTotalSlots(scope) - exclusions.Count;
 
         IReadOnlyList<LeaseEntity> leases = await leaseRepository.ListByScopeIdAsync(
             scope.Id,
@@ -111,7 +112,9 @@ public sealed class DhcpScopeStatisticsService(
         void MarkSlot(string address, Occupancy reason)
         {
             if (
-                IsWithinScopeRange(scope, address)
+                IPAddress.TryParse(address, out IPAddress parsedAddress)
+                && IsWithinScopeRange(scope, parsedAddress)
+                && !exclusions.Contains(parsedAddress)
                 && (
                     !occupiedWithinRange.TryGetValue(address, out Occupancy current)
                     || reason > current
@@ -149,22 +152,19 @@ public sealed class DhcpScopeStatisticsService(
 
     /// <summary>
     ///     This method reports whether an address is within the scope's range, using the IPv4 or
-    ///     IPv6 helper. An address or range that does not parse (possible for imported data) is
-    ///     treated as out of range.
+    ///     IPv6 helper. If imported range bounds do not parse, no address counts as in range.
     /// </summary>
-    private static bool IsWithinScopeRange(DhcpScopeEntity scope, string address)
+    private static bool IsWithinScopeRange(DhcpScopeEntity scope, IPAddress address)
     {
         if (
-            string.IsNullOrEmpty(address)
-            || !IPAddress.TryParse(address, out IPAddress parsedAddress)
-            || !IPAddress.TryParse(scope.RangeStartAddress, out IPAddress rangeStart)
+            !IPAddress.TryParse(scope.RangeStartAddress, out IPAddress rangeStart)
             || !IPAddress.TryParse(scope.RangeEndAddress, out IPAddress rangeEnd)
         )
             return false;
 
         return scope.ProtocolVersion == InternetProtocolVersionEnum.IPv6
-            ? Dhcpv6NetworkHelper.IsWithinRange(parsedAddress, rangeStart, rangeEnd)
-            : Dhcpv4NetworkHelper.IsWithinRange(parsedAddress, rangeStart, rangeEnd);
+            ? Dhcpv6NetworkHelper.IsWithinRange(address, rangeStart, rangeEnd)
+            : Dhcpv4NetworkHelper.IsWithinRange(address, rangeStart, rangeEnd);
     }
 
     /// <summary>

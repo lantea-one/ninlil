@@ -1,3 +1,4 @@
+using System.Net;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -7,6 +8,7 @@ using Ninlil.Dhcp.Data.Abstractions.Repository;
 using Ninlil.Dhcp.Data.EntityFrameworkCore.Extension;
 using Ninlil.Dhcp.Protocol.Dhcpv4;
 using Ninlil.Dhcp.Server.Core.Administration;
+using Ninlil.Dhcp.Server.Core.Allocation;
 using Ninlil.Dhcp.Server.Core.Extension;
 using Ninlil.Dhcp.Server.Core.Statistics;
 using Ninlil.Dns.Common.Enum;
@@ -36,6 +38,31 @@ public sealed class Dhcpv4EngineTestHost : IAsyncDisposable
     ///     <see cref="Identity.IDhcpServerIdentifierProvider" />.
     /// </summary>
     public const string ServerIdentifierAddress = "192.0.2.1";
+
+    /// <summary>Records candidate checks and supplies deterministic replies without sending packets.</summary>
+    public sealed class RecordingProbe : IDhcpAddressConflictProbe
+    {
+        /// <summary>The candidates in probe order.</summary>
+        public List<IPAddress> Addresses { get; } = [];
+
+        /// <summary>Determines which candidate addresses respond.</summary>
+        public Func<IPAddress, bool> Replies { get; set; } = _ => false;
+
+        /// <inheritdoc />
+        public Task<bool> IsInUseAsync(
+            IPAddress address,
+            TimeSpan timeout,
+            CancellationToken stoppingToken = default
+        )
+        {
+            stoppingToken.ThrowIfCancellationRequested();
+            Addresses.Add(address);
+            return Task.FromResult(Replies(address));
+        }
+    }
+
+    /// <summary>The fake conflict probe shared by allocation scopes in this host.</summary>
+    public RecordingProbe Probe { get; } = new();
 
     private readonly string _databasePath = Path.Combine(
         Path.GetTempPath(),
@@ -94,6 +121,7 @@ public sealed class Dhcpv4EngineTestHost : IAsyncDisposable
         );
 
         builder.Services.AddNinlilDhcpServerCore(builder.Configuration);
+        builder.Services.AddSingleton<IDhcpAddressConflictProbe>(Probe);
 
         // Registered here, as in Program.cs, rather than by AddNinlilDhcpServerCore, since it also
         // runs when the relay agent replaces the engine (see Dhcpv4LeaseExpirySweepService).
@@ -123,7 +151,9 @@ public sealed class Dhcpv4EngineTestHost : IAsyncDisposable
         IReadOnlyList<string> gatewayAddresses = null,
         IReadOnlyList<string> dnsServerAddresses = null,
         string bootFileName = null,
-        string nextServerAddress = null
+        string nextServerAddress = null,
+        IReadOnlyList<string> excludedRanges = null,
+        bool knownClientsOnly = false
     )
     {
         DhcpScopeEntity scope = new()
@@ -139,6 +169,8 @@ public sealed class Dhcpv4EngineTestHost : IAsyncDisposable
             MaxLeaseDuration = maxLeaseDuration ?? TimeSpan.FromDays(1),
             BootFileName = bootFileName,
             NextServerAddress = nextServerAddress,
+            ExcludedRanges = excludedRanges?.ToList() ?? [],
+            KnownClientsOnly = knownClientsOnly,
             GatewayAddresses = gatewayAddresses?.ToList() ?? [],
             DnsServerAddresses = dnsServerAddresses?.ToList() ?? [],
         };

@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Ninlil.Dhcp.Common.Enum;
 using Ninlil.Dhcp.Common.Wire;
 using Ninlil.Dhcp.Data.Abstractions.Entity;
@@ -35,6 +36,139 @@ public sealed class Dhcpv4AllocationIntegrityTests : IAsyncLifetime
 
     /// <inheritdoc />
     public async Task DisposeAsync() => await _host.DisposeAsync();
+
+    /// <summary>Overlapping exclusions and a single address leave the first available slot at .14.</summary>
+    [Fact]
+    public async Task Allocate_WithTheFirstAddressesExcluded_OffersTheFirstNonExcludedAddress()
+    {
+        await _host.SeedScopeAsync(
+            "excluded",
+            "192.0.2.10",
+            "192.0.2.20",
+            excludedRanges: ["192.0.2.10-192.0.2.12", "192.0.2.11", "192.0.2.13"]
+        );
+        Dhcpv4Message offer = await DiscoverAsync([0x02, 0, 0, 0, 0, 1]);
+        Assert.Equal(IPAddress.Parse("192.0.2.14"), offer.YourIpAddress);
+    }
+
+    /// <summary>Restricted scopes remain silent for clients without a reservation or registry entry.</summary>
+    [Fact]
+    public async Task Allocate_InAKnownOnlyScopeForAnUnknownClient_ReturnsNoLease()
+    {
+        await _host.SeedScopeAsync(
+            "restricted",
+            "192.0.2.10",
+            "192.0.2.20",
+            knownClientsOnly: true
+        );
+        Assert.Null(await DiscoverAsync([0x02, 0, 0, 0, 0, 1]));
+        Assert.Empty(_host.Probe.Addresses);
+    }
+
+    /// <summary>Conflicting candidates are held out of the pool under the decline key.</summary>
+    [Fact]
+    public async Task Allocate_WhenTheFirstCandidateAnswersAPing_OffersTheNextAndQuarantinesTheFirst()
+    {
+        DhcpScopeEntity scope = await _host.SeedScopeAsync("conflict", "192.0.2.10", "192.0.2.20");
+        _host.Probe.Replies = address => address.Equals(IPAddress.Parse("192.0.2.10"));
+        Dhcpv4Message offer = await DiscoverAsync([0x02, 0, 0, 0, 0, 1]);
+        Assert.Equal(IPAddress.Parse("192.0.2.11"), offer.YourIpAddress);
+        LeaseEntity conflict = await _host.FindLeaseAsync(scope.Name, "declined:192.0.2.10");
+        Assert.Equal(LeaseStateEnum.Expired, conflict.State);
+        Assert.True(conflict.LeaseExpiresAtUtc > DateTimeOffset.UtcNow);
+    }
+
+    /// <summary>The requested address shares the three-probe limit with the pool scan.</summary>
+    [Fact]
+    public async Task Allocate_WhenEveryCandidateReplies_StopsAtThreeDistinctProbes()
+    {
+        await _host.SeedScopeAsync("busy", "192.0.2.10", "192.0.2.20");
+        _host.Probe.Replies = _ => true;
+        Dhcpv4Message discover = NewMessage([0x02, 0, 0, 0, 0, 1], 1);
+        discover.SetMessageType(Dhcpv4MessageTypeEnum.Discover);
+        discover.SetRequestedIpAddress(IPAddress.Parse("192.0.2.11"));
+        Assert.Null(await SendAsync(discover));
+        Assert.Equal(
+            new[] { "192.0.2.11", "192.0.2.10", "192.0.2.12" },
+            _host.Probe.Addresses.Select(a => a.ToString())
+        );
+    }
+
+    /// <summary>Disabled probes leave free-address selection independent of ICMP.</summary>
+    [Fact]
+    public async Task Allocate_WithProbingDisabled_OffersWithoutSendingEcho()
+    {
+        DhcpServerOptions options = _host
+            .Host.Services.GetRequiredService<IOptions<DhcpServerOptions>>()
+            .Value;
+        Assert.True(options.EnableAddressConflictDetection);
+        Assert.Equal(TimeSpan.FromMilliseconds(500), options.AddressConflictProbeTimeout);
+        options.EnableAddressConflictDetection = false;
+        await _host.SeedScopeAsync("off", "192.0.2.10", "192.0.2.20");
+        _host.Probe.Replies = _ => true;
+        Assert.NotNull(await DiscoverAsync([0x02, 0, 0, 0, 0, 1]));
+        Assert.Empty(_host.Probe.Addresses);
+    }
+
+    /// <summary>Explicit reservations take precedence over exclusions and need no probe.</summary>
+    [Fact]
+    public async Task Allocate_ForAReservedClientInsideAnExclusion_OffersAndConfirmsWithoutProbing()
+    {
+        DhcpScopeEntity scope = await _host.SeedScopeAsync(
+            "fixed",
+            "192.0.2.10",
+            "192.0.2.20",
+            excludedRanges: ["192.0.2.10"],
+            knownClientsOnly: true
+        );
+        await _host.SeedReservationAsync(scope.Id, "02:00:00:00:00:01", "192.0.2.10");
+        byte[] client = [0x02, 0, 0, 0, 0, 1];
+        Dhcpv4Message offer = await DiscoverAsync(client);
+        Assert.Equal(IPAddress.Parse("192.0.2.10"), offer.YourIpAddress);
+        Assert.True(
+            (await RequestSelectingAsync(client, offer)).TryGetMessageType(
+                out Dhcpv4MessageTypeEnum type
+            )
+        );
+        Assert.Equal(Dhcpv4MessageTypeEnum.Ack, type);
+        Assert.Empty(_host.Probe.Addresses);
+    }
+
+    /// <summary>A dynamic binding may be kept without another probe, unless the operator excludes it.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Allocate_WithAnExistingBinding_HonorsExclusionsOnRequestAndDiscover(
+        bool excluded
+    )
+    {
+        DhcpScopeEntity scope = await _host.SeedScopeAsync(
+            "existing",
+            "192.0.2.10",
+            "192.0.2.20",
+            excludedRanges: excluded ? ["192.0.2.10"] : []
+        );
+        await SeedLeaseAsync(
+            scope,
+            "02:00:00:00:00:01",
+            "192.0.2.10",
+            LeaseStateEnum.Active,
+            TimeSpan.FromHours(1)
+        );
+        Dhcpv4Message request = NewMessage([0x02, 0, 0, 0, 0, 1], 1);
+        request.SetMessageType(Dhcpv4MessageTypeEnum.Request);
+        request.SetRequestedIpAddress(IPAddress.Parse("192.0.2.10"));
+        Assert.True((await SendAsync(request)).TryGetMessageType(out Dhcpv4MessageTypeEnum reply));
+        Assert.Equal(excluded ? Dhcpv4MessageTypeEnum.Nak : Dhcpv4MessageTypeEnum.Ack, reply);
+        Assert.Empty(_host.Probe.Addresses);
+        request.SetMessageType(Dhcpv4MessageTypeEnum.Discover);
+        Dhcpv4Message offer = await SendAsync(request);
+        Assert.Equal(IPAddress.Parse(excluded ? "192.0.2.11" : "192.0.2.10"), offer.YourIpAddress);
+        if (excluded)
+            Assert.Equal(offer.YourIpAddress, Assert.Single(_host.Probe.Addresses));
+        else
+            Assert.Empty(_host.Probe.Addresses);
+    }
 
     [Fact]
     public async Task Decline_KeepsTheAddressQuarantinedForEveryClientAndNaksTheDecliner()
