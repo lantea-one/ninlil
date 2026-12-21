@@ -1,0 +1,139 @@
+<c-modal
+  id="zone-file-dialog"
+  [visible]="true"
+  size="lg"
+  [scrollable]="true"
+  backdrop="static"
+  [keyboard]="!pending()"
+  (visibleChange)="!$event && dismiss()"
+>
+  <c-modal-header>
+    <h2 cModalTitle>
+      {{ zoneId() ? 'Import into ' + (zoneName() ?? 'this zone') : 'Create zone from file' }}
+    </h2>
+  </c-modal-header>
+  <c-modal-body>
+    <fieldset [disabled]="!!pending()">
+      @if (zoneId()) {
+        <div class="mb-3">
+          <label cLabel for="zone-file-mode">Import mode</label>
+          <select
+            cSelect
+            id="zone-file-mode"
+            #modeSelect
+            [value]="mode()"
+            (change)="setMode(modeSelect.value)"
+            aria-describedby="zone-file-mode-hint"
+          >
+            <option value="Merge">Merge records</option>
+            <option value="Replace">Replace records</option>
+          </select>
+          <div cFormText id="zone-file-mode-hint">
+            @if (replacing()) {
+              Replace removes records that are missing from the file.
+            } @else {
+              Merge adds records and keeps the zone's existing records.
+            }
+          </div>
+        </div>
+      }
+      @if (!zoneId()) {
+        <div class="mb-3">
+          <label cLabel for="zone-file-origin">Zone origin</label>
+          <input
+            cFormControl
+            id="zone-file-origin"
+            placeholder="example.com."
+            #originInput
+            [value]="origin()"
+            (input)="setOrigin(originInput.value)"
+            aria-describedby="zone-file-origin-hint"
+          />
+          <div cFormText id="zone-file-origin-hint">
+            Leave blank to use the file's $ORIGIN directive.
+          </div>
+        </div>
+      }
+      <div class="mb-3">
+        <label cLabel for="zone-file-upload">Upload zone file</label>
+        <input
+          cFormControl
+          id="zone-file-upload"
+          type="file"
+          #fileInput
+          (change)="readFile(fileInput)"
+          aria-describedby="zone-file-upload-hint"
+        />
+        <div cFormText id="zone-file-upload-hint">
+          Choose a UTF-8 file up to 4 MiB, or paste its contents below.
+        </div>
+      </div>
+      <label cLabel for="zone-file-text">Zone file contents</label>
+      <textarea
+        cFormControl
+        id="zone-file-text"
+        #textInput
+        [value]="text()"
+        (input)="setText(textInput.value)"
+        rows="8"
+        spellcheck="false"
+      ></textarea>
+    </fieldset>
+
+    @if (errorMessage(); as message) {
+      <c-alert class="mt-3" color="danger" [dismissible]="false" role="alert">{{
+        message
+      }}</c-alert>
+    }
+
+    @if (result(); as preview) {
+      <section
+        id="zone-file-preview"
+        class="mt-3"
+        aria-live="polite"
+        aria-labelledby="zone-file-preview-heading"
+      >
+        <h3 id="zone-file-preview-heading" class="h5">Preview for {{ preview.origin }}</h3>
+        <p>
+          {{ preview.added }} added, {{ preview.removed }} removed,
+          {{ preview.unchanged }} unchanged.
+        </p>
+        @if (preview.warnings?.length) {
+          <c-alert color="warning" [dismissible]="false">
+            <ul class="mb-0">
+              @for (warning of preview.warnings; track $index) {
+                <li>{{ warning }}</li>
+              }
+            </ul>
+          </c-alert>
+        }
+      </section>
+    }
+  </c-modal-body>
+  <c-modal-footer>
+    <button cButton color="secondary" type="button" [disabled]="!!pending()" (click)="dismiss()">
+      Cancel
+    </button>
+    <button
+      cButton
+      color="secondary"
+      variant="outline"
+      id="zone-file-preview-button"
+      type="button"
+      [disabled]="!canPreview()"
+      (click)="submit(true)"
+    >
+      {{ pending() === 'preview' ? 'Previewing…' : 'Preview changes' }}
+    </button>
+    <button
+      cButton
+      [color]="replacing() ? 'danger' : 'primary'"
+      id="zone-file-apply-button"
+      type="button"
+      [disabled]="!result() || !!pending()"
+      (click)="submit(false)"
+    >
+      {{ pending() === 'apply' ? 'Applying…' : zoneId() ? 'Import records' : 'Create zone' }}
+    </button>
+  </c-modal-footer>
+</c-modal>

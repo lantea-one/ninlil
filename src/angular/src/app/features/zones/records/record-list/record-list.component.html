@@ -6,25 +6,60 @@
     </a>
     <h1>{{ zoneName() ?? 'Records' }}</h1>
   </div>
-  <div *appIfPermission="'zones:write'" class="record-list-actions">
-    @if (zoneAllowsScavenging()) {
-      <button
-        cButton
-        color="secondary"
-        variant="outline"
-        type="button"
-        [disabled]="scavengingPending()"
-        (click)="scavenge()"
-      >
-        {{ scavengingPending() ? 'Scavenging…' : 'Scavenge now' }}
-      </button>
-    }
-    <a cButton color="primary" [routerLink]="['/zones', zoneId, 'records', 'new']">
-      <svg cIcon name="cilPlus" size="sm"></svg>
-      Add record
-    </a>
+  <div class="record-list-actions">
+    <button
+      *appIfPermission="'zones:read'"
+      cButton
+      color="secondary"
+      variant="outline"
+      type="button"
+      id="zone-file-export"
+      [disabled]="exporting()"
+      (click)="exportZoneFile()"
+    >
+      {{ exporting() ? 'Exporting…' : 'Export' }}
+    </button>
+    <ng-container *appIfPermission="'zones:write'">
+      @if (zoneAllowsImport()) {
+        <button
+          cButton
+          color="secondary"
+          variant="outline"
+          type="button"
+          id="zone-file-import"
+          (click)="importing.set(true)"
+        >
+          Import
+        </button>
+      }
+      @if (zoneAllowsScavenging()) {
+        <button
+          cButton
+          color="secondary"
+          variant="outline"
+          type="button"
+          [disabled]="scavengingPending()"
+          (click)="scavenge()"
+        >
+          {{ scavengingPending() ? 'Scavenging…' : 'Scavenge now' }}
+        </button>
+      }
+      <a cButton color="primary" [routerLink]="['/zones', zoneId, 'records', 'new']">
+        <svg cIcon name="cilPlus" size="sm"></svg>
+        Add record
+      </a>
+    </ng-container>
   </div>
 </div>
+
+@if (importing()) {
+  <app-zone-file-import-dialog
+    [zoneId]="zoneId"
+    [zoneName]="zoneName()"
+    (dismissed)="importing.set(false)"
+    (imported)="onImported($event)"
+  />
+}
 
 @if (errorMessage()) {
   <p class="error-message">{{ errorMessage() }}</p>

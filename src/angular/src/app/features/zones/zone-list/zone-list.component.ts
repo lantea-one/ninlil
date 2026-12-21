@@ -10,7 +10,7 @@ import {
 } from '@coreui/angular';
 import { IconDirective } from '@coreui/icons-angular';
 import { firstValueFrom } from 'rxjs';
-import { ZoneDetail, ZonesService } from '../../../api-client';
+import { ZoneDetail, ZoneFileImportResult, ZonesService } from '../../../api-client';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
@@ -25,6 +25,7 @@ import { NotificationService } from '../../../shared/notification/notification.s
 import { IfPermissionDirective } from '../../../shared/if-permission/if-permission.directive';
 import { HasPermissionPipe } from '../../../shared/if-permission/has-permission.pipe';
 import { DEFAULT_PAGE_SIZE } from '../../../shared/pagination/default-page-size';
+import { ZoneFileImportDialogComponent } from '../zone-file-import-dialog/zone-file-import-dialog.component';
 
 /**
  * This component is the Zones page (`/zones`). It lists every zone a page at a time through
@@ -51,6 +52,7 @@ import { DEFAULT_PAGE_SIZE } from '../../../shared/pagination/default-page-size'
     IconDirective,
     CoreuiPaginationComponent,
     ConfirmDialogComponent,
+    ZoneFileImportDialogComponent,
     EmptyStateComponent,
   ],
   templateUrl: './zone-list.component.html',
@@ -70,6 +72,9 @@ export class ZoneListComponent {
   private confirmResolve: ((confirmed: boolean) => void) | null = null;
 
   readonly displayedColumns = ['name', 'type', 'dnssec', 'disabled', 'actions'];
+
+  /** Opens the dry-run workflow for a new primary zone. */
+  readonly creatingFromFile = signal(false);
 
   readonly zones = signal<ZoneDetail[]>([]);
   readonly totalCount = signal(0);
@@ -142,6 +147,14 @@ export class ZoneListComponent {
     this.confirmDialogVisible.set(false);
     this.confirmResolve?.(confirmed);
     this.confirmResolve = null;
+  }
+
+  /** Refreshes the zone list once the server creates a zone from its file. */
+  async onCreatedFromFile(result: ZoneFileImportResult): Promise<void> {
+    this.creatingFromFile.set(false);
+    this.notification.success('Created zone ' + result.origin + '.');
+    this.pageIndex.set(0);
+    await this.loadPage();
   }
 
   private async loadPage(): Promise<void> {
