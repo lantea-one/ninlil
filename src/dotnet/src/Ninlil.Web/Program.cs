@@ -83,6 +83,7 @@ using Ninlil.Dns.Server.Events.ActiveMq.Extension;
 using Ninlil.Dns.Server.Events.RabbitMq.Extension;
 using Ninlil.Dns.Server.Filtering.Extension;
 using Ninlil.Dns.Server.Forwarding.Extension;
+using Ninlil.Dns.Server.HostsFiles.Extension;
 using Ninlil.Dns.Server.Notifications.Extension;
 using Ninlil.Dns.Server.Presets.Extension;
 using Ninlil.Dns.Server.QueryLog.Extension;
@@ -642,6 +643,7 @@ builder.Services.AddScoped<Ninlil.Web.ClusterSync.ClusterConfigSyncSettingsRecor
 
 builder.Services.AddNinlilDnsServerDnssec(builder.Configuration);
 builder.Services.AddNinlilDnsServerAuthoritative(builder.Configuration);
+builder.Services.AddNinlilDnsServerHostsFiles(builder.Configuration);
 builder.Services.AddNinlilDnsServerAcme(builder.Configuration);
 builder.Services.AddNinlilDnsServerForwarding(builder.Configuration);
 

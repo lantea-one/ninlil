@@ -61,10 +61,10 @@ mapping, not from hand arithmetic.
 
 <!-- EnvironmentVariableDocumentationTests matches the "Total:" sentence with a regular expression
 (TotalsPattern). Keep its wording and change only the numbers. -->
-Total: **355 individual settings** across 64 bound configuration classes, plus **3 standalone**
+Total: **358 individual settings** across 65 bound configuration classes, plus **3 standalone**
 variables read directly by configuration key (the two bootstrap administrator credentials and
 `NINLIL_ALLOWED_HOSTS`), plus **7 framework-level** variables that redirect onto .NET's unprefixed
-equivalents, giving **365 environment variables in total**. The `NINLIL_DOTNET_*` runtime settings
+equivalents, giving **368 environment variables in total**. The `NINLIL_DOTNET_*` runtime settings
 in the [.NET runtime settings](#net-runtime-settings) section are recognized names, not part of that
 total.
 
@@ -87,6 +87,7 @@ total.
 - [Event broker (message queue) transports](#event-broker-message-queue-transports)
 - [Filtering, rewrites, rate limiting & query log](#filtering-rewrites-rate-limiting--query-log)
 - [Statistics](#statistics)
+- [Hosts files](#hosts-files)
 - [Forwarding](#forwarding)
 - [Client presence & MAC vendor lookup](#client-presence--mac-vendor-lookup)
 - [Webhooks, backup, self-update & clustering](#webhooks-backup-self-update--clustering)
@@ -472,6 +473,17 @@ query logging is disabled. Each row carries the node identifier from the cluster
 | `NINLIL_STATISTICS_HOURLY_RETENTION` | How long the writer keeps hour buckets and top-item counts. | `90.00:00:00` |
 | `NINLIL_STATISTICS_MAX_KEYS_PER_HOUR` | Limits distinct keys for each top-item kind per node process and UTC hour. Excess keys count toward an overflow bucket. | `10000` |
 | `NINLIL_STATISTICS_FLUSH_INTERVAL` | Time between writes of accumulated statistics. | `00:01:00` |
+
+## Hosts files
+
+`DnsServer:HostsFiles:Paths` is an ordered list and has no environment variable. It defaults
+to empty. Choose the files or directories on each node in [Hosts files](./README.md#hosts-files).
+
+| Variable | Controls | Default |
+|---|---|---|
+| `NINLIL_DNS_SERVER_HOSTS_FILES_EXPAND_DOMAIN` | Domain suffix for additional answers to bare names in the files. Empty disables expansion. | *(empty)* |
+| `NINLIL_DNS_SERVER_HOSTS_FILES_POLL_INTERVAL` | How often to check file sizes and modification times, from one second to one day. | `00:00:30` |
+| `NINLIL_DNS_SERVER_HOSTS_FILES_TIME_TO_LIVE_SECONDS` | TTL of positive hosts-file answers, in seconds from 1 to 86400. | `60` |
 
 ## Forwarding
 
