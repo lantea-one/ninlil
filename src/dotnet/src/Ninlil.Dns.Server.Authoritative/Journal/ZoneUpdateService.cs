@@ -65,6 +65,26 @@ public partial class ZoneUpdateService(
         );
     }
 
+    /// <summary>Uses the importer's locked record snapshot and open transaction to apply one journaled change.</summary>
+    internal Task ApplyImportLockedAsync(
+        Guid zoneId,
+        IReadOnlyList<RecordEntity> recordsToAdd,
+        IReadOnlyList<RecordEntity> recordsToRemove,
+        uint? explicitNewSerial,
+        CancellationToken stoppingToken,
+        DnsResourceRecord replacementSoa,
+        IUnitOfWorkTransaction transaction
+    ) =>
+        ApplyLockedAsync(
+            zoneId,
+            recordsToAdd,
+            recordsToRemove,
+            explicitNewSerial,
+            stoppingToken,
+            replacementSoa,
+            transaction
+        );
+
     // Callers already hold the zone lock across any reads used to plan this change.
     private async Task ApplyLockedAsync(
         Guid zoneId,

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Common.Exceptions;
 using Ninlil.Dns.Common.Wire;
+using Ninlil.Dns.Common.Wire.MasterFile;
 using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Data.Abstractions.Repository;
 using Ninlil.Dns.Identity.Authorization;
@@ -12,6 +13,7 @@ using Ninlil.Dns.Server.Authoritative.CatalogSync;
 using Ninlil.Dns.Server.Authoritative.Dnssec;
 using Ninlil.Dns.Server.Authoritative.Ptr;
 using Ninlil.Dns.Server.Authoritative.Scavenging;
+using Ninlil.Dns.Server.Authoritative.ZoneFiles;
 using Ninlil.Dns.Server.Core.Events;
 using Ninlil.Dns.Server.Dnssec.Algorithms;
 using Ninlil.Web.Examples.Zones;
@@ -136,6 +138,77 @@ public class ZonesController(
             throw new NotFoundException("Zone", id.ToString());
 
         return Ok(ToDetail(zone));
+    }
+
+    /// <summary>Downloads the stored zone records as a DNS master file. Requires <c>zones:read</c>.</summary>
+    [HttpGet("{id:guid}/export")]
+    [RequirePermission("zones:read")]
+    [Produces("text/dns")]
+    [ProducesResponseType<string>(StatusCodes.Status200OK)]
+    public async Task<ContentResult> ExportMasterFile(
+        Guid id,
+        [FromServices] ZoneFileImportService service,
+        CancellationToken stoppingToken
+    )
+    {
+        string text = await service.ExportAsync(id, stoppingToken);
+        Response.Headers.ContentDisposition = "attachment; filename=zone.dns";
+        return Content(text, "text/dns");
+    }
+
+    /// <summary>Previews or applies a DNS master file to a primary zone. Requires <c>zones:write</c>.</summary>
+    [HttpPost("{id:guid}/import")]
+    [RequirePermission("zones:write")]
+    [RequestSizeLimit(6L * MasterFileReader.MaximumBytes + 4096)]
+    [ProducesResponseType<ZoneFileImportResult>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [SwaggerRequestExample(typeof(ZoneFileImportRequest), typeof(ZoneFileImportRequestExample))]
+    [SwaggerResponseExample(StatusCodes.Status200OK, typeof(ZoneFileImportResultExample))]
+    public async Task<ActionResult<ZoneFileImportResult>> ImportMasterFile(
+        Guid id,
+        ZoneFileImportRequest request,
+        [FromServices] ZoneFileImportService service,
+        CancellationToken stoppingToken
+    ) =>
+        Ok(
+            await service.ImportAsync(
+                id,
+                request.Text,
+                request.Origin,
+                request.Mode,
+                request.DryRun,
+                stoppingToken
+            )
+        );
+
+    /// <summary>Previews or creates a primary zone from a DNS master file. Requires <c>zones:write</c>.</summary>
+    [HttpPost("import")]
+    [RequirePermission("zones:write")]
+    [RequestSizeLimit(6L * MasterFileReader.MaximumBytes + 4096)]
+    [ProducesResponseType<ZoneFileImportResult>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ZoneFileImportResult>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [SwaggerRequestExample(typeof(ZoneFileImportRequest), typeof(ZoneFileImportRequestExample))]
+    [SwaggerResponseExample(StatusCodes.Status200OK, typeof(ZoneFileImportResultExample))]
+    public async Task<ActionResult<ZoneFileImportResult>> CreateFromMasterFile(
+        ZoneFileImportRequest request,
+        [FromServices] ZoneFileImportService service,
+        CancellationToken stoppingToken
+    )
+    {
+        ZoneFileImportResult result = await service.ImportAsync(
+            null,
+            request.Text,
+            request.Origin,
+            request.Mode,
+            request.DryRun,
+            stoppingToken
+        );
+        if (result.DryRun)
+            return Ok(result);
+
+        return CreatedAtAction(nameof(Get), new { id = result.ZoneId }, result);
     }
 
     /// <summary>

@@ -132,7 +132,11 @@ public static class ServiceCollectionAuthoritativeExtension
         instance.AddSingleton<IZoneWriteSerializer, ZoneWriteSerializer>();
 
         // Scoped, because it uses the scoped repositories and unit of work.
-        instance.AddScoped<IZoneUpdateService, ZoneUpdateService>();
+        instance.AddScoped<ZoneUpdateService>();
+        instance.AddScoped<IZoneUpdateService>(services =>
+            services.GetRequiredService<ZoneUpdateService>()
+        );
+        instance.AddScoped<ZoneFiles.ZoneFileImportService>();
         instance.AddScoped<ActiveDirectoryZoneTemplateService>();
         instance
             .AddOptions<DnsScavengingOptions>()
