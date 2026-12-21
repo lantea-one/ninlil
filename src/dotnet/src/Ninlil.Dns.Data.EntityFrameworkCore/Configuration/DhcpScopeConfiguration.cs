@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Ninlil.Dhcp.Data.Abstractions.Entity;
+using Ninlil.Dhcp.Data.Abstractions.Enum;
 using Ninlil.Dns.Data.EntityFrameworkCore.Conversion;
 
 // Define our namespace.
@@ -35,6 +36,12 @@ public class DhcpScopeConfiguration : IEntityTypeConfiguration<DhcpScopeEntity>
 
         builder.Property(scope => scope.ProtocolVersion).HasConversion<string>().HasMaxLength(16);
         builder.Property(scope => scope.Kind).HasConversion<string>().HasMaxLength(32);
+
+        builder
+            .Property(scope => scope.HostNameConflictPolicy)
+            .HasConversion<string>()
+            .HasMaxLength(32)
+            .HasDefaultValue(DhcpHostNameConflictPolicyEnum.Refuse);
 
         // Existing scopes keep their full pool and continue to accept new clients.
         builder

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Ninlil.Dhcp.Data.Abstractions.Entity;
+using Ninlil.Dhcp.Data.Abstractions.Enum;
 using Ninlil.Dhcp.Data.Abstractions.Repository;
 using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Data.Abstractions.Repository;
@@ -14,6 +15,34 @@ namespace Ninlil.Dns.Data.Integration.Tests.Repository;
 /// </summary>
 public abstract class DhcpScopeSettingsTestsBase(EngineFixtureBase fixture)
 {
+    /// <summary>Reads the configured host-name conflict policy through a fresh repository scope.</summary>
+    [Fact]
+    public async Task SaveChangesAsync_WithAppendSuffix_RoundTripsHostNameConflictPolicy()
+    {
+        await using EngineDatabase database = await fixture.CreateDatabaseAsync();
+        DhcpScopeEntity scope = new()
+        {
+            Id = Guid.NewGuid(),
+            Name = "suffix",
+            CreatedAtUtc = DateTimeOffset.UtcNow,
+            ProtocolVersion = InternetProtocolVersionEnum.IPv4,
+            RangeStartAddress = "192.0.2.10",
+            RangeEndAddress = "192.0.2.200",
+            SubnetPrefixLength = 24,
+            HostNameConflictPolicy = DhcpHostNameConflictPolicyEnum.AppendSuffix,
+        };
+        await using (AsyncServiceScope seed = database.Services.CreateAsyncScope())
+        {
+            await seed.ServiceProvider.GetRequiredService<IDhcpScopeRepository>().AddAsync(scope);
+            await seed.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
+        }
+        await using AsyncServiceScope read = database.Services.CreateAsyncScope();
+        DhcpScopeEntity loaded = await read
+            .ServiceProvider.GetRequiredService<IDhcpScopeRepository>()
+            .GetByIdAsync(scope.Id);
+        Assert.Equal(DhcpHostNameConflictPolicyEnum.AppendSuffix, loaded.HostNameConflictPolicy);
+    }
+
     /// <summary>Fresh repository scopes must read both the address list and the admission policy.</summary>
     [Fact]
     public async Task SaveChangesAsync_WithExcludedRangesAndKnownClientsOnly_RoundTripsBothSettings()

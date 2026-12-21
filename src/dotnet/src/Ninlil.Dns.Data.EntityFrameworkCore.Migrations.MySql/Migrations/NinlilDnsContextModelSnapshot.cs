@@ -158,6 +158,13 @@ partial class NinlilDnsContextModelSnapshot : ModelSnapshot
                 b.Property<string>("GatewayAddresses")
                     .HasColumnType("longtext");
 
+                b.Property<string>("HostNameConflictPolicy")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(32)
+                    .HasColumnType("varchar(32)")
+                    .HasDefaultValue("Refuse");
+
                 b.Property<bool>("IsDisabled")
                     .HasColumnType("tinyint(1)");
 

@@ -131,6 +131,10 @@ public class DhcpScopeEntity : AuditableEntityBase
     /// </summary>
     public Guid? DnsZoneId { get; set; }
 
+    /// <summary>Controls how DHCP DNS registration handles a name that is already in use.</summary>
+    public DhcpHostNameConflictPolicyEnum HostNameConflictPolicy { get; set; } =
+        DhcpHostNameConflictPolicyEnum.Refuse;
+
     /// <summary>
     ///     This property contains the boot file a PXE (or other BOOTP-aware) client of this DHCPv4
     ///     scope should request. It is sent in the RFC 2131 §2 "file" header field
