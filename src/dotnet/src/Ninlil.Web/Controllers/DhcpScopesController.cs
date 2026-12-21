@@ -196,6 +196,7 @@ public class DhcpScopesController(
             DnsServerAddresses = request.DnsServerAddresses ?? [],
             Comments = request.Comments,
             DnsZoneId = request.DnsZoneId,
+            HostNameConflictPolicy = request.HostNameConflictPolicy,
             BootFileName = request.BootFileName,
             NextServerAddress = request.NextServerAddress,
             DelegatedPrefixLength = request.DelegatedPrefixLength,
@@ -276,6 +277,7 @@ public class DhcpScopesController(
         scope.DnsServerAddresses = request.DnsServerAddresses ?? [];
         scope.Comments = request.Comments;
         scope.DnsZoneId = request.DnsZoneId;
+        scope.HostNameConflictPolicy = request.HostNameConflictPolicy;
         scope.BootFileName = request.BootFileName;
         scope.NextServerAddress = request.NextServerAddress;
         scope.DelegatedPrefixLength = request.DelegatedPrefixLength;
@@ -435,6 +437,11 @@ public class DhcpScopesController(
                 scope.DnsZoneId = newDnsZoneId;
             }
         }
+
+        if (patch.TryGetMergePatchField("hostNameConflictPolicy", out JsonElement policy))
+            scope.HostNameConflictPolicy = policy.GetEnumName<DhcpHostNameConflictPolicyEnum>(
+                "hostNameConflictPolicy"
+            );
 
         if (patch.TryGetMergePatchField("bootFileName", out JsonElement bootFileName))
         {
@@ -1080,5 +1087,6 @@ public class DhcpScopesController(
         {
             ExcludedRanges = scope.ExcludedRanges ?? [],
             KnownClientsOnly = scope.KnownClientsOnly,
+            HostNameConflictPolicy = scope.HostNameConflictPolicy,
         };
 }

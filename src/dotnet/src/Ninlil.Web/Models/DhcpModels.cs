@@ -69,6 +69,14 @@ public record DhcpScopeWriteRequest(
 
     /// <summary>Whether admission requires a scope reservation or a known device in the client registry.</summary>
     public bool KnownClientsOnly { get; init; }
+
+    /// <summary>
+    ///     How DNS registration handles a host name held by a static record or another active
+    ///     lease. The default <c>Refuse</c> logs a warning. <c>AppendSuffix</c> tries a stable
+    ///     per-client suffix once. This setting takes effect only when a DNS zone is assigned.
+    /// </summary>
+    public DhcpHostNameConflictPolicyEnum HostNameConflictPolicy { get; init; } =
+        DhcpHostNameConflictPolicyEnum.Refuse;
 }
 
 /// <summary>
@@ -103,6 +111,14 @@ public record DhcpScopeDetail(
 
     /// <summary>Whether admission requires a scope reservation or a known device in the client registry.</summary>
     public bool KnownClientsOnly { get; init; }
+
+    /// <summary>
+    ///     How DNS registration handles a host name held by a static record or another active
+    ///     lease. The default <c>Refuse</c> logs a warning. <c>AppendSuffix</c> tries a stable
+    ///     per-client suffix once. This setting takes effect only when a DNS zone is assigned.
+    /// </summary>
+    public DhcpHostNameConflictPolicyEnum HostNameConflictPolicy { get; init; } =
+        DhcpHostNameConflictPolicyEnum.Refuse;
 }
 
 /// <summary>
