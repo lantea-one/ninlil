@@ -1,3 +1,4 @@
+using MongoDB.Bson;
 using MongoDB.Driver;
 using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Data.Abstractions.Entity;
@@ -18,6 +19,59 @@ public class DnsClientAddressMongoRepository(
     : MongoRepositoryBase<DnsClientAddressEntity>(context.DnsClientAddresses, changeTracker),
         IDnsClientAddressRepository
 {
+    /// <summary>The indexed UTC millisecond member of the BSON date-time offset.</summary>
+    internal const string LastSeenUtcDateField =
+        nameof(DnsClientAddressEntity.LastSeenUtc) + ".DateTime";
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<DnsClientAddressEntity>> ListLastSeenBetweenAsync(
+        DateTimeOffset fromInclusive,
+        DateTimeOffset toExclusive,
+        CancellationToken stoppingToken = default
+    )
+    {
+        var filter = Builders<DnsClientAddressEntity>.Filter;
+        // The indexed date narrows the candidates to the UTC milliseconds touching the window.
+        // BSON stores full ticks in local time, so the exact comparison subtracts the offset.
+        string lastSeen = "$" + nameof(DnsClientAddressEntity.LastSeenUtc);
+        BsonDocument utcTicks = new(
+            "$subtract",
+            new BsonArray
+            {
+                lastSeen + ".Ticks",
+                new BsonDocument(
+                    "$multiply",
+                    new BsonArray { lastSeen + ".Offset", TimeSpan.TicksPerMinute }
+                ),
+            }
+        );
+        BsonDocument exactRange = new(
+            "$expr",
+            new BsonDocument(
+                "$and",
+                new BsonArray
+                {
+                    new BsonDocument("$gte", new BsonArray { utcTicks, fromInclusive.UtcTicks }),
+                    new BsonDocument("$lt", new BsonArray { utcTicks, toExclusive.UtcTicks }),
+                }
+            )
+        );
+
+        return await Collection
+            .Find(
+                filter.Gte(
+                    LastSeenUtcDateField,
+                    new BsonDateTime(fromInclusive.ToUnixTimeMilliseconds())
+                )
+                    & filter.Lte(
+                        LastSeenUtcDateField,
+                        new BsonDateTime(toExclusive.ToUnixTimeMilliseconds())
+                    )
+                    & exactRange
+            )
+            .ToListAsync(stoppingToken);
+    }
+
     /// <inheritdoc />
     public Task<DnsClientAddressEntity> GetByIdentifierAsync(
         string clientIdentifier,

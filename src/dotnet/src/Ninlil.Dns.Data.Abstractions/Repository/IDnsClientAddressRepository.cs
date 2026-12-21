@@ -14,6 +14,24 @@ namespace Ninlil.Dns.Data.Abstractions.Repository;
 public interface IDnsClientAddressRepository : IRepository<DnsClientAddressEntity>
 {
     /// <summary>
+    ///     Lists addresses whose last sighting falls in the offline transition sweep's UTC
+    ///     window. Addresses without sightings are excluded.
+    /// </summary>
+    /// <param name="fromInclusive">The earliest instant to include.</param>
+    /// <param name="toExclusive">The first instant after the window.</param>
+    /// <param name="stoppingToken">Cancels the repository read.</param>
+    /// <returns>The matching address rows, in unspecified order.</returns>
+    Task<IReadOnlyList<DnsClientAddressEntity>> ListLastSeenBetweenAsync(
+        DateTimeOffset fromInclusive,
+        DateTimeOffset toExclusive,
+        CancellationToken stoppingToken = default
+    ) =>
+        ListAsync(
+            address => address.LastSeenUtc >= fromInclusive && address.LastSeenUtc < toExclusive,
+            stoppingToken
+        );
+
+    /// <summary>
     ///     This method looks up an address row by its identifier. It is the lookup
     ///     <see cref="IDnsClientRepository.GetByClientIdentifierAsync" /> joins through, and the
     ///     uniqueness check every write path (registering a device, or adding an address to one)

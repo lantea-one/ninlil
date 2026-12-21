@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using MongoDB.Driver;
 using Ninlil.Dhcp.Data.Abstractions.Entity;
 using Ninlil.Dns.Data.Abstractions.Entity;
+using Ninlil.Dns.Data.MongoDb.Repository;
 
 // Define our namespace.
 namespace Ninlil.Dns.Data.MongoDb.Maintenance;
@@ -279,7 +280,8 @@ public static class MongoIndexCatalog
             new IndexSet<DnsClientAddressEntity>()
                 .Asc(address => address.ClientIdentifier, address => address.ProtocolVersion)
                 .Asc(address => address.ClientId)
-                .Asc(address => address.LastSeenUtc),
+                .Asc(address => address.LastSeenUtc)
+                .Asc(DnsClientAddressMongoRepository.LastSeenUtcDateField),
             logger,
             stoppingToken
         );
@@ -535,6 +537,15 @@ public static class MongoIndexCatalog
                     )
                 )
             );
+            return this;
+        }
+
+        /// <summary>
+        ///     Adds an ascending index on a BSON member that lies inside a serialized value.
+        /// </summary>
+        public IndexSet<T> Asc(string storedField)
+        {
+            Models.Add(new CreateIndexModel<T>(Builders<T>.IndexKeys.Ascending(storedField)));
             return this;
         }
 

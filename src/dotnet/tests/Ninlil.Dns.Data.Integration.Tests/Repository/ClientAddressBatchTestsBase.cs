@@ -10,8 +10,8 @@ namespace Ninlil.Dns.Data.Integration.Tests.Repository;
 /// <summary>
 ///     This class holds the tests of
 ///     <see cref="IDnsClientAddressRepository.ListByClientIdsAsync" />, the one-query address
-///     lookup behind the admin client list, that run against every engine: one subclass per
-///     engine supplies the fixture and a fresh database.
+///     lookup behind the admin client list, and last-seen windows for presence tracking. One
+///     subclass per engine supplies the fixture and a fresh database.
 /// </summary>
 public abstract class ClientAddressBatchTestsBase(EngineFixtureBase fixture)
 {
@@ -90,6 +90,56 @@ public abstract class ClientAddressBatchTestsBase(EngineFixtureBase fixture)
                 result.Where(address => address.ClientId == clientId).Select(address => address.Id)
             );
         }
+    }
+
+    /// <summary>
+    ///     An offline sweep includes sightings on the lower boundary, excludes the upper boundary,
+    ///     and compares UTC instants at full tick precision.
+    /// </summary>
+    [Fact]
+    public async Task ListLastSeenBetweenAsync_WithTickBoundaries_FiltersByUtcAndExcludesNulls()
+    {
+        await using EngineDatabase database = await fixture.CreateDatabaseAsync();
+        Guid clientId = Guid.NewGuid();
+        DateTimeOffset from = Start.AddTicks(10);
+        DateTimeOffset to = from.AddTicks(10);
+        DateTimeOffset?[] sightings =
+        [
+            null,
+            from.AddTicks(-1),
+            from.ToOffset(TimeSpan.FromHours(2)),
+            to.AddTicks(-1).ToOffset(TimeSpan.FromHours(-5)),
+            to.ToOffset(TimeSpan.FromHours(-1)),
+            to.AddTicks(1),
+        ];
+        List<Guid> ids = [];
+        await using (AsyncServiceScope scope = database.Services.CreateAsyncScope())
+        {
+            await scope
+                .ServiceProvider.GetRequiredService<IDnsClientRepository>()
+                .AddAsync(new DnsClientEntity { Id = clientId, CreatedAtUtc = Start });
+            IDnsClientAddressRepository addresses =
+                scope.ServiceProvider.GetRequiredService<IDnsClientAddressRepository>();
+            for (int index = 0; index < sightings.Length; index++)
+            {
+                DnsClientAddressEntity address = Address(clientId, index + 1);
+                address.LastSeenUtc = sightings[index];
+                await addresses.AddAsync(address);
+                ids.Add(address.Id);
+            }
+            await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
+        }
+
+        await using AsyncServiceScope check = database.Services.CreateAsyncScope();
+        IDnsClientAddressRepository reader =
+            check.ServiceProvider.GetRequiredService<IDnsClientAddressRepository>();
+        IReadOnlyList<DnsClientAddressEntity> result = await reader.ListLastSeenBetweenAsync(
+            from.ToOffset(TimeSpan.FromHours(4)),
+            to.ToOffset(TimeSpan.FromHours(-3))
+        );
+
+        Assert.Equal(new[] { ids[2], ids[3] }.Order(), result.Select(row => row.Id).Order());
+        Assert.Empty(await reader.ListLastSeenBetweenAsync(from, from));
     }
 
     /// <summary>
