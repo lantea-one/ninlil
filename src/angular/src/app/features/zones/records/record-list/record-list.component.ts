@@ -15,6 +15,7 @@ import {
   DnsResourceRecordTypeEnum,
   RecordDetail,
   RecordsService,
+  ZoneFileImportResult,
   ZonesService,
 } from '../../../../api-client';
 import {
@@ -32,7 +33,9 @@ import { IfPermissionDirective } from '../../../../shared/if-permission/if-permi
 import { HasPermissionPipe } from '../../../../shared/if-permission/has-permission.pipe';
 import { DEFAULT_PAGE_SIZE } from '../../../../shared/pagination/default-page-size';
 import { AuthService } from '../../../../core/auth/auth.service';
-import { supportsDynamicUpdate } from '../../zone.model';
+import { isLocallyOriginatedZoneType, supportsDynamicUpdate } from '../../zone.model';
+import { ZoneFileImportDialogComponent } from '../../zone-file-import-dialog/zone-file-import-dialog.component';
+import { triggerBlobDownload } from '../../../backup/backup.model';
 
 /**
  * This component is a zone's records page (`/zones/:zoneId/records`). It lists the zone's records
@@ -59,6 +62,7 @@ import { supportsDynamicUpdate } from '../../zone.model';
     IconDirective,
     CoreuiPaginationComponent,
     ConfirmDialogComponent,
+    ZoneFileImportDialogComponent,
     EmptyStateComponent,
   ],
   templateUrl: './record-list.component.html',
@@ -92,6 +96,13 @@ export class RecordListComponent {
   readonly zoneId = this.route.snapshot.paramMap.get('zoneId') ?? '';
 
   readonly displayedColumns = ['name', 'type', 'ttl', 'disabled', 'actions'];
+
+  /** Whether the saved zone accepts changes from a master file. */
+  readonly zoneAllowsImport = signal(false);
+  /** Whether the zone-file import dialog is open. */
+  readonly importing = signal(false);
+  /** Prevents overlapping requests for the same zone file. */
+  readonly exporting = signal(false);
 
   readonly zoneName = signal<string | null>(null);
   readonly records = signal<RecordDetail[]>([]);
@@ -213,10 +224,42 @@ export class RecordListComponent {
     this.confirmResolve = null;
   }
 
+  /** Downloads the text/dns response with the current zone name as the file name. */
+  async exportZoneFile(): Promise<void> {
+    if (!this.zoneId || this.exporting() || !this.authService.hasPermission('zones:read')) return;
+
+    this.exporting.set(true);
+    try {
+      const body: unknown = await firstValueFrom(
+        this.zonesApi.apiZonesIdExportGet({ id: this.zoneId }),
+      );
+      const blob = typeof body === 'string' ? new Blob([body], { type: 'text/dns' }) : body;
+      if (!(blob instanceof Blob)) {
+        this.notification.error('The server did not return a zone file.');
+        return;
+      }
+      const name = (this.zoneName() || 'zone').replace(/[^a-zA-Z0-9._-]/g, '_');
+      triggerBlobDownload(blob, name + '.dns');
+    } catch (error) {
+      this.notification.error(extractErrorMessage(error, 'Could not export this zone.'));
+    } finally {
+      this.exporting.set(false);
+    }
+  }
+
+  /** Refreshes record counts after the server applies the zone file. */
+  async onImported(result: ZoneFileImportResult): Promise<void> {
+    this.importing.set(false);
+    this.notification.success('Imported records into ' + result.origin + '.');
+    this.pageIndex.set(0);
+    await this.loadPage();
+  }
+
   private async loadZone(): Promise<void> {
     try {
       const zone = await firstValueFrom(this.zonesApi.apiZonesIdGet({ id: this.zoneId }));
       this.zoneName.set(zone.name ?? null);
+      this.zoneAllowsImport.set(!!zone.type && isLocallyOriginatedZoneType(zone.type));
       this.zoneAllowsScavenging.set(
         !!zone.agingEnabled && !!zone.type && supportsDynamicUpdate(zone.type),
       );

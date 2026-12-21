@@ -78,6 +78,12 @@ describe('ZoneListComponent', () => {
     return fixture;
   }
 
+  it('hides create from file without zone write permission', async () => {
+    deniedPermissions = ['zones:write'];
+    const fixture = await createComponent();
+    expect(fixture.nativeElement.querySelector('#zone-create-from-file')).toBeNull();
+  });
+
   it('offers new, edit and delete, and an enabled status toggle, to a user with zones:write', async () => {
     const fixture = await createComponent();
     const element: HTMLElement = fixture.nativeElement;

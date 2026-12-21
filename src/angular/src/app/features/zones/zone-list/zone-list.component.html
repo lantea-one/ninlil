@@ -4,12 +4,29 @@
     <a cButton color="secondary" variant="outline" routerLink="/zones/new-active-directory">
       New Active Directory zone
     </a>
+    <button
+      cButton
+      color="secondary"
+      variant="outline"
+      type="button"
+      id="zone-create-from-file"
+      (click)="creatingFromFile.set(true)"
+    >
+      Create from file
+    </button>
     <a cButton color="primary" routerLink="/zones/new">
       <svg cIcon name="cilPlus" size="sm"></svg>
       New zone
     </a>
   </div>
 </div>
+
+@if (creatingFromFile()) {
+  <app-zone-file-import-dialog
+    (dismissed)="creatingFromFile.set(false)"
+    (imported)="onCreatedFromFile($event)"
+  />
+}
 
 @if (errorMessage()) {
   <p class="error-message">{{ errorMessage() }}</p>

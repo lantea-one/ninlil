@@ -28,7 +28,11 @@ describe('RecordListComponent', () => {
     apiZonesZoneIdRecordsIdPatch: jasmine.Spy;
     apiZonesZoneIdRecordsIdDelete: jasmine.Spy;
   };
-  let zonesApiSpy: { apiZonesIdGet: jasmine.Spy; apiZonesIdScavengePost: jasmine.Spy };
+  let zonesApiSpy: {
+    apiZonesIdGet: jasmine.Spy;
+    apiZonesIdScavengePost: jasmine.Spy;
+    apiZonesIdExportGet: jasmine.Spy;
+  };
   let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
 
   /** Loads an aging-enabled primary zone with one static and one dynamic record. */
@@ -38,7 +42,11 @@ describe('RecordListComponent', () => {
       'apiZonesZoneIdRecordsIdPatch',
       'apiZonesZoneIdRecordsIdDelete',
     ]);
-    zonesApiSpy = jasmine.createSpyObj('ZonesService', ['apiZonesIdGet', 'apiZonesIdScavengePost']);
+    zonesApiSpy = jasmine.createSpyObj('ZonesService', [
+      'apiZonesIdGet',
+      'apiZonesIdScavengePost',
+      'apiZonesIdExportGet',
+    ]);
     notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
 
     zonesApiSpy.apiZonesIdGet.and.returnValue(
@@ -102,6 +110,25 @@ describe('RecordListComponent', () => {
     expect(element.querySelectorAll('time').length).toBe(1);
     expect(timestamp?.getAttribute('datetime')).toBe('2026-01-02T12:00:00Z');
     expect(timestamp?.closest('td')?.textContent).toContain('Dynamic, refreshed');
+  });
+
+  it('lets a read-only user export the zone file and hides import', async () => {
+    const fixture = await createComponent(false);
+    const element: HTMLElement = fixture.nativeElement;
+    const exportButton = element.querySelector<HTMLButtonElement>('#zone-file-export');
+    expect(element.querySelector('#zone-file-import')).toBeNull();
+    expect(exportButton).not.toBeNull();
+    const text = '$ORIGIN example.com.\nwww 60 IN A 192.0.2.1';
+    zonesApiSpy.apiZonesIdExportGet.and.returnValue(of(text));
+    const objectUrl = spyOn(URL, 'createObjectURL').and.returnValue('blob:zone-file');
+    spyOn(URL, 'revokeObjectURL');
+    const download = spyOn(HTMLAnchorElement.prototype, 'click');
+    await fixture.componentInstance.exportZoneFile();
+    expect(zonesApiSpy.apiZonesIdExportGet).toHaveBeenCalledOnceWith({ id: 'zone-1' });
+    const file = objectUrl.calls.mostRecent().args[0] as Blob;
+    expect(await file.text()).toBe(text);
+    expect(file.type).toBe('text/dns');
+    expect(download).toHaveBeenCalledTimes(1);
   });
 
   it('hides and rejects scavenging for a caller without zones:write', async () => {

@@ -11,11 +11,14 @@ import { HttpHeaders }                                       from '@angular/comm
 
 import { Observable }                                        from 'rxjs';
 
+import { ProblemDetails } from '../model/models';
 import { ZoneCaaReconciliationResponse } from '../model/models';
 import { ZoneCatalogMembersResponse } from '../model/models';
 import { ZoneCatalogMembershipRequest } from '../model/models';
 import { ZoneDetail } from '../model/models';
 import { ZoneDetailPagedResult } from '../model/models';
+import { ZoneFileImportRequest } from '../model/models';
+import { ZoneFileImportResult } from '../model/models';
 import { ZonePtrReconciliationResponse } from '../model/models';
 import { ZoneScavengeResponse } from '../model/models';
 import { ZoneWriteRequest } from '../model/models';
@@ -46,8 +49,17 @@ export interface ApiZonesIdDeleteRequestParams {
     id: string;
 }
 
+export interface ApiZonesIdExportGetRequestParams {
+    id: string;
+}
+
 export interface ApiZonesIdGetRequestParams {
     id: string;
+}
+
+export interface ApiZonesIdImportPostRequestParams {
+    id: string;
+    zoneFileImportRequest?: ZoneFileImportRequest;
 }
 
 export interface ApiZonesIdPatchRequestParams {
@@ -70,6 +82,10 @@ export interface ApiZonesIdReconcilePtrPostRequestParams {
 
 export interface ApiZonesIdScavengePostRequestParams {
     id: string;
+}
+
+export interface ApiZonesImportPostRequestParams {
+    zoneFileImportRequest?: ZoneFileImportRequest;
 }
 
 export interface ApiZonesPostRequestParams {
@@ -122,12 +138,28 @@ export interface ZonesServiceInterface {
     apiZonesIdDelete(requestParameters: ApiZonesIdDeleteRequestParams, extraHttpRequestParams?: any): Observable<{}>;
 
     /**
+     * Downloads the stored zone records as a DNS master file. Requires &#x60;zones:read&#x60;.
+     * 
+     * @endpoint get /api/zones/{id}/export
+* @param requestParameters
+     */
+    apiZonesIdExportGet(requestParameters: ApiZonesIdExportGetRequestParams, extraHttpRequestParams?: any): Observable<string>;
+
+    /**
      * This action returns one zone\&#39;s settings. Returns 404 for an unknown id. Requires &#x60;zones:read&#x60;.
      * 
      * @endpoint get /api/zones/{id}
 * @param requestParameters
      */
     apiZonesIdGet(requestParameters: ApiZonesIdGetRequestParams, extraHttpRequestParams?: any): Observable<ZoneDetail>;
+
+    /**
+     * Previews or applies a DNS master file to a primary zone. Requires &#x60;zones:write&#x60;.
+     * 
+     * @endpoint post /api/zones/{id}/import
+* @param requestParameters
+     */
+    apiZonesIdImportPost(requestParameters: ApiZonesIdImportPostRequestParams, extraHttpRequestParams?: any): Observable<ZoneFileImportResult>;
 
     /**
      * This action updates a zone\&#39;s settings as an RFC 7396 merge patch: an absent field is unchanged, a JSON &#x60;null&#x60; clears a nullable field, and any other value replaces it. Returns 400 for an invalid name, PTR prefix length, NSEC3 iteration count (above 150), an invalid update principal pattern or network, or an invalid aging duration. Returns 404 for an unknown id and 409 when a new name is taken. Requires &#x60;zones:write&#x60;.
@@ -168,6 +200,14 @@ export interface ZonesServiceInterface {
 * @param requestParameters
      */
     apiZonesIdScavengePost(requestParameters: ApiZonesIdScavengePostRequestParams, extraHttpRequestParams?: any): Observable<ZoneScavengeResponse>;
+
+    /**
+     * Previews or creates a primary zone from a DNS master file. Requires &#x60;zones:write&#x60;.
+     * 
+     * @endpoint post /api/zones/import
+* @param requestParameters
+     */
+    apiZonesImportPost(requestParameters: ApiZonesImportPostRequestParams, extraHttpRequestParams?: any): Observable<ZoneFileImportResult>;
 
     /**
      * This action creates a zone with no records, not even an SOA; add them through &#x60;/api/zones/{zoneId}/records&#x60;. Returns 400 for an invalid zone name, a PTR prefix length, an NSEC3 iteration count above 150, a TSIG key name that names a cluster key, an invalid update principal pattern or network, or an invalid aging duration. Returns 409 when the name is taken. Requires &#x60;zones:write&#x60;.

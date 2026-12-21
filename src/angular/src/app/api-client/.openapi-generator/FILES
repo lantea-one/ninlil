@@ -498,6 +498,9 @@ model/zoneCatalogMembersResponse.ts
 model/zoneCatalogMembershipRequest.ts
 model/zoneDetail.ts
 model/zoneDetailPagedResult.ts
+model/zoneFileImportMode.ts
+model/zoneFileImportRequest.ts
+model/zoneFileImportResult.ts
 model/zonePtrReconciliationResponse.ts
 model/zoneScavengeResponse.ts
 model/zoneSigningSettingsDetail.ts

@@ -1,4 +1,5 @@
 using Ninlil.Dns.Common.Enum;
+using Ninlil.Dns.Common.Wire.MasterFile;
 
 // Define our namespace.
 namespace Ninlil.Dns.Common.Wire.Records;
@@ -60,6 +61,22 @@ public static class DnsRecordDataCodecRegistry
             [DnsResourceRecordTypeEnum.Nsec3] = new Nsec3RecordDataCodec(),
             [DnsResourceRecordTypeEnum.Nsec3Param] = new Nsec3ParamRecordDataCodec(),
         };
+
+    private static readonly IReadOnlyDictionary<
+        DnsResourceRecordTypeEnum,
+        IDnsRecordPresentationCodec
+    > PresentationCodecs = Codecs
+        .Keys.Where(type => type != DnsResourceRecordTypeEnum.TKey)
+        .ToDictionary(
+            type => type,
+            type => (IDnsRecordPresentationCodec)new RecordPresentationCodec(type)
+        );
+
+    /// <summary>Looks up the optional master-file conversion for a persistent resource record type.</summary>
+    public static bool TryGetPresentationCodec(
+        DnsResourceRecordTypeEnum type,
+        out IDnsRecordPresentationCodec codec
+    ) => PresentationCodecs.TryGetValue(type, out codec);
 
     /// <summary>
     ///     This method looks up the codec registered for a record type.

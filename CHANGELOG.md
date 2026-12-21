@@ -13,6 +13,11 @@ outside Forgejo.
 
 ### Added
 
+- **Zones support master-file import and export.** Preview merge or replacement
+  changes, create a primary zone from a file, and download zone records from
+  the console. See [Zones and records](./README.md#zones-and-records)
+  ([#179](https://git.lantea.one/lantea-one/ninlil/issues/179)).
+
 - **DNS answers can use node-local hosts files.** Configure ordered paths, domain
   expansion and TTL in the console and inspect load status. See [Hosts files](./README.md#hosts-files)
   ([#173](https://git.lantea.one/lantea-one/ninlil/issues/173)).
