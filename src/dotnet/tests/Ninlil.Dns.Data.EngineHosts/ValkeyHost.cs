@@ -18,21 +18,22 @@ public sealed class ValkeyHost : IAsyncDisposable
 
     private const int Port = 6379;
 
-    private readonly IContainer container;
+    private IContainer container;
+    private bool started;
     private readonly string password = Guid.NewGuid().ToString("N");
 
     /// <summary>
     ///     Creates a host whose mapped port requires a password because Docker can expose it
     ///     on interfaces other than loopback.
     /// </summary>
-    public ValkeyHost()
-    {
-        container = new ContainerBuilder(Image)
+    public ValkeyHost() => container = CreateContainer();
+
+    private IContainer CreateContainer() =>
+        new ContainerBuilder(Image)
             .WithPortBinding(Port, assignRandomHostPort: true)
             .WithCommand("valkey-server", "--requirepass", password)
             .WithWaitStrategy(Wait.ForUnixContainer().UntilExternalTcpPortIsAvailable(Port))
             .Build();
-    }
 
     /// <summary>
     ///     Gets the mapped endpoint while the container runs.
@@ -62,8 +63,27 @@ public sealed class ValkeyHost : IAsyncDisposable
     ///     Starts the container and waits for its mapped port.
     /// </summary>
     /// <param name="stoppingToken">Cancels startup.</param>
-    public Task StartAsync(CancellationToken stoppingToken = default) =>
-        container.StartAsync(stoppingToken);
+    public async Task StartAsync(CancellationToken stoppingToken = default)
+    {
+        // Reconnection tests stop and restart the same server and must keep its data.
+        if (started)
+        {
+            await container.StartAsync(stoppingToken);
+            return;
+        }
+
+        // RootlessKit publishes the port after Docker selects it. Another listener
+        // can win that race, so a retry needs a new container and random mapping.
+        await ReplicatedEngineHost.RetryOnPortConflictAsync(
+            _ => container.StartAsync(stoppingToken),
+            async () =>
+            {
+                await container.DisposeAsync();
+                container = CreateContainer();
+            }
+        );
+        started = true;
+    }
 
     /// <summary>
     ///     Stops the container while keeping it available for restart.
