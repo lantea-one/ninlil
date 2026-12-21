@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Ninlil.Dhcp.Data.Abstractions.Entity;
+using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Common.IO;
 using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Data.Abstractions.Options;
@@ -82,6 +83,8 @@ public sealed partial class SystemBackupService(
 
     private const string ManifestEntryName = "manifest.json";
     private const string IdentityRelationshipsEntryName = "database/identity-relationships.json";
+    private const string NotificationChannelsEntryName = "database/NotificationChannels.json";
+    private const string LegacyWebhookSubscriptionsEntryName = "database/WebhookSubscriptions.json";
     private const string KeyRingEntryPrefix = "keyring/";
     private const string CertificateEntryPrefix = "certificate/";
     private const string ConfigurationEntryPrefix = "config/";
@@ -259,6 +262,10 @@ public sealed partial class SystemBackupService(
                 $"Unsupported backup format version {manifest.FormatVersion}. This server imports versions 1 and {CurrentPayloadFormatVersion}."
             );
 
+        bool hasLegacyWebhookSubscriptions =
+            archive.GetEntry(NotificationChannelsEntryName) is null
+            && archive.GetEntry(LegacyWebhookSubscriptionsEntryName) is not null;
+
         Dictionary<string, string> entityJsonByName = new(StringComparer.OrdinalIgnoreCase);
         foreach (BackupEntityDescriptor descriptor in BackupEntityCatalog.Entries)
         {
@@ -278,6 +285,12 @@ public sealed partial class SystemBackupService(
                 entityJsonByName[descriptor.Name] = "[]";
                 continue;
             }
+
+            if (
+                hasLegacyWebhookSubscriptions
+                && descriptor.EntityType == typeof(NotificationChannelEntity)
+            )
+                path = LegacyWebhookSubscriptionsEntryName;
 
             entityJsonByName[descriptor.Name] = ReadRequiredEntryText(archive, path, budget);
         }
@@ -308,10 +321,24 @@ public sealed partial class SystemBackupService(
             StringComparer.OrdinalIgnoreCase
         );
         foreach (BackupEntityDescriptor descriptor in BackupEntityCatalog.Entries)
-            parsedByName[descriptor.Name] = ParseOrThrow(
-                $"database/{descriptor.Name}.json",
+        {
+            bool legacy =
+                hasLegacyWebhookSubscriptions
+                && descriptor.EntityType == typeof(NotificationChannelEntity);
+            IReadOnlyList<EntityBase> entities = ParseOrThrow(
+                legacy ? LegacyWebhookSubscriptionsEntryName : $"database/{descriptor.Name}.json",
                 () => descriptor.Parse(entityJsonByName[descriptor.Name])
             );
+
+            // The legacy fields have the same names and types as the webhook channel fields.
+            if (legacy)
+                foreach (
+                    NotificationChannelEntity channel in entities.Cast<NotificationChannelEntity>()
+                )
+                    channel.Kind = NotificationChannelKindEnum.Webhook;
+
+            parsedByName[descriptor.Name] = entities;
+        }
 
         ValidateNameOwnership(manifest, parsedByName);
 
@@ -334,7 +361,11 @@ public sealed partial class SystemBackupService(
                 )
                     throw new JsonException("A list is missing or holds a null element.");
 
-                return bundle;
+                return bundle with
+                {
+                    UserClaims = [.. bundle.UserClaims.Select(RenameNotificationPermission)],
+                    RoleClaims = [.. bundle.RoleClaims.Select(RenameNotificationPermission)],
+                };
             }
         );
 
@@ -485,6 +516,31 @@ public sealed partial class SystemBackupService(
             if (configurationLocked)
                 configurationLock.Release();
         }
+    }
+
+    /// <summary>
+    ///     Maps permission claims from webhook archives to the current notification permissions.
+    ///     Other claim types keep their values, even if they contain the same text.
+    /// </summary>
+    private static BackupClaimAssignment RenameNotificationPermission(BackupClaimAssignment claim)
+    {
+        if (claim.ClaimType != "https://ninlil.one/claims/permission")
+            return claim;
+
+        return claim.ClaimValue switch
+        {
+            "webhooks:read" => claim with { ClaimValue = "notifications:read" },
+            "webhooks:write" => claim with { ClaimValue = "notifications:write" },
+            "webhookdeliverysettings:read" => claim with
+            {
+                ClaimValue = "notificationdeliverysettings:read",
+            },
+            "webhookdeliverysettings:write" => claim with
+            {
+                ClaimValue = "notificationdeliverysettings:write",
+            },
+            _ => claim,
+        };
     }
 
     /// <summary>
