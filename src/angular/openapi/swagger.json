@@ -7533,7 +7533,8 @@
                       "excludedRanges": [
                         "192.168.1.155-192.168.1.159"
                       ],
-                      "knownClientsOnly": true
+                      "knownClientsOnly": true,
+                      "hostNameConflictPolicy": "Refuse"
                     }
                   ],
                   "skip": 0,
@@ -7589,7 +7590,8 @@
                 "excludedRanges": [
                   "192.168.1.155-192.168.1.159"
                 ],
-                "knownClientsOnly": true
+                "knownClientsOnly": true,
+                "hostNameConflictPolicy": "Refuse"
               }
             }
           }
@@ -7629,7 +7631,8 @@
                   "excludedRanges": [
                     "192.168.1.155-192.168.1.159"
                   ],
-                  "knownClientsOnly": true
+                  "knownClientsOnly": true,
+                  "hostNameConflictPolicy": "Refuse"
                 }
               }
             }
@@ -7698,7 +7701,8 @@
                   "excludedRanges": [
                     "192.168.1.155-192.168.1.159"
                   ],
-                  "knownClientsOnly": true
+                  "knownClientsOnly": true,
+                  "hostNameConflictPolicy": "Refuse"
                 }
               }
             }
@@ -7760,7 +7764,8 @@
                 "excludedRanges": [
                   "192.168.1.155-192.168.1.159"
                 ],
-                "knownClientsOnly": true
+                "knownClientsOnly": true,
+                "hostNameConflictPolicy": "Refuse"
               }
             }
           }
@@ -7801,6 +7806,7 @@
             "application/json": {
               "schema": { },
               "example": {
+                "hostNameConflictPolicy": "AppendSuffix",
                 "rangeStartAddress": "192.168.1.150",
                 "excludedRanges": [
                   "192.168.1.155-192.168.1.159"
@@ -31217,6 +31223,13 @@
         "additionalProperties": false,
         "description": "This record is the REST shape of part of configuration section `DhcpServer:Core`,\nthe settings shared by the local DHCP engines (`GET /api/dhcp-settings/core`)."
       },
+      "DhcpHostNameConflictPolicyEnum": {
+        "enum": [
+          "Refuse",
+          "AppendSuffix"
+        ],
+        "type": "string"
+      },
       "DhcpLeaseDetail": {
         "type": "object",
         "properties": {
@@ -31931,6 +31944,9 @@
           "knownClientsOnly": {
             "type": "boolean",
             "description": "Whether admission requires a scope reservation or a known device in the client registry."
+          },
+          "hostNameConflictPolicy": {
+            "$ref": "#/components/schemas/DhcpHostNameConflictPolicyEnum"
           }
         },
         "additionalProperties": false,
@@ -32135,6 +32151,9 @@
           "knownClientsOnly": {
             "type": "boolean",
             "description": "Whether admission requires a scope reservation or a known device in the client registry."
+          },
+          "hostNameConflictPolicy": {
+            "$ref": "#/components/schemas/DhcpHostNameConflictPolicyEnum"
           }
         },
         "additionalProperties": false,

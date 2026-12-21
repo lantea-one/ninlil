@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Ninlil.Dhcp.Data.Abstractions.Enum;
 using Ninlil.Dns.Common.Enum;
 using Ninlil.Web.Models;
@@ -8,10 +9,97 @@ using Ninlil.Web.Models;
 // Define our namespace.
 namespace Ninlil.Web.Tests;
 
-/// <summary>Exercises DHCP scope exclusions and admission settings through the shared admin API host.</summary>
+/// <summary>Exercises DHCP scope exclusions, admission and host-name conflict settings through the shared admin API host.</summary>
 [Collection(WebTestCollection.Name)]
 public sealed class DhcpScopePolicyTests(NinlilDnsWebApplicationFactory factory)
 {
+    /// <summary>The API persists the chosen fallback and leaves it alone when an unrelated field changes.</summary>
+    [Fact]
+    public async Task ScopeWrites_WithHostNameConflictPolicy_RoundTripTheSelectedPolicy()
+    {
+        using HttpClient client = await CreateAuthenticatedClientAsync();
+        var body = JsonSerializer.SerializeToNode(AddressScope(), JsonSerializerOptions.Web);
+        body["hostNameConflictPolicy"] = "AppendSuffix";
+        using HttpResponseMessage create = await client.PostAsJsonAsync("/api/dhcp-scopes", body);
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+        var detail = await create.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("AppendSuffix", detail.GetProperty("hostNameConflictPolicy").GetString());
+        string route = $"/api/dhcp-scopes/{detail.GetProperty("id").GetGuid()}";
+        using HttpResponseMessage unrelated = await client.PatchAsJsonAsync(
+            route,
+            new { comments = "keep policy" }
+        );
+        Assert.Equal(HttpStatusCode.NoContent, unrelated.StatusCode);
+        Assert.Equal(
+            "AppendSuffix",
+            (await client.GetFromJsonAsync<JsonElement>(route))
+                .GetProperty("hostNameConflictPolicy")
+                .GetString()
+        );
+
+        using HttpResponseMessage patch = await client.PatchAsJsonAsync(
+            route,
+            new { hostNameConflictPolicy = "Refuse" }
+        );
+        Assert.Equal(HttpStatusCode.NoContent, patch.StatusCode);
+        Assert.Equal(
+            "Refuse",
+            (await client.GetFromJsonAsync<JsonElement>(route))
+                .GetProperty("hostNameConflictPolicy")
+                .GetString()
+        );
+
+        using HttpResponseMessage put = await client.PutAsJsonAsync(route, body);
+        Assert.Equal(HttpStatusCode.NoContent, put.StatusCode);
+        Assert.Equal(
+            "AppendSuffix",
+            (await client.GetFromJsonAsync<JsonElement>(route))
+                .GetProperty("hostNameConflictPolicy")
+                .GetString()
+        );
+    }
+
+    /// <summary>Omitted policies preserve the refusal default. Unknown values cannot change it.</summary>
+    [Fact]
+    public async Task ScopeWrites_WithUnknownHostNameConflictPolicy_ReturnBadRequest()
+    {
+        using HttpClient client = await CreateAuthenticatedClientAsync();
+        var body = JsonSerializer
+            .SerializeToNode(AddressScope(), JsonSerializerOptions.Web)
+            .AsObject();
+        body.Remove("hostNameConflictPolicy");
+        using HttpResponseMessage create = await client.PostAsJsonAsync("/api/dhcp-scopes", body);
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+        var detail = await create.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Refuse", detail.GetProperty("hostNameConflictPolicy").GetString());
+        string route = $"/api/dhcp-scopes/{detail.GetProperty("id").GetGuid()}";
+
+        foreach (string invalid in new[] { "Overwrite", "99" })
+        {
+            var invalidBody = JsonSerializer.SerializeToNode(
+                AddressScope(),
+                JsonSerializerOptions.Web
+            );
+            invalidBody["hostNameConflictPolicy"] = invalid;
+            using HttpResponseMessage post = await client.PostAsJsonAsync(
+                "/api/dhcp-scopes",
+                invalidBody
+            );
+            Assert.Equal(HttpStatusCode.BadRequest, post.StatusCode);
+            using HttpResponseMessage patch = await client.PatchAsJsonAsync(
+                route,
+                new { hostNameConflictPolicy = invalid }
+            );
+            Assert.Equal(HttpStatusCode.BadRequest, patch.StatusCode);
+        }
+        Assert.Equal(
+            "Refuse",
+            (await client.GetFromJsonAsync<JsonElement>(route))
+                .GetProperty("hostNameConflictPolicy")
+                .GetString()
+        );
+    }
+
     /// <summary>An exclusion must be wholly inside the scope's address pool.</summary>
     [Fact]
     public async Task Create_WithAnExclusionOutsideTheRange_ReturnsBadRequest()

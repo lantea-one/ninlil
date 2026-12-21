@@ -142,12 +142,21 @@ describe('DhcpScopeFormComponent', () => {
         knownClientsOnly: true,
         dnsServerAddresses: [],
         comments: null,
+        dnsZoneId: 'zone-1',
+        hostNameConflictPolicy: 'AppendSuffix',
       }),
     );
     scopesApiSpy.apiDhcpScopesIdPut.and.returnValue(of(undefined));
     notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
     zonesApiSpy = jasmine.createSpyObj('ZonesService', ['apiZonesGet']);
-    zonesApiSpy.apiZonesGet.and.returnValue(of({ items: [], skip: 0, take: 500, totalCount: 0 }));
+    zonesApiSpy.apiZonesGet.and.returnValue(
+      of({
+        items: [{ id: 'zone-1', name: 'example.test', type: 'Primary' }],
+        skip: 0,
+        take: 500,
+        totalCount: 1,
+      }),
+    );
 
     await TestBed.configureTestingModule({
       imports: [DhcpScopeFormComponent],
@@ -155,6 +164,14 @@ describe('DhcpScopeFormComponent', () => {
         provideRouter([]),
         { provide: DhcpScopesService, useValue: scopesApiSpy },
         { provide: ZonesService, useValue: zonesApiSpy },
+        { provide: DhcpOptionCatalogService, useValue: { apiDhcpOptionCatalogGet: () => of([]) } },
+        {
+          provide: DhcpScopeCustomOptionsService,
+          useValue: {
+            apiDhcpScopesScopeIdCustomOptionsGet: () =>
+              of({ items: [], skip: 0, take: 500, totalCount: 0 }),
+          },
+        },
         { provide: NotificationService, useValue: notificationSpy },
         {
           provide: ActivatedRoute,
@@ -168,12 +185,19 @@ describe('DhcpScopeFormComponent', () => {
     await flushMicrotasks();
     fixture.detectChanges();
 
+    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.errorMessage()).toBeNull();
     expect(fixture.componentInstance.isEditMode()).toBeTrue();
     expect(fixture.componentInstance.form.controls.name.value).toBe('lan');
     expect(fixture.componentInstance.form.controls.excludedRanges.value).toBe(
       '192.168.1.190\n192.168.1.193-192.168.1.195',
     );
     expect(fixture.componentInstance.form.controls.knownClientsOnly.value).toBeTrue();
+
+    const page = fixture.nativeElement as HTMLElement;
+    expect(
+      page.querySelector<HTMLSelectElement>('#dhcp-scope-host-name-conflict-policy')?.value,
+    ).toBe('AppendSuffix');
 
     await fixture.componentInstance.save();
 
@@ -183,6 +207,7 @@ describe('DhcpScopeFormComponent', () => {
         dhcpScopeWriteRequest: jasmine.objectContaining({
           excludedRanges: ['192.168.1.190', '192.168.1.193-192.168.1.195'],
           knownClientsOnly: true,
+          hostNameConflictPolicy: 'AppendSuffix',
         }),
       }),
     );
@@ -253,6 +278,51 @@ describe('DhcpScopeFormComponent', () => {
         dhcpScopeWriteRequest: jasmine.objectContaining({ dnsZoneId: 'zone-1' }),
       }),
     );
+  });
+
+  it('shows the conflict policy only while a DNS zone is selected and saves AppendSuffix', async () => {
+    const fixture = await createComponent(null);
+    scopesApiSpy.apiDhcpScopesPost.and.returnValue(of({ id: 'scope-1' }));
+    fixture.componentInstance.eligibleZones.set([
+      { id: 'zone-1', name: 'example.test', type: 'Primary' },
+    ]);
+    fixture.componentInstance.form.patchValue({
+      name: 'lan',
+      rangeStartAddress: '192.168.1.100',
+      rangeEndAddress: '192.168.1.200',
+    });
+    fixture.detectChanges();
+
+    const page = fixture.nativeElement as HTMLElement;
+    const zone = page.querySelector<HTMLSelectElement>('#dhcp-scope-dns-zone')!;
+    const policySelector = '#dhcp-scope-host-name-conflict-policy';
+    expect(page.querySelector(policySelector)).toBeNull();
+
+    zone.value = 'zone-1';
+    zone.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    const policy = page.querySelector<HTMLSelectElement>(policySelector);
+    expect(policy).not.toBeNull();
+    if (policy) {
+      expect(policy.value).toBe('Refuse');
+      policy.value = 'AppendSuffix';
+      policy.dispatchEvent(new Event('change'));
+    }
+
+    await fixture.componentInstance.save();
+    expect(scopesApiSpy.apiDhcpScopesPost).toHaveBeenCalledWith(
+      jasmine.objectContaining({
+        dhcpScopeWriteRequest: jasmine.objectContaining({
+          dnsZoneId: 'zone-1',
+          hostNameConflictPolicy: 'AppendSuffix',
+        }),
+      }),
+    );
+
+    zone.value = '';
+    zone.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(page.querySelector(policySelector)).toBeNull();
   });
 
   it('defaults to AddressAssignment and hides the Kind field for an IPv4 scope', async () => {

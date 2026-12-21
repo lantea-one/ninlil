@@ -1,8 +1,12 @@
 using System.Net;
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.Extensions.Logging;
 using Ninlil.Dhcp.Data.Abstractions.Entity;
+using Ninlil.Dhcp.Data.Abstractions.Enum;
 using Ninlil.Dhcp.Data.Abstractions.Repository;
 using Ninlil.Dns.Common.Enum;
+using Ninlil.Dns.Common.Wire;
 using Ninlil.Dns.Common.Wire.Records;
 using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Data.Abstractions.Repository;
@@ -22,9 +26,10 @@ namespace Ninlil.Dhcp.Server.DnsIntegration;
 ///     <see cref="RecordEntity.ManagedByFeature" /> = <see cref="RecordManagedByFeatureEnum.Dhcp" />
 ///     are removed or replaced, as <see cref="Ninlil.Dns.Server.Authoritative.Ptr.PtrSyncService" /> and
 ///     <c>CaaRecordReconciliationService</c> do for theirs. A client's name replaces another DHCP
-///     client's record of the same name only when no active lease still holds that record's address. A name that holds any record
-///     DHCP does not manage (an operator's A, AAAA, CNAME, NS or TXT) is refused and logged as a
-///     Warning, so a client can never shadow a static record or take a live client's name.
+///     client's record of the same name only when no active lease still holds that record's address.
+///     Any record DHCP does not manage also makes its name unavailable. The scope's policy either
+///     refuses and logs the conflict or tries a stable suffixed name with the same checks. A switch
+///     back to Refuse leaves suffixed records in place until their leases' next events.
 ///     <para>
 ///         <b>PTR records.</b> Only the forward record is written here.
 ///         <see cref="IZoneUpdateService.ApplyChangesAsync" /> publishes a <c>DnsZoneChangedEvent</c>,
@@ -70,7 +75,8 @@ public class DhcpDnsRegistrationService(
     ///     method does nothing when the scope has no <see cref="DhcpScopeEntity.DnsZoneId" />,
     ///     the zone is missing or not a Primary or CloudPrimary zone, the address does not parse,
     ///     or, for a grant, the lease has no usable host name. A grant whose owner name is
-    ///     unavailable is refused (see <see cref="DhcpDnsRegistrationResult.WasRefused" />). The
+    ///     unavailable is refused (see <see cref="DhcpDnsRegistrationResult.WasRefused" />) when the
+    ///     scope does not allow a suffix or no alternate name is available. The
     ///     removal path removes the managed record for the lease's address.
     /// </summary>
     /// <param name="leaseId">The identifier of the lease that changed.</param>
@@ -154,62 +160,52 @@ public class DhcpDnsRegistrationService(
             );
 
         string ownerName = $"{label}.{zone.Name}";
-        string normalizedOwnerName = NormalizeName(ownerName);
+        string alternateName =
+            scope.HostNameConflictPolicy == DhcpHostNameConflictPolicyEnum.AppendSuffix
+                ? GetSuffixedOwnerName(label, zone.Name, lease.ClientIdentifier)
+                : null;
 
-        // Static wins: any record at the name that DHCP does not manage (an operator's A or
-        // AAAA, a CNAME that RFC 1034 Section 3.6.2 forbids sharing a name with other data, an
-        // NS delegation, a TXT) makes the name unavailable.
-        List<RecordEntity> unmanagedAtName =
-        [
-            .. zoneRecords.Where(record =>
-                record.ManagedByFeature != RecordManagedByFeatureEnum.Dhcp
-                && NormalizeName(record.Name) == normalizedOwnerName
-            ),
-        ];
+        // Prefer a lease's existing fallback so a renewal keeps the same name even if the plain
+        // name frees up. Recheck both candidates against current records before using either.
+        if (
+            alternateName is not null
+            && existingByAddress is not null
+            && NormalizeName(existingByAddress.Name) == NormalizeName(alternateName)
+        )
+            (ownerName, alternateName) = (alternateName, ownerName);
 
-        if (unmanagedAtName.Count > 0)
+        (List<RecordEntity> existingByName, string conflict) = await CheckOwnerNameAsync(
+            ownerName,
+            zoneRecords,
+            managedRecords,
+            existingByAddress,
+            lease,
+            stoppingToken
+        );
+        if (conflict is not null && alternateName is not null)
         {
-            string types = string.Join(
-                ", ",
-                unmanagedAtName.Select(record => record.Type).Distinct().OrderBy(type => type)
+            ownerName = alternateName;
+            (existingByName, conflict) = await CheckOwnerNameAsync(
+                ownerName,
+                zoneRecords,
+                managedRecords,
+                existingByAddress,
+                lease,
+                stoppingToken
             );
+        }
+        if (conflict is not null)
             return await RefuseAsync(
                 zone.Id,
                 lease,
                 label,
                 ownerName,
                 existingByAddress,
-                $"the name holds static records of type {types}",
+                conflict,
                 stoppingToken
             );
-        }
 
-        List<RecordEntity> existingByName =
-        [
-            .. managedRecords.Where(record =>
-                !ReferenceEquals(record, existingByAddress)
-                && NormalizeName(record.Name) == normalizedOwnerName
-            ),
-        ];
-
-        // A live client keeps its name: a managed record of this name for another address
-        // belongs to the lease that still holds that address. When no live lease holds it, the
-        // record is stale (or this client is moving to a new address) and is replaced.
-        foreach (RecordEntity candidate in existingByName)
-        {
-            LeaseEntity holder = await FindLiveHolderAsync(candidate, lease, stoppingToken);
-
-            if (holder is not null)
-                return await RefuseAsync(
-                    zone.Id,
-                    lease,
-                    label,
-                    ownerName,
-                    existingByAddress,
-                    $"the name is held by the active lease of client {holder.ClientIdentifier}",
-                    stoppingToken
-                );
-        }
+        string normalizedOwnerName = NormalizeName(ownerName);
 
         if (
             existingByAddress is not null
@@ -229,6 +225,76 @@ public class DhcpDnsRegistrationService(
         await ApplyAsync(zone.Id, [newRecord], recordsToRemove, stoppingToken);
 
         return DhcpDnsRegistrationResult.Registered(ownerName);
+    }
+
+    private async Task<(List<RecordEntity> ManagedAtName, string Conflict)> CheckOwnerNameAsync(
+        string ownerName,
+        IReadOnlyList<RecordEntity> zoneRecords,
+        List<RecordEntity> managedRecords,
+        RecordEntity existingByAddress,
+        LeaseEntity lease,
+        CancellationToken stoppingToken
+    )
+    {
+        string normalizedOwnerName = NormalizeName(ownerName);
+
+        // Static data wins even when its type differs from the address record. A CNAME in
+        // particular cannot share its owner with other data (RFC 1034 Section 3.6.2).
+        var staticTypes = zoneRecords
+            .Where(record =>
+                record.ManagedByFeature != RecordManagedByFeatureEnum.Dhcp
+                && NormalizeName(record.Name) == normalizedOwnerName
+            )
+            .Select(record => record.Type)
+            .Distinct()
+            .OrderBy(type => type)
+            .ToArray();
+        if (staticTypes.Length > 0)
+            return ([], $"the name holds static records of type {string.Join(", ", staticTypes)}");
+
+        List<RecordEntity> existingByName =
+        [
+            .. managedRecords.Where(record =>
+                !ReferenceEquals(record, existingByAddress)
+                && NormalizeName(record.Name) == normalizedOwnerName
+            ),
+        ];
+
+        // An active lease keeps its name. Records left by inactive leases can be replaced.
+        foreach (RecordEntity candidate in existingByName)
+        {
+            LeaseEntity holder = await FindLiveHolderAsync(candidate, lease, stoppingToken);
+            if (holder is not null)
+                return (
+                    [],
+                    $"the name is held by the active lease of client {holder.ClientIdentifier}"
+                );
+        }
+
+        return (existingByName, null);
+    }
+
+    private static string GetSuffixedOwnerName(
+        string label,
+        string zoneName,
+        string clientIdentifier
+    )
+    {
+        const int suffixLength = 7;
+        if (string.IsNullOrEmpty(clientIdentifier) || !DnsName.TryParse(zoneName, out DnsName zone))
+            return null;
+
+        // The sanitized label contains only ASCII. Reserve space for the hyphen, six hex digits
+        // and the label's wire length octet within the limits in RFC 1035 Section 3.1.
+        int maximumPrefixLength =
+            Math.Min(DnsName.MaximumLabelLength, DnsName.MaximumWireLength - zone.WireLength - 1)
+            - suffixLength;
+        if (maximumPrefixLength < 1)
+            return null;
+
+        string prefix = label[..Math.Min(label.Length, maximumPrefixLength)];
+        byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(clientIdentifier));
+        return $"{prefix}-{Convert.ToHexStringLower(hash.AsSpan(0, 3))}.{zoneName}";
     }
 
     /// <summary>

@@ -13,6 +13,11 @@ outside Forgejo.
 
 ### Added
 
+- **DHCP scopes can try a stable client suffix when a DNS name is taken.** Choose
+  the conflict policy on each scope. Existing scopes keep refusing conflicting
+  registrations by default. See [Register leased names in DNS](./pages/docs/guides/dhcp/dhcp.md#register-leased-names-in-dns)
+  ([#186](https://git.lantea.one/lantea-one/ninlil/issues/186)).
+
 - **Zones support master-file import and export.** Preview merge or replacement
   changes, create a primary zone from a file, and download zone records from
   the console. See [Zones and records](./README.md#zones-and-records)

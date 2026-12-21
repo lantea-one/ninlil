@@ -97,6 +97,12 @@ public static class MongoSchemaSteps
     public const string DhcpScopeAllocationPolicies = nameof(DhcpScopeAllocationPolicies);
 
     /// <summary>
+    ///     A server that ignores the host-name conflict policy can refuse registrations configured
+    ///     to use a suffix. Existing scope documents need no backfill.
+    /// </summary>
+    public const string DhcpScopeHostNameConflictPolicy = nameof(DhcpScopeHostNameConflictPolicy);
+
+    /// <summary>
     ///     This property contains every step this build knows, in the order they run.
     /// </summary>
     public static IReadOnlyList<string> Known { get; } =
@@ -113,5 +119,6 @@ public static class MongoSchemaSteps
         DiscoveredClients,
         NotificationChannelsReplaceWebhookSubscriptions,
         DhcpScopeAllocationPolicies,
+        DhcpScopeHostNameConflictPolicy,
     ];
 }

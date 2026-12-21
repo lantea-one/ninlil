@@ -197,6 +197,30 @@
           </div>
         </div>
 
+        @if (selectedDnsZoneId()) {
+          <div class="field full-width">
+            <label cLabel for="dhcp-scope-host-name-conflict-policy"
+              >Host name conflict policy</label
+            >
+            <select
+              cSelect
+              id="dhcp-scope-host-name-conflict-policy"
+              formControlName="hostNameConflictPolicy"
+              aria-describedby="dhcp-scope-host-name-conflict-policy-help"
+            >
+              <option [value]="hostNameConflictPolicies.Refuse">Refuse registration</option>
+              <option [value]="hostNameConflictPolicies.AppendSuffix">
+                Append a client suffix
+              </option>
+            </select>
+            <div cFormText id="dhcp-scope-host-name-conflict-policy-help">
+              <div>Refuse registration skips a client’s DNS record when the name is taken.</div>
+              <div>Append a client suffix tries a name with a stable suffix for that client.</div>
+              <div>Static records always take precedence.</div>
+            </div>
+          </div>
+        }
+
         <div class="field-row">
           <div class="field">
             <label cLabel for="dhcp-scope-boot-file-name">PXE boot file name</label>

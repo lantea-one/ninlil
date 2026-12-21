@@ -43,5 +43,6 @@ public class DhcpScopeDetailExample : IExamplesProvider<DhcpScopeDetail>
         {
             ExcludedRanges = ["192.168.1.155-192.168.1.159"],
             KnownClientsOnly = true,
+            HostNameConflictPolicy = DhcpHostNameConflictPolicyEnum.Refuse,
         };
 }

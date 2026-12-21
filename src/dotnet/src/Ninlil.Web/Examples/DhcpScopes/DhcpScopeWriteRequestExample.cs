@@ -1,3 +1,4 @@
+using Ninlil.Dhcp.Data.Abstractions.Enum;
 using Ninlil.Dns.Common.Enum;
 using Ninlil.Web.Models;
 using Swashbuckle.AspNetCore.Filters;
@@ -33,5 +34,6 @@ public class DhcpScopeWriteRequestExample : IExamplesProvider<DhcpScopeWriteRequ
         {
             ExcludedRanges = ["192.168.1.155-192.168.1.159"],
             KnownClientsOnly = true,
+            HostNameConflictPolicy = DhcpHostNameConflictPolicyEnum.Refuse,
         };
 }

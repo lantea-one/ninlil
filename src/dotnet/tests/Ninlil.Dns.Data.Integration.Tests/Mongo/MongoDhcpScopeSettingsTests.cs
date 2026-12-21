@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using MongoDB.Bson;
 using MongoDB.Driver;
 using Ninlil.Dhcp.Data.Abstractions.Entity;
+using Ninlil.Dhcp.Data.Abstractions.Enum;
 using Ninlil.Dhcp.Data.Abstractions.Repository;
 using Ninlil.Dns.Data.Integration.Tests.Fixtures;
 using Ninlil.Dns.Data.MongoDb;
@@ -44,5 +45,6 @@ public sealed class MongoDhcpScopeSettingsTests(MongoDbEngineFixture fixture)
         Assert.Equal("lan", scope.Name);
         Assert.Empty(scope.ExcludedRanges);
         Assert.False(scope.KnownClientsOnly);
+        Assert.Equal(DhcpHostNameConflictPolicyEnum.Refuse, scope.HostNameConflictPolicy);
     }
 }
