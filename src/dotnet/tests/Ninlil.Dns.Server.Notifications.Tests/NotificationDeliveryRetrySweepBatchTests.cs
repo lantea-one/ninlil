@@ -47,8 +47,8 @@ public sealed class NotificationDeliveryRetrySweepBatchTests
             IUnitOfWork unitOfWork = null
         )
         {
-            StaticOptionsMonitor<WebhookDeliveryOptions> options = new(
-                new WebhookDeliveryOptions { SweepInterval = sweepInterval }
+            StaticOptionsMonitor<NotificationDeliveryOptions> options = new(
+                new NotificationDeliveryOptions { SweepInterval = sweepInterval }
             );
 
             ServiceCollection services = new();
@@ -61,7 +61,7 @@ public sealed class NotificationDeliveryRetrySweepBatchTests
                 new WebhookCredentialProtector(new EphemeralDataProtectionProvider())
             );
             services.AddHttpClient(WebhookDeliveryService.HttpClientName);
-            services.AddSingleton<IOptionsMonitor<WebhookDeliveryOptions>>(options);
+            services.AddSingleton<IOptionsMonitor<NotificationDeliveryOptions>>(options);
             services.AddScoped<WebhookDeliveryService>();
 
             ServiceProvider provider = services.BuildServiceProvider();

@@ -54,7 +54,7 @@ namespace Ninlil.Dns.Server.Notifications;
 /// <param name="options">
 ///     The retry and backoff settings, read through <c>options.CurrentValue</c> each time they
 ///     are used, so a configuration change applies to the next backoff computation without a
-///     restart. <see cref="WebhookDeliveryOptions.RequestTimeout" /> is applied by the
+///     restart. <see cref="NotificationDeliveryOptions.RequestTimeout" /> is applied by the
 ///     <c>ConfigureHttpClient</c> callback in <c>ServiceCollectionNotificationsExtension</c>, which
 ///     also reads the monitor, each time a client is created for an attempt.
 /// </param>
@@ -65,7 +65,7 @@ public sealed class WebhookDeliveryService(
     IUnitOfWork unitOfWork,
     WebhookCredentialProtector credentialProtector,
     IHttpClientFactory httpClientFactory,
-    IOptionsMonitor<WebhookDeliveryOptions> options,
+    IOptionsMonitor<NotificationDeliveryOptions> options,
     ILogger<WebhookDeliveryService> logger
 )
 {
@@ -468,13 +468,13 @@ public sealed class WebhookDeliveryService(
 
     /// <summary>
     ///     This method computes the backoff before the attempt after
-    ///     <paramref name="completedAttemptNumber" />: <see cref="WebhookDeliveryOptions.InitialRetryDelay" />
+    ///     <paramref name="completedAttemptNumber" />: <see cref="NotificationDeliveryOptions.InitialRetryDelay" />
     ///     doubled after each failed attempt, capped at
-    ///     <see cref="WebhookDeliveryOptions.MaxRetryDelay" />.
+    ///     <see cref="NotificationDeliveryOptions.MaxRetryDelay" />.
     /// </summary>
     private TimeSpan ComputeBackoffDelay(int completedAttemptNumber)
     {
-        WebhookDeliveryOptions deliveryOptions = options.CurrentValue;
+        NotificationDeliveryOptions deliveryOptions = options.CurrentValue;
         double multiplier = Math.Pow(2, completedAttemptNumber - 1);
         double candidateMilliseconds =
             deliveryOptions.InitialRetryDelay.TotalMilliseconds * multiplier;

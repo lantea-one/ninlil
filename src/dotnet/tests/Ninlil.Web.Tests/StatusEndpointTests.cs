@@ -14,8 +14,8 @@ namespace Ninlil.Web.Tests;
 ///     This class covers <c>GET /status</c> over HTTP on the shared in-process host. A caller
 ///     without a token sees only the overall status; a caller with <c>status:read</c> (here the
 ///     bootstrap administrator, whose wildcard grants it) also gets one entry per health check,
-///     and all registered checks must be present. A dead-lettered webhook delivery saved
-///     through the repository must turn the <c>webhookDelivery</c> check Degraded.
+///     and all registered checks must be present. A dead-lettered notification delivery saved
+///     through the repository must turn the <c>notificationDelivery</c> check Degraded.
 /// </summary>
 [Collection(WebTestCollection.Name)]
 public class StatusEndpointTests(NinlilDnsWebApplicationFactory factory)
@@ -35,7 +35,7 @@ public class StatusEndpointTests(NinlilDnsWebApplicationFactory factory)
         "transports",
         "diskSpace",
         "cluster",
-        "webhookDelivery",
+        "notificationDelivery",
         "dhcpServices",
     ];
 
@@ -89,6 +89,7 @@ public class StatusEndpointTests(NinlilDnsWebApplicationFactory factory)
         StatusResponse status = await response.Content.ReadFromJsonAsync<StatusResponse>();
         Assert.False(string.IsNullOrWhiteSpace(status.Status));
         Assert.NotNull(status.Components);
+        Assert.DoesNotContain(status.Components, component => component.Name == "webhookDelivery");
 
         foreach (string expectedName in ExpectedCheckNames)
             Assert.Contains(status.Components, component => component.Name == expectedName);
@@ -102,12 +103,12 @@ public class StatusEndpointTests(NinlilDnsWebApplicationFactory factory)
     }
 
     [Fact]
-    public async Task Status_WithRecentDeadLetters_ReportsOnlyWebhookDeliveriesAsDegraded()
+    public async Task Status_WithRecentDeadLetters_ReportsAllChannelKindsAsDegraded()
     {
         string webhookName = $"status-check-webhook-{Guid.NewGuid():N}";
         string emailName = $"status-check-email-{Guid.NewGuid():N}";
 
-        // Both kinds have fresh dead letters, so the check must filter by kind as well as age.
+        // The same check covers failed deliveries from every channel kind.
         using (IServiceScope scope = factory.Services.CreateScope())
         {
             INotificationDeliveryRepository attemptRepository =
@@ -149,12 +150,12 @@ public class StatusEndpointTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         StatusResponse status = await response.Content.ReadFromJsonAsync<StatusResponse>();
-        StatusComponent webhookDeliveryComponent = Assert.Single(
+        StatusComponent notificationDeliveryComponent = Assert.Single(
             status.Components,
-            component => component.Name == "webhookDelivery"
+            component => component.Name == "notificationDelivery"
         );
-        Assert.Equal("Degraded", webhookDeliveryComponent.Status);
-        Assert.Contains(webhookName, webhookDeliveryComponent.Description);
-        Assert.DoesNotContain(emailName, webhookDeliveryComponent.Description);
+        Assert.Equal("Degraded", notificationDeliveryComponent.Status);
+        Assert.Contains(webhookName, notificationDeliveryComponent.Description);
+        Assert.Contains(emailName, notificationDeliveryComponent.Description);
     }
 }

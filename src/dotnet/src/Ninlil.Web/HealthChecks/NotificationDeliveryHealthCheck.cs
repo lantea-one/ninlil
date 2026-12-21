@@ -9,8 +9,8 @@ using Ninlil.Dns.Data.Abstractions.Routing;
 namespace Ninlil.Web.HealthChecks;
 
 /// <summary>
-///     This class implements the <c>webhookDelivery</c> health check of <c>GET /status</c>: has
-///     any webhook delivery used up its retries
+///     This class implements the <c>notificationDelivery</c> health check of <c>GET /status</c>: has
+///     any notification delivery used up its retries
 ///     (<see cref="NotificationDeliveryStatusEnum.DeadLettered" />) within
 ///     <see cref="RecentWindow" />? It uses the generic <c>ListAsync(predicate)</c> of
 ///     <see cref="INotificationDeliveryRepository" />, which both storage providers translate
@@ -29,7 +29,8 @@ namespace Ninlil.Web.HealthChecks;
 ///     </para>
 /// </summary>
 /// <param name="scopeFactory">The factory used to reach a scoped <see cref="INotificationDeliveryRepository" />.</param>
-public sealed class WebhookDeliveryHealthCheck(IServiceScopeFactory scopeFactory) : IHealthCheck
+public sealed class NotificationDeliveryHealthCheck(IServiceScopeFactory scopeFactory)
+    : IHealthCheck
 {
     /// <summary>
     ///     This field contains how far back the check looks for a dead-lettered delivery: one hour,
@@ -53,8 +54,7 @@ public sealed class WebhookDeliveryHealthCheck(IServiceScopeFactory scopeFactory
         IReadOnlyList<NotificationDeliveryEntity> recentlyDeadLettered =
             await attemptRepository.ListAsync(
                 attempt =>
-                    attempt.ChannelKind == NotificationChannelKindEnum.Webhook
-                    && attempt.Status == NotificationDeliveryStatusEnum.DeadLettered
+                    attempt.Status == NotificationDeliveryStatusEnum.DeadLettered
                     && attempt.CompletedAtUtc != null
                     && attempt.CompletedAtUtc >= cutoffUtc,
                 stoppingToken
@@ -62,10 +62,10 @@ public sealed class WebhookDeliveryHealthCheck(IServiceScopeFactory scopeFactory
 
         if (recentlyDeadLettered.Count == 0)
             return HealthCheckResult.Healthy(
-                "No webhook deliveries have exhausted their retries in the last hour."
+                "No notification deliveries have exhausted their retries in the last hour."
             );
 
-        List<string> affectedSubscriptionNames =
+        List<string> affectedChannelNames =
         [
             .. recentlyDeadLettered
                 .Select(attempt => attempt.ChannelName)
@@ -73,10 +73,10 @@ public sealed class WebhookDeliveryHealthCheck(IServiceScopeFactory scopeFactory
         ];
 
         return HealthCheckResult.Degraded(
-            $"{recentlyDeadLettered.Count} webhook "
+            $"{recentlyDeadLettered.Count} notification "
                 + (recentlyDeadLettered.Count == 1 ? "delivery has" : "deliveries have")
-                + " exhausted their retries in the last hour, affecting subscription(s): "
-                + $"{string.Join(", ", affectedSubscriptionNames)}."
+                + " exhausted their retries in the last hour, affecting channels: "
+                + $"{string.Join(", ", affectedChannelNames)}."
         );
     }
 }

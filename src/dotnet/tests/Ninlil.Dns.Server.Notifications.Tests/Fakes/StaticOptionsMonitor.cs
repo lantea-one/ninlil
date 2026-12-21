@@ -7,7 +7,7 @@ namespace Ninlil.Dns.Server.Notifications.Tests.Fakes;
 ///     This class is an <see cref="IOptionsMonitor{TOptions}" /> that always reports the same
 ///     <see cref="CurrentValue" /> and never calls <see cref="OnChange" /> listeners. The tests
 ///     use it to build a <see cref="Ninlil.Dns.Server.Notifications.WebhookDeliveryService" /> with
-///     fixed <c>WebhookDeliveryOptions</c> without the configuration system.
+///     fixed <c>NotificationDeliveryOptions</c> without the configuration system.
 /// </summary>
 /// <param name="value">The fixed value this monitor always reports.</param>
 public sealed class StaticOptionsMonitor<TOptions>(TOptions value) : IOptionsMonitor<TOptions>

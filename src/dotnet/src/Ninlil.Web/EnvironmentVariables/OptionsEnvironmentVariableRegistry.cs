@@ -143,7 +143,7 @@ public static class OptionsEnvironmentVariableRegistry
         // MAC vendor lookup's automatic IEEE registry refresh.
         new(typeof(MacVendorLookupOptions)),
         // Webhooks, backup, self-update, clustering.
-        new(typeof(WebhookDeliveryOptions)),
+        new(typeof(NotificationDeliveryOptions)),
         new(typeof(BackupOptions)),
         new(typeof(SelfUpdateOptions)),
         new(typeof(ClusterOptions)),

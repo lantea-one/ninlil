@@ -2,6 +2,7 @@ using System.Net;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
@@ -11,6 +12,7 @@ using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Configuration.EnvironmentVariables;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Options;
@@ -183,6 +185,44 @@ string runtimeConfigurationFilePath = RuntimeConfigurationFileSource.ResolvePath
     builder.Configuration,
     builder.Environment.ContentRootPath
 );
+bool migratedNotificationDeliverySettings;
+try
+{
+    migratedNotificationDeliverySettings =
+        await NotificationDeliverySettingsMigration.MigrateRuntimeFileAsync(
+            runtimeConfigurationFilePath
+        );
+    if (migratedNotificationDeliverySettings)
+    {
+        // The runtime file can already be loaded as appsettings.json. Reload now so options
+        // bind to the moved values without waiting for the JSON file watcher.
+        ((IConfigurationRoot)builder.Configuration).Reload();
+    }
+}
+catch (Exception exception)
+    when (exception
+            is IOException
+                or InvalidDataException
+                or UnauthorizedAccessException
+                or JsonException
+                or FormatException
+                or ArgumentException
+                or NotSupportedException
+    )
+{
+    StartupRefusalReporter.Report(
+        null,
+        "Ninlil.Web.Startup.NotificationDeliverySettingsMigration",
+        new DatabaseStartupRefusedException(
+            $"Cannot move the notification delivery settings in '{runtimeConfigurationFilePath}'. "
+                + "Check that the file is valid JSON and writable, or move DnsServer:Webhooks:Delivery "
+                + "to DnsServer:Notifications:Delivery before starting Ninlil."
+        )
+    );
+    Environment.ExitCode = DatabaseStartupRefusedException.ExitCode;
+    return;
+}
+
 RuntimeConfigurationFileSource.AddIfMissing(
     builder.Configuration.Sources,
     runtimeConfigurationFilePath,
@@ -816,7 +856,7 @@ if (
 
 // Each /status check reads state its subsystem already tracks (see Ninlil.Web.HealthChecks and
 // EndpointRouteBuilderStatusExtension.MapNinlilDnsStatus). For example, "cluster" reads the
-// peer registry as "forwarders" reads ForwarderHealthTracker, and "webhookDelivery" runs a cheap
+// peer registry as "forwarders" reads ForwarderHealthTracker, and "notificationDelivery" runs a cheap
 // query over the delivery-attempt history NotificationDeliveryRetrySweepService also reads.
 builder
     .Services.AddHealthChecks()
@@ -828,7 +868,7 @@ builder
     .AddCheck<TransportListenersHealthCheck>("transports")
     .AddCheck<DiskSpaceHealthCheck>("diskSpace")
     .AddCheck<ClusterHealthCheck>("cluster")
-    .AddCheck<WebhookDeliveryHealthCheck>("webhookDelivery")
+    .AddCheck<NotificationDeliveryHealthCheck>("notificationDelivery")
     .AddCheck<DhcpServiceHealthCheck>("dhcpServices");
 
 // NinlilExceptionHandler turns every exception into an RFC 7807 ProblemDetails response.
@@ -934,6 +974,14 @@ builder.Services.AddSwaggerGen(options =>
 
 WebApplication app = builder.Build();
 
+NotificationDeliverySettingsMigration.LogStartup(
+    app.Services.GetRequiredService<ILoggerFactory>()
+        .CreateLogger("Ninlil.Web.Startup.NotificationDeliverySettingsMigration"),
+    migratedNotificationDeliverySettings,
+    runtimeConfigurationFilePath,
+    app.Configuration
+);
+
 // The NINLIL_ environment-variable provider runs before any logging exists, so it cannot report
 // a variable it did not recognize. It is reported now, through the host's logger, so an operator
 // who mistyped a NINLIL_ name (or set one this registry does not know) sees it in the startup log
@@ -944,6 +992,7 @@ IReadOnlyList<string> unrecognizedApplicationVariableNames =
     ninlilEnvironmentVariableSource
         .Provider?.UnrecognizedVariableNames.Where(name =>
             !FrameworkEnvironmentVariableBootstrap.RecognizedVariableNames.Contains(name)
+            && !NotificationDeliverySettingsMigration.IsRetiredVariable(name)
         )
         .ToList()
     ?? [];

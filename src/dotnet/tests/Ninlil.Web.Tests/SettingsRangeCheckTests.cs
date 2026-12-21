@@ -687,7 +687,7 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
     private const string Rewrite = "/api/rewrite-settings";
     private const string SecondaryZoneRefresh = "/api/secondary-zone-refresh-settings";
     private const string ReverseProxy = "/api/reverse-proxy-settings";
-    private const string WebhookDelivery = "/api/webhook-delivery-settings";
+    private const string NotificationDelivery = "/api/notification-delivery-settings";
     private const string DnssecPolicy = "/api/dnssec-policy-settings";
     private const string ZoneSigning = "/api/zone-signing-settings";
     private const string OidcSso = "/api/sso-settings";
@@ -1130,26 +1130,26 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         await AssertAcceptedAsync(url, body);
 
     [Theory]
-    [InlineData(WebhookDelivery, "{\"initialRetryDelay\":\"00:00:00\"}", "initialRetryDelay")]
+    [InlineData(NotificationDelivery, "{\"initialRetryDelay\":\"00:00:00\"}", "initialRetryDelay")]
     [InlineData(
-        WebhookDelivery,
+        NotificationDelivery,
         "{\"initialRetryDelay\":\"49.17:02:47.295\"}",
         "initialRetryDelay"
     )]
-    [InlineData(WebhookDelivery, "{\"maxRetryDelay\":-1}", "maxRetryDelay")]
-    [InlineData(WebhookDelivery, "{\"maxRetryDelay\":\"49.17:02:47.295\"}", "maxRetryDelay")]
-    [InlineData(WebhookDelivery, "{\"requestTimeout\":\"00:00:00\"}", "requestTimeout")]
-    [InlineData(WebhookDelivery, "{\"requestTimeout\":\"24.20:31:23.648\"}", "requestTimeout")]
-    public async Task Patch_OnWebhookDeliverySettingsWithAnInvalidValue_ReturnsBadRequestAndWritesNothing(
+    [InlineData(NotificationDelivery, "{\"maxRetryDelay\":-1}", "maxRetryDelay")]
+    [InlineData(NotificationDelivery, "{\"maxRetryDelay\":\"49.17:02:47.295\"}", "maxRetryDelay")]
+    [InlineData(NotificationDelivery, "{\"requestTimeout\":\"00:00:00\"}", "requestTimeout")]
+    [InlineData(NotificationDelivery, "{\"requestTimeout\":\"24.20:31:23.648\"}", "requestTimeout")]
+    public async Task Patch_OnNotificationDeliverySettingsWithAnInvalidValue_ReturnsBadRequestAndWritesNothing(
         string url,
         string body,
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
     [Theory]
-    [InlineData(WebhookDelivery, "{\"initialRetryDelay\":\"49.17:02:47.294\"}")]
-    [InlineData(WebhookDelivery, "{\"requestTimeout\":\"24.20:31:23.647\"}")]
-    public async Task Patch_OnWebhookDeliverySettingsAtABoundary_IsAccepted(
+    [InlineData(NotificationDelivery, "{\"initialRetryDelay\":\"49.17:02:47.294\"}")]
+    [InlineData(NotificationDelivery, "{\"requestTimeout\":\"24.20:31:23.647\"}")]
+    public async Task Patch_OnNotificationDeliverySettingsAtABoundary_IsAccepted(
         string url,
         string body
     ) => await AssertAcceptedAsync(url, body);

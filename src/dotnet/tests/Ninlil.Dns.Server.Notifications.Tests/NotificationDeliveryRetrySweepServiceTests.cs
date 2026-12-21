@@ -18,7 +18,7 @@ namespace Ninlil.Dns.Server.Notifications.Tests;
 ///     This class tests <see cref="NotificationDeliveryRetrySweepService" /> on a SQLite-backed
 ///     <see cref="WebhookTestHost" /> with a local Kestrel server as the webhook receiver. Each
 ///     test calls <see cref="NotificationDeliveryRetrySweepService.SweepAsync" /> once instead of
-///     waiting for <see cref="WebhookDeliveryOptions.SweepInterval" />. It covers resuming a
+///     waiting for <see cref="NotificationDeliveryOptions.SweepInterval" />. It covers resuming a
 ///     due delivery to success or dead letter, three due rows resumed in parallel on one
 ///     context, the service loop surviving a failing sweep, and the retention query that removes old
 ///     completed rows.
@@ -175,8 +175,8 @@ public sealed class NotificationDeliveryRetrySweepServiceTests : IAsyncLifetime
         CapturingLogger<NotificationDeliveryRetrySweepService> logger = new();
         NotificationDeliveryRetrySweepService service = new(
             scopeFactory,
-            new StaticOptionsMonitor<WebhookDeliveryOptions>(
-                new WebhookDeliveryOptions { SweepInterval = TimeSpan.FromMilliseconds(200) }
+            new StaticOptionsMonitor<NotificationDeliveryOptions>(
+                new NotificationDeliveryOptions { SweepInterval = TimeSpan.FromMilliseconds(200) }
             ),
             logger
         );
@@ -199,8 +199,8 @@ public sealed class NotificationDeliveryRetrySweepServiceTests : IAsyncLifetime
         CapturingLogger<NotificationDeliveryRetrySweepService> logger = new();
         NotificationDeliveryRetrySweepService service = new(
             scopeFactory,
-            new StaticOptionsMonitor<WebhookDeliveryOptions>(
-                new WebhookDeliveryOptions { SweepInterval = TimeSpan.Zero }
+            new StaticOptionsMonitor<NotificationDeliveryOptions>(
+                new NotificationDeliveryOptions { SweepInterval = TimeSpan.Zero }
             ),
             logger
         );

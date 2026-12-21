@@ -5,12 +5,9 @@ using System.Text.Json.Nodes;
 namespace Ninlil.Web.Configuration;
 
 /// <summary>
-///     This class reads the runtime configuration file as raw JSON. Two callers need what the file
-///     holds and not what <c>IConfiguration</c> reports:
-///     <see cref="Startup.ConfigurationSecretMigrationService" /> (it moves plaintext secrets into
-///     their encrypted keys) and
-///     <see cref="ClusterSync.SettingsClusterConfigSyncSource" /> (it sends the values this node
-///     owns to a peer).
+///     Reads the runtime configuration file as raw JSON for startup migrations and cluster sync.
+///     The migrations update only values in the runtime file. The cluster sync source sends the
+///     settings this node owns to a peer.
 ///     <para>
 ///         <b>Why the file and not <c>IConfiguration</c>.</b> An environment variable overrides a
 ///         file value on the node that has it, and the binder cannot tell the two apart. A value

@@ -404,8 +404,8 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
             new FakeUnitOfWork(),
             _credentialProtector,
             BuildHttpClientFactory(),
-            new StaticOptionsMonitor<WebhookDeliveryOptions>(
-                new WebhookDeliveryOptions
+            new StaticOptionsMonitor<NotificationDeliveryOptions>(
+                new NotificationDeliveryOptions
                 {
                     InitialRetryDelay = TimeSpan.FromMilliseconds(10),
                     MaxRetryDelay = TimeSpan.FromMilliseconds(50),
@@ -432,8 +432,8 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
             new FakeUnitOfWork(),
             _credentialProtector,
             BuildHttpClientFactory(),
-            new StaticOptionsMonitor<WebhookDeliveryOptions>(
-                new WebhookDeliveryOptions
+            new StaticOptionsMonitor<NotificationDeliveryOptions>(
+                new NotificationDeliveryOptions
                 {
                     InitialRetryDelay = TimeSpan.FromMilliseconds(10),
                     MaxRetryDelay = TimeSpan.FromMilliseconds(50),
@@ -510,7 +510,7 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
         TimeSpan? maxRetryDelay = null
     )
     {
-        WebhookDeliveryOptions deliveryOptions = new()
+        NotificationDeliveryOptions deliveryOptions = new()
         {
             InitialRetryDelay = initialRetryDelay ?? TimeSpan.FromMilliseconds(20),
             MaxRetryDelay = maxRetryDelay ?? TimeSpan.FromMilliseconds(50),
@@ -523,7 +523,7 @@ public sealed class WebhookDeliveryServiceTests : IAsyncLifetime
             new FakeUnitOfWork(),
             _credentialProtector,
             BuildHttpClientFactory(),
-            new StaticOptionsMonitor<WebhookDeliveryOptions>(deliveryOptions),
+            new StaticOptionsMonitor<NotificationDeliveryOptions>(deliveryOptions),
             NullLogger<WebhookDeliveryService>.Instance
         );
     }

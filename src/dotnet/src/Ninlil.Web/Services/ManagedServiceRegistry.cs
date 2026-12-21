@@ -306,7 +306,7 @@ public sealed class ManagedServiceRegistry : IManagedServiceRegistry
                 isAlreadyRunning: true
             ),
             new ManagedServiceRegistration(
-                "webhook-delivery-retry-sweep",
+                "notification-delivery-retry-sweep",
                 ManagedServiceCategoryEnum.Background,
                 Resolve<NotificationDeliveryRetrySweepService>(),
                 isAlreadyRunning: true
