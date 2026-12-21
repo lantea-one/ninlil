@@ -5,7 +5,7 @@ namespace Ninlil.Dns.Server.Core.Resolution;
 ///     This interface is one engine that can answer a query. <see cref="DnsQueryDispatcher" />
 ///     offers each query to the registered resolvers in order until one claims it. The
 ///     implementations are, in order: <c>NotifyQueryResolver</c>, <c>DynamicUpdateQueryResolver</c>
-///     and <c>AuthoritativeQueryResolver</c> (Server.Authoritative), <c>ForwarderQueryResolver</c>
+///     and <c>AuthoritativeQueryResolver</c> (Server.Authoritative), <c>HostsFileQueryResolver</c> (Server.HostsFiles), <c>ForwarderQueryResolver</c>
 ///     (Server.Forwarding) and <c>RecursiveQueryResolver</c> (Server.Recursive). All of them sit
 ///     behind the same transports and <see cref="Pipeline.DnsQueryProcessingPipeline" />.
 ///     <para>

@@ -1,5 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Ninlil.Dns.Server.Core.Hygiene;
+using Ninlil.Dns.Server.Core.Resolution;
 
 // Define our namespace.
 namespace Ninlil.Dns.Server.HostsFiles.Extension;
@@ -7,7 +9,7 @@ namespace Ninlil.Dns.Server.HostsFiles.Extension;
 /// <summary>Shares the hosted loader's node-local snapshot between both DNS lookup paths and the status API.</summary>
 public static class ServiceCollectionHostsFilesExtension
 {
-    /// <summary>Registers the hosted loader, status and lookup table.</summary>
+    /// <summary>Registers hosts answers after authoritative zones and before upstream resolvers.</summary>
     public static IServiceCollection AddNinlilDnsServerHostsFiles(
         this IServiceCollection instance,
         IConfiguration configuration
@@ -50,6 +52,8 @@ public static class ServiceCollectionHostsFilesExtension
             services.GetRequiredService<HostsFileLoader>()
         );
         instance.AddHostedService(services => services.GetRequiredService<HostsFileLoader>());
+        instance.AddSingleton<IDnsQueryResolver, HostsFileQueryResolver>();
+        instance.AddSingleton<ILocalHostNameSource, HostsFileHostNameSource>();
         return instance;
     }
 

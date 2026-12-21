@@ -599,9 +599,9 @@ builder.Services.AddNinlilDnsServerCore(builder.Configuration);
 
 // An enabled TKEY resolver handles key exchanges before any zone or forwarding resolver.
 // Registration order matters for the IDnsQueryResolver implementations:
-// DnsQueryDispatcher tries them in registration order, so Authoritative comes before
-// Forwarding, which comes before Recursive (see ServiceCollectionForwardingExtension). An
-// authoritative answer wins, a configured forwarder is tried next, and iterative resolution is
+// DnsQueryDispatcher tries them in registration order, so authoritative zones win over
+// hosts files. For bare names, the local guard checks DHCP before hosts files.
+// Forwarding handles remaining queries before iterative resolution, which is
 // the last resort. Tsig and Dnssec come first because the zone-transfer and zone-signing
 // services depend on them. Each feature stays behind its Enable flag or per-zone settings;
 // registering it only makes it available.
