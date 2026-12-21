@@ -8,6 +8,7 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   AlertComponent,
@@ -29,6 +30,7 @@ import {
 import { IconDirective } from '@coreui/icons-angular';
 import { firstValueFrom } from 'rxjs';
 import {
+  DhcpHostNameConflictPolicyEnum,
   DhcpOptionCatalogEntryDetail,
   DhcpOptionCatalogService,
   DhcpOptionValueSourceEnum,
@@ -140,7 +142,8 @@ interface DhcpOptionRowViewState {
  * Lease durations are .NET `TimeSpan` strings, such as `1.00:00:00` for one day.
  *
  * <p>`dnsZoneId` is the zone leases from this scope register A/AAAA records in; the select offers
- * Primary and CloudPrimary zones, the only types registration works with. `bootFileName` and
+ * Primary and CloudPrimary zones, the only types registration works with. The conflict policy
+ * applies when the selected zone already has the client's name. `bootFileName` and
  * `nextServerAddress` are the PXE boot settings; a blank next server means this server's
  * address.
  *
@@ -232,11 +235,22 @@ export class DhcpScopeFormComponent implements OnInit {
     dnsServerAddresses: [''],
     comments: [''],
     dnsZoneId: [''],
+    hostNameConflictPolicy: this.formBuilder.control<DhcpHostNameConflictPolicyEnum>(
+      DhcpHostNameConflictPolicyEnum.Refuse,
+    ),
     bootFileName: [''],
     nextServerAddress: [''],
     kind: this.formBuilder.control<DhcpScopeKindEnum>(DhcpScopeKindEnum.AddressAssignment),
     delegatedPrefixLength: [null as number | null],
     options: this.formBuilder.array<DhcpScopeOptionRowFormGroup>([]),
+  });
+
+  /** The DNS policy values used by the scope write API. */
+  readonly hostNameConflictPolicies = DhcpHostNameConflictPolicyEnum;
+
+  /** The selected zone ID controls whether the DNS conflict policy is available. */
+  readonly selectedDnsZoneId = toSignal(this.form.controls.dnsZoneId.valueChanges, {
+    initialValue: this.form.controls.dnsZoneId.value,
   });
 
   /** The option rows' `FormArray`, for the template. */
@@ -422,6 +436,7 @@ export class DhcpScopeFormComponent implements OnInit {
       knownClientsOnly: value.knownClientsOnly,
       comments: value.comments || null,
       dnsZoneId: value.dnsZoneId || null,
+      hostNameConflictPolicy: value.hostNameConflictPolicy,
       bootFileName: value.bootFileName || null,
       nextServerAddress: value.nextServerAddress || null,
       kind: value.kind,
@@ -710,6 +725,8 @@ export class DhcpScopeFormComponent implements OnInit {
         knownClientsOnly: scope.knownClientsOnly ?? false,
         comments: scope.comments ?? '',
         dnsZoneId: scope.dnsZoneId ?? '',
+        hostNameConflictPolicy:
+          scope.hostNameConflictPolicy ?? DhcpHostNameConflictPolicyEnum.Refuse,
         bootFileName: scope.bootFileName ?? '',
         nextServerAddress: scope.nextServerAddress ?? '',
         kind: scope.kind ?? DhcpScopeKindEnum.AddressAssignment,
