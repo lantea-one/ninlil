@@ -161,6 +161,11 @@ public abstract class LeaseScopeIdMigrationTestsBase(EngineFixtureBase fixture)
             await using AsyncServiceScope scope = database.Services.CreateAsyncScope();
             ILeaseRepository leases = scope.ServiceProvider.GetRequiredService<ILeaseRepository>();
 
+            DhcpScopeEntity upgraded = await scope
+                .ServiceProvider.GetRequiredService<IDhcpScopeRepository>()
+                .GetByIdAsync(lan);
+            Assert.Empty(upgraded.ExcludedRanges);
+            Assert.False(upgraded.KnownClientsOnly);
             Assert.Equal(2, (await leases.ListByScopeIdAsync(lan)).Count);
             LeaseEntity guestLease = Assert.Single(await leases.ListByScopeIdAsync(guest));
             Assert.Equal("guest", guestLease.ScopeName);

@@ -36,6 +36,14 @@ public class DhcpScopeConfiguration : IEntityTypeConfiguration<DhcpScopeEntity>
         builder.Property(scope => scope.ProtocolVersion).HasConversion<string>().HasMaxLength(16);
         builder.Property(scope => scope.Kind).HasConversion<string>().HasMaxLength(32);
 
+        // Existing scopes keep their full pool and continue to accept new clients.
+        builder
+            .Property(scope => scope.ExcludedRanges)
+            .HasConversion(new JsonStringListValueConverter(), new JsonStringListValueComparer())
+            .IsRequired()
+            .HasDefaultValueSql("('[]')");
+        builder.Property(scope => scope.KnownClientsOnly).HasDefaultValue(false);
+
         builder
             .Property(scope => scope.GatewayAddresses)
             .HasConversion(new JsonStringListValueConverter(), new JsonStringListValueComparer());

@@ -149,6 +149,12 @@ partial class NinlilDnsContextModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("DnsZoneId")
                     .HasColumnType("uuid");
 
+                b.Property<string>("ExcludedRanges")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("text")
+                    .HasDefaultValueSql("('[]')");
+
                 b.Property<string>("GatewayAddresses")
                     .HasColumnType("text");
 
@@ -159,6 +165,11 @@ partial class NinlilDnsContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(32)
                     .HasColumnType("character varying(32)");
+
+                b.Property<bool>("KnownClientsOnly")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false);
 
                 b.Property<TimeSpan>("MaxLeaseDuration")
                     .HasColumnType("interval");
