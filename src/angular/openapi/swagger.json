@@ -27928,6 +27928,212 @@
         ]
       }
     },
+    "/api/zones/{id}/export": {
+      "get": {
+        "tags": [
+          "Zones"
+        ],
+        "summary": "Downloads the stored zone records as a DNS master file. Requires `zones:read`.",
+        "operationId": "apiZonesIdExportGet",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/dns": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
+      }
+    },
+    "/api/zones/{id}/import": {
+      "post": {
+        "tags": [
+          "Zones"
+        ],
+        "summary": "Previews or applies a DNS master file to a primary zone. Requires `zones:write`.",
+        "operationId": "apiZonesIdImportPost",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZoneFileImportRequest"
+              },
+              "example": {
+                "text": "$ORIGIN example.test.\n$TTL 3600\n@ IN SOA ns hostmaster 1 3600 600 604800 300\n@ IN NS ns\nns IN A 192.0.2.53",
+                "origin": null,
+                "mode": "Merge",
+                "dryRun": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoneFileImportResult"
+                },
+                "example": {
+                  "zoneId": null,
+                  "origin": "example.test.",
+                  "added": 3,
+                  "removed": 0,
+                  "unchanged": 0,
+                  "warnings": [ ],
+                  "dryRun": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
+      }
+    },
+    "/api/zones/import": {
+      "post": {
+        "tags": [
+          "Zones"
+        ],
+        "summary": "Previews or creates a primary zone from a DNS master file. Requires `zones:write`.",
+        "operationId": "apiZonesImportPost",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZoneFileImportRequest"
+              },
+              "example": {
+                "text": "$ORIGIN example.test.\n$TTL 3600\n@ IN SOA ns hostmaster 1 3600 600 604800 300\n@ IN NS ns\nns IN A 192.0.2.53",
+                "origin": null,
+                "mode": "Merge",
+                "dryRun": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoneFileImportResult"
+                },
+                "example": {
+                  "zoneId": null,
+                  "origin": "example.test.",
+                  "added": 3,
+                  "removed": 0,
+                  "unchanged": 0,
+                  "warnings": [ ],
+                  "dryRun": true
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoneFileImportResult"
+                },
+                "example": {
+                  "zoneId": null,
+                  "origin": "example.test.",
+                  "added": 3,
+                  "removed": 0,
+                  "unchanged": 0,
+                  "warnings": [ ],
+                  "dryRun": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
+      }
+    },
     "/api/zones/{id}/catalog-members": {
       "get": {
         "tags": [
@@ -37737,6 +37943,74 @@
         },
         "additionalProperties": false,
         "description": "This class wraps one page of a larger list, the shape the paginated list endpoints return.\nPaging is by offset and limit: with a capped page size that is enough at homelab and\nsmall-office scale, so cursor-based paging is not needed."
+      },
+      "ZoneFileImportMode": {
+        "enum": [
+          "Merge",
+          "Replace"
+        ],
+        "type": "string"
+      },
+      "ZoneFileImportRequest": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The master file, up to 4 MiB of UTF-8 text.",
+            "nullable": true
+          },
+          "origin": {
+            "type": "string",
+            "description": "The starting origin. Defaults to the target zone or the first $ORIGIN for a new zone.",
+            "nullable": true
+          },
+          "mode": {
+            "$ref": "#/components/schemas/ZoneFileImportMode"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "Whether to preview the changes without writing. Defaults to true."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Supplies DNS master-file text for import or a preview of the record changes."
+      },
+      "ZoneFileImportResult": {
+        "type": "object",
+        "properties": {
+          "zoneId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "origin": {
+            "type": "string",
+            "nullable": true
+          },
+          "added": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "removed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unchanged": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "dryRun": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
       },
       "ZonePtrReconciliationResponse": {
         "type": "object",
