@@ -1026,7 +1026,7 @@ const SETTINGS_PAGES = [
   'recursive', 'transports', 'filtering', 'hygiene', 'forwarding', 'rewrites', 'rate-limiting', 'outbound-query', 'client-subnet',
   'dns64', 'cluster', 'blocked-services', 'safe-search', 'event-broker', 'dns-cookies', 'query-logging', 'reverse-proxy',
   'appearance', 'acme', 'smtp', 'sso', 'dnssec-policy', 'dnssec-key-rollover', 'identity', 'web-listen', 'ptr-sync',
-  'zone-signing', 'notify', 'zone-transfer', 'zone-transfer-client', 'secondary-zone-refresh', 'tsig', 'webhook-delivery',
+  'zone-signing', 'notify', 'zone-transfer', 'zone-transfer-client', 'secondary-zone-refresh', 'tsig', 'notification-delivery',
   'pipeline', 'branding', 'admin-login-rate-limit', 'client-presence', 'mac-vendors', 'self-update', 'dhcp',
 ];
 

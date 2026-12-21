@@ -43,7 +43,7 @@ export interface SettingsNavGroup {
  *   transfers, secondary zone refresh and TSIG, which all serve zone operations.
  * - `Identity & Access`: local account policy, SSO and admin-login rate limiting.
  * - `Integrations & Delivery`: connections to outside systems (event broker, reverse proxy, ACME,
- *   SMTP, webhook delivery).
+ *   SMTP, notification delivery).
  * - `System`: storage engine, cluster, web listener, appearance, branding and self-update.
  * - `DHCP`: the DHCP server settings, a separate protocol family with one page.
  */
@@ -161,8 +161,8 @@ export const SETTINGS_NAV_GROUPS: readonly SettingsNavGroup[] = [
       { label: 'ACME / Certificates', path: '/settings/acme', permission: 'acmesettings:read' },
       { label: 'SMTP', path: '/settings/smtp', permission: 'smtpsettings:read' },
       {
-        label: 'Webhook Delivery',
-        path: '/settings/webhook-delivery',
+        label: 'Notification Delivery',
+        path: '/settings/notification-delivery',
         permission: 'notificationdeliverysettings:read',
       },
     ],

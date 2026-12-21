@@ -14,22 +14,20 @@ import {
   SpinnerComponent,
 } from '@coreui/angular';
 import { firstValueFrom } from 'rxjs';
-import { WebhookDeliverySettingsService } from '../../../api-client';
+import { NotificationDeliverySettingsService } from '../../../api-client';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { IfPermissionDirective } from '../../../shared/if-permission/if-permission.directive';
 
 /**
- * This component is the "Webhook Delivery" settings page (`/settings/webhook-delivery`). It edits
- * `WebhookDeliveryOptions` through `GET` and `PATCH /api/webhook-delivery-settings`
- * (`notificationdeliverysettings:read`, `notificationdeliverysettings:write`): the retry backoff and HTTP
- * timeout shared by every webhook delivery. Each subscription's `MaxDeliveryAttempts` is set on
- * the subscription itself. The retry delays apply to the next attempt; `requestTimeout` applies
- * when the HTTP handler is next rebuilt (about every two minutes). The backend's note says which
- * applies.
+ * This component is the "Notification Delivery" settings page (`/settings/notification-delivery`). It edits
+ * `NotificationDeliveryOptions` through `GET` and `PATCH /api/notification-delivery-settings`
+ * with `notificationdeliverysettings:read` and `notificationdeliverysettings:write`. The
+ * retry delays apply to the next retry. Webhook requests use the new timeout when the
+ * HTTP handler is rebuilt.
  */
 @Component({
-  selector: 'app-webhook-delivery-settings',
+  selector: 'app-notification-delivery-settings',
   imports: [
     IfPermissionDirective,
     ReactiveFormsModule,
@@ -45,11 +43,11 @@ import { IfPermissionDirective } from '../../../shared/if-permission/if-permissi
     FormTextDirective,
     SpinnerComponent,
   ],
-  templateUrl: './webhook-delivery-settings.component.html',
-  styleUrl: './webhook-delivery-settings.component.scss',
+  templateUrl: './notification-delivery-settings.component.html',
+  styleUrl: './notification-delivery-settings.component.scss',
 })
-export class WebhookDeliverySettingsComponent implements OnInit {
-  private readonly webhookDeliveryApi = inject(WebhookDeliverySettingsService);
+export class NotificationDeliverySettingsComponent implements OnInit {
+  private readonly notificationDeliveryApi = inject(NotificationDeliverySettingsService);
   private readonly notification = inject(NotificationService);
   private readonly formBuilder = inject(NonNullableFormBuilder);
 
@@ -76,12 +74,14 @@ export class WebhookDeliverySettingsComponent implements OnInit {
 
     try {
       const result = await firstValueFrom(
-        this.webhookDeliveryApi.apiWebhookDeliverySettingsPatch({ body: this.form.getRawValue() }),
+        this.notificationDeliveryApi.apiNotificationDeliverySettingsPatch({
+          body: this.form.getRawValue(),
+        }),
       );
-      this.notification.success(result.note ?? 'Webhook delivery settings saved.');
+      this.notification.success(result.note ?? 'Notification delivery settings saved.');
     } catch (error) {
       this.errorMessage.set(
-        extractErrorMessage(error, 'Could not save webhook delivery settings.'),
+        extractErrorMessage(error, 'Could not save notification delivery settings.'),
       );
     } finally {
       this.submitting.set(false);
@@ -94,7 +94,7 @@ export class WebhookDeliverySettingsComponent implements OnInit {
 
     try {
       const settings = await firstValueFrom(
-        this.webhookDeliveryApi.apiWebhookDeliverySettingsGet(),
+        this.notificationDeliveryApi.apiNotificationDeliverySettingsGet(),
       );
       this.form.patchValue({
         initialRetryDelay: settings.initialRetryDelay ?? '00:00:01',
@@ -103,7 +103,7 @@ export class WebhookDeliverySettingsComponent implements OnInit {
       });
     } catch (error) {
       this.errorMessage.set(
-        extractErrorMessage(error, 'Could not load webhook delivery settings.'),
+        extractErrorMessage(error, 'Could not load notification delivery settings.'),
       );
     } finally {
       this.loading.set(false);

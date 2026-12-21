@@ -1050,10 +1050,10 @@ export const routes: Routes = [
             canActivate: [permissionGuard('tsigsettings:read')],
           },
           {
-            path: 'webhook-delivery',
+            path: 'notification-delivery',
             loadComponent: () =>
-              import('./features/settings/webhook-delivery-settings/webhook-delivery-settings.component').then(
-                (m) => m.WebhookDeliverySettingsComponent,
+              import('./features/settings/notification-delivery-settings/notification-delivery-settings.component').then(
+                (m) => m.NotificationDeliverySettingsComponent,
               ),
             canActivate: [permissionGuard('notificationdeliverysettings:read')],
           },
