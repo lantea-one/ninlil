@@ -7,18 +7,16 @@ namespace Ninlil.Dns.Data.MongoDb.Maintenance;
 /// <summary>
 ///     This class moves the single identifier of a legacy known-client document into the
 ///     <c>NinlilDnsClientAddresses</c> collection. It is the MongoDB counterpart of the data copy
-///     in the relational <c>AddDnsClientAddresses</c> migration. Legacy device documents hold one
-///     identifier as top-level <c>ClientIdentifier</c>/<c>ProtocolVersion</c> fields, which the
-///     <see cref="Abstractions.Entity.DnsClientEntity" /> class map no longer has (extra elements
-///     are ignored, so the documents still load). Identity lookups go through the address
-///     collection, so without this backfill an upgraded MongoDB installation would lose every
-///     device's identity.
+///     in the relational <c>AddDnsClientAddresses</c> migration.
+///     The <see cref="Abstractions.Entity.DnsClientEntity" /> class map ignores the top-level
+///     <c>ClientIdentifier</c> and <c>ProtocolVersion</c> fields on legacy documents. Identity
+///     lookups need those values in the address collection.
 ///     <para>
 ///         MongoDB has no migrations, so this runs at every startup and is idempotent. It only
 ///         touches documents that still have the legacy <c>ClientIdentifier</c> field and removes
 ///         that field (and <c>ProtocolVersion</c>) once the address document exists. The device's
 ///         <c>_id</c> is reused as the address document's <c>_id</c>, which is unique because a
-///         legacy device had one identifier. <c>CreatedAtUtc</c>, <c>ProtocolVersion</c> and
+///         each legacy device has one identifier. <c>CreatedAtUtc</c>, <c>ProtocolVersion</c> and
 ///         <c>OriginatingNodeId</c> are copied as raw BSON, so they are serialized as the address
 ///         class map would write them.
 ///     </para>
