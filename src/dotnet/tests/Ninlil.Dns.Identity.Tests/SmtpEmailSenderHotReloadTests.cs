@@ -19,6 +19,10 @@ namespace Ninlil.Dns.Identity.Tests;
 /// </summary>
 public class SmtpEmailSenderHotReloadTests
 {
+    /// <summary>
+    ///     Counts outgoing loopback connections and proves an existing sender resolves the new SMTP
+    ///     endpoint after an options update.
+    /// </summary>
     [Fact]
     public async Task SendAsync_OnTheSameConstructedInstance_ConnectsToWhicheverHostAndPortIsCurrentlyConfigured()
     {
@@ -28,9 +32,7 @@ public class SmtpEmailSenderHotReloadTests
         await using FakeTcpEndpoint endpointA = FakeTcpEndpoint.Start();
         await using FakeTcpEndpoint endpointB = FakeTcpEndpoint.Start();
 
-        // A directory for this test rather than the shared temp directory: the file watcher
-        // behind reloadOnChange reports every change in the directory it watches, and on a busy
-        // machine unrelated churn there can overflow its queue and drop the change we wait for.
+        // An isolated directory keeps unrelated changes from overflowing the file watcher queue.
         string directory = Directory.CreateTempSubdirectory("ninlil-dns-smtp-hot-reload-").FullName;
         string path = Path.Combine(directory, "appsettings.json");
 

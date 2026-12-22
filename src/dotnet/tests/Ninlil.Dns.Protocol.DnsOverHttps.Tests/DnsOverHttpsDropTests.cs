@@ -27,13 +27,20 @@ namespace Ninlil.Dns.Protocol.DnsOverHttps.Tests;
 /// </summary>
 public sealed class DnsOverHttpsDropTests
 {
+    /// <summary>
+    ///     Denies individual requests to exercise the HTTP response for a rate-limited query.
+    /// </summary>
     private sealed class DenyLimiter : IDnsRateLimiter
     {
+        /// <summary>Denies the per-client rate check on every call.</summary>
         public ValueTask<bool> TryAcquireAsync(
             IPAddress remoteAddress,
             CancellationToken stoppingToken = default
         ) => ValueTask.FromResult(false);
 
+        /// <summary>
+        ///     Allows subnet traffic so the per-client limit determines the outcome.
+        /// </summary>
         public ValueTask<DnsSubnetRateLimitDecisionEnum> CheckSubnetLimitAsync(
             IPAddress remoteAddress,
             bool isUdp,
@@ -41,6 +48,9 @@ public sealed class DnsOverHttpsDropTests
         ) => ValueTask.FromResult(DnsSubnetRateLimitDecisionEnum.Allow);
     }
 
+    /// <summary>
+    ///     Denies the client before domain resolution to exercise the HTTP connection abort path.
+    /// </summary>
     private sealed class DenyClientFilterEngine : IDnsFilterEngine
     {
         /// <inheritdoc />
@@ -52,12 +62,16 @@ public sealed class DnsOverHttpsDropTests
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException();
 
+        /// <summary>Denies any client at the initial pipeline filter check.</summary>
         public ValueTask<DnsFilterDecision> EvaluateClientAsync(
             IPAddress remoteAddress,
             CancellationToken stoppingToken = default,
             string clientId = null
         ) => ValueTask.FromResult(DnsFilterDecision.Denied("test denial"));
 
+        /// <summary>
+        ///     Allows any question name so domain filtering introduces no second denial.
+        /// </summary>
         public ValueTask<DnsFilterDecision> EvaluateDomainAsync(
             DnsName queriedName,
             IPAddress remoteAddress,
@@ -65,6 +79,9 @@ public sealed class DnsOverHttpsDropTests
             string clientId = null
         ) => ValueTask.FromResult(DnsFilterDecision.Allowed);
 
+        /// <summary>
+        ///     Allows any response so response filtering introduces no second denial.
+        /// </summary>
         public ValueTask<DnsFilterDecision> EvaluateResponseAsync(
             DnsMessage response,
             IPAddress remoteAddress,
@@ -72,19 +89,30 @@ public sealed class DnsOverHttpsDropTests
             string clientId = null
         ) => ValueTask.FromResult(DnsFilterDecision.Allowed);
 
+        /// <summary>
+        ///     Returns the request unchanged as a placeholder for the unused synthetic-answer path.
+        /// </summary>
         public DnsMessage BuildDeniedResponse(DnsMessage request) => request;
     }
 
+    /// <summary>Fails during resolution to exercise the HTTP server error path.</summary>
     private sealed class ThrowingResolver : IDnsQueryResolver
     {
+        /// <summary>
+        ///     Throws an InvalidOperationException for each query that reaches the resolver.
+        /// </summary>
         public ValueTask<DnsQueryResolution> TryResolveAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default
         ) => throw new InvalidOperationException("resolver failure");
     }
 
+    /// <summary>
+    ///     Discards pipeline events so the tests can focus on HTTP outcomes and deadlines.
+    /// </summary>
     private sealed class NoOpEventPublisher : IDnsServerEventPublisher
     {
+        /// <summary>Ignores the supplied event.</summary>
         public void Publish(IDnsServerEvent domainEvent) { }
     }
 
@@ -198,6 +226,7 @@ public sealed class DnsOverHttpsDropTests
         return content;
     }
 
+    /// <summary>A per-client limit returns HTTP 429 within the response deadline.</summary>
     [Fact]
     public async Task ARateLimitedQueryGets429Promptly()
     {
@@ -210,6 +239,7 @@ public sealed class DnsOverHttpsDropTests
         Assert.True(elapsed < TimeSpan.FromSeconds(1), $"took {elapsed}");
     }
 
+    /// <summary>An undecodable DNS body returns HTTP 400 within the response deadline.</summary>
     [Fact]
     public async Task AMalformedMessageGets400Promptly()
     {
@@ -219,6 +249,9 @@ public sealed class DnsOverHttpsDropTests
         Assert.True(elapsed < TimeSpan.FromSeconds(1), $"took {elapsed}");
     }
 
+    /// <summary>
+    ///     An explicitly denied client sees the connection close without an HTTP response.
+    /// </summary>
     [Fact]
     public async Task ADeniedClientConnectionIsAbortedWithNoResponsePromptly()
     {
@@ -231,6 +264,7 @@ public sealed class DnsOverHttpsDropTests
         Assert.True(elapsed < TimeSpan.FromSeconds(1), $"took {elapsed}");
     }
 
+    /// <summary>A resolver exception returns HTTP 500 within the response deadline.</summary>
     [Fact]
     public async Task AnInternalFailureGets500Promptly()
     {

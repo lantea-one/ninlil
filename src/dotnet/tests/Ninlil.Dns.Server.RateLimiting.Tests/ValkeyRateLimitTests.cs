@@ -367,6 +367,10 @@ public sealed class ValkeyRateLimitTests
         private int errors;
         private volatile bool fail;
 
+        /// <summary>
+        ///     Uses the supplied database and counter store or creates in-memory substitutes for the
+        ///     test.
+        /// </summary>
         public CounterConnection(
             IDatabase database = null,
             ConcurrentDictionary<string, long> counts = null
@@ -432,6 +436,10 @@ public sealed class ValkeyRateLimitTests
         /// <inheritdoc />
         public string Key(string suffix) => $"{Prefix}:{suffix}";
 
+        /// <summary>
+        ///     Updates the fixture counter and includes simulated peer spend, or throws the configured
+        ///     failure.
+        /// </summary>
         public long Execute(string key, long delta)
         {
             if (Fail)

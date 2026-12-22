@@ -12,6 +12,10 @@ public sealed class ClusterCollisionRenamerTests
 {
     private static readonly Guid Node = Guid.Parse("bbbbbbbb-0000-0000-0000-000000000001");
 
+    /// <summary>
+    ///     The conflict suffix includes all thirty-two node ID digits to keep otherwise identical
+    ///     names distinct.
+    /// </summary>
     [Fact]
     public void BuildRenamedValue_AShortName_AppendsTheConflictSuffixWithTheNodeIdAsThirtyTwoHexDigits()
     {
@@ -21,6 +25,10 @@ public sealed class ClusterCollisionRenamerTests
         Assert.Equal(renamed, ClusterCollisionRenamer.BuildRenamedValue("admin", Node));
     }
 
+    /// <summary>
+    ///     The output meets the storage length limit by trimming the base name while retaining the
+    ///     full origin suffix.
+    /// </summary>
     [Fact]
     public void BuildRenamedValue_ANameTooLongForTheColumn_ShortensTheNameAndKeepsTheSuffix()
     {
@@ -30,6 +38,9 @@ public sealed class ClusterCollisionRenamerTests
         Assert.EndsWith($"-conflict-{Node:N}", renamed, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    ///     An empty node ID cannot identify the origin of a collision and is rejected.
+    /// </summary>
     [Fact]
     public void BuildRenamedValue_AnAllZeroNodeId_IsRefused()
     {

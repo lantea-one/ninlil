@@ -36,6 +36,10 @@ public sealed class RemainingAppliersTests : IDisposable
     private readonly NinlilDnsContext _context;
     private readonly EntityFrameworkUnitOfWork _unitOfWork;
 
+    /// <summary>
+    ///     Initializes SQLite storage for exercising incoming configurations through the
+    ///     corresponding appliers.
+    /// </summary>
     public RemainingAppliersTests()
     {
         DbContextOptionsBuilder<NinlilDnsContext> optionsBuilder = new();
@@ -54,6 +58,9 @@ public sealed class RemainingAppliersTests : IDisposable
         TemporaryFiles.DeleteSqliteDatabase(_databasePath);
     }
 
+    /// <summary>
+    ///     The replicated rule keeps its network range and recursion capability after persistence.
+    /// </summary>
     [Fact]
     public async Task AccessControlRuleApplierCreatesARuleFromAnIncomingEnvelope()
     {
@@ -94,6 +101,10 @@ public sealed class RemainingAppliersTests : IDisposable
         Assert.Equal(DnsAccessControlCapabilityEnum.RecursionAccess, rule.Capabilities);
     }
 
+    /// <summary>
+    ///     The incoming global rewrite retains its source domain and destination address in
+    ///     storage.
+    /// </summary>
     [Fact]
     public async Task RewriteApplierCreatesARewriteFromAnIncomingEnvelope()
     {
@@ -128,6 +139,9 @@ public sealed class RemainingAppliersTests : IDisposable
         Assert.Equal("203.0.113.5", rewrite.Target);
     }
 
+    /// <summary>
+    ///     The forwarder stores the supplied definition under the incoming entity key.
+    /// </summary>
     [Fact]
     public async Task ForwarderApplierCreatesAForwarderFromAnIncomingEnvelope()
     {
@@ -162,6 +176,9 @@ public sealed class RemainingAppliersTests : IDisposable
         Assert.Equal("1.1.1.1", forwarder.DefinitionString);
     }
 
+    /// <summary>
+    ///     An entry cannot create a dangling reference while its list is absent from the receiver.
+    /// </summary>
     [Fact]
     public async Task FilterListEntryApplierSkipsAnEntryWhoseOwningListDoesNotExistLocallyYet()
     {
@@ -202,6 +219,9 @@ public sealed class RemainingAppliersTests : IDisposable
         Assert.Null(await entryRepository.GetByIdAsync(entryId));
     }
 
+    /// <summary>
+    ///     An entry whose list is already present keeps that parent ID and its incoming value.
+    /// </summary>
     [Fact]
     public async Task FilterListEntryApplierCreatesAnEntryOnceItsOwningListAlreadyExists()
     {

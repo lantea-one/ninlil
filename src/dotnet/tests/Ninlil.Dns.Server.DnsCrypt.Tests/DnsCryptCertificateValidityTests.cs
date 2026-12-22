@@ -15,6 +15,10 @@ public class DnsCryptCertificateValidityTests
     private static DnsCryptCertificate Certificate() =>
         new(DnsCryptEsVersion.XChaCha20Poly1305, [], [], 1, Start, End, []);
 
+    /// <summary>
+    ///     Checks that the final validity second includes every millisecond and expiry begins at
+    ///     the next second boundary.
+    /// </summary>
     [Fact]
     public void IsValidAt_ThroughoutTheSecondNamedByTsEnd_IsTrue()
     {
@@ -27,6 +31,10 @@ public class DnsCryptCertificateValidityTests
         Assert.False(certificate.IsExpiredAt(End.AddMilliseconds(999)));
     }
 
+    /// <summary>
+    ///     Checks that a future certificate is outside its validity window without being considered
+    ///     expired.
+    /// </summary>
     [Fact]
     public void IsValidAt_FromTheSecondNamedByTsStart_IsTrue()
     {

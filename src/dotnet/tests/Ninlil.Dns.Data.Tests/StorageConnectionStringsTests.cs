@@ -11,6 +11,10 @@ namespace Ninlil.Dns.Data.Tests;
 /// </summary>
 public sealed class StorageConnectionStringsTests
 {
+    /// <summary>
+    ///     The shared connection descriptor reflects the replacement topology after the storage
+    ///     switch.
+    /// </summary>
     [Fact]
     public void Replace_MakesTheSingletonDescribeTheNewStrings()
     {

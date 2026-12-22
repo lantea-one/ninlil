@@ -93,6 +93,10 @@ public class DnsRewriteEngineNoDataTests
         return engine.TryBuildNoDataForNxDomainAsync(request, resolved).AsTask();
     }
 
+    /// <summary>
+    ///     Turns an empty NXDOMAIN for an AAAA query into an empty successful reply when a matching
+    ///     A rule establishes the name.
+    /// </summary>
     [Fact]
     public async Task ARewrite_ForAnAaaaQueryThatResolvedNxdomain_AnswersNoErrorWithNoAnswers()
     {
@@ -113,6 +117,10 @@ public class DnsRewriteEngineNoDataTests
         Assert.Single(response.Questions);
     }
 
+    /// <summary>
+    ///     Keeps the name present for an A query under a matching AAAA rule without synthesizing an
+    ///     address record.
+    /// </summary>
     [Fact]
     public async Task AaaaRewrite_ForAnAQueryThatResolvedNxdomain_AnswersNoError()
     {
@@ -129,6 +137,9 @@ public class DnsRewriteEngineNoDataTests
         Assert.Empty(response.Answers);
     }
 
+    /// <summary>
+    ///     Returns success for a TXT lookup when a matching address rule establishes the owner.
+    /// </summary>
     [Fact]
     public async Task ARewrite_ForATxtQueryThatResolvedNxdomain_AnswersNoError()
     {
@@ -144,6 +155,10 @@ public class DnsRewriteEngineNoDataTests
         Assert.Equal(DnsResponseCodeEnum.NoError, response.ResponseCode);
     }
 
+    /// <summary>
+    ///     Preserves an upstream answer of the requested type even when an address rule also
+    ///     applies.
+    /// </summary>
     [Fact]
     public async Task ARewrite_ForAnAaaaQueryThatResolvedWithData_IsNotConverted()
     {
@@ -170,6 +185,9 @@ public class DnsRewriteEngineNoDataTests
         Assert.Null(await ConvertAsync(fixture, request, resolved));
     }
 
+    /// <summary>
+    ///     Keeps NXDOMAIN attached to the missing destination in an existing CNAME chain.
+    /// </summary>
     [Fact]
     public async Task NxdomainWithAnAnswer_ACnameChainToAMissingName_IsNotConverted()
     {
@@ -186,6 +204,9 @@ public class DnsRewriteEngineNoDataTests
         Assert.Null(await ConvertAsync(fixture, request, resolved));
     }
 
+    /// <summary>
+    ///     Leaves the original negative response intact when no rewrite establishes the owner name.
+    /// </summary>
     [Fact]
     public async Task NoRewriteForTheName_LeavesTheNxdomain()
     {
@@ -199,6 +220,7 @@ public class DnsRewriteEngineNoDataTests
         Assert.Null(await ConvertAsync(fixture, request, Nxdomain(request)));
     }
 
+    /// <summary>Keeps a parent name's exact rewrite from establishing a child name.</summary>
     [Fact]
     public async Task ExactRewrite_ForASubdomainQuery_LeavesTheNxdomain()
     {
@@ -212,6 +234,9 @@ public class DnsRewriteEngineNoDataTests
         Assert.Null(await ConvertAsync(fixture, request, Nxdomain(request)));
     }
 
+    /// <summary>
+    ///     Lets a wildcard address rule establish a matching child name for an AAAA query.
+    /// </summary>
     [Fact]
     public async Task WildcardARewrite_ForAnAaaaQueryInsideIt_AnswersNoError()
     {
@@ -227,6 +252,10 @@ public class DnsRewriteEngineNoDataTests
         Assert.Equal(DnsResponseCodeEnum.NoError, response.ResponseCode);
     }
 
+    /// <summary>
+    ///     Leaves a nonmatching name's negative reply intact even when a wildcard rewrite exists
+    ///     elsewhere.
+    /// </summary>
     [Fact]
     public async Task WildcardARewrite_ForAnAaaaQueryOutsideIt_LeavesTheNxdomain()
     {
@@ -240,6 +269,9 @@ public class DnsRewriteEngineNoDataTests
         Assert.Null(await ConvertAsync(fixture, request, Nxdomain(request)));
     }
 
+    /// <summary>
+    ///     A matching CNAME rewrite leaves the NXDOMAIN response to a TXT query unchanged.
+    /// </summary>
     [Fact]
     public async Task CnameRewrite_ForATxtQuery_LeavesTheNxdomain()
     {
@@ -254,6 +286,7 @@ public class DnsRewriteEngineNoDataTests
         Assert.Null(await ConvertAsync(fixture, request, Nxdomain(request)));
     }
 
+    /// <summary>Leaves same-type query handling to the direct rewrite path.</summary>
     [Fact]
     public async Task ARewrite_ForAnAQuery_IsNotConverted()
     {
@@ -268,6 +301,9 @@ public class DnsRewriteEngineNoDataTests
         Assert.Null(await ConvertAsync(fixture, request, Nxdomain(request)));
     }
 
+    /// <summary>
+    ///     Keeps a disabled rule from establishing a name for negative response conversion.
+    /// </summary>
     [Fact]
     public async Task DisabledRewrite_DoesNotMakeTheNameExist()
     {
@@ -281,6 +317,7 @@ public class DnsRewriteEngineNoDataTests
         Assert.Null(await ConvertAsync(fixture, request, Nxdomain(request)));
     }
 
+    /// <summary>Respects the feature switch during post-resolution conversion.</summary>
     [Fact]
     public async Task EngineSwitchedOff_LeavesTheNxdomain()
     {
@@ -295,6 +332,10 @@ public class DnsRewriteEngineNoDataTests
         Assert.Null(await ConvertAsync(fixture, request, Nxdomain(request)));
     }
 
+    /// <summary>
+    ///     Uses client identity to restrict which queries can use the client-scoped rule to
+    ///     establish the name.
+    /// </summary>
     [Fact]
     public async Task ClientScopedARewrite_ForAnotherClient_LeavesTheNxdomain()
     {
@@ -332,6 +373,10 @@ public class DnsRewriteEngineNoDataTests
         Assert.NotNull(same);
     }
 
+    /// <summary>
+    ///     Carries the negative authority SOA into the converted reply with its TTL limited to its
+    ///     minimum field.
+    /// </summary>
     [Fact]
     public async Task Soa_FromTheNxdomainAuthority_IsKeptWithItsTtlCappedToTheSoaMinimum()
     {
@@ -356,6 +401,7 @@ public class DnsRewriteEngineNoDataTests
         Assert.Equal(120u, soa.TimeToLive);
     }
 
+    /// <summary>Retains an SOA TTL already below the SOA minimum.</summary>
     [Fact]
     public async Task Soa_WithATtlBelowItsMinimum_KeepsTheLowerTtl()
     {
@@ -376,6 +422,9 @@ public class DnsRewriteEngineNoDataTests
         Assert.Equal(30u, Assert.Single(response.AuthorityRecords).TimeToLive);
     }
 
+    /// <summary>
+    ///     Bounds the negative authority TTL by the rewrite TTL when it sets the stricter cap.
+    /// </summary>
     [Fact]
     public async Task Soa_AboveTheRewriteTtl_IsCappedToTheRewriteTtl()
     {
@@ -397,6 +446,10 @@ public class DnsRewriteEngineNoDataTests
         Assert.Equal(60u, Assert.Single(response.AuthorityRecords).TimeToLive);
     }
 
+    /// <summary>
+    ///     Converts the response without fabricating an authority record when upstream supplies no
+    ///     SOA.
+    /// </summary>
     [Fact]
     public async Task NxdomainWithoutSoa_AnswersNoDataWithoutSoa()
     {
@@ -415,6 +468,10 @@ public class DnsRewriteEngineNoDataTests
         Assert.Empty(response.AuthorityRecords);
     }
 
+    /// <summary>
+    ///     Clears authentication and authoritative status and removes denial proofs when changing
+    ///     the validated reply.
+    /// </summary>
     [Fact]
     public async Task ValidatedNxdomain_BecomesNoDataWithAdClearedAndNoDenialProof()
     {

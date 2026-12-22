@@ -24,6 +24,10 @@ public sealed class MongoDbReplicaSetTests(MongoDbReplicaSetEngineFixture fixtur
     private static Task<long> CountAsync(string url, string name) =>
         Collection(url, name).CountDocumentsAsync(FilterDefinition<BsonDocument>.Empty);
 
+    /// <summary>
+    ///     A direct read from the secondary sees the primary's document once replication catches
+    ///     up.
+    /// </summary>
     [Fact]
     public async Task Secondary_AfterAWriteOnThePrimary_ShowsTheDocument()
     {
@@ -38,6 +42,10 @@ public sealed class MongoDbReplicaSetTests(MongoDbReplicaSetEngineFixture fixtur
         );
     }
 
+    /// <summary>
+    ///     Pausing document application keeps the second insert out of secondary reads until the
+    ///     applier resumes.
+    /// </summary>
     [Fact]
     public async Task Secondary_WhileApplyIsStopped_DoesNotShowTheDocumentUntilResumed()
     {
@@ -65,6 +73,9 @@ public sealed class MongoDbReplicaSetTests(MongoDbReplicaSetEngineFixture fixtur
         Assert.Equal(2, await CountAsync(replicaUrl, name));
     }
 
+    /// <summary>
+    ///     The secondary rejects a direct driver insert even though it accepts replicated data.
+    /// </summary>
     [Fact]
     public async Task Secondary_OnADirectWrite_RefusesIt()
     {

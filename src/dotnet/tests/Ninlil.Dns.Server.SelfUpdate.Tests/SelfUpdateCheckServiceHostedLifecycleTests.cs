@@ -12,6 +12,10 @@ namespace Ninlil.Dns.Server.SelfUpdate.Tests;
 /// </summary>
 public class SelfUpdateCheckServiceHostedLifecycleTests
 {
+    /// <summary>
+    ///     Startup queries the fake feed and caches the offered version before the periodic timer
+    ///     runs.
+    /// </summary>
     [Fact]
     public async Task StartAsync_RunsARealCheckImmediately_WithoutWaitingForATick()
     {
@@ -46,6 +50,10 @@ public class SelfUpdateCheckServiceHostedLifecycleTests
         Assert.True(handler.RequestCount >= 1);
     }
 
+    /// <summary>
+    ///     Disabling update checks keeps the HTTP handler idle even after the hosted service
+    ///     starts.
+    /// </summary>
     [Fact]
     public async Task StartAsync_WhenCheckingIsDisabled_NeverMakesARequest()
     {

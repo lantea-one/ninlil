@@ -59,6 +59,10 @@ public sealed class DnssecKeyManagementServiceKeySizeTests
         return modulusOctets * 8;
     }
 
+    /// <summary>
+    ///     Checks that a rejected RSA modulus request identifies the size increment constraint and
+    ///     persists no key.
+    /// </summary>
     [Theory]
     [MemberData(nameof(RejectedSizes))]
     public async Task GenerateKeyAsync_ForAnRsaSizeOutsideTheBounds_ThrowsValidationException(
@@ -81,6 +85,10 @@ public sealed class DnssecKeyManagementServiceKeySizeTests
         Assert.Empty(repository.Items);
     }
 
+    /// <summary>
+    ///     Checks that the generated RSA modulus matches the permitted size requested through the
+    ///     service.
+    /// </summary>
     [Theory]
     [InlineData(2048)]
     [InlineData(3072)]
@@ -101,6 +109,9 @@ public sealed class DnssecKeyManagementServiceKeySizeTests
         Assert.Equal(keySizeBits, ModulusBits(key));
     }
 
+    /// <summary>
+    ///     Checks that an unspecified RSA modulus size selects the minimum supported 2048-bit size.
+    /// </summary>
     [Fact]
     public async Task GenerateKeyAsync_ForAnRsaSizeOfZero_GeneratesA2048BitKey()
     {
@@ -115,6 +126,10 @@ public sealed class DnssecKeyManagementServiceKeySizeTests
         Assert.Equal(2048, ModulusBits(key));
     }
 
+    /// <summary>
+    ///     Checks that an RSA-only size restriction does not prevent generation of a fixed-size
+    ///     P-256 key.
+    /// </summary>
     [Fact]
     public async Task GenerateKeyAsync_ForEcdsaWithAnRsaOutOfRangeSize_IgnoresTheSize()
     {
@@ -130,6 +145,9 @@ public sealed class DnssecKeyManagementServiceKeySizeTests
         Assert.Equal(DnssecAlgorithmEnum.EcdsaP256Sha256, key.Algorithm);
     }
 
+    /// <summary>
+    ///     Checks that Ed25519 remains available when the caller supplies a size invalid for RSA.
+    /// </summary>
     [Fact]
     public async Task GenerateKeyAsync_ForEd25519WithAnRsaOutOfRangeSize_IgnoresTheSize()
     {
@@ -145,6 +163,10 @@ public sealed class DnssecKeyManagementServiceKeySizeTests
         Assert.Equal(DnssecAlgorithmEnum.Ed25519, key.Algorithm);
     }
 
+    /// <summary>
+    ///     Checks that a bad RSA size leaves just the original key in the repository when rollover
+    ///     is refused.
+    /// </summary>
     [Theory]
     [InlineData(512)]
     [InlineData(4160)]
@@ -177,6 +199,10 @@ public sealed class DnssecKeyManagementServiceKeySizeTests
         Assert.Single(repository.Items);
     }
 
+    /// <summary>
+    ///     Checks that the signing implementation itself rejects unsupported RSA sizes even without
+    ///     service-level validation.
+    /// </summary>
     [Theory]
     [InlineData(512)]
     [InlineData(2056)]
@@ -193,6 +219,10 @@ public sealed class DnssecKeyManagementServiceKeySizeTests
         Assert.Throws<ArgumentOutOfRangeException>(() => algorithm.GenerateKeyPair(keySizeBits));
     }
 
+    /// <summary>
+    ///     Pins the RSA modulus range, required increment, and zero sentinel to their documented
+    ///     settings.
+    /// </summary>
     [Fact]
     public void RsaSigningAlgorithm_Bounds_AreTheDocumentedOnes()
     {

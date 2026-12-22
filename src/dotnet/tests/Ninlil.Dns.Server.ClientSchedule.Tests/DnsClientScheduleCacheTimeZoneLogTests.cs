@@ -74,6 +74,10 @@ public sealed class DnsClientScheduleCacheTimeZoneLogTests
         await cache.GetAsync();
     }
 
+    /// <summary>
+    ///     Logs one warning for an unknown timezone and uses debug severity for that same name on
+    ///     later loads.
+    /// </summary>
     [Fact]
     public async Task Load_AnUnknownTimeZoneOnThreeLoads_WarnsOnceAndLogsDebugAfterwards()
     {
@@ -96,6 +100,9 @@ public sealed class DnsClientScheduleCacheTimeZoneLogTests
         Assert.Equal(2, logger.Count(LogLevel.Debug, "Mars/Olympus_Mons"));
     }
 
+    /// <summary>
+    ///     Keeps unknown timezone warning suppression keyed by the configured name.
+    /// </summary>
     [Fact]
     public async Task Load_ASecondUnknownTimeZone_GetsItsOwnWarning()
     {

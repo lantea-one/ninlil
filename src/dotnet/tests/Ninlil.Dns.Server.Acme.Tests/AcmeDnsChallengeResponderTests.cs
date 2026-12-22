@@ -37,6 +37,10 @@ public sealed class AcmeDnsChallengeResponderTests : IAsyncLifetime
     private Guid _zoneId;
     private Guid _cloudZoneId;
 
+    /// <summary>
+    ///     Seeds the SQLite-backed zone repository and starts the host so its authoritative cache
+    ///     can serve challenge records.
+    /// </summary>
     public async Task InitializeAsync()
     {
         HostApplicationBuilder builder = Host.CreateApplicationBuilder();
@@ -161,6 +165,9 @@ public sealed class AcmeDnsChallengeResponderTests : IAsyncLifetime
         _cache = _host.Services.GetRequiredService<AuthoritativeZoneCache>();
     }
 
+    /// <summary>
+    ///     Stops zone refresh and releases the host before removing its temporary database.
+    /// </summary>
     public async Task DisposeAsync()
     {
         await _host.StopAsync();
@@ -196,6 +203,10 @@ public sealed class AcmeDnsChallengeResponderTests : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    ///     Checks that the responder accepts challenge publication for a name under a hosted
+    ///     primary zone.
+    /// </summary>
     [Fact]
     public async Task PublishChallengeForAHostedDomainReturnsTrue()
     {
@@ -209,6 +220,10 @@ public sealed class AcmeDnsChallengeResponderTests : IAsyncLifetime
         Assert.True(published);
     }
 
+    /// <summary>
+    ///     Checks that publication reports an unhosted name without claiming that a challenge was
+    ///     added.
+    /// </summary>
     [Fact]
     public async Task PublishChallengeForADomainThisServerDoesNotHostReturnsFalse()
     {
@@ -222,6 +237,10 @@ public sealed class AcmeDnsChallengeResponderTests : IAsyncLifetime
         Assert.False(published);
     }
 
+    /// <summary>
+    ///     Checks that a published TXT challenge reaches the authoritative cache with the requested
+    ///     key authorization.
+    /// </summary>
     [Fact]
     public async Task PublishedChallengeRecordIsVisibleThroughTheCacheWithTheGivenValue()
     {
@@ -239,6 +258,9 @@ public sealed class AcmeDnsChallengeResponderTests : IAsyncLifetime
         Assert.Contains("fake-key-authorization", records[0].DataJson);
     }
 
+    /// <summary>
+    ///     Checks that a challenge created locally remains eligible for cluster synchronization.
+    /// </summary>
     [Fact]
     public async Task PublishedChallengeRecordIsNotExcludedFromSync()
     {
@@ -258,6 +280,10 @@ public sealed class AcmeDnsChallengeResponderTests : IAsyncLifetime
         Assert.False(challengeRecord.ExcludeFromSync);
     }
 
+    /// <summary>
+    ///     Checks that removing the issued challenge clears the record owner from the authoritative
+    ///     view.
+    /// </summary>
     [Fact]
     public async Task RemoveChallengeDeletesAPreviouslyPublishedRecord()
     {
@@ -272,6 +298,9 @@ public sealed class AcmeDnsChallengeResponderTests : IAsyncLifetime
         Assert.False(zone.NameExists(DnsName.Parse("_acme-challenge.example.com")));
     }
 
+    /// <summary>
+    ///     Checks that challenge cleanup can be called for a domain outside the hosted zones.
+    /// </summary>
     [Fact]
     public async Task RemoveChallengeForADomainThisServerDoesNotHostDoesNotThrow()
     {
@@ -283,6 +312,9 @@ public sealed class AcmeDnsChallengeResponderTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Checks that cleanup can run before any challenge publication without failing.
+    /// </summary>
     [Fact]
     public async Task RemoveChallengeWhenNothingWasEverPublishedIsANoOp()
     {
@@ -310,6 +342,9 @@ public sealed class AcmeDnsChallengeResponderTests : IAsyncLifetime
             .ToList();
     }
 
+    /// <summary>
+    ///     Checks that a wildcard certificate uses the challenge owner under the base domain.
+    /// </summary>
     [Fact]
     public async Task PublishChallenge_ForAWildcardDomain_PutsTheRecordAtTheBaseName()
     {
@@ -321,6 +356,9 @@ public sealed class AcmeDnsChallengeResponderTests : IAsyncLifetime
         Assert.Equal(["wildcard-value"], await ReadChallengeValuesAsync());
     }
 
+    /// <summary>
+    ///     Checks that challenge cleanup leaves an operator's TXT value at the same owner intact.
+    /// </summary>
     [Fact]
     public async Task RemoveChallenge_WithAForeignRecordAtTheName_LeavesTheForeignRecord()
     {
@@ -333,6 +371,10 @@ public sealed class AcmeDnsChallengeResponderTests : IAsyncLifetime
         Assert.Equal(["operator"], await ReadChallengeValuesAsync());
     }
 
+    /// <summary>
+    ///     Checks that cleanup targets the supplied value while an overlapping challenge at that
+    ///     owner remains.
+    /// </summary>
     [Fact]
     public async Task RemoveChallenge_WithTwoAttemptsAtTheSameName_RemovesOnlyTheGivenValue()
     {
@@ -345,6 +387,9 @@ public sealed class AcmeDnsChallengeResponderTests : IAsyncLifetime
         Assert.Equal(["v2"], await ReadChallengeValuesAsync());
     }
 
+    /// <summary>
+    ///     Checks that cleanup with an unrelated value preserves the active challenge.
+    /// </summary>
     [Fact]
     public async Task RemoveChallenge_WithAValueNeverPublished_RemovesNothing()
     {
@@ -384,6 +429,10 @@ public sealed class AcmeDnsChallengeResponderTests : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    ///     Checks that a secondary zone rejects publication and names both the zone and its type in
+    ///     the exception.
+    /// </summary>
     [Fact]
     public async Task PublishChallenge_ForASecondaryZone_ThrowsNamingTheType()
     {
@@ -398,6 +447,9 @@ public sealed class AcmeDnsChallengeResponderTests : IAsyncLifetime
         Assert.Contains("example.net", exception.Message);
     }
 
+    /// <summary>
+    ///     Checks that Cloud Primary publication and cleanup each request a push for the same zone.
+    /// </summary>
     [Fact]
     public async Task PublishAndRemoveChallenge_ForACloudPrimaryZone_PushTheZoneAfterEach()
     {
@@ -414,6 +466,10 @@ public sealed class AcmeDnsChallengeResponderTests : IAsyncLifetime
         Assert.Equal([_cloudZoneId, _cloudZoneId], trigger.Requests);
     }
 
+    /// <summary>
+    ///     Checks that a local Primary writes the challenge without requesting cloud
+    ///     synchronization.
+    /// </summary>
     [Fact]
     public async Task PublishChallenge_ForAPrimaryZone_DoesNotPushToTheCloud()
     {
@@ -426,6 +482,10 @@ public sealed class AcmeDnsChallengeResponderTests : IAsyncLifetime
         Assert.Empty(trigger.Requests);
     }
 
+    /// <summary>
+    ///     Checks that a failed cloud push leaves local publication successful and records the
+    ///     attempted push.
+    /// </summary>
     [Fact]
     public async Task PublishChallenge_WhenTheCloudPushFails_StillReturnsTrue()
     {

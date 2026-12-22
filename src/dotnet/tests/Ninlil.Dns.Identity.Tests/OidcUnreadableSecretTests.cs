@@ -50,19 +50,38 @@ public sealed class OidcUnreadableSecretTests
             }
         }
 
+        /// <summary>
+        ///     Captures a category in each logger so tests can filter the host's output.
+        /// </summary>
         public ILogger CreateLogger(string categoryName) => new Capture(_entries, categoryName);
 
+        /// <summary>
+        ///     Requires no disposal because the fixture only holds in-memory events.
+        /// </summary>
         public void Dispose() { }
 
+        /// <summary>
+        ///     Collects formatted log messages and exception text by category for the secret-
+        ///     disclosure assertions.
+        /// </summary>
         private sealed class Capture(
             List<(LogLevel Level, string Text, string Category)> entries,
             string category
         ) : ILogger
         {
+            /// <summary>
+            ///     Returns no scope because the test's captured log shape only includes severity,
+            ///     category and text.
+            /// </summary>
             public IDisposable BeginScope<TState>(TState state) => null;
 
+            /// <summary>Lets every severity reach the capture for inspection.</summary>
             public bool IsEnabled(LogLevel logLevel) => true;
 
+            /// <summary>
+            ///     Appends the formatted entry and any exception to the shared capture under the
+            ///     list lock.
+            /// </summary>
             public void Log<TState>(
                 LogLevel logLevel,
                 EventId eventId,
@@ -115,6 +134,10 @@ public sealed class OidcUnreadableSecretTests
         return (app, app.GetTestClient());
     }
 
+    /// <summary>
+    ///     Keeps the test host's ordinary endpoint available and records a single warning for
+    ///     unreadable SSO configuration.
+    /// </summary>
     [Fact]
     public async Task Request_WithSsoOnAndAnUnreadableStoredSecret_StillServesOtherEndpoints()
     {
@@ -142,6 +165,10 @@ public sealed class OidcUnreadableSecretTests
         }
     }
 
+    /// <summary>
+    ///     Leaves the resolved middleware secret empty and checks that the unreadable stored
+    ///     payload stays out of logs.
+    /// </summary>
     [Fact]
     public async Task OidcOptions_WithAnUnreadableStoredSecret_HaveAnEmptySecretAndLogNoSecretValue()
     {
@@ -165,6 +192,10 @@ public sealed class OidcUnreadableSecretTests
         }
     }
 
+    /// <summary>
+    ///     Uses the cleartext setting without emitting either an unreadable-secret warning or the
+    ///     configured secret.
+    /// </summary>
     [Fact]
     public async Task OidcOptions_WithAPlaintextSecret_UseItEvenWhenTheStoredOneIsUnreadable()
     {

@@ -8,6 +8,7 @@ namespace Ninlil.Dns.Server.Presets.Tests;
 /// </summary>
 public class DnsServerPresetCatalogTests
 {
+    /// <summary>Checks the complete roster of built-in names exposed by the catalog.</summary>
     [Fact]
     public void AllContainsExactlyTheFiveConfirmedPresets()
     {
@@ -17,6 +18,7 @@ public class DnsServerPresetCatalogTests
         );
     }
 
+    /// <summary>Resolves case variants to the same Family definition instance.</summary>
     [Theory]
     [InlineData("family")]
     [InlineData("FAMILY")]
@@ -27,6 +29,7 @@ public class DnsServerPresetCatalogTests
         Assert.Same(DnsServerPresetCatalog.Family, preset);
     }
 
+    /// <summary>Returns no definition for a name that the catalog does not register.</summary>
     [Fact]
     public void TryGetByNameFailsForAnUnknownName()
     {
@@ -36,6 +39,7 @@ public class DnsServerPresetCatalogTests
         Assert.Null(preset);
     }
 
+    /// <summary>Keeps every Baseline configuration setting in the Protective preset.</summary>
     [Fact]
     public void ProtectiveLayersOnTopOfEveryBaselineSetting()
     {
@@ -47,6 +51,9 @@ public class DnsServerPresetCatalogTests
             Assert.Contains(setting, DnsServerPresetCatalog.Protective.ConfigurationSettings);
     }
 
+    /// <summary>
+    ///     Keeps the Protective options and subscription when Family adds its extra list.
+    /// </summary>
     [Fact]
     public void FamilyLayersOnTopOfEveryProtectiveSettingAndSubscription()
     {
@@ -65,6 +72,9 @@ public class DnsServerPresetCatalogTests
             Assert.Contains(subscription, DnsServerPresetCatalog.Family.FilterListSubscriptions);
     }
 
+    /// <summary>
+    ///     Confines bundled filter subscriptions to the two presets that configure filtering lists.
+    /// </summary>
     [Fact]
     public void OnlyProtectiveAndFamilyCarryFilterListSubscriptions()
     {
@@ -75,6 +85,9 @@ public class DnsServerPresetCatalogTests
         Assert.Empty(DnsServerPresetCatalog.Fips.FilterListSubscriptions);
     }
 
+    /// <summary>
+    ///     Checks that the Family description names the categories represented by its content list.
+    /// </summary>
     [Fact]
     public void FamilyDescription_NamesTheThreeContentCategoriesItsListBlocks()
     {
@@ -87,6 +100,7 @@ public class DnsServerPresetCatalogTests
         Assert.Contains("adult", description);
     }
 
+    /// <summary>Checks that Family adds subscriptions beyond the Protective set.</summary>
     [Fact]
     public void FamilyHasStrictlyMoreSubscriptionsThanProtective() =>
         Assert.True(
@@ -94,6 +108,9 @@ public class DnsServerPresetCatalogTests
                 > DnsServerPresetCatalog.Protective.FilterListSubscriptions.Count
         );
 
+    /// <summary>
+    ///     Requires usable absolute URLs for subscriptions without relying on a base URL.
+    /// </summary>
     [Fact]
     public void EverySubscriptionUrlIsAbsolute()
     {
@@ -105,6 +122,9 @@ public class DnsServerPresetCatalogTests
             Assert.True(Uri.IsWellFormedUriString(subscription.SubscriptionUrl, UriKind.Absolute));
     }
 
+    /// <summary>
+    ///     Keeps subscription names distinct within a preset so each list has a unique identity.
+    /// </summary>
     [Fact]
     public void EveryPresetsOwnSubscriptionListHasUniqueNames()
     {

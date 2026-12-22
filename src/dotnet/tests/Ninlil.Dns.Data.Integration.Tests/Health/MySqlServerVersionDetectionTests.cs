@@ -29,6 +29,10 @@ public sealed class MySqlServerVersionDetectionTests(MySqlEngineFixture fixture)
         return long.Parse(reader.GetString(1));
     }
 
+    /// <summary>
+    ///     Fifty scoped contexts execute pooled queries without opening a new detection connection
+    ///     per scope.
+    /// </summary>
     [Fact]
     public async Task ResolvingContexts_In50Scopes_OpensAtMostTwoNewServerConnections()
     {
@@ -42,15 +46,14 @@ public sealed class MySqlServerVersionDetectionTests(MySqlEngineFixture fixture)
             await using AsyncServiceScope scope = database.Services.CreateAsyncScope();
             NinlilDnsContext context = scope.ServiceProvider.GetRequiredService<NinlilDnsContext>();
 
-            // A real query on the pooled connection. CanConnectAsync is not used: Pomelo opens
-            // its own non-pooled connection for it, which would count against the budget.
+            // A query exercises the pool. Pomelo's CanConnectAsync opens a separate
+            // non-pooled connection and would distort the measurement.
             await context.Database.ExecuteSqlRawAsync("SELECT 1");
         }
 
         long after = await ReadConnectionsAsync(measuring);
 
-        // The second reading is itself a new connection. Before the version was cached, every
-        // scope added one more (51 in total) for the detection alone.
+        // Exclude the connection that reads the counter so the result measures the test scopes.
         long opened = after - before - 1;
         Assert.True(opened <= 2, $"The 50 scopes opened {opened} new server connections.");
     }

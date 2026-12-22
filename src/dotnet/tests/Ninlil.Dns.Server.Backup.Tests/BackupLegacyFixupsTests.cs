@@ -16,6 +16,10 @@ public sealed class BackupLegacyFixupsTests
     private static ClusterNodeEntity Node(string keyName) =>
         new() { Id = NodeId, TsigKeyName = keyName };
 
+    /// <summary>
+    ///     The fixup links an omitted peer identifier by key name and reports only the matching
+    ///     row.
+    /// </summary>
     [Fact]
     public void AKeyWithoutTheClusterNodeIdPropertyIsLinkedToItsPeerAndTheCountIsReturned()
     {
@@ -32,6 +36,10 @@ public sealed class BackupLegacyFixupsTests
         Assert.Null(keys[1].ClusterNodeId);
     }
 
+    /// <summary>
+    ///     Even an explicitly null peer link is intentional, regardless of the serialized
+    ///     property's casing.
+    /// </summary>
     [Fact]
     public void AnExplicitNullIsNotRelinkedAndNeitherIsAnyCasingOfTheProperty()
     {
@@ -47,6 +55,9 @@ public sealed class BackupLegacyFixupsTests
         Assert.All(keys, key => Assert.Null(key.ClusterNodeId));
     }
 
+    /// <summary>
+    ///     A difference in case prevents key names from linking to a peer by accident.
+    /// </summary>
     [Fact]
     public void MatchingIsOrdinal()
     {
@@ -62,6 +73,10 @@ public sealed class BackupLegacyFixupsTests
         Assert.Null(keys[0].ClusterNodeId);
     }
 
+    /// <summary>
+    ///     The key fixup skips the entire input when serialized and materialized rows cannot be
+    ///     paired.
+    /// </summary>
     [Fact]
     public void AMismatchedListIsLeftAlone()
     {
@@ -84,11 +99,15 @@ public sealed class BackupLegacyFixupsTests
     private static List<DhcpScopeEntity> Scopes() =>
         [new() { Id = LanId, Name = "lan" }, new() { Id = GuestId, Name = "guest" }];
 
+    /// <summary>
+    ///     Scope names recover the two matching links and leave unmatched legacy leases out of the
+    ///     restore.
+    /// </summary>
     [Fact]
     public void LeasesWithoutAScopeIdAreRelinkedByScopeNameAndOrphansAreDropped()
     {
         // The archive format of a version before the scope id: two scopes that held the same
-        // address, and a lease of a scope that no longer exists.
+        // address, and a lease with no matching scope.
         const string json = """
             [
               {"ScopeName":"lan","ClientIdentifier":"a","IpAddress":"10.0.0.5"},
@@ -111,6 +130,9 @@ public sealed class BackupLegacyFixupsTests
         Assert.Equal(GuestId, leases[1].ScopeId);
     }
 
+    /// <summary>
+    ///     The presence of a scope ID property keeps a lease out of the legacy fixup.
+    /// </summary>
     [Fact]
     public void LeasesThatCarryAScopeIdPropertyAreNeverChanged()
     {
@@ -135,6 +157,9 @@ public sealed class BackupLegacyFixupsTests
         Assert.Equal(kept, leases[0].ScopeId);
     }
 
+    /// <summary>
+    ///     A scope name with different casing leaves the legacy lease without a valid match.
+    /// </summary>
     [Fact]
     public void LeaseScopeNameMatchingIsOrdinal()
     {
@@ -150,6 +175,9 @@ public sealed class BackupLegacyFixupsTests
         Assert.Empty(leases);
     }
 
+    /// <summary>
+    ///     A mismatch between JSON and materialized leases leaves the input list untouched.
+    /// </summary>
     [Fact]
     public void ALeaseListThatDoesNotMatchTheJsonIsLeftAlone()
     {

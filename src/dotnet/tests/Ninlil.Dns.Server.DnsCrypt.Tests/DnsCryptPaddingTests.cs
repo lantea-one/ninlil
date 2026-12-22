@@ -8,6 +8,10 @@ namespace Ninlil.Dns.Server.DnsCrypt.Tests;
 /// </summary>
 public class DnsCryptPaddingTests
 {
+    /// <summary>
+    ///     Checks that a block-aligned payload still gains a padding block and that the first
+    ///     padding byte marks the boundary.
+    /// </summary>
     [Theory]
     [InlineData(0, 64)]
     [InlineData(35, 64)]
@@ -22,6 +26,10 @@ public class DnsCryptPaddingTests
         Assert.Equal(0x80, padded[length]);
     }
 
+    /// <summary>
+    ///     Checks that minimum-length padding meets the target size and can be removed without
+    ///     changing the payload.
+    /// </summary>
     [Theory]
     [InlineData(35, 256)]
     [InlineData(200, 256)]
@@ -37,6 +45,10 @@ public class DnsCryptPaddingTests
         Assert.Equal(new byte[length], DnsCryptPadding.Unpad(padded));
     }
 
+    /// <summary>
+    ///     Checks that sending extra blocks preserves alignment, matches the specified lengths, and
+    ///     does not change the recovered payload.
+    /// </summary>
     [Theory]
     [InlineData(56, 0, 8)]
     [InlineData(56, 1, 72)]

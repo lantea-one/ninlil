@@ -38,6 +38,10 @@ public sealed class MySqlConnectionStringComposerTests
         return refusal;
     }
 
+    /// <summary>
+    ///     The load-balancing setting accepts one mode and rejects a comma-separated enum
+    ///     expression.
+    /// </summary>
     [Fact]
     public void Compose_WithACommaListLoadBalance_IsRefused()
     {

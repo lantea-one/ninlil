@@ -26,6 +26,10 @@ public class MacVendorTableTests
             MacVendorDataSourceEnum.Downloaded
         );
 
+    /// <summary>
+    ///     Prefers the most specific assignment when several prefix lengths match one hardware
+    ///     address.
+    /// </summary>
     [Theory]
     [InlineData("8c1f64afa123", "Small Block Holder")] // MA-S wins over MA-M/MA-L
     [InlineData("8c1f641abcde", "Medium Block Holder")] // MA-M wins over MA-L
@@ -37,6 +41,9 @@ public class MacVendorTableTests
         Assert.Equal(expected, BuildNestedTable().Lookup(Convert.FromHexString(macHex)));
     }
 
+    /// <summary>
+    ///     Leaves vendor lookup unavailable for addresses outside the six-octet MAC format.
+    /// </summary>
     [Fact]
     public void Lookup_RejectsAnythingButASixOctetAddress()
     {
@@ -44,6 +51,10 @@ public class MacVendorTableTests
         Assert.Null(BuildNestedTable().Lookup(Convert.FromHexString("00113200aabbccdd")));
     }
 
+    /// <summary>
+    ///     Preserves registry entries, dates and conditional request validators through
+    ///     serialization.
+    /// </summary>
     [Fact]
     public void Codec_RoundTripsEveryPrefixNameGenerationDateAndValidator()
     {
@@ -90,6 +101,9 @@ public class MacVendorTableTests
         Assert.False(copy.Validators.ContainsKey(MacVendorRegistryEnum.MaM));
     }
 
+    /// <summary>
+    ///     Rejects unrelated bytes instead of loading an invalid cached vendor table.
+    /// </summary>
     [Fact]
     public void Codec_RejectsAStreamThatIsNotASnapshot()
     {
@@ -99,6 +113,9 @@ public class MacVendorTableTests
         );
     }
 
+    /// <summary>
+    ///     Checks the bundled source contains every registry and resolves a known assignment.
+    /// </summary>
     [Fact]
     public void EmbeddedSnapshot_LoadsAllThreeRegistriesAndResolvesKnownBlocks()
     {

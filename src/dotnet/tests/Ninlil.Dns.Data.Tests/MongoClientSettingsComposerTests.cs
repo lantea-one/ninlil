@@ -31,6 +31,10 @@ public sealed class MongoClientSettingsComposerTests
         return refusal;
     }
 
+    /// <summary>
+    ///     A standalone URL needs no synthesized replica connection or warnings under default
+    ///     options.
+    /// </summary>
     [Fact]
     public void Compose_WithNoSettingAndNoReplicaSet_ReturnsTheUrlUnchanged()
     {
@@ -41,6 +45,10 @@ public sealed class MongoClientSettingsComposerTests
         Assert.Empty(strings.Warnings);
     }
 
+    /// <summary>
+    ///     Enabling replica-set mode through settings adds the set name and durable write defaults
+    ///     to a standalone URL.
+    /// </summary>
     [Fact]
     public void Compose_ReplicaSetOptionOnAStandaloneUrl_IsAppliedWithMajorityAndJournal()
     {
@@ -54,6 +62,10 @@ public sealed class MongoClientSettingsComposerTests
         Assert.True(url.Journal);
     }
 
+    /// <summary>
+    ///     The URL's replica-set name activates majority and journaling defaults while preserving
+    ///     its three servers.
+    /// </summary>
     [Fact]
     public void Compose_ReplicaSetNamedByTheUrl_GetsMajorityByDefault()
     {
@@ -66,6 +78,10 @@ public sealed class MongoClientSettingsComposerTests
         Assert.Equal(3, url.Servers.Count());
     }
 
+    /// <summary>
+    ///     The write concern aliases map to the driver values, with journaling controlled
+    ///     separately.
+    /// </summary>
     [Theory]
     [InlineData("Majority", "majority")]
     [InlineData("Acknowledged", "1")]
@@ -83,6 +99,10 @@ public sealed class MongoClientSettingsComposerTests
         Assert.False(url.Journal);
     }
 
+    /// <summary>
+    ///     Unsupported write concern names and acknowledgment counts fail with a setting-specific
+    ///     error.
+    /// </summary>
     [Theory]
     [InlineData("W1")]
     [InlineData("W10")]
@@ -95,6 +115,10 @@ public sealed class MongoClientSettingsComposerTests
         Assert.Contains("WriteConcern", Refused(options).Message);
     }
 
+    /// <summary>
+    ///     Conflicting replica-set and write concern declarations identify both inputs for
+    ///     diagnosis.
+    /// </summary>
     [Fact]
     public void Compose_OptionsThatContradictTheUrl_AreRefusedNamingBothValues()
     {
@@ -119,6 +143,10 @@ public sealed class MongoClientSettingsComposerTests
         Refused(preference);
     }
 
+    /// <summary>
+    ///     Matching write concern and replica-set values can be supplied in both configuration
+    ///     sources.
+    /// </summary>
     [Fact]
     public void Compose_OptionsThatMatchTheUrl_AreAccepted()
     {
@@ -133,6 +161,10 @@ public sealed class MongoClientSettingsComposerTests
         );
     }
 
+    /// <summary>
+    ///     The read router needs no replica preference when the setting permits only primary
+    ///     reads.
+    /// </summary>
     [Fact]
     public void ComposeReplicaReadPreference_WithoutASetting_OrPrimary_IsNull()
     {
@@ -143,6 +175,9 @@ public sealed class MongoClientSettingsComposerTests
         Assert.Null(MongoClientSettingsComposer.ComposeReplicaReadPreference(options));
     }
 
+    /// <summary>
+    ///     The replica preference retains both secondary selection mode and its maximum staleness.
+    /// </summary>
     [Fact]
     public void ComposeReplicaReadPreference_WithModeAndStaleness_CarriesBoth()
     {
@@ -158,6 +193,10 @@ public sealed class MongoClientSettingsComposerTests
         Assert.Equal(TimeSpan.FromSeconds(120), preference.MaxStaleness);
     }
 
+    /// <summary>
+    ///     Unsupported read modes and staleness below the driver minimum identify the relevant
+    ///     setting.
+    /// </summary>
     [Fact]
     public void Compose_UnknownReadPreference_OrStalenessBelowTheDriverMinimum_IsRefused()
     {
@@ -171,6 +210,9 @@ public sealed class MongoClientSettingsComposerTests
         Assert.Contains("MaxStalenessSeconds", Refused(staleness).Message);
     }
 
+    /// <summary>
+    ///     A comma-delimited mode cannot be interpreted as a single MongoDB read preference.
+    /// </summary>
     [Fact]
     public void Compose_WithACommaListReadPreference_IsRefused()
     {
@@ -202,6 +244,9 @@ public sealed class MongoClientSettingsComposerTests
         );
     }
 
+    /// <summary>
+    ///     A staleness limit has no effect on primary reads and produces one warning.
+    /// </summary>
     [Fact]
     public void Compose_StalenessWithPrimaryReadPreference_WarnsOnly()
     {
@@ -211,6 +256,9 @@ public sealed class MongoClientSettingsComposerTests
         Assert.Single(MongoClientSettingsComposer.Compose(options).Warnings);
     }
 
+    /// <summary>
+    ///     A malformed MongoDB URL is rejected without exposing the embedded connection secret.
+    /// </summary>
     [Fact]
     public void Compose_UnparseableUrl_IsRefusedWithoutTheUrl()
     {

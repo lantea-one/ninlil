@@ -12,6 +12,10 @@ namespace Ninlil.Dns.Protocol.DnsCrypt.Tests;
 /// </summary>
 public sealed class DnsCryptResponseBudgetTests
 {
+    /// <summary>
+    ///     Checks the boundary by encoding a response at the returned budget and another one byte
+    ///     larger.
+    /// </summary>
     [Theory]
     [InlineData(DnsCryptEsVersion.XChaCha20Poly1305, 256)]
     [InlineData(DnsCryptEsVersion.XChaCha20Poly1305, 300)]
@@ -65,6 +69,9 @@ public sealed class DnsCryptResponseBudgetTests
         Assert.True(oneOver.Length > queryPacketLength);
     }
 
+    /// <summary>
+    ///     Checks the budget against the worked packet-length examples.
+    /// </summary>
     [Theory]
     [InlineData(256, 191)]
     [InlineData(300, 191)]
@@ -75,6 +82,9 @@ public sealed class DnsCryptResponseBudgetTests
             DnsCryptQueryHandler.MaxPlaintextResponseLength(queryPacketLength)
         );
 
+    /// <summary>
+    ///     Checks that input too short to carry a response leaves no plaintext budget.
+    /// </summary>
     [Theory]
     [InlineData(0)]
     [InlineData(69)]

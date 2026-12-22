@@ -186,6 +186,10 @@ public sealed class DnssecKeyManagementServiceRolloverConcurrencyTests
         return key;
     }
 
+    /// <summary>
+    ///     Checks that two requests for one zone produce one successful rollover and one conflict
+    ///     without duplicating incoming keys.
+    /// </summary>
     [Fact]
     public async Task StartRolloverAsync_TwoConcurrentStartsForTheSameZone_ProduceExactlyOneRollover()
     {
@@ -253,6 +257,10 @@ public sealed class DnssecKeyManagementServiceRolloverConcurrencyTests
         );
     }
 
+    /// <summary>
+    ///     Checks that the only save carries the expected incoming lifecycle state and still has
+    ///     just one active key.
+    /// </summary>
     [Theory]
     [InlineData(DnssecKeyRoleEnum.Zsk, DnssecKeyLifecycleStateEnum.Published)]
     [InlineData(DnssecKeyRoleEnum.Ksk, DnssecKeyLifecycleStateEnum.DoubleSignature)]
@@ -288,6 +296,10 @@ public sealed class DnssecKeyManagementServiceRolloverConcurrencyTests
         Assert.Equal(1, onlySave.Count(state => state == DnssecKeyLifecycleStateEnum.Active));
     }
 
+    /// <summary>
+    ///     Checks that a failed save preserves the original key and permits another rollover
+    ///     request to complete.
+    /// </summary>
     [Fact]
     public async Task StartRolloverAsync_WhenTheSaveFails_AddsNoKeyAndReleasesTheGate()
     {
@@ -334,6 +346,9 @@ public sealed class DnssecKeyManagementServiceRolloverConcurrencyTests
         Assert.Equal(DnssecKeyLifecycleStateEnum.Published, incoming.LifecycleState);
     }
 
+    /// <summary>
+    ///     Checks that one zone's rollover lock does not block a rollover in another zone.
+    /// </summary>
     [Fact]
     public async Task StartRolloverAsync_ForTwoDifferentZones_RunsBothAtTheSameTime()
     {

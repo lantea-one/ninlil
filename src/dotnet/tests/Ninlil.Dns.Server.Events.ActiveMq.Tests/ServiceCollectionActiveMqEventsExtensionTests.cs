@@ -15,6 +15,9 @@ namespace Ninlil.Dns.Server.Events.ActiveMq.Tests;
 /// </summary>
 public class ServiceCollectionActiveMqEventsExtensionTests
 {
+    /// <summary>
+    ///     Resolves the ActiveMQ transport through the interface used by the event broker.
+    /// </summary>
     [Fact]
     public async Task RegistersTheActiveMqTransportAsTheBrokerTransportInterface()
     {
@@ -33,6 +36,9 @@ public class ServiceCollectionActiveMqEventsExtensionTests
         Assert.IsType<ActiveMqDnsServerEventBrokerTransport>(transport);
     }
 
+    /// <summary>
+    ///     Reads ActiveMQ transport settings from the designated configuration section.
+    /// </summary>
     [Fact]
     public async Task BindsOptionsFromTheExpectedConfigurationSection()
     {

@@ -22,6 +22,9 @@ public sealed class FileAcmeAccountStoreTests : IDisposable
         $"ninlil-dns-acme-tests-{Guid.NewGuid():N}.json"
     );
 
+    /// <summary>
+    ///     Removes the temporary ACME state file and any quarantined copies from this test.
+    /// </summary>
     public void Dispose()
     {
         if (File.Exists(_statePath))
@@ -43,6 +46,10 @@ public sealed class FileAcmeAccountStoreTests : IDisposable
             NullLogger<FileAcmeAccountStore>.Instance
         );
 
+    /// <summary>
+    ///     Checks that opening a missing state file presents an empty account and no certificate
+    ///     state.
+    /// </summary>
     [Fact]
     public void AFreshStoreWithNoFileYetHasNoAccountKeyAndNoDomainStates()
     {
@@ -52,6 +59,10 @@ public sealed class FileAcmeAccountStoreTests : IDisposable
         Assert.Empty(store.DomainStates);
     }
 
+    /// <summary>
+    ///     Checks that another store instance using the same protection provider recovers the
+    ///     persisted account key.
+    /// </summary>
     [Fact]
     public void SaveAccountKeyThenReloadingFromANewInstanceRecoversTheSameKey()
     {
@@ -67,6 +78,10 @@ public sealed class FileAcmeAccountStoreTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Checks that another store instance restores both the certificate path and its expiration
+    ///     time.
+    /// </summary>
     [Fact]
     public void SaveDomainStateThenReloadingFromANewInstanceRecoversTheSameState()
     {
@@ -91,6 +106,9 @@ public sealed class FileAcmeAccountStoreTests : IDisposable
         Assert.Equal(state.ExpiresAtUtc, reloadedState.ExpiresAtUtc);
     }
 
+    /// <summary>
+    ///     Checks that persisted account state does not expose the key as plaintext.
+    /// </summary>
     [Fact]
     public void TheOnDiskFileDoesNotContainThePlaintextAccountKey()
     {
@@ -102,6 +120,10 @@ public sealed class FileAcmeAccountStoreTests : IDisposable
         Assert.DoesNotContain("super-secret-key-material", onDisk);
     }
 
+    /// <summary>
+    ///     Checks that a provider without the original protection key treats the unreadable payload
+    ///     as empty account state.
+    /// </summary>
     [Fact]
     public void AnIndependentDataProtectionProviderTreatsAnUndecryptableFileAsFreshSeedRatherThanThrowing()
     {
@@ -118,6 +140,10 @@ public sealed class FileAcmeAccountStoreTests : IDisposable
         Assert.Null(otherProviderStore.AccountKeyPem);
     }
 
+    /// <summary>
+    ///     Checks that unusable plaintext after successful decryption is preserved in a side file
+    ///     and no account or domain state is loaded.
+    /// </summary>
     [Theory]
     [InlineData("not json at all")]
     [InlineData("{}")]
@@ -141,6 +167,10 @@ public sealed class FileAcmeAccountStoreTests : IDisposable
         Assert.False(File.Exists(_statePath));
     }
 
+    /// <summary>
+    ///     Checks that the saved state file grants access only to its owner and leaves no temporary
+    ///     files.
+    /// </summary>
     [Fact]
     public void ASavedStateFileIsOwnerOnlyAndLeavesNoTemporaryFile()
     {
@@ -158,6 +188,10 @@ public sealed class FileAcmeAccountStoreTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Checks that a file access error preserves the original state until the store can read it
+    ///     again.
+    /// </summary>
     [Fact]
     public void AStateFileThatCannotBeOpenedThrowsAndStaysInPlaceUntilItCanBeRead()
     {

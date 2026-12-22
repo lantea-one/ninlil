@@ -20,18 +20,47 @@ namespace Ninlil.Dns.Server.Rewrites.Tests;
 /// </summary>
 public class DnsRewriteEngineTests
 {
+    /// <summary>
+    ///     Builds the rewrite engine, client directory and change-aware cache around in-memory
+    ///     data.
+    /// </summary>
     internal sealed class Fixture
     {
+        /// <summary>Stores configured rewrite rows available to the cache.</summary>
         public readonly InMemoryDnsRewriteRepository Rewrites = new();
+
+        /// <summary>Stores clients and their group membership for scoped rules.</summary>
         public readonly InMemoryDnsClientRepository Clients = new();
+
+        /// <summary>Binds client identifiers to rows that may receive scoped answers.</summary>
         public readonly InMemoryDnsClientAddressRepository ClientAddresses = new();
+
+        /// <summary>Signals the cache and client directory after fixture data changes.</summary>
         public readonly EntityChangeNotifier Notifier = new();
+
+        /// <summary>
+        ///     Supplies the rule snapshot to the engine and exposes it to cache tests.
+        /// </summary>
         public readonly DnsRewriteCache Cache;
+
+        /// <summary>Resolves client scope from the fixture's client and address data.</summary>
         public readonly DnsClientDirectory Directory;
+
+        /// <summary>
+        ///     Supplies mutable feature and TTL settings that the engine can observe during the
+        ///     test.
+        /// </summary>
         public readonly DnsRewriteOptions Options = new() { Enable = true, TimeToLiveSeconds = 60 };
+
+        /// <summary>Exposes the configured engine for query evaluation.</summary>
         public readonly DnsRewriteEngine Engine;
+
+        /// <summary>Lets cache tests open the same fixture scopes as the engine.</summary>
         public readonly IServiceScopeFactory ScopeFactory;
 
+        /// <summary>
+        ///     Wires the in-memory rewrite store and optionally enables client scope resolution.
+        /// </summary>
         /// <param name="clientIdentityResolver">
         ///     The optional resolver to build the engine with. <see langword="null" /> (the default)
         ///     leaves client scoping off.
@@ -90,9 +119,13 @@ public class DnsRewriteEngineTests
                 typeof(DnsClientAddressEntity),
             ]);
 
+        /// <summary>Adds a rewrite using the current fixture timestamp for ordering.</summary>
         public DnsRewriteEntity Add(string domain, string target, bool isDisabled = false) =>
             Add(domain, target, DateTimeOffset.UtcNow, isDisabled);
 
+        /// <summary>
+        ///     Adds a dated rule and signals cache invalidation so the next query can observe it.
+        /// </summary>
         public DnsRewriteEntity Add(
             string domain,
             string target,
@@ -176,6 +209,9 @@ public class DnsRewriteEngineTests
             Questions = [new DnsQuestion(DnsName.Parse(name), type, DnsClassEnum.Internet)],
         };
 
+    /// <summary>
+    ///     Builds a single IPv4 answer from the matching target and applies the configured TTL.
+    /// </summary>
     [Fact]
     public async Task ExactADomainRewrite_ForAQuery_AnswersWithTheConfiguredAddress()
     {
@@ -193,6 +229,9 @@ public class DnsRewriteEngineTests
         Assert.Equal("203.0.113.5", new System.Net.IPAddress(response.Answers[0].Data).ToString());
     }
 
+    /// <summary>
+    ///     Builds a single IPv6 answer when the owner and query type match the target.
+    /// </summary>
     [Fact]
     public async Task ExactAaaaDomainRewrite_ForAaaaQuery_AnswersWithTheConfiguredAddress()
     {
@@ -208,6 +247,9 @@ public class DnsRewriteEngineTests
         Assert.Equal(DnsResourceRecordTypeEnum.Aaaa, response.Answers[0].Type);
     }
 
+    /// <summary>
+    ///     Leaves AAAA resolution to later stages when the rule supplies only an IPv4 address.
+    /// </summary>
     [Fact]
     public async Task AOnlyRewrite_ForAaaaQuery_DoesNotMatch()
     {
@@ -221,6 +263,9 @@ public class DnsRewriteEngineTests
         Assert.Null(response);
     }
 
+    /// <summary>
+    ///     Uses a CNAME when an address query matches a rule targeting another domain.
+    /// </summary>
     [Fact]
     public async Task DomainTargetRewrite_ForAQuery_AnswersWithACnameRecord()
     {
@@ -236,6 +281,7 @@ public class DnsRewriteEngineTests
         Assert.Equal(DnsResourceRecordTypeEnum.Cname, response.Answers[0].Type);
     }
 
+    /// <summary>Answers an explicit CNAME query with the rule's alias record.</summary>
     [Fact]
     public async Task DomainTargetRewrite_ForCnameQuery_AlsoAnswers()
     {
@@ -250,6 +296,9 @@ public class DnsRewriteEngineTests
         Assert.Equal(DnsResourceRecordTypeEnum.Cname, response.Answers[0].Type);
     }
 
+    /// <summary>
+    ///     Keeps an exact rewrite's owner from implicitly covering its descendants.
+    /// </summary>
     [Fact]
     public async Task ExactDomainRewrite_DoesNotAlsoMatchASubdomain()
     {
@@ -263,6 +312,9 @@ public class DnsRewriteEngineTests
         Assert.Null(response);
     }
 
+    /// <summary>
+    ///     Uses a wildcard for names below its suffix and leaves the apex untouched.
+    /// </summary>
     [Fact]
     public async Task WildcardDomainRewrite_MatchesASubdomain_ButNotTheApexItself()
     {
@@ -284,6 +336,9 @@ public class DnsRewriteEngineTests
         Assert.Null(apexResponse);
     }
 
+    /// <summary>
+    ///     Allows a wildcard suffix to cover a child with more than one leading label.
+    /// </summary>
     [Fact]
     public async Task WildcardDomainRewrite_MatchesAMultiLabelSubdomain()
     {
@@ -297,6 +352,9 @@ public class DnsRewriteEngineTests
         Assert.NotNull(response);
     }
 
+    /// <summary>
+    ///     Uses the exact target when both an exact rule and a wildcard rule match.
+    /// </summary>
     [Fact]
     public async Task ExactMatch_TakesPrecedenceOverAWildcardMatch()
     {
@@ -312,6 +370,9 @@ public class DnsRewriteEngineTests
         Assert.Equal("203.0.113.42", new System.Net.IPAddress(response.Answers[0].Data).ToString());
     }
 
+    /// <summary>
+    ///     Ignores a disabled entry even when the question matches its owner and type.
+    /// </summary>
     [Fact]
     public async Task DisabledRewrite_IsNeverConsulted()
     {
@@ -325,6 +386,9 @@ public class DnsRewriteEngineTests
         Assert.Null(response);
     }
 
+    /// <summary>
+    ///     Leaves a query unanswered when every configured owner differs from the question.
+    /// </summary>
     [Fact]
     public async Task NoMatchingRewrite_ReturnsNull()
     {
@@ -338,6 +402,7 @@ public class DnsRewriteEngineTests
         Assert.Null(response);
     }
 
+    /// <summary>Lets other stages handle query types outside direct rewrite processing.</summary>
     [Fact]
     public async Task NonInterceptedQuestionType_FallsThroughUnansweredEvenWithAMatchingDomain()
     {
@@ -351,6 +416,7 @@ public class DnsRewriteEngineTests
         Assert.Null(response);
     }
 
+    /// <summary>Supplies no response when the rule cache has no entries.</summary>
     [Fact]
     public async Task EmptyRewriteSet_ReturnsNullWithoutError()
     {
@@ -363,6 +429,9 @@ public class DnsRewriteEngineTests
         Assert.Null(response);
     }
 
+    /// <summary>
+    ///     Bounds wildcard evaluation so the engine can return control to the pipeline.
+    /// </summary>
     [Fact]
     public async Task PathologicalWildcardMatch_TimesOutRatherThanHangingTheQuery()
     {

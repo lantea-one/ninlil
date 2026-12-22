@@ -29,6 +29,10 @@ public sealed class DnsCryptUdpReceiveTests
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
 
+    /// <summary>
+    ///     Checks that overlapping queries reach the resolver in distinct plaintext buffers with
+    ///     each query's original bytes and reply ID intact.
+    /// </summary>
     [Fact]
     public async Task TwoDatagramsBackToBack_KeepTheirOwnBytesWhileTheFirstIsStillProcessed()
     {
@@ -88,6 +92,9 @@ public sealed class DnsCryptUdpReceiveTests
         Assert.Equal(2, secondReply.Id);
     }
 
+    /// <summary>
+    ///     Checks that stopping the listener clears listening state and ends its receive loops.
+    /// </summary>
     [Fact]
     public async Task StopAsync_EndsTheReceiveLoopsAndLeavesNothingListening()
     {
@@ -98,6 +105,10 @@ public sealed class DnsCryptUdpReceiveTests
         Assert.False(host.Listener.IsListening);
     }
 
+    /// <summary>
+    ///     Checks that canceling pending receives on stop logs no warning after a successful
+    ///     exchange.
+    /// </summary>
     [Fact]
     public async Task StopAsync_WhileReceiveLoopsArePending_LogsNoWarning()
     {
@@ -148,17 +159,35 @@ public sealed class DnsCryptUdpReceiveTests
     {
         private DnsQueryProcessingPipeline _pipeline;
 
-        public int Port { get; private init; }
+        /// <summary>
+        ///     Provides the loopback port for the test client.
+        /// </summary>
+        public int Port => Listener.BoundPort;
 
+        /// <summary>
+        ///     Exposes the UDP service so shutdown tests can stop it and inspect listening state.
+        /// </summary>
         public DnsCryptUdpListener Listener { get; private set; }
 
+        /// <summary>
+        ///     Provides the certificate the client fixture uses to open a session with this
+        ///     listener.
+        /// </summary>
         public DnsCryptCertificateEntry Certificate { get; private set; }
 
+        /// <summary>
+        ///     Captures decrypted messages and lets a test hold one query while the listener
+        ///     accepts another.
+        /// </summary>
         public CapturingResolver Resolver { get; } = new();
 
+        /// <summary>
+        ///     Starts the loopback UDP listener with a test certificate and waits for it to report
+        ///     readiness.
+        /// </summary>
         public static async Task<Host> StartAsync(ILogger<DnsCryptUdpListener> logger = null)
         {
-            Host host = new() { Port = FreeUdpPort() };
+            Host host = new();
 
             if (
                 !DnssecAlgorithmRegistry.TryGetAlgorithm(
@@ -193,7 +222,7 @@ public sealed class DnsCryptUdpReceiveTests
                     new DnsCryptOptions
                     {
                         Enable = true,
-                        Port = host.Port,
+                        Port = 0,
                         ListenAddresses = "127.0.0.1",
                         ProviderName = "example.test",
                     }
@@ -208,26 +237,19 @@ public sealed class DnsCryptUdpReceiveTests
                 await Task.Delay(10);
 
             Assert.True(host.Listener.IsListening);
+            Assert.InRange(host.Port, 1, 65535);
             return host;
         }
 
+        /// <summary>
+        ///     Stops the listener and ends its pending receives before disposing the pipeline.
+        /// </summary>
         public async ValueTask DisposeAsync()
         {
             // StopAsync returns only when ExecuteAsync, and so every receive loop, has ended.
             await Listener.StopAsync(CancellationToken.None);
             await _pipeline.StopAsync(CancellationToken.None);
             await _pipeline.DisposeAsync();
-        }
-
-        private static int FreeUdpPort()
-        {
-            using Socket probe = new(
-                AddressFamily.InterNetwork,
-                SocketType.Dgram,
-                ProtocolType.Udp
-            );
-            probe.Bind(new IPEndPoint(IPAddress.Loopback, 0));
-            return ((IPEndPoint)probe.LocalEndPoint).Port;
         }
     }
 
@@ -301,6 +323,10 @@ public sealed class DnsCryptUdpReceiveTests
     /// <summary>This publisher discards every event.</summary>
     private sealed class NoOpEventPublisher : IDnsServerEventPublisher
     {
+        /// <summary>
+        ///     Discards pipeline events because these tests inspect UDP messages and listener
+        ///     diagnostics.
+        /// </summary>
         public void Publish(IDnsServerEvent domainEvent) { }
     }
 }

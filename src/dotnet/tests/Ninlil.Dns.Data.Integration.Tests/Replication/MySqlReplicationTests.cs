@@ -42,6 +42,10 @@ public sealed class MySqlReplicationTests(MySqlReplicatedEngineFixture fixture)
         return (primary, fixture.Replicated.BuildReplicaConnectionString("test"), table);
     }
 
+    /// <summary>
+    ///     A table populated on the source is readable through the replica connection after
+    ///     catch-up.
+    /// </summary>
     [Fact]
     public async Task Replica_AfterAWriteOnTheSource_ShowsTheRow()
     {
@@ -52,6 +56,10 @@ public sealed class MySqlReplicationTests(MySqlReplicatedEngineFixture fixture)
         Assert.Equal(1, await CountAsync(replica, table));
     }
 
+    /// <summary>
+    ///     Stopping the SQL thread hides the new row from the replica until the thread resumes
+    ///     applying changes.
+    /// </summary>
     [Fact]
     public async Task Replica_WhileTheSqlThreadIsStopped_DoesNotShowTheRowUntilStarted()
     {
@@ -73,6 +81,9 @@ public sealed class MySqlReplicationTests(MySqlReplicatedEngineFixture fixture)
         Assert.Equal(1, await CountAsync(replica, table));
     }
 
+    /// <summary>
+    ///     A direct write to the replica returns MySQL's read-only error 1290.
+    /// </summary>
     [Fact]
     public async Task Replica_OnAWrite_RefusesIt()
     {

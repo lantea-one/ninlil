@@ -21,10 +21,15 @@ public sealed class DnsQueryLogRepositoryPostgreSqlSearchTests : IAsyncLifetime
 {
     private readonly QueryLogPostgreSqlTestHost _testHost = new();
 
+    /// <summary>Starts the PostgreSQL fixture used to exercise provider-specific search.</summary>
     public Task InitializeAsync() => _testHost.InitializeAsync();
 
+    /// <summary>Disposes the PostgreSQL fixture after the search tests.</summary>
     public Task DisposeAsync() => _testHost.DisposeAsync().AsTask();
 
+    /// <summary>
+    ///     Checks that a case-insensitive substring matches stored query domains in PostgreSQL.
+    /// </summary>
     [Fact]
     public async Task SearchAsync_FilteredByDomainSubstring_MatchesCaseInsensitivelyOnPostgreSql()
     {
@@ -63,9 +68,8 @@ public sealed class DnsQueryLogRepositoryPostgreSqlSearchTests : IAsyncLifetime
         await repository.AddAsync(nonMatchingEntry);
         await unitOfWork.SaveChangesAsync();
 
-        // The stored name is "www.Example.com" and the search term "EXAMPLE", so this passes
-        // only if the PostgreSQL branch uses EF.Functions.ILike rather than the case-sensitive
-        // EF.Functions.Like.
+        // Different casing distinguishes a case-insensitive ILIKE search from PostgreSQL’s
+        // case-sensitive LIKE search.
         IReadOnlyList<DnsQueryLogEntryEntity> results = await repository.SearchAsync(
             new DnsQueryLogSearchCriteria(DomainContains: "EXAMPLE"),
             skip: 0,

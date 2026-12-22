@@ -16,16 +16,27 @@ namespace Ninlil.Dns.Identity.Tests;
 /// </summary>
 public sealed class SmtpEmailSenderMissingPasswordTests
 {
+    /// <summary>
+    ///     Holds a single SMTP configuration snapshot for the missing-credentials scenario.
+    /// </summary>
     private sealed class FixedMonitor(EmailSenderOptions value)
         : IOptionsMonitor<EmailSenderOptions>
     {
+        /// <summary>Supplies the configured SMTP options to the fixture sender.</summary>
         public EmailSenderOptions CurrentValue => value;
 
+        /// <summary>Returns the fixed configuration for each named lookup.</summary>
         public EmailSenderOptions Get(string name) => value;
 
+        /// <summary>
+        ///     Returns no change subscription because this fixture's options stay fixed.
+        /// </summary>
         public IDisposable OnChange(Action<EmailSenderOptions, string> listener) => null;
     }
 
+    /// <summary>
+    ///     Reports the missing credentials before the loopback listener sees a connection attempt.
+    /// </summary>
     [Theory]
     [InlineData("mailer@example.invalid")]
     [InlineData("  mailer  ")]

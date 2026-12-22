@@ -13,6 +13,10 @@ namespace Ninlil.Dns.Server.Dnssec.Tests;
 /// </summary>
 public class DnssecAlgorithmRegistryTests
 {
+    /// <summary>
+    ///     Supplies the registered algorithms exercised by the key generation, signature, and
+    ///     verification round trips.
+    /// </summary>
     public static readonly TheoryData<DnssecAlgorithmEnum> SupportedAlgorithms = new(
         DnssecAlgorithmEnum.RsaMd5,
         DnssecAlgorithmEnum.Dsa,
@@ -27,6 +31,10 @@ public class DnssecAlgorithmRegistryTests
         DnssecAlgorithmEnum.Ed448
     );
 
+    /// <summary>
+    ///     Checks that a new key pair can verify the signature it produces through the registered
+    ///     algorithm implementation.
+    /// </summary>
     [Theory]
     [MemberData(nameof(SupportedAlgorithms))]
     public void SignThenVerifySucceeds(DnssecAlgorithmEnum algorithmNumber)
@@ -45,6 +53,9 @@ public class DnssecAlgorithmRegistryTests
         Assert.True(algorithm.Verify(signingInput, signature, keyPair.PublicKeyWireFormat));
     }
 
+    /// <summary>
+    ///     Checks that verification depends on the original signing input.
+    /// </summary>
     [Theory]
     [MemberData(nameof(SupportedAlgorithms))]
     public void VerifyFailsAgainstATamperedSigningInput(DnssecAlgorithmEnum algorithmNumber)
@@ -62,6 +73,9 @@ public class DnssecAlgorithmRegistryTests
         Assert.False(algorithm.Verify(tamperedInput, signature, keyPair.PublicKeyWireFormat));
     }
 
+    /// <summary>
+    ///     Checks that verification rejects a changed signature over the original input.
+    /// </summary>
     [Theory]
     [MemberData(nameof(SupportedAlgorithms))]
     public void VerifyFailsAgainstATamperedSignature(DnssecAlgorithmEnum algorithmNumber)
@@ -82,6 +96,10 @@ public class DnssecAlgorithmRegistryTests
         );
     }
 
+    /// <summary>
+    ///     Checks that verification rejects a valid signature presented with an unrelated public
+    ///     key.
+    /// </summary>
     [Theory]
     [MemberData(nameof(SupportedAlgorithms))]
     public void VerifyFailsAgainstADifferentKeyPairsPublicKey(DnssecAlgorithmEnum algorithmNumber)
@@ -98,6 +116,9 @@ public class DnssecAlgorithmRegistryTests
         Assert.False(algorithm.Verify(signingInput, signature, otherKeyPair.PublicKeyWireFormat));
     }
 
+    /// <summary>
+    ///     Keeps the unsupported ECC-GOST algorithm out of the available implementation registry.
+    /// </summary>
     [Fact]
     public void EccGostIsNotRegistered()
     {
@@ -105,6 +126,9 @@ public class DnssecAlgorithmRegistryTests
         Assert.False(DnssecAlgorithmRegistry.TryGetAlgorithm(DnssecAlgorithmEnum.EccGost, out _));
     }
 
+    /// <summary>
+    ///     Checks the public key width required for DNSKEY output with P-256.
+    /// </summary>
     [Fact]
     public void EcdsaP256PublicKeyIsExactly64Bytes()
     {
@@ -116,6 +140,9 @@ public class DnssecAlgorithmRegistryTests
         Assert.Equal(64, algorithm.GenerateKeyPair().PublicKeyWireFormat.Length);
     }
 
+    /// <summary>
+    ///     Checks the public key width required for DNSKEY output with P-384.
+    /// </summary>
     [Fact]
     public void EcdsaP384PublicKeyIsExactly96Bytes()
     {
@@ -127,6 +154,9 @@ public class DnssecAlgorithmRegistryTests
         Assert.Equal(96, algorithm.GenerateKeyPair().PublicKeyWireFormat.Length);
     }
 
+    /// <summary>
+    ///     Checks that DNSKEY output for Ed25519 contains one 32-byte public key.
+    /// </summary>
     [Fact]
     public void Ed25519PublicKeyIsExactly32Bytes()
     {
@@ -138,6 +168,9 @@ public class DnssecAlgorithmRegistryTests
         Assert.Equal(32, algorithm.GenerateKeyPair().PublicKeyWireFormat.Length);
     }
 
+    /// <summary>
+    ///     Checks that DNSKEY output for Ed448 contains one 57-byte public key.
+    /// </summary>
     [Fact]
     public void Ed448PublicKeyIsExactly57Bytes()
     {
@@ -149,6 +182,10 @@ public class DnssecAlgorithmRegistryTests
         Assert.Equal(57, algorithm.GenerateKeyPair().PublicKeyWireFormat.Length);
     }
 
+    /// <summary>
+    ///     Checks that a 1024-bit DSA DNSKEY carries the RFC 2536 T value and all fixed-width
+    ///     components.
+    /// </summary>
     [Fact]
     public void DsaPublicKeyMatchesRfc2536T8ShapeFor1024BitKey()
     {
@@ -164,6 +201,9 @@ public class DnssecAlgorithmRegistryTests
         Assert.Equal(8, keyPair.PublicKeyWireFormat[0]);
     }
 
+    /// <summary>
+    ///     Checks the DSA signature width and its use of the same T value as the DNSKEY.
+    /// </summary>
     [Fact]
     public void DsaSignatureMatchesRfc2536ShapeAndSharesThePublicKeysTByte()
     {
@@ -180,6 +220,10 @@ public class DnssecAlgorithmRegistryTests
         Assert.Equal(keyPair.PublicKeyWireFormat[0], signature[0]);
     }
 
+    /// <summary>
+    ///     Checks that signing refusals use the registry mnemonic so an operator can identify the
+    ///     algorithm.
+    /// </summary>
     [Theory]
     [InlineData(
         DnssecAlgorithmEnum.RsaMd5,
@@ -210,6 +254,9 @@ public class DnssecAlgorithmRegistryTests
         string expected
     ) => Assert.Equal(expected, DnssecAlgorithmRegistry.DescribeSigningRefusal(algorithm));
 
+    /// <summary>
+    ///     Checks that an algorithm permitted for signing has no refusal explanation.
+    /// </summary>
     [Fact]
     public void DescribeSigningRefusal_ForAPermittedAlgorithm_ReturnsNull() =>
         Assert.Null(

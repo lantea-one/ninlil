@@ -16,6 +16,10 @@ public sealed class DnsStatisticsAccumulatorTests
 {
     private static readonly DateTimeOffset Hour = new(2026, 9, 24, 12, 0, 0, TimeSpan.Zero);
 
+    /// <summary>
+    ///     Checks that answered events populate the total, cached and blocked counters and
+    ///     blocked-domain ranking.
+    /// </summary>
     [Fact]
     public async Task Drain_AfterTenAnswers_RecordsTotalsAndBlockedDomain()
     {
@@ -41,6 +45,10 @@ public sealed class DnsStatisticsAccumulatorTests
         Assert.Equal(3, Top(batch, DnsQueryTopKindEnum.BlockedDomain, "example.test"));
     }
 
+    /// <summary>
+    ///     Checks that hourly buckets retain the query mix while minute buckets retain aggregate error
+    ///     counts.
+    /// </summary>
     [Fact]
     public async Task Drain_MixedQueryTypesAndRcodes_WritesMixOnlyToHour()
     {
@@ -91,6 +99,10 @@ public sealed class DnsStatisticsAccumulatorTests
         );
     }
 
+    /// <summary>
+    ///     Checks that the two forwarded answers contribute their latency to the upstream and overall
+    ///     sums.
+    /// </summary>
     [Fact]
     public async Task Drain_TwoForwardedAnswers_SumsElapsedMicroseconds()
     {
@@ -116,6 +128,9 @@ public sealed class DnsStatisticsAccumulatorTests
         }
     }
 
+    /// <summary>
+    ///     Checks that a new domain beyond the hourly key limit contributes to overflow across flushes.
+    /// </summary>
     [Fact]
     public async Task Drain_ThirdDomainInHourAcrossFlushes_CountsItInOverflow()
     {
@@ -161,6 +176,7 @@ public sealed class DnsStatisticsAccumulatorTests
         Assert.DoesNotContain(batch.TopItems, row => row.Key == "three.test");
     }
 
+    /// <summary>Checks that each privacy mode retains only its permitted ranking keys.</summary>
     [Theory]
     [InlineData(QueryLogPrivacyLevelEnum.Full, "192.0.2.10", true)]
     [InlineData(QueryLogPrivacyLevelEnum.DomainRedacted, "192.0.2.10", false)]
@@ -195,6 +211,10 @@ public sealed class DnsStatisticsAccumulatorTests
         );
     }
 
+    /// <summary>
+    ///     Checks that a late answer updates its original time buckets after the clock moves into the
+    ///     next hour.
+    /// </summary>
     [Fact]
     public async Task Drain_AfterHourRolls_LateAnswerRemainsInItsOriginalBuckets()
     {
@@ -233,6 +253,9 @@ public sealed class DnsStatisticsAccumulatorTests
         );
     }
 
+    /// <summary>
+    ///     Checks that concurrent recording and draining place each answer in exactly one batch.
+    /// </summary>
     [Fact]
     public async Task Drain_RacingAnswerDelivery_EachAnswerBelongsToOneBatch()
     {

@@ -33,6 +33,9 @@ public sealed class RewriteClusterSyncEventSubscriberTests : IDisposable
     private readonly RecordingBroadcaster _broadcaster = new();
     private readonly Probe _subscriber;
 
+    /// <summary>
+    ///     Configures the subscriber with a local node ID and a recording broadcaster.
+    /// </summary>
     public RewriteClusterSyncEventSubscriberTests()
     {
         FixedClusterOptions clusterOptions = new(new ClusterOptions { NodeId = Guid.NewGuid() });
@@ -85,6 +88,9 @@ public sealed class RewriteClusterSyncEventSubscriberTests : IDisposable
         return rewrite.Id;
     }
 
+    /// <summary>
+    ///     A live update emits one non-deletion envelope carrying the global rewrite's entity key.
+    /// </summary>
     [Fact]
     public async Task BroadcastChange_ForAGlobalRewrite_SendsAnEnvelope()
     {
@@ -97,6 +103,9 @@ public sealed class RewriteClusterSyncEventSubscriberTests : IDisposable
         Assert.False(envelope.IsDeleted);
     }
 
+    /// <summary>
+    ///     A client-targeted rewrite stays local and never reaches the capturing broadcaster.
+    /// </summary>
     [Fact]
     public async Task BroadcastChange_ForAClientScopedRewrite_SendsNothing()
     {
@@ -107,6 +116,9 @@ public sealed class RewriteClusterSyncEventSubscriberTests : IDisposable
         Assert.Empty(_broadcaster.Envelopes);
     }
 
+    /// <summary>
+    ///     A group-targeted rewrite also stays local and emits no synchronization envelope.
+    /// </summary>
     [Fact]
     public async Task BroadcastChange_ForAGroupScopedRewrite_SendsNothing()
     {
@@ -130,6 +142,10 @@ public sealed class RewriteClusterSyncEventSubscriberTests : IDisposable
             NullLogger<RewriteClusterSyncEventSubscriber>.Instance
         )
     {
+        /// <summary>
+        ///     Drives the subscriber's update path for a seeded rewrite without involving the
+        ///     event broker.
+        /// </summary>
         public Task RunAsync(Guid id) =>
             BroadcastChangeAsync(id, false, DateTimeOffset.UtcNow, CancellationToken.None);
     }
@@ -137,8 +153,15 @@ public sealed class RewriteClusterSyncEventSubscriberTests : IDisposable
     /// <summary>This class records every envelope handed to it.</summary>
     private sealed class RecordingBroadcaster : IClusterConfigSyncBroadcaster
     {
+        /// <summary>
+        ///     Contains every envelope sent through the test broadcaster.
+        /// </summary>
         public List<ClusterConfigSyncEnvelope> Envelopes { get; } = [];
 
+        /// <summary>
+        ///     Captures an outgoing envelope in memory so the test can inspect it without
+        ///     contacting another node.
+        /// </summary>
         public Task BroadcastAsync(
             ClusterConfigSyncEnvelope envelope,
             CancellationToken stoppingToken
@@ -152,10 +175,19 @@ public sealed class RewriteClusterSyncEventSubscriberTests : IDisposable
     /// <summary>This class is an options monitor that always returns one value.</summary>
     private sealed class FixedClusterOptions(ClusterOptions value) : IOptionsMonitor<ClusterOptions>
     {
+        /// <summary>
+        ///     The fixed cluster configuration supplied to the test subscriber.
+        /// </summary>
         public ClusterOptions CurrentValue => value;
 
+        /// <summary>
+        ///     Returns the same configuration for any options name.
+        /// </summary>
         public ClusterOptions Get(string name) => value;
 
+        /// <summary>
+        ///     The fixture cannot change options and does not retain a listener.
+        /// </summary>
         public IDisposable OnChange(Action<ClusterOptions, string> listener) => null;
     }
 }

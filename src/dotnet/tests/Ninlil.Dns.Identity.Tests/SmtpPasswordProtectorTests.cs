@@ -15,6 +15,9 @@ namespace Ninlil.Dns.Identity.Tests;
 /// </summary>
 public sealed class SmtpPasswordProtectorTests
 {
+    /// <summary>
+    ///     Recovers the configured password through the same data-protection key ring.
+    /// </summary>
     [Fact]
     public void ProtectThenUnprotectRecoversTheOriginalPassword()
     {
@@ -23,6 +26,9 @@ public sealed class SmtpPasswordProtectorTests
         Assert.Equal("hunter2", protector.Unprotect(protector.Protect("hunter2")));
     }
 
+    /// <summary>
+    ///     Checks that the persisted protected representation omits the cleartext password.
+    /// </summary>
     [Fact]
     public void EncryptedPayloadIsNotThePlaintextItself()
     {
@@ -31,6 +37,7 @@ public sealed class SmtpPasswordProtectorTests
         Assert.DoesNotContain("hunter2-secret", protector.Protect("hunter2-secret"));
     }
 
+    /// <summary>Treats null and empty settings as absent without attempting decryption.</summary>
     [Fact]
     public void UnprotectOfABlankValueReturnsEmptyRatherThanThrowing()
     {
@@ -40,6 +47,9 @@ public sealed class SmtpPasswordProtectorTests
         Assert.Equal(string.Empty, protector.Unprotect(null));
     }
 
+    /// <summary>
+    ///     Selects the plaintext setting when there is also a stored encrypted value.
+    /// </summary>
     [Fact]
     public void ResolvePasswordPrefersAPlaintextPasswordOverAnEncryptedOne()
     {
@@ -54,6 +64,7 @@ public sealed class SmtpPasswordProtectorTests
         Assert.Equal("from-environment", protector.ResolvePassword(options));
     }
 
+    /// <summary>Reads the protected password when it is the only configured source.</summary>
     [Fact]
     public void ResolvePasswordDecryptsTheEncryptedPasswordWhenThereIsNoPlaintextOne()
     {
@@ -68,6 +79,9 @@ public sealed class SmtpPasswordProtectorTests
         Assert.Equal("from-file", protector.ResolvePassword(options));
     }
 
+    /// <summary>
+    ///     Reports absent credentials as null when neither source supplies a value.
+    /// </summary>
     [Fact]
     public void ResolvePasswordReturnsNullWhenNeitherPasswordIsSet()
     {
@@ -81,6 +95,9 @@ public sealed class SmtpPasswordProtectorTests
         );
     }
 
+    /// <summary>
+    ///     Confirms a provider cannot decrypt a payload from a separate protection key ring.
+    /// </summary>
     [Fact]
     public void AProviderWithADifferentKeyRingCannotDecryptTheCiphertext()
     {

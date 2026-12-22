@@ -68,6 +68,10 @@ public sealed class ClusterConfigSyncLiveEnvelopeTests : IDisposable
         Assert.Equal(originatingNodeId, envelope.OriginatingNodeId);
     }
 
+    /// <summary>
+    ///     The live payload preserves subscription options, the update time and the filter list's
+    ///     recorded origin.
+    /// </summary>
     [Fact]
     public async Task LiveEnvelope_ForAFilterList_HasTheExpectedWireShape()
     {
@@ -106,6 +110,10 @@ public sealed class ClusterConfigSyncLiveEnvelopeTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     A new entry's envelope carries the parent list ID and uses the local node when no
+    ///     origin is stored.
+    /// </summary>
     [Fact]
     public async Task LiveEnvelope_ForAFilterListEntryWithoutAnOriginatingNode_StampsThisNode()
     {
@@ -138,6 +146,10 @@ public sealed class ClusterConfigSyncLiveEnvelopeTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     The wire payload includes the rule's CIDR and recursion capability with its update
+    ///     timestamp.
+    /// </summary>
     [Fact]
     public async Task LiveEnvelope_ForAnAccessControlRule_HasTheExpectedWireShape()
     {
@@ -170,6 +182,9 @@ public sealed class ClusterConfigSyncLiveEnvelopeTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Global rewrite broadcasts retain the replacement target and the recorded source node.
+    /// </summary>
     [Fact]
     public async Task LiveEnvelope_ForAGlobalRewrite_HasTheExpectedWireShape()
     {
@@ -202,6 +217,10 @@ public sealed class ClusterConfigSyncLiveEnvelopeTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     The forwarder envelope carries its definition and ordering alongside its update
+    ///     metadata.
+    /// </summary>
     [Fact]
     public async Task LiveEnvelope_ForAForwarder_HasTheExpectedWireShape()
     {
@@ -235,6 +254,9 @@ public sealed class ClusterConfigSyncLiveEnvelopeTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     A role's normalized name and its permission list are sent in the same envelope.
+    /// </summary>
     [Fact]
     public async Task LiveEnvelope_ForARoleWithPermissions_HasTheExpectedWireShape()
     {
@@ -274,6 +296,10 @@ public sealed class ClusterConfigSyncLiveEnvelopeTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     The user envelope carries the credentials in the format expected by the receiving node,
+    ///     without local protected values.
+    /// </summary>
     [Fact]
     public async Task LiveEnvelope_ForAUserWithSecrets_CarriesPlaintextSecretsAndNoCiphertext()
     {
@@ -343,6 +369,10 @@ public sealed class ClusterConfigSyncLiveEnvelopeTests : IDisposable
         Assert.DoesNotContain(codesCipher, envelope.PayloadJson);
     }
 
+    /// <summary>
+    ///     A deletion carries only identifying metadata and stores a tombstone with the same
+    ///     timestamp and origin.
+    /// </summary>
     [Fact]
     public async Task LiveEnvelope_ForADeletionOfEveryType_IsBareAndLeavesATombstone()
     {

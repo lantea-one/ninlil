@@ -15,6 +15,9 @@ namespace Ninlil.Dns.Protocol.DnsOverHttps.Tests;
 /// </summary>
 public class WebHostBuilderExclusiveListenSocketExtensionTests
 {
+    /// <summary>
+    ///     Binds an IPv6 wildcard endpoint that can serve both address families on the assigned port.
+    /// </summary>
     [Fact]
     public void CreateBoundListenSocket_ForTheIPv6Wildcard_BindsADualModeSocketOnAnAssignedPort()
     {
@@ -29,6 +32,9 @@ public class WebHostBuilderExclusiveListenSocketExtensionTests
         Assert.NotEqual(0, ((IPEndPoint)socket.LocalEndPoint).Port);
     }
 
+    /// <summary>
+    ///     Checks Windows exclusivity against second binds to both wildcard and specific addresses.
+    /// </summary>
     [Fact]
     public void CreateBoundListenSocket_OnWindows_RefusesEverySecondBindOfThePort()
     {
@@ -56,6 +62,7 @@ public class WebHostBuilderExclusiveListenSocketExtensionTests
         Assert.Throws<SocketException>(() => reusing.Bind(new IPEndPoint(IPAddress.Any, port)));
     }
 
+    /// <summary>Defers Unix domain socket creation to Kestrel's standard socket factory.</summary>
     [Fact]
     public void CreateBoundListenSocket_ForAUnixDomainSocketEndpoint_LeavesItToKestrelsDefaultFactory()
     {

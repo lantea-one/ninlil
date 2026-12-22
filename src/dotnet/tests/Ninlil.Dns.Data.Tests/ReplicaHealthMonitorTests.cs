@@ -15,32 +15,70 @@ namespace Ninlil.Dns.Data.Tests;
 /// </summary>
 public sealed class ReplicaHealthMonitorTests
 {
+    /// <summary>
+    ///     Provides a selected probe result or exception without opening a database connection.
+    /// </summary>
     private sealed class ScriptedProbe : IReplicaHealthProbe
     {
+        /// <summary>
+        ///     Controls the lag and schema status returned during the next monitor check.
+        /// </summary>
         public ReplicaProbeResult Result { get; set; } = new(0, true, "");
+
+        /// <summary>
+        ///     An optional exception that takes precedence over the configured result.
+        /// </summary>
         public Exception Failure { get; set; }
 
+        /// <summary>
+        ///     Completes with the configured result or returns a faulted task to exercise the
+        ///     monitor's error path.
+        /// </summary>
         public Task<ReplicaProbeResult> ProbeAsync(CancellationToken stoppingToken) =>
             Failure != null
                 ? Task.FromException<ReplicaProbeResult>(Failure)
                 : Task.FromResult(Result);
     }
 
+    /// <summary>
+    ///     Supplies UTC time for health warning intervals without waiting on a system clock.
+    /// </summary>
     private sealed class ManualClock : TimeProvider
     {
+        /// <summary>
+        ///     The UTC instant seen by the next monitor check.
+        /// </summary>
         public DateTimeOffset Now { get; set; } = new(2026, 10, 10, 12, 0, 0, TimeSpan.Zero);
 
+        /// <summary>
+        ///     Returns the configured UTC instant regardless of elapsed wall time.
+        /// </summary>
         public override DateTimeOffset GetUtcNow() => Now;
     }
 
+    /// <summary>
+    ///     Captures health transition messages and levels for assertions about log frequency.
+    /// </summary>
     private sealed class RecordingLogger : ILogger<ReplicaHealthMonitor>
     {
+        /// <summary>
+        ///     Stores log levels with formatted messages in emission order.
+        /// </summary>
         public List<(LogLevel Level, string Message)> Lines { get; } = [];
 
+        /// <summary>
+        ///     Omits log scope tracking because the assertions inspect message text and severity.
+        /// </summary>
         public IDisposable BeginScope<TState>(TState state) => null;
 
+        /// <summary>
+        ///     Lets the monitor emit entries at any level for the fixture to collect.
+        /// </summary>
         public bool IsEnabled(LogLevel logLevel) => true;
 
+        /// <summary>
+        ///     Formats each entry and records its severity for the test.
+        /// </summary>
         public void Log<TState>(
             LogLevel logLevel,
             EventId eventId,
@@ -75,6 +113,10 @@ public sealed class ReplicaHealthMonitorTests
         );
     }
 
+    /// <summary>
+    ///     A configured replica is ineligible until the monitor reports its first successful
+    ///     check.
+    /// </summary>
     [Fact]
     public void Router_BeforeTheFirstCheck_NeverUsesTheReplica()
     {
@@ -87,6 +129,9 @@ public sealed class ReplicaHealthMonitorTests
         Assert.False(router.UseReplica(intent, null));
     }
 
+    /// <summary>
+    ///     A current schema and acceptable known lag allow the router to honor a replica request.
+    /// </summary>
     [Fact]
     public async Task CheckOnce_WithKnownLagWithinTheLimitAndCurrentSchema_MakesTheReplicaEligible()
     {
@@ -104,6 +149,9 @@ public sealed class ReplicaHealthMonitorTests
         Assert.True(router.UseReplica(intent, null));
     }
 
+    /// <summary>
+    ///     Measured excess lag disables the replica and remains visible in the status.
+    /// </summary>
     [Fact]
     public async Task CheckOnce_WithLagOverTheLimit_MakesTheReplicaIneligible()
     {
@@ -118,6 +166,9 @@ public sealed class ReplicaHealthMonitorTests
         Assert.Equal(5.5, status.LagSeconds);
     }
 
+    /// <summary>
+    ///     A missing measurement disables replica reads and retains the probe's diagnostic reason.
+    /// </summary>
     [Fact]
     public async Task CheckOnce_WithUnknownLag_MakesTheReplicaIneligible()
     {
@@ -132,6 +183,9 @@ public sealed class ReplicaHealthMonitorTests
         Assert.Contains("stopped", status.Reason);
     }
 
+    /// <summary>
+    ///     Even zero replication lag cannot make an old schema safe for replica reads.
+    /// </summary>
     [Fact]
     public async Task CheckOnce_WithAZeroLagAndAnOldSchema_MakesTheReplicaIneligible()
     {
@@ -145,6 +199,10 @@ public sealed class ReplicaHealthMonitorTests
         Assert.Contains("schema", status.Reason);
     }
 
+    /// <summary>
+    ///     A probe exception revokes eligibility and appears as a connection problem in the
+    ///     status.
+    /// </summary>
     [Fact]
     public async Task CheckOnce_WhenTheProbeThrows_MakesTheReplicaIneligibleWithoutThrowing()
     {
@@ -161,6 +219,9 @@ public sealed class ReplicaHealthMonitorTests
         Assert.DoesNotContain("schema", status.Reason);
     }
 
+    /// <summary>
+    ///     Repeated outcomes do not add log entries until the monitor observes another transition.
+    /// </summary>
     [Fact]
     public async Task CheckOnce_WhenTheStateStaysTheSame_LogsOnlyTheChanges()
     {
@@ -184,6 +245,9 @@ public sealed class ReplicaHealthMonitorTests
         Assert.All(logger.Lines, line => Assert.Equal(LogLevel.Information, line.Level));
     }
 
+    /// <summary>
+    ///     A prolonged ineligible period produces one warning and a later episode can warn again.
+    /// </summary>
     [Fact]
     public async Task CheckOnce_WhenTheReplicaStaysOutOfUseForOverFiveMinutes_WarnsOnce()
     {

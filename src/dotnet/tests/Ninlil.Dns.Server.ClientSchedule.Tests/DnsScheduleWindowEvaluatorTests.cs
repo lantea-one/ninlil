@@ -23,6 +23,7 @@ public sealed class DnsScheduleWindowEvaluatorTests
     public void Constructor_SandboxIsNotAccidentallyTokyo() =>
         Assert.NotEqual(Tokyo.Id, TimeZoneInfo.Local.Id);
 
+    /// <summary>Blocks within a non-wrapping window on the configured local weekday.</summary>
     [Fact]
     public void IsWithinBlockingWindow_SameDayWindow_InsideWindow_ReturnsTrue()
     {
@@ -39,6 +40,9 @@ public sealed class DnsScheduleWindowEvaluatorTests
         Assert.True(result);
     }
 
+    /// <summary>
+    ///     Allows the query once its local time passes the end of the day's window.
+    /// </summary>
     [Fact]
     public void IsWithinBlockingWindow_SameDayWindow_AfterWindowEnds_ReturnsFalse()
     {
@@ -54,6 +58,7 @@ public sealed class DnsScheduleWindowEvaluatorTests
         Assert.False(result);
     }
 
+    /// <summary>Requires the local weekday to match as well as the clock time.</summary>
     [Fact]
     public void IsWithinBlockingWindow_SameDayWindow_RightDayOfWeekNotMatched_ReturnsFalse()
     {
@@ -112,6 +117,7 @@ public sealed class DnsScheduleWindowEvaluatorTests
         Assert.True(result);
     }
 
+    /// <summary>Keeps the midday gap outside a window that spans midnight.</summary>
     [Fact]
     public void IsWithinBlockingWindow_MidnightWrappingWindow_MiddleOfTheDay_ReturnsFalse()
     {

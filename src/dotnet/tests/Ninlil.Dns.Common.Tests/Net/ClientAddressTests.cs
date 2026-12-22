@@ -12,6 +12,9 @@ namespace Ninlil.Dns.Common.Tests.Net;
 /// </summary>
 public sealed class ClientAddressTests
 {
+    /// <summary>
+    ///     Keeps the embedded four-byte address while normalizing its family to IPv4.
+    /// </summary>
     [Fact]
     public void Normalize_TurnsAnIPv4MappedAddressIntoPlainIPv4()
     {
@@ -21,6 +24,9 @@ public sealed class ClientAddressTests
         Assert.Equal(IPAddress.Parse("192.0.2.9"), result);
     }
 
+    /// <summary>
+    ///     Removes the zone index from a link-local IPv6 address while retaining its address bytes.
+    /// </summary>
     [Fact]
     public void Normalize_DropsTheScopeIdOfAnIPv6Address()
     {
@@ -30,6 +36,9 @@ public sealed class ClientAddressTests
         Assert.Equal(IPAddress.Parse("fe80::1"), result);
     }
 
+    /// <summary>
+    ///     Avoids allocating an address object when the input needs no normalization.
+    /// </summary>
     [Theory]
     [InlineData("192.0.2.9")]
     [InlineData("2001:db8::1")]
@@ -41,9 +50,16 @@ public sealed class ClientAddressTests
         Assert.Same(address, ClientAddress.Normalize(address));
     }
 
+    /// <summary>
+    ///     Propagates absent input so callers can tell that there is no client address.
+    /// </summary>
     [Fact]
     public void Normalize_ReturnsNullForNull() => Assert.Null(ClientAddress.Normalize(null));
 
+    /// <summary>
+    ///     Compares mapped and zone-indexed forms to the same configured address while treating
+    ///     missing addresses as unequal.
+    /// </summary>
     [Fact]
     public void IsSameAddress_MatchesMappedAndZoneIndexedFormsAgainstTheConfiguredAddress()
     {
@@ -66,6 +82,9 @@ public sealed class ClientAddressTests
         Assert.False(ClientAddress.IsSameAddress(null, null));
     }
 
+    /// <summary>
+    ///     Checks both single addresses and network masks against normalized client forms.
+    /// </summary>
     [Theory]
     [InlineData("192.0.2.0/24", "::ffff:192.0.2.9", true)]
     [InlineData("192.0.2.0/24", "192.0.2.9", true)]
@@ -84,6 +103,10 @@ public sealed class ClientAddressTests
         bool expected
     ) => Assert.Equal(expected, ClientAddress.NetworkContains(entry, IPAddress.Parse(address)));
 
+    /// <summary>
+    ///     Treats malformed, blank and missing entries as nonmatches when a client address is
+    ///     present.
+    /// </summary>
     [Theory]
     [InlineData("not an address")]
     [InlineData("192.0.2.0/99")]
@@ -93,6 +116,9 @@ public sealed class ClientAddressTests
     public void NetworkContains_TreatsAnEntryThatDoesNotParseAsMatchingNothing(string entry) =>
         Assert.False(ClientAddress.NetworkContains(entry, IPAddress.Parse("192.0.2.5")));
 
+    /// <summary>
+    ///     Keeps a missing client address outside even a syntactically valid network.
+    /// </summary>
     [Fact]
     public void NetworkContains_MatchesNothingForANullAddress() =>
         Assert.False(ClientAddress.NetworkContains("192.0.2.0/24", null));

@@ -37,6 +37,9 @@ public sealed class PostgreSqlReplicationTests(PostgreSqlReplicatedEngineFixture
         return (primary, fixture.Replicated.BuildReplicaConnectionString("postgres"), table);
     }
 
+    /// <summary>
+    ///     The replica sees a row committed on the primary after replay catches up.
+    /// </summary>
     [Fact]
     public async Task Replica_AfterAWriteOnThePrimary_ShowsTheRow()
     {
@@ -47,6 +50,9 @@ public sealed class PostgreSqlReplicationTests(PostgreSqlReplicatedEngineFixture
         Assert.Equal(1, await CountAsync(replica, table));
     }
 
+    /// <summary>
+    ///     Pausing replay keeps the inserted row out of replica queries until replay resumes.
+    /// </summary>
     [Fact]
     public async Task Replica_WhileReplayIsPaused_DoesNotShowTheRowUntilResumed()
     {
@@ -68,6 +74,9 @@ public sealed class PostgreSqlReplicationTests(PostgreSqlReplicatedEngineFixture
         Assert.Equal(1, await CountAsync(replica, table));
     }
 
+    /// <summary>
+    ///     An insert on the standby fails with the read-only transaction SQL state.
+    /// </summary>
     [Fact]
     public async Task Replica_OnAWrite_RefusesIt()
     {

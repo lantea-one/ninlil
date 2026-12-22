@@ -10,6 +10,10 @@ namespace Ninlil.Dns.Server.Acme.Tests;
 /// </summary>
 public sealed class AcmeDomainNameTests
 {
+    /// <summary>
+    ///     Checks that accepted certificate names are normalized and yield a base owner suitable
+    ///     for a DNS challenge.
+    /// </summary>
     [Theory]
     [InlineData("www.example.com", "www.example.com", "www.example.com")]
     [InlineData("Example.COM.", "example.com", "example.com")]
@@ -34,6 +38,9 @@ public sealed class AcmeDomainNameTests
         Assert.Equal(expectedBase, challengeBase.ToString().TrimEnd('.'));
     }
 
+    /// <summary>
+    ///     Checks that rejected names include an error and leave no parsed challenge owner.
+    /// </summary>
     [Theory]
     [InlineData("exa mple.com")]
     [InlineData("_acme.example.com")]
@@ -61,18 +68,28 @@ public sealed class AcmeDomainNameTests
         Assert.False(string.IsNullOrEmpty(error));
     }
 
+    /// <summary>
+    ///     Rejects a label of 64 characters before it can become a DNS challenge name.
+    /// </summary>
     [Fact]
     public void TryParse_ForALabelOf64Characters_ReturnsFalse() =>
         Assert.False(
             AcmeDomainName.TryParse($"{new string('a', 64)}.example.com", out _, out _, out _)
         );
 
+    /// <summary>
+    ///     Accepts a 63-character label at the DNS label length boundary.
+    /// </summary>
     [Fact]
     public void TryParse_ForALabelOf63Characters_ReturnsTrue() =>
         Assert.True(
             AcmeDomainName.TryParse($"{new string('a', 63)}.example.com", out _, out _, out _)
         );
 
+    /// <summary>
+    ///     Rejects a textual name one character over the maximum even when its component labels
+    ///     fit.
+    /// </summary>
     [Fact]
     public void TryParse_ForANameOf254Characters_ReturnsFalse()
     {
@@ -84,6 +101,9 @@ public sealed class AcmeDomainNameTests
         Assert.False(AcmeDomainName.TryParse(name, out _, out _, out _));
     }
 
+    /// <summary>
+    ///     Checks that a textual domain at the full 253-character limit can be parsed.
+    /// </summary>
     [Fact]
     public void TryParse_ForANameOf253Characters_ReturnsTrue()
     {

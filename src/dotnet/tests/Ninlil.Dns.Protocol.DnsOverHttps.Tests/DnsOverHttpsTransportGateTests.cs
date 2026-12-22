@@ -8,6 +8,7 @@ namespace Ninlil.Dns.Protocol.DnsOverHttps.Tests;
 /// </summary>
 public sealed class DnsOverHttpsTransportGateTests
 {
+    /// <summary>A newly constructed gate keeps the HTTPS endpoint disabled.</summary>
     [Fact]
     public void AFreshGate_ReportsNotRunning()
     {
@@ -16,6 +17,7 @@ public sealed class DnsOverHttpsTransportGateTests
         Assert.False(gate.IsRunning);
     }
 
+    /// <summary>Starting the gate enables the HTTPS endpoint.</summary>
     [Fact]
     public async Task StartAsync_OpensTheGate()
     {
@@ -26,6 +28,7 @@ public sealed class DnsOverHttpsTransportGateTests
         Assert.True(gate.IsRunning);
     }
 
+    /// <summary>Stopping the gate disables the HTTPS endpoint again.</summary>
     [Fact]
     public async Task StopAsync_AfterStart_ClosesTheGateAgain()
     {

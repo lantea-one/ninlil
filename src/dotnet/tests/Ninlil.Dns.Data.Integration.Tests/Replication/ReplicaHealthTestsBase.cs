@@ -98,12 +98,19 @@ public abstract class ReplicaHealthTestsBase(ReplicatedEngineHost host)
         return provider;
     }
 
+    /// <summary>
+    ///     Starts the registered hosted services so replica eligibility can update in the
+    ///     background.
+    /// </summary>
     protected static async Task StartMonitorAsync(ServiceProvider services)
     {
         foreach (IHostedService hosted in services.GetServices<IHostedService>())
             await hosted.StartAsync(CancellationToken.None);
     }
 
+    /// <summary>
+    ///     Stops the registered hosted services before the test releases the database.
+    /// </summary>
     protected static async Task StopMonitorAsync(ServiceProvider services)
     {
         foreach (IHostedService hosted in services.GetServices<IHostedService>())

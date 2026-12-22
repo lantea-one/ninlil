@@ -67,6 +67,10 @@ public sealed class MySqlReadOnlyPrimaryTests(MySqlReplicatedEngineFixture fixtu
         return await check.CheckHealthAsync(new HealthCheckContext());
     }
 
+    /// <summary>
+    ///     Startup refuses a read-only connection as the migration target and explains the setting
+    ///     without exposing its password.
+    /// </summary>
     [Fact]
     public async Task StartupMigrator_OnAReadOnlyServer_RefusesAndNamesReadOnly()
     {
@@ -86,6 +90,9 @@ public sealed class MySqlReadOnlyPrimaryTests(MySqlReplicatedEngineFixture fixtu
         Assert.DoesNotContain("Password", refusal.Message);
     }
 
+    /// <summary>
+    ///     Pointing startup at the writable source lets it complete all pending migrations.
+    /// </summary>
     [Fact]
     public async Task StartupMigrator_OnTheWritableSource_DoesNotRefuse()
     {
@@ -102,6 +109,10 @@ public sealed class MySqlReadOnlyPrimaryTests(MySqlReplicatedEngineFixture fixtu
         await fixture.Replicated.WaitForCatchUpAsync();
     }
 
+    /// <summary>
+    ///     The replica fails the primary storage health check with a read-only diagnosis even
+    ///     though the source passes.
+    /// </summary>
     [Fact]
     public async Task HealthCheck_OnAReadOnlyServer_IsUnhealthyAndNamesReadOnly()
     {

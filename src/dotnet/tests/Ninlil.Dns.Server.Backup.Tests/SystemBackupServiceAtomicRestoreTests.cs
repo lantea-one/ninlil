@@ -40,6 +40,9 @@ public sealed class SystemBackupServiceAtomicRestoreTests : IAsyncLifetime
     private string _certificatePath;
     private IHost _host;
 
+    /// <summary>
+    ///     Creates the SQLite restore target and files that the tests compare after failures.
+    /// </summary>
     public async Task InitializeAsync()
     {
         _keyRingDirectory = Path.Combine(_rootDirectory, "keyring");
@@ -85,6 +88,9 @@ public sealed class SystemBackupServiceAtomicRestoreTests : IAsyncLifetime
             .Database.EnsureCreatedAsync();
     }
 
+    /// <summary>
+    ///     Disposes the host before deleting its database and temporary files.
+    /// </summary>
     public Task DisposeAsync()
     {
         _host.Dispose();
@@ -94,6 +100,10 @@ public sealed class SystemBackupServiceAtomicRestoreTests : IAsyncLifetime
         return Task.CompletedTask;
     }
 
+    /// <summary>
+    ///     Invalid lease JSON prevents restore from clearing the persisted zones or touching the
+    ///     files.
+    /// </summary>
     [Fact]
     public async Task MalformedDhcpLeasesJsonIsRejectedBeforeTheWipeAndEveryRowSurvives()
     {
@@ -111,6 +121,10 @@ public sealed class SystemBackupServiceAtomicRestoreTests : IAsyncLifetime
         Assert.Equal(filesBefore, ListFiles());
     }
 
+    /// <summary>
+    ///     A write failure after the wipe rolls back the database and preserves the original file
+    ///     contents.
+    /// </summary>
     [Fact]
     public async Task ADatabaseFailureAfterTheWipeRollsBackAndLeavesTheFilesAlone()
     {
@@ -147,6 +161,10 @@ public sealed class SystemBackupServiceAtomicRestoreTests : IAsyncLifetime
         Assert.Empty(Directory.GetFiles(_rootDirectory, "*.tmp", SearchOption.AllDirectories));
     }
 
+    /// <summary>
+    ///     A legacy archive that omits the key's peer identifier restores the link to its matching
+    ///     peer.
+    /// </summary>
     [Fact]
     public async Task AnArchiveFromBeforeTheClusterKeyLinkRestoresWithThePeerKeyLinked()
     {

@@ -118,6 +118,10 @@ public sealed class AcmeChallengePropagationWaiterTests
         return (await wait, advances);
     }
 
+    /// <summary>
+    ///     Checks that a slow secondary is polled until its third response while a ready notify
+    ///     target is checked once.
+    /// </summary>
     [Fact]
     public async Task WaitAsync_WithASlowSecondary_ReturnsTrueAfterTheThirdPollWithoutAWarning()
     {
@@ -156,6 +160,10 @@ public sealed class AcmeChallengePropagationWaiterTests
         Assert.DoesNotContain(logger.Entries, entry => entry.Level >= LogLevel.Warning);
     }
 
+    /// <summary>
+    ///     Checks that a deadline names the outstanding server in one warning and omits notify
+    ///     targets that already serve the value.
+    /// </summary>
     [Fact]
     public async Task WaitAsync_WithAServerThatNeverServesTheValue_ReturnsFalseAfterTheTimeoutWithOneWarning()
     {
@@ -193,6 +201,10 @@ public sealed class AcmeChallengePropagationWaiterTests
         Assert.DoesNotContain(Notify.ToString(), message);
     }
 
+    /// <summary>
+    ///     Checks that failure to resolve one nameserver is logged at debug level and does not
+    ///     block confirmation from reachable targets.
+    /// </summary>
     [Fact]
     public async Task WaitAsync_WithAnUnresolvableNsHost_SkipsItWithADebugLogAndTheOthersDecide()
     {
@@ -228,6 +240,10 @@ public sealed class AcmeChallengePropagationWaiterTests
         Assert.DoesNotContain(logger.Entries, entry => entry.Level >= LogLevel.Warning);
     }
 
+    /// <summary>
+    ///     Checks that an out-of-zone nameserver is probed at the address supplied by the
+    ///     configured resolver.
+    /// </summary>
     [Fact]
     public async Task WaitAsync_WithAnOutOfZoneNsHost_ProbesTheAddressesTheResolverReturns()
     {
@@ -261,6 +277,10 @@ public sealed class AcmeChallengePropagationWaiterTests
         Assert.Equal(1, probe.Calls[remote]);
     }
 
+    /// <summary>
+    ///     Checks that a transient probe exception counts as an unanswered poll and that later
+    ///     success still completes propagation.
+    /// </summary>
     [Fact]
     public async Task WaitAsync_WithAProbeThatThrows_TreatsItAsNotYetAndKeepsWaiting()
     {
@@ -286,6 +306,10 @@ public sealed class AcmeChallengePropagationWaiterTests
         Assert.Equal(2, advances);
     }
 
+    /// <summary>
+    ///     Checks that the local cache must expose the challenge before remote probes start, with
+    ///     one warning on deadline expiry.
+    /// </summary>
     [Fact]
     public async Task WaitAsync_WhenTheLocalCacheNeverHoldsTheValue_ReturnsFalseWithoutProbingOthers()
     {

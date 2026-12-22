@@ -43,14 +43,30 @@ public abstract class ServerMigrationSnapshotTestsBase(EngineFixtureBase fixture
 {
     private const string FailingMigration = "AddZoneValidateDnssec";
 
+    /// <summary>
+    ///     Captures migration diagnostics with their severity so snapshot tests can inspect the
+    ///     reported outcome.
+    /// </summary>
     private sealed class ListLogger : ILogger
     {
+        /// <summary>
+        ///     Contains the formatted migration messages and their levels.
+        /// </summary>
         public List<(LogLevel Level, string Message)> Entries { get; } = [];
 
+        /// <summary>
+        ///     Ignores log scopes because migration assertions read message text and severity.
+        /// </summary>
         public IDisposable BeginScope<TState>(TState state) => null;
 
+        /// <summary>
+        ///     Accepts every severity for recording.
+        /// </summary>
         public bool IsEnabled(LogLevel logLevel) => true;
 
+        /// <summary>
+        ///     Formats the migration event and stores it with its level.
+        /// </summary>
         public void Log<TState>(
             LogLevel logLevel,
             EventId eventId,

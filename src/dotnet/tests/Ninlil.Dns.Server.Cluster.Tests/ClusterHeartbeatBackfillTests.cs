@@ -32,6 +32,9 @@ public sealed class ClusterHeartbeatBackfillTests : IDisposable
 
     private readonly ReloadableTlsCertificateProvider _certificateProvider;
 
+    /// <summary>
+    ///     Creates the certificate provider shared by heartbeat rounds in this fixture.
+    /// </summary>
     public ClusterHeartbeatBackfillTests() =>
         _certificateProvider = new ReloadableTlsCertificateProvider(
             new TlsCertificateOptions { SelfSignedCertificateStatePath = _certificateStatePath },
@@ -46,6 +49,9 @@ public sealed class ClusterHeartbeatBackfillTests : IDisposable
         TemporaryFiles.DeleteFile(_certificateStatePath);
     }
 
+    /// <summary>
+    ///     Only the responding peer that owes backfill is selected in the heartbeat round.
+    /// </summary>
     [Fact]
     public async Task HeartbeatRound_ForAPendingPeerWhoseProbeSucceeds_StartsOneBackfill()
     {
@@ -61,6 +67,9 @@ public sealed class ClusterHeartbeatBackfillTests : IDisposable
         Assert.DoesNotContain(owedNothing, runner.Started);
     }
 
+    /// <summary>
+    ///     An unsuccessful probe leaves the pending request without launching a pass.
+    /// </summary>
     [Fact]
     public async Task HeartbeatRound_ForAPendingPeerWhoseProbeFails_StartsNone()
     {
@@ -78,6 +87,9 @@ public sealed class ClusterHeartbeatBackfillTests : IDisposable
         Assert.Empty(runner.Started);
     }
 
+    /// <summary>
+    ///     A healthy response cannot bypass the retry deadline stored for that peer.
+    /// </summary>
     [Fact]
     public async Task HeartbeatRound_ForAPeerInsideItsBackoffWindow_StartsNoPass()
     {
@@ -95,6 +107,9 @@ public sealed class ClusterHeartbeatBackfillTests : IDisposable
         Assert.Contains(ready, runner.Started);
     }
 
+    /// <summary>
+    ///     A successful probe can start backfill once the retry deadline has elapsed.
+    /// </summary>
     [Fact]
     public async Task HeartbeatRound_AfterTheBackoffWindow_StartsThePass()
     {
@@ -108,6 +123,9 @@ public sealed class ClusterHeartbeatBackfillTests : IDisposable
         Assert.Equal(peerId, runner.Started[0]);
     }
 
+    /// <summary>
+    ///     Missed probes do not reset or shorten the delay from earlier unsuccessful passes.
+    /// </summary>
     [Fact]
     public async Task HeartbeatRound_AfterRepeatedMisses_KeepsTheBackoffWindow()
     {
@@ -134,6 +152,10 @@ public sealed class ClusterHeartbeatBackfillTests : IDisposable
         Assert.DoesNotContain(inWindow, runner.Started);
     }
 
+    /// <summary>
+    ///     A peer that recently became reachable can catch up immediately when there is no failed
+    ///     pass to back off.
+    /// </summary>
     [Fact]
     public async Task HeartbeatRound_ForAPeerThatWasUnreachableAndHasNoFailedPass_StartsAtOnce()
     {
@@ -147,6 +169,9 @@ public sealed class ClusterHeartbeatBackfillTests : IDisposable
         Assert.Equal(peerId, runner.Started[0]);
     }
 
+    /// <summary>
+    ///     Successive failures increase the wait by powers of two until the one-hour ceiling.
+    /// </summary>
     [Theory]
     [InlineData(0, 0, true)]
     [InlineData(1, 30, false)]

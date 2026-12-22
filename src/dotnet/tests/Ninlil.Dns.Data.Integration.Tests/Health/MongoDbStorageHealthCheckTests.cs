@@ -17,6 +17,10 @@ namespace Ninlil.Dns.Data.Integration.Tests.Health;
 [Trait("Category", "RequiresDocker")]
 public sealed class MongoDbStorageHealthCheckTests(MongoDbEngineFixture fixture)
 {
+    /// <summary>
+    ///     A successful check against the configured test server reports healthy with the MongoDB
+    ///     engine named.
+    /// </summary>
     [Fact]
     public async Task CheckHealthAsync_OnReachableMongoDb_IsHealthyAndNamesMongoDb()
     {

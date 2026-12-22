@@ -23,6 +23,9 @@ public class ClusterInviteCodecTests
             ExpiresAtUtc = DateTimeOffset.Parse("2026-09-04T15:00:00+00:00"),
         };
 
+    /// <summary>
+    ///     The decoded invite preserves its join metadata and the inviter's identity.
+    /// </summary>
     [Fact]
     public void Encode_ThenTryDecode_RoundTripsEveryField()
     {
@@ -44,6 +47,9 @@ public class ClusterInviteCodecTests
         Assert.Equal(original.ExpiresAtUtc, decoded.ExpiresAtUtc);
     }
 
+    /// <summary>
+    ///     The transport string begins with the prefix recognized by the join workflow.
+    /// </summary>
     [Fact]
     public void Encode_StartsWithTheDocumentedPrefix()
     {
@@ -52,6 +58,9 @@ public class ClusterInviteCodecTests
         Assert.StartsWith("ninlil-cluster-invite-1.", encoded, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    ///     Blank invite text fails validation with no decoded invite.
+    /// </summary>
     [Theory]
     [InlineData(null)]
     [InlineData("")]
@@ -64,6 +73,9 @@ public class ClusterInviteCodecTests
         Assert.NotNull(error);
     }
 
+    /// <summary>
+    ///     A string carrying a different prefix does not enter invite decoding.
+    /// </summary>
     [Fact]
     public void TryDecode_WithoutTheRealPrefix_ReturnsFalse()
     {
@@ -77,6 +89,9 @@ public class ClusterInviteCodecTests
         Assert.NotNull(error);
     }
 
+    /// <summary>
+    ///     Invalid Base64 text is reported as a failed decode.
+    /// </summary>
     [Fact]
     public void TryDecode_WithCorruptedBase64_ReturnsFalse()
     {
@@ -90,6 +105,9 @@ public class ClusterInviteCodecTests
         Assert.NotNull(error);
     }
 
+    /// <summary>
+    ///     An invite declaring an unsupported format version cannot be accepted by the decoder.
+    /// </summary>
     [Fact]
     public void TryDecode_WithAWrongFormatVersion_ReturnsFalse()
     {
@@ -104,6 +122,9 @@ public class ClusterInviteCodecTests
         Assert.Contains("version", error, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    ///     Omitting any required invite field fails decoding.
+    /// </summary>
     [Theory]
     [MemberData(nameof(IncompleteInvites))]
     public void TryDecode_WithAMissingRequiredField_ReturnsFalse(ClusterInviteCode incomplete)
@@ -116,6 +137,9 @@ public class ClusterInviteCodecTests
         Assert.NotNull(error);
     }
 
+    /// <summary>
+    ///     Supplies otherwise valid invites with one required value omitted for each theory case.
+    /// </summary>
     public static TheoryData<ClusterInviteCode> IncompleteInvites()
     {
         TheoryData<ClusterInviteCode> data = [];

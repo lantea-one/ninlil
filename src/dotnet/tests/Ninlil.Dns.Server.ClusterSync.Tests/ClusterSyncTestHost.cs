@@ -175,13 +175,25 @@ internal sealed class ClusterSyncTestHost : IDisposable
         /// <inheritdoc />
         public void Dispose() { }
 
+        /// <summary>
+        ///     Captures log entries for assertions about cluster synchronization diagnostics.
+        /// </summary>
         private sealed class CapturingLogger(CapturingLoggerProvider owner) : ILogger
         {
+            /// <summary>
+            ///     Omits scope tracking because the tests inspect the entry itself.
+            /// </summary>
             public IDisposable BeginScope<TState>(TState state)
                 where TState : notnull => null;
 
+            /// <summary>
+            ///     Allows messages at every level to reach the capture list.
+            /// </summary>
             public bool IsEnabled(LogLevel logLevel) => true;
 
+            /// <summary>
+            ///     Saves the formatted entry and its severity for later assertions.
+            /// </summary>
             public void Log<TState>(
                 LogLevel logLevel,
                 EventId eventId,
@@ -199,10 +211,20 @@ internal sealed class ClusterSyncTestHost : IDisposable
     /// <summary>This class is an options monitor that always returns one value.</summary>
     private sealed class FixedClusterOptions(ClusterOptions value) : IOptionsMonitor<ClusterOptions>
     {
+        /// <summary>
+        ///     The fixed cluster settings supplied to tests.
+        /// </summary>
         public ClusterOptions CurrentValue => value;
 
+        /// <summary>
+        ///     Returns the fixed settings for any options name.
+        /// </summary>
         public ClusterOptions Get(string name) => value;
 
+        /// <summary>
+        ///     The fixture does not change settings and therefore has no listener registration to
+        ///     return.
+        /// </summary>
         public IDisposable OnChange(Action<ClusterOptions, string> listener) => null;
     }
 }

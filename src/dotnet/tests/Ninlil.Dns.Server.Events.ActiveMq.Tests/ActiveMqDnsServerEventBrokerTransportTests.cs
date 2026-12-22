@@ -13,6 +13,9 @@ namespace Ninlil.Dns.Server.Events.ActiveMq.Tests;
 /// </summary>
 public class ActiveMqDnsServerEventBrokerTransportTests
 {
+    /// <summary>
+    ///     Fails a publish promptly when the transport has never connected to a broker.
+    /// </summary>
     [Fact]
     public async Task PublishAsyncFailsFastRatherThanBlockingWhenNeverYetConnected()
     {

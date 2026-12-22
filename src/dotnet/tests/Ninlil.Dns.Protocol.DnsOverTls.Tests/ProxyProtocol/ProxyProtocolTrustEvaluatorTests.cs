@@ -12,6 +12,9 @@ namespace Ninlil.Dns.Protocol.DnsOverTls.Tests.ProxyProtocol;
 /// </summary>
 public sealed class ProxyProtocolTrustEvaluatorTests
 {
+    /// <summary>
+    ///     Keeps valid individual proxy addresses when the configuration also contains malformed text.
+    /// </summary>
     [Fact]
     public void ParseKnownSources_SkipsAMalformedAddressButKeepsTheValidOnes()
     {
@@ -32,6 +35,9 @@ public sealed class ProxyProtocolTrustEvaluatorTests
         Assert.Empty(knownNetworks);
     }
 
+    /// <summary>
+    ///     Keeps valid proxy networks when the configuration also contains an invalid network.
+    /// </summary>
     [Fact]
     public void ParseKnownSources_SkipsAMalformedNetworkButKeepsTheValidOnes()
     {
@@ -52,6 +58,7 @@ public sealed class ProxyProtocolTrustEvaluatorTests
         Assert.Equal(IPNetwork.Parse("10.0.0.0/24"), knownNetworks[0]);
     }
 
+    /// <summary>Trusts an address explicitly listed as a proxy source.</summary>
     [Fact]
     public void IsKnownSource_AnExactlyListedAddress_IsTrusted()
     {
@@ -64,6 +71,7 @@ public sealed class ProxyProtocolTrustEvaluatorTests
         Assert.True(result);
     }
 
+    /// <summary>Trusts an address that falls inside an allowed proxy subnet.</summary>
     [Fact]
     public void IsKnownSource_AnAddressInsideAKnownNetwork_IsTrusted()
     {
@@ -76,6 +84,9 @@ public sealed class ProxyProtocolTrustEvaluatorTests
         Assert.True(result);
     }
 
+    /// <summary>
+    ///     Withholds trust when neither the individual entries nor the networks match the peer.
+    /// </summary>
     [Fact]
     public void IsKnownSource_AnAddressMatchingNeitherList_IsNotTrusted()
     {
@@ -88,6 +99,7 @@ public sealed class ProxyProtocolTrustEvaluatorTests
         Assert.False(result);
     }
 
+    /// <summary>Matches an IPv4-mapped address to a configured IPv4 source address.</summary>
     [Fact]
     public void IsKnownSource_AnIpv4MappedToIpv6Address_MatchesItsPlainIpv4Entry()
     {
@@ -102,6 +114,7 @@ public sealed class ProxyProtocolTrustEvaluatorTests
         Assert.True(result);
     }
 
+    /// <summary>Matches an IPv4-mapped address to a configured IPv4 subnet.</summary>
     [Fact]
     public void IsKnownSource_AnIpv4MappedToIpv6Address_MatchesItsPlainIpv4Network()
     {

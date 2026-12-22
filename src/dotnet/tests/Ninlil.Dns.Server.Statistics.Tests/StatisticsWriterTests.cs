@@ -102,10 +102,15 @@ public sealed class StatisticsWriterTests
     /// </summary>
     private sealed class DelayedTopRepository : IDnsQueryTopItemRepository
     {
+        /// <summary>Signals that the writer has entered the fake persistence call.</summary>
         public TaskCompletionSource Entered { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        /// <summary>Holds persistence until the test permits it to complete.</summary>
         public TaskCompletionSource Release { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        /// <summary>Exposes the top-item increments after the suspended write completes.</summary>
         public IReadOnlyCollection<DnsQueryTopIncrement> Written { get; private set; } = [];
 
         /// <inheritdoc />

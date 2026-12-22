@@ -41,6 +41,10 @@ public sealed class ActiveMqBrokerRoundTripTests : IAsyncLifetime
     /// <inheritdoc />
     public async Task DisposeAsync() => await _container.DisposeAsync();
 
+    /// <summary>
+    ///     Publishes concurrently from eight threads and checks for one delivery per event at the
+    ///     receiving transport.
+    /// </summary>
     [Fact]
     public async Task Publish_FromEightThreads_ReachesTheOtherInstanceOnce()
     {

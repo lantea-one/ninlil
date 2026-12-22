@@ -15,11 +15,13 @@ public sealed class PresetConfigurationFileApplierTests : IDisposable
 
     private string ConfigPath => Path.Combine(_tempDirectory, "appsettings.json");
 
+    /// <summary>Removes the temporary configuration directory allocated for this test.</summary>
     public void Dispose() => Directory.Delete(_tempDirectory, recursive: true);
 
     private async Task<JsonObject> ReadBackAsync() =>
         (JsonObject)JsonNode.Parse(await File.ReadAllTextAsync(ConfigPath));
 
+    /// <summary>Bootstraps a missing configuration file and writes the Baseline values.</summary>
     [Fact]
     public async Task ApplyingBaselineToANonExistentFileCreatesItWithTheRightValues()
     {
@@ -39,6 +41,10 @@ public sealed class PresetConfigurationFileApplierTests : IDisposable
         Assert.False(root["DnsServer"]["Filtering"]["Enable"].GetValue<bool>());
     }
 
+    /// <summary>
+    ///     Preserves unrelated values inside the DNS configuration and under another application's
+    ///     root.
+    /// </summary>
     [Fact]
     public async Task ApplyingAPresetNeverTouchesAnUnrelatedPreExistingSetting()
     {
@@ -62,6 +68,10 @@ public sealed class PresetConfigurationFileApplierTests : IDisposable
         Assert.True(root["DnsServer"]["RateLimiting"]["Enable"].GetValue<bool>());
     }
 
+    /// <summary>
+    ///     Restores the Open settings for the algorithm restrictions after applying the FIPS
+    ///     policy.
+    /// </summary>
     [Fact]
     public async Task ApplyingOpenAfterFipsResetsEveryCryptoRestrictionKnob()
     {
@@ -88,6 +98,7 @@ public sealed class PresetConfigurationFileApplierTests : IDisposable
         Assert.False(afterOpen["DnsServer"]["RateLimiting"]["Enable"].GetValue<bool>());
     }
 
+    /// <summary>Checks the exact algorithm selection written by the FIPS preset.</summary>
     [Fact]
     public async Task ApplyingFipsWritesExactlyTheThreeConfirmedAlgorithmNames()
     {
@@ -105,6 +116,10 @@ public sealed class PresetConfigurationFileApplierTests : IDisposable
         Assert.Equal(["RsaSha256", "EcdsaP256Sha256", "EcdsaP384Sha384"], algorithms);
     }
 
+    /// <summary>
+    ///     Keeps structured route items as JSON objects inside an array so options binding can read
+    ///     them.
+    /// </summary>
     [Fact]
     public async Task ApplyingASettingWhoseValueIsAListOfStructuredObjectsWritesARealJsonArrayOfObjects()
     {
@@ -147,6 +162,7 @@ public sealed class PresetConfigurationFileApplierTests : IDisposable
         Assert.Equal("Low", routes[1]["Preference"].GetValue<string>());
     }
 
+    /// <summary>Verifies a second application yields the same configuration text.</summary>
     [Fact]
     public async Task ReapplyingTheSamePresetTwiceProducesTheSameResult()
     {
@@ -159,6 +175,9 @@ public sealed class PresetConfigurationFileApplierTests : IDisposable
         Assert.Equal(firstApply, secondApply);
     }
 
+    /// <summary>
+    ///     Exercises concurrent merges against one path and checks that all distinct keys survive.
+    /// </summary>
     [Fact]
     public async Task ParallelAppliesWithDistinctKeysKeepEveryKey()
     {
@@ -181,6 +200,10 @@ public sealed class PresetConfigurationFileApplierTests : IDisposable
             Assert.Equal(index, root["Parallel"][$"Key{index}"].GetValue<int>());
     }
 
+    /// <summary>
+    ///     Reads permissive JSON and preserves its existing values while adding the preset
+    ///     settings.
+    /// </summary>
     [Fact]
     public async Task AFileWithCommentsAndTrailingCommasIsMerged()
     {
@@ -205,6 +228,7 @@ public sealed class PresetConfigurationFileApplierTests : IDisposable
         Assert.Equal("value", root["Added"]["Key"].GetValue<string>());
     }
 
+    /// <summary>Keeps the owner-only Unix mode through an atomic update.</summary>
     [Fact]
     public async Task AnOwnerOnlyFileStaysOwnerOnly()
     {
@@ -223,6 +247,7 @@ public sealed class PresetConfigurationFileApplierTests : IDisposable
         Assert.Equal(mode, File.GetUnixFileMode(ConfigPath));
     }
 
+    /// <summary>Refuses a non-object root and preserves the original bytes.</summary>
     [Theory]
     [InlineData("[]")]
     [InlineData("null")]

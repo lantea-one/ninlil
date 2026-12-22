@@ -40,6 +40,10 @@ public sealed class AcmeCertificateRenewalServiceEventTests : IAsyncLifetime
     private IHost _host;
     private RecordingEventPublisher _publisher;
 
+    /// <summary>
+    ///     Builds a SQLite-backed renewal fixture with a loopback CA endpoint and an in-memory
+    ///     event recorder.
+    /// </summary>
     public async Task InitializeAsync()
     {
         HostApplicationBuilder builder = Host.CreateApplicationBuilder();
@@ -85,9 +89,7 @@ public sealed class AcmeCertificateRenewalServiceEventTests : IAsyncLifetime
         builder.Services.AddScoped<CaaRecordReconciliationService>();
         builder.Services.AddScoped<AcmeCertificateIssuer>();
 
-        // Registered as its concrete type (AddHostedService would expose it only as
-        // IHostedService) so the test can resolve and start it, as CloudDnsZoneSyncServiceTests
-        // does.
+        // Register the concrete type so the test can resolve and start only the renewal service.
         builder.Services.AddSingleton<AcmeCertificateRenewalService>();
 
         _host = builder.Build();
@@ -97,6 +99,9 @@ public sealed class AcmeCertificateRenewalServiceEventTests : IAsyncLifetime
         await context.Database.EnsureCreatedAsync();
     }
 
+    /// <summary>
+    ///     Stops the host and removes the temporary zone database and account state.
+    /// </summary>
     public async Task DisposeAsync()
     {
         await _host.StopAsync();
@@ -106,6 +111,10 @@ public sealed class AcmeCertificateRenewalServiceEventTests : IAsyncLifetime
         TemporaryFiles.DeleteFile(_accountStatePath);
     }
 
+    /// <summary>
+    ///     Checks that a refused CA connection produces one domain-specific failure event and
+    ///     persists the same error without reporting success.
+    /// </summary>
     [Fact]
     public async Task ARealRenewalFailureAgainstAnUnreachableCaPublishesTheFailedEvent()
     {

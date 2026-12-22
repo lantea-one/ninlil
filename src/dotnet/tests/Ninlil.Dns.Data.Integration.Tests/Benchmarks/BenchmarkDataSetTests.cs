@@ -16,6 +16,10 @@ namespace Ninlil.Dns.Data.Integration.Tests.Benchmarks;
 [Collection(SqliteCollection.Name)]
 public sealed class BenchmarkDataSetTests(SqliteEngineFixture fixture)
 {
+    /// <summary>
+    ///     The seed marker keeps the second run from inserting duplicates, and the small fixture
+    ///     has the specified per-table counts.
+    /// </summary>
     [Fact]
     public async Task EnsureSeededAsync_CalledTwiceOnTheSmallScale_SeedsOnceWithTheDefinedRowCounts()
     {

@@ -35,6 +35,10 @@ public sealed class CaaRecordReconciliationServiceTests : IAsyncLifetime
     private IRecordRepository _recordRepository;
     private IUnitOfWork _unitOfWork;
 
+    /// <summary>
+    ///     Builds an isolated SQLite repository for testing CAA record writes, queries, and
+    ///     reconciliation results.
+    /// </summary>
     public async Task InitializeAsync()
     {
         HostApplicationBuilder builder = Host.CreateApplicationBuilder();
@@ -55,6 +59,9 @@ public sealed class CaaRecordReconciliationServiceTests : IAsyncLifetime
         _unitOfWork = _host.Services.GetRequiredService<IUnitOfWork>();
     }
 
+    /// <summary>
+    ///     Disposes the repository host before removing its SQLite files.
+    /// </summary>
     public Task DisposeAsync()
     {
         _host.Dispose();
@@ -149,6 +156,10 @@ public sealed class CaaRecordReconciliationServiceTests : IAsyncLifetime
     private async Task<IReadOnlyList<RecordEntity>> GetCaaRecordsAsync(Guid zoneId, string name) =>
         await _recordRepository.FindByNameAsync(zoneId, name, DnsResourceRecordTypeEnum.Caa);
 
+    /// <summary>
+    ///     Checks that an eligible primary receives one noncritical issue record with the
+    ///     configured issuer and CAA provenance marker.
+    /// </summary>
     [Fact]
     public async Task ReconcileAddsTheExpectedCaaRecordForAnEligiblePrimaryZone()
     {
@@ -176,6 +187,10 @@ public sealed class CaaRecordReconciliationServiceTests : IAsyncLifetime
         Assert.Equal("letsencrypt.org", data.Value);
     }
 
+    /// <summary>
+    ///     Uses the global issuer when the zone has no local override and writes its domain into
+    ///     the CAA value.
+    /// </summary>
     [Fact]
     public async Task ReconcileUsesTheGlobalDefaultIssuerDomainWhenTheZoneHasNoneOfItsOwn()
     {
@@ -199,6 +214,10 @@ public sealed class CaaRecordReconciliationServiceTests : IAsyncLifetime
         Assert.Equal("global-ca.example.net", data.Value);
     }
 
+    /// <summary>
+    ///     Checks that a repeat reconciliation for the same issuer preserves the single record and
+    ///     its identity.
+    /// </summary>
     [Fact]
     public async Task ReconcileTwiceWithTheSameIssuerDomainDoesNotDuplicateOrChurnTheRecord()
     {
@@ -228,6 +247,10 @@ public sealed class CaaRecordReconciliationServiceTests : IAsyncLifetime
         Assert.Equal(recordId, onlyRecord.Id);
     }
 
+    /// <summary>
+    ///     Checks that changing issuers removes the managed record and writes a replacement with a
+    ///     new identity and value.
+    /// </summary>
     [Fact]
     public async Task ChangingTheIssuerDomainRemovesTheOldManagedRecordAndAddsANewOne()
     {
@@ -273,6 +296,10 @@ public sealed class CaaRecordReconciliationServiceTests : IAsyncLifetime
         Assert.DoesNotContain(afterRotation, record => record.Id == oldRecordId);
     }
 
+    /// <summary>
+    ///     Checks that a managed issuer record can coexist with an unmarked operator record without
+    ///     rewriting the operator's value or critical flag.
+    /// </summary>
     [Fact]
     public async Task ReconcileNeverTouchesAnOperatorAddedCaaRecordWithNoProvenanceMarker()
     {
@@ -331,6 +358,9 @@ public sealed class CaaRecordReconciliationServiceTests : IAsyncLifetime
         Assert.Equal("letsencrypt.org", managedData.Value);
     }
 
+    /// <summary>
+    ///     Checks that enabling reconciliation for non-owned zone content does not create records.
+    /// </summary>
     [Theory]
     [InlineData(ZoneTypeEnum.Secondary)]
     [InlineData(ZoneTypeEnum.CloudSecondary)]
@@ -362,6 +392,9 @@ public sealed class CaaRecordReconciliationServiceTests : IAsyncLifetime
         Assert.Empty(allRecords);
     }
 
+    /// <summary>
+    ///     Checks that an explicit per-zone disable prevents record additions.
+    /// </summary>
     [Fact]
     public async Task ReconcileSkipsAZoneWithAutoManageCaaRecordsExplicitlyFalse()
     {
@@ -381,6 +414,10 @@ public sealed class CaaRecordReconciliationServiceTests : IAsyncLifetime
         Assert.Empty(caaRecords);
     }
 
+    /// <summary>
+    ///     Checks that missing issuer configuration produces no CAA records and does not fail
+    ///     reconciliation.
+    /// </summary>
     [Fact]
     public async Task ReconcileSkipsWithoutErrorWhenNoIssuerDomainResolvesAtAll()
     {
@@ -401,6 +438,10 @@ public sealed class CaaRecordReconciliationServiceTests : IAsyncLifetime
         Assert.Empty(caaRecords);
     }
 
+    /// <summary>
+    ///     Checks that a domain-based ACME request locates the hosted zone and reconciles its CAA
+    ///     record.
+    /// </summary>
     [Fact]
     public async Task ReconcileDomainAsyncResolvesTheZoneByNameForTheAcmeIssuerTrigger()
     {
@@ -420,14 +461,25 @@ public sealed class CaaRecordReconciliationServiceTests : IAsyncLifetime
         Assert.Single(caaRecords);
     }
 
+    /// <summary>
+    ///     Allows the ACME domain trigger to complete when it has no locally hosted zone to
+    ///     reconcile.
+    /// </summary>
     [Fact]
     public async Task ReconcileDomainAsyncForADomainThisServerDoesNotHostDoesNotThrow() =>
         await CreateService().ReconcileDomainAsync("not-hosted-here.example.org");
 
+    /// <summary>
+    ///     Allows an ID-based reconciliation request to complete when the zone is absent.
+    /// </summary>
     [Fact]
     public async Task ReconcileZoneAsyncForAMissingZoneIdDoesNotThrow() =>
         await CreateService().ReconcileZoneAsync(Guid.NewGuid());
 
+    /// <summary>
+    ///     Requires a skip reason and zero record changes when the zone identifier has no matching
+    ///     row.
+    /// </summary>
     [Fact]
     public async Task ReconcileZoneAsyncForAMissingZoneIdReportsSkippedWithAReason()
     {
@@ -439,6 +491,9 @@ public sealed class CaaRecordReconciliationServiceTests : IAsyncLifetime
         Assert.Equal(0, result.RecordsRemoved);
     }
 
+    /// <summary>
+    ///     Requires a skip reason when the zone type does not allow CAA management.
+    /// </summary>
     [Fact]
     public async Task ReconcileZoneAsyncForAnIneligibleTypeReportsSkippedWithAReason()
     {
@@ -455,6 +510,10 @@ public sealed class CaaRecordReconciliationServiceTests : IAsyncLifetime
         Assert.NotNull(result.SkipReason);
     }
 
+    /// <summary>
+    ///     Checks that the result reports one addition and no removals when an eligible zone starts
+    ///     empty.
+    /// </summary>
     [Fact]
     public async Task ReconcileZoneAsyncReportsRecordsAddedForAFreshEligibleZone()
     {
@@ -473,6 +532,10 @@ public sealed class CaaRecordReconciliationServiceTests : IAsyncLifetime
         Assert.Equal(0, result.RecordsRemoved);
     }
 
+    /// <summary>
+    ///     Checks that a repeat pass reports an eligible zone with zero changes rather than a
+    ///     skipped operation.
+    /// </summary>
     [Fact]
     public async Task ReconcileZoneAsyncTwiceReportsNothingChangedOnTheSecondPass()
     {
@@ -492,6 +555,9 @@ public sealed class CaaRecordReconciliationServiceTests : IAsyncLifetime
         Assert.Equal(0, secondPass.RecordsRemoved);
     }
 
+    /// <summary>
+    ///     Checks that only the two zone types with locally managed content qualify.
+    /// </summary>
     [Theory]
     [InlineData(ZoneTypeEnum.Primary, true)]
     [InlineData(ZoneTypeEnum.CloudPrimary, true)]
@@ -515,6 +581,10 @@ public sealed class CaaRecordReconciliationServiceTests : IAsyncLifetime
     /// </summary>
     private sealed class NoOpEventPublisher : IDnsServerEventPublisher
     {
+        /// <summary>
+        ///     Discards emitted zone events because these tests inspect persisted records and
+        ///     reconciliation results.
+        /// </summary>
         public void Publish(IDnsServerEvent domainEvent) { }
     }
 }

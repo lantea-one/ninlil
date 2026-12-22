@@ -17,12 +17,22 @@ namespace Ninlil.Dns.Server.Dnssec.Tests;
 /// </summary>
 public sealed class DnssecKeyManagementServiceProhibitedAlgorithmTests
 {
+    /// <summary>
+    ///     Supplies a commit boundary for policy tests whose entities live in an in-memory
+    ///     repository.
+    /// </summary>
     private sealed class NoOpUnitOfWork : IUnitOfWork
     {
+        /// <summary>
+        ///     Returns a completed save because the fixture writes no database rows.
+        /// </summary>
         public Task<int> SaveChangesAsync(CancellationToken stoppingToken = default) =>
             Task.FromResult(0);
     }
 
+    /// <summary>
+    ///     Lists algorithms barred from new signing for the generation policy cases.
+    /// </summary>
     public static TheoryData<DnssecAlgorithmEnum> ProhibitedAlgorithms =>
         new()
         {
@@ -33,6 +43,10 @@ public sealed class DnssecKeyManagementServiceProhibitedAlgorithmTests
             DnssecAlgorithmEnum.RsaSha1Nsec3Sha1,
         };
 
+    /// <summary>
+    ///     Checks that disallowing an algorithm for signing takes effect even with no configured
+    ///     allowlist and persists no key.
+    /// </summary>
     [Theory]
     [MemberData(nameof(ProhibitedAlgorithms))]
     public async Task GenerateKeyAsync_ForAProhibitedAlgorithmWithAnEmptyPolicy_ThrowsValidationException(
@@ -63,6 +77,10 @@ public sealed class DnssecKeyManagementServiceProhibitedAlgorithmTests
         Assert.Empty(repository.Items);
     }
 
+    /// <summary>
+    ///     Checks that adding a prohibited algorithm to configuration cannot enable generation of a
+    ///     new key.
+    /// </summary>
     [Fact]
     public async Task GenerateKeyAsync_ForAProhibitedAlgorithmThePolicyLists_StillThrowsValidationException()
     {
@@ -87,6 +105,10 @@ public sealed class DnssecKeyManagementServiceProhibitedAlgorithmTests
         );
     }
 
+    /// <summary>
+    ///     Checks that rollover cannot silently inherit RSA-SHA1 from an existing key and leaves
+    ///     the existing key alone.
+    /// </summary>
     [Fact]
     public async Task StartRolloverAsync_OfAnExistingRsaSha1KeyWithoutAnAlgorithm_ThrowsValidationException()
     {
@@ -115,6 +137,10 @@ public sealed class DnssecKeyManagementServiceProhibitedAlgorithmTests
         Assert.Single(repository.Items);
     }
 
+    /// <summary>
+    ///     Checks that an existing RSA-SHA1 key can roll over when the operator supplies a
+    ///     permitted replacement algorithm.
+    /// </summary>
     [Fact]
     public async Task StartRolloverAsync_OfAnExistingRsaSha1KeyToEcdsa_Succeeds()
     {
@@ -145,6 +171,10 @@ public sealed class DnssecKeyManagementServiceProhibitedAlgorithmTests
         Assert.Equal(DnssecAlgorithmEnum.EcdsaP256Sha256, replacement.Algorithm);
     }
 
+    /// <summary>
+    ///     Checks the policy and registry independently so refusing new signatures does not remove
+    ///     the registered verifier.
+    /// </summary>
     [Theory]
     [MemberData(nameof(ProhibitedAlgorithms))]
     public void IsSigningProhibited_ForARegisteredWeakAlgorithm_IsTrueWhileTheRegistryStillVerifiesIt(
@@ -155,6 +185,10 @@ public sealed class DnssecKeyManagementServiceProhibitedAlgorithmTests
         Assert.True(DnssecAlgorithmRegistry.TryGetAlgorithm(algorithm, out _));
     }
 
+    /// <summary>
+    ///     Checks that the refusal list covers ECC-GOST while leaving current signing algorithms
+    ///     available.
+    /// </summary>
     [Fact]
     public void IsSigningProhibited_ForEccGostIsTrue_AndForTheCurrentAlgorithmsFalse()
     {

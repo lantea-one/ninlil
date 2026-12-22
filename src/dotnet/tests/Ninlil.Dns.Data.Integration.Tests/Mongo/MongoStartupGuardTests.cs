@@ -44,6 +44,10 @@ public sealed class MongoStartupGuardTests(MongoDbEngineFixture fixture)
             .Database.GetCollection<BsonDocument>("NinlilDnsClients")
             .CountDocumentsAsync(Builders<BsonDocument>.Filter.Exists("ClientIdentifier"));
 
+    /// <summary>
+    ///     An empty database gets a marker with the application version and timestamp for every
+    ///     known step.
+    /// </summary>
     [Fact]
     public async Task RunAsync_OnAFreshDatabase_RecordsEveryKnownStep()
     {
@@ -176,6 +180,10 @@ public sealed class MongoStartupGuardTests(MongoDbEngineFixture fixture)
         );
     }
 
+    /// <summary>
+    ///     An unknown marker makes startup refuse before transforming either schema metadata or
+    ///     legacy clients.
+    /// </summary>
     [Fact]
     public async Task RunAsync_WithAnUnknownStoredStep_RefusesAndRunsNoBackfill()
     {
@@ -194,6 +202,10 @@ public sealed class MongoStartupGuardTests(MongoDbEngineFixture fixture)
         Assert.Equal(1, await context.SchemaSteps.CountDocumentsAsync(_ => true));
     }
 
+    /// <summary>
+    ///     A failed client address backfill names the step and preserves its cause without
+    ///     recording it as applied.
+    /// </summary>
     [Fact]
     public async Task RunAsync_WhenABackfillFails_RefusesAndSaysItIsSafeToRetry()
     {
@@ -225,6 +237,9 @@ public sealed class MongoStartupGuardTests(MongoDbEngineFixture fixture)
         Assert.Equal(0, await context.SchemaSteps.CountDocumentsAsync(_ => true));
     }
 
+    /// <summary>
+    ///     A second startup keeps one marker per step after converting the legacy client data.
+    /// </summary>
     [Fact]
     public async Task RunAsync_RunTwice_KeepsOneDocumentPerStepAndConvertsLegacyData()
     {

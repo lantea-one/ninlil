@@ -37,6 +37,9 @@ public class DnsRewriteEngineCacheTests
         return response is null ? null : new IPAddress(response.Answers[0].Data).ToString();
     }
 
+    /// <summary>
+    ///     Uses the change signal to make a newly stored rewrite visible on the next query.
+    /// </summary>
     [Fact]
     public async Task TryBuildResponseAsync_ARewriteAddedAfterTheFirstQuery_AppliesToTheNextQuery()
     {
@@ -49,6 +52,10 @@ public class DnsRewriteEngineCacheTests
         Assert.Equal("203.0.113.2", await AnswerAsync(fixture.Engine, "second.example.com"));
     }
 
+    /// <summary>
+    ///     Removing one rule and disabling another clears both cached answers. Re-enabling the
+    ///     stored rule restores only its answer.
+    /// </summary>
     [Fact]
     public async Task TryBuildResponseAsync_ARewriteRemovedOrDisabled_StopsAnsweringAtOnce()
     {
@@ -59,14 +66,22 @@ public class DnsRewriteEngineCacheTests
         Assert.Equal("203.0.113.2", await AnswerAsync(fixture.Engine, "off.example.com"));
 
         fixture.Rewrites.Items.Remove(removed);
-        fixture.Rewrites.Items.Remove(disabled);
         disabled.IsDisabled = true;
         fixture.Changed();
 
         Assert.Null(await AnswerAsync(fixture.Engine, "gone.example.com"));
         Assert.Null(await AnswerAsync(fixture.Engine, "off.example.com"));
+
+        disabled.IsDisabled = false;
+        fixture.Changed();
+
+        Assert.Null(await AnswerAsync(fixture.Engine, "gone.example.com"));
+        Assert.Equal("203.0.113.2", await AnswerAsync(fixture.Engine, "off.example.com"));
     }
 
+    /// <summary>
+    ///     Reads the last published snapshot when a storage change sends no invalidation signal.
+    /// </summary>
     [Fact]
     public async Task TryBuildResponseAsync_AChangeWithoutASignal_KeepsUsingTheCopy()
     {
@@ -83,6 +98,9 @@ public class DnsRewriteEngineCacheTests
         Assert.Null(await AnswerAsync(fixture.Engine, "host.example.com"));
     }
 
+    /// <summary>
+    ///     Changes which group-scoped rewrite applies after client membership moves.
+    /// </summary>
     [Fact]
     public async Task TryBuildResponseAsync_AClientMovedToAnotherGroup_ChangesTheGroupScopedAnswer()
     {
@@ -112,6 +130,9 @@ public class DnsRewriteEngineCacheTests
         );
     }
 
+    /// <summary>
+    ///     Stops supplying the client-scoped answer once the associated client is disabled.
+    /// </summary>
     [Fact]
     public async Task TryBuildResponseAsync_ADisabledClient_NoLongerGetsItsScopedRewrite()
     {
@@ -133,6 +154,10 @@ public class DnsRewriteEngineCacheTests
         Assert.Null(await AnswerAsync(fixture.Engine, "host.example.com", ClientAddress));
     }
 
+    /// <summary>
+    ///     Measures scope requests to confirm fresh cache entries serve queries without touching
+    ///     storage.
+    /// </summary>
     [Fact]
     public async Task TryBuildResponseAsync_WithFreshCopies_OpensNoScope()
     {
@@ -160,6 +185,9 @@ public class DnsRewriteEngineCacheTests
         Assert.Equal(afterFirst, scopes.Count);
     }
 
+    /// <summary>
+    ///     Continues supplying the loaded rewrite if storage becomes unavailable during refresh.
+    /// </summary>
     [Fact]
     public async Task TryBuildResponseAsync_WhenTheDatabaseStopsAnswering_KeepsAnsweringFromTheLastCopy()
     {
@@ -190,10 +218,19 @@ public class DnsRewriteEngineCacheTests
     {
         private int _count;
 
+        /// <summary>
+        ///     Lets the fixture make later scope creation fail while keeping a cached answer
+        ///     available.
+        /// </summary>
         public bool Fail;
 
+        /// <summary>Returns the number of scope requests for the cache assertions.</summary>
         public int Count => Volatile.Read(ref _count);
 
+        /// <summary>
+        ///     Counts each requested scope and delegates it or fails according to the fixture
+        ///     switch.
+        /// </summary>
         public IServiceScope CreateScope()
         {
             Interlocked.Increment(ref _count);

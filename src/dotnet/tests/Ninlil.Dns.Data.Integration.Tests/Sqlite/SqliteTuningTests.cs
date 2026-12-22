@@ -26,19 +26,43 @@ public sealed class SqliteTuningTests(SqliteEngineFixture fixture)
     /// </summary>
     private sealed class CapturingLoggerProvider : ILoggerProvider
     {
+        /// <summary>
+        ///     Contains the categories and levels seen by the fixture's logger provider.
+        /// </summary>
         public List<(string Category, LogLevel Level)> Entries { get; } = [];
 
+        /// <summary>
+        ///     Creates a logger that records entries under the category supplied by EF Core.
+        /// </summary>
         public ILogger CreateLogger(string categoryName) => new CapturingLogger(this, categoryName);
 
+        /// <summary>
+        ///     Releases no resources because the provider only stores in-memory metadata.
+        /// </summary>
         public void Dispose() { }
 
+        /// <summary>
+        ///     Records category and severity for checking that EF Core commands stay below
+        ///     information level.
+        /// </summary>
         private sealed class CapturingLogger(CapturingLoggerProvider owner, string category)
             : ILogger
         {
+            /// <summary>
+            ///     Ignores scopes because the fixture only reads categories and levels.
+            /// </summary>
             public IDisposable BeginScope<TState>(TState state) => null;
 
+            /// <summary>
+            ///     Allows all severities through so the test can detect any information-level
+            ///     command.
+            /// </summary>
             public bool IsEnabled(LogLevel logLevel) => true;
 
+            /// <summary>
+            ///     Stores the category and level without formatting a message the assertions never
+            ///     read.
+            /// </summary>
             public void Log<TState>(
                 LogLevel logLevel,
                 EventId eventId,

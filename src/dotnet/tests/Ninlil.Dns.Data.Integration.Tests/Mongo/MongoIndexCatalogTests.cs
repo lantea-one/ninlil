@@ -170,6 +170,10 @@ public sealed class MongoIndexCatalogTests(MongoDbEngineFixture fixture)
 
     private static BsonBinaryData Guid4(Guid id) => new(id, GuidRepresentation.Standard);
 
+    /// <summary>
+    ///     Fresh databases receive the complete catalog in addition to each collection's built-in
+    ///     ID index.
+    /// </summary>
     [Fact]
     public async Task EnsureAsync_OnAFreshDatabase_CreatesEveryListedIndex()
     {
@@ -189,6 +193,9 @@ public sealed class MongoIndexCatalogTests(MongoDbEngineFixture fixture)
         }
     }
 
+    /// <summary>
+    ///     Repeating index reconciliation leaves the existing key lists unchanged.
+    /// </summary>
     [Fact]
     public async Task EnsureAsync_RunTwice_CreatesNothingNewAndDoesNotFail()
     {
@@ -209,6 +216,10 @@ public sealed class MongoIndexCatalogTests(MongoDbEngineFixture fixture)
         Assert.Equal(first, second);
     }
 
+    /// <summary>
+    ///     The query log keeps its cataloged indexes after reconciliation removes superseded
+    ///     single-field indexes.
+    /// </summary>
     [Fact]
     public async Task EnsureAsync_WithTheOldSingleFieldQueryLogIndexes_DropsThem()
     {
@@ -240,6 +251,9 @@ public sealed class MongoIndexCatalogTests(MongoDbEngineFixture fixture)
         );
     }
 
+    /// <summary>
+    ///     Existing duplicate token hashes do not prevent the lookup index from being built.
+    /// </summary>
     [Fact]
     public async Task EnsureAsync_WithDuplicateValuesAlreadyStored_StillBuildsTheIndex()
     {
@@ -258,6 +272,10 @@ public sealed class MongoIndexCatalogTests(MongoDbEngineFixture fixture)
         Assert.Contains("TokenHash:1", await IndexKeysAsync(context, "NinlilDnsApiTokens"));
     }
 
+    /// <summary>
+    ///     MongoDB startup reconciles the token lookup index without a separate setup call by the
+    ///     operator.
+    /// </summary>
     [Fact]
     public async Task StartupGuard_RunAsync_EnsuresTheIndexes()
     {
@@ -269,6 +287,10 @@ public sealed class MongoIndexCatalogTests(MongoDbEngineFixture fixture)
         Assert.Contains("TokenHash:1", await IndexKeysAsync(context, "NinlilDnsApiTokens"));
     }
 
+    /// <summary>
+    ///     Explain plans for indexed lookups avoid collection scans, and the query-log page plan
+    ///     avoids a blocking sort.
+    /// </summary>
     [Fact]
     public async Task Lookups_AfterEnsureAsync_UseAnIndexScanNotACollectionScan()
     {

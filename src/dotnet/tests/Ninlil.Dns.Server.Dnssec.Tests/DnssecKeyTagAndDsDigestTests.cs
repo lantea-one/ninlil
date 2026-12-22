@@ -25,6 +25,9 @@ public class DnssecKeyTagAndDsDigestTests
         return rdata;
     }
 
+    /// <summary>
+    ///     Checks that the same encoded DNSKEY data consistently yields one key tag.
+    /// </summary>
     [Fact]
     public void KeyTagComputationIsDeterministic()
     {
@@ -43,6 +46,9 @@ public class DnssecKeyTagAndDsDigestTests
         Assert.Equal(first, second);
     }
 
+    /// <summary>
+    ///     Checks that changing the test DNSKEY bytes changes its tag.
+    /// </summary>
     [Fact]
     public void KeyTagChangesWhenTheRdataChanges()
     {
@@ -86,6 +92,9 @@ public class DnssecKeyTagAndDsDigestTests
         Assert.Equal(expected, DnssecKeyTag.Compute(DnssecAlgorithmEnum.RsaMd5, dnsKeyRdata));
     }
 
+    /// <summary>
+    ///     Checks that supported DS digest types produce records with the expected digest widths.
+    /// </summary>
     [Theory]
     [InlineData((byte)1, 20)] // SHA-1
     [InlineData((byte)2, 32)] // SHA-256
@@ -107,6 +116,10 @@ public class DnssecKeyTagAndDsDigestTests
         Assert.Equal(expectedLength, digest.Length);
     }
 
+    /// <summary>
+    ///     Checks that requesting the unsupported GOST DS digest type yields an explicit
+    ///     unsupported-algorithm error.
+    /// </summary>
     [Fact]
     public void DsDigestTypeThreeGostThrowsNotSupported()
     {
@@ -123,6 +136,10 @@ public class DnssecKeyTagAndDsDigestTests
         Assert.Throws<NotSupportedException>(() => DsDigestCodec.Compute(3, owner, dnsKeyRdata));
     }
 
+    /// <summary>
+    ///     Checks that digest support reported to callers agrees with the set of available digest
+    ///     implementations.
+    /// </summary>
     [Theory]
     [InlineData(1, true)]
     [InlineData(2, true)]
@@ -135,6 +152,10 @@ public class DnssecKeyTagAndDsDigestTests
         Assert.Equal(expected, DsDigestCodec.IsSupported(digestType));
     }
 
+    /// <summary>
+    ///     Checks that the DS digest incorporates the owner name even when DNSKEY data is
+    ///     identical.
+    /// </summary>
     [Fact]
     public void DsDigestChangesWithTheOwnerNameHoldingRdataConstant()
     {
@@ -161,6 +182,9 @@ public class DnssecKeyTagAndDsDigestTests
         Assert.NotEqual(digestOne, digestTwo);
     }
 
+    /// <summary>
+    ///     Checks that identical owner names and DNSKEY data produce identical digest bytes.
+    /// </summary>
     [Fact]
     public void DsDigestIsDeterministic()
     {

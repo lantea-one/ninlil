@@ -28,6 +28,10 @@ public sealed class OidcUserProvisioningServiceTests : IDisposable
     private readonly EntityFrameworkUnitOfWork _unitOfWork;
     private readonly OidcUserProvisioningService _service;
 
+    /// <summary>
+    ///     Creates an isolated database and the identity services that exercise account
+    ///     provisioning against its repositories.
+    /// </summary>
     public OidcUserProvisioningServiceTests()
     {
         DbContextOptionsBuilder<NinlilDnsContext> optionsBuilder = new();
@@ -78,6 +82,10 @@ public sealed class OidcUserProvisioningServiceTests : IDisposable
         return new ClaimsPrincipal(new ClaimsIdentity(claims, "oidc"));
     }
 
+    /// <summary>
+    ///     Provisions the expected normalized identity fields while giving the new account neither
+    ///     local credentials nor roles.
+    /// </summary>
     [Fact]
     public async Task FirstSignInProvisionsANewAccountWithNoRolesAndNoPasswordHash()
     {
@@ -111,6 +119,10 @@ public sealed class OidcUserProvisioningServiceTests : IDisposable
         Assert.Empty(directClaims);
     }
 
+    /// <summary>
+    ///     Creates an unconfirmed placeholder address tied to the subject when the provider
+    ///     supplies no email.
+    /// </summary>
     [Fact]
     public async Task FirstSignInWithNoEmailClaimSynthesizesAnUnconfirmedPlaceholderAddress()
     {
@@ -123,6 +135,10 @@ public sealed class OidcUserProvisioningServiceTests : IDisposable
         Assert.False(user.EmailConfirmed);
     }
 
+    /// <summary>
+    ///     Uses the external subject for both username and display name when the provider supplies
+    ///     no preferred username.
+    /// </summary>
     [Fact]
     public async Task FirstSignInWithNoPreferredUsernameClaimFallsBackToTheSubject()
     {
@@ -137,6 +153,10 @@ public sealed class OidcUserProvisioningServiceTests : IDisposable
         Assert.Equal("subject-bare", user.DisplayName);
     }
 
+    /// <summary>
+    ///     Resolves an existing identity by subject and keeps its stored email despite a different
+    ///     claim.
+    /// </summary>
     [Fact]
     public async Task SecondSignInMatchesTheExistingAccountBySubjectEvenIfTheEmailClaimChanged()
     {
@@ -175,6 +195,10 @@ public sealed class OidcUserProvisioningServiceTests : IDisposable
         Assert.Single(allUsers);
     }
 
+    /// <summary>
+    ///     Keeps distinct accounts for distinct subjects while disambiguating their preferred
+    ///     usernames.
+    /// </summary>
     [Fact]
     public async Task TwoDifferentSubjectsRequestingTheSameUserNameGetSuffixedApart()
     {
@@ -221,6 +245,7 @@ public sealed class OidcUserProvisioningServiceTests : IDisposable
         return user;
     }
 
+    /// <summary>Rejects external sign-in when its linked account is disabled.</summary>
     [Fact]
     public async Task ADisabledLinkedAccountIsRefused()
     {
@@ -237,6 +262,10 @@ public sealed class OidcUserProvisioningServiceTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Refuses the linked identity during lockout and returns the same account once the lockout
+    ///     ends.
+    /// </summary>
     [Fact]
     public async Task ALockedOutLinkedAccountIsRefusedUntilTheLockoutEnds()
     {
@@ -262,6 +291,10 @@ public sealed class OidcUserProvisioningServiceTests : IDisposable
         Assert.Equal(user.Id, allowed.Id);
     }
 
+    /// <summary>
+    ///     Requires an explicit link instead of associating by an email collision and verifies that
+    ///     the store still contains one account.
+    /// </summary>
     [Fact]
     public async Task AVerifiedEmailOfAnExistingLocalAccountIsRefusedAndNothingIsCreated()
     {
@@ -281,6 +314,11 @@ public sealed class OidcUserProvisioningServiceTests : IDisposable
         Assert.Single(await _userRepository.ListAsync());
     }
 
+    /// <summary>
+    ///     Provisions a distinct account with an unconfirmed placeholder and leaves the local
+    ///     identity and email intact.
+    /// </summary>
+    /// <param name="emailVerified">The external provider's email verification claim, or null when it is absent.</param>
     [Theory]
     [InlineData("false")]
     [InlineData(null)]
@@ -305,6 +343,9 @@ public sealed class OidcUserProvisioningServiceTests : IDisposable
         Assert.Null(local.ExternalSubjectId);
     }
 
+    /// <summary>
+    ///     Disambiguates the requested name without replacing the existing local account.
+    /// </summary>
     [Fact]
     public async Task AUserNameOfAnExistingLocalAccountGetsASuffixInsteadOfADuplicate()
     {
@@ -317,6 +358,9 @@ public sealed class OidcUserProvisioningServiceTests : IDisposable
         Assert.Equal("Grace-2", provisioned.UserName);
     }
 
+    /// <summary>
+    ///     Rejects a principal that lacks the subject required to provision or look up an account.
+    /// </summary>
     [Fact]
     public async Task AMissingSubClaimThrows()
     {

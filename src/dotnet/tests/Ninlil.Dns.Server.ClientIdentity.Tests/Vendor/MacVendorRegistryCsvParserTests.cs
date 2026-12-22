@@ -14,6 +14,9 @@ public class MacVendorRegistryCsvParserTests
     /// <summary>The IEEE header row, as published.</summary>
     private const string Header = "Registry,Assignment,Organization Name,Organization Address\r\n";
 
+    /// <summary>
+    ///     Reads organization fields with embedded delimiters and escaped quotes in CRLF CSV input.
+    /// </summary>
     [Fact]
     public void Parse_MaL_HandlesQuotedCommasDoubledQuotesAndCrlf()
     {
@@ -48,6 +51,9 @@ public class MacVendorRegistryCsvParserTests
         );
     }
 
+    /// <summary>
+    ///     Uses each registry's own assignment width when decoding its hexadecimal prefix.
+    /// </summary>
     [Fact]
     public void Parse_MaMAndMaS_UseTheirOwnPrefixWidths()
     {
@@ -72,6 +78,10 @@ public class MacVendorRegistryCsvParserTests
         Assert.Equal("8C1F64EAA", smallAssignment.FormatPrefix());
     }
 
+    /// <summary>
+    ///     Treats a quoted newline as part of the address field and keeps the organization row
+    ///     intact.
+    /// </summary>
     [Fact]
     public void Parse_ALineBreakInsideAQuotedAddress_DoesNotSplitTheRecord()
     {
@@ -86,6 +96,9 @@ public class MacVendorRegistryCsvParserTests
         Assert.Equal("Synology Incorporated", Assert.Single(result.Assignments).Organization);
     }
 
+    /// <summary>
+    ///     Counts invalid rows and keeps the first assignment for a repeated prefix.
+    /// </summary>
     [Fact]
     public void Parse_CountsMalformedRowsAndKeepsTheFirstOfADuplicatedPrefix()
     {
@@ -109,6 +122,9 @@ public class MacVendorRegistryCsvParserTests
         Assert.Equal("Synology Incorporated", Assert.Single(result.Assignments).Organization);
     }
 
+    /// <summary>
+    ///     Fails the import when the headers cannot identify an IEEE registry export.
+    /// </summary>
     [Theory]
     [InlineData("<!DOCTYPE html><html><body>Service Unavailable</body></html>")]
     [InlineData("")]
@@ -120,6 +136,9 @@ public class MacVendorRegistryCsvParserTests
         );
     }
 
+    /// <summary>
+    ///     Keeps organization names on one line by collapsing control and whitespace sequences.
+    /// </summary>
     [Fact]
     public void NormalizeOrganization_CollapsesControlCharactersAndWhitespace()
     {

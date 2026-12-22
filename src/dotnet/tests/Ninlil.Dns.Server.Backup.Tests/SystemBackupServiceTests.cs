@@ -44,6 +44,10 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
 
     private IHost _host;
 
+    /// <summary>
+    ///     Creates an isolated database, configuration and key ring for the backup and restore
+    ///     service.
+    /// </summary>
     public async Task InitializeAsync()
     {
         Directory.CreateDirectory(_keyRingDirectory);
@@ -85,6 +89,9 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
         await context.Database.EnsureCreatedAsync();
     }
 
+    /// <summary>
+    ///     Disposes the host before removing its temporary files.
+    /// </summary>
     public Task DisposeAsync()
     {
         _host.Dispose();
@@ -107,6 +114,10 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
             .Create(new DirectoryInfo(_keyRingDirectory), builder => { })
             .CreateProtector("Ninlil.Dns.Server.Backup.Tests.Secret");
 
+    /// <summary>
+    ///     Legacy webhook subscriptions from both supported formats restore as webhook
+    ///     notification channels.
+    /// </summary>
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
@@ -254,6 +265,10 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     A complete export and restore preserves the fixture rows and keeps protected
+    ///     application data readable.
+    /// </summary>
     [Fact]
     public async Task ARoundTripPreservesEveryEntityAndKeepsAnEncryptedSecretDecryptable()
     {
@@ -742,6 +757,9 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
     private static async Task RemoveAsync<TEntity>(IRepository<TEntity> repository, Guid id)
         where TEntity : EntityBase => repository.Remove(await repository.GetByIdAsync(id));
 
+    /// <summary>
+    ///     An incorrect passphrase prevents restore and leaves the existing zone intact.
+    /// </summary>
     [Fact]
     public async Task RestoreWithTheWrongPassphraseThrowsAndLeavesTheDatabaseUntouched()
     {
@@ -761,6 +779,9 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
         Assert.Single(await _host.Services.GetRequiredService<IZoneRepository>().ListAsync());
     }
 
+    /// <summary>
+    ///     The archive fails validation after modification and the existing zone survives.
+    /// </summary>
     [Fact]
     public async Task RestoreWithATamperedArchiveThrowsAndLeavesTheDatabaseUntouched()
     {
@@ -779,6 +800,10 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
         Assert.Single(await _host.Services.GetRequiredService<IZoneRepository>().ListAsync());
     }
 
+    /// <summary>
+    ///     A supplied passphrase must meet the minimum length before an encrypted backup is
+    ///     created.
+    /// </summary>
     [Fact]
     public async Task CreateBackupWithATooShortPassphraseThrowsArgumentException()
     {
@@ -787,6 +812,10 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
         await Assert.ThrowsAsync<ArgumentException>(() => backupService.CreateBackupAsync("short"));
     }
 
+    /// <summary>
+    ///     A whitespace-only passphrase cannot request either an encrypted export or the
+    ///     unencrypted default.
+    /// </summary>
     [Theory]
     [InlineData(" ")]
     [InlineData("            ")]
@@ -804,6 +833,9 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
         Assert.Contains("only spaces", exception.Message);
     }
 
+    /// <summary>
+    ///     An explicitly empty passphrase selects the unencrypted format.
+    /// </summary>
     [Fact]
     public async Task CreateBackupWithAnEmptyPassphraseProducesAnUnencryptedArchive()
     {
@@ -814,6 +846,9 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
         Assert.Equal(BackupArchiveKind.Unencrypted, BackupArchiveCodec.PeekKind(archive));
     }
 
+    /// <summary>
+    ///     An archive produced without a passphrase can restore its rows without a passphrase.
+    /// </summary>
     [Fact]
     public async Task CreateBackupWithNoPassphraseProducesAnUnencryptedArchiveThatRestoresWithoutOne()
     {
@@ -833,6 +868,10 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
         Assert.Equal(1, summary.EntityCounts["Zones"]);
     }
 
+    /// <summary>
+    ///     A data-only restore imports rows while leaving the target configuration and key
+    ///     directory untouched.
+    /// </summary>
     [Fact]
     public async Task RestoreWithRestoreFilesFalse_LeavesTheConfigurationFileAndKeyRingUntouched()
     {
@@ -873,6 +912,10 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
         Assert.NotEmpty(Directory.GetFiles(_keyRingDirectory, "key-*.xml"));
     }
 
+    /// <summary>
+    ///     Unencrypted archive detection controls restore even when the caller supplies a
+    ///     passphrase.
+    /// </summary>
     [Fact]
     public async Task RestoringAnUnencryptedArchiveIgnoresAStrayPassphraseInstead()
     {
@@ -891,6 +934,9 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
         Assert.True(summary.TotalEntitiesImported > 0);
     }
 
+    /// <summary>
+    ///     Missing required credentials prevent an encrypted restore from changing stored rows.
+    /// </summary>
     [Fact]
     public async Task RestoringAnEncryptedArchiveWithNoPassphraseThrowsArgumentExceptionAndLeavesDataUntouched()
     {
@@ -906,6 +952,9 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
         Assert.Single(await _host.Services.GetRequiredService<IZoneRepository>().ListAsync());
     }
 
+    /// <summary>
+    ///     Successfully decoded bytes still need to be a readable ZIP before import begins.
+    /// </summary>
     [Fact]
     public async Task RestoreRejectsAnArchiveThatIsNotAValidZipOnceDecrypted()
     {

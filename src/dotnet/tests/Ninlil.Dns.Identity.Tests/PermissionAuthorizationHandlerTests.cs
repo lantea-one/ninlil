@@ -33,6 +33,9 @@ public class PermissionAuthorizationHandlerTests
         return new ClaimsPrincipal(identity);
     }
 
+    /// <summary>
+    ///     Accepts a principal with the exact write permission requested by authorization.
+    /// </summary>
     [Fact]
     public async Task SucceedsWhenTheCallerHoldsTheExactPermission()
     {
@@ -41,6 +44,9 @@ public class PermissionAuthorizationHandlerTests
         Assert.True(await EvaluateAsync(user, "zones:write"));
     }
 
+    /// <summary>
+    ///     Keeps a read permission from satisfying the write requirement for the same resource.
+    /// </summary>
     [Fact]
     public async Task FailsWhenTheCallerHoldsADifferentPermission()
     {
@@ -49,6 +55,10 @@ public class PermissionAuthorizationHandlerTests
         Assert.False(await EvaluateAsync(user, "zones:write"));
     }
 
+    /// <summary>
+    ///     Authorizes actions from separate resource groups when the principal has the wildcard
+    ///     permission.
+    /// </summary>
     [Fact]
     public async Task SucceedsWhenTheCallerHoldsTheWildcardPermission()
     {
@@ -58,6 +68,9 @@ public class PermissionAuthorizationHandlerTests
         Assert.True(await EvaluateAsync(user, "roles:delete"));
     }
 
+    /// <summary>
+    ///     Denies the permission requirement when the principal contributes no permission claims.
+    /// </summary>
     [Fact]
     public async Task FailsWhenTheCallerHoldsNoPermissionsAtAll()
     {

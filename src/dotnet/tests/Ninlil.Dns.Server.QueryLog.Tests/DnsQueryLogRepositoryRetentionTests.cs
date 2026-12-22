@@ -18,8 +18,10 @@ public sealed class DnsQueryLogRepositoryRetentionTests : IAsyncLifetime
 
     private readonly QueryLogTestHost _testHost = new();
 
+    /// <summary>Starts the fixture database used to verify repository retention.</summary>
     public Task InitializeAsync() => _testHost.InitializeAsync();
 
+    /// <summary>Disposes the fixture database after the retention test.</summary>
     public Task DisposeAsync() => _testHost.DisposeAsync().AsTask();
 
     private static DnsQueryLogEntryEntity NewEntry(int number, DateTimeOffset occurredAtUtc) =>

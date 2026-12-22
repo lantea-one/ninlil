@@ -26,6 +26,9 @@ public sealed class ClusterConfigSyncBroadcasterBackfillTests : IDisposable
     /// <inheritdoc />
     public void Dispose() => _host.Dispose();
 
+    /// <summary>
+    ///     A peer marked unreachable needs a later backfill even without a live delivery attempt.
+    /// </summary>
     [Fact]
     public async Task BroadcastAsync_ForAnUnreachablePeer_RecordsABackfillRequest()
     {
@@ -36,6 +39,9 @@ public sealed class ClusterConfigSyncBroadcasterBackfillTests : IDisposable
         Assert.NotNull(await _host.FindRequestAsync(peerId));
     }
 
+    /// <summary>
+    ///     An unsuccessful delivery queues only the affected recipient for catch-up.
+    /// </summary>
     [Fact]
     public async Task BroadcastAsync_WhenADeliveryFails_RecordsABackfillRequestForThatPeer()
     {
@@ -47,6 +53,9 @@ public sealed class ClusterConfigSyncBroadcasterBackfillTests : IDisposable
         Assert.NotNull(await _host.FindRequestAsync(peerId));
     }
 
+    /// <summary>
+    ///     An unavailable connection queues the intended recipient for catch-up.
+    /// </summary>
     [Fact]
     public async Task BroadcastAsync_WhenAPeerCannotBeReached_RecordsABackfillRequestForThatPeer()
     {
@@ -58,6 +67,9 @@ public sealed class ClusterConfigSyncBroadcasterBackfillTests : IDisposable
         Assert.NotNull(await _host.FindRequestAsync(peerId));
     }
 
+    /// <summary>
+    ///     A peer that is still joining is excluded from ordinary broadcast backfill.
+    /// </summary>
     [Fact]
     public async Task BroadcastAsync_ForAJoiningPeer_RecordsNoRequest()
     {
@@ -68,6 +80,9 @@ public sealed class ClusterConfigSyncBroadcasterBackfillTests : IDisposable
         Assert.Null(await _host.FindRequestAsync(peerId));
     }
 
+    /// <summary>
+    ///     A fully delivered broadcast leaves no catch-up work in storage.
+    /// </summary>
     [Fact]
     public async Task BroadcastAsync_WhenEveryDeliverySucceeds_RecordsNoRequest()
     {
@@ -78,6 +93,9 @@ public sealed class ClusterConfigSyncBroadcasterBackfillTests : IDisposable
         Assert.Null(await _host.FindRequestAsync(healthy));
     }
 
+    /// <summary>
+    ///     Both a failed sender and an unreachable peer receive their own queued request.
+    /// </summary>
     [Fact]
     public async Task BroadcastAsync_ForAFailingAndAnUnreachablePeer_RecordsARequestForEach()
     {
@@ -94,6 +112,9 @@ public sealed class ClusterConfigSyncBroadcasterBackfillTests : IDisposable
         Assert.NotNull(await _host.FindRequestAsync(failing));
     }
 
+    /// <summary>
+    ///     Several failures for the same peer coalesce into a single pending row.
+    /// </summary>
     [Fact]
     public async Task BroadcastAsync_RepeatedFailuresToOnePeer_LeaveOneRequestRow()
     {
@@ -108,6 +129,10 @@ public sealed class ClusterConfigSyncBroadcasterBackfillTests : IDisposable
         Assert.Single(await _host.ListPendingAsync(), peerId);
     }
 
+    /// <summary>
+    ///     Once a pass has read its request, another failure can enqueue a fresh request for that
+    ///     peer.
+    /// </summary>
     [Fact]
     public async Task BroadcastAsync_AfterAPassStartedReadingTheRequest_RecordsAgain()
     {
@@ -132,6 +157,10 @@ public sealed class ClusterConfigSyncBroadcasterBackfillTests : IDisposable
         Assert.True((await _host.FindRequestAsync(peerId)).RequestedAtUtc > first);
     }
 
+    /// <summary>
+    ///     A new request survives the current pass, while its temporary marker clears with the
+    ///     final persisted request.
+    /// </summary>
     [Fact]
     public async Task Pass_WhenARequestLandsAfterThePassReadTheRow_KeepsTheRowAndTheMarkNeverOutlivesIt()
     {

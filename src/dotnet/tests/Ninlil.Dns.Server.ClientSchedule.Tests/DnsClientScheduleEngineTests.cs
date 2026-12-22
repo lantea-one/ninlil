@@ -36,17 +36,52 @@ public sealed class DnsClientScheduleEngineTests
         "2026-09-15T03:00:00Z"
     );
 
+    /// <summary>
+    ///     Builds the schedule engine and its client directory over in-memory repositories for
+    ///     time-based tests.
+    /// </summary>
     internal sealed class Fixture
     {
+        /// <summary>
+        ///     Stores the client rows whose pause state and group membership feed schedule
+        ///     evaluation.
+        /// </summary>
         public readonly InMemoryDnsClientRepository Clients = new();
+
+        /// <summary>Stores the group rows that can impose a group-wide pause.</summary>
         public readonly InMemoryDnsClientGroupRepository Groups = new();
+
+        /// <summary>Stores windows attached directly to individual clients.</summary>
         public readonly InMemoryDnsClientScheduleRepository ClientSchedules = new();
+
+        /// <summary>Stores windows inherited by a group's clients.</summary>
         public readonly InMemoryDnsClientGroupScheduleRepository GroupSchedules = new();
+
+        /// <summary>
+        ///     Stores the address bindings that connect a resolved identifier to a client row.
+        /// </summary>
         public readonly InMemoryDnsClientAddressRepository ClientAddresses = new();
+
+        /// <summary>
+        ///     Signals invalidation when the fixture changes schedule or ownership data.
+        /// </summary>
         public readonly EntityChangeNotifier Notifier = new();
+
+        /// <summary>
+        ///     Provides the scopes that the cache and directory open for repository reads.
+        /// </summary>
         public readonly IServiceScopeFactory ScopeFactory;
+
+        /// <summary>
+        ///     Exposes the engine configured with the fixture repositories and optional identity
+        ///     resolver.
+        /// </summary>
         public readonly DnsClientScheduleEngine Engine;
 
+        /// <summary>
+        ///     Registers the in-memory dependencies and wires the cache and directory to a shared
+        ///     change notifier.
+        /// </summary>
         /// <param name="identityResolver">
         ///     The resolver to inject, or <see langword="null" /> to test the engine without one.
         /// </param>
@@ -124,6 +159,10 @@ public sealed class DnsClientScheduleEngineTests
             Changed();
         }
 
+        /// <summary>
+        ///     Adds a client and associates the requested identity so its queries can reach the
+        ///     schedule engine.
+        /// </summary>
         public DnsClientEntity AddClient(
             Guid? groupId = null,
             bool isDisabled = false,
@@ -143,6 +182,10 @@ public sealed class DnsClientScheduleEngineTests
             return client;
         }
 
+        /// <summary>
+        ///     Adds a group with configurable pause state and notifies the directory of the new
+        ///     row.
+        /// </summary>
         public DnsClientGroupEntity AddGroup(Guid groupId, DateTimeOffset? pausedUntilUtc = null)
         {
             DnsClientGroupEntity group = new()
@@ -157,6 +200,10 @@ public sealed class DnsClientScheduleEngineTests
             return group;
         }
 
+        /// <summary>
+        ///     Stores a client-specific blocking window and signals that the cached schedule needs
+        ///     reloading.
+        /// </summary>
         public void AddClientSchedule(
             Guid clientId,
             DnsScheduleDayOfWeekEnum days,
@@ -182,6 +229,10 @@ public sealed class DnsClientScheduleEngineTests
             Changed();
         }
 
+        /// <summary>
+        ///     Stores a group-wide blocking window and signals that the cached schedule needs
+        ///     reloading.
+        /// </summary>
         public void AddGroupSchedule(
             Guid groupId,
             DnsScheduleDayOfWeekEnum days,
@@ -270,6 +321,7 @@ public sealed class DnsClientScheduleEngineTests
         Assert.Null(decision.ClientGroupId);
     }
 
+    /// <summary>Ignores a disabled schedule even inside its configured time window.</summary>
     [Fact]
     public async Task EvaluateAsync_DisabledSchedule_ContributesNothing()
     {
@@ -344,6 +396,9 @@ public sealed class DnsClientScheduleEngineTests
         Assert.True(decision.IsBlocked);
     }
 
+    /// <summary>
+    ///     Allows a disabled client without applying either its direct or inherited window.
+    /// </summary>
     [Fact]
     public async Task EvaluateAsync_DisabledClient_ContributesNeitherItsOwnScheduleNorItsGroups()
     {
@@ -366,6 +421,7 @@ public sealed class DnsClientScheduleEngineTests
         Assert.False(decision.IsBlocked);
     }
 
+    /// <summary>Leaves the query allowed when it cannot resolve the source to a client.</summary>
     [Fact]
     public async Task EvaluateAsync_UnresolvableAddress_ReturnsAllowed()
     {
@@ -435,6 +491,9 @@ public sealed class DnsClientScheduleEngineTests
         Assert.Null(decision.ClientGroupId);
     }
 
+    /// <summary>
+    ///     Allows the query when the client's configured pause ended before evaluation.
+    /// </summary>
     [Fact]
     public async Task EvaluateAsync_ClientWithPastPause_ReturnsAllowed()
     {
@@ -449,6 +508,7 @@ public sealed class DnsClientScheduleEngineTests
         Assert.False(decision.IsBlocked);
     }
 
+    /// <summary>Leaves an unpaused client allowed when no schedule applies.</summary>
     [Fact]
     public async Task EvaluateAsync_ClientWithNullPause_ReturnsAllowed()
     {

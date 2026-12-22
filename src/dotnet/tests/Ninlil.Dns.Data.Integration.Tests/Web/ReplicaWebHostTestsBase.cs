@@ -91,13 +91,25 @@ public abstract class ReplicaWebHostTestsBase(ReplicatedEngineHost host)
     {
         private readonly List<IDisposable> disposables = [];
 
+        /// <summary>
+        ///     The isolated replicated database used by this test instance.
+        /// </summary>
         public string Database => database;
 
+        /// <summary>
+        ///     Exposes hosted services so tests can inspect cache and routing decisions.
+        /// </summary>
         public IServiceProvider Services => factory.Services;
 
+        /// <summary>
+        ///     Resolves the read router whose counters show which storage view served a request.
+        /// </summary>
         public IStorageReadRouter Router =>
             factory.Services.GetRequiredService<IStorageReadRouter>();
 
+        /// <summary>
+        ///     Creates a fresh client and keeps it for disposal with the host.
+        /// </summary>
         public HttpClient NewClient()
         {
             HttpClient client = factory.CreateClient();
@@ -105,6 +117,10 @@ public abstract class ReplicaWebHostTestsBase(ReplicatedEngineHost host)
             return client;
         }
 
+        /// <summary>
+        ///     Signs in through the HTTP endpoint and attaches the returned bearer token for
+        ///     subsequent requests.
+        /// </summary>
         public async Task<HttpClient> LoginAsync(string userName, string password)
         {
             HttpClient client = NewClient();
@@ -120,6 +136,9 @@ public abstract class ReplicaWebHostTestsBase(ReplicatedEngineHost host)
             return client;
         }
 
+        /// <summary>
+        ///     Signs in as the test factory's seeded administrator.
+        /// </summary>
         public Task<HttpClient> LoginAdminAsync() =>
             LoginAsync(
                 ReplicatedWebApplicationFactory.AdminUserName,
@@ -157,6 +176,9 @@ public abstract class ReplicaWebHostTestsBase(ReplicatedEngineHost host)
             return id;
         }
 
+        /// <summary>
+        ///     Signs in as an account created with the fixture's standard user password.
+        /// </summary>
         public Task<HttpClient> LoginUserAsync(string userName) =>
             LoginAsync(userName, UserPassword);
 
@@ -182,6 +204,10 @@ public abstract class ReplicaWebHostTestsBase(ReplicatedEngineHost host)
             Assert.True(health.IsEligible, health.Reason);
         }
 
+        /// <summary>
+        ///     Reads the first 100 rewrite rows through the supplied client's routing and
+        ///     authentication context.
+        /// </summary>
         public async Task<string[]> RewriteDomainsAsync(HttpClient client)
         {
             PagedResult<DnsRewriteDetail> page = await client.GetFromJsonAsync<
@@ -190,6 +216,9 @@ public abstract class ReplicaWebHostTestsBase(ReplicatedEngineHost host)
             return [.. page.Items.Select(item => item.Domain)];
         }
 
+        /// <summary>
+        ///     Posts a rewrite through the HTTP endpoint and verifies that the server creates it.
+        /// </summary>
         public async Task CreateRewriteAsync(HttpClient client, string domain)
         {
             HttpResponseMessage created = await client.PostAsJsonAsync(
@@ -199,6 +228,10 @@ public abstract class ReplicaWebHostTestsBase(ReplicatedEngineHost host)
             Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         }
 
+        /// <summary>
+        ///     Closes every client created by the fixture before disposing the web application
+        ///     factory.
+        /// </summary>
         public async ValueTask DisposeAsync()
         {
             foreach (IDisposable disposable in disposables)

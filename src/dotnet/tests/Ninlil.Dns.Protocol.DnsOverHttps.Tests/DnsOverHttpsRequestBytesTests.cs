@@ -24,6 +24,9 @@ namespace Ninlil.Dns.Protocol.DnsOverHttps.Tests;
 /// </summary>
 public sealed class DnsOverHttpsRequestBytesTests
 {
+    /// <summary>
+    ///     Passes exactly the declared body to DNS processing and returns the answer.
+    /// </summary>
     [Fact]
     public async Task APostWithADeclaredLength_ReachesThePipelineAsExactlyItsBody_AndIsAnswered()
     {
@@ -42,6 +45,9 @@ public sealed class DnsOverHttpsRequestBytesTests
         Assert.Equal(body, Assert.Single(host.Resolver.Seen));
     }
 
+    /// <summary>
+    ///     Assembles a streamed HTTP body without adding HTTP chunk framing to the DNS message.
+    /// </summary>
     [Fact]
     public async Task AChunkedPost_ReachesThePipelineAsExactlyItsBody_AndIsAnswered()
     {
@@ -61,6 +67,9 @@ public sealed class DnsOverHttpsRequestBytesTests
         Assert.Equal(body, Assert.Single(host.Resolver.Seen));
     }
 
+    /// <summary>
+    ///     Keeps overlapping requests' bytes separate while both resolvers wait for release.
+    /// </summary>
     [Fact]
     public async Task TwoPostsInFlightAtOnce_EachKeepTheirOwnBytesUntilTheyAreAnswered()
     {
@@ -102,6 +111,7 @@ public sealed class DnsOverHttpsRequestBytesTests
         );
     }
 
+    /// <summary>Rejects a body beyond the DNS message size limit before dispatching it.</summary>
     [Fact]
     public async Task APostLongerThanTheSizeLimit_IsStillRejectedWith400()
     {
@@ -149,20 +159,34 @@ public sealed class DnsOverHttpsRequestBytesTests
     {
         private int _position;
 
+        /// <summary>Indicates that the underlying fixture bytes can be read.</summary>
         public override bool CanRead => true;
 
+        /// <summary>
+        ///     Indicates that the stream cannot seek so the client sends an unknown-length body.
+        /// </summary>
         public override bool CanSeek => false;
 
+        /// <summary>Indicates that the HTTP client cannot write to the fixture stream.</summary>
         public override bool CanWrite => false;
 
+        /// <summary>
+        ///     Rejects length queries so the HTTP client treats the body length as unknown.
+        /// </summary>
         public override long Length => throw new NotSupportedException();
 
+        /// <summary>
+        ///     Rejects position queries and changes because the stream is forward-only.
+        /// </summary>
         public override long Position
         {
             get => throw new NotSupportedException();
             set => throw new NotSupportedException();
         }
 
+        /// <summary>
+        ///     Reads the next bytes for the HTTP client from the fixture byte array.
+        /// </summary>
         public override int Read(byte[] buffer, int offset, int count)
         {
             int taken = Math.Min(count, source.Length - _position);
@@ -171,13 +195,17 @@ public sealed class DnsOverHttpsRequestBytesTests
             return taken;
         }
 
+        /// <summary>Has no buffered writes to flush.</summary>
         public override void Flush() { }
 
+        /// <summary>Rejects seeking to preserve the unknown-length stream behavior.</summary>
         public override long Seek(long offset, SeekOrigin origin) =>
             throw new NotSupportedException();
 
+        /// <summary>Rejects resizing the read-only fixture source.</summary>
         public override void SetLength(long value) => throw new NotSupportedException();
 
+        /// <summary>Rejects writes to the fixture source.</summary>
         public override void Write(byte[] buffer, int offset, int count) =>
             throw new NotSupportedException();
     }
@@ -195,6 +223,7 @@ public sealed class DnsOverHttpsRequestBytesTests
             TaskCreationOptions.RunContinuationsAsynchronously
         );
 
+        /// <summary>Records the DNS wire bytes that reach the resolver.</summary>
         public IReadOnlyList<byte[]> Seen
         {
             get
@@ -204,8 +233,15 @@ public sealed class DnsOverHttpsRequestBytesTests
             }
         }
 
+        /// <summary>
+        ///     Returns the recorded byte arrays so the test can check their contents while replies are
+        ///     held.
+        /// </summary>
         public byte[][] Held() => [.. Seen];
 
+        /// <summary>
+        ///     Unblocks requests held in the resolver so the HTTP clients can receive their replies.
+        /// </summary>
         public void ReleaseAll() => _release.TrySetResult();
 
         /// <summary>
@@ -220,6 +256,10 @@ public sealed class DnsOverHttpsRequestBytesTests
                 await Task.Delay(10, timeout.Token);
         }
 
+        /// <summary>
+        ///     Captures the request bytes and can wait for explicit release before returning a DNS
+        ///     response.
+        /// </summary>
         public async ValueTask<DnsQueryResolution> TryResolveAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default
@@ -257,6 +297,9 @@ public sealed class DnsOverHttpsRequestBytesTests
     /// </summary>
     private sealed class NoOpEventPublisher : IDnsServerEventPublisher
     {
+        /// <summary>
+        ///     Discards events because the test observes requests through the resolver.
+        /// </summary>
         public void Publish(IDnsServerEvent domainEvent) { }
     }
 
@@ -270,10 +313,17 @@ public sealed class DnsOverHttpsRequestBytesTests
         private DnsQueryProcessingPipeline _pipeline;
         private DnsOverHttpsHostedService _service;
 
+        /// <summary>
+        ///     Exposes the resolver so the test can inspect ingress bytes and coordinate overlap.
+        /// </summary>
         public RecordingResolver Resolver { get; private set; }
 
+        /// <summary>Sends requests to the loopback DNS-over-HTTPS listener.</summary>
         public HttpClient Client { get; private set; }
 
+        /// <summary>
+        ///     Starts the pipeline and HTTPS host and connects a client to its assigned endpoint.
+        /// </summary>
         public static async Task<Host> StartAsync(
             bool holdQueries = false,
             int maxMessageSizeBytes = 65535
@@ -318,6 +368,9 @@ public sealed class DnsOverHttpsRequestBytesTests
             return host;
         }
 
+        /// <summary>
+        ///     Releases pending requests and disposes the fixture client, listener and pipeline.
+        /// </summary>
         public async ValueTask DisposeAsync()
         {
             Resolver.ReleaseAll();

@@ -30,6 +30,10 @@ public sealed class UdpReceiveTests
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
 
+    /// <summary>
+    ///     Checks that each in-flight datagram retains a distinct byte array matching the original
+    ///     query and receives its own transaction ID.
+    /// </summary>
     [Fact]
     public async Task TwoDatagramsBackToBack_KeepTheirOwnBytesWhileTheFirstIsStillProcessed()
     {
@@ -65,6 +69,10 @@ public sealed class UdpReceiveTests
         Assert.Equal(2, await ReceiveIdAsync(second));
     }
 
+    /// <summary>
+    ///     Checks that concurrent clients receive the expected IDs without duplicate or missing
+    ///     resolver calls.
+    /// </summary>
     [Fact]
     public async Task TwoHundredQueriesFromTwentyClients_AreEachAnsweredOnceWithTheirOwnId()
     {
@@ -92,6 +100,9 @@ public sealed class UdpReceiveTests
         Assert.Equal(clients * queriesEach, host.Resolver.QueryCount);
     }
 
+    /// <summary>
+    ///     Checks that listener shutdown stops receive work and leaves subsequent probes unanswered.
+    /// </summary>
     [Fact]
     public async Task StopAsync_EndsTheReceiveLoopsAndLeavesNothingListening()
     {
@@ -119,6 +130,10 @@ public sealed class UdpReceiveTests
         }
     }
 
+    /// <summary>
+    ///     Checks that stopping after a successful exchange does not warn about cancellations in
+    ///     pending receives.
+    /// </summary>
     [Fact]
     public async Task StopAsync_WhileReceiveLoopsArePending_LogsNoWarning()
     {
@@ -138,6 +153,10 @@ public sealed class UdpReceiveTests
         Assert.DoesNotContain(logger.Entries, entry => entry.Level >= LogLevel.Warning);
     }
 
+    /// <summary>
+    ///     Checks that an unreachable reply destination leaves the receive loop able to serve the
+    ///     next client without warning.
+    /// </summary>
     [Fact]
     public async Task AClientThatClosesItsPortBeforeTheReply_DoesNotLogAWarningOrBlockTheNextQuery()
     {
@@ -220,10 +239,19 @@ public sealed class UdpReceiveTests
         private DnsQueryProcessingPipeline _pipeline;
         private UdpDnsListener _udp;
 
+        /// <summary>
+        ///     Provides the UDP port returned by the listener after binding port zero.
+        /// </summary>
         public int Port { get; private set; }
 
+        /// <summary>
+        ///     Provides the resolver that captures each datagram and can pause the first response.
+        /// </summary>
         public CapturingResolver Resolver { get; private init; }
 
+        /// <summary>
+        ///     Starts the loopback pipeline and waits for the UDP bind before returning the host.
+        /// </summary>
         public static async Task<Host> StartAsync(
             bool holdFirstQuery,
             ILogger<UdpDnsListener> listenerLogger = null
@@ -267,6 +295,9 @@ public sealed class UdpReceiveTests
             return host;
         }
 
+        /// <summary>
+        ///     Stops pending receives before shutting down and disposing the pipeline.
+        /// </summary>
         public async ValueTask DisposeAsync()
         {
             // StopAsync returns only when ExecuteAsync, and so every receive loop, has ended.
@@ -351,6 +382,9 @@ public sealed class UdpReceiveTests
     /// <summary>This publisher discards every event.</summary>
     private sealed class NoOpEventPublisher : IDnsServerEventPublisher
     {
+        /// <summary>
+        ///     Ignores server events that the UDP socket tests do not inspect.
+        /// </summary>
         public void Publish(IDnsServerEvent domainEvent) { }
     }
 }

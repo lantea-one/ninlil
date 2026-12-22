@@ -373,8 +373,14 @@ public sealed class MongoDbReplicaSetEngineHost : ReplicatedEngineHost
     /// </summary>
     private sealed class MongoClientHolder(string url) : IAsyncDisposable
     {
+        /// <summary>
+        ///     Provides the direct driver connection for the host operation that needs it.
+        /// </summary>
         public MongoClient Client { get; } = new(url);
 
+        /// <summary>
+        ///     Disposes the direct client after the operation finishes.
+        /// </summary>
         public ValueTask DisposeAsync()
         {
             Client.Dispose();

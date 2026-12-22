@@ -26,8 +26,15 @@ public sealed class DnsRewriteNoDataPipelineTests
     /// </summary>
     private sealed class FixedResolver(DnsMessage response) : IDnsQueryResolver
     {
+        /// <summary>
+        ///     Counts resolutions to distinguish direct rewrite answers from queries that reach
+        ///     upstream.
+        /// </summary>
         public int Asked;
 
+        /// <summary>
+        ///     Returns the prepared upstream response and records that resolution ran.
+        /// </summary>
         public ValueTask<DnsQueryResolution> TryResolveAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default
@@ -43,8 +50,15 @@ public sealed class DnsRewriteNoDataPipelineTests
     /// </summary>
     private sealed class RecordingPublisher : IDnsServerEventPublisher
     {
+        /// <summary>
+        ///     Stores the emitted events so tests can inspect the response code recorded in the
+        ///     query log.
+        /// </summary>
         public readonly List<IDnsServerEvent> Events = [];
 
+        /// <summary>
+        ///     Collects pipeline events for inspection without dispatching handlers.
+        /// </summary>
         public void Publish(IDnsServerEvent domainEvent) => Events.Add(domainEvent);
     }
 
@@ -105,6 +119,10 @@ public sealed class DnsRewriteNoDataPipelineTests
         return (reply, events.Events.OfType<DnsQueryAnsweredEvent>().Single());
     }
 
+    /// <summary>
+    ///     Verifies the converted successful negative reply is also recorded as success in the
+    ///     query log.
+    /// </summary>
     [Fact]
     public async Task ARewrite_ForAnAaaaQueryTheUpstreamAnswersNxdomain_RepliesNoErrorWithNoAnswers()
     {
@@ -128,6 +146,9 @@ public sealed class DnsRewriteNoDataPipelineTests
         Assert.Equal(0, logged.AnswerCount);
     }
 
+    /// <summary>
+    ///     Preserves a positive upstream AAAA answer even when an A rewrite applies.
+    /// </summary>
     [Fact]
     public async Task ARewrite_ForAnAaaaQueryTheUpstreamAnswersWithData_PassesTheAnswerThrough()
     {
@@ -157,6 +178,9 @@ public sealed class DnsRewriteNoDataPipelineTests
         Assert.Equal(address, answer.Data);
     }
 
+    /// <summary>
+    ///     Keeps NXDOMAIN in both the reply and the query log when no rewrite matches.
+    /// </summary>
     [Fact]
     public async Task NoRewrite_ForAnAaaaQueryTheUpstreamAnswersNxdomain_KeepsTheNxdomain()
     {
@@ -177,6 +201,9 @@ public sealed class DnsRewriteNoDataPipelineTests
         Assert.Equal(DnsResponseCodeEnum.NxDomain, logged.ResponseCode);
     }
 
+    /// <summary>
+    ///     Answers matching A questions in the rewrite stage without invoking upstream.
+    /// </summary>
     [Fact]
     public async Task ARewrite_ForAnAQuery_StillAnswersTheRewriteWithoutAskingTheUpstream()
     {

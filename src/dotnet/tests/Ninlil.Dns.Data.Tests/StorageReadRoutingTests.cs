@@ -69,6 +69,9 @@ public sealed class StorageReadRoutingTests
     private static string HostOf(NinlilDnsContext context) =>
         new Npgsql.NpgsqlConnectionStringBuilder(context.Database.GetConnectionString()).Host;
 
+    /// <summary>
+    ///     A scope cannot change its target once it has resolved which database to use.
+    /// </summary>
     [Fact]
     public void Set_AfterTheIntentIsResolved_Throws()
     {
@@ -79,6 +82,10 @@ public sealed class StorageReadRoutingTests
         Assert.Throws<InvalidOperationException>(() => intent.Set(StorageReadTargetEnum.Replica));
     }
 
+    /// <summary>
+    ///     The resolved scope retains one routing decision and increments the replica read counter
+    ///     only once.
+    /// </summary>
     [Fact]
     public void ResolveUseReplica_CalledTwice_AsksTheRouterOnce()
     {
@@ -92,6 +99,9 @@ public sealed class StorageReadRoutingTests
         Assert.Equal(1, router.ReadsToReplica);
     }
 
+    /// <summary>
+    ///     Until routing is enabled, even an explicit replica request counts as primary traffic.
+    /// </summary>
     [Fact]
     public void UseReplica_BeforeEnable_ReturnsFalse()
     {
@@ -103,6 +113,9 @@ public sealed class StorageReadRoutingTests
         Assert.Equal(1, router.ReadsToPrimary);
     }
 
+    /// <summary>
+    ///     A single-endpoint configuration does not count a decision between primary and replica.
+    /// </summary>
     [Fact]
     public void UseReplica_WithoutASplit_ReturnsFalseAndCountsNothing()
     {
@@ -115,6 +128,9 @@ public sealed class StorageReadRoutingTests
         Assert.Equal(0, router.ReadsToPrimary + router.ReadsToReplica);
     }
 
+    /// <summary>
+    ///     A primary request still selects the writer after split routing is enabled.
+    /// </summary>
     [Fact]
     public void UseReplica_ForAPrimaryIntent_ReturnsFalse()
     {
@@ -124,6 +140,10 @@ public sealed class StorageReadRoutingTests
         Assert.False(router.UseReplica(new StorageReadIntent(), null));
     }
 
+    /// <summary>
+    ///     The replica context permits queries and rejects both tracked saves and direct bulk
+    ///     writes.
+    /// </summary>
     [Fact]
     public void ReadOnlyGuard_OnAReplicaContext_RefusesSaveChangesAndBulkWritesButAllowsQueries()
     {
@@ -154,6 +174,9 @@ public sealed class StorageReadRoutingTests
         Assert.Throws<StorageReadOnlyException>(() => context.EnsureWritable("a test write"));
     }
 
+    /// <summary>
+    ///     The asynchronous save and bulk-delete paths also preserve the read-only guard.
+    /// </summary>
     [Fact]
     public async Task ReadOnlyGuard_OnAReplicaContext_RefusesAsyncSaveChanges()
     {
@@ -181,6 +204,9 @@ public sealed class StorageReadRoutingTests
         Assert.Empty(await context.Zones.ToListAsync());
     }
 
+    /// <summary>
+    ///     A replica intent still resolves a primary context when there is no second endpoint.
+    /// </summary>
     [Fact]
     public void RelationalContext_WithoutASplit_AlwaysUsesThePrimary()
     {
@@ -197,6 +223,9 @@ public sealed class StorageReadRoutingTests
         Assert.Equal(PrimaryHost, HostOf(context));
     }
 
+    /// <summary>
+    ///     An early replica request connects to the primary while the router is disabled.
+    /// </summary>
     [Fact]
     public void RelationalContext_BeforeTheRouterIsEnabled_UsesThePrimaryEvenForAReplicaIntent()
     {
@@ -211,6 +240,9 @@ public sealed class StorageReadRoutingTests
         Assert.Equal(PrimaryHost, HostOf(context));
     }
 
+    /// <summary>
+    ///     A replica scope uses its separate endpoint and disables EF change tracking.
+    /// </summary>
     [Fact]
     public void RelationalContext_WithAReplicaIntentAfterEnable_ReadsTheReplicaWithoutTracking()
     {
@@ -227,6 +259,9 @@ public sealed class StorageReadRoutingTests
         Assert.Equal(QueryTrackingBehavior.NoTracking, context.ChangeTracker.QueryTrackingBehavior);
     }
 
+    /// <summary>
+    ///     A primary scope continues to use the writer when the replica is eligible.
+    /// </summary>
     [Fact]
     public void RelationalContext_WithThePrimaryIntent_UsesThePrimaryEvenWithASplit()
     {
@@ -240,6 +275,10 @@ public sealed class StorageReadRoutingTests
         Assert.Equal(PrimaryHost, HostOf(context));
     }
 
+    /// <summary>
+    ///     Resolving a repository fixes its context's target before a later intent assignment can
+    ///     take effect.
+    /// </summary>
     [Fact]
     public void RelationalContext_SettingTheIntentAfterResolvingARepository_Throws()
     {
@@ -256,6 +295,9 @@ public sealed class StorageReadRoutingTests
         );
     }
 
+    /// <summary>
+    ///     Server migration and bulk replacement both refuse replica contexts before writing.
+    /// </summary>
     [Fact]
     public async Task RelationalContext_ForAReplicaScope_RefusesTheStartupMigrationAndTheBulkReplace()
     {
@@ -281,6 +323,9 @@ public sealed class StorageReadRoutingTests
         );
     }
 
+    /// <summary>
+    ///     MongoDB with no split exposes the primary view despite an explicit replica intent.
+    /// </summary>
     [Fact]
     public void MongoContext_WithoutASplit_IsThePrimaryEvenForAReplicaIntent()
     {
@@ -296,6 +341,10 @@ public sealed class StorageReadRoutingTests
         );
     }
 
+    /// <summary>
+    ///     MongoDB selects its replica view only after enabling routing and only within replica
+    ///     scopes.
+    /// </summary>
     [Fact]
     public void MongoContext_WithASplit_IsTheReplicaViewOnlyForAnEnabledReplicaScope()
     {
@@ -331,6 +380,10 @@ public sealed class StorageReadRoutingTests
         );
     }
 
+    /// <summary>
+    ///     The MongoDB guard blocks staged changes, saves and writes through the wrapped driver
+    ///     collection.
+    /// </summary>
     [Fact]
     public async Task MongoContext_ForAReplicaScope_RefusesStagingSavingAndDriverWrites()
     {
@@ -361,6 +414,9 @@ public sealed class StorageReadRoutingTests
         Assert.Throws<StorageReadOnlyException>(() => context.EnsureWritable("a test write"));
     }
 
+    /// <summary>
+    ///     The wrapper exposes the underlying collection namespace to read-side consumers.
+    /// </summary>
     [Fact]
     public void ReadOnlyMongoCollection_ForwardsReadMembersToTheRealCollection()
     {

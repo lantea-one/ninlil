@@ -94,6 +94,9 @@ public sealed class DnsOverHttpsHostedServiceTests : IAsyncLifetime
             },
         };
 
+    /// <summary>
+    ///     Exchanges binary DNS messages through a POST over a loopback HTTPS connection.
+    /// </summary>
     [Fact]
     public async Task PostWithAWireFormatBodyReturnsAWireFormatResponse()
     {
@@ -117,6 +120,9 @@ public sealed class DnsOverHttpsHostedServiceTests : IAsyncLifetime
         Assert.Equal(ExpectedAnswer, new IPAddress(response.Answers[0].Data));
     }
 
+    /// <summary>
+    ///     Checks that the response advertises the exact byte count clients should read.
+    /// </summary>
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
@@ -145,6 +151,7 @@ public sealed class DnsOverHttpsHostedServiceTests : IAsyncLifetime
         Assert.Equal(body.Length, httpResponse.Content.Headers.ContentLength);
     }
 
+    /// <summary>Resolves the DNS question carried in a base64url GET parameter.</summary>
     [Fact]
     public async Task GetWithABase64UrlEncodedQueryReturnsTheSameAnswer()
     {
@@ -161,6 +168,7 @@ public sealed class DnsOverHttpsHostedServiceTests : IAsyncLifetime
         Assert.Equal(ExpectedAnswer, new IPAddress(response.Answers[0].Data));
     }
 
+    /// <summary>Completes a handshake when the server allows only TLS 1.2 and TLS 1.3.</summary>
     [Fact]
     public async Task RestrictingAllowedProtocolsToTls12AndTls13StillHandshakesSuccessfully()
     {
@@ -224,6 +232,9 @@ public sealed class DnsOverHttpsHostedServiceTests : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    ///     Checks the response protocol to prove that the client and listener negotiate HTTP/2.
+    /// </summary>
     [Fact]
     public async Task TheConnectionActuallyNegotiatesHttp2NotJustHttp1()
     {
@@ -236,6 +247,7 @@ public sealed class DnsOverHttpsHostedServiceTests : IAsyncLifetime
         Assert.Equal(2, httpResponse.Version.Major);
     }
 
+    /// <summary>Rejects a POST outside the DNS message media type with HTTP 415.</summary>
     [Fact]
     public async Task PostWithTheWrongContentTypeReturns415()
     {
@@ -247,6 +259,7 @@ public sealed class DnsOverHttpsHostedServiceTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.UnsupportedMediaType, httpResponse.StatusCode);
     }
 
+    /// <summary>Rejects a GET that supplies no DNS query parameter.</summary>
     [Fact]
     public async Task GetWithNoDnsParameterReturns400()
     {
@@ -255,6 +268,7 @@ public sealed class DnsOverHttpsHostedServiceTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadRequest, httpResponse.StatusCode);
     }
 
+    /// <summary>Rejects a DNS POST with zero body bytes.</summary>
     [Fact]
     public async Task PostWithAnEmptyBodyReturns400()
     {
@@ -272,6 +286,9 @@ public sealed class DnsOverHttpsHostedServiceTests : IAsyncLifetime
     /// </summary>
     private sealed class AlwaysAnswerAResolver(IPAddress answer) : IDnsQueryResolver
     {
+        /// <summary>
+        ///     Builds an A response for the requested name using a fixed fixture address.
+        /// </summary>
         public ValueTask<DnsQueryResolution> TryResolveAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default
@@ -307,6 +324,9 @@ public sealed class DnsOverHttpsHostedServiceTests : IAsyncLifetime
     /// </summary>
     private sealed class NoOpEventPublisher : IDnsServerEventPublisher
     {
+        /// <summary>
+        ///     Discards events because the tests inspect replies at the HTTP client.
+        /// </summary>
         public void Publish(IDnsServerEvent domainEvent) { }
     }
 }

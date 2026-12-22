@@ -10,6 +10,9 @@ namespace Ninlil.Dns.Common.Tests.Wire;
 /// </summary>
 public class DnsNameTests
 {
+    /// <summary>
+    ///     Normalizes mixed ASCII case across each label and retains the absolute name terminator.
+    /// </summary>
     [Fact]
     public void ToCanonicalLowerLowersEveryAsciiLetter()
     {
@@ -20,6 +23,7 @@ public class DnsNameTests
         Assert.Equal("www.example.com.", lowered.ToString());
     }
 
+    /// <summary>Returns the existing name object when all labels are already lowercase.</summary>
     [Fact]
     public void ToCanonicalLowerReturnsSameInstanceWhenAlreadyLowercase()
     {
@@ -30,12 +34,17 @@ public class DnsNameTests
         Assert.Same(alreadyLower, result);
     }
 
+    /// <summary>Compares labels case-insensitively across differently cased names.</summary>
     [Fact]
     public void NamesCompareCaseInsensitively()
     {
         Assert.Equal(DnsName.Parse("WWW.example.com"), DnsName.Parse("www.EXAMPLE.com"));
     }
 
+    /// <summary>
+    ///     Preserves a name through the length-prefixed representation and verifies the final root
+    ///     byte.
+    /// </summary>
     [Fact]
     public void ToUncompressedWireBytesRoundTripsThroughParse()
     {
@@ -48,6 +57,10 @@ public class DnsNameTests
         Assert.Equal(0, wireBytes[^1]); // Terminating root label.
     }
 
+    /// <summary>
+    ///     Rejects invalid presentation forms, including interior empty labels and unescaped non-
+    ///     ASCII text.
+    /// </summary>
     [Theory]
     [InlineData("a..b")]
     [InlineData(".example")]
@@ -60,6 +73,9 @@ public class DnsNameTests
         Assert.False(DnsName.TryParse(presentation, out _));
     }
 
+    /// <summary>
+    ///     Accepts root and absolute forms together with explicit escape syntax for label bytes.
+    /// </summary>
     [Theory]
     [InlineData(".")]
     [InlineData("example.")]
@@ -70,6 +86,9 @@ public class DnsNameTests
         Assert.True(DnsName.TryParse(presentation, out _));
     }
 
+    /// <summary>
+    ///     Retains the escaped octets independently of how a text renderer interprets them.
+    /// </summary>
     [Fact]
     public void ExplicitDecimalEscapesStoreTheRawBytes()
     {
@@ -78,6 +97,9 @@ public class DnsNameTests
         Assert.Equal(new byte[] { 195, 188 }, name.Labels[0]);
     }
 
+    /// <summary>
+    ///     Enforces the label invariant even for callers constructing a name from byte arrays.
+    /// </summary>
     [Fact]
     public void TheConstructorRejectsAnEmptyLabel()
     {
@@ -88,6 +110,9 @@ public class DnsNameTests
         );
     }
 
+    /// <summary>
+    ///     Combines relative challenge labels with an existing owner name in wire order.
+    /// </summary>
     [Fact]
     public void PrependLabelsPutsTheRelativeLabelsInFrontOfTheName()
     {
@@ -96,6 +121,7 @@ public class DnsNameTests
         Assert.Equal(DnsName.Parse("_acme-challenge.www.example.com"), name);
     }
 
+    /// <summary>Builds a wildcard label immediately before the root terminator.</summary>
     [Fact]
     public void PrependLabelsOnTheRootGivesASingleLabelNameRatherThanAnEmptyLabel()
     {
@@ -104,6 +130,9 @@ public class DnsNameTests
         Assert.Equal(DnsName.Parse("*."), wildcard);
     }
 
+    /// <summary>
+    ///     Applies the full wire length limit after combining the new label with the parent name.
+    /// </summary>
     [Fact]
     public void PrependLabelsRejectsAResultLongerThan255Octets()
     {

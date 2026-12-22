@@ -15,6 +15,10 @@ namespace Ninlil.Dns.Server.ClientIdentity.Tests;
 /// </summary>
 public sealed class ArpNeighborTableClientIdentityResolverTests
 {
+    /// <summary>
+    ///     Checks that loading a live ARP table entry makes its IPv4 source resolve to the observed
+    ///     hardware identifier.
+    /// </summary>
     [Fact]
     public async Task RefreshAsync_ThenResolveAsync_ResolvesARealEntryFromThisMachinesOwnArpTable()
     {
@@ -61,6 +65,9 @@ public sealed class ArpNeighborTableClientIdentityResolverTests
         Assert.Equal(InternetProtocolVersionEnum.IPv4, resolution.ProtocolVersion);
     }
 
+    /// <summary>
+    ///     Returns no identity for an IPv4 address absent from the refreshed table.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_WithAnAddressNeverSeenInTheArpTable_ReturnsNull()
     {
@@ -78,6 +85,9 @@ public sealed class ArpNeighborTableClientIdentityResolverTests
         Assert.Null(resolution);
     }
 
+    /// <summary>
+    ///     Returns no identity for IPv6 because this provider consumes IPv4 neighbor data.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_WithAnIPv6Address_AlwaysReturnsNull()
     {
@@ -92,6 +102,10 @@ public sealed class ArpNeighborTableClientIdentityResolverTests
         Assert.Null(resolution);
     }
 
+    /// <summary>
+    ///     Checks the miss completes synchronously and keeps aggregate allocations below the test
+    ///     budget.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_ForAnAddressItAnswersWithNull_AllocatesNothingPerCall()
     {

@@ -26,6 +26,10 @@ namespace Ninlil.Dns.Protocol.Plain.Tests;
 /// </summary>
 public sealed class DualStackClientAddressTests
 {
+    /// <summary>
+    ///     Checks that a UDP query to the dual-stack listener reaches the resolver with an IPv4
+    ///     loopback source.
+    /// </summary>
     [Fact]
     public async Task UdpClientOverIPv4_ReachesTheResolverAsPlainIPv4()
     {
@@ -47,6 +51,10 @@ public sealed class DualStackClientAddressTests
         Assert.Equal(IPAddress.Loopback, seen);
     }
 
+    /// <summary>
+    ///     Checks that the TCP listener normalizes a mapped IPv4 client before passing its address
+    ///     to the resolver.
+    /// </summary>
     [Fact]
     public async Task TcpClientOverIPv4_ReachesTheResolverAsPlainIPv4()
     {
@@ -78,6 +86,10 @@ public sealed class DualStackClientAddressTests
         Assert.Equal(IPAddress.Loopback, seen);
     }
 
+    /// <summary>
+    ///     Checks that setup abandons a port taken by a second TCP socket and that the replacement
+    ///     listener sees the expected client.
+    /// </summary>
     [Fact]
     public async Task TcpClientOverIPv4_WhenAnotherSocketSharesThePort_UsesAnotherPort()
     {
@@ -144,6 +156,9 @@ public sealed class DualStackClientAddressTests
         }
     }
 
+    /// <summary>
+    ///     Checks that normalizing mapped clients does not alter a native IPv6 loopback source.
+    /// </summary>
     [Fact]
     public async Task UdpClientOverIPv6_KeepsItsIPv6Address()
     {
@@ -189,8 +204,15 @@ public sealed class DualStackClientAddressTests
         private UdpDnsListener _udp;
         private TcpDnsListener _tcp;
 
+        /// <summary>
+        ///     Exposes the common port after both transports bind.
+        /// </summary>
         public int Port { get; private set; }
 
+        /// <summary>
+        ///     Records source addresses at the point where the listeners hand requests to the
+        ///     resolver.
+        /// </summary>
         public RecordingResolver Resolver { get; } = new();
 
         /// <summary>
@@ -329,6 +351,9 @@ public sealed class DualStackClientAddressTests
             }
         }
 
+        /// <summary>
+        ///     Stops both transports and the pipeline so the next fixture can bind independently.
+        /// </summary>
         public async ValueTask DisposeAsync()
         {
             await _tcp.StopAsync(CancellationToken.None);
@@ -344,8 +369,15 @@ public sealed class DualStackClientAddressTests
     /// </summary>
     private sealed class RecordingResolver : IDnsQueryResolver
     {
+        /// <summary>
+        ///     Records the source addresses delivered by the pipeline, in arrival order.
+        /// </summary>
         public ConcurrentQueue<IPAddress> SeenAddresses { get; } = new();
 
+        /// <summary>
+        ///     Captures the effective client address and returns a reply so the socket exchange can
+        ///     finish.
+        /// </summary>
         public ValueTask<DnsQueryResolution> TryResolveAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default
@@ -371,6 +403,10 @@ public sealed class DualStackClientAddressTests
     /// <summary>This publisher discards every event.</summary>
     private sealed class NoOpEventPublisher : IDnsServerEventPublisher
     {
+        /// <summary>
+        ///     Discards pipeline events because this fixture checks only client address
+        ///     propagation.
+        /// </summary>
         public void Publish(IDnsServerEvent domainEvent) { }
     }
 }

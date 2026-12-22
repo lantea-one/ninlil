@@ -28,6 +28,9 @@ public class ClusterPeerCertificateValidatorTests
         );
     }
 
+    /// <summary>
+    ///     Repeated fingerprint computation over the same certificate produces the same pin.
+    /// </summary>
     [Fact]
     public void ComputeThumbprint_IsDeterministicForTheSameCertificate()
     {
@@ -39,6 +42,9 @@ public class ClusterPeerCertificateValidatorTests
         Assert.Equal(first, second);
     }
 
+    /// <summary>
+    ///     The formatted pin is lowercase hexadecimal with no extra delimiters.
+    /// </summary>
     [Fact]
     public void ComputeThumbprint_IsLowercaseHexWithNoSeparators()
     {
@@ -49,6 +55,9 @@ public class ClusterPeerCertificateValidatorTests
         Assert.Matches("^[0-9a-f]{64}$", thumbprint);
     }
 
+    /// <summary>
+    ///     Two certificate fixtures with different contents produce different pins.
+    /// </summary>
     [Fact]
     public void ComputeThumbprint_DiffersForTwoDistinctCertificates()
     {
@@ -61,6 +70,10 @@ public class ClusterPeerCertificateValidatorTests
         );
     }
 
+    /// <summary>
+    ///     The presented peer certificate is trusted when its fingerprint matches the configured
+    ///     pin.
+    /// </summary>
     [Fact]
     public void IsTrusted_WithAMatchingPin_ReturnsTrue()
     {
@@ -70,6 +83,9 @@ public class ClusterPeerCertificateValidatorTests
         Assert.True(ClusterPeerCertificateValidator.IsTrusted(certificate, pin));
     }
 
+    /// <summary>
+    ///     Changing the case of pin text does not affect comparison with the same certificate.
+    /// </summary>
     [Fact]
     public void IsTrusted_IsCaseInsensitive()
     {
@@ -81,6 +97,9 @@ public class ClusterPeerCertificateValidatorTests
         Assert.True(ClusterPeerCertificateValidator.IsTrusted(certificate, pin));
     }
 
+    /// <summary>
+    ///     A configured fingerprint for a different certificate does not confer trust.
+    /// </summary>
     [Fact]
     public void IsTrusted_WithAMismatchedPin_ReturnsFalse()
     {
@@ -93,12 +112,18 @@ public class ClusterPeerCertificateValidatorTests
         Assert.False(ClusterPeerCertificateValidator.IsTrusted(attacker, pinnedToTheRealPeer));
     }
 
+    /// <summary>
+    ///     An absent peer certificate cannot satisfy the configured pin.
+    /// </summary>
     [Fact]
     public void IsTrusted_WithANullCertificate_ReturnsFalse()
     {
         Assert.False(ClusterPeerCertificateValidator.IsTrusted(null, new string('a', 64)));
     }
 
+    /// <summary>
+    ///     A certificate alone supplies no trust when the peer has no configured pin.
+    /// </summary>
     [Theory]
     [InlineData(null)]
     [InlineData("")]

@@ -122,6 +122,10 @@ public sealed class MacVendorRefreshServiceTests : IDisposable
         File.Delete(_dataFilePath + ".state.json");
     }
 
+    /// <summary>
+    ///     Makes valid registry responses the active table and records a successful persisted
+    ///     refresh.
+    /// </summary>
     [Fact]
     public async Task RefreshNowAsync_WithValidDownloads_SwapsInAndPersistsTheNewTable()
     {
@@ -146,6 +150,10 @@ public sealed class MacVendorRefreshServiceTests : IDisposable
         Assert.Equal(12_000, restarted.Current.TotalCount);
     }
 
+    /// <summary>
+    ///     Sends validators from the first download and preserves the table instance after
+    ///     unchanged responses.
+    /// </summary>
     [Fact]
     public async Task RefreshNowAsync_WhenNothingChanged_SendsConditionalRequestsAndKeepsTheTable()
     {
@@ -162,6 +170,9 @@ public sealed class MacVendorRefreshServiceTests : IDisposable
         Assert.All(_handler.Requests, request => Assert.NotNull(request.Headers.IfModifiedSince));
     }
 
+    /// <summary>
+    ///     Updates the changed registry while retaining the data and validators of the others.
+    /// </summary>
     [Fact]
     public async Task RefreshNowAsync_WhenOnlyOneRegistryChanged_CarriesTheOthersForward()
     {
@@ -189,6 +200,7 @@ public sealed class MacVendorRefreshServiceTests : IDisposable
         Assert.Equal("\"small-2\"", _lookup.Current.Validators[MacVendorRegistryEnum.MaS].ETag);
     }
 
+    /// <summary>Supplies failing registry responses for the refresh preservation cases.</summary>
     public static TheoryData<string, Func<HttpRequestMessage, HttpResponseMessage>> BadDownloads =>
         new()
         {
@@ -221,6 +233,9 @@ public sealed class MacVendorRefreshServiceTests : IDisposable
             { "network failure", _ => throw new HttpRequestException("Connection refused") },
         };
 
+    /// <summary>
+    ///     Keeps the active table and leaves the data file absent when refresh fails.
+    /// </summary>
     [Theory]
     [MemberData(nameof(BadDownloads))]
     public async Task RefreshNowAsync_WithABadDownload_KeepsTheLoadedTableAndWritesNothing(
@@ -239,6 +254,10 @@ public sealed class MacVendorRefreshServiceTests : IDisposable
         Assert.False(File.Exists(_dataFilePath), scenario);
     }
 
+    /// <summary>
+    ///     Rejects a replacement registry with fewer than half of the current rows and retains the
+    ///     full table.
+    /// </summary>
     [Fact]
     public async Task RefreshNowAsync_RejectsARegistryThatShrankToUnderHalfOfWhatIsLoaded()
     {
@@ -275,6 +294,9 @@ public sealed class MacVendorRefreshServiceTests : IDisposable
         Assert.Same(large, _lookup.Current);
     }
 
+    /// <summary>
+    ///     Restores a saved failure status in a new service and calculates the delayed retry.
+    /// </summary>
     [Fact]
     public async Task Status_IsPersistedAndSchedulesARetryAfterAFailure()
     {
@@ -291,6 +313,10 @@ public sealed class MacVendorRefreshServiceTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Schedules the next normal refresh from the last successful check or the generation date
+    ///     when no check exists.
+    /// </summary>
     [Fact]
     public async Task GetNextRefreshDueUtc_CountsFromTheLastSuccessOrElseTheDataItself()
     {

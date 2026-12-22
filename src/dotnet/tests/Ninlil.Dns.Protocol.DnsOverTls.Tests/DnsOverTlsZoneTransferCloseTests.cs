@@ -29,6 +29,10 @@ namespace Ninlil.Dns.Protocol.DnsOverTls.Tests;
 /// </summary>
 public sealed class DnsOverTlsZoneTransferCloseTests
 {
+    /// <summary>
+    ///     Confirms that a final transfer reply reaches the client even if a second request remains
+    ///     unread.
+    /// </summary>
     [Fact]
     public async Task AnAxfrClosedWithAnUnreadClientMessage_StillDeliversItsLastMessage()
     {
@@ -179,6 +183,7 @@ public sealed class DnsOverTlsZoneTransferCloseTests
             return stream;
         }
 
+        /// <summary>Stops the listener and stops and disposes the test pipeline.</summary>
         public async ValueTask DisposeAsync()
         {
             await _listener.StopAsync(CancellationToken.None);
@@ -192,11 +197,17 @@ public sealed class DnsOverTlsZoneTransferCloseTests
     /// </summary>
     private sealed class AllowAllLimiter : IDnsRateLimiter
     {
+        /// <summary>
+        ///     Admits each request so the test can isolate connection shutdown during a transfer.
+        /// </summary>
         public ValueTask<bool> TryAcquireAsync(
             IPAddress remoteAddress,
             CancellationToken stoppingToken = default
         ) => ValueTask.FromResult(true);
 
+        /// <summary>
+        ///     Allows subnet traffic so subnet policy cannot end the fixture transfer early.
+        /// </summary>
         public ValueTask<DnsSubnetRateLimitDecisionEnum> CheckSubnetLimitAsync(
             IPAddress remoteAddress,
             bool isUdp,
@@ -210,8 +221,14 @@ public sealed class DnsOverTlsZoneTransferCloseTests
     /// </summary>
     private sealed class GatedTransferService : IZoneTransferService
     {
+        /// <summary>
+        ///     Provides the signal that lets the test resume the suspended transfer.
+        /// </summary>
         public TaskCompletionSource ReleaseLastMessage { get; set; }
 
+        /// <summary>
+        ///     Yields the first message and waits for the test to release the final one.
+        /// </summary>
         public async IAsyncEnumerable<DnsMessage> CreateAxfrResponseAsync(
             DnsQueryContext context,
             [EnumeratorCancellation] CancellationToken stoppingToken = default
@@ -222,6 +239,7 @@ public sealed class DnsOverTlsZoneTransferCloseTests
             yield return Message(2);
         }
 
+        /// <summary>Uses the same two-message sequence and release signal for IXFR.</summary>
         public IAsyncEnumerable<DnsMessage> CreateIxfrResponseAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default
@@ -239,6 +257,9 @@ public sealed class DnsOverTlsZoneTransferCloseTests
     /// <summary>This publisher discards every event.</summary>
     private sealed class SilentPublisher : IDnsServerEventPublisher
     {
+        /// <summary>
+        ///     Ignores events because the test reads the final message from the client stream.
+        /// </summary>
         public void Publish(IDnsServerEvent domainEvent) { }
     }
 }

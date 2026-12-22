@@ -10,6 +10,10 @@ namespace Ninlil.Dns.Server.Acme.Tests;
 /// </summary>
 public sealed class AcmeCertificateIssuerFileNameTests
 {
+    /// <summary>
+    ///     Checks that normalized domain names produce lowercase PFX filenames and wildcard
+    ///     certificates have distinct filenames.
+    /// </summary>
     [Theory]
     [InlineData("example.com", "example.com.pfx")]
     [InlineData("*.example.com", "_wildcard.example.com.pfx")]
@@ -19,6 +23,9 @@ public sealed class AcmeCertificateIssuerFileNameTests
         string expected
     ) => Assert.Equal(expected, AcmeCertificateIssuer.BuildPfxFileName(domain));
 
+    /// <summary>
+    ///     Rejects identifiers that cannot safely map to one PFX file in the certificate directory.
+    /// </summary>
     [Theory]
     [InlineData("")]
     [InlineData("  ")]

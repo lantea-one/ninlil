@@ -46,6 +46,10 @@ public sealed class DnsAccessControlRuleBackstopTests : IAsyncLifetime
         _host.Dispose();
     }
 
+    /// <summary>
+    ///     Makes a rule stored by another instance available when the backstop refreshes its
+    ///     snapshot.
+    /// </summary>
     [Fact]
     public async Task Reload_AfterAnotherInstanceAddedARule_PutsTheRuleInEffect()
     {

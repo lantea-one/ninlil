@@ -15,12 +15,19 @@ public sealed class StorageTopologyValidatorTests
 {
     private const string Secret = "Password=hunter2-secret";
 
+    /// <summary>
+    ///     Default storage options require no topology configuration or diagnostics.
+    /// </summary>
     [Fact]
     public void Validate_WithDefaultOptions_ReturnsNoWarnings()
     {
         Assert.Empty(StorageTopologyValidator.Validate(new StorageOptions()));
     }
 
+    /// <summary>
+    ///     Engines without a separate replica URL reject that option without exposing its
+    ///     password.
+    /// </summary>
     [Theory]
     [InlineData(StorageEngineEnum.Sqlite)]
     [InlineData(StorageEngineEnum.MongoDb)]
@@ -42,6 +49,10 @@ public sealed class StorageTopologyValidatorTests
             Assert.Contains("Storage:MongoDb:ReadPreference", refusal.Message);
     }
 
+    /// <summary>
+    ///     The affinity window must outlast permitted replica lag when reads can switch to the
+    ///     replica.
+    /// </summary>
     [Theory]
     [InlineData(10, 10)]
     [InlineData(10, 11)]
@@ -61,6 +72,9 @@ public sealed class StorageTopologyValidatorTests
         Assert.Contains("StickyAfterWriteSeconds", refusal.Message);
     }
 
+    /// <summary>
+    ///     Without replica reads, there is no stale read for the affinity window to prevent.
+    /// </summary>
     [Fact]
     public void Validate_MaxLagNotBelowTheStickyWindow_IsIgnoredWithoutAReplica()
     {
@@ -70,6 +84,10 @@ public sealed class StorageTopologyValidatorTests
         Assert.Empty(StorageTopologyValidator.Validate(options));
     }
 
+    /// <summary>
+    ///     MongoDB secondary selection also activates the validation of lag against write
+    ///     affinity.
+    /// </summary>
     [Fact]
     public void Validate_MongoDbSecondaryReadPreferenceWithLagNotBelowTheWindow_IsRefused()
     {
@@ -82,6 +100,9 @@ public sealed class StorageTopologyValidatorTests
         );
     }
 
+    /// <summary>
+    ///     A lag limit reaching the shortest cache refresh interval is refused for split routing.
+    /// </summary>
     [Theory]
     [InlineData(59, true)]
     [InlineData(60, false)]
@@ -108,6 +129,10 @@ public sealed class StorageTopologyValidatorTests
         Assert.Contains("60", refusal.Message);
     }
 
+    /// <summary>
+    ///     Without replica routing, the cache refresh limit does not constrain the configured
+    ///     replica lag.
+    /// </summary>
     [Fact]
     public void Validate_MaxLagReachingTheShortestCacheRefresh_IsIgnoredWithoutAReplica()
     {
@@ -118,12 +143,19 @@ public sealed class StorageTopologyValidatorTests
         Assert.Empty(StorageTopologyValidator.Validate(options));
     }
 
+    /// <summary>
+    ///     The default storage configuration has no cluster settings to apply.
+    /// </summary>
     [Fact]
     public void HasClusterSettings_WithDefaults_IsFalse()
     {
         Assert.False(StorageTopologyValidator.HasClusterSettings(new StorageOptions()));
     }
 
+    /// <summary>
+    ///     An explicit second endpoint activates topology handling without engine-specific
+    ///     options.
+    /// </summary>
     [Fact]
     public void HasClusterSettings_WithAReplicaConnectionString_IsTrue()
     {
@@ -133,6 +165,10 @@ public sealed class StorageTopologyValidatorTests
         Assert.True(StorageTopologyValidator.HasClusterSettings(options));
     }
 
+    /// <summary>
+    ///     Options from an inactive engine do not activate cluster handling for the selected
+    ///     engine.
+    /// </summary>
     [Theory]
     [InlineData(StorageEngineEnum.PostgreSql, true)]
     [InlineData(StorageEngineEnum.MySql, false)]
@@ -147,6 +183,10 @@ public sealed class StorageTopologyValidatorTests
         Assert.Equal(expected, StorageTopologyValidator.HasClusterSettings(options));
     }
 
+    /// <summary>
+    ///     Engine-specific MySQL, SQL Server and MongoDB settings can each activate topology
+    ///     handling.
+    /// </summary>
     [Fact]
     public void HasClusterSettings_ForEachEnginesOwnSetting_IsTrue()
     {
@@ -162,6 +202,9 @@ public sealed class StorageTopologyValidatorTests
         Assert.True(StorageTopologyValidator.HasClusterSettings(mongo));
     }
 
+    /// <summary>
+    ///     Invalid affinity, lag and probe intervals prevent startup.
+    /// </summary>
     [Theory]
     [InlineData(0, 5, 5)]
     [InlineData(10, -1, 5)]
@@ -178,6 +221,10 @@ public sealed class StorageTopologyValidatorTests
         );
     }
 
+    /// <summary>
+    ///     Settings under every inactive engine section are diagnosed as warnings while startup
+    ///     can continue.
+    /// </summary>
     [Fact]
     public void Validate_SettingsOfAnotherEngine_AreWarningsNotRefusals()
     {

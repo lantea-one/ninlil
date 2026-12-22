@@ -6,6 +6,9 @@ namespace Ninlil.Dns.Server.Events.ActiveMq.Tests;
 /// </summary>
 public class ActiveMqEventBrokerOptionsTests
 {
+    /// <summary>
+    ///     Checks the default local ActiveMQ endpoint and the shared DNS event topic.
+    /// </summary>
     [Fact]
     public void DefaultsAreASensibleLocalBrokerAndASharedTopicName()
     {
@@ -18,6 +21,9 @@ public class ActiveMqEventBrokerOptionsTests
         Assert.Equal("ninlil-dns-events", options.TopicName);
     }
 
+    /// <summary>
+    ///     Keeps the maximum reconnect delay at least as long as the starting delay.
+    /// </summary>
     [Fact]
     public void ReconnectBackoffCeilingIsAtOrAboveTheInitialDelay()
     {
@@ -26,6 +32,9 @@ public class ActiveMqEventBrokerOptionsTests
         Assert.True(options.MaxReconnectDelay >= options.InitialReconnectDelay);
     }
 
+    /// <summary>
+    ///     Checks that publishing has a positive deadline with a finite upper bound.
+    /// </summary>
     [Fact]
     public void PublishTimeoutIsAPositiveBoundedDuration()
     {

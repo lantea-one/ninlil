@@ -25,6 +25,10 @@ namespace Ninlil.Dns.Protocol.DnsCrypt.Tests;
 /// </summary>
 public sealed class DnsCryptExpiredCertificateTests
 {
+    /// <summary>
+    ///     Checks that UDP remains silent when a query selects a certificate outside its validity
+    ///     window.
+    /// </summary>
     [Fact]
     public async Task Udp_AQueryForACertificateThatExpiredTwoSecondsAgo_GetsNoReply()
     {
@@ -37,6 +41,10 @@ public sealed class DnsCryptExpiredCertificateTests
         Assert.Null(reply);
     }
 
+    /// <summary>
+    ///     Checks that a certificate inside its validity window permits the UDP exchange with the
+    ///     echo resolver.
+    /// </summary>
     [Fact]
     public async Task Udp_AQueryForACertificateThatIsStillValid_GetsTheEchoAnswer()
     {

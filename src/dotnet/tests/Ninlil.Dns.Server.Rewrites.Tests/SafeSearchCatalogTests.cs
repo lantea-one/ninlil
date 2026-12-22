@@ -13,12 +13,16 @@ namespace Ninlil.Dns.Server.Rewrites.Tests;
 /// </summary>
 public class SafeSearchCatalogTests
 {
+    /// <summary>
+    ///     Checks that built-in enforcement is backed by at least one catalog entry.
+    /// </summary>
     [Fact]
     public void Entries_IsNeverEmpty()
     {
         Assert.NotEmpty(SafeSearchCatalog.Entries);
     }
 
+    /// <summary>Requires catalog keys to stay distinct under case-insensitive lookup.</summary>
     [Fact]
     public void Entries_EveryKeyIsUnique()
     {
@@ -27,9 +31,15 @@ public class SafeSearchCatalogTests
         Assert.Equal(keys.Distinct(StringComparer.OrdinalIgnoreCase).Count(), keys.Count);
     }
 
+    /// <summary>
+    ///     Supplies each built-in catalog key to the metadata and target validation theory.
+    /// </summary>
     public static IEnumerable<object[]> EntryKeys() =>
         SafeSearchCatalog.Entries.Select(entry => new object[] { entry.Key });
 
+    /// <summary>
+    ///     Checks that each entry has display metadata and one or more mappings to domain targets.
+    /// </summary>
     [Theory]
     [MemberData(nameof(EntryKeys))]
     public void Entries_EveryEntryHasAtLeastOneMappingAndAllTargetsClassifyAsCname(string key)
@@ -57,6 +67,7 @@ public class SafeSearchCatalogTests
         }
     }
 
+    /// <summary>Keeps source owner names unique within each provider's mapping set.</summary>
     [Fact]
     public void Entries_NoTwoMappingsWithinTheSameEntryShareASourceDomain()
     {
@@ -71,6 +82,7 @@ public class SafeSearchCatalogTests
         }
     }
 
+    /// <summary>Resolves a mixed-case key to the catalog's canonical Google entry.</summary>
     [Fact]
     public void FindByKey_IsCaseInsensitive()
     {
@@ -80,6 +92,7 @@ public class SafeSearchCatalogTests
         Assert.Equal("google", entry.Key);
     }
 
+    /// <summary>Returns no entry for an unregistered provider key.</summary>
     [Fact]
     public void FindByKey_WithAnUnknownKey_ReturnsNull()
     {
