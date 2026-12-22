@@ -588,17 +588,17 @@ public class DnsCryptForwarderClientTests
         public async ValueTask DisposeAsync()
         {
             await stop.CancelAsync();
-            tcp.Stop();
-            udp.Dispose();
 
-            // Both loops start workers. Join them before taking the final session and worker
-            // snapshots so a late accept cannot outlive this test.
+            // A queued TCP loop may first call Accept after cancellation. Keep the listener
+            // open until both loops observe cancellation and can no longer start workers.
             try
             {
                 await Task.WhenAll(udpLoop, tcpLoop).WaitAsync(TimeSpan.FromSeconds(5));
             }
             finally
             {
+                tcp.Stop();
+                udp.Dispose();
                 foreach (Socket socket in sessions.Values)
                     socket.Dispose();
 
