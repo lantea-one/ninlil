@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -17,29 +18,29 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('RoleFormComponent', () => {
   let rolesApiSpy: {
-    apiRolesIdGet: jasmine.Spy;
-    apiRolesPost: jasmine.Spy;
-    apiRolesIdPut: jasmine.Spy;
-    apiRolesIdPermissionsPost: jasmine.Spy;
-    apiRolesIdPermissionsDelete: jasmine.Spy;
+    apiRolesIdGet: Mock;
+    apiRolesPost: Mock;
+    apiRolesIdPut: Mock;
+    apiRolesIdPermissionsPost: Mock;
+    apiRolesIdPermissionsDelete: Mock;
   };
-  let permissionsApiSpy: { apiPermissionsGet: jasmine.Spy };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
-  let navigateSpy: jasmine.Spy;
+  let permissionsApiSpy: { apiPermissionsGet: Mock };
+  let notificationSpy: { success: Mock; error: Mock };
+  let navigateSpy: Mock;
 
   async function createComponent(roleId: string | null, configureApis?: () => void) {
-    rolesApiSpy = jasmine.createSpyObj('RolesService', [
-      'apiRolesIdGet',
-      'apiRolesPost',
-      'apiRolesIdPut',
-      'apiRolesIdPermissionsPost',
-      'apiRolesIdPermissionsDelete',
-    ]);
-    permissionsApiSpy = jasmine.createSpyObj('PermissionsService', ['apiPermissionsGet']);
-    permissionsApiSpy.apiPermissionsGet.and.returnValue(
+    rolesApiSpy = {
+      apiRolesIdGet: vi.fn(),
+      apiRolesPost: vi.fn(),
+      apiRolesIdPut: vi.fn(),
+      apiRolesIdPermissionsPost: vi.fn(),
+      apiRolesIdPermissionsDelete: vi.fn(),
+    };
+    permissionsApiSpy = { apiPermissionsGet: vi.fn() };
+    permissionsApiSpy.apiPermissionsGet.mockReturnValue(
       of(['clientgroups:read', 'zones:read', 'zones:write']),
     );
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
     configureApis?.();
 
@@ -57,7 +58,7 @@ describe('RoleFormComponent', () => {
       ],
     }).compileComponents();
 
-    navigateSpy = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     const fixture = TestBed.createComponent(RoleFormComponent);
     fixture.detectChanges();
@@ -69,14 +70,14 @@ describe('RoleFormComponent', () => {
   it('create mode: does not load an existing role or the permission list', async () => {
     const fixture = await createComponent(null);
 
-    expect(fixture.componentInstance.isEditMode).toBeFalse();
+    expect(fixture.componentInstance.isEditMode).toBe(false);
     expect(rolesApiSpy.apiRolesIdGet).not.toHaveBeenCalled();
     expect(permissionsApiSpy.apiPermissionsGet).not.toHaveBeenCalled();
   });
 
   it('edit mode: loads the role, disables the name control, and loads the permission list', async () => {
     const fixture = await createComponent('role-1', () => {
-      rolesApiSpy.apiRolesIdGet.and.returnValue(
+      rolesApiSpy.apiRolesIdGet.mockReturnValue(
         of({
           id: 'role-1',
           name: 'dns-operator',
@@ -86,8 +87,8 @@ describe('RoleFormComponent', () => {
       );
     });
 
-    expect(fixture.componentInstance.isEditMode).toBeTrue();
-    expect(fixture.componentInstance.form.controls.name.disabled).toBeTrue();
+    expect(fixture.componentInstance.isEditMode).toBe(true);
+    expect(fixture.componentInstance.form.controls.name.disabled).toBe(true);
     expect(fixture.componentInstance.form.controls.description.value).toBe('Manages zones.');
     expect(fixture.componentInstance.grantedPermissions()).toEqual(['zones:read']);
     expect(permissionsApiSpy.apiPermissionsGet).toHaveBeenCalled();
@@ -95,7 +96,7 @@ describe('RoleFormComponent', () => {
 
   it('save() in create mode POSTs the name/description, then navigates to the list', async () => {
     const fixture = await createComponent(null, () => {
-      rolesApiSpy.apiRolesPost.and.returnValue(of({ id: 'role-1' }));
+      rolesApiSpy.apiRolesPost.mockReturnValue(of({ id: 'role-1' }));
     });
     fixture.componentInstance.form.patchValue({
       name: 'dns-operator',
@@ -112,10 +113,10 @@ describe('RoleFormComponent', () => {
 
   it('save() in edit mode PUTs only the description, then navigates to the list', async () => {
     const fixture = await createComponent('role-1', () => {
-      rolesApiSpy.apiRolesIdGet.and.returnValue(
+      rolesApiSpy.apiRolesIdGet.mockReturnValue(
         of({ id: 'role-1', name: 'dns-operator', description: 'old', permissions: [] }),
       );
-      rolesApiSpy.apiRolesIdPut.and.returnValue(of(undefined));
+      rolesApiSpy.apiRolesIdPut.mockReturnValue(of(undefined));
     });
     fixture.componentInstance.form.controls.description.setValue('new description');
 
@@ -130,10 +131,10 @@ describe('RoleFormComponent', () => {
 
   it('onPermissionToggled() grants a permission and keeps the optimistic update on success', async () => {
     const fixture = await createComponent('role-1', () => {
-      rolesApiSpy.apiRolesIdGet.and.returnValue(
+      rolesApiSpy.apiRolesIdGet.mockReturnValue(
         of({ id: 'role-1', name: 'dns-operator', description: 'd', permissions: [] }),
       );
-      rolesApiSpy.apiRolesIdPermissionsPost.and.returnValue(of(undefined));
+      rolesApiSpy.apiRolesIdPermissionsPost.mockReturnValue(of(undefined));
     });
 
     await fixture.componentInstance.onPermissionToggled({
@@ -151,10 +152,10 @@ describe('RoleFormComponent', () => {
 
   it('onPermissionToggled() revokes a permission via DELETE', async () => {
     const fixture = await createComponent('role-1', () => {
-      rolesApiSpy.apiRolesIdGet.and.returnValue(
+      rolesApiSpy.apiRolesIdGet.mockReturnValue(
         of({ id: 'role-1', name: 'dns-operator', description: 'd', permissions: ['zones:read'] }),
       );
-      rolesApiSpy.apiRolesIdPermissionsDelete.and.returnValue(of(undefined));
+      rolesApiSpy.apiRolesIdPermissionsDelete.mockReturnValue(of(undefined));
     });
     await flushMicrotasks();
 
@@ -172,10 +173,10 @@ describe('RoleFormComponent', () => {
 
   it('onPermissionToggled() reverts the optimistic update and notifies on failure', async () => {
     const fixture = await createComponent('role-1', () => {
-      rolesApiSpy.apiRolesIdGet.and.returnValue(
+      rolesApiSpy.apiRolesIdGet.mockReturnValue(
         of({ id: 'role-1', name: 'dns-operator', description: 'd', permissions: [] }),
       );
-      rolesApiSpy.apiRolesIdPermissionsPost.and.returnValue(
+      rolesApiSpy.apiRolesIdPermissionsPost.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 500 })),
       );
     });
@@ -193,7 +194,7 @@ describe('RoleFormComponent', () => {
     const fixture = await createComponent(null);
     fixture.componentInstance.form.patchValue({ name: 'dns-operator', description: '' });
 
-    expect(fixture.componentInstance.form.valid).toBeTrue();
+    expect(fixture.componentInstance.form.valid).toBe(true);
   });
 
   it('save() does nothing while the form is invalid', async () => {

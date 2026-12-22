@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { AuthService } from '../auth/auth.service';
 import { DNS_EVENTS_HUB_CONNECTION_FACTORY, DnsEventsHubService } from './dns-events-hub.service';
@@ -9,12 +10,12 @@ import { DNS_EVENTS_HUB_CONNECTION_FACTORY, DnsEventsHubService } from './dns-ev
  * which needs no cast to the full `HubConnection` type.
  */
 interface FakeHubConnection {
-  on: jasmine.Spy;
-  start: jasmine.Spy;
-  stop: jasmine.Spy;
-  onreconnecting: jasmine.Spy;
-  onreconnected: jasmine.Spy;
-  onclose: jasmine.Spy;
+  on: Mock;
+  start: Mock;
+  stop: Mock;
+  onreconnecting: Mock;
+  onreconnected: Mock;
+  onclose: Mock;
   /** This field captures every handler registered via `on(eventName, handler)`, by event name. */
   handlers: Map<string, (payload: unknown) => void>;
 }
@@ -22,16 +23,14 @@ interface FakeHubConnection {
 function createFakeConnection(): FakeHubConnection {
   const handlers = new Map<string, (payload: unknown) => void>();
   return {
-    on: jasmine
-      .createSpy('on')
-      .and.callFake((eventName: string, handler: (payload: unknown) => void) => {
-        handlers.set(eventName, handler);
-      }),
-    start: jasmine.createSpy('start').and.resolveTo(undefined),
-    stop: jasmine.createSpy('stop').and.resolveTo(undefined),
-    onreconnecting: jasmine.createSpy('onreconnecting'),
-    onreconnected: jasmine.createSpy('onreconnected'),
-    onclose: jasmine.createSpy('onclose'),
+    on: vi.fn().mockImplementation((eventName: string, handler: (payload: unknown) => void) => {
+      handlers.set(eventName, handler);
+    }),
+    start: vi.fn().mockResolvedValue(undefined),
+    stop: vi.fn().mockResolvedValue(undefined),
+    onreconnecting: vi.fn(),
+    onreconnected: vi.fn(),
+    onclose: vi.fn(),
     handlers,
   };
 }
@@ -44,11 +43,11 @@ function createFakeConnection(): FakeHubConnection {
 describe('DnsEventsHubService', () => {
   let service: DnsEventsHubService;
   let fakeConnection: FakeHubConnection;
-  let connectionFactorySpy: jasmine.Spy;
+  let connectionFactorySpy: Mock;
 
   beforeEach(() => {
     fakeConnection = createFakeConnection();
-    connectionFactorySpy = jasmine.createSpy('connectionFactory').and.returnValue(fakeConnection);
+    connectionFactorySpy = vi.fn().mockReturnValue(fakeConnection);
 
     TestBed.configureTestingModule({
       providers: [
@@ -82,7 +81,7 @@ describe('DnsEventsHubService', () => {
   });
 
   it('start() reflects the disconnected state, without throwing, when the connection attempt fails', async () => {
-    fakeConnection.start.and.rejectWith(new Error('connection refused'));
+    fakeConnection.start.mockRejectedValue(new Error('connection refused'));
 
     await service.start();
 
@@ -92,13 +91,13 @@ describe('DnsEventsHubService', () => {
   it('reflects onreconnecting/onreconnected/onclose into connectionState', async () => {
     await service.start();
 
-    fakeConnection.onreconnecting.calls.mostRecent().args[0]();
+    fakeConnection.onreconnecting.mock.lastCall![0]();
     expect(service.connectionState()).toBe('reconnecting');
 
-    fakeConnection.onreconnected.calls.mostRecent().args[0]();
+    fakeConnection.onreconnected.mock.lastCall![0]();
     expect(service.connectionState()).toBe('connected');
 
-    fakeConnection.onclose.calls.mostRecent().args[0]();
+    fakeConnection.onclose.mock.lastCall![0]();
     expect(service.connectionState()).toBe('disconnected');
   });
 
@@ -190,7 +189,7 @@ describe('DnsEventsHubService', () => {
   it('the access-token factory passed to the connection reads the live AuthService token', async () => {
     await service.start();
 
-    const accessTokenFactory = connectionFactorySpy.calls.mostRecent().args[0] as () => string;
+    const accessTokenFactory = connectionFactorySpy.mock.lastCall![0] as () => string;
     expect(accessTokenFactory()).toBe('a-token');
   });
 });

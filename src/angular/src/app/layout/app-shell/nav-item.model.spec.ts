@@ -28,8 +28,8 @@ describe('NAV_ITEMS', () => {
   });
 
   it('throws for a path that is not a nav item', () => {
-    expect(() => navItemIcon('no-such-page')).toThrowError(
-      'No nav item has the path "no-such-page".',
+    expect(() => navItemIcon('no-such-page')).toThrow(
+      new Error('No nav item has the path "no-such-page".'),
     );
   });
 });

@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -15,14 +16,14 @@ function flushMicrotasks(): Promise<void> {
  * confirmation. TestBed with spy-backed `RolesService` and `NotificationService`.
  */
 describe('RoleListComponent', () => {
-  let rolesApiSpy: { apiRolesGet: jasmine.Spy; apiRolesIdDelete: jasmine.Spy };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let rolesApiSpy: { apiRolesGet: Mock; apiRolesIdDelete: Mock };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent() {
-    rolesApiSpy = jasmine.createSpyObj('RolesService', ['apiRolesGet', 'apiRolesIdDelete']);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    rolesApiSpy = { apiRolesGet: vi.fn(), apiRolesIdDelete: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    rolesApiSpy.apiRolesGet.and.returnValue(
+    rolesApiSpy.apiRolesGet.mockReturnValue(
       of({
         items: [
           {
@@ -60,7 +61,7 @@ describe('RoleListComponent', () => {
     expect(rolesApiSpy.apiRolesGet).toHaveBeenCalledWith({ skip: 0, take: 25 });
     expect(fixture.componentInstance.roles().length).toBe(1);
     expect(fixture.componentInstance.totalCount()).toBe(1);
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('onPageChange() requests the correctly offset skip/take, per the chosen page size', async () => {
@@ -72,9 +73,9 @@ describe('RoleListComponent', () => {
   });
 
   it('shows an error message when loading fails', async () => {
-    rolesApiSpy = jasmine.createSpyObj('RolesService', ['apiRolesGet', 'apiRolesIdDelete']);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
-    rolesApiSpy.apiRolesGet.and.returnValue(
+    rolesApiSpy = { apiRolesGet: vi.fn(), apiRolesIdDelete: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
+    rolesApiSpy.apiRolesGet.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 500 })),
     );
 
@@ -109,7 +110,7 @@ describe('RoleListComponent', () => {
 
   it('deleteRole() deletes and reloads the page once confirmed', async () => {
     const fixture = await createComponent();
-    rolesApiSpy.apiRolesIdDelete.and.returnValue(of(undefined));
+    rolesApiSpy.apiRolesIdDelete.mockReturnValue(of(undefined));
 
     const deletePromise = fixture.componentInstance.deleteRole(
       fixture.componentInstance.roles()[0],
@@ -124,7 +125,7 @@ describe('RoleListComponent', () => {
 
   it('shows an error notification when delete fails', async () => {
     const fixture = await createComponent();
-    rolesApiSpy.apiRolesIdDelete.and.returnValue(
+    rolesApiSpy.apiRolesIdDelete.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 409, error: 'in use' })),
     );
 

@@ -36,21 +36,21 @@ describe('client identifier validator', () => {
 
   for (const value of accepted) {
     it(`isClientIdentifier accepts '${value}'`, () => {
-      expect(isClientIdentifier(value)).toBeTrue();
+      expect(isClientIdentifier(value)).toBe(true);
     });
   }
 
   for (const value of refused) {
     it(`isClientIdentifier refuses '${value}'`, () => {
-      expect(isClientIdentifier(value)).toBeFalse();
+      expect(isClientIdentifier(value)).toBe(false);
     });
   }
 
   it('isClientIdentifier refuses null, undefined, empty and blank input', () => {
-    expect(isClientIdentifier(null)).toBeFalse();
-    expect(isClientIdentifier(undefined)).toBeFalse();
-    expect(isClientIdentifier('')).toBeFalse();
-    expect(isClientIdentifier('   ')).toBeFalse();
+    expect(isClientIdentifier(null)).toBe(false);
+    expect(isClientIdentifier(undefined)).toBe(false);
+    expect(isClientIdentifier('')).toBe(false);
+    expect(isClientIdentifier('   ')).toBe(false);
   });
 
   it('accepts 85 bytes and refuses 86 bytes', () => {
@@ -59,9 +59,9 @@ describe('client identifier validator', () => {
       .fill('ab')
       .join(':');
 
-    expect(isClientIdentifier(eightyFive)).toBeTrue();
-    expect(isClientIdentifier(eightySix)).toBeFalse();
-    expect(isClientIdentifier('ab'.repeat(86))).toBeFalse();
+    expect(isClientIdentifier(eightyFive)).toBe(true);
+    expect(isClientIdentifier(eightySix)).toBe(false);
+    expect(isClientIdentifier('ab'.repeat(86))).toBe(false);
   });
 
   it('the validator sets the clientIdentifier error for a refused value', () => {

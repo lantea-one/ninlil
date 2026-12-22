@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -16,34 +17,34 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('InstantPauseComponent', () => {
   let clientsApiSpy: {
-    apiClientsIdGet: jasmine.Spy;
-    apiClientsIdPausePost: jasmine.Spy;
-    apiClientsIdResumePost: jasmine.Spy;
+    apiClientsIdGet: Mock;
+    apiClientsIdPausePost: Mock;
+    apiClientsIdResumePost: Mock;
   };
   let clientGroupsApiSpy: {
-    apiClientGroupsIdGet: jasmine.Spy;
-    apiClientGroupsIdPausePost: jasmine.Spy;
-    apiClientGroupsIdResumePost: jasmine.Spy;
+    apiClientGroupsIdGet: Mock;
+    apiClientGroupsIdPausePost: Mock;
+    apiClientGroupsIdResumePost: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent(input: { clientId?: string; clientGroupId?: string }) {
-    clientsApiSpy = jasmine.createSpyObj('ClientsService', [
-      'apiClientsIdGet',
-      'apiClientsIdPausePost',
-      'apiClientsIdResumePost',
-    ]);
-    clientGroupsApiSpy = jasmine.createSpyObj('ClientGroupsService', [
-      'apiClientGroupsIdGet',
-      'apiClientGroupsIdPausePost',
-      'apiClientGroupsIdResumePost',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    clientsApiSpy = {
+      apiClientsIdGet: vi.fn(),
+      apiClientsIdPausePost: vi.fn(),
+      apiClientsIdResumePost: vi.fn(),
+    };
+    clientGroupsApiSpy = {
+      apiClientGroupsIdGet: vi.fn(),
+      apiClientGroupsIdPausePost: vi.fn(),
+      apiClientGroupsIdResumePost: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    clientsApiSpy.apiClientsIdGet.and.returnValue(
+    clientsApiSpy.apiClientsIdGet.mockReturnValue(
       of({ id: input.clientId, pausedUntilUtc: null, isCurrentlyPaused: false }),
     );
-    clientGroupsApiSpy.apiClientGroupsIdGet.and.returnValue(
+    clientGroupsApiSpy.apiClientGroupsIdGet.mockReturnValue(
       of({ id: input.clientGroupId, pausedUntilUtc: null, isCurrentlyPaused: false }),
     );
 
@@ -69,100 +70,100 @@ describe('InstantPauseComponent', () => {
     const fixture = await createComponent({ clientId: 'client-1' });
 
     expect(clientsApiSpy.apiClientsIdGet).toHaveBeenCalledWith(
-      jasmine.objectContaining({ id: 'client-1' }),
+      expect.objectContaining({ id: 'client-1' }),
     );
-    expect(fixture.componentInstance.isCurrentlyPaused()).toBeFalse();
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.isCurrentlyPaused()).toBe(false);
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('loads the current client group pause status on init', async () => {
     const fixture = await createComponent({ clientGroupId: 'group-1' });
 
     expect(clientGroupsApiSpy.apiClientGroupsIdGet).toHaveBeenCalledWith(
-      jasmine.objectContaining({ id: 'group-1' }),
+      expect.objectContaining({ id: 'group-1' }),
     );
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('pauseFor() calls the client pause endpoint with the given duration', async () => {
     const fixture = await createComponent({ clientId: 'client-1' });
-    clientsApiSpy.apiClientsIdPausePost.and.returnValue(
+    clientsApiSpy.apiClientsIdPausePost.mockReturnValue(
       of({ id: 'client-1', pausedUntilUtc: '2026-09-17T22:00:00Z', isCurrentlyPaused: true }),
     );
 
     await fixture.componentInstance.pauseFor(15);
 
     expect(clientsApiSpy.apiClientsIdPausePost).toHaveBeenCalledWith(
-      jasmine.objectContaining({
+      expect.objectContaining({
         id: 'client-1',
         body: { durationMinutes: 15 },
       }),
     );
-    expect(fixture.componentInstance.isCurrentlyPaused()).toBeTrue();
+    expect(fixture.componentInstance.isCurrentlyPaused()).toBe(true);
     expect(notificationSpy.success).toHaveBeenCalled();
   });
 
   it('pauseFor() calls the client group pause endpoint with the given duration', async () => {
     const fixture = await createComponent({ clientGroupId: 'group-1' });
-    clientGroupsApiSpy.apiClientGroupsIdPausePost.and.returnValue(
+    clientGroupsApiSpy.apiClientGroupsIdPausePost.mockReturnValue(
       of({ id: 'group-1', pausedUntilUtc: '2026-09-17T23:00:00Z', isCurrentlyPaused: true }),
     );
 
     await fixture.componentInstance.pauseFor(60);
 
     expect(clientGroupsApiSpy.apiClientGroupsIdPausePost).toHaveBeenCalledWith(
-      jasmine.objectContaining({
+      expect.objectContaining({
         id: 'group-1',
         body: { durationMinutes: 60 },
       }),
     );
-    expect(fixture.componentInstance.isCurrentlyPaused()).toBeTrue();
+    expect(fixture.componentInstance.isCurrentlyPaused()).toBe(true);
   });
 
   it('pauseUntilTomorrowMorning() submits a positive duration in minutes', async () => {
     const fixture = await createComponent({ clientId: 'client-1' });
-    clientsApiSpy.apiClientsIdPausePost.and.returnValue(
+    clientsApiSpy.apiClientsIdPausePost.mockReturnValue(
       of({ id: 'client-1', pausedUntilUtc: '2026-09-18T07:00:00Z', isCurrentlyPaused: true }),
     );
 
     await fixture.componentInstance.pauseUntilTomorrowMorning();
 
-    const call = clientsApiSpy.apiClientsIdPausePost.calls.mostRecent();
-    expect(call.args[0].body.durationMinutes).toBeGreaterThan(0);
+    const call = clientsApiSpy.apiClientsIdPausePost.mock.lastCall!;
+    expect(call[0].body.durationMinutes).toBeGreaterThan(0);
   });
 
   it('resume() calls the client resume endpoint and clears the pause', async () => {
     const fixture = await createComponent({ clientId: 'client-1' });
     fixture.componentInstance.isCurrentlyPaused.set(true);
-    clientsApiSpy.apiClientsIdResumePost.and.returnValue(
+    clientsApiSpy.apiClientsIdResumePost.mockReturnValue(
       of({ id: 'client-1', pausedUntilUtc: null, isCurrentlyPaused: false }),
     );
 
     await fixture.componentInstance.resume();
 
     expect(clientsApiSpy.apiClientsIdResumePost).toHaveBeenCalledWith(
-      jasmine.objectContaining({ id: 'client-1' }),
+      expect.objectContaining({ id: 'client-1' }),
     );
-    expect(fixture.componentInstance.isCurrentlyPaused()).toBeFalse();
+    expect(fixture.componentInstance.isCurrentlyPaused()).toBe(false);
     expect(notificationSpy.success).toHaveBeenCalled();
   });
 
   it('resume() calls the client group resume endpoint', async () => {
     const fixture = await createComponent({ clientGroupId: 'group-1' });
-    clientGroupsApiSpy.apiClientGroupsIdResumePost.and.returnValue(
+    clientGroupsApiSpy.apiClientGroupsIdResumePost.mockReturnValue(
       of({ id: 'group-1', pausedUntilUtc: null, isCurrentlyPaused: false }),
     );
 
     await fixture.componentInstance.resume();
 
     expect(clientGroupsApiSpy.apiClientGroupsIdResumePost).toHaveBeenCalledWith(
-      jasmine.objectContaining({ id: 'group-1' }),
+      expect.objectContaining({ id: 'group-1' }),
     );
   });
 
   it('shows an error message when pausing fails', async () => {
     const fixture = await createComponent({ clientId: 'client-1' });
-    clientsApiSpy.apiClientsIdPausePost.and.returnValue(
+    clientsApiSpy.apiClientsIdPausePost.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 400, error: 'boom' })),
     );
 

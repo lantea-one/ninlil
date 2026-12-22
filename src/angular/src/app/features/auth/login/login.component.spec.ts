@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
@@ -17,7 +18,7 @@ import {
  * as on a server without SSO configured; the SSO button tests override it.
  */
 interface FakeSsoApiService {
-  apiAuthSsoGet: jasmine.Spy;
+  apiAuthSsoGet: Mock;
 }
 
 /**
@@ -26,8 +27,8 @@ interface FakeSsoApiService {
  * before sign-in; tests of the post-sign-in `ThemeService.initialize()` call override it.
  */
 interface FakeAppearanceApiService {
-  apiAppearanceSettingsMeGet: jasmine.Spy;
-  apiAppearanceSettingsMePatch: jasmine.Spy;
+  apiAppearanceSettingsMeGet: Mock;
+  apiAppearanceSettingsMePatch: Mock;
 }
 
 /**
@@ -35,7 +36,7 @@ interface FakeAppearanceApiService {
  * sign-in; tests of the post-sign-in `BrandingService.initialize()` call override it.
  */
 interface FakeBrandingApiService {
-  apiBrandingSettingsEffectiveGet: jasmine.Spy;
+  apiBrandingSettingsEffectiveGet: Mock;
 }
 
 /**
@@ -47,16 +48,16 @@ interface FakeBrandingApiService {
  */
 describe('LoginComponent', () => {
   let authServiceFake: {
-    login: jasmine.Spy;
-    completeTwoFactorLogin: jasmine.Spy;
-    takeSignInNotice: jasmine.Spy;
+    login: Mock;
+    completeTwoFactorLogin: Mock;
+    takeSignInNotice: Mock;
   };
   let appearanceApiSpy: FakeAppearanceApiService;
   let brandingApiSpy: FakeBrandingApiService;
   let ssoApiSpy: FakeSsoApiService;
-  let authApiSpy: { apiAuthLoginTwoFactorEmailCodePost: jasmine.Spy };
-  let browserNavigationSpy: { navigateFullPage: jasmine.Spy };
-  let navigateByUrlSpy: jasmine.Spy;
+  let authApiSpy: { apiAuthLoginTwoFactorEmailCodePost: Mock };
+  let browserNavigationSpy: { navigateFullPage: Mock };
+  let navigateByUrlSpy: Mock;
 
   async function createComponent(
     returnUrl: string | null = null,
@@ -65,33 +66,29 @@ describe('LoginComponent', () => {
     signInNotice: string | null = null,
   ) {
     authServiceFake = {
-      login: jasmine.createSpy('login'),
-      completeTwoFactorLogin: jasmine.createSpy('completeTwoFactorLogin'),
-      takeSignInNotice: jasmine.createSpy('takeSignInNotice').and.returnValue(signInNotice),
+      login: vi.fn(),
+      completeTwoFactorLogin: vi.fn(),
+      takeSignInNotice: vi.fn().mockReturnValue(signInNotice),
     };
     appearanceApiSpy = {
-      apiAppearanceSettingsMeGet: jasmine
-        .createSpy('apiAppearanceSettingsMeGet')
-        .and.returnValue(throwError(() => new Error('unauthorized'))),
-      apiAppearanceSettingsMePatch: jasmine.createSpy('apiAppearanceSettingsMePatch'),
+      apiAppearanceSettingsMeGet: vi
+        .fn()
+        .mockReturnValue(throwError(() => new Error('unauthorized'))),
+      apiAppearanceSettingsMePatch: vi.fn(),
     };
     brandingApiSpy = {
-      apiBrandingSettingsEffectiveGet: jasmine
-        .createSpy('apiBrandingSettingsEffectiveGet')
-        .and.returnValue(throwError(() => new Error('unauthorized'))),
+      apiBrandingSettingsEffectiveGet: vi
+        .fn()
+        .mockReturnValue(throwError(() => new Error('unauthorized'))),
     };
     ssoApiSpy = {
-      apiAuthSsoGet: jasmine
-        .createSpy('apiAuthSsoGet')
-        .and.returnValue(of({ enabled: false, displayName: 'Single Sign-On' })),
+      apiAuthSsoGet: vi.fn().mockReturnValue(of({ enabled: false, displayName: 'Single Sign-On' })),
     };
     authApiSpy = {
-      apiAuthLoginTwoFactorEmailCodePost: jasmine
-        .createSpy('apiAuthLoginTwoFactorEmailCodePost')
-        .and.returnValue(of(undefined)),
+      apiAuthLoginTwoFactorEmailCodePost: vi.fn().mockReturnValue(of(undefined)),
     };
     configureSso?.(ssoApiSpy);
-    browserNavigationSpy = { navigateFullPage: jasmine.createSpy('navigateFullPage') };
+    browserNavigationSpy = { navigateFullPage: vi.fn() };
 
     await TestBed.configureTestingModule({
       imports: [LoginComponent],
@@ -117,7 +114,7 @@ describe('LoginComponent', () => {
       ],
     }).compileComponents();
 
-    navigateByUrlSpy = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    navigateByUrlSpy = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
 
     const fixture = TestBed.createComponent(LoginComponent);
     fixture.detectChanges();
@@ -156,7 +153,7 @@ describe('LoginComponent', () => {
 
     expect(root.querySelector('c-alert')).toBeNull();
 
-    authServiceFake.login.and.rejectWith(new HttpErrorResponse({ status: 401 }));
+    authServiceFake.login.mockRejectedValue(new HttpErrorResponse({ status: 401 }));
     fixture.componentInstance.credentialsForm.patchValue({
       userName: 'someone',
       password: 'wrong-password',
@@ -173,7 +170,7 @@ describe('LoginComponent', () => {
   /** Submits the credentials step with `login` rejecting with `error`, and returns the message shown. */
   async function messageAfterLoginFails(error: unknown): Promise<string | null> {
     const fixture = await createComponent();
-    authServiceFake.login.and.rejectWith(error);
+    authServiceFake.login.mockRejectedValue(error);
     fixture.componentInstance.credentialsForm.patchValue({ userName: 'someone', password: 'pw' });
     await fixture.componentInstance.submitCredentials();
     return fixture.componentInstance.errorMessage();
@@ -223,7 +220,7 @@ describe('LoginComponent', () => {
 
   it('navigates to /dashboard after a successful sign-in with no second factor', async () => {
     const fixture = await createComponent();
-    authServiceFake.login.and.resolveTo({ requiresTwoFactor: false });
+    authServiceFake.login.mockResolvedValue({ requiresTwoFactor: false });
 
     fixture.componentInstance.credentialsForm.patchValue({
       userName: 'someone',
@@ -237,8 +234,8 @@ describe('LoginComponent', () => {
 
   it("re-runs ThemeService.initialize() after a successful sign-in, to pick up the caller's own persisted appearance preference", async () => {
     const fixture = await createComponent();
-    authServiceFake.login.and.resolveTo({ requiresTwoFactor: false });
-    appearanceApiSpy.apiAppearanceSettingsMeGet.and.returnValue(
+    authServiceFake.login.mockResolvedValue({ requiresTwoFactor: false });
+    appearanceApiSpy.apiAppearanceSettingsMeGet.mockReturnValue(
       of({ palette: 'Rose', mode: 'Dark', effectivePalette: 'Rose', effectiveMode: 'Dark' }),
     );
 
@@ -258,8 +255,8 @@ describe('LoginComponent', () => {
     const originalTitle = document.title;
     try {
       const fixture = await createComponent();
-      authServiceFake.login.and.resolveTo({ requiresTwoFactor: false });
-      brandingApiSpy.apiBrandingSettingsEffectiveGet.and.returnValue(
+      authServiceFake.login.mockResolvedValue({ requiresTwoFactor: false });
+      brandingApiSpy.apiBrandingSettingsEffectiveGet.mockReturnValue(
         of({ siteTitle: 'Acme Corp DNS', logoDataUri: null }),
       );
 
@@ -281,7 +278,7 @@ describe('LoginComponent', () => {
 
   it('navigates back to the preserved returnUrl when one was set by authGuard', async () => {
     const fixture = await createComponent('/zones');
-    authServiceFake.login.and.resolveTo({ requiresTwoFactor: false });
+    authServiceFake.login.mockResolvedValue({ requiresTwoFactor: false });
 
     fixture.componentInstance.credentialsForm.patchValue({
       userName: 'someone',
@@ -294,7 +291,7 @@ describe('LoginComponent', () => {
 
   it('switches to the two-factor step, without navigating, when a second factor is required', async () => {
     const fixture = await createComponent();
-    authServiceFake.login.and.resolveTo({ requiresTwoFactor: true, mfaToken: 'pending-token' });
+    authServiceFake.login.mockResolvedValue({ requiresTwoFactor: true, mfaToken: 'pending-token' });
 
     fixture.componentInstance.credentialsForm.patchValue({
       userName: 'someone',
@@ -309,7 +306,7 @@ describe('LoginComponent', () => {
   it('renders the two-factor step using CoreUI form-check radios, not mat-radio', async () => {
     const fixture = await createComponent();
     const root = fixture.nativeElement as HTMLElement;
-    authServiceFake.login.and.resolveTo({ requiresTwoFactor: true, mfaToken: 'pending-token' });
+    authServiceFake.login.mockResolvedValue({ requiresTwoFactor: true, mfaToken: 'pending-token' });
 
     fixture.componentInstance.credentialsForm.patchValue({
       userName: 'someone',
@@ -325,7 +322,7 @@ describe('LoginComponent', () => {
 
   it('shows an error message and stays on the credentials step when sign-in fails', async () => {
     const fixture = await createComponent();
-    authServiceFake.login.and.rejectWith(new HttpErrorResponse({ status: 401 }));
+    authServiceFake.login.mockRejectedValue(new HttpErrorResponse({ status: 401 }));
 
     fixture.componentInstance.credentialsForm.patchValue({
       userName: 'someone',
@@ -339,14 +336,14 @@ describe('LoginComponent', () => {
 
   it('completes sign-in once a valid two-factor code is submitted', async () => {
     const fixture = await createComponent();
-    authServiceFake.login.and.resolveTo({ requiresTwoFactor: true, mfaToken: 'pending-token' });
+    authServiceFake.login.mockResolvedValue({ requiresTwoFactor: true, mfaToken: 'pending-token' });
     fixture.componentInstance.credentialsForm.patchValue({
       userName: 'someone',
       password: 'correct-password',
     });
     await fixture.componentInstance.submitCredentials();
 
-    authServiceFake.completeTwoFactorLogin.and.resolveTo(undefined);
+    authServiceFake.completeTwoFactorLogin.mockResolvedValue(undefined);
     fixture.componentInstance.twoFactorForm.setValue({
       code: '123456',
       provider: 'Authenticator',
@@ -363,7 +360,7 @@ describe('LoginComponent', () => {
 
   it('requests an e-mailed code with only the pending sign-in token', async () => {
     const fixture = await createComponent();
-    authServiceFake.login.and.resolveTo({ requiresTwoFactor: true, mfaToken: 'pending-token' });
+    authServiceFake.login.mockResolvedValue({ requiresTwoFactor: true, mfaToken: 'pending-token' });
     fixture.componentInstance.credentialsForm.patchValue({
       userName: 'someone',
       password: 'correct-password',
@@ -380,13 +377,13 @@ describe('LoginComponent', () => {
 
   it('shows an error when the e-mailed code cannot be requested', async () => {
     const fixture = await createComponent();
-    authServiceFake.login.and.resolveTo({ requiresTwoFactor: true, mfaToken: 'pending-token' });
+    authServiceFake.login.mockResolvedValue({ requiresTwoFactor: true, mfaToken: 'pending-token' });
     fixture.componentInstance.credentialsForm.patchValue({
       userName: 'someone',
       password: 'correct-password',
     });
     await fixture.componentInstance.submitCredentials();
-    authApiSpy.apiAuthLoginTwoFactorEmailCodePost.and.returnValue(
+    authApiSpy.apiAuthLoginTwoFactorEmailCodePost.mockReturnValue(
       throwError(() => new Error('bad request')),
     );
 
@@ -398,13 +395,13 @@ describe('LoginComponent', () => {
 
   it('tells the user to wait when the e-mailed code was requested too soon', async () => {
     const fixture = await createComponent();
-    authServiceFake.login.and.resolveTo({ requiresTwoFactor: true, mfaToken: 'pending-token' });
+    authServiceFake.login.mockResolvedValue({ requiresTwoFactor: true, mfaToken: 'pending-token' });
     fixture.componentInstance.credentialsForm.patchValue({
       userName: 'someone',
       password: 'correct-password',
     });
     await fixture.componentInstance.submitCredentials();
-    authApiSpy.apiAuthLoginTwoFactorEmailCodePost.and.returnValue(
+    authApiSpy.apiAuthLoginTwoFactorEmailCodePost.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 429 })),
     );
 
@@ -416,14 +413,14 @@ describe('LoginComponent', () => {
 
   it('says how long to wait when the two-factor code check answers 429', async () => {
     const fixture = await createComponent();
-    authServiceFake.login.and.resolveTo({ requiresTwoFactor: true, mfaToken: 'pending-token' });
+    authServiceFake.login.mockResolvedValue({ requiresTwoFactor: true, mfaToken: 'pending-token' });
     fixture.componentInstance.credentialsForm.patchValue({
       userName: 'someone',
       password: 'correct-password',
     });
     await fixture.componentInstance.submitCredentials();
 
-    authServiceFake.completeTwoFactorLogin.and.rejectWith(
+    authServiceFake.completeTwoFactorLogin.mockRejectedValue(
       new HttpErrorResponse({ status: 429, headers: new HttpHeaders({ 'Retry-After': '840' }) }),
     );
     fixture.componentInstance.twoFactorForm.setValue({
@@ -440,14 +437,16 @@ describe('LoginComponent', () => {
 
   it('falls back to a general wait when the 429 has no Retry-After header', async () => {
     const fixture = await createComponent();
-    authServiceFake.login.and.resolveTo({ requiresTwoFactor: true, mfaToken: 'pending-token' });
+    authServiceFake.login.mockResolvedValue({ requiresTwoFactor: true, mfaToken: 'pending-token' });
     fixture.componentInstance.credentialsForm.patchValue({
       userName: 'someone',
       password: 'correct-password',
     });
     await fixture.componentInstance.submitCredentials();
 
-    authServiceFake.completeTwoFactorLogin.and.rejectWith(new HttpErrorResponse({ status: 429 }));
+    authServiceFake.completeTwoFactorLogin.mockRejectedValue(
+      new HttpErrorResponse({ status: 429 }),
+    );
     fixture.componentInstance.twoFactorForm.setValue({
       code: '000000',
       provider: 'Authenticator',
@@ -461,14 +460,14 @@ describe('LoginComponent', () => {
 
   it('shows an error and stays on the two-factor step when the code is rejected', async () => {
     const fixture = await createComponent();
-    authServiceFake.login.and.resolveTo({ requiresTwoFactor: true, mfaToken: 'pending-token' });
+    authServiceFake.login.mockResolvedValue({ requiresTwoFactor: true, mfaToken: 'pending-token' });
     fixture.componentInstance.credentialsForm.patchValue({
       userName: 'someone',
       password: 'correct-password',
     });
     await fixture.componentInstance.submitCredentials();
 
-    authServiceFake.completeTwoFactorLogin.and.rejectWith(new Error('invalid code'));
+    authServiceFake.completeTwoFactorLogin.mockRejectedValue(new Error('invalid code'));
     fixture.componentInstance.twoFactorForm.setValue({
       code: '000000',
       provider: 'Authenticator',
@@ -481,14 +480,14 @@ describe('LoginComponent', () => {
 
   it('completes sign-in with a recovery code instead of an authenticator/e-mailed code', async () => {
     const fixture = await createComponent();
-    authServiceFake.login.and.resolveTo({ requiresTwoFactor: true, mfaToken: 'pending-token' });
+    authServiceFake.login.mockResolvedValue({ requiresTwoFactor: true, mfaToken: 'pending-token' });
     fixture.componentInstance.credentialsForm.patchValue({
       userName: 'someone',
       password: 'correct-password',
     });
     await fixture.componentInstance.submitCredentials();
 
-    authServiceFake.completeTwoFactorLogin.and.resolveTo(undefined);
+    authServiceFake.completeTwoFactorLogin.mockResolvedValue(undefined);
     fixture.componentInstance.twoFactorForm.setValue({
       code: 'ABCD1234',
       provider: 'RecoveryCode',
@@ -505,14 +504,14 @@ describe('LoginComponent', () => {
 
   it('shows an error and stays on the two-factor step when a recovery code is rejected', async () => {
     const fixture = await createComponent();
-    authServiceFake.login.and.resolveTo({ requiresTwoFactor: true, mfaToken: 'pending-token' });
+    authServiceFake.login.mockResolvedValue({ requiresTwoFactor: true, mfaToken: 'pending-token' });
     fixture.componentInstance.credentialsForm.patchValue({
       userName: 'someone',
       password: 'correct-password',
     });
     await fixture.componentInstance.submitCredentials();
 
-    authServiceFake.completeTwoFactorLogin.and.rejectWith(new Error('already redeemed'));
+    authServiceFake.completeTwoFactorLogin.mockRejectedValue(new Error('already redeemed'));
     fixture.componentInstance.twoFactorForm.setValue({
       code: 'ALREADY-USED',
       provider: 'RecoveryCode',
@@ -525,7 +524,7 @@ describe('LoginComponent', () => {
 
   it('cancelTwoFactor() returns to the credentials step and abandons the pending challenge', async () => {
     const fixture = await createComponent();
-    authServiceFake.login.and.resolveTo({ requiresTwoFactor: true, mfaToken: 'pending-token' });
+    authServiceFake.login.mockResolvedValue({ requiresTwoFactor: true, mfaToken: 'pending-token' });
     fixture.componentInstance.credentialsForm.patchValue({
       userName: 'someone',
       password: 'correct-password',
@@ -555,7 +554,7 @@ describe('LoginComponent', () => {
 
   it('renders a "Sign in with SSO" button, labeled from the backend, when GET /api/auth/sso reports it enabled', async () => {
     const fixture = await createComponent(null, {}, (spy) => {
-      spy.apiAuthSsoGet.and.returnValue(
+      spy.apiAuthSsoGet.mockReturnValue(
         of({ enabled: true, displayName: 'Sign in with Authelia' }),
       );
     });
@@ -571,7 +570,7 @@ describe('LoginComponent', () => {
 
   it('treats a failed GET /api/auth/sso the same as "disabled", never showing an error for it', async () => {
     const fixture = await createComponent(null, {}, (spy) => {
-      spy.apiAuthSsoGet.and.returnValue(throwError(() => new Error('network error')));
+      spy.apiAuthSsoGet.mockReturnValue(throwError(() => new Error('network error')));
     });
 
     expect(fixture.componentInstance.ssoEnabled()).toBe(false);
@@ -580,7 +579,7 @@ describe('LoginComponent', () => {
 
   it('startSsoSignIn() performs a real, full-page navigation to /api/auth/sso/challenge, not a router call', async () => {
     const fixture = await createComponent(null, {}, (spy) => {
-      spy.apiAuthSsoGet.and.returnValue(of({ enabled: true, displayName: 'Single Sign-On' }));
+      spy.apiAuthSsoGet.mockReturnValue(of({ enabled: true, displayName: 'Single Sign-On' }));
     });
 
     fixture.componentInstance.startSsoSignIn();
@@ -593,9 +592,9 @@ describe('LoginComponent', () => {
 
   it('passes a checked "Remember me" to both a password and an SSO sign-in', async () => {
     const fixture = await createComponent(null, {}, (spy) => {
-      spy.apiAuthSsoGet.and.returnValue(of({ enabled: true, displayName: 'Single Sign-On' }));
+      spy.apiAuthSsoGet.mockReturnValue(of({ enabled: true, displayName: 'Single Sign-On' }));
     });
-    authServiceFake.login.and.resolveTo({ requiresTwoFactor: false });
+    authServiceFake.login.mockResolvedValue({ requiresTwoFactor: false });
 
     const checkbox: HTMLInputElement = fixture.nativeElement.querySelector(
       '[data-testid="remember-me"]',

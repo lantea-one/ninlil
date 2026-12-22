@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -23,31 +24,31 @@ describe('UserFormComponent', () => {
   beforeEach(() => (deniedPermissions = []));
 
   let usersApiSpy: {
-    apiUsersIdGet: jasmine.Spy;
-    apiUsersPost: jasmine.Spy;
-    apiUsersIdPut: jasmine.Spy;
-    apiUsersIdRolesPost: jasmine.Spy;
-    apiUsersIdRolesRoleNameDelete: jasmine.Spy;
-    apiUsersIdPermissionsPost: jasmine.Spy;
-    apiUsersIdPermissionsDelete: jasmine.Spy;
+    apiUsersIdGet: Mock;
+    apiUsersPost: Mock;
+    apiUsersIdPut: Mock;
+    apiUsersIdRolesPost: Mock;
+    apiUsersIdRolesRoleNameDelete: Mock;
+    apiUsersIdPermissionsPost: Mock;
+    apiUsersIdPermissionsDelete: Mock;
   };
-  let rolesApiSpy: { apiRolesGet: jasmine.Spy };
-  let permissionsApiSpy: { apiPermissionsGet: jasmine.Spy };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
-  let navigateSpy: jasmine.Spy;
+  let rolesApiSpy: { apiRolesGet: Mock };
+  let permissionsApiSpy: { apiPermissionsGet: Mock };
+  let notificationSpy: { success: Mock; error: Mock };
+  let navigateSpy: Mock;
 
   async function createComponent(userId: string | null, configureApis?: () => void) {
-    usersApiSpy = jasmine.createSpyObj('UsersService', [
-      'apiUsersIdGet',
-      'apiUsersPost',
-      'apiUsersIdPut',
-      'apiUsersIdRolesPost',
-      'apiUsersIdRolesRoleNameDelete',
-      'apiUsersIdPermissionsPost',
-      'apiUsersIdPermissionsDelete',
-    ]);
-    rolesApiSpy = jasmine.createSpyObj('RolesService', ['apiRolesGet']);
-    rolesApiSpy.apiRolesGet.and.returnValue(
+    usersApiSpy = {
+      apiUsersIdGet: vi.fn(),
+      apiUsersPost: vi.fn(),
+      apiUsersIdPut: vi.fn(),
+      apiUsersIdRolesPost: vi.fn(),
+      apiUsersIdRolesRoleNameDelete: vi.fn(),
+      apiUsersIdPermissionsPost: vi.fn(),
+      apiUsersIdPermissionsDelete: vi.fn(),
+    };
+    rolesApiSpy = { apiRolesGet: vi.fn() };
+    rolesApiSpy.apiRolesGet.mockReturnValue(
       of({
         items: [{ id: 'role-1', name: 'dns-operator', description: 'd', permissions: [] }],
         skip: 0,
@@ -55,9 +56,9 @@ describe('UserFormComponent', () => {
         totalCount: 1,
       }),
     );
-    permissionsApiSpy = jasmine.createSpyObj('PermissionsService', ['apiPermissionsGet']);
-    permissionsApiSpy.apiPermissionsGet.and.returnValue(of(['zones:read', 'zones:write']));
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    permissionsApiSpy = { apiPermissionsGet: vi.fn() };
+    permissionsApiSpy.apiPermissionsGet.mockReturnValue(of(['zones:read', 'zones:write']));
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
     configureApis?.();
 
@@ -76,9 +77,9 @@ describe('UserFormComponent', () => {
       ],
     }).compileComponents();
 
-    navigateSpy = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
-    spyOn(TestBed.inject(AuthService), 'hasPermission').and.callFake(
+    vi.spyOn(TestBed.inject(AuthService), 'hasPermission').mockImplementation(
       (permission: string) => !deniedPermissions.includes(permission),
     );
     const fixture = TestBed.createComponent(UserFormComponent);
@@ -91,14 +92,14 @@ describe('UserFormComponent', () => {
   it('create mode: requires a password and does not load an existing account', async () => {
     const fixture = await createComponent(null);
 
-    expect(fixture.componentInstance.isEditMode).toBeFalse();
+    expect(fixture.componentInstance.isEditMode).toBe(false);
     expect(usersApiSpy.apiUsersIdGet).not.toHaveBeenCalled();
-    expect(fixture.componentInstance.form.controls.password.hasError('required')).toBeTrue();
+    expect(fixture.componentInstance.form.controls.password.hasError('required')).toBe(true);
   });
 
   it('edit mode: loads the account, disables userName, and loads roles/permissions', async () => {
     const fixture = await createComponent('user-1', () => {
-      usersApiSpy.apiUsersIdGet.and.returnValue(
+      usersApiSpy.apiUsersIdGet.mockReturnValue(
         of({
           id: 'user-1',
           userName: 'jsmith',
@@ -112,8 +113,8 @@ describe('UserFormComponent', () => {
       );
     });
 
-    expect(fixture.componentInstance.isEditMode).toBeTrue();
-    expect(fixture.componentInstance.form.controls.userName.disabled).toBeTrue();
+    expect(fixture.componentInstance.isEditMode).toBe(true);
+    expect(fixture.componentInstance.form.controls.userName.disabled).toBe(true);
     expect(fixture.componentInstance.form.controls.email.value).toBe('jsmith@example.com');
     expect(fixture.componentInstance.assignedRoleNames()).toEqual(['dns-operator']);
     expect(fixture.componentInstance.grantedPermissions()).toEqual(['zones:read']);
@@ -122,7 +123,7 @@ describe('UserFormComponent', () => {
   it('edit mode without roles:read: skips the role list, still loads the permission picker, and says why', async () => {
     deniedPermissions = ['roles:read'];
     const fixture = await createComponent('user-1', () => {
-      usersApiSpy.apiUsersIdGet.and.returnValue(
+      usersApiSpy.apiUsersIdGet.mockReturnValue(
         of({
           id: 'user-1',
           userName: 'jsmith',
@@ -138,7 +139,7 @@ describe('UserFormComponent', () => {
 
     expect(rolesApiSpy.apiRolesGet).not.toHaveBeenCalled();
     expect(notificationSpy.error).not.toHaveBeenCalled();
-    expect(fixture.componentInstance.rolesUnavailable()).toBeTrue();
+    expect(fixture.componentInstance.rolesUnavailable()).toBe(true);
     expect(fixture.componentInstance.allPermissions()).toEqual(['zones:read', 'zones:write']);
     const note: HTMLElement | null = fixture.nativeElement.querySelector(
       '[data-testid="roles-unavailable"]',
@@ -148,7 +149,7 @@ describe('UserFormComponent', () => {
 
   it('save() in create mode POSTs the new account, then navigates to the list', async () => {
     const fixture = await createComponent(null, () => {
-      usersApiSpy.apiUsersPost.and.returnValue(of({ id: 'user-1' }));
+      usersApiSpy.apiUsersPost.mockReturnValue(of({ id: 'user-1' }));
     });
     fixture.componentInstance.form.patchValue({
       userName: 'jsmith',
@@ -172,7 +173,7 @@ describe('UserFormComponent', () => {
 
   it('save() in edit mode PUTs only displayName/email/isDisabled', async () => {
     const fixture = await createComponent('user-1', () => {
-      usersApiSpy.apiUsersIdGet.and.returnValue(
+      usersApiSpy.apiUsersIdGet.mockReturnValue(
         of({
           id: 'user-1',
           userName: 'jsmith',
@@ -184,7 +185,7 @@ describe('UserFormComponent', () => {
           directPermissions: [],
         }),
       );
-      usersApiSpy.apiUsersIdPut.and.returnValue(of(undefined));
+      usersApiSpy.apiUsersIdPut.mockReturnValue(of(undefined));
     });
     fixture.componentInstance.form.patchValue({ displayName: 'New Name', isDisabled: true });
 
@@ -203,7 +204,7 @@ describe('UserFormComponent', () => {
 
   it('onRoleToggled() grants a role and keeps the optimistic update on success', async () => {
     const fixture = await createComponent('user-1', () => {
-      usersApiSpy.apiUsersIdGet.and.returnValue(
+      usersApiSpy.apiUsersIdGet.mockReturnValue(
         of({
           id: 'user-1',
           userName: 'jsmith',
@@ -215,7 +216,7 @@ describe('UserFormComponent', () => {
           directPermissions: [],
         }),
       );
-      usersApiSpy.apiUsersIdRolesPost.and.returnValue(of(undefined));
+      usersApiSpy.apiUsersIdRolesPost.mockReturnValue(of(undefined));
     });
 
     await fixture.componentInstance.onRoleToggled('dns-operator', {
@@ -231,7 +232,7 @@ describe('UserFormComponent', () => {
 
   it('onRoleToggled() revokes a role via DELETE using the role name in the URL', async () => {
     const fixture = await createComponent('user-1', () => {
-      usersApiSpy.apiUsersIdGet.and.returnValue(
+      usersApiSpy.apiUsersIdGet.mockReturnValue(
         of({
           id: 'user-1',
           userName: 'jsmith',
@@ -243,7 +244,7 @@ describe('UserFormComponent', () => {
           directPermissions: [],
         }),
       );
-      usersApiSpy.apiUsersIdRolesRoleNameDelete.and.returnValue(of(undefined));
+      usersApiSpy.apiUsersIdRolesRoleNameDelete.mockReturnValue(of(undefined));
     });
     await flushMicrotasks();
 
@@ -260,7 +261,7 @@ describe('UserFormComponent', () => {
 
   it('onRoleToggled() reverts the optimistic update and notifies on failure', async () => {
     const fixture = await createComponent('user-1', () => {
-      usersApiSpy.apiUsersIdGet.and.returnValue(
+      usersApiSpy.apiUsersIdGet.mockReturnValue(
         of({
           id: 'user-1',
           userName: 'jsmith',
@@ -272,7 +273,7 @@ describe('UserFormComponent', () => {
           directPermissions: [],
         }),
       );
-      usersApiSpy.apiUsersIdRolesPost.and.returnValue(
+      usersApiSpy.apiUsersIdRolesPost.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 500 })),
       );
     });
@@ -287,7 +288,7 @@ describe('UserFormComponent', () => {
 
   it('onPermissionToggled() grants a direct permission immediately', async () => {
     const fixture = await createComponent('user-1', () => {
-      usersApiSpy.apiUsersIdGet.and.returnValue(
+      usersApiSpy.apiUsersIdGet.mockReturnValue(
         of({
           id: 'user-1',
           userName: 'jsmith',
@@ -299,7 +300,7 @@ describe('UserFormComponent', () => {
           directPermissions: [],
         }),
       );
-      usersApiSpy.apiUsersIdPermissionsPost.and.returnValue(of(undefined));
+      usersApiSpy.apiUsersIdPermissionsPost.mockReturnValue(of(undefined));
     });
 
     await fixture.componentInstance.onPermissionToggled({
@@ -325,7 +326,7 @@ describe('UserFormComponent', () => {
 
   it('shows an error message and does not navigate when saving fails', async () => {
     const fixture = await createComponent(null, () => {
-      usersApiSpy.apiUsersPost.and.returnValue(
+      usersApiSpy.apiUsersPost.mockReturnValue(
         throwError(
           () =>
             new HttpErrorResponse({ status: 409, error: "A user named 'jsmith' already exists." }),

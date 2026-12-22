@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -21,10 +22,10 @@ class LoginStubComponent {}
  */
 describe('AppShellComponent', () => {
   let authServiceFake: {
-    hasPermission: jasmine.Spy;
+    hasPermission: Mock;
     hasAnyPermission: (permissions: readonly string[]) => boolean;
     userName: ReturnType<typeof signal<string | null>>;
-    logout: jasmine.Spy;
+    logout: Mock;
   };
 
   let siteTitle: ReturnType<typeof signal<string | null>>;
@@ -34,13 +35,13 @@ describe('AppShellComponent', () => {
     siteTitle = signal<string | null>(null);
     logoDataUri = signal<string | null>(null);
     authServiceFake = {
-      hasPermission: jasmine.createSpy('hasPermission'),
+      hasPermission: vi.fn(),
       // Answered through hasPermission, as AuthService does, so each test's hasPermission fake
       // decides both.
       hasAnyPermission: (permissions) =>
         permissions.some((permission) => authServiceFake.hasPermission(permission)),
       userName: signal<string | null>('someone'),
-      logout: jasmine.createSpy('logout').and.resolveTo(undefined),
+      logout: vi.fn().mockResolvedValue(undefined),
     };
 
     await TestBed.configureTestingModule({
@@ -54,10 +55,10 @@ describe('AppShellComponent', () => {
         {
           provide: AppearanceApiService,
           useValue: {
-            apiAppearanceSettingsMeGet: jasmine
-              .createSpy('apiAppearanceSettingsMeGet')
-              .and.returnValue(throwError(() => new Error('unauthorized'))),
-            apiAppearanceSettingsMePatch: jasmine.createSpy('apiAppearanceSettingsMePatch'),
+            apiAppearanceSettingsMeGet: vi
+              .fn()
+              .mockReturnValue(throwError(() => new Error('unauthorized'))),
+            apiAppearanceSettingsMePatch: vi.fn(),
           },
         },
       ],
@@ -65,7 +66,9 @@ describe('AppShellComponent', () => {
   });
 
   it('shows only the nav items the current permissions actually grant', () => {
-    authServiceFake.hasPermission.and.callFake((permission: string) => permission === 'zones:read');
+    authServiceFake.hasPermission.mockImplementation(
+      (permission: string) => permission === 'zones:read',
+    );
 
     const fixture = TestBed.createComponent(AppShellComponent);
     fixture.detectChanges();
@@ -82,7 +85,7 @@ describe('AppShellComponent', () => {
   });
 
   it('shows Presets & Settings to a user who can read any one settings page, not only presets', () => {
-    authServiceFake.hasPermission.and.callFake(
+    authServiceFake.hasPermission.mockImplementation(
       (permission: string) => permission === 'smtpsettings:read',
     );
 
@@ -94,7 +97,9 @@ describe('AppShellComponent', () => {
   });
 
   it('hides Presets & Settings from a user who can read no settings page', () => {
-    authServiceFake.hasPermission.and.callFake((permission: string) => permission === 'zones:read');
+    authServiceFake.hasPermission.mockImplementation(
+      (permission: string) => permission === 'zones:read',
+    );
 
     const fixture = TestBed.createComponent(AppShellComponent);
     fixture.detectChanges();
@@ -104,7 +109,7 @@ describe('AppShellComponent', () => {
   });
 
   it('shows every nav item once every permission is granted', () => {
-    authServiceFake.hasPermission.and.returnValue(true);
+    authServiceFake.hasPermission.mockReturnValue(true);
 
     const fixture = TestBed.createComponent(AppShellComponent);
     fixture.detectChanges();
@@ -115,7 +120,7 @@ describe('AppShellComponent', () => {
   });
 
   it('logs out through AuthService when the logout action is invoked', async () => {
-    authServiceFake.hasPermission.and.returnValue(true);
+    authServiceFake.hasPermission.mockReturnValue(true);
 
     const fixture = TestBed.createComponent(AppShellComponent);
     fixture.detectChanges();
@@ -126,7 +131,7 @@ describe('AppShellComponent', () => {
   });
 
   it('renders a real CoreUI sidebar/header shell, not the original Material toolbar/sidenav', () => {
-    authServiceFake.hasPermission.and.returnValue(true);
+    authServiceFake.hasPermission.mockReturnValue(true);
 
     const fixture = TestBed.createComponent(AppShellComponent);
     fixture.detectChanges();
@@ -139,7 +144,7 @@ describe('AppShellComponent', () => {
   });
 
   it('mounts the theme switcher in the header, its real permanent home now that this shell exists', () => {
-    authServiceFake.hasPermission.and.returnValue(true);
+    authServiceFake.hasPermission.mockReturnValue(true);
 
     const fixture = TestBed.createComponent(AppShellComponent);
     fixture.detectChanges();
@@ -149,7 +154,7 @@ describe('AppShellComponent', () => {
   });
 
   it('offers a visible menu button below lg and the collapse button only from lg', () => {
-    authServiceFake.hasPermission.and.returnValue(true);
+    authServiceFake.hasPermission.mockReturnValue(true);
 
     const fixture = TestBed.createComponent(AppShellComponent);
     fixture.detectChanges();
@@ -167,7 +172,7 @@ describe('AppShellComponent', () => {
   });
 
   it('shows the default titles and the icon when no branding is set', () => {
-    authServiceFake.hasPermission.and.returnValue(true);
+    authServiceFake.hasPermission.mockReturnValue(true);
 
     const fixture = TestBed.createComponent(AppShellComponent);
     fixture.detectChanges();
@@ -180,7 +185,7 @@ describe('AppShellComponent', () => {
   });
 
   it('shows the configured site title and logo in the sidebar and the title in the header', () => {
-    authServiceFake.hasPermission.and.returnValue(true);
+    authServiceFake.hasPermission.mockReturnValue(true);
     siteTitle.set('Acme DNS');
     logoDataUri.set('data:image/png;base64,AAAA');
 
@@ -197,7 +202,7 @@ describe('AppShellComponent', () => {
   });
 
   it('keeps an SVG logo as an image source instead of an unsafe link', () => {
-    authServiceFake.hasPermission.and.returnValue(true);
+    authServiceFake.hasPermission.mockReturnValue(true);
     const svg = 'data:image/svg+xml;base64,PHN2Zy8+';
     logoDataUri.set(svg);
 

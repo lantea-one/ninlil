@@ -52,32 +52,32 @@ describe('IfPermissionDirective', () => {
     grantedPermissions.set(['zones:write']);
     const fixture = render();
 
-    expect(has(fixture, 'plain')).toBeTrue();
-    expect(has(fixture, 'with-else')).toBeTrue();
-    expect(has(fixture, 'else')).toBeFalse();
+    expect(has(fixture, 'plain')).toBe(true);
+    expect(has(fixture, 'with-else')).toBe(true);
+    expect(has(fixture, 'else')).toBe(false);
   });
 
   it('renders nothing, or the else template, when the permission is missing', () => {
     grantedPermissions.set(['zones:read']);
     const fixture = render();
 
-    expect(has(fixture, 'plain')).toBeFalse();
-    expect(has(fixture, 'with-else')).toBeFalse();
-    expect(has(fixture, 'else')).toBeTrue();
+    expect(has(fixture, 'plain')).toBe(false);
+    expect(has(fixture, 'with-else')).toBe(false);
+    expect(has(fixture, 'else')).toBe(true);
   });
 
   it('follows a change to the session permissions without re-creating the host', () => {
     const fixture = render();
-    expect(has(fixture, 'plain')).toBeFalse();
+    expect(has(fixture, 'plain')).toBe(false);
 
     grantedPermissions.set(['zones:write']);
     fixture.detectChanges();
-    expect(has(fixture, 'plain')).toBeTrue();
-    expect(has(fixture, 'else')).toBeFalse();
+    expect(has(fixture, 'plain')).toBe(true);
+    expect(has(fixture, 'else')).toBe(false);
 
     grantedPermissions.set([]);
     fixture.detectChanges();
-    expect(has(fixture, 'plain')).toBeFalse();
-    expect(has(fixture, 'else')).toBeTrue();
+    expect(has(fixture, 'plain')).toBe(false);
+    expect(has(fixture, 'else')).toBe(true);
   });
 });

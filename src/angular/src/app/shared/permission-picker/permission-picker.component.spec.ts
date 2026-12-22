@@ -35,8 +35,8 @@ describe('PermissionPickerComponent', () => {
   it('isChecked() reports true only for a permission present in selectedPermissions', async () => {
     const fixture = await createComponent(['zones:read', 'zones:write'], ['zones:read']);
 
-    expect(fixture.componentInstance.isChecked('zones:read')).toBeTrue();
-    expect(fixture.componentInstance.isChecked('zones:write')).toBeFalse();
+    expect(fixture.componentInstance.isChecked('zones:read')).toBe(true);
+    expect(fixture.componentInstance.isChecked('zones:write')).toBe(false);
   });
 
   it('onChange() emits a toggled event carrying the permission and the new checked state', async () => {

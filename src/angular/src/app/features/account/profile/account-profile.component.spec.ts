@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse, HttpResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
@@ -19,14 +20,14 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('AccountProfileComponent', () => {
   let usersApiSpy: {
-    apiUsersMeGet: jasmine.Spy;
-    apiUsersMePatch: jasmine.Spy;
-    apiUsersMeChangePasswordPost: jasmine.Spy;
-    apiUsersMeEmailPost$Response: jasmine.Spy;
+    apiUsersMeGet: Mock;
+    apiUsersMePatch: Mock;
+    apiUsersMeChangePasswordPost: Mock;
+    apiUsersMeEmailPost$Response: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
-  let authServiceSpy: { endSessionAfterSecurityChange: jasmine.Spy };
-  let routerSpy: { navigateByUrl: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
+  let authServiceSpy: { endSessionAfterSecurityChange: Mock };
+  let routerSpy: { navigateByUrl: Mock };
 
   const initialProfile = {
     id: '11111111-1111-1111-1111-111111111111',
@@ -37,19 +38,19 @@ describe('AccountProfileComponent', () => {
   };
 
   async function createComponent(configureApis?: () => void) {
-    usersApiSpy = jasmine.createSpyObj('UsersService', [
-      'apiUsersMeGet',
-      'apiUsersMePatch',
-      'apiUsersMeChangePasswordPost',
-      'apiUsersMeEmailPost$Response',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
-    authServiceSpy = jasmine.createSpyObj('AuthService', ['endSessionAfterSecurityChange']);
-    authServiceSpy.endSessionAfterSecurityChange.and.resolveTo();
-    routerSpy = jasmine.createSpyObj('Router', ['navigateByUrl']);
-    routerSpy.navigateByUrl.and.resolveTo(true);
+    usersApiSpy = {
+      apiUsersMeGet: vi.fn(),
+      apiUsersMeEmailPost$Response: vi.fn(),
+      apiUsersMePatch: vi.fn(),
+      apiUsersMeChangePasswordPost: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
+    authServiceSpy = { endSessionAfterSecurityChange: vi.fn() };
+    authServiceSpy.endSessionAfterSecurityChange.mockResolvedValue(undefined);
+    routerSpy = { navigateByUrl: vi.fn() };
+    routerSpy.navigateByUrl.mockResolvedValue(true);
 
-    usersApiSpy.apiUsersMeGet.and.returnValue(of(initialProfile));
+    usersApiSpy.apiUsersMeGet.mockReturnValue(of(initialProfile));
 
     configureApis?.();
 
@@ -75,7 +76,7 @@ describe('AccountProfileComponent', () => {
 
     expect(usersApiSpy.apiUsersMeGet).toHaveBeenCalled();
     expect(fixture.componentInstance.profile()).toEqual(initialProfile);
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
     expect(fixture.componentInstance.profileForm.getRawValue()).toEqual({
       displayName: 'Jamie Smith',
       phoneNumber: '',
@@ -84,7 +85,7 @@ describe('AccountProfileComponent', () => {
 
   it('shows an error message when loading the profile fails', async () => {
     const fixture = await createComponent(() => {
-      usersApiSpy.apiUsersMeGet.and.returnValue(
+      usersApiSpy.apiUsersMeGet.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 500 })),
       );
     });
@@ -103,18 +104,18 @@ describe('AccountProfileComponent', () => {
 
   it('onAvatarError() switches to the local initials fallback', async () => {
     const fixture = await createComponent();
-    expect(fixture.componentInstance.avatarFailed()).toBeFalse();
+    expect(fixture.componentInstance.avatarFailed()).toBe(false);
 
     fixture.componentInstance.onAvatarError();
 
-    expect(fixture.componentInstance.avatarFailed()).toBeTrue();
+    expect(fixture.componentInstance.avatarFailed()).toBe(true);
     // "Jamie Smith" gives "JS", read from the loaded profile.
     expect(fixture.componentInstance.avatarInitials()).toBe('JS');
   });
 
   it('falls back to the sign-in user name initial when no display name is set', async () => {
     const fixture = await createComponent(() => {
-      usersApiSpy.apiUsersMeGet.and.returnValue(of({ ...initialProfile, displayName: null }));
+      usersApiSpy.apiUsersMeGet.mockReturnValue(of({ ...initialProfile, displayName: null }));
     });
 
     expect(fixture.componentInstance.avatarInitials()).toBe('J');
@@ -123,7 +124,7 @@ describe('AccountProfileComponent', () => {
   it('save() sends trimmed display name/phone number and applies the response', async () => {
     const fixture = await createComponent();
     const updated = { ...initialProfile, displayName: 'Updated Name', phoneNumber: '+1-555-0100' };
-    usersApiSpy.apiUsersMePatch.and.returnValue(of(updated));
+    usersApiSpy.apiUsersMePatch.mockReturnValue(of(updated));
     fixture.componentInstance.profileForm.controls.displayName.setValue('  Updated Name  ');
     fixture.componentInstance.profileForm.controls.phoneNumber.setValue('+1-555-0100');
 
@@ -139,7 +140,7 @@ describe('AccountProfileComponent', () => {
   it('save() sends null for a field the operator clears entirely', async () => {
     const fixture = await createComponent();
     const cleared = { ...initialProfile, displayName: null };
-    usersApiSpy.apiUsersMePatch.and.returnValue(of(cleared));
+    usersApiSpy.apiUsersMePatch.mockReturnValue(of(cleared));
     fixture.componentInstance.profileForm.controls.displayName.setValue('   ');
 
     await fixture.componentInstance.save();
@@ -152,24 +153,24 @@ describe('AccountProfileComponent', () => {
   it('save() resets the avatar-fallback flag on a successful save', async () => {
     const fixture = await createComponent();
     fixture.componentInstance.onAvatarError();
-    expect(fixture.componentInstance.avatarFailed()).toBeTrue();
-    usersApiSpy.apiUsersMePatch.and.returnValue(of(initialProfile));
+    expect(fixture.componentInstance.avatarFailed()).toBe(true);
+    usersApiSpy.apiUsersMePatch.mockReturnValue(of(initialProfile));
 
     await fixture.componentInstance.save();
 
-    expect(fixture.componentInstance.avatarFailed()).toBeFalse();
+    expect(fixture.componentInstance.avatarFailed()).toBe(false);
   });
 
   it('save() shows an error message on failure and does not clear saving forever', async () => {
     const fixture = await createComponent();
-    usersApiSpy.apiUsersMePatch.and.returnValue(
+    usersApiSpy.apiUsersMePatch.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 400, error: 'Bad request.' })),
     );
 
     await fixture.componentInstance.save();
 
     expect(fixture.componentInstance.errorMessage()).toBe('Bad request.');
-    expect(fixture.componentInstance.saving()).toBeFalse();
+    expect(fixture.componentInstance.saving()).toBe(false);
   });
 
   it('save() does nothing while the form is invalid', async () => {
@@ -183,7 +184,7 @@ describe('AccountProfileComponent', () => {
 
   it('changeEmail() posts the new address and the current password', async () => {
     const fixture = await createComponent();
-    usersApiSpy.apiUsersMeEmailPost$Response.and.returnValue(
+    usersApiSpy.apiUsersMeEmailPost$Response.mockReturnValue(
       of(new HttpResponse({ status: 202, body: { confirmationSent: true } })),
     );
     fixture.componentInstance.changeEmailForm.setValue({
@@ -200,7 +201,7 @@ describe('AccountProfileComponent', () => {
 
   it('changeEmail() on a 202 asks the user to check the inbox and keeps the session', async () => {
     const fixture = await createComponent();
-    usersApiSpy.apiUsersMeEmailPost$Response.and.returnValue(
+    usersApiSpy.apiUsersMeEmailPost$Response.mockReturnValue(
       of(new HttpResponse({ status: 202, body: { confirmationSent: true } })),
     );
     fixture.componentInstance.changeEmailForm.setValue({
@@ -220,7 +221,7 @@ describe('AccountProfileComponent', () => {
 
   it('changeEmail() on a 200 signs out with a message and opens the login page', async () => {
     const fixture = await createComponent();
-    usersApiSpy.apiUsersMeEmailPost$Response.and.returnValue(
+    usersApiSpy.apiUsersMeEmailPost$Response.mockReturnValue(
       of(new HttpResponse({ status: 200, body: { ...initialProfile, email: 'new@example.com' } })),
     );
     fixture.componentInstance.changeEmailForm.setValue({
@@ -231,14 +232,14 @@ describe('AccountProfileComponent', () => {
     await fixture.componentInstance.changeEmail();
 
     expect(authServiceSpy.endSessionAfterSecurityChange).toHaveBeenCalledWith(
-      jasmine.stringContaining('Your e-mail address was changed'),
+      expect.stringContaining('Your e-mail address was changed'),
     );
     expect(routerSpy.navigateByUrl).toHaveBeenCalledWith('/login');
   });
 
   it('changeEmail() shows the problem detail of a 400 and stays signed in', async () => {
     const fixture = await createComponent();
-    usersApiSpy.apiUsersMeEmailPost$Response.and.returnValue(
+    usersApiSpy.apiUsersMeEmailPost$Response.mockReturnValue(
       throwError(
         () => new HttpErrorResponse({ status: 400, error: { detail: 'The password is wrong.' } }),
       ),
@@ -268,7 +269,7 @@ describe('AccountProfileComponent', () => {
 
   it('says a link will be sent when the server requires confirmation, and that the change is immediate otherwise', async () => {
     const withLink = await createComponent(() =>
-      usersApiSpy.apiUsersMeGet.and.returnValue(
+      usersApiSpy.apiUsersMeGet.mockReturnValue(
         of({ ...initialProfile, emailChangeRequiresConfirmation: true }),
       ),
     );
@@ -278,7 +279,7 @@ describe('AccountProfileComponent', () => {
     TestBed.resetTestingModule();
 
     const immediate = await createComponent(() =>
-      usersApiSpy.apiUsersMeGet.and.returnValue(
+      usersApiSpy.apiUsersMeGet.mockReturnValue(
         of({ ...initialProfile, emailChangeRequiresConfirmation: false }),
       ),
     );
@@ -289,7 +290,7 @@ describe('AccountProfileComponent', () => {
 
   it('changePassword() sends the current/new password and resets the form on success', async () => {
     const fixture = await createComponent();
-    usersApiSpy.apiUsersMeChangePasswordPost.and.returnValue(of(undefined));
+    usersApiSpy.apiUsersMeChangePasswordPost.mockReturnValue(of(undefined));
     fixture.componentInstance.changePasswordForm.setValue({
       currentPassword: 'Old-Password-1234!',
       newPassword: 'New-Password-5678!',
@@ -311,14 +312,14 @@ describe('AccountProfileComponent', () => {
     });
     // The server ended every session of the account, this one included.
     expect(authServiceSpy.endSessionAfterSecurityChange).toHaveBeenCalledWith(
-      jasmine.stringContaining('Your password was changed'),
+      expect.stringContaining('Your password was changed'),
     );
     expect(routerSpy.navigateByUrl).toHaveBeenCalledWith('/login');
   });
 
   it('changePassword() stays on the page and keeps the session when the change fails', async () => {
     const fixture = await createComponent();
-    usersApiSpy.apiUsersMeChangePasswordPost.and.returnValue(
+    usersApiSpy.apiUsersMeChangePasswordPost.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 400, error: 'Incorrect password.' })),
     );
     fixture.componentInstance.changePasswordForm.setValue({
@@ -335,7 +336,7 @@ describe('AccountProfileComponent', () => {
 
   it('changePassword() surfaces the real backend error -- e.g. a wrong current password -- rather than a generic message', async () => {
     const fixture = await createComponent();
-    usersApiSpy.apiUsersMeChangePasswordPost.and.returnValue(
+    usersApiSpy.apiUsersMeChangePasswordPost.mockReturnValue(
       throwError(
         () =>
           new HttpErrorResponse({
@@ -353,7 +354,7 @@ describe('AccountProfileComponent', () => {
     await fixture.componentInstance.changePassword();
 
     expect(fixture.componentInstance.changePasswordErrorMessage()).toBe('Incorrect password.');
-    expect(fixture.componentInstance.changingPassword()).toBeFalse();
+    expect(fixture.componentInstance.changingPassword()).toBe(false);
   });
 
   it('changePassword() does nothing while the new password and confirmation do not match', async () => {
@@ -364,7 +365,7 @@ describe('AccountProfileComponent', () => {
       confirmNewPassword: 'Different-Password-9999!',
     });
 
-    expect(fixture.componentInstance.changePasswordForm.invalid).toBeTrue();
+    expect(fixture.componentInstance.changePasswordForm.invalid).toBe(true);
 
     await fixture.componentInstance.changePassword();
 

@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import {
@@ -32,12 +33,11 @@ class FakeMediaQueryList {
 }
 
 /**
- * A hand-written fake for the generated `AppearanceApiService`. The `AuthService` spec explains
- * why it is a plain object rather than a `jasmine.SpyObj`.
+ * This fake supplies responses from `AppearanceApiService` for the service tests.
  */
 interface FakeAppearanceApiService {
-  apiAppearanceSettingsMeGet: jasmine.Spy;
-  apiAppearanceSettingsMePatch: jasmine.Spy;
+  apiAppearanceSettingsMeGet: Mock;
+  apiAppearanceSettingsMePatch: Mock;
 }
 
 /**
@@ -53,11 +53,11 @@ describe('ThemeService', () => {
 
   beforeEach(() => {
     fakeMediaQueryList = new FakeMediaQueryList();
-    spyOn(window, 'matchMedia').and.returnValue(fakeMediaQueryList as unknown as MediaQueryList);
+    vi.spyOn(window, 'matchMedia').mockReturnValue(fakeMediaQueryList as unknown as MediaQueryList);
 
     appearanceApiSpy = {
-      apiAppearanceSettingsMeGet: jasmine.createSpy('apiAppearanceSettingsMeGet'),
-      apiAppearanceSettingsMePatch: jasmine.createSpy('apiAppearanceSettingsMePatch'),
+      apiAppearanceSettingsMeGet: vi.fn(),
+      apiAppearanceSettingsMePatch: vi.fn(),
     };
 
     TestBed.configureTestingModule({
@@ -76,11 +76,11 @@ describe('ThemeService', () => {
   it("starts with this app's own compiled-in default, not yet ready", () => {
     expect(service.palette()).toBe(UiThemePaletteEnum.Teal);
     expect(service.mode()).toBe(UiThemeModeEnum.System);
-    expect(service.ready()).toBeFalse();
+    expect(service.ready()).toBe(false);
   });
 
   it('initialize() applies the compiled-in fallback when GET /me fails (e.g. an anonymous caller)', async () => {
-    appearanceApiSpy.apiAppearanceSettingsMeGet.and.returnValue(
+    appearanceApiSpy.apiAppearanceSettingsMeGet.mockReturnValue(
       throwError(() => new Error('401 Unauthorized')),
     );
 
@@ -88,13 +88,13 @@ describe('ThemeService', () => {
 
     expect(service.palette()).toBe(UiThemePaletteEnum.Teal);
     expect(service.mode()).toBe(UiThemeModeEnum.System);
-    expect(service.hasPaletteOverride()).toBeFalse();
-    expect(service.hasModeOverride()).toBeFalse();
-    expect(service.ready()).toBeTrue();
+    expect(service.hasPaletteOverride()).toBe(false);
+    expect(service.hasModeOverride()).toBe(false);
+    expect(service.ready()).toBe(true);
   });
 
   it("initialize() applies the signed-in caller's own resolved preference on success", async () => {
-    appearanceApiSpy.apiAppearanceSettingsMeGet.and.returnValue(
+    appearanceApiSpy.apiAppearanceSettingsMeGet.mockReturnValue(
       of({
         palette: UiThemePaletteEnum.Rose,
         mode: null,
@@ -107,13 +107,13 @@ describe('ThemeService', () => {
 
     expect(service.palette()).toBe(UiThemePaletteEnum.Rose);
     expect(service.mode()).toBe(UiThemeModeEnum.Dark);
-    expect(service.hasPaletteOverride()).toBeTrue();
-    expect(service.hasModeOverride()).toBeFalse();
-    expect(service.ready()).toBeTrue();
+    expect(service.hasPaletteOverride()).toBe(true);
+    expect(service.hasModeOverride()).toBe(false);
+    expect(service.ready()).toBe(true);
   });
 
   it('setPalette() PATCHes /me and applies the response immediately, with no reload', async () => {
-    appearanceApiSpy.apiAppearanceSettingsMePatch.and.returnValue(
+    appearanceApiSpy.apiAppearanceSettingsMePatch.mockReturnValue(
       of({
         palette: UiThemePaletteEnum.Indigo,
         mode: null,
@@ -128,11 +128,11 @@ describe('ThemeService', () => {
       body: { palette: UiThemePaletteEnum.Indigo },
     });
     expect(service.palette()).toBe(UiThemePaletteEnum.Indigo);
-    expect(service.hasPaletteOverride()).toBeTrue();
+    expect(service.hasPaletteOverride()).toBe(true);
   });
 
   it('setPalette(null) clears the override, reverting to the resolved global default', async () => {
-    appearanceApiSpy.apiAppearanceSettingsMePatch.and.returnValue(
+    appearanceApiSpy.apiAppearanceSettingsMePatch.mockReturnValue(
       of({
         palette: null,
         mode: null,
@@ -146,12 +146,12 @@ describe('ThemeService', () => {
     expect(appearanceApiSpy.apiAppearanceSettingsMePatch).toHaveBeenCalledWith({
       body: { palette: null },
     });
-    expect(service.hasPaletteOverride()).toBeFalse();
+    expect(service.hasPaletteOverride()).toBe(false);
     expect(service.palette()).toBe(UiThemePaletteEnum.Teal);
   });
 
   it('setMode() PATCHes /me and applies the response immediately', async () => {
-    appearanceApiSpy.apiAppearanceSettingsMePatch.and.returnValue(
+    appearanceApiSpy.apiAppearanceSettingsMePatch.mockReturnValue(
       of({
         palette: null,
         mode: UiThemeModeEnum.Dark,
@@ -170,7 +170,7 @@ describe('ThemeService', () => {
   });
 
   it('resolves an explicit Light/Dark mode without consulting prefers-color-scheme at all', async () => {
-    appearanceApiSpy.apiAppearanceSettingsMePatch.and.returnValue(
+    appearanceApiSpy.apiAppearanceSettingsMePatch.mockReturnValue(
       of({
         palette: null,
         mode: UiThemeModeEnum.Light,
@@ -186,7 +186,7 @@ describe('ThemeService', () => {
   });
 
   it('System mode tracks a live prefers-color-scheme change, not just its value at load', async () => {
-    appearanceApiSpy.apiAppearanceSettingsMeGet.and.returnValue(
+    appearanceApiSpy.apiAppearanceSettingsMeGet.mockReturnValue(
       of({
         palette: null,
         mode: null,
@@ -206,7 +206,7 @@ describe('ThemeService', () => {
   });
 
   it("applies the resolved palette/mode to the document root's own data attributes", async () => {
-    appearanceApiSpy.apiAppearanceSettingsMePatch.and.returnValue(
+    appearanceApiSpy.apiAppearanceSettingsMePatch.mockReturnValue(
       of({
         palette: UiThemePaletteEnum.Emerald,
         mode: UiThemeModeEnum.Dark,

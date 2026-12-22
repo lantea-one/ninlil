@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -12,13 +13,13 @@ import { ApiTokenFormComponent } from './api-token-form.component';
  * `ApiTokensService` and a spied `Router.navigate`.
  */
 describe('ApiTokenFormComponent', () => {
-  let apiTokensApiSpy: { apiApiTokensPost: jasmine.Spy };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
-  let navigateSpy: jasmine.Spy;
+  let apiTokensApiSpy: { apiApiTokensPost: Mock };
+  let notificationSpy: { success: Mock; error: Mock };
+  let navigateSpy: Mock;
 
   async function createComponent() {
-    apiTokensApiSpy = jasmine.createSpyObj('ApiTokensService', ['apiApiTokensPost']);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    apiTokensApiSpy = { apiApiTokensPost: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
     await TestBed.configureTestingModule({
       imports: [ApiTokenFormComponent],
@@ -29,7 +30,7 @@ describe('ApiTokenFormComponent', () => {
       ],
     }).compileComponents();
 
-    navigateSpy = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     const fixture = TestBed.createComponent(ApiTokenFormComponent);
     fixture.detectChanges();
@@ -47,7 +48,7 @@ describe('ApiTokenFormComponent', () => {
 
   it('save() POSTs the request with a null expiry when left blank and shows the reveal-once dialog without navigating yet', async () => {
     const fixture = await createComponent();
-    apiTokensApiSpy.apiApiTokensPost.and.returnValue(
+    apiTokensApiSpy.apiApiTokensPost.mockReturnValue(
       of({ rawToken: 'raw-token-value', token: { id: 'token-1', name: 'CI pipeline' } }),
     );
     fixture.componentInstance.form.patchValue({ name: 'CI pipeline' });
@@ -57,9 +58,9 @@ describe('ApiTokenFormComponent', () => {
     expect(apiTokensApiSpy.apiApiTokensPost).toHaveBeenCalledWith({
       body: { name: 'CI pipeline', oneTime: false, expiresAtUtc: null },
     });
-    expect(fixture.componentInstance.revealDialogVisible()).toBeTrue();
+    expect(fixture.componentInstance.revealDialogVisible()).toBe(true);
     expect(fixture.componentInstance.revealDialogData()).toEqual(
-      jasmine.objectContaining({
+      expect.objectContaining({
         secrets: [{ label: 'Token', value: 'raw-token-value' }],
       }),
     );
@@ -68,7 +69,7 @@ describe('ApiTokenFormComponent', () => {
 
   it('onSecretDialogClosed() hides the dialog and navigates to the list, once dismissed', async () => {
     const fixture = await createComponent();
-    apiTokensApiSpy.apiApiTokensPost.and.returnValue(
+    apiTokensApiSpy.apiApiTokensPost.mockReturnValue(
       of({ rawToken: 'raw-token-value', token: { id: 'token-1' } }),
     );
     fixture.componentInstance.form.patchValue({ name: 'CI pipeline' });
@@ -76,13 +77,13 @@ describe('ApiTokenFormComponent', () => {
 
     fixture.componentInstance.onSecretDialogClosed();
 
-    expect(fixture.componentInstance.revealDialogVisible()).toBeFalse();
+    expect(fixture.componentInstance.revealDialogVisible()).toBe(false);
     expect(navigateSpy).toHaveBeenCalledWith(['/api-tokens']);
   });
 
   it('save() converts a supplied local expiry into an ISO string', async () => {
     const fixture = await createComponent();
-    apiTokensApiSpy.apiApiTokensPost.and.returnValue(
+    apiTokensApiSpy.apiApiTokensPost.mockReturnValue(
       of({ rawToken: 'raw-token-value', token: { id: 'token-1' } }),
     );
     fixture.componentInstance.form.patchValue({
@@ -93,16 +94,16 @@ describe('ApiTokenFormComponent', () => {
 
     await fixture.componentInstance.save();
 
-    const request = apiTokensApiSpy.apiApiTokensPost.calls.mostRecent().args[0] as {
+    const request = apiTokensApiSpy.apiApiTokensPost.mock.lastCall![0] as {
       body: { oneTime: boolean; expiresAtUtc: string | null };
     };
-    expect(request.body.oneTime).toBeTrue();
+    expect(request.body.oneTime).toBe(true);
     expect(request.body.expiresAtUtc).toBe(new Date('2030-01-01T00:00').toISOString());
   });
 
   it('shows an error message and does not navigate when creation fails', async () => {
     const fixture = await createComponent();
-    apiTokensApiSpy.apiApiTokensPost.and.returnValue(
+    apiTokensApiSpy.apiApiTokensPost.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 500 })),
     );
     fixture.componentInstance.form.patchValue({ name: 'CI pipeline' });

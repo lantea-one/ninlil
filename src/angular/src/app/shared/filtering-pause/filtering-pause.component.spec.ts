@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -8,24 +9,24 @@ import { FilteringPauseComponent } from './filtering-pause.component';
 /** Verifies local countdowns and filter-pause requests with an isolated settings API. */
 describe('FilteringPauseComponent', () => {
   let api: {
-    apiFilteringSettingsGet: jasmine.Spy;
-    apiFilteringSettingsPausePost: jasmine.Spy;
-    apiFilteringSettingsResumePost: jasmine.Spy;
+    apiFilteringSettingsGet: Mock;
+    apiFilteringSettingsPausePost: Mock;
+    apiFilteringSettingsResumePost: Mock;
   };
   let fixture: ComponentFixture<FilteringPauseComponent>;
 
   /** Creates the card as a writable page would, with optional read access. */
   function createCard(canRead: boolean, pausedUntilUtc?: string): void {
-    api = jasmine.createSpyObj('FilteringSettingsService', [
-      'apiFilteringSettingsGet',
-      'apiFilteringSettingsPausePost',
-      'apiFilteringSettingsResumePost',
-    ]);
-    api.apiFilteringSettingsGet.and.returnValue(of({ pausedUntilUtc }));
-    api.apiFilteringSettingsPausePost.and.returnValue(
+    api = {
+      apiFilteringSettingsGet: vi.fn(),
+      apiFilteringSettingsPausePost: vi.fn(),
+      apiFilteringSettingsResumePost: vi.fn(),
+    };
+    api.apiFilteringSettingsGet.mockReturnValue(of({ pausedUntilUtc }));
+    api.apiFilteringSettingsPausePost.mockReturnValue(
       of({ pausedUntilUtc: new Date(Date.now() + 300_000).toISOString() }),
     );
-    api.apiFilteringSettingsResumePost.and.returnValue(of({}));
+    api.apiFilteringSettingsResumePost.mockReturnValue(of({}));
 
     TestBed.configureTestingModule({
       imports: [FilteringPauseComponent],
@@ -46,27 +47,27 @@ describe('FilteringPauseComponent', () => {
   }
 
   it('uses the loaded deadline and removes the timer and Resume action when it expires', async () => {
-    jasmine.clock().install();
+    vi.useFakeTimers();
     try {
       const now = new Date('2026-12-20T12:00:00Z');
-      jasmine.clock().mockDate(now);
+      vi.setSystemTime(now);
       createCard(true, '2026-12-20T12:00:02Z');
       await showResponse();
 
       expect(fixture.nativeElement.querySelector('[role="timer"]')?.textContent).toBe('0:02');
 
-      jasmine.clock().tick(1000);
+      vi.advanceTimersByTime(1000);
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('[role="timer"]')?.textContent).toBe('0:01');
 
-      jasmine.clock().tick(1000);
+      vi.advanceTimersByTime(1000);
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('[role="timer"]')).toBeNull();
       expect(fixture.nativeElement.querySelector('#filter-pause-resume')).toBeNull();
       expect(api.apiFilteringSettingsResumePost).not.toHaveBeenCalled();
     } finally {
       fixture?.destroy();
-      jasmine.clock().uninstall();
+      vi.useRealTimers();
     }
   });
 
@@ -78,14 +79,14 @@ describe('FilteringPauseComponent', () => {
     const resume: HTMLButtonElement = fixture.nativeElement.querySelector('#filter-pause-resume');
     resume.click();
     await showResponse();
-    expect(api.apiFilteringSettingsResumePost).toHaveBeenCalledOnceWith();
+    expect(api.apiFilteringSettingsResumePost).toHaveBeenCalledExactlyOnceWith();
 
     const pause: HTMLButtonElement = fixture.nativeElement.querySelector(
       '[data-pause-minutes="5"]',
     );
     pause.click();
     await showResponse();
-    expect(api.apiFilteringSettingsPausePost).toHaveBeenCalledOnceWith({
+    expect(api.apiFilteringSettingsPausePost).toHaveBeenCalledExactlyOnceWith({
       body: { durationMinutes: 5 },
     });
     expect(fixture.nativeElement.querySelector('[role="timer"]')?.textContent).toBe('5:00');
@@ -102,7 +103,7 @@ describe('FilteringPauseComponent', () => {
       input.value = value;
       input.dispatchEvent(new Event('input'));
       fixture.detectChanges();
-      expect(submit.disabled).toBeTrue();
+      expect(submit.disabled).toBe(true);
       form.dispatchEvent(new Event('submit'));
     }
     expect(api.apiFilteringSettingsPausePost).not.toHaveBeenCalled();
@@ -110,9 +111,9 @@ describe('FilteringPauseComponent', () => {
     input.value = '1440';
     input.dispatchEvent(new Event('input'));
     fixture.detectChanges();
-    expect(submit.disabled).toBeFalse();
+    expect(submit.disabled).toBe(false);
     form.dispatchEvent(new Event('submit'));
-    expect(api.apiFilteringSettingsPausePost).toHaveBeenCalledOnceWith({
+    expect(api.apiFilteringSettingsPausePost).toHaveBeenCalledExactlyOnceWith({
       body: { durationMinutes: 1440 },
     });
   });
@@ -120,7 +121,7 @@ describe('FilteringPauseComponent', () => {
   it('preserves a known pause and shows an error if the resume request fails', async () => {
     createCard(true, new Date(Date.now() + 300_000).toISOString());
     await showResponse();
-    api.apiFilteringSettingsResumePost.and.returnValue(
+    api.apiFilteringSettingsResumePost.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 403, error: 'Resume was denied.' })),
     );
 

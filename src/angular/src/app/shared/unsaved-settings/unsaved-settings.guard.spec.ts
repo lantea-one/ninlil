@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -21,11 +22,11 @@ describe('Unsaved settings', () => {
   const canWrite = signal(true);
   let harness: RouterTestingHarness;
   let settings: TestSettingsComponent;
-  let confirm: jasmine.Spy<typeof window.confirm>;
+  let confirm: Mock<typeof window.confirm>;
 
   beforeEach(async () => {
     canWrite.set(true);
-    confirm = spyOn(window, 'confirm').and.returnValue(false);
+    confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
@@ -56,12 +57,12 @@ describe('Unsaved settings', () => {
   it('keeps the settings page open when the operator cancels', async () => {
     settings.changed.set(true);
     await harness.navigateByUrl('/dashboard');
-    expect(confirm).toHaveBeenCalledOnceWith('Discard your unsaved settings changes?');
+    expect(confirm).toHaveBeenCalledExactlyOnceWith('Discard your unsaved settings changes?');
     expect(harness.routeNativeElement?.textContent).toBe('Settings');
   });
 
   it('leaves the settings page when the operator confirms', async () => {
-    confirm.and.returnValue(true);
+    confirm.mockReturnValue(true);
     settings.changed.set(true);
     await harness.navigateByUrl('/dashboard', TestDashboardComponent);
     expect(confirm).toHaveBeenCalledTimes(1);
@@ -75,33 +76,26 @@ describe('Unsaved settings', () => {
   });
 
   it('requests a browser prompt for dirty settings until they are saved or reverted', () => {
-    expect(browserPrompts()).toBeFalse();
+    expect(browserPrompts()).toBe(false);
     settings.changed.set(true);
     TestBed.tick();
-    expect(browserPrompts()).toBeTrue();
+    expect(browserPrompts()).toBe(true);
     settings.changed.set(false);
     TestBed.tick();
-    expect(browserPrompts()).toBeFalse();
+    expect(browserPrompts()).toBe(false);
   });
 
   it('removes the browser prompt after leaving with unsaved changes', async () => {
-    confirm.and.returnValue(true);
+    confirm.mockReturnValue(true);
     settings.changed.set(true);
     TestBed.tick();
-    expect(browserPrompts()).toBeTrue();
+    expect(browserPrompts()).toBe(true);
     await harness.navigateByUrl('/dashboard', TestDashboardComponent);
-    expect(browserPrompts()).toBeFalse();
+    expect(browserPrompts()).toBe(false);
   });
 });
 
 /** Browsers request a document unload prompt when the event is cancelled. */
 function browserPrompts(): boolean {
-  // Karma treats the synthetic event as a real navigation through its onbeforeunload handler.
-  const karmaUnload = window.onbeforeunload;
-  try {
-    window.onbeforeunload = null;
-    return !window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
-  } finally {
-    window.onbeforeunload = karmaUnload;
-  }
+  return !window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
 }

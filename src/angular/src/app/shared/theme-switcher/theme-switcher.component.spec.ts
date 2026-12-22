@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -9,10 +10,10 @@ import {
 import { NotificationService } from '../notification/notification.service';
 import { ThemeSwitcherComponent } from './theme-switcher.component';
 
-/** A plain spy object rather than `jasmine.SpyObj`; the `AuthService` spec explains why. */
+/** Tracks which theme the signed-in user selects. */
 interface FakeAppearanceApiService {
-  apiAppearanceSettingsMeGet: jasmine.Spy;
-  apiAppearanceSettingsMePatch: jasmine.Spy;
+  apiAppearanceSettingsMeGet: Mock;
+  apiAppearanceSettingsMePatch: Mock;
 }
 
 /**
@@ -21,15 +22,15 @@ interface FakeAppearanceApiService {
  */
 describe('ThemeSwitcherComponent', () => {
   let appearanceApiSpy: FakeAppearanceApiService;
-  let notificationSpy: { error: jasmine.Spy };
+  let notificationSpy: { error: Mock };
 
   async function createComponent() {
     appearanceApiSpy = {
-      apiAppearanceSettingsMeGet: jasmine.createSpy('apiAppearanceSettingsMeGet'),
-      apiAppearanceSettingsMePatch: jasmine.createSpy('apiAppearanceSettingsMePatch'),
+      apiAppearanceSettingsMeGet: vi.fn(),
+      apiAppearanceSettingsMePatch: vi.fn(),
     };
 
-    notificationSpy = { error: jasmine.createSpy('error') };
+    notificationSpy = { error: vi.fn() };
 
     await TestBed.configureTestingModule({
       imports: [ThemeSwitcherComponent],
@@ -56,7 +57,7 @@ describe('ThemeSwitcherComponent', () => {
 
   it('selectPalette() calls ThemeService.setPalette and reflects the change through activePalette', async () => {
     const fixture = await createComponent();
-    appearanceApiSpy.apiAppearanceSettingsMePatch.and.returnValue(
+    appearanceApiSpy.apiAppearanceSettingsMePatch.mockReturnValue(
       of({
         palette: UiThemePaletteEnum.Amber,
         mode: null,
@@ -71,7 +72,7 @@ describe('ThemeSwitcherComponent', () => {
       body: { palette: UiThemePaletteEnum.Amber },
     });
     expect(fixture.componentInstance.activePalette()).toBe(UiThemePaletteEnum.Amber);
-    expect(fixture.componentInstance.pending()).toBeFalse();
+    expect(fixture.componentInstance.pending()).toBe(false);
   });
 
   it('selectPalette() is a no-op when the palette clicked is already active', async () => {
@@ -84,7 +85,7 @@ describe('ThemeSwitcherComponent', () => {
 
   it('selectMode() calls ThemeService.setMode and updates triggerIcon() to match', async () => {
     const fixture = await createComponent();
-    appearanceApiSpy.apiAppearanceSettingsMePatch.and.returnValue(
+    appearanceApiSpy.apiAppearanceSettingsMePatch.mockReturnValue(
       of({
         palette: null,
         mode: UiThemeModeEnum.Dark,
@@ -112,24 +113,24 @@ describe('ThemeSwitcherComponent', () => {
   it('selectPalette() reports a failed save and keeps the previous palette', async () => {
     const fixture = await createComponent();
     const before = fixture.componentInstance.activePalette();
-    appearanceApiSpy.apiAppearanceSettingsMePatch.and.returnValue(throwError(() => problem500()));
+    appearanceApiSpy.apiAppearanceSettingsMePatch.mockReturnValue(throwError(() => problem500()));
 
     await fixture.componentInstance.selectPalette(UiThemePaletteEnum.Amber);
 
     expect(notificationSpy.error).toHaveBeenCalledWith('The preference could not be stored.');
-    expect(fixture.componentInstance.pending()).toBeFalse();
+    expect(fixture.componentInstance.pending()).toBe(false);
     expect(fixture.componentInstance.activePalette()).toBe(before);
   });
 
   it('selectMode() reports a failed save and keeps the previous mode', async () => {
     const fixture = await createComponent();
     const before = fixture.componentInstance.activeMode();
-    appearanceApiSpy.apiAppearanceSettingsMePatch.and.returnValue(throwError(() => problem500()));
+    appearanceApiSpy.apiAppearanceSettingsMePatch.mockReturnValue(throwError(() => problem500()));
 
     await fixture.componentInstance.selectMode(UiThemeModeEnum.Dark);
 
     expect(notificationSpy.error).toHaveBeenCalledWith('The preference could not be stored.');
-    expect(fixture.componentInstance.pending()).toBeFalse();
+    expect(fixture.componentInstance.pending()).toBe(false);
     expect(fixture.componentInstance.activeMode()).toBe(before);
   });
 });

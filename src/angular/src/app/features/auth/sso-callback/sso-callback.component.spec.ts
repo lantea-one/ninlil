@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -13,13 +14,13 @@ import { AuthService } from '../../../core/auth/auth.service';
  * by default, as before sign-in; tests override it.
  */
 interface FakeAppearanceApiService {
-  apiAppearanceSettingsMeGet: jasmine.Spy;
-  apiAppearanceSettingsMePatch: jasmine.Spy;
+  apiAppearanceSettingsMeGet: Mock;
+  apiAppearanceSettingsMePatch: Mock;
 }
 
 /** A fake for the `BrandingApiService` that `BrandingService` uses; see {@link FakeAppearanceApiService}. */
 interface FakeBrandingApiService {
-  apiBrandingSettingsEffectiveGet: jasmine.Spy;
+  apiBrandingSettingsEffectiveGet: Mock;
 }
 
 /**
@@ -29,10 +30,10 @@ interface FakeBrandingApiService {
  * APIs; tests set `window.location.hash`.
  */
 describe('SsoCallbackComponent', () => {
-  let authServiceFake: { applySsoAccessToken: jasmine.Spy };
+  let authServiceFake: { applySsoAccessToken: Mock };
   let appearanceApiSpy: FakeAppearanceApiService;
   let brandingApiSpy: FakeBrandingApiService;
-  let navigateByUrlSpy: jasmine.Spy;
+  let navigateByUrlSpy: Mock;
   const originalHash = window.location.hash;
 
   afterEach(() => {
@@ -44,9 +45,9 @@ describe('SsoCallbackComponent', () => {
   async function createComponent(hash: string) {
     window.location.hash = hash;
 
-    authServiceFake = { applySsoAccessToken: jasmine.createSpy('applySsoAccessToken') };
+    authServiceFake = { applySsoAccessToken: vi.fn() };
     appearanceApiSpy = {
-      apiAppearanceSettingsMeGet: jasmine.createSpy('apiAppearanceSettingsMeGet').and.returnValue(
+      apiAppearanceSettingsMeGet: vi.fn().mockReturnValue(
         of({
           palette: 'Teal',
           mode: 'System',
@@ -54,12 +55,12 @@ describe('SsoCallbackComponent', () => {
           effectiveMode: 'System',
         }),
       ),
-      apiAppearanceSettingsMePatch: jasmine.createSpy('apiAppearanceSettingsMePatch'),
+      apiAppearanceSettingsMePatch: vi.fn(),
     };
     brandingApiSpy = {
-      apiBrandingSettingsEffectiveGet: jasmine
-        .createSpy('apiBrandingSettingsEffectiveGet')
-        .and.returnValue(of({ siteTitle: 'Ninlil', logoDataUri: null })),
+      apiBrandingSettingsEffectiveGet: vi
+        .fn()
+        .mockReturnValue(of({ siteTitle: 'Ninlil', logoDataUri: null })),
     };
 
     await TestBed.configureTestingModule({
@@ -72,7 +73,7 @@ describe('SsoCallbackComponent', () => {
       ],
     }).compileComponents();
 
-    navigateByUrlSpy = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    navigateByUrlSpy = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
 
     const fixture = TestBed.createComponent(SsoCallbackComponent);
     fixture.detectChanges();

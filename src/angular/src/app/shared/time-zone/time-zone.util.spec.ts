@@ -4,10 +4,10 @@ import { timeZoneOptions } from './time-zone.util';
 describe('timeZoneOptions', () => {
   /** This helper makes `Intl.supportedValuesOf` answer with `zones` for the current test. */
   function stubBrowserZones(zones: string[]): void {
-    spyOn(
+    vi.spyOn(
       Intl as unknown as { supportedValuesOf: () => string[] },
       'supportedValuesOf',
-    ).and.returnValue(zones);
+    ).mockReturnValue(zones);
   }
 
   it('puts UTC first when the browser list does not contain it', () => {

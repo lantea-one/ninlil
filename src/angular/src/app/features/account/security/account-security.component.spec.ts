@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
@@ -20,33 +21,33 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('AccountSecurityComponent', () => {
   let twoFactorApiSpy: {
-    apiAuthTwoFactorStatusGet: jasmine.Spy;
-    apiAuthTwoFactorAuthenticatorSetupPost: jasmine.Spy;
-    apiAuthTwoFactorAuthenticatorEnablePost: jasmine.Spy;
-    apiAuthTwoFactorDisablePost: jasmine.Spy;
-    apiAuthTwoFactorEmailSendPost: jasmine.Spy;
-    apiAuthTwoFactorRecoveryCodesGeneratePost: jasmine.Spy;
+    apiAuthTwoFactorStatusGet: Mock;
+    apiAuthTwoFactorAuthenticatorSetupPost: Mock;
+    apiAuthTwoFactorAuthenticatorEnablePost: Mock;
+    apiAuthTwoFactorDisablePost: Mock;
+    apiAuthTwoFactorEmailSendPost: Mock;
+    apiAuthTwoFactorRecoveryCodesGeneratePost: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
-  let authServiceSpy: { endSessionAfterSecurityChange: jasmine.Spy };
-  let routerSpy: { navigateByUrl: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
+  let authServiceSpy: { endSessionAfterSecurityChange: Mock };
+  let routerSpy: { navigateByUrl: Mock };
 
   async function createComponent(configureApis?: () => void) {
-    twoFactorApiSpy = jasmine.createSpyObj('TwoFactorService', [
-      'apiAuthTwoFactorStatusGet',
-      'apiAuthTwoFactorAuthenticatorSetupPost',
-      'apiAuthTwoFactorAuthenticatorEnablePost',
-      'apiAuthTwoFactorDisablePost',
-      'apiAuthTwoFactorEmailSendPost',
-      'apiAuthTwoFactorRecoveryCodesGeneratePost',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
-    authServiceSpy = jasmine.createSpyObj('AuthService', ['endSessionAfterSecurityChange']);
-    authServiceSpy.endSessionAfterSecurityChange.and.resolveTo();
-    routerSpy = jasmine.createSpyObj('Router', ['navigateByUrl']);
-    routerSpy.navigateByUrl.and.resolveTo(true);
+    twoFactorApiSpy = {
+      apiAuthTwoFactorStatusGet: vi.fn(),
+      apiAuthTwoFactorAuthenticatorSetupPost: vi.fn(),
+      apiAuthTwoFactorAuthenticatorEnablePost: vi.fn(),
+      apiAuthTwoFactorDisablePost: vi.fn(),
+      apiAuthTwoFactorEmailSendPost: vi.fn(),
+      apiAuthTwoFactorRecoveryCodesGeneratePost: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
+    authServiceSpy = { endSessionAfterSecurityChange: vi.fn() };
+    authServiceSpy.endSessionAfterSecurityChange.mockResolvedValue(undefined);
+    routerSpy = { navigateByUrl: vi.fn() };
+    routerSpy.navigateByUrl.mockResolvedValue(true);
 
-    twoFactorApiSpy.apiAuthTwoFactorStatusGet.and.returnValue(
+    twoFactorApiSpy.apiAuthTwoFactorStatusGet.mockReturnValue(
       of({
         isEnabled: false,
         hasAuthenticator: false,
@@ -84,12 +85,12 @@ describe('AccountSecurityComponent', () => {
       canReceiveEmailCode: true,
       recoveryCodesRemaining: 0,
     });
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('startAuthenticatorSetup() stores the returned shared key/URI as the pending setup', async () => {
     const fixture = await createComponent();
-    twoFactorApiSpy.apiAuthTwoFactorAuthenticatorSetupPost.and.returnValue(
+    twoFactorApiSpy.apiAuthTwoFactorAuthenticatorSetupPost.mockReturnValue(
       of({ sharedKey: 'ABC123', authenticatorUri: 'otpauth://totp/x?secret=ABC123' }),
     );
 
@@ -103,7 +104,7 @@ describe('AccountSecurityComponent', () => {
 
   it('confirmAuthenticatorSetup() enables two-factor, clears the pending setup, and signs out with a notice', async () => {
     const fixture = await createComponent();
-    twoFactorApiSpy.apiAuthTwoFactorAuthenticatorEnablePost.and.returnValue(of(undefined));
+    twoFactorApiSpy.apiAuthTwoFactorAuthenticatorEnablePost.mockReturnValue(of(undefined));
     fixture.componentInstance.pendingSetup.set({
       sharedKey: 'ABC123',
       authenticatorUri: 'otpauth://totp/x',
@@ -118,14 +119,14 @@ describe('AccountSecurityComponent', () => {
     expect(fixture.componentInstance.pendingSetup()).toBeNull();
     // The server ended every session of the account, this one included.
     expect(authServiceSpy.endSessionAfterSecurityChange).toHaveBeenCalledWith(
-      jasmine.stringContaining('Two-factor authentication is on'),
+      expect.stringContaining('Two-factor authentication is on'),
     );
     expect(routerSpy.navigateByUrl).toHaveBeenCalledWith('/login');
   });
 
   it('confirmAuthenticatorSetup() shows an error message when the code is rejected', async () => {
     const fixture = await createComponent();
-    twoFactorApiSpy.apiAuthTwoFactorAuthenticatorEnablePost.and.returnValue(
+    twoFactorApiSpy.apiAuthTwoFactorAuthenticatorEnablePost.mockReturnValue(
       throwError(
         () => new HttpErrorResponse({ status: 400, error: 'The provided code is not valid.' }),
       ),
@@ -140,7 +141,7 @@ describe('AccountSecurityComponent', () => {
 
   it('disable() turns off two-factor and signs out with a notice', async () => {
     const fixture = await createComponent();
-    twoFactorApiSpy.apiAuthTwoFactorDisablePost.and.returnValue(of(undefined));
+    twoFactorApiSpy.apiAuthTwoFactorDisablePost.mockReturnValue(of(undefined));
     fixture.componentInstance.disableForm.controls.code.setValue('123456');
 
     await fixture.componentInstance.disable();
@@ -149,7 +150,7 @@ describe('AccountSecurityComponent', () => {
       body: { code: '123456' },
     });
     expect(authServiceSpy.endSessionAfterSecurityChange).toHaveBeenCalledWith(
-      jasmine.stringContaining('Two-factor authentication is off'),
+      expect.stringContaining('Two-factor authentication is off'),
     );
     expect(routerSpy.navigateByUrl).toHaveBeenCalledWith('/login');
   });
@@ -164,7 +165,7 @@ describe('AccountSecurityComponent', () => {
 
   it('sendEmailCode() calls the endpoint and shows a success notification', async () => {
     const fixture = await createComponent();
-    twoFactorApiSpy.apiAuthTwoFactorEmailSendPost.and.returnValue(of(undefined));
+    twoFactorApiSpy.apiAuthTwoFactorEmailSendPost.mockReturnValue(of(undefined));
 
     await fixture.componentInstance.sendEmailCode();
 
@@ -174,7 +175,7 @@ describe('AccountSecurityComponent', () => {
 
   it('sendEmailCode() shows an error notification on failure', async () => {
     const fixture = await createComponent();
-    twoFactorApiSpy.apiAuthTwoFactorEmailSendPost.and.returnValue(
+    twoFactorApiSpy.apiAuthTwoFactorEmailSendPost.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 400 })),
     );
 
@@ -186,14 +187,14 @@ describe('AccountSecurityComponent', () => {
   it('generateRecoveryCodes() shows the reveal-once dialog with all 10 codes, without signing out yet', async () => {
     const fixture = await createComponent();
     const codes = Array.from({ length: 10 }, (_, index) => `CODE-${index}`);
-    twoFactorApiSpy.apiAuthTwoFactorRecoveryCodesGeneratePost.and.returnValue(of({ codes }));
+    twoFactorApiSpy.apiAuthTwoFactorRecoveryCodesGeneratePost.mockReturnValue(of({ codes }));
 
     await fixture.componentInstance.generateRecoveryCodes();
 
     expect(twoFactorApiSpy.apiAuthTwoFactorRecoveryCodesGeneratePost).toHaveBeenCalled();
-    expect(fixture.componentInstance.revealDialogVisible()).toBeTrue();
+    expect(fixture.componentInstance.revealDialogVisible()).toBe(true);
     expect(fixture.componentInstance.revealDialogData()).toEqual(
-      jasmine.objectContaining({
+      expect.objectContaining({
         secrets: codes.map((value, index) => ({ label: `Code ${index + 1}`, value })),
       }),
     );
@@ -204,21 +205,21 @@ describe('AccountSecurityComponent', () => {
   it('onSecretDialogClosed() hides the dialog and signs out with a notice, once the recovery-codes dialog is dismissed', async () => {
     const fixture = await createComponent();
     const codes = Array.from({ length: 10 }, (_, index) => `CODE-${index}`);
-    twoFactorApiSpy.apiAuthTwoFactorRecoveryCodesGeneratePost.and.returnValue(of({ codes }));
+    twoFactorApiSpy.apiAuthTwoFactorRecoveryCodesGeneratePost.mockReturnValue(of({ codes }));
     await fixture.componentInstance.generateRecoveryCodes();
 
     await fixture.componentInstance.onSecretDialogClosed();
 
-    expect(fixture.componentInstance.revealDialogVisible()).toBeFalse();
+    expect(fixture.componentInstance.revealDialogVisible()).toBe(false);
     expect(authServiceSpy.endSessionAfterSecurityChange).toHaveBeenCalledWith(
-      jasmine.stringContaining('New recovery codes were generated'),
+      expect.stringContaining('New recovery codes were generated'),
     );
     expect(routerSpy.navigateByUrl).toHaveBeenCalledWith('/login');
   });
 
   it('generateRecoveryCodes() shows an error notification on failure and never shows the dialog', async () => {
     const fixture = await createComponent();
-    twoFactorApiSpy.apiAuthTwoFactorRecoveryCodesGeneratePost.and.returnValue(
+    twoFactorApiSpy.apiAuthTwoFactorRecoveryCodesGeneratePost.mockReturnValue(
       throwError(
         () =>
           new HttpErrorResponse({
@@ -231,6 +232,6 @@ describe('AccountSecurityComponent', () => {
     await fixture.componentInstance.generateRecoveryCodes();
 
     expect(notificationSpy.error).toHaveBeenCalled();
-    expect(fixture.componentInstance.revealDialogVisible()).toBeFalse();
+    expect(fixture.componentInstance.revealDialogVisible()).toBe(false);
   });
 });
