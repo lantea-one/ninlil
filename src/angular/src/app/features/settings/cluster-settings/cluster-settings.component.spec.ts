@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -18,19 +19,16 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('ClusterSettingsComponent', () => {
   let apiSpy: {
-    apiClusterSettingsGet: jasmine.Spy;
-    apiClusterSettingsPatch: jasmine.Spy;
+    apiClusterSettingsGet: Mock;
+    apiClusterSettingsPatch: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent(configureApi?: () => void) {
-    apiSpy = jasmine.createSpyObj('ClusterSettingsService', [
-      'apiClusterSettingsGet',
-      'apiClusterSettingsPatch',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    apiSpy = { apiClusterSettingsGet: vi.fn(), apiClusterSettingsPatch: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    apiSpy.apiClusterSettingsGet.and.returnValue(
+    apiSpy.apiClusterSettingsGet.mockReturnValue(
       of({
         enable: false,
         nodeId: '4d5e6f70-8192-4a3b-b4c5-d6e7f8091a2b',
@@ -53,7 +51,7 @@ describe('ClusterSettingsComponent', () => {
     }).compileComponents();
 
     // An administrator's view: every permission held, so the write-only footer renders.
-    spyOn(TestBed.inject(AuthService), 'hasPermission').and.returnValue(true);
+    vi.spyOn(TestBed.inject(AuthService), 'hasPermission').mockReturnValue(true);
     const fixture = TestBed.createComponent(ClusterSettingsComponent);
     fixture.detectChanges();
     await flushMicrotasks();
@@ -65,16 +63,16 @@ describe('ClusterSettingsComponent', () => {
     const fixture = await createComponent();
 
     expect(apiSpy.apiClusterSettingsGet).toHaveBeenCalled();
-    expect(fixture.componentInstance.form.controls.enable.value).toBeFalse();
+    expect(fixture.componentInstance.form.controls.enable.value).toBe(false);
     expect(fixture.componentInstance.nodeId()).toBe('4d5e6f70-8192-4a3b-b4c5-d6e7f8091a2b');
     // CatalogSyncOptions' default, carried on this form.
     expect(fixture.componentInstance.form.controls.addressReconcileInterval.value).toBe('00:01:00');
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('save() PATCHes only the changed fields', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiClusterSettingsPatch.and.returnValue(
+      apiSpy.apiClusterSettingsPatch.mockReturnValue(
         of({ note: 'takes effect immediately -- no restart required.' }),
       );
     });
@@ -82,17 +80,17 @@ describe('ClusterSettingsComponent', () => {
     fixture.componentInstance.form.patchValue({ enable: true, advertisedHost: '10.0.1.10' });
     await fixture.componentInstance.save();
 
-    expect(apiSpy.apiClusterSettingsPatch).toHaveBeenCalledOnceWith({
+    expect(apiSpy.apiClusterSettingsPatch).toHaveBeenCalledExactlyOnceWith({
       body: { enable: true, advertisedHost: '10.0.1.10' },
     });
     expect(notificationSpy.success).toHaveBeenCalledWith(
-      jasmine.stringContaining('no restart required'),
+      expect.stringContaining('no restart required'),
     );
   });
 
   it('save() PATCHes the folded-in CatalogSync address reconcile interval too', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiClusterSettingsPatch.and.returnValue(
+      apiSpy.apiClusterSettingsPatch.mockReturnValue(
         of({ note: 'takes effect only after a restart.' }),
       );
     });
@@ -100,17 +98,17 @@ describe('ClusterSettingsComponent', () => {
     fixture.componentInstance.form.patchValue({ addressReconcileInterval: '00:05:00' });
     await fixture.componentInstance.save();
 
-    expect(apiSpy.apiClusterSettingsPatch).toHaveBeenCalledOnceWith({
+    expect(apiSpy.apiClusterSettingsPatch).toHaveBeenCalledExactlyOnceWith({
       body: { addressReconcileInterval: '00:05:00' },
     });
     expect(notificationSpy.success).toHaveBeenCalledWith(
-      jasmine.stringContaining('after a restart'),
+      expect.stringContaining('after a restart'),
     );
   });
 
   it('save() sends a hot-reloaded field alone, so the restart note is not asked for', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiClusterSettingsPatch.and.returnValue(
+      apiSpy.apiClusterSettingsPatch.mockReturnValue(
         of({ note: 'takes effect immediately -- no restart required.' }),
       );
     });
@@ -118,11 +116,11 @@ describe('ClusterSettingsComponent', () => {
     fixture.componentInstance.form.patchValue({ heartbeatTimeout: '00:00:20' });
     await fixture.componentInstance.save();
 
-    expect(apiSpy.apiClusterSettingsPatch).toHaveBeenCalledOnceWith({
+    expect(apiSpy.apiClusterSettingsPatch).toHaveBeenCalledExactlyOnceWith({
       body: { heartbeatTimeout: '00:00:20' },
     });
     expect(notificationSpy.success).toHaveBeenCalledWith(
-      jasmine.stringContaining('no restart required'),
+      expect.stringContaining('no restart required'),
     );
   });
 
@@ -132,7 +130,7 @@ describe('ClusterSettingsComponent', () => {
       'c-card-footer button',
     ) as HTMLButtonElement;
 
-    expect(button.disabled).toBeTrue();
+    expect(button.disabled).toBe(true);
     expect(button.getAttribute('title')).toBe('No changes to save');
 
     await fixture.componentInstance.save();
@@ -140,8 +138,8 @@ describe('ClusterSettingsComponent', () => {
 
     fixture.componentInstance.form.patchValue({ heartbeatTimeout: '00:00:20' });
     fixture.detectChanges();
-    expect(button.disabled).toBeFalse();
-    expect(button.hasAttribute('title')).toBeFalse();
+    expect(button.disabled).toBe(false);
+    expect(button.hasAttribute('title')).toBe(false);
   });
 
   it('treats a time span written differently but equal as unchanged', async () => {
@@ -149,29 +147,29 @@ describe('ClusterSettingsComponent', () => {
 
     fixture.componentInstance.form.patchValue({ addressReconcileInterval: '0:01:00' });
 
-    expect(fixture.componentInstance.hasChanges()).toBeFalse();
+    expect(fixture.componentInstance.hasChanges()).toBe(false);
   });
 
   it('save() moves the baseline, so the next save sends only what changed since', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiClusterSettingsPatch.and.returnValue(of({ note: 'ok' }));
+      apiSpy.apiClusterSettingsPatch.mockReturnValue(of({ note: 'ok' }));
     });
 
     fixture.componentInstance.form.patchValue({ enable: true });
     await fixture.componentInstance.save();
-    expect(fixture.componentInstance.hasChanges()).toBeFalse();
+    expect(fixture.componentInstance.hasChanges()).toBe(false);
 
     fixture.componentInstance.form.patchValue({ advertisedPort: 8443 });
     await fixture.componentInstance.save();
 
-    expect(apiSpy.apiClusterSettingsPatch.calls.mostRecent().args[0]).toEqual({
+    expect(apiSpy.apiClusterSettingsPatch.mock.lastCall![0]).toEqual({
       body: { advertisedPort: 8443 },
     });
   });
 
   it('does not save when the heartbeat interval is blank', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiClusterSettingsPatch.and.returnValue(of({ note: 'ok' }));
+      apiSpy.apiClusterSettingsPatch.mockReturnValue(of({ note: 'ok' }));
     });
 
     fixture.componentInstance.form.patchValue({ heartbeatInterval: '' });
@@ -182,7 +180,7 @@ describe('ClusterSettingsComponent', () => {
 
   it('shows an error message when saving fails', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiClusterSettingsPatch.and.returnValue(
+      apiSpy.apiClusterSettingsPatch.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 400, error: 'bad advertised port' })),
       );
     });
@@ -192,6 +190,6 @@ describe('ClusterSettingsComponent', () => {
 
     expect(fixture.componentInstance.errorMessage()).toBe('bad advertised port');
     // A failed save keeps the edit pending.
-    expect(fixture.componentInstance.hasChanges()).toBeTrue();
+    expect(fixture.componentInstance.hasChanges()).toBe(true);
   });
 });

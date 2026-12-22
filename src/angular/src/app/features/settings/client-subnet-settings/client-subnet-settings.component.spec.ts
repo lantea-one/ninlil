@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -15,19 +16,16 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('ClientSubnetSettingsComponent', () => {
   let apiSpy: {
-    apiClientSubnetSettingsGet: jasmine.Spy;
-    apiClientSubnetSettingsPatch: jasmine.Spy;
+    apiClientSubnetSettingsGet: Mock;
+    apiClientSubnetSettingsPatch: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent(configureApi?: () => void) {
-    apiSpy = jasmine.createSpyObj('ClientSubnetSettingsService', [
-      'apiClientSubnetSettingsGet',
-      'apiClientSubnetSettingsPatch',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    apiSpy = { apiClientSubnetSettingsGet: vi.fn(), apiClientSubnetSettingsPatch: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    apiSpy.apiClientSubnetSettingsGet.and.returnValue(
+    apiSpy.apiClientSubnetSettingsGet.mockReturnValue(
       of({
         enable: false,
         sourcePrefixLengthIPv4: 24,
@@ -56,14 +54,14 @@ describe('ClientSubnetSettingsComponent', () => {
     const fixture = await createComponent();
 
     expect(apiSpy.apiClientSubnetSettingsGet).toHaveBeenCalled();
-    expect(fixture.componentInstance.form.controls.enable.value).toBeFalse();
+    expect(fixture.componentInstance.form.controls.enable.value).toBe(false);
     expect(fixture.componentInstance.form.controls.sourcePrefixLengthIPv4.value).toBe(24);
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('save() PATCHes the form, converting a blank override address to null', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiClientSubnetSettingsPatch.and.returnValue(
+      apiSpy.apiClientSubnetSettingsPatch.mockReturnValue(
         of({ note: 'takes effect immediately -- no restart required.' }),
       );
     });
@@ -72,29 +70,29 @@ describe('ClientSubnetSettingsComponent', () => {
     await fixture.componentInstance.save();
 
     expect(apiSpy.apiClientSubnetSettingsPatch).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({ enable: true, overrideAddress: null }),
+      body: expect.objectContaining({ enable: true, overrideAddress: null }),
     });
     expect(notificationSpy.success).toHaveBeenCalledWith(
-      jasmine.stringContaining('no restart required'),
+      expect.stringContaining('no restart required'),
     );
   });
 
   it('save() trims a real override address rather than clearing it', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiClientSubnetSettingsPatch.and.returnValue(of({ note: 'ok' }));
+      apiSpy.apiClientSubnetSettingsPatch.mockReturnValue(of({ note: 'ok' }));
     });
 
     fixture.componentInstance.form.patchValue({ overrideAddress: ' 203.0.113.5 ' });
     await fixture.componentInstance.save();
 
     expect(apiSpy.apiClientSubnetSettingsPatch).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({ overrideAddress: '203.0.113.5' }),
+      body: expect.objectContaining({ overrideAddress: '203.0.113.5' }),
     });
   });
 
   it('shows an error message when saving fails', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiClientSubnetSettingsPatch.and.returnValue(
+      apiSpy.apiClientSubnetSettingsPatch.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 400, error: 'bad value' })),
       );
     });

@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
@@ -19,47 +20,47 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('DhcpSettingsComponent', () => {
   let dhcpSettingsApiSpy: {
-    apiDhcpSettingsCoreGet: jasmine.Spy;
-    apiDhcpSettingsCorePatch: jasmine.Spy;
-    apiDhcpSettingsProtocolGet: jasmine.Spy;
-    apiDhcpSettingsProtocolPatch: jasmine.Spy;
-    apiDhcpSettingsDhcpv6ProtocolGet: jasmine.Spy;
-    apiDhcpSettingsDhcpv6ProtocolPatch: jasmine.Spy;
-    apiDhcpSettingsRelayGet: jasmine.Spy;
-    apiDhcpSettingsRelayPatch: jasmine.Spy;
-    apiDhcpSettingsDhcpv6RelayGet: jasmine.Spy;
-    apiDhcpSettingsDhcpv6RelayPatch: jasmine.Spy;
-    apiDhcpSettingsTftpGet: jasmine.Spy;
-    apiDhcpSettingsTftpPatch: jasmine.Spy;
-    apiDhcpSettingsRaProtocolGet: jasmine.Spy;
-    apiDhcpSettingsRaProtocolPatch: jasmine.Spy;
-    apiDhcpSettingsRaGet: jasmine.Spy;
-    apiDhcpSettingsRaPatch: jasmine.Spy;
+    apiDhcpSettingsCoreGet: Mock;
+    apiDhcpSettingsCorePatch: Mock;
+    apiDhcpSettingsProtocolGet: Mock;
+    apiDhcpSettingsProtocolPatch: Mock;
+    apiDhcpSettingsDhcpv6ProtocolGet: Mock;
+    apiDhcpSettingsDhcpv6ProtocolPatch: Mock;
+    apiDhcpSettingsRelayGet: Mock;
+    apiDhcpSettingsRelayPatch: Mock;
+    apiDhcpSettingsDhcpv6RelayGet: Mock;
+    apiDhcpSettingsDhcpv6RelayPatch: Mock;
+    apiDhcpSettingsTftpGet: Mock;
+    apiDhcpSettingsTftpPatch: Mock;
+    apiDhcpSettingsRaProtocolGet: Mock;
+    apiDhcpSettingsRaProtocolPatch: Mock;
+    apiDhcpSettingsRaGet: Mock;
+    apiDhcpSettingsRaPatch: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent(raGetResponse?: object, coreGetResponse?: object) {
-    dhcpSettingsApiSpy = jasmine.createSpyObj('DhcpSettingsService', [
-      'apiDhcpSettingsCoreGet',
-      'apiDhcpSettingsCorePatch',
-      'apiDhcpSettingsProtocolGet',
-      'apiDhcpSettingsProtocolPatch',
-      'apiDhcpSettingsDhcpv6ProtocolGet',
-      'apiDhcpSettingsDhcpv6ProtocolPatch',
-      'apiDhcpSettingsRelayGet',
-      'apiDhcpSettingsRelayPatch',
-      'apiDhcpSettingsDhcpv6RelayGet',
-      'apiDhcpSettingsDhcpv6RelayPatch',
-      'apiDhcpSettingsTftpGet',
-      'apiDhcpSettingsTftpPatch',
-      'apiDhcpSettingsRaProtocolGet',
-      'apiDhcpSettingsRaProtocolPatch',
-      'apiDhcpSettingsRaGet',
-      'apiDhcpSettingsRaPatch',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    dhcpSettingsApiSpy = {
+      apiDhcpSettingsCoreGet: vi.fn(),
+      apiDhcpSettingsCorePatch: vi.fn(),
+      apiDhcpSettingsProtocolGet: vi.fn(),
+      apiDhcpSettingsProtocolPatch: vi.fn(),
+      apiDhcpSettingsDhcpv6ProtocolGet: vi.fn(),
+      apiDhcpSettingsDhcpv6ProtocolPatch: vi.fn(),
+      apiDhcpSettingsRelayGet: vi.fn(),
+      apiDhcpSettingsRelayPatch: vi.fn(),
+      apiDhcpSettingsDhcpv6RelayGet: vi.fn(),
+      apiDhcpSettingsDhcpv6RelayPatch: vi.fn(),
+      apiDhcpSettingsTftpGet: vi.fn(),
+      apiDhcpSettingsTftpPatch: vi.fn(),
+      apiDhcpSettingsRaProtocolGet: vi.fn(),
+      apiDhcpSettingsRaProtocolPatch: vi.fn(),
+      apiDhcpSettingsRaGet: vi.fn(),
+      apiDhcpSettingsRaPatch: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    dhcpSettingsApiSpy.apiDhcpSettingsCoreGet.and.returnValue(
+    dhcpSettingsApiSpy.apiDhcpSettingsCoreGet.mockReturnValue(
       of(
         coreGetResponse ?? {
           serverIdentifierAddress: null,
@@ -68,13 +69,13 @@ describe('DhcpSettingsComponent', () => {
         },
       ),
     );
-    dhcpSettingsApiSpy.apiDhcpSettingsProtocolGet.and.returnValue(
+    dhcpSettingsApiSpy.apiDhcpSettingsProtocolGet.mockReturnValue(
       of({ enable: true, serverPort: 67, clientPort: 68 }),
     );
-    dhcpSettingsApiSpy.apiDhcpSettingsDhcpv6ProtocolGet.and.returnValue(
+    dhcpSettingsApiSpy.apiDhcpSettingsDhcpv6ProtocolGet.mockReturnValue(
       of({ enable: false, serverPort: 547, clientPort: 546 }),
     );
-    dhcpSettingsApiSpy.apiDhcpSettingsRelayGet.and.returnValue(
+    dhcpSettingsApiSpy.apiDhcpSettingsRelayGet.mockReturnValue(
       of({
         enable: false,
         upstreamServerAddresses: [],
@@ -84,7 +85,7 @@ describe('DhcpSettingsComponent', () => {
         relayAgentRemoteId: null,
       }),
     );
-    dhcpSettingsApiSpy.apiDhcpSettingsDhcpv6RelayGet.and.returnValue(
+    dhcpSettingsApiSpy.apiDhcpSettingsDhcpv6RelayGet.mockReturnValue(
       of({
         enable: false,
         upstreamServerAddresses: [],
@@ -93,7 +94,7 @@ describe('DhcpSettingsComponent', () => {
         interfaceId: null,
       }),
     );
-    dhcpSettingsApiSpy.apiDhcpSettingsTftpGet.and.returnValue(
+    dhcpSettingsApiSpy.apiDhcpSettingsTftpGet.mockReturnValue(
       of({
         enable: false,
         port: 69,
@@ -103,14 +104,14 @@ describe('DhcpSettingsComponent', () => {
         maxConcurrentTransfers: 50,
       }),
     );
-    dhcpSettingsApiSpy.apiDhcpSettingsRaProtocolGet.and.returnValue(
+    dhcpSettingsApiSpy.apiDhcpSettingsRaProtocolGet.mockReturnValue(
       of({
         enable: false,
         minRouterAdvertisementInterval: '00:03:18',
         maxRouterAdvertisementInterval: '00:10:00',
       }),
     );
-    dhcpSettingsApiSpy.apiDhcpSettingsRaGet.and.returnValue(
+    dhcpSettingsApiSpy.apiDhcpSettingsRaGet.mockReturnValue(
       of(
         raGetResponse ?? {
           managedAddressConfiguration: false,
@@ -139,7 +140,7 @@ describe('DhcpSettingsComponent', () => {
 
     // The write footer sits behind `*appIfPermission`, so the specs that read the Save button need
     // the permission granted before the first render.
-    spyOn(TestBed.inject(AuthService), 'hasPermission').and.returnValue(true);
+    vi.spyOn(TestBed.inject(AuthService), 'hasPermission').mockReturnValue(true);
 
     const fixture = TestBed.createComponent(DhcpSettingsComponent);
     fixture.detectChanges();
@@ -171,7 +172,7 @@ describe('DhcpSettingsComponent', () => {
 
   it('saveCore() PATCHes only the edited field and surfaces the restart-required note', async () => {
     const fixture = await createComponent();
-    dhcpSettingsApiSpy.apiDhcpSettingsCorePatch.and.returnValue(
+    dhcpSettingsApiSpy.apiDhcpSettingsCorePatch.mockReturnValue(
       of({ note: 'Saved. A restart is required for this change to take effect.' }),
     );
 
@@ -188,16 +189,16 @@ describe('DhcpSettingsComponent', () => {
 
   it('saveCore() sends leaseExpirySweepInterval alone, and rejects zero and unparsable values', async () => {
     const fixture = await createComponent();
-    dhcpSettingsApiSpy.apiDhcpSettingsCorePatch.and.returnValue(of({ note: 'Applied.' }));
+    dhcpSettingsApiSpy.apiDhcpSettingsCorePatch.mockReturnValue(of({ note: 'Applied.' }));
     const control = fixture.componentInstance.coreForm.controls.leaseExpirySweepInterval;
 
     expect(control.value).toBe('00:01:00');
     control.setValue('00:00:00');
-    expect(control.hasError('positiveDuration')).toBeTrue();
+    expect(control.hasError('positiveDuration')).toBe(true);
     control.setValue('soon');
-    expect(control.hasError('positiveDuration')).toBeTrue();
+    expect(control.hasError('positiveDuration')).toBe(true);
     control.setValue('00:00:30');
-    expect(control.valid).toBeTrue();
+    expect(control.valid).toBe(true);
 
     await fixture.componentInstance.saveCore();
 
@@ -219,11 +220,11 @@ describe('DhcpSettingsComponent', () => {
     const timeout: HTMLInputElement | null = fixture.nativeElement.querySelector(
       '#dhcp-core-address-conflict-probe-timeout',
     );
-    expect(toggle?.checked).toBeFalse();
+    expect(toggle?.checked).toBe(false);
     expect(timeout?.value).toBe('00:00:00.3750000');
     if (!toggle || !timeout) return;
 
-    dhcpSettingsApiSpy.apiDhcpSettingsCorePatch.and.returnValue(
+    dhcpSettingsApiSpy.apiDhcpSettingsCorePatch.mockReturnValue(
       of({ note: 'Saved. A restart is required for this change to take effect.' }),
     );
     toggle.click();
@@ -247,14 +248,14 @@ describe('DhcpSettingsComponent', () => {
     const timeout: HTMLInputElement | null = fixture.nativeElement.querySelector(
       '#dhcp-core-address-conflict-probe-timeout',
     );
-    expect(toggle?.checked).toBeTrue();
+    expect(toggle?.checked).toBe(true);
     expect(timeout?.value).toBe('00:00:00.500');
     if (!timeout) return;
 
     for (const invalid of ['', 'soon', '00:00:00', '00:00:00.0009999', '24.20:31:23.6470001']) {
       timeout.value = invalid;
       timeout.dispatchEvent(new Event('input'));
-      expect(fixture.componentInstance.coreForm.invalid).withContext(invalid).toBeTrue();
+      expect(fixture.componentInstance.coreForm.invalid, invalid).toBe(true);
       await fixture.componentInstance.saveCore();
     }
     expect(dhcpSettingsApiSpy.apiDhcpSettingsCorePatch).not.toHaveBeenCalled();
@@ -262,7 +263,7 @@ describe('DhcpSettingsComponent', () => {
     for (const valid of ['00:00:00.001', '24.20:31:23.647']) {
       timeout.value = valid;
       timeout.dispatchEvent(new Event('input'));
-      expect(fixture.componentInstance.coreForm.valid).withContext(valid).toBeTrue();
+      expect(fixture.componentInstance.coreForm.valid, valid).toBe(true);
     }
   });
 
@@ -272,7 +273,7 @@ describe('DhcpSettingsComponent', () => {
       offerHoldDuration: '00:02:00',
       declinedAddressQuarantineDuration: '00:15:00',
     });
-    dhcpSettingsApiSpy.apiDhcpSettingsCorePatch.and.returnValue(of({ note: 'Saved.' }));
+    dhcpSettingsApiSpy.apiDhcpSettingsCorePatch.mockReturnValue(of({ note: 'Saved.' }));
 
     fixture.componentInstance.coreForm.patchValue({ serverIdentifierAddress: '' });
     await fixture.componentInstance.saveCore();
@@ -289,8 +290,8 @@ describe('DhcpSettingsComponent', () => {
       .closest('c-card')
       .querySelector('c-card-footer button');
 
-    expect(fixture.componentInstance.coreHasChanges()).toBeFalse();
-    expect(button.disabled).toBeTrue();
+    expect(fixture.componentInstance.coreHasChanges()).toBe(false);
+    expect(button.disabled).toBe(true);
     expect(button.title).toBe('No changes to save');
 
     await fixture.componentInstance.saveCore();
@@ -298,23 +299,23 @@ describe('DhcpSettingsComponent', () => {
 
     fixture.componentInstance.coreForm.patchValue({ offerHoldDuration: '00:03:00' });
     fixture.detectChanges();
-    expect(button.disabled).toBeFalse();
+    expect(button.disabled).toBe(false);
   });
 
   it('saveCore() moves the baseline, so a second save sends only the next edit', async () => {
     const fixture = await createComponent();
-    dhcpSettingsApiSpy.apiDhcpSettingsCorePatch.and.returnValue(of({ note: 'Saved.' }));
+    dhcpSettingsApiSpy.apiDhcpSettingsCorePatch.mockReturnValue(of({ note: 'Saved.' }));
 
     fixture.componentInstance.coreForm.patchValue({ offerHoldDuration: '00:03:00' });
     await fixture.componentInstance.saveCore();
-    expect(fixture.componentInstance.coreHasChanges()).toBeFalse();
+    expect(fixture.componentInstance.coreHasChanges()).toBe(false);
 
     fixture.componentInstance.coreForm.patchValue({
       declinedAddressQuarantineDuration: '00:20:00',
     });
     await fixture.componentInstance.saveCore();
 
-    expect(dhcpSettingsApiSpy.apiDhcpSettingsCorePatch.calls.mostRecent().args[0]).toEqual({
+    expect(dhcpSettingsApiSpy.apiDhcpSettingsCorePatch.mock.lastCall![0]).toEqual({
       body: { declinedAddressQuarantineDuration: '00:20:00' },
     });
   });
@@ -326,14 +327,14 @@ describe('DhcpSettingsComponent', () => {
       Array.from({ length: count }, (_, i) => `2001:db8::${i + 1}`).join('\n');
 
     control.setValue(lines(75));
-    expect(control.valid).toBeTrue();
+    expect(control.valid).toBe(true);
     control.setValue(lines(76));
-    expect(control.hasError('maxEntries')).toBeTrue();
+    expect(control.hasError('maxEntries')).toBe(true);
   });
 
   it('saveProtocol() PATCHes protocol settings', async () => {
     const fixture = await createComponent();
-    dhcpSettingsApiSpy.apiDhcpSettingsProtocolPatch.and.returnValue(of({ note: 'Saved.' }));
+    dhcpSettingsApiSpy.apiDhcpSettingsProtocolPatch.mockReturnValue(of({ note: 'Saved.' }));
 
     await fixture.componentInstance.saveProtocol();
 
@@ -345,7 +346,7 @@ describe('DhcpSettingsComponent', () => {
 
   it('saveDhcpv6Protocol() PATCHes DHCPv6 protocol settings', async () => {
     const fixture = await createComponent();
-    dhcpSettingsApiSpy.apiDhcpSettingsDhcpv6ProtocolPatch.and.returnValue(of({ note: 'Saved.' }));
+    dhcpSettingsApiSpy.apiDhcpSettingsDhcpv6ProtocolPatch.mockReturnValue(of({ note: 'Saved.' }));
     fixture.componentInstance.dhcpv6ProtocolForm.patchValue({ enable: true });
 
     await fixture.componentInstance.saveDhcpv6Protocol();
@@ -358,7 +359,7 @@ describe('DhcpSettingsComponent', () => {
 
   it('saveRelay() splits the upstream addresses textarea into an array', async () => {
     const fixture = await createComponent();
-    dhcpSettingsApiSpy.apiDhcpSettingsRelayPatch.and.returnValue(of({ note: 'Saved.' }));
+    dhcpSettingsApiSpy.apiDhcpSettingsRelayPatch.mockReturnValue(of({ note: 'Saved.' }));
     fixture.componentInstance.relayForm.patchValue({
       upstreamServerAddresses: '192.168.1.1\n192.168.1.2',
     });
@@ -366,8 +367,8 @@ describe('DhcpSettingsComponent', () => {
     await fixture.componentInstance.saveRelay();
 
     expect(dhcpSettingsApiSpy.apiDhcpSettingsRelayPatch).toHaveBeenCalledWith(
-      jasmine.objectContaining({
-        body: jasmine.objectContaining({
+      expect.objectContaining({
+        body: expect.objectContaining({
           upstreamServerAddresses: ['192.168.1.1', '192.168.1.2'],
         }),
       }),
@@ -377,7 +378,7 @@ describe('DhcpSettingsComponent', () => {
 
   it('saveDhcpv6Relay() splits the upstream addresses textarea into an array', async () => {
     const fixture = await createComponent();
-    dhcpSettingsApiSpy.apiDhcpSettingsDhcpv6RelayPatch.and.returnValue(of({ note: 'Saved.' }));
+    dhcpSettingsApiSpy.apiDhcpSettingsDhcpv6RelayPatch.mockReturnValue(of({ note: 'Saved.' }));
     fixture.componentInstance.dhcpv6RelayForm.patchValue({
       upstreamServerAddresses: '2001:db8::1\n2001:db8::2',
     });
@@ -385,8 +386,8 @@ describe('DhcpSettingsComponent', () => {
     await fixture.componentInstance.saveDhcpv6Relay();
 
     expect(dhcpSettingsApiSpy.apiDhcpSettingsDhcpv6RelayPatch).toHaveBeenCalledWith(
-      jasmine.objectContaining({
-        body: jasmine.objectContaining({
+      expect.objectContaining({
+        body: expect.objectContaining({
           upstreamServerAddresses: ['2001:db8::1', '2001:db8::2'],
         }),
       }),
@@ -396,7 +397,7 @@ describe('DhcpSettingsComponent', () => {
 
   it('saveTftp() PATCHes TFTP settings and surfaces the restart-required note', async () => {
     const fixture = await createComponent();
-    dhcpSettingsApiSpy.apiDhcpSettingsTftpPatch.and.returnValue(
+    dhcpSettingsApiSpy.apiDhcpSettingsTftpPatch.mockReturnValue(
       of({ note: 'Saved. A restart is required for this change to take effect.' }),
     );
     fixture.componentInstance.tftpForm.patchValue({
@@ -407,8 +408,8 @@ describe('DhcpSettingsComponent', () => {
     await fixture.componentInstance.saveTftp();
 
     expect(dhcpSettingsApiSpy.apiDhcpSettingsTftpPatch).toHaveBeenCalledWith(
-      jasmine.objectContaining({
-        body: jasmine.objectContaining({
+      expect.objectContaining({
+        body: expect.objectContaining({
           enable: true,
           rootDirectory: '/var/lib/ninlil/tftp',
         }),
@@ -421,25 +422,25 @@ describe('DhcpSettingsComponent', () => {
 
   it('saveTftp() sends maxConcurrentTransfers and the form rejects 0', async () => {
     const fixture = await createComponent();
-    dhcpSettingsApiSpy.apiDhcpSettingsTftpPatch.and.returnValue(of({ note: 'Saved.' }));
+    dhcpSettingsApiSpy.apiDhcpSettingsTftpPatch.mockReturnValue(of({ note: 'Saved.' }));
 
     fixture.componentInstance.tftpForm.patchValue({ maxConcurrentTransfers: 0 });
-    expect(fixture.componentInstance.tftpForm.controls.maxConcurrentTransfers.valid).toBeFalse();
+    expect(fixture.componentInstance.tftpForm.controls.maxConcurrentTransfers.valid).toBe(false);
     await fixture.componentInstance.saveTftp();
     expect(dhcpSettingsApiSpy.apiDhcpSettingsTftpPatch).not.toHaveBeenCalled();
 
     fixture.componentInstance.tftpForm.patchValue({ maxConcurrentTransfers: 10 });
     await fixture.componentInstance.saveTftp();
     expect(dhcpSettingsApiSpy.apiDhcpSettingsTftpPatch).toHaveBeenCalledWith(
-      jasmine.objectContaining({
-        body: jasmine.objectContaining({ maxConcurrentTransfers: 10 }),
+      expect.objectContaining({
+        body: expect.objectContaining({ maxConcurrentTransfers: 10 }),
       }),
     );
   });
 
   it('saveRaProtocol() PATCHes Router Advertisement protocol settings', async () => {
     const fixture = await createComponent();
-    dhcpSettingsApiSpy.apiDhcpSettingsRaProtocolPatch.and.returnValue(
+    dhcpSettingsApiSpy.apiDhcpSettingsRaProtocolPatch.mockReturnValue(
       of({ note: 'Saved. A restart is required for this change to take effect.' }),
     );
     fixture.componentInstance.raProtocolForm.patchValue({ enable: true });
@@ -447,8 +448,8 @@ describe('DhcpSettingsComponent', () => {
     await fixture.componentInstance.saveRaProtocol();
 
     expect(dhcpSettingsApiSpy.apiDhcpSettingsRaProtocolPatch).toHaveBeenCalledWith(
-      jasmine.objectContaining({
-        body: jasmine.objectContaining({ enable: true }),
+      expect.objectContaining({
+        body: expect.objectContaining({ enable: true }),
       }),
     );
     expect(notificationSpy.success).toHaveBeenCalledWith(
@@ -458,8 +459,8 @@ describe('DhcpSettingsComponent', () => {
 
   it('saveRa() splits the Recursive DNS Server and DNS Search List textareas into arrays', async () => {
     const fixture = await createComponent();
-    expect(fixture.componentInstance.hasUnsavedSettings()).toBeFalse();
-    dhcpSettingsApiSpy.apiDhcpSettingsRaPatch.and.returnValue(of({ note: 'Saved.' }));
+    expect(fixture.componentInstance.hasUnsavedSettings()).toBe(false);
+    dhcpSettingsApiSpy.apiDhcpSettingsRaPatch.mockReturnValue(of({ note: 'Saved.' }));
     fixture.componentInstance.raForm.patchValue({
       recursiveDnsServers: '2001:db8::1\n2001:db8::2',
       dnsSearchListDomains: 'homelab.internal\nexample.com',
@@ -468,8 +469,8 @@ describe('DhcpSettingsComponent', () => {
     await fixture.componentInstance.saveRa();
 
     expect(dhcpSettingsApiSpy.apiDhcpSettingsRaPatch).toHaveBeenCalledWith(
-      jasmine.objectContaining({
-        body: jasmine.objectContaining({
+      expect.objectContaining({
+        body: expect.objectContaining({
           recursiveDnsServers: ['2001:db8::1', '2001:db8::2'],
           dnsSearchListDomains: ['homelab.internal', 'example.com'],
         }),
@@ -498,21 +499,21 @@ describe('DhcpSettingsComponent', () => {
   it('adds and confirms a shared advertised prefix before saving', async () => {
     const fixture = await createComponent();
     const page: HTMLElement = fixture.nativeElement;
-    dhcpSettingsApiSpy.apiDhcpSettingsRaPatch.and.returnValue(of({ note: 'Saved.' }));
+    dhcpSettingsApiSpy.apiDhcpSettingsRaPatch.mockReturnValue(of({ note: 'Saved.' }));
     page.querySelector<HTMLButtonElement>('#ra-shared-prefix-add')!.click();
     fixture.detectChanges();
     enterPrefixField(page, '#ra-shared-prefix-0-prefix', advertisedPrefix.prefix);
     fixture.detectChanges();
     page.querySelector<HTMLButtonElement>('#ra-content-save')!.click();
-    expect(fixture.componentInstance.hasUnsavedSettings()).toBeTrue();
-    expect(fixture.componentInstance.prefixConfirmationVisible()).toBeTrue();
+    expect(fixture.componentInstance.hasUnsavedSettings()).toBe(true);
+    expect(fixture.componentInstance.prefixConfirmationVisible()).toBe(true);
     expect(dhcpSettingsApiSpy.apiDhcpSettingsRaPatch).not.toHaveBeenCalled();
     fixture.componentInstance.onPrefixConfirmationResolved(true);
     await flushMicrotasks();
-    expect(dhcpSettingsApiSpy.apiDhcpSettingsRaPatch).toHaveBeenCalledOnceWith({
+    expect(dhcpSettingsApiSpy.apiDhcpSettingsRaPatch).toHaveBeenCalledExactlyOnceWith({
       body: { prefixes: [advertisedPrefix] },
     });
-    expect(fixture.componentInstance.hasUnsavedSettings()).toBeFalse();
+    expect(fixture.componentInstance.hasUnsavedSettings()).toBe(false);
   });
 
   it('shows why a /48 cannot be advertised for SLAAC and prevents saving', async () => {
@@ -526,7 +527,7 @@ describe('DhcpSettingsComponent', () => {
     expect(page.querySelector('#ra-shared-prefix-0-prefixLength-error')?.textContent).toContain(
       'requires a /64 prefix',
     );
-    expect(page.querySelector<HTMLButtonElement>('#ra-content-save')?.disabled).toBeTrue();
+    expect(page.querySelector<HTMLButtonElement>('#ra-content-save')?.disabled).toBe(true);
     await fixture.componentInstance.saveRa();
     expect(dhcpSettingsApiSpy.apiDhcpSettingsRaPatch).not.toHaveBeenCalled();
   });
@@ -536,14 +537,14 @@ describe('DhcpSettingsComponent', () => {
     const component = fixture.componentInstance;
     const page: HTMLElement = fixture.nativeElement;
     const save = page.querySelector<HTMLButtonElement>('#ra-content-save')!;
-    expect(save.disabled).toBeTrue();
+    expect(save.disabled).toBe(true);
     component.addPrefix(component.prefixes);
     component.prefixes.at(0).patchValue(advertisedPrefix);
     fixture.detectChanges();
-    expect(save.disabled).toBeFalse();
+    expect(save.disabled).toBe(false);
     component.removePrefix(component.prefixes, 0);
     fixture.detectChanges();
-    expect(save.disabled).toBeTrue();
+    expect(save.disabled).toBe(true);
   });
 
   it('sends nothing when the operator cancels a prefix change', async () => {
@@ -552,7 +553,7 @@ describe('DhcpSettingsComponent', () => {
     component.addPrefix(component.prefixes);
     component.prefixes.at(0).patchValue(advertisedPrefix);
     const save = component.saveRa();
-    expect(component.prefixConfirmationVisible()).toBeTrue();
+    expect(component.prefixConfirmationVisible()).toBe(true);
     component.onPrefixConfirmationResolved(false);
     await save;
     expect(dhcpSettingsApiSpy.apiDhcpSettingsRaPatch).not.toHaveBeenCalled();
@@ -566,7 +567,7 @@ describe('DhcpSettingsComponent', () => {
     component.addPrefix(component.prefixes);
     component.prefixes.at(1).patchValue({ ...advertisedPrefix, prefix: '2001:0DB8:1:0:0:0:0:0' });
 
-    expect(component.raForm.invalid).toBeTrue();
+    expect(component.raForm.invalid).toBe(true);
     expect(component.prefixFieldError(component.prefixes, 1, 'prefixes', 'prefix')).toContain(
       'already appears',
     );
@@ -576,7 +577,7 @@ describe('DhcpSettingsComponent', () => {
     const fixture = await createComponent();
     const component = fixture.componentInstance;
     const message = "'prefixes[0].preferredLifetime' is invalid.";
-    dhcpSettingsApiSpy.apiDhcpSettingsRaPatch.and.returnValue(
+    dhcpSettingsApiSpy.apiDhcpSettingsRaPatch.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 400, error: { detail: message } })),
     );
     component.addPrefix(component.prefixes);
@@ -597,14 +598,14 @@ describe('DhcpSettingsComponent', () => {
       interfaceOverrides: [{ interfaceName: 'eth1', prefixes: [] }],
     });
     const component = fixture.componentInstance;
-    expect(component.interfaceOverrides.at(0).controls.useLocalPrefixes.value).toBeTrue();
-    dhcpSettingsApiSpy.apiDhcpSettingsRaPatch.and.returnValue(of({ note: 'Saved.' }));
+    expect(component.interfaceOverrides.at(0).controls.useLocalPrefixes.value).toBe(true);
+    dhcpSettingsApiSpy.apiDhcpSettingsRaPatch.mockReturnValue(of({ note: 'Saved.' }));
     component.raForm.controls.otherConfiguration.setValue(true);
     await component.saveRa();
-    expect(dhcpSettingsApiSpy.apiDhcpSettingsRaPatch).toHaveBeenCalledOnceWith({
+    expect(dhcpSettingsApiSpy.apiDhcpSettingsRaPatch).toHaveBeenCalledExactlyOnceWith({
       body: { otherConfiguration: true },
     });
-    expect(component.prefixConfirmationVisible()).toBeFalse();
+    expect(component.prefixConfirmationVisible()).toBe(false);
   });
 
   it('confirms removal of an interface prefix override before returning to inheritance', async () => {
@@ -612,13 +613,13 @@ describe('DhcpSettingsComponent', () => {
       interfaceOverrides: [{ interfaceName: 'eth1', prefixes: [advertisedPrefix] }],
     });
     const component = fixture.componentInstance;
-    dhcpSettingsApiSpy.apiDhcpSettingsRaPatch.and.returnValue(of({ note: 'Saved.' }));
+    dhcpSettingsApiSpy.apiDhcpSettingsRaPatch.mockReturnValue(of({ note: 'Saved.' }));
     component.interfaceOverrides.at(0).controls.useLocalPrefixes.setValue(false);
     const save = component.saveRa();
-    expect(component.prefixConfirmationVisible()).toBeTrue();
+    expect(component.prefixConfirmationVisible()).toBe(true);
     component.onPrefixConfirmationResolved(true);
     await save;
-    const patch = dhcpSettingsApiSpy.apiDhcpSettingsRaPatch.calls.mostRecent().args[0].body;
+    const patch = dhcpSettingsApiSpy.apiDhcpSettingsRaPatch.mock.lastCall![0].body;
     expect(patch.interfaceOverrides[0].prefixes).toBeUndefined();
   });
 
@@ -670,7 +671,7 @@ describe('DhcpSettingsComponent', () => {
 
   it('saveRa() sends every route row as a genuine whole-array replace', async () => {
     const fixture = await createComponent();
-    dhcpSettingsApiSpy.apiDhcpSettingsRaPatch.and.returnValue(of({ note: 'Saved.' }));
+    dhcpSettingsApiSpy.apiDhcpSettingsRaPatch.mockReturnValue(of({ note: 'Saved.' }));
     fixture.componentInstance.addRoute();
     fixture.componentInstance.routes.at(0).patchValue({
       prefix: '2001:db8:6::',
@@ -682,8 +683,8 @@ describe('DhcpSettingsComponent', () => {
     await fixture.componentInstance.saveRa();
 
     expect(dhcpSettingsApiSpy.apiDhcpSettingsRaPatch).toHaveBeenCalledWith(
-      jasmine.objectContaining({
-        body: jasmine.objectContaining({
+      expect.objectContaining({
+        body: expect.objectContaining({
           routes: [
             {
               prefix: '2001:db8:6::',
@@ -782,14 +783,14 @@ describe('DhcpSettingsComponent', () => {
     fixture.componentInstance.raForm.controls.linkMtu.setValue(1000);
     fixture.componentInstance.interfaceOverrides.at(0).controls.linkMtu.setValue('1000');
 
-    expect(fixture.componentInstance.raForm.controls.linkMtu.invalid).toBeTrue();
-    expect(fixture.componentInstance.interfaceOverrides.at(0).controls.linkMtu.invalid).toBeTrue();
+    expect(fixture.componentInstance.raForm.controls.linkMtu.invalid).toBe(true);
+    expect(fixture.componentInstance.interfaceOverrides.at(0).controls.linkMtu.invalid).toBe(true);
 
     fixture.componentInstance.raForm.controls.linkMtu.setValue(1280);
     fixture.componentInstance.interfaceOverrides.at(0).controls.linkMtu.setValue('');
 
-    expect(fixture.componentInstance.raForm.controls.linkMtu.valid).toBeTrue();
-    expect(fixture.componentInstance.interfaceOverrides.at(0).controls.linkMtu.valid).toBeTrue();
+    expect(fixture.componentInstance.raForm.controls.linkMtu.valid).toBe(true);
+    expect(fixture.componentInstance.interfaceOverrides.at(0).controls.linkMtu.valid).toBe(true);
   });
 
   it('rejects a relay Circuit ID or Remote ID over 253 characters or with non-ASCII text', async () => {
@@ -800,19 +801,19 @@ describe('DhcpSettingsComponent', () => {
     relayAgentCircuitId.setValue('a'.repeat(254));
     relayAgentRemoteId.setValue('r\u00e9mote');
 
-    expect(relayAgentCircuitId.invalid).toBeTrue();
-    expect(relayAgentRemoteId.invalid).toBeTrue();
+    expect(relayAgentCircuitId.invalid).toBe(true);
+    expect(relayAgentRemoteId.invalid).toBe(true);
 
     relayAgentCircuitId.setValue('a'.repeat(253));
     relayAgentRemoteId.setValue('remote-99');
 
-    expect(relayAgentCircuitId.valid).toBeTrue();
-    expect(relayAgentRemoteId.valid).toBeTrue();
+    expect(relayAgentCircuitId.valid).toBe(true);
+    expect(relayAgentRemoteId.valid).toBe(true);
   });
 
   it('saveRa() sends every interface override row as a genuine whole-array replace, parsing blank fields to null', async () => {
     const fixture = await createComponent();
-    dhcpSettingsApiSpy.apiDhcpSettingsRaPatch.and.returnValue(of({ note: 'Saved.' }));
+    dhcpSettingsApiSpy.apiDhcpSettingsRaPatch.mockReturnValue(of({ note: 'Saved.' }));
     fixture.componentInstance.addInterfaceOverride();
     fixture.componentInstance.interfaceOverrides.at(0).patchValue({
       interfaceName: 'eth1',
@@ -822,8 +823,8 @@ describe('DhcpSettingsComponent', () => {
     await fixture.componentInstance.saveRa();
 
     expect(dhcpSettingsApiSpy.apiDhcpSettingsRaPatch).toHaveBeenCalledWith(
-      jasmine.objectContaining({
-        body: jasmine.objectContaining({
+      expect.objectContaining({
+        body: expect.objectContaining({
           interfaceOverrides: [
             {
               interfaceName: 'eth1',
@@ -849,7 +850,7 @@ describe('DhcpSettingsComponent', () => {
 
   it('saveRa() parses a configured interface override row into its own non-null fields', async () => {
     const fixture = await createComponent();
-    dhcpSettingsApiSpy.apiDhcpSettingsRaPatch.and.returnValue(of({ note: 'Saved.' }));
+    dhcpSettingsApiSpy.apiDhcpSettingsRaPatch.mockReturnValue(of({ note: 'Saved.' }));
     fixture.componentInstance.addInterfaceOverride();
     fixture.componentInstance.interfaceOverrides.at(0).patchValue({
       interfaceName: 'eth0',
@@ -866,10 +867,10 @@ describe('DhcpSettingsComponent', () => {
     await fixture.componentInstance.saveRa();
 
     expect(dhcpSettingsApiSpy.apiDhcpSettingsRaPatch).toHaveBeenCalledWith(
-      jasmine.objectContaining({
-        body: jasmine.objectContaining({
+      expect.objectContaining({
+        body: expect.objectContaining({
           interfaceOverrides: [
-            jasmine.objectContaining({
+            expect.objectContaining({
               interfaceName: 'eth0',
               exclude: false,
               managedAddressConfiguration: true,

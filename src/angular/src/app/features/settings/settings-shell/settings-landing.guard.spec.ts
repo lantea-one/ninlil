@@ -38,7 +38,7 @@ describe('settingsLandingGuard', () => {
   it('shows the presets page to a user holding presets:read', () => {
     grantedPermissions = ['presets:read', 'smtpsettings:read'];
 
-    expect(runGuard()).toBeTrue();
+    expect(runGuard()).toBe(true);
   });
 
   it('sends a user without presets:read to the first settings page they can read', () => {

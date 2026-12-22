@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -16,20 +17,20 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('NotificationDeliverySettingsComponent', () => {
   let apiSpy: {
-    apiNotificationDeliverySettingsGet: jasmine.Spy;
-    apiNotificationDeliverySettingsPatch: jasmine.Spy;
+    apiNotificationDeliverySettingsGet: Mock;
+    apiNotificationDeliverySettingsPatch: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   /** Starts the page with a stubbed notification settings API. */
   async function createComponent(configureApi?: () => void) {
-    apiSpy = jasmine.createSpyObj('NotificationDeliverySettingsService', [
-      'apiNotificationDeliverySettingsGet',
-      'apiNotificationDeliverySettingsPatch',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    apiSpy = {
+      apiNotificationDeliverySettingsGet: vi.fn(),
+      apiNotificationDeliverySettingsPatch: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    apiSpy.apiNotificationDeliverySettingsGet.and.returnValue(
+    apiSpy.apiNotificationDeliverySettingsGet.mockReturnValue(
       of({
         initialRetryDelay: '00:00:01',
         maxRetryDelay: '00:00:30',
@@ -58,12 +59,12 @@ describe('NotificationDeliverySettingsComponent', () => {
 
     expect(apiSpy.apiNotificationDeliverySettingsGet).toHaveBeenCalled();
     expect(fixture.componentInstance.form.controls.requestTimeout.value).toBe('00:00:10');
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('save() PATCHes the full form, then surfaces whatever note the backend returns', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiNotificationDeliverySettingsPatch.and.returnValue(
+      apiSpy.apiNotificationDeliverySettingsPatch.mockReturnValue(
         of({ note: 'Written to the configuration file. ... not instant.' }),
       );
     });
@@ -72,14 +73,14 @@ describe('NotificationDeliverySettingsComponent', () => {
     await fixture.componentInstance.save();
 
     expect(apiSpy.apiNotificationDeliverySettingsPatch).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({ requestTimeout: '00:00:20' }),
+      body: expect.objectContaining({ requestTimeout: '00:00:20' }),
     });
-    expect(notificationSpy.success).toHaveBeenCalledWith(jasmine.stringContaining('not instant'));
+    expect(notificationSpy.success).toHaveBeenCalledWith(expect.stringContaining('not instant'));
   });
 
   it('shows an error message when saving fails', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiNotificationDeliverySettingsPatch.and.returnValue(
+      apiSpy.apiNotificationDeliverySettingsPatch.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 400, error: 'bad value' })),
       );
     });

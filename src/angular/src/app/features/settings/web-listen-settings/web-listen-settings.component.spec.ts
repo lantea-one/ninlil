@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -16,19 +17,16 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('WebListenSettingsComponent', () => {
   let apiSpy: {
-    apiWebListenSettingsGet: jasmine.Spy;
-    apiWebListenSettingsPatch: jasmine.Spy;
+    apiWebListenSettingsGet: Mock;
+    apiWebListenSettingsPatch: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent(configureApi?: () => void) {
-    apiSpy = jasmine.createSpyObj('WebListenSettingsService', [
-      'apiWebListenSettingsGet',
-      'apiWebListenSettingsPatch',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    apiSpy = { apiWebListenSettingsGet: vi.fn(), apiWebListenSettingsPatch: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    apiSpy.apiWebListenSettingsGet.and.returnValue(
+    apiSpy.apiWebListenSettingsGet.mockReturnValue(
       of({
         httpPort: 80,
         httpsPort: 443,
@@ -67,25 +65,25 @@ describe('WebListenSettingsComponent', () => {
     expect(fixture.componentInstance.form.controls.selfSignedSubjectAlternativeNames.value).toBe(
       'localhost',
     );
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('save() shows the confirmation dialog and does nothing when dismissed', async () => {
     const fixture = await createComponent();
 
     const savePromise = fixture.componentInstance.save();
-    expect(fixture.componentInstance.confirmDialogVisible()).toBeTrue();
+    expect(fixture.componentInstance.confirmDialogVisible()).toBe(true);
 
     fixture.componentInstance.onConfirmDialogResolved(false);
     await savePromise;
 
-    expect(fixture.componentInstance.confirmDialogVisible()).toBeFalse();
+    expect(fixture.componentInstance.confirmDialogVisible()).toBe(false);
     expect(apiSpy.apiWebListenSettingsPatch).not.toHaveBeenCalled();
   });
 
   it('save() PATCHes the form and surfaces the restart-required note once confirmed', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiWebListenSettingsPatch.and.returnValue(
+      apiSpy.apiWebListenSettingsPatch.mockReturnValue(
         of({
           note: 'Written to the configuration file. ... a full process restart is required before this change takes effect.',
         }),
@@ -103,35 +101,35 @@ describe('WebListenSettingsComponent', () => {
     await savePromise;
 
     expect(apiSpy.apiWebListenSettingsPatch).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({
+      body: expect.objectContaining({
         httpPort: 8080,
         listenAddresses: ['192.168.1.10', '127.0.0.1'],
-        certificate: jasmine.objectContaining({
+        certificate: expect.objectContaining({
           allowedProtocols: ['Tls12'],
         }),
       }),
     });
     expect(notificationSpy.success).toHaveBeenCalledWith(
-      jasmine.stringContaining('restart is required'),
+      expect.stringContaining('restart is required'),
     );
   });
 
   it('omits pfxPassword from the PATCH body when left blank', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiWebListenSettingsPatch.and.returnValue(of({ note: 'ok' }));
+      apiSpy.apiWebListenSettingsPatch.mockReturnValue(of({ note: 'ok' }));
     });
 
     const savePromise = fixture.componentInstance.save();
     fixture.componentInstance.onConfirmDialogResolved(true);
     await savePromise;
 
-    const body = apiSpy.apiWebListenSettingsPatch.calls.mostRecent().args[0].body;
+    const body = apiSpy.apiWebListenSettingsPatch.mock.lastCall![0].body;
     expect(body.certificate.pfxPassword).toBeUndefined();
   });
 
   it('shows an error message when saving fails', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiWebListenSettingsPatch.and.returnValue(
+      apiSpy.apiWebListenSettingsPatch.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 400, error: 'bad value' })),
       );
     });

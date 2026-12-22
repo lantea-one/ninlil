@@ -38,7 +38,7 @@ describe('branding-settings.model', () => {
 
       const dataUri = await readFileAsDataUri(file);
 
-      expect(dataUri.startsWith('data:text/plain;base64,')).toBeTrue();
+      expect(dataUri.startsWith('data:text/plain;base64,')).toBe(true);
       // "hello" is "aGVsbG8=" in base64, so this checks the file content, not just the URI shape.
       expect(dataUri).toContain('aGVsbG8=');
     });

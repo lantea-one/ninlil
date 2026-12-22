@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -15,17 +16,14 @@ function flushMicrotasks(): Promise<void> {
  * `NotificationService`.
  */
 describe('PresetListComponent', () => {
-  let presetsApiSpy: { apiPresetsGet: jasmine.Spy; apiPresetsNameApplyPost: jasmine.Spy };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let presetsApiSpy: { apiPresetsGet: Mock; apiPresetsNameApplyPost: Mock };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent() {
-    presetsApiSpy = jasmine.createSpyObj('PresetsService', [
-      'apiPresetsGet',
-      'apiPresetsNameApplyPost',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    presetsApiSpy = { apiPresetsGet: vi.fn(), apiPresetsNameApplyPost: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    presetsApiSpy.apiPresetsGet.and.returnValue(
+    presetsApiSpy.apiPresetsGet.mockReturnValue(
       of([
         {
           name: 'Baseline',
@@ -56,7 +54,7 @@ describe('PresetListComponent', () => {
 
     expect(presetsApiSpy.apiPresetsGet).toHaveBeenCalled();
     expect(fixture.componentInstance.presets().length).toBe(1);
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('apply() does nothing when the confirmation dialog is dismissed', async () => {
@@ -71,7 +69,7 @@ describe('PresetListComponent', () => {
 
   it('apply() applies the preset once confirmed, and surfaces the backend own restart-required note', async () => {
     const fixture = await createComponent();
-    presetsApiSpy.apiPresetsNameApplyPost.and.returnValue(
+    presetsApiSpy.apiPresetsNameApplyPost.mockReturnValue(
       of({
         name: 'Baseline',
         appliedAtUtc: '2026-08-30T00:00:00Z',
@@ -85,13 +83,13 @@ describe('PresetListComponent', () => {
 
     expect(presetsApiSpy.apiPresetsNameApplyPost).toHaveBeenCalledWith({ name: 'Baseline' });
     expect(notificationSpy.success).toHaveBeenCalledWith(
-      jasmine.stringContaining('needs a restart to take effect'),
+      expect.stringContaining('needs a restart to take effect'),
     );
   });
 
   it('shows an error message when applying fails', async () => {
     const fixture = await createComponent();
-    presetsApiSpy.apiPresetsNameApplyPost.and.returnValue(
+    presetsApiSpy.apiPresetsNameApplyPost.mockReturnValue(
       throwError(
         () => new HttpErrorResponse({ status: 404, error: "No preset named 'x' exists." }),
       ),

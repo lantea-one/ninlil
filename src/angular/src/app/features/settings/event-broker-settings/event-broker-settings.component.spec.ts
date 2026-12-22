@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -15,17 +16,14 @@ function flushMicrotasks(): Promise<void> {
  * spy-backed settings service and `NotificationService`.
  */
 describe('EventBrokerSettingsComponent', () => {
-  let apiSpy: { apiEventBrokerSettingsGet: jasmine.Spy; apiEventBrokerSettingsPatch: jasmine.Spy };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let apiSpy: { apiEventBrokerSettingsGet: Mock; apiEventBrokerSettingsPatch: Mock };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent(configureApi?: () => void) {
-    apiSpy = jasmine.createSpyObj('EventBrokerSettingsService', [
-      'apiEventBrokerSettingsGet',
-      'apiEventBrokerSettingsPatch',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    apiSpy = { apiEventBrokerSettingsGet: vi.fn(), apiEventBrokerSettingsPatch: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    apiSpy.apiEventBrokerSettingsGet.and.returnValue(
+    apiSpy.apiEventBrokerSettingsGet.mockReturnValue(
       of({
         transport: EventTransportEnum.RabbitMq,
         isConnected: true,
@@ -64,12 +62,12 @@ describe('EventBrokerSettingsComponent', () => {
     expect(apiSpy.apiEventBrokerSettingsGet).toHaveBeenCalled();
     expect(fixture.componentInstance.form.controls.rabbitMqHostName.value).toBe('broker.local');
     expect(fixture.componentInstance.form.controls.rabbitMqPassword.value).toBe('');
-    expect(fixture.componentInstance.isConnected()).toBeTrue();
+    expect(fixture.componentInstance.isConnected()).toBe(true);
   });
 
   it('save() with a blank password omits the password key entirely, leaving the stored password untouched', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiEventBrokerSettingsPatch.and.returnValue(
+      apiSpy.apiEventBrokerSettingsPatch.mockReturnValue(
         of({ note: 'Written to the configuration file. ... a restart is required.' }),
       );
     });
@@ -77,30 +75,30 @@ describe('EventBrokerSettingsComponent', () => {
     fixture.componentInstance.form.patchValue({ rabbitMqExchangeName: 'renamed-exchange' });
     await fixture.componentInstance.save();
 
-    const body = apiSpy.apiEventBrokerSettingsPatch.calls.mostRecent().args[0].body;
+    const body = apiSpy.apiEventBrokerSettingsPatch.mock.lastCall![0].body;
     expect(body.transport).toBe(EventTransportEnum.RabbitMq);
     expect(body.rabbitMq.exchangeName).toBe('renamed-exchange');
-    expect('password' in body.rabbitMq).toBeFalse();
+    expect('password' in body.rabbitMq).toBe(false);
     expect(notificationSpy.success).toHaveBeenCalledWith(
-      jasmine.stringContaining('a restart is required'),
+      expect.stringContaining('a restart is required'),
     );
   });
 
   it('save() with a non-blank password includes it in the patch body', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiEventBrokerSettingsPatch.and.returnValue(of({ note: 'ok' }));
+      apiSpy.apiEventBrokerSettingsPatch.mockReturnValue(of({ note: 'ok' }));
     });
 
     fixture.componentInstance.form.patchValue({ rabbitMqPassword: 'new-password' });
     await fixture.componentInstance.save();
 
-    const body = apiSpy.apiEventBrokerSettingsPatch.calls.mostRecent().args[0].body;
+    const body = apiSpy.apiEventBrokerSettingsPatch.mock.lastCall![0].body;
     expect(body.rabbitMq.password).toBe('new-password');
   });
 
   it('save() only includes the activeMq sub-object when ActiveMq is the selected transport', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiEventBrokerSettingsPatch.and.returnValue(of({ note: 'ok' }));
+      apiSpy.apiEventBrokerSettingsPatch.mockReturnValue(of({ note: 'ok' }));
     });
 
     fixture.componentInstance.form.patchValue({
@@ -109,7 +107,7 @@ describe('EventBrokerSettingsComponent', () => {
     });
     await fixture.componentInstance.save();
 
-    const body = apiSpy.apiEventBrokerSettingsPatch.calls.mostRecent().args[0].body;
+    const body = apiSpy.apiEventBrokerSettingsPatch.mock.lastCall![0].body;
     expect(body.transport).toBe(EventTransportEnum.ActiveMq);
     expect(body.activeMq.hostName).toBe('activemq.local');
     expect(body.rabbitMq).toBeUndefined();
@@ -117,7 +115,7 @@ describe('EventBrokerSettingsComponent', () => {
 
   it('shows an error message when saving fails', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiEventBrokerSettingsPatch.and.returnValue(
+      apiSpy.apiEventBrokerSettingsPatch.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 400, error: 'bad value' })),
       );
     });

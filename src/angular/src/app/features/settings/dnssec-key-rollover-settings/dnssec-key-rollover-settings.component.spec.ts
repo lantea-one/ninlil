@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -15,19 +16,19 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('DnssecKeyRolloverSettingsComponent', () => {
   let apiSpy: {
-    apiDnssecKeyRolloverSettingsGet: jasmine.Spy;
-    apiDnssecKeyRolloverSettingsPatch: jasmine.Spy;
+    apiDnssecKeyRolloverSettingsGet: Mock;
+    apiDnssecKeyRolloverSettingsPatch: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent(configureApi?: () => void) {
-    apiSpy = jasmine.createSpyObj('DnssecKeyRolloverSettingsService', [
-      'apiDnssecKeyRolloverSettingsGet',
-      'apiDnssecKeyRolloverSettingsPatch',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    apiSpy = {
+      apiDnssecKeyRolloverSettingsGet: vi.fn(),
+      apiDnssecKeyRolloverSettingsPatch: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    apiSpy.apiDnssecKeyRolloverSettingsGet.and.returnValue(
+    apiSpy.apiDnssecKeyRolloverSettingsGet.mockReturnValue(
       of({
         propagationDelay: '01:00:00',
         externalParentDsTtl: '1.00:00:00',
@@ -56,12 +57,12 @@ describe('DnssecKeyRolloverSettingsComponent', () => {
 
     expect(apiSpy.apiDnssecKeyRolloverSettingsGet).toHaveBeenCalled();
     expect(fixture.componentInstance.form.controls.externalParentDsTtl.value).toBe('1.00:00:00');
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('save() PATCHes the full form, then surfaces the hot-reloaded note', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiDnssecKeyRolloverSettingsPatch.and.returnValue(
+      apiSpy.apiDnssecKeyRolloverSettingsPatch.mockReturnValue(
         of({ note: 'Written to the configuration file. ... no restart required.' }),
       );
     });
@@ -70,16 +71,16 @@ describe('DnssecKeyRolloverSettingsComponent', () => {
     await fixture.componentInstance.save();
 
     expect(apiSpy.apiDnssecKeyRolloverSettingsPatch).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({ externalParentDsTtl: '12:00:00' }),
+      body: expect.objectContaining({ externalParentDsTtl: '12:00:00' }),
     });
     expect(notificationSpy.success).toHaveBeenCalledWith(
-      jasmine.stringContaining('no restart required'),
+      expect.stringContaining('no restart required'),
     );
   });
 
   it('shows an error message when saving fails', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiDnssecKeyRolloverSettingsPatch.and.returnValue(
+      apiSpy.apiDnssecKeyRolloverSettingsPatch.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 400, error: 'bad value' })),
       );
     });

@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
@@ -18,16 +19,13 @@ const defaults: HygieneSettingsDetail = {
 
 /** Exercises the home network page with spy-backed settings and permissions. */
 describe('HygieneSettingsComponent', () => {
-  let api: { apiHygieneSettingsGet: jasmine.Spy; apiHygieneSettingsPatch: jasmine.Spy };
+  let api: { apiHygieneSettingsGet: Mock; apiHygieneSettingsPatch: Mock };
 
   /** Loads the page under either a writable or read-only account. */
   async function createComponent(canWrite = true) {
-    api = jasmine.createSpyObj('HygieneSettingsService', [
-      'apiHygieneSettingsGet',
-      'apiHygieneSettingsPatch',
-    ]);
-    api.apiHygieneSettingsGet.and.returnValue(of(defaults));
-    api.apiHygieneSettingsPatch.and.returnValue(of({ note: 'Saved.' }));
+    api = { apiHygieneSettingsGet: vi.fn(), apiHygieneSettingsPatch: vi.fn() };
+    api.apiHygieneSettingsGet.mockReturnValue(of(defaults));
+    api.apiHygieneSettingsPatch.mockReturnValue(of({ note: 'Saved.' }));
     await TestBed.configureTestingModule({
       imports: [HygieneSettingsComponent],
       providers: [
@@ -35,7 +33,7 @@ describe('HygieneSettingsComponent', () => {
         { provide: AuthService, useValue: { hasPermission: () => canWrite } },
         {
           provide: NotificationService,
-          useValue: jasmine.createSpyObj('NotificationService', ['success']),
+          useValue: { success: vi.fn() },
         },
       ],
     }).compileComponents();
@@ -53,23 +51,24 @@ describe('HygieneSettingsComponent', () => {
 
     await fixture.componentInstance.save();
 
-    expect(api.apiHygieneSettingsPatch).toHaveBeenCalledOnceWith({
+    expect(api.apiHygieneSettingsPatch).toHaveBeenCalledExactlyOnceWith({
       body: { rebindProtection: true },
     });
   });
 
   it('saves the local domain and warns when it has no hosted zone', async () => {
     const fixture = await createComponent();
-    api.apiHygieneSettingsGet.and.returnValues(
-      of(defaults),
-      of({ ...defaults, localDomain: 'lan', localDomainZoneFound: false }),
-    );
+    api.apiHygieneSettingsGet
+      .mockReturnValueOnce(of(defaults))
+      .mockReturnValueOnce(of({ ...defaults, localDomain: 'lan', localDomainZoneFound: false }));
     fixture.componentInstance.form.controls.localDomain.setValue('lan');
 
     await fixture.componentInstance.save();
     fixture.detectChanges();
 
-    expect(api.apiHygieneSettingsPatch).toHaveBeenCalledOnceWith({ body: { localDomain: 'lan' } });
+    expect(api.apiHygieneSettingsPatch).toHaveBeenCalledExactlyOnceWith({
+      body: { localDomain: 'lan' },
+    });
     const warning: HTMLElement | null = fixture.nativeElement.querySelector(
       '#hygiene-local-domain-warning',
     );
@@ -84,7 +83,7 @@ describe('HygieneSettingsComponent', () => {
 
     await fixture.componentInstance.save();
 
-    expect(api.apiHygieneSettingsPatch).toHaveBeenCalledOnceWith({
+    expect(api.apiHygieneSettingsPatch).toHaveBeenCalledExactlyOnceWith({
       body: { rebindProtectionExemptDomains: ['home.example', 'private.example'] },
     });
   });
@@ -95,14 +94,14 @@ describe('HygieneSettingsComponent', () => {
 
     await fixture.componentInstance.save();
 
-    expect(fixture.componentInstance.form.disabled).toBeTrue();
+    expect(fixture.componentInstance.form.disabled).toBe(true);
     expect(fixture.nativeElement.querySelector('#hygiene-save')).toBeNull();
     expect(api.apiHygieneSettingsPatch).not.toHaveBeenCalled();
   });
 
   it('reports a forbidden response when the server rejects a save', async () => {
     const fixture = await createComponent();
-    api.apiHygieneSettingsPatch.and.returnValue(
+    api.apiHygieneSettingsPatch.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 403, error: 'Access denied.' })),
     );
     fixture.componentInstance.form.controls.rebindProtection.setValue(true);

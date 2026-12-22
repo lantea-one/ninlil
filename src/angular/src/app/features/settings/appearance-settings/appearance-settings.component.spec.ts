@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -20,19 +21,16 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('AppearanceSettingsComponent', () => {
   let apiSpy: {
-    apiAppearanceSettingsGet: jasmine.Spy;
-    apiAppearanceSettingsPatch: jasmine.Spy;
+    apiAppearanceSettingsGet: Mock;
+    apiAppearanceSettingsPatch: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent(configureApi?: () => void) {
-    apiSpy = jasmine.createSpyObj('AppearanceApiService', [
-      'apiAppearanceSettingsGet',
-      'apiAppearanceSettingsPatch',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    apiSpy = { apiAppearanceSettingsGet: vi.fn(), apiAppearanceSettingsPatch: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    apiSpy.apiAppearanceSettingsGet.and.returnValue(
+    apiSpy.apiAppearanceSettingsGet.mockReturnValue(
       of({ palette: UiThemePaletteEnum.Teal, mode: UiThemeModeEnum.System }),
     );
     configureApi?.();
@@ -58,12 +56,12 @@ describe('AppearanceSettingsComponent', () => {
     expect(apiSpy.apiAppearanceSettingsGet).toHaveBeenCalled();
     expect(fixture.componentInstance.form.controls.palette.value).toBe(UiThemePaletteEnum.Teal);
     expect(fixture.componentInstance.form.controls.mode.value).toBe(UiThemeModeEnum.System);
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('save() PATCHes both fields, then surfaces the backend own hot-reload note', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiAppearanceSettingsPatch.and.returnValue(
+      apiSpy.apiAppearanceSettingsPatch.mockReturnValue(
         of({ note: 'it takes effect immediately -- no restart required.' }),
       );
     });
@@ -75,13 +73,13 @@ describe('AppearanceSettingsComponent', () => {
       body: { palette: UiThemePaletteEnum.Rose, mode: UiThemeModeEnum.System },
     });
     expect(notificationSpy.success).toHaveBeenCalledWith(
-      jasmine.stringContaining('no restart required'),
+      expect.stringContaining('no restart required'),
     );
   });
 
   it('shows an error message when saving fails', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiAppearanceSettingsPatch.and.returnValue(
+      apiSpy.apiAppearanceSettingsPatch.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 400, error: 'bad palette' })),
       );
     });

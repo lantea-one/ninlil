@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -15,19 +16,16 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('ZoneSigningSettingsComponent', () => {
   let apiSpy: {
-    apiZoneSigningSettingsGet: jasmine.Spy;
-    apiZoneSigningSettingsPatch: jasmine.Spy;
+    apiZoneSigningSettingsGet: Mock;
+    apiZoneSigningSettingsPatch: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent(configureApi?: () => void) {
-    apiSpy = jasmine.createSpyObj('ZoneSigningSettingsService', [
-      'apiZoneSigningSettingsGet',
-      'apiZoneSigningSettingsPatch',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    apiSpy = { apiZoneSigningSettingsGet: vi.fn(), apiZoneSigningSettingsPatch: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    apiSpy.apiZoneSigningSettingsGet.and.returnValue(
+    apiSpy.apiZoneSigningSettingsGet.mockReturnValue(
       of({
         signatureValidityPeriod: '30.00:00:00',
         inceptionOffset: '01:00:00',
@@ -57,12 +55,12 @@ describe('ZoneSigningSettingsComponent', () => {
 
     expect(apiSpy.apiZoneSigningSettingsGet).toHaveBeenCalled();
     expect(fixture.componentInstance.form.controls.pollInterval.value).toBe('06:00:00');
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('save() PATCHes the full form, then surfaces the hot-reloaded note', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiZoneSigningSettingsPatch.and.returnValue(
+      apiSpy.apiZoneSigningSettingsPatch.mockReturnValue(
         of({ note: 'Written to the configuration file. ... no restart required.' }),
       );
     });
@@ -71,16 +69,16 @@ describe('ZoneSigningSettingsComponent', () => {
     await fixture.componentInstance.save();
 
     expect(apiSpy.apiZoneSigningSettingsPatch).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({ signatureValidityPeriod: '7.00:00:00' }),
+      body: expect.objectContaining({ signatureValidityPeriod: '7.00:00:00' }),
     });
     expect(notificationSpy.success).toHaveBeenCalledWith(
-      jasmine.stringContaining('no restart required'),
+      expect.stringContaining('no restart required'),
     );
   });
 
   it('shows an error message when saving fails', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiZoneSigningSettingsPatch.and.returnValue(
+      apiSpy.apiZoneSigningSettingsPatch.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 400, error: 'bad value' })),
       );
     });

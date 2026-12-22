@@ -9,13 +9,13 @@ describe('event-broker-settings.model', () => {
     const result = buildBrokerPatchFields({ hostName: 'broker.local', password: '' });
 
     expect(result).toEqual({ hostName: 'broker.local' });
-    expect('password' in result).toBeFalse();
+    expect('password' in result).toBe(false);
   });
 
   it('omits the password key entirely when the field is only whitespace', () => {
     const result = buildBrokerPatchFields({ hostName: 'broker.local', password: '   ' });
 
-    expect('password' in result).toBeFalse();
+    expect('password' in result).toBe(false);
   });
 
   it('includes the password key when the caller actually typed a new value', () => {

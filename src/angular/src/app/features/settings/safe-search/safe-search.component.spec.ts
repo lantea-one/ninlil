@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -16,21 +17,21 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('SafeSearchComponent', () => {
   let apiSpy: {
-    apiSafeSearchGet: jasmine.Spy;
-    apiSafeSearchKeyPost: jasmine.Spy;
-    apiSafeSearchKeyDelete: jasmine.Spy;
+    apiSafeSearchGet: Mock;
+    apiSafeSearchKeyPost: Mock;
+    apiSafeSearchKeyDelete: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent() {
-    apiSpy = jasmine.createSpyObj('SafeSearchService', [
-      'apiSafeSearchGet',
-      'apiSafeSearchKeyPost',
-      'apiSafeSearchKeyDelete',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    apiSpy = {
+      apiSafeSearchGet: vi.fn(),
+      apiSafeSearchKeyPost: vi.fn(),
+      apiSafeSearchKeyDelete: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    apiSpy.apiSafeSearchGet.and.returnValue(
+    apiSpy.apiSafeSearchGet.mockReturnValue(
       of([
         {
           key: 'google',
@@ -63,25 +64,25 @@ describe('SafeSearchComponent', () => {
 
     expect(apiSpy.apiSafeSearchGet).toHaveBeenCalled();
     expect(fixture.componentInstance.engines().length).toBe(1);
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('toggle() enables a disabled entry and mentions the rewrite-toggle side effect', async () => {
     const fixture = await createComponent();
-    apiSpy.apiSafeSearchKeyPost.and.returnValue(
+    apiSpy.apiSafeSearchKeyPost.mockReturnValue(
       of({ key: 'google', displayName: 'Google Search', isEnabled: true }),
     );
-    apiSpy.apiSafeSearchGet.and.returnValue(
+    apiSpy.apiSafeSearchGet.mockReturnValue(
       of([{ key: 'google', displayName: 'Google Search', isEnabled: true }]),
     );
 
     await fixture.componentInstance.toggle(fixture.componentInstance.engines()[0]);
 
     expect(apiSpy.apiSafeSearchKeyPost).toHaveBeenCalledWith(
-      jasmine.objectContaining({ key: 'google' }),
+      expect.objectContaining({ key: 'google' }),
     );
     expect(notificationSpy.success).toHaveBeenCalledWith(
-      jasmine.stringContaining('turned on network-wide'),
+      expect.stringContaining('turned on network-wide'),
     );
   });
 
@@ -90,22 +91,22 @@ describe('SafeSearchComponent', () => {
     fixture.componentInstance.engines.set([
       { key: 'google', displayName: 'Google Search', isEnabled: true },
     ]);
-    apiSpy.apiSafeSearchKeyDelete.and.returnValue(of(undefined));
-    apiSpy.apiSafeSearchGet.and.returnValue(
+    apiSpy.apiSafeSearchKeyDelete.mockReturnValue(of(undefined));
+    apiSpy.apiSafeSearchGet.mockReturnValue(
       of([{ key: 'google', displayName: 'Google Search', isEnabled: false }]),
     );
 
     await fixture.componentInstance.toggle(fixture.componentInstance.engines()[0]);
 
     expect(apiSpy.apiSafeSearchKeyDelete).toHaveBeenCalledWith(
-      jasmine.objectContaining({ key: 'google' }),
+      expect.objectContaining({ key: 'google' }),
     );
-    expect(notificationSpy.success).toHaveBeenCalledWith(jasmine.stringContaining('disabled'));
+    expect(notificationSpy.success).toHaveBeenCalledWith(expect.stringContaining('disabled'));
   });
 
   it('shows an error message when a toggle fails', async () => {
     const fixture = await createComponent();
-    apiSpy.apiSafeSearchKeyPost.and.returnValue(
+    apiSpy.apiSafeSearchKeyPost.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 409, error: 'conflict' })),
     );
 
@@ -115,13 +116,13 @@ describe('SafeSearchComponent', () => {
   });
 
   it('forwards an optional clientGroupId input on every load and toggle call', async () => {
-    apiSpy = jasmine.createSpyObj('SafeSearchService', [
-      'apiSafeSearchGet',
-      'apiSafeSearchKeyPost',
-      'apiSafeSearchKeyDelete',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
-    apiSpy.apiSafeSearchGet.and.returnValue(
+    apiSpy = {
+      apiSafeSearchGet: vi.fn(),
+      apiSafeSearchKeyPost: vi.fn(),
+      apiSafeSearchKeyDelete: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
+    apiSpy.apiSafeSearchGet.mockReturnValue(
       of([{ key: 'google', displayName: 'Google Search', isEnabled: false }]),
     );
 
@@ -140,16 +141,16 @@ describe('SafeSearchComponent', () => {
     fixture.detectChanges();
 
     expect(apiSpy.apiSafeSearchGet).toHaveBeenCalledWith(
-      jasmine.objectContaining({ clientGroupId: 'group-456' }),
+      expect.objectContaining({ clientGroupId: 'group-456' }),
     );
 
-    apiSpy.apiSafeSearchKeyPost.and.returnValue(
+    apiSpy.apiSafeSearchKeyPost.mockReturnValue(
       of({ key: 'google', displayName: 'Google Search', isEnabled: true }),
     );
     await fixture.componentInstance.toggle(fixture.componentInstance.engines()[0]);
 
     expect(apiSpy.apiSafeSearchKeyPost).toHaveBeenCalledWith(
-      jasmine.objectContaining({ key: 'google', clientGroupId: 'group-456' }),
+      expect.objectContaining({ key: 'google', clientGroupId: 'group-456' }),
     );
   });
 });

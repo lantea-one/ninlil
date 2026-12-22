@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -16,19 +17,16 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('PtrSyncSettingsComponent', () => {
   let apiSpy: {
-    apiPtrSyncSettingsGet: jasmine.Spy;
-    apiPtrSyncSettingsPatch: jasmine.Spy;
+    apiPtrSyncSettingsGet: Mock;
+    apiPtrSyncSettingsPatch: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent(configureApi?: () => void) {
-    apiSpy = jasmine.createSpyObj('PtrSyncSettingsService', [
-      'apiPtrSyncSettingsGet',
-      'apiPtrSyncSettingsPatch',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    apiSpy = { apiPtrSyncSettingsGet: vi.fn(), apiPtrSyncSettingsPatch: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    apiSpy.apiPtrSyncSettingsGet.and.returnValue(
+    apiSpy.apiPtrSyncSettingsGet.mockReturnValue(
       of({
         defaultEnabled: false,
         defaultIpv4ReverseZonePrefixBits: 24,
@@ -46,7 +44,7 @@ describe('PtrSyncSettingsComponent', () => {
     }).compileComponents();
 
     // An administrator's view: the write permission is held, so the Save button renders.
-    spyOn(TestBed.inject(AuthService), 'hasPermission').and.returnValue(true);
+    vi.spyOn(TestBed.inject(AuthService), 'hasPermission').mockReturnValue(true);
     const fixture = TestBed.createComponent(PtrSyncSettingsComponent);
     fixture.detectChanges();
     await flushMicrotasks();
@@ -58,15 +56,15 @@ describe('PtrSyncSettingsComponent', () => {
     const fixture = await createComponent();
 
     expect(apiSpy.apiPtrSyncSettingsGet).toHaveBeenCalled();
-    expect(fixture.componentInstance.form.controls.defaultEnabled.value).toBeFalse();
+    expect(fixture.componentInstance.form.controls.defaultEnabled.value).toBe(false);
     expect(fixture.componentInstance.form.controls.defaultIpv4ReverseZonePrefixBits.value).toBe(24);
     expect(fixture.componentInstance.form.controls.defaultIpv6ReverseZonePrefixBits.value).toBe(64);
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('save() PATCHes the toggle and prefix lengths, then surfaces the hot-reloaded note', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiPtrSyncSettingsPatch.and.returnValue(
+      apiSpy.apiPtrSyncSettingsPatch.mockReturnValue(
         of({ note: 'Written to the configuration file. ... no restart required.' }),
       );
     });
@@ -85,7 +83,7 @@ describe('PtrSyncSettingsComponent', () => {
       },
     });
     expect(notificationSpy.success).toHaveBeenCalledWith(
-      jasmine.stringContaining('no restart required'),
+      expect.stringContaining('no restart required'),
     );
   });
 
@@ -96,7 +94,7 @@ describe('PtrSyncSettingsComponent', () => {
 
     expect(
       fixture.componentInstance.form.controls.defaultIpv4ReverseZonePrefixBits.hasError('max'),
-    ).toBeTrue();
+    ).toBe(true);
   });
 
   it('rejects an IPv6 prefix length outside 16-124', async () => {
@@ -108,7 +106,7 @@ describe('PtrSyncSettingsComponent', () => {
       fixture.componentInstance.form.controls.defaultIpv6ReverseZonePrefixBits.hasError(
         'ptrIpv6PrefixLength',
       ),
-    ).toBeTrue();
+    ).toBe(true);
   });
 
   it('rejects an IPv6 prefix length that is not a multiple of 4', async () => {
@@ -120,7 +118,7 @@ describe('PtrSyncSettingsComponent', () => {
       fixture.componentInstance.form.controls.defaultIpv6ReverseZonePrefixBits.hasError(
         'ptrIpv6PrefixLength',
       ),
-    ).toBeTrue();
+    ).toBe(true);
   });
 
   it('save() sends nothing while the form is invalid', async () => {
@@ -138,18 +136,18 @@ describe('PtrSyncSettingsComponent', () => {
     const saveButton = (): HTMLButtonElement | null =>
       element.querySelector('c-card-footer button');
 
-    expect(saveButton()?.disabled).toBeFalse();
+    expect(saveButton()?.disabled).toBe(false);
 
     fixture.componentInstance.form.controls.defaultIpv6ReverseZonePrefixBits.setValue(62);
     fixture.detectChanges();
 
     expect(element.textContent).toContain('multiple of 4');
-    expect(saveButton()?.disabled).toBeTrue();
+    expect(saveButton()?.disabled).toBe(true);
   });
 
   it('shows an error message when saving fails', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiPtrSyncSettingsPatch.and.returnValue(
+      apiSpy.apiPtrSyncSettingsPatch.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 400, error: 'bad value' })),
       );
     });

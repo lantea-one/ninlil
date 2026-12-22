@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -15,19 +16,16 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('ZoneTransferSettingsComponent', () => {
   let apiSpy: {
-    apiZoneTransferSettingsGet: jasmine.Spy;
-    apiZoneTransferSettingsPatch: jasmine.Spy;
+    apiZoneTransferSettingsGet: Mock;
+    apiZoneTransferSettingsPatch: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent(configureApi?: () => void) {
-    apiSpy = jasmine.createSpyObj('ZoneTransferSettingsService', [
-      'apiZoneTransferSettingsGet',
-      'apiZoneTransferSettingsPatch',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    apiSpy = { apiZoneTransferSettingsGet: vi.fn(), apiZoneTransferSettingsPatch: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    apiSpy.apiZoneTransferSettingsGet.and.returnValue(of({ recordsPerMessage: 100 }));
+    apiSpy.apiZoneTransferSettingsGet.mockReturnValue(of({ recordsPerMessage: 100 }));
     configureApi?.();
 
     await TestBed.configureTestingModule({
@@ -50,12 +48,12 @@ describe('ZoneTransferSettingsComponent', () => {
 
     expect(apiSpy.apiZoneTransferSettingsGet).toHaveBeenCalled();
     expect(fixture.componentInstance.form.controls.recordsPerMessage.value).toBe(100);
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('save() PATCHes the full form, then surfaces the hot-reloaded note', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiZoneTransferSettingsPatch.and.returnValue(
+      apiSpy.apiZoneTransferSettingsPatch.mockReturnValue(
         of({ note: 'Written to the configuration file. ... no restart required.' }),
       );
     });
@@ -64,16 +62,16 @@ describe('ZoneTransferSettingsComponent', () => {
     await fixture.componentInstance.save();
 
     expect(apiSpy.apiZoneTransferSettingsPatch).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({ recordsPerMessage: 200 }),
+      body: expect.objectContaining({ recordsPerMessage: 200 }),
     });
     expect(notificationSpy.success).toHaveBeenCalledWith(
-      jasmine.stringContaining('no restart required'),
+      expect.stringContaining('no restart required'),
     );
   });
 
   it('shows an error message when saving fails', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiZoneTransferSettingsPatch.and.returnValue(
+      apiSpy.apiZoneTransferSettingsPatch.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 400, error: 'bad value' })),
       );
     });

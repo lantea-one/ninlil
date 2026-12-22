@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -17,35 +18,35 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('TransportSettingsComponent', () => {
   let apiSpy: {
-    apiTransportSettingsPlainGet: jasmine.Spy;
-    apiTransportSettingsPlainPatch: jasmine.Spy;
-    apiTransportSettingsDnsOverTlsGet: jasmine.Spy;
-    apiTransportSettingsDnsOverTlsPatch: jasmine.Spy;
-    apiTransportSettingsDnsOverHttpsGet: jasmine.Spy;
-    apiTransportSettingsDnsOverHttpsPatch: jasmine.Spy;
-    apiTransportSettingsDnsOverQuicGet: jasmine.Spy;
-    apiTransportSettingsDnsOverQuicPatch: jasmine.Spy;
-    apiTransportSettingsDnscryptGet: jasmine.Spy;
-    apiTransportSettingsDnscryptPatch: jasmine.Spy;
+    apiTransportSettingsPlainGet: Mock;
+    apiTransportSettingsPlainPatch: Mock;
+    apiTransportSettingsDnsOverTlsGet: Mock;
+    apiTransportSettingsDnsOverTlsPatch: Mock;
+    apiTransportSettingsDnsOverHttpsGet: Mock;
+    apiTransportSettingsDnsOverHttpsPatch: Mock;
+    apiTransportSettingsDnsOverQuicGet: Mock;
+    apiTransportSettingsDnsOverQuicPatch: Mock;
+    apiTransportSettingsDnscryptGet: Mock;
+    apiTransportSettingsDnscryptPatch: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent(configureApi?: () => void) {
-    apiSpy = jasmine.createSpyObj('TransportSettingsService', [
-      'apiTransportSettingsPlainGet',
-      'apiTransportSettingsPlainPatch',
-      'apiTransportSettingsDnsOverTlsGet',
-      'apiTransportSettingsDnsOverTlsPatch',
-      'apiTransportSettingsDnsOverHttpsGet',
-      'apiTransportSettingsDnsOverHttpsPatch',
-      'apiTransportSettingsDnsOverQuicGet',
-      'apiTransportSettingsDnsOverQuicPatch',
-      'apiTransportSettingsDnscryptGet',
-      'apiTransportSettingsDnscryptPatch',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    apiSpy = {
+      apiTransportSettingsPlainGet: vi.fn(),
+      apiTransportSettingsPlainPatch: vi.fn(),
+      apiTransportSettingsDnsOverTlsGet: vi.fn(),
+      apiTransportSettingsDnsOverTlsPatch: vi.fn(),
+      apiTransportSettingsDnsOverHttpsGet: vi.fn(),
+      apiTransportSettingsDnsOverHttpsPatch: vi.fn(),
+      apiTransportSettingsDnsOverQuicGet: vi.fn(),
+      apiTransportSettingsDnsOverQuicPatch: vi.fn(),
+      apiTransportSettingsDnscryptGet: vi.fn(),
+      apiTransportSettingsDnscryptPatch: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    apiSpy.apiTransportSettingsPlainGet.and.returnValue(
+    apiSpy.apiTransportSettingsPlainGet.mockReturnValue(
       of({
         port: 53,
         listenAddresses: ['127.0.0.1', '::1'],
@@ -53,7 +54,7 @@ describe('TransportSettingsComponent', () => {
         maxConcurrentTcpConnections: 512,
       }),
     );
-    apiSpy.apiTransportSettingsDnsOverTlsGet.and.returnValue(
+    apiSpy.apiTransportSettingsDnsOverTlsGet.mockReturnValue(
       of({
         enable: false,
         port: 853,
@@ -68,10 +69,10 @@ describe('TransportSettingsComponent', () => {
         },
       }),
     );
-    apiSpy.apiTransportSettingsDnsOverHttpsGet.and.returnValue(
+    apiSpy.apiTransportSettingsDnsOverHttpsGet.mockReturnValue(
       of({ enable: false, path: '/dns-query', maxMessageSizeBytes: 65535 }),
     );
-    apiSpy.apiTransportSettingsDnsOverQuicGet.and.returnValue(
+    apiSpy.apiTransportSettingsDnsOverQuicGet.mockReturnValue(
       of({
         enable: false,
         port: 853,
@@ -87,7 +88,7 @@ describe('TransportSettingsComponent', () => {
         },
       }),
     );
-    apiSpy.apiTransportSettingsDnscryptGet.and.returnValue(
+    apiSpy.apiTransportSettingsDnscryptGet.mockReturnValue(
       of({
         enable: false,
         port: 5443,
@@ -112,7 +113,7 @@ describe('TransportSettingsComponent', () => {
 
     // The write footer sits behind `*appIfPermission`, so the specs that read the Save button need
     // the permission granted before the first render.
-    spyOn(TestBed.inject(AuthService), 'hasPermission').and.returnValue(true);
+    vi.spyOn(TestBed.inject(AuthService), 'hasPermission').mockReturnValue(true);
 
     const fixture = TestBed.createComponent(TransportSettingsComponent);
     fixture.detectChanges();
@@ -130,13 +131,13 @@ describe('TransportSettingsComponent', () => {
     expect(apiSpy.apiTransportSettingsDnsOverQuicGet).toHaveBeenCalled();
     expect(apiSpy.apiTransportSettingsDnscryptGet).toHaveBeenCalled();
     expect(fixture.componentInstance.plainForm.controls.port.value).toBe(53);
-    expect(fixture.componentInstance.dnsOverTlsForm.controls.enable.value).toBeFalse();
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.dnsOverTlsForm.controls.enable.value).toBe(false);
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('savePlain() PATCHes the restart-required fields, then surfaces the note', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiTransportSettingsPlainPatch.and.returnValue(
+      apiSpy.apiTransportSettingsPlainPatch.mockReturnValue(
         of({
           note: 'Written to the configuration file. This setting is read once, at startup, so a restart is required before this change takes effect.',
         }),
@@ -147,16 +148,16 @@ describe('TransportSettingsComponent', () => {
     await fixture.componentInstance.savePlain();
 
     expect(apiSpy.apiTransportSettingsPlainPatch).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({ port: 53, maxConcurrentTcpConnections: 256 }),
+      body: expect.objectContaining({ port: 53, maxConcurrentTcpConnections: 256 }),
     });
     expect(notificationSpy.success).toHaveBeenCalledWith(
-      jasmine.stringContaining('restart is required'),
+      expect.stringContaining('restart is required'),
     );
   });
 
   it('saveDnsOverTls() PATCHes only enable when it alone changed, and shows the hot note', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiTransportSettingsDnsOverTlsPatch.and.returnValue(
+      apiSpy.apiTransportSettingsDnsOverTlsPatch.mockReturnValue(
         of({
           note: "Written to the configuration file, and the underlying transport listener was started or stopped to match -- this transport's enabled/disabled state took effect immediately, no restart required.",
         }),
@@ -172,13 +173,13 @@ describe('TransportSettingsComponent', () => {
       body: { enable: true },
     });
     expect(notificationSpy.success).toHaveBeenCalledWith(
-      jasmine.stringContaining('took effect immediately'),
+      expect.stringContaining('took effect immediately'),
     );
   });
 
   it('saveDnsOverTls() sends the whole certificate when one certificate field changed, without a blank pfxPassword', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiTransportSettingsDnsOverTlsPatch.and.returnValue(of({ note: 'ok' }));
+      apiSpy.apiTransportSettingsDnsOverTlsPatch.mockReturnValue(of({ note: 'ok' }));
     });
 
     fixture.componentInstance.dnsOverTlsForm.patchValue({
@@ -200,48 +201,48 @@ describe('TransportSettingsComponent', () => {
 
     // The blank pfxPassword is left out of the certificate, not sent as an empty string that
     // would clear the stored password.
-    const body = apiSpy.apiTransportSettingsDnsOverTlsPatch.calls.mostRecent().args[0].body;
-    expect('pfxPassword' in body.certificate).toBeFalse();
+    const body = apiSpy.apiTransportSettingsDnsOverTlsPatch.mock.lastCall![0].body;
+    expect('pfxPassword' in body.certificate).toBe(false);
   });
 
   it('saveDnsOverTls() includes pfxPassword when the operator actually typed one', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiTransportSettingsDnsOverTlsPatch.and.returnValue(of({ note: 'ok' }));
+      apiSpy.apiTransportSettingsDnsOverTlsPatch.mockReturnValue(of({ note: 'ok' }));
     });
 
     fixture.componentInstance.dnsOverTlsForm.patchValue({ pfxPassword: 'a-real-password' });
     await fixture.componentInstance.saveDnsOverTls();
 
-    const body = apiSpy.apiTransportSettingsDnsOverTlsPatch.calls.mostRecent().args[0].body;
+    const body = apiSpy.apiTransportSettingsDnsOverTlsPatch.mock.lastCall![0].body;
     expect(Object.keys(body)).toEqual(['certificate']);
     expect(body.certificate.pfxPassword).toBe('a-real-password');
   });
 
   it('saveDnsOverTls() clears the typed password and moves the baseline, so it is not sent again', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiTransportSettingsDnsOverTlsPatch.and.returnValue(of({ note: 'ok' }));
+      apiSpy.apiTransportSettingsDnsOverTlsPatch.mockReturnValue(of({ note: 'ok' }));
     });
     const component = fixture.componentInstance;
 
     component.dnsOverTlsForm.patchValue({ pfxPassword: 'a-real-password' });
-    expect(component.hasUnsavedSettings()).toBeTrue();
+    expect(component.hasUnsavedSettings()).toBe(true);
     await component.saveDnsOverTls();
 
     expect(component.dnsOverTlsForm.controls.pfxPassword.value).toBe('');
-    expect(component.dnsOverTlsHasChanges()).toBeFalse();
-    expect(component.hasUnsavedSettings()).toBeFalse();
+    expect(component.dnsOverTlsHasChanges()).toBe(false);
+    expect(component.hasUnsavedSettings()).toBe(false);
 
     component.dnsOverTlsForm.patchValue({ port: 8853 });
     await component.saveDnsOverTls();
 
-    expect(apiSpy.apiTransportSettingsDnsOverTlsPatch.calls.mostRecent().args[0]).toEqual({
+    expect(apiSpy.apiTransportSettingsDnsOverTlsPatch.mock.lastCall![0]).toEqual({
       body: { port: 8853 },
     });
   });
 
   it('saveDnsOverHttps() PATCHes only the edited field', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiTransportSettingsDnsOverHttpsPatch.and.returnValue(of({ note: 'ok' }));
+      apiSpy.apiTransportSettingsDnsOverHttpsPatch.mockReturnValue(of({ note: 'ok' }));
     });
 
     fixture.componentInstance.dnsOverHttpsForm.patchValue({ path: '/doh' });
@@ -250,12 +251,12 @@ describe('TransportSettingsComponent', () => {
     expect(apiSpy.apiTransportSettingsDnsOverHttpsPatch).toHaveBeenCalledWith({
       body: { path: '/doh' },
     });
-    expect(fixture.componentInstance.dnsOverHttpsHasChanges()).toBeFalse();
+    expect(fixture.componentInstance.dnsOverHttpsHasChanges()).toBe(false);
   });
 
   it('saveDnsOverQuic() loads the connection limit and sends only an edited value, and rejects 0', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiTransportSettingsDnsOverQuicPatch.and.returnValue(of({ note: 'ok' }));
+      apiSpy.apiTransportSettingsDnsOverQuicPatch.mockReturnValue(of({ note: 'ok' }));
     });
 
     expect(fixture.componentInstance.dnsOverQuicForm.controls.maxConcurrentConnections.value).toBe(
@@ -263,7 +264,7 @@ describe('TransportSettingsComponent', () => {
     );
 
     fixture.componentInstance.dnsOverQuicForm.patchValue({ maxConcurrentConnections: 0 });
-    expect(fixture.componentInstance.dnsOverQuicForm.invalid).toBeTrue();
+    expect(fixture.componentInstance.dnsOverQuicForm.invalid).toBe(true);
 
     fixture.componentInstance.dnsOverQuicForm.patchValue({ maxConcurrentConnections: 64 });
     await fixture.componentInstance.saveDnsOverQuic();
@@ -275,7 +276,7 @@ describe('TransportSettingsComponent', () => {
 
   it('saveDnsOverQuic() sends enable alone so the note is the hot one', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiTransportSettingsDnsOverQuicPatch.and.returnValue(of({ note: 'ok' }));
+      apiSpy.apiTransportSettingsDnsOverQuicPatch.mockReturnValue(of({ note: 'ok' }));
     });
 
     fixture.componentInstance.dnsOverQuicForm.patchValue({ enable: true });
@@ -288,7 +289,7 @@ describe('TransportSettingsComponent', () => {
 
   it('saveDnsCrypt() sends the whole cipher list when one checkbox changed', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiTransportSettingsDnscryptPatch.and.returnValue(of({ note: 'ok' }));
+      apiSpy.apiTransportSettingsDnscryptPatch.mockReturnValue(of({ note: 'ok' }));
     });
 
     fixture.componentInstance.dnsCryptForm.patchValue({ esVersionXSalsa20Poly1305: false });
@@ -302,7 +303,7 @@ describe('TransportSettingsComponent', () => {
 
   it('saveDnsCrypt() sends a scalar edit alone', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiTransportSettingsDnscryptPatch.and.returnValue(of({ note: 'ok' }));
+      apiSpy.apiTransportSettingsDnscryptPatch.mockReturnValue(of({ note: 'ok' }));
     });
 
     fixture.componentInstance.dnsCryptForm.patchValue({ providerName: '2.dnscrypt-cert.example' });
@@ -334,19 +335,19 @@ describe('TransportSettingsComponent', () => {
 
     for (const id of ['dot-port', 'doh-path', 'doq-port', 'dnscrypt-port']) {
       const button = saveButton(id);
-      expect(button.disabled).withContext(id).toBeTrue();
-      expect(button.title).withContext(id).toBe('No changes to save');
+      expect(button.disabled, id).toBe(true);
+      expect(button.title, id).toBe('No changes to save');
     }
 
     component.dnsCryptForm.patchValue({ port: 5444 });
     fixture.detectChanges();
-    expect(saveButton('dnscrypt-port').disabled).toBeFalse();
-    expect(saveButton('doh-path').disabled).toBeTrue();
+    expect(saveButton('dnscrypt-port').disabled).toBe(false);
+    expect(saveButton('doh-path').disabled).toBe(true);
   });
 
   it('shows an error message when loading fails', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiTransportSettingsPlainGet.and.returnValue(
+      apiSpy.apiTransportSettingsPlainGet.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 500, error: 'boom' })),
       );
     });
@@ -356,7 +357,7 @@ describe('TransportSettingsComponent', () => {
 
   it('shows a per-card error message when saving DNSCrypt fails', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiTransportSettingsDnscryptPatch.and.returnValue(
+      apiSpy.apiTransportSettingsDnscryptPatch.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 400, error: 'bad provider name' })),
       );
     });
@@ -368,7 +369,7 @@ describe('TransportSettingsComponent', () => {
   });
   it("loads each transport's listen addresses one per line, and sends them back as an array", async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiTransportSettingsPlainPatch.and.returnValue(of({ note: 'Saved.' }));
+      apiSpy.apiTransportSettingsPlainPatch.mockReturnValue(of({ note: 'Saved.' }));
     });
     const component = fixture.componentInstance;
 
@@ -378,16 +379,16 @@ describe('TransportSettingsComponent', () => {
     await component.savePlain();
 
     expect(apiSpy.apiTransportSettingsPlainPatch).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({ listenAddresses: ['192.168.1.1', '::1'] }),
+      body: expect.objectContaining({ listenAddresses: ['192.168.1.1', '::1'] }),
     });
   });
 
   it('sends an empty list, meaning every address, when the field is cleared', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiTransportSettingsDnsOverTlsGet.and.returnValue(
+      apiSpy.apiTransportSettingsDnsOverTlsGet.mockReturnValue(
         of({ enable: false, port: 853, listenAddresses: ['192.0.2.1'] }),
       );
-      apiSpy.apiTransportSettingsDnsOverTlsPatch.and.returnValue(of({ note: 'Saved.' }));
+      apiSpy.apiTransportSettingsDnsOverTlsPatch.mockReturnValue(of({ note: 'Saved.' }));
     });
 
     fixture.componentInstance.dnsOverTlsForm.patchValue({ listenAddresses: '   ' });

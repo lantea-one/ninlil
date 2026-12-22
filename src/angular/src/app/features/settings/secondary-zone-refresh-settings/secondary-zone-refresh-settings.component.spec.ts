@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -15,19 +16,19 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('SecondaryZoneRefreshSettingsComponent', () => {
   let apiSpy: {
-    apiSecondaryZoneRefreshSettingsGet: jasmine.Spy;
-    apiSecondaryZoneRefreshSettingsPatch: jasmine.Spy;
+    apiSecondaryZoneRefreshSettingsGet: Mock;
+    apiSecondaryZoneRefreshSettingsPatch: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent(configureApi?: () => void) {
-    apiSpy = jasmine.createSpyObj('SecondaryZoneRefreshSettingsService', [
-      'apiSecondaryZoneRefreshSettingsGet',
-      'apiSecondaryZoneRefreshSettingsPatch',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    apiSpy = {
+      apiSecondaryZoneRefreshSettingsGet: vi.fn(),
+      apiSecondaryZoneRefreshSettingsPatch: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    apiSpy.apiSecondaryZoneRefreshSettingsGet.and.returnValue(
+    apiSpy.apiSecondaryZoneRefreshSettingsGet.mockReturnValue(
       of({ pollInterval: '00:00:15', defaultRetryInterval: '00:00:30' }),
     );
     configureApi?.();
@@ -52,12 +53,12 @@ describe('SecondaryZoneRefreshSettingsComponent', () => {
 
     expect(apiSpy.apiSecondaryZoneRefreshSettingsGet).toHaveBeenCalled();
     expect(fixture.componentInstance.form.controls.pollInterval.value).toBe('00:00:15');
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('save() PATCHes the full form, then surfaces the hot-reloaded note', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiSecondaryZoneRefreshSettingsPatch.and.returnValue(
+      apiSpy.apiSecondaryZoneRefreshSettingsPatch.mockReturnValue(
         of({ note: 'Written to the configuration file. ... no restart required.' }),
       );
     });
@@ -66,16 +67,16 @@ describe('SecondaryZoneRefreshSettingsComponent', () => {
     await fixture.componentInstance.save();
 
     expect(apiSpy.apiSecondaryZoneRefreshSettingsPatch).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({ pollInterval: '00:00:05' }),
+      body: expect.objectContaining({ pollInterval: '00:00:05' }),
     });
     expect(notificationSpy.success).toHaveBeenCalledWith(
-      jasmine.stringContaining('no restart required'),
+      expect.stringContaining('no restart required'),
     );
   });
 
   it('shows an error message when saving fails', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiSecondaryZoneRefreshSettingsPatch.and.returnValue(
+      apiSpy.apiSecondaryZoneRefreshSettingsPatch.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 400, error: 'bad value' })),
       );
     });

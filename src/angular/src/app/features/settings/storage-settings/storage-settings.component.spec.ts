@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
@@ -18,12 +19,12 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('StorageSettingsComponent', () => {
   let apiSpy: {
-    apiStorageGet: jasmine.Spy;
-    apiStorageSwitchPost: jasmine.Spy;
-    apiStorageSwitchDelete: jasmine.Spy;
+    apiStorageGet: Mock;
+    apiStorageSwitchPost: Mock;
+    apiStorageSwitchDelete: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
-  let authSpy: { hasPermission: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
+  let authSpy: { hasPermission: Mock };
 
   const allEngines = [
     StorageEngineEnum.Sqlite,
@@ -37,16 +38,16 @@ describe('StorageSettingsComponent', () => {
     canManage?: boolean;
     status?: StorageStatus;
   }) {
-    apiSpy = jasmine.createSpyObj('StorageService', [
-      'apiStorageGet',
-      'apiStorageSwitchPost',
-      'apiStorageSwitchDelete',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
-    authSpy = jasmine.createSpyObj('AuthService', ['hasPermission']);
-    authSpy.hasPermission.and.returnValue(options?.canManage ?? true);
+    apiSpy = {
+      apiStorageGet: vi.fn(),
+      apiStorageSwitchPost: vi.fn(),
+      apiStorageSwitchDelete: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
+    authSpy = { hasPermission: vi.fn() };
+    authSpy.hasPermission.mockReturnValue(options?.canManage ?? true);
 
-    apiSpy.apiStorageGet.and.returnValue(
+    apiSpy.apiStorageGet.mockReturnValue(
       of(
         options?.status ?? { engine: StorageEngineEnum.Sqlite, switchSupportedEngines: allEngines },
       ),
@@ -72,7 +73,7 @@ describe('StorageSettingsComponent', () => {
   it('offers no switch form when the status fails to load', async () => {
     const fixture = await createComponent({
       configureApi: () =>
-        apiSpy.apiStorageGet.and.returnValue(throwError(() => new Error('status failed'))),
+        apiSpy.apiStorageGet.mockReturnValue(throwError(() => new Error('status failed'))),
     });
     const element: HTMLElement = fixture.nativeElement;
 
@@ -90,20 +91,20 @@ describe('StorageSettingsComponent', () => {
 
     expect(apiSpy.apiStorageGet).toHaveBeenCalled();
     expect(fixture.componentInstance.status()?.engine).toBe(StorageEngineEnum.Sqlite);
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('the sqlite file path is required by default, and the form is valid once it is filled in', async () => {
     const fixture = await createComponent();
 
-    expect(fixture.componentInstance.form.valid).toBeFalse();
+    expect(fixture.componentInstance.form.valid).toBe(false);
 
     fixture.componentInstance.form.patchValue({
       targetEngine: StorageEngineEnum.Sqlite,
       sqliteFilePath: '/var/lib/ninlil/new.sqlite3',
     });
 
-    expect(fixture.componentInstance.form.valid).toBeTrue();
+    expect(fixture.componentInstance.form.valid).toBe(true);
   });
 
   it('switching targetEngine to PostgreSql requires host/database name/username/ssl mode, not the sqlite file path', async () => {
@@ -112,9 +113,9 @@ describe('StorageSettingsComponent', () => {
     fixture.componentInstance.form.controls.targetEngine.setValue(StorageEngineEnum.PostgreSql);
 
     // The sqlite-only field is no longer required once a different engine is selected.
-    expect(fixture.componentInstance.form.controls.sqliteFilePath.valid).toBeTrue();
+    expect(fixture.componentInstance.form.controls.sqliteFilePath.valid).toBe(true);
     // The PostgreSQL fields are required until filled in.
-    expect(fixture.componentInstance.form.valid).toBeFalse();
+    expect(fixture.componentInstance.form.valid).toBe(false);
 
     fixture.componentInstance.form.patchValue({
       postgreSqlHost: 'db.example.internal',
@@ -122,7 +123,7 @@ describe('StorageSettingsComponent', () => {
       postgreSqlUserName: 'ninlil_app',
     });
 
-    expect(fixture.componentInstance.form.valid).toBeTrue();
+    expect(fixture.componentInstance.form.valid).toBe(true);
   });
 
   it('a PostgreSQL port outside 1-65535 is rejected client-side', async () => {
@@ -136,18 +137,18 @@ describe('StorageSettingsComponent', () => {
       postgreSqlPort: 70000,
     });
 
-    expect(fixture.componentInstance.form.valid).toBeFalse();
+    expect(fixture.componentInstance.form.valid).toBe(false);
 
     fixture.componentInstance.form.patchValue({ postgreSqlPort: 5432 });
 
-    expect(fixture.componentInstance.form.valid).toBeTrue();
+    expect(fixture.componentInstance.form.valid).toBe(true);
   });
 
   it('switchEngine() posts only the structured section matching the target engine and shows the server note as the toast', async () => {
     const note = 'Set NINLIL_STORAGE_ENGINE and restart Ninlil.';
     const fixture = await createComponent({
       configureApi: () => {
-        apiSpy.apiStorageSwitchPost.and.returnValue(
+        apiSpy.apiStorageSwitchPost.mockReturnValue(
           of({
             targetEngine: StorageEngineEnum.PostgreSql,
             appliesAutomatically: false,
@@ -190,7 +191,7 @@ describe('StorageSettingsComponent', () => {
   it('warns that the copy replaces data when the target already holds Ninlil data', async () => {
     const fixture = await createComponent({
       configureApi: () => {
-        apiSpy.apiStorageSwitchPost.and.returnValue(
+        apiSpy.apiStorageSwitchPost.mockReturnValue(
           of({ targetEngine: StorageEngineEnum.Sqlite, targetHasData: true, note: 'Restart.' }),
         );
       },
@@ -209,7 +210,7 @@ describe('StorageSettingsComponent', () => {
   it('shows no data warning when the target is empty', async () => {
     const fixture = await createComponent({
       configureApi: () => {
-        apiSpy.apiStorageSwitchPost.and.returnValue(
+        apiSpy.apiStorageSwitchPost.mockReturnValue(
           of({ targetEngine: StorageEngineEnum.Sqlite, targetHasData: false, note: 'Restart.' }),
         );
       },
@@ -260,9 +261,9 @@ describe('StorageSettingsComponent', () => {
     it('Cancel sends DELETE and reloads the status', async () => {
       const fixture = await createComponent({
         status: pendingStatus,
-        configureApi: () => apiSpy.apiStorageSwitchDelete.and.returnValue(of(null)),
+        configureApi: () => apiSpy.apiStorageSwitchDelete.mockReturnValue(of(null)),
       });
-      apiSpy.apiStorageGet.and.returnValue(
+      apiSpy.apiStorageGet.mockReturnValue(
         of({ engine: StorageEngineEnum.Sqlite, switchSupportedEngines: allEngines }),
       );
 
@@ -324,7 +325,7 @@ describe('StorageSettingsComponent', () => {
       'A read replica or cluster setting is configured; remove it, switch, then configure it again.';
     const fixture = await createComponent({
       configureApi: () => {
-        apiSpy.apiStorageSwitchPost.and.returnValue(
+        apiSpy.apiStorageSwitchPost.mockReturnValue(
           throwError(() => new HttpErrorResponse({ status: 400, error: message })),
         );
       },
@@ -470,7 +471,7 @@ describe('StorageSettingsComponent', () => {
   it('shows an error message when the switch fails', async () => {
     const fixture = await createComponent({
       configureApi: () => {
-        apiSpy.apiStorageSwitchPost.and.returnValue(
+        apiSpy.apiStorageSwitchPost.mockReturnValue(
           throwError(() => new HttpErrorResponse({ status: 400, error: 'unreachable target' })),
         );
       },
@@ -495,6 +496,6 @@ describe('StorageSettingsComponent', () => {
     await fixture.componentInstance.switchEngine();
 
     expect(apiSpy.apiStorageSwitchPost).not.toHaveBeenCalled();
-    expect(fixture.componentInstance.canManage()).toBeFalse();
+    expect(fixture.componentInstance.canManage()).toBe(false);
   });
 });

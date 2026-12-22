@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -15,19 +16,19 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('AdminLoginRateLimitSettingsComponent', () => {
   let apiSpy: {
-    apiAdminLoginRateLimitSettingsGet: jasmine.Spy;
-    apiAdminLoginRateLimitSettingsPatch: jasmine.Spy;
+    apiAdminLoginRateLimitSettingsGet: Mock;
+    apiAdminLoginRateLimitSettingsPatch: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent(configureApi?: () => void) {
-    apiSpy = jasmine.createSpyObj('AdminLoginRateLimitSettingsService', [
-      'apiAdminLoginRateLimitSettingsGet',
-      'apiAdminLoginRateLimitSettingsPatch',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    apiSpy = {
+      apiAdminLoginRateLimitSettingsGet: vi.fn(),
+      apiAdminLoginRateLimitSettingsPatch: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    apiSpy.apiAdminLoginRateLimitSettingsGet.and.returnValue(
+    apiSpy.apiAdminLoginRateLimitSettingsGet.mockReturnValue(
       of({
         enable: true,
         permitLimit: 5,
@@ -55,15 +56,15 @@ describe('AdminLoginRateLimitSettingsComponent', () => {
     const fixture = await createComponent();
 
     expect(apiSpy.apiAdminLoginRateLimitSettingsGet).toHaveBeenCalled();
-    expect(fixture.componentInstance.form.controls.enable.value).toBeTrue();
+    expect(fixture.componentInstance.form.controls.enable.value).toBe(true);
     expect(fixture.componentInstance.form.controls.permitLimit.value).toBe(5);
     expect(fixture.componentInstance.form.controls.window.value).toBe('00:05:00');
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('save() PATCHes the full form, then surfaces the restart-required note', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiAdminLoginRateLimitSettingsPatch.and.returnValue(
+      apiSpy.apiAdminLoginRateLimitSettingsPatch.mockReturnValue(
         of({ note: 'Written to the configuration file. ... a restart is required.' }),
       );
     });
@@ -72,16 +73,16 @@ describe('AdminLoginRateLimitSettingsComponent', () => {
     await fixture.componentInstance.save();
 
     expect(apiSpy.apiAdminLoginRateLimitSettingsPatch).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({ permitLimit: 3, enable: true, window: '00:05:00' }),
+      body: expect.objectContaining({ permitLimit: 3, enable: true, window: '00:05:00' }),
     });
     expect(notificationSpy.success).toHaveBeenCalledWith(
-      jasmine.stringContaining('a restart is required'),
+      expect.stringContaining('a restart is required'),
     );
   });
 
   it('shows an error message when saving fails', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiAdminLoginRateLimitSettingsPatch.and.returnValue(
+      apiSpy.apiAdminLoginRateLimitSettingsPatch.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 400, error: 'bad value' })),
       );
     });
@@ -93,7 +94,7 @@ describe('AdminLoginRateLimitSettingsComponent', () => {
 
   it('does not submit an invalid form (permitLimit below the minimum)', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiAdminLoginRateLimitSettingsPatch.and.returnValue(
+      apiSpy.apiAdminLoginRateLimitSettingsPatch.mockReturnValue(
         of({ note: 'Written to the configuration file.' }),
       );
     });

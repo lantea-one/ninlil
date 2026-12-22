@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -16,19 +17,16 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('ClientPresenceSettingsComponent', () => {
   let apiSpy: {
-    apiClientPresenceSettingsGet: jasmine.Spy;
-    apiClientPresenceSettingsPatch: jasmine.Spy;
+    apiClientPresenceSettingsGet: Mock;
+    apiClientPresenceSettingsPatch: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent(configureApi?: () => void) {
-    apiSpy = jasmine.createSpyObj('ClientPresenceSettingsService', [
-      'apiClientPresenceSettingsGet',
-      'apiClientPresenceSettingsPatch',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    apiSpy = { apiClientPresenceSettingsGet: vi.fn(), apiClientPresenceSettingsPatch: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    apiSpy.apiClientPresenceSettingsGet.and.returnValue(
+    apiSpy.apiClientPresenceSettingsGet.mockReturnValue(
       of({
         onlineWindow: '00:05:00',
         flushInterval: '00:00:30',
@@ -59,13 +57,13 @@ describe('ClientPresenceSettingsComponent', () => {
 
     expect(apiSpy.apiClientPresenceSettingsGet).toHaveBeenCalled();
     expect(form.controls.onlineWindow.value).toBe('00:05:00');
-    expect(form.controls.enableNeighborTableSignal.value).toBeFalse();
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(form.controls.enableNeighborTableSignal.value).toBe(false);
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('PATCHes every field and shows the backend note on save', async () => {
     const fixture = await createComponent(() =>
-      apiSpy.apiClientPresenceSettingsPatch.and.returnValue(of({ note: 'Applied live.' })),
+      apiSpy.apiClientPresenceSettingsPatch.mockReturnValue(of({ note: 'Applied live.' })),
     );
     fixture.componentInstance.form.controls.onlineWindow.setValue('00:30:00');
 
@@ -88,13 +86,13 @@ describe('ClientPresenceSettingsComponent', () => {
 
     await fixture.componentInstance.save();
 
-    expect(fixture.componentInstance.form.invalid).toBeTrue();
+    expect(fixture.componentInstance.form.invalid).toBe(true);
     expect(apiSpy.apiClientPresenceSettingsPatch).not.toHaveBeenCalled();
   });
 
   it('surfaces a backend rejection as an error banner', async () => {
     const fixture = await createComponent(() =>
-      apiSpy.apiClientPresenceSettingsPatch.and.returnValue(
+      apiSpy.apiClientPresenceSettingsPatch.mockReturnValue(
         throwError(
           () =>
             new HttpErrorResponse({
