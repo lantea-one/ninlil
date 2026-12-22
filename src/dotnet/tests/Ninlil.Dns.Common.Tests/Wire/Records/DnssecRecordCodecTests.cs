@@ -11,6 +11,9 @@ namespace Ninlil.Dns.Common.Tests.Wire.Records;
 /// </summary>
 public class DnssecRecordCodecTests
 {
+    /// <summary>
+    ///     Preserves the DS key tag, algorithm, digest type and digest across the wire round trip.
+    /// </summary>
     [Fact]
     public void DsRoundTripsThroughItsOwnCodec()
     {
@@ -23,6 +26,10 @@ public class DnssecRecordCodecTests
         Assert.Equal(ds, decoded);
     }
 
+    /// <summary>
+    ///     Uses the same RDATA and model for DS and CDS while the registry keeps distinct record
+    ///     types.
+    /// </summary>
     [Fact]
     public void CdsSharesDsExactWireShapeAsDistinctRecordType()
     {
@@ -46,6 +53,9 @@ public class DnssecRecordCodecTests
         Assert.Equal(dsCodec.DataType, cdsCodec.DataType);
     }
 
+    /// <summary>
+    ///     Preserves key flags and checks the protocol octet required by RFC 4034 §2.1.2.
+    /// </summary>
     [Theory]
     [InlineData(true, true)]
     [InlineData(true, false)]
@@ -69,6 +79,9 @@ public class DnssecRecordCodecTests
         Assert.Equal(key, decoded);
     }
 
+    /// <summary>
+    ///     Produces identical RDATA for DNSKEY and CDNSKEY when they carry the same key fields.
+    /// </summary>
     [Fact]
     public void CdnsKeySharesDnsKeyExactWireShape()
     {
@@ -86,6 +99,10 @@ public class DnssecRecordCodecTests
         Assert.Equal(dnsKeyWire, cdnsKeyWire);
     }
 
+    /// <summary>
+    ///     Recovers signature fields and checks that the signer name starts with an uncompressed
+    ///     label.
+    /// </summary>
     [Fact]
     public void RrSigRoundTripsAndSignerNameIsUncompressed()
     {
@@ -112,6 +129,10 @@ public class DnssecRecordCodecTests
         Assert.True((wire[18] & 0xC0) == 0 || wire[18] == 0);
     }
 
+    /// <summary>
+    ///     Preserves the NSEC successor name and the resource record types across two bitmap
+    ///     windows.
+    /// </summary>
     [Fact]
     public void NsecRoundTripsAcrossTwoBitmapWindows()
     {
@@ -134,6 +155,7 @@ public class DnssecRecordCodecTests
         Assert.Equal(types.OrderBy(t => (int)t), decoded.Types.OrderBy(t => (int)t));
     }
 
+    /// <summary>Compares the encoded type window directly with its expected bytes.</summary>
     [Fact]
     public void NsecBitmapMatchesHandVerifiedBytesForASimpleTypeSet()
     {
@@ -151,6 +173,9 @@ public class DnssecRecordCodecTests
         Assert.Equal(new byte[] { 0x00, 0x01, 0x60 }, bitmap);
     }
 
+    /// <summary>
+    ///     Keeps salt, type entries and the Opt-Out bit through encoding and decoding.
+    /// </summary>
     [Fact]
     public void Nsec3RoundTripsWithOptOutSaltAndTypes()
     {
@@ -173,6 +198,7 @@ public class DnssecRecordCodecTests
         Assert.Equal(nsec3, decoded);
     }
 
+    /// <summary>Handles empty salt and type fields with Opt-Out disabled.</summary>
     [Fact]
     public void Nsec3WithNoSaltNoOptOutAndNoTypesStillRoundTrips()
     {
@@ -187,6 +213,10 @@ public class DnssecRecordCodecTests
 
     // RFC 5155 §3.1.2: the Flags octet sits at offset 1. Only bit 0 (Opt-Out) is defined, but the
     // other bits survive a round trip so a validator can ignore the record (RFC 5155 §8.2).
+    /// <summary>
+    ///     Preserves the full flags byte and derives Opt-Out and validity from its bits.
+    /// </summary>
+    /// <param name="flags">The entire flags byte read from RDATA.</param>
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
@@ -224,6 +254,10 @@ public class DnssecRecordCodecTests
 
     // RFC 5155 §4.1.2: NSEC3PARAM with a nonzero Flags value must be ignored, so the value has to
     // survive decoding.
+    /// <summary>
+    ///     Preserves the full parameter flags byte and marks nonzero values invalid.
+    /// </summary>
+    /// <param name="flags">The parameter flags byte read from RDATA.</param>
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
@@ -243,6 +277,9 @@ public class DnssecRecordCodecTests
         );
     }
 
+    /// <summary>
+    ///     Keeps the full flags value in JSON and accepts the Boolean-only Opt-Out form.
+    /// </summary>
     [Fact]
     public void Nsec3Json_RoundTripsFlagsAndStillReadsIsOptOutAlone()
     {
@@ -262,6 +299,9 @@ public class DnssecRecordCodecTests
         Assert.Equal(1, optOutOnly.Flags);
     }
 
+    /// <summary>
+    ///     Checks the fixed header and salt width as well as the parameter values after decoding.
+    /// </summary>
     [Fact]
     public void Nsec3ParamRoundTrips()
     {

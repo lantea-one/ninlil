@@ -17,6 +17,7 @@ public class DnsNameJsonConverterTests
         Converters = { new DnsNameJsonConverter() },
     };
 
+    /// <summary>Carries the parser's empty-label diagnostic through deserialization.</summary>
     [Theory]
     [InlineData("a..b.")]
     [InlineData(".a.")]
@@ -25,18 +26,28 @@ public class DnsNameJsonConverterTests
         AssertRejected(name);
     }
 
+    /// <summary>
+    ///     Keeps the parser's label-width diagnostic when a label exceeds the 63-octet limit.
+    /// </summary>
     [Fact]
     public void Read_WithA64OctetLabel_ThrowsJsonExceptionWithTheParseError()
     {
         AssertRejected($"{new string('a', 64)}.example.");
     }
 
+    /// <summary>
+    ///     Keeps the parser's name-width diagnostic when the full wire form exceeds 255 octets.
+    /// </summary>
     [Fact]
     public void Read_WithANameOver255Octets_ThrowsJsonExceptionWithTheParseError()
     {
         AssertRejected(string.Join('.', Enumerable.Repeat(new string('a', 62), 5)) + ".");
     }
 
+    /// <summary>
+    ///     Rejects a numeric token with a JSON string diagnostic without attempting DNS name
+    ///     parsing.
+    /// </summary>
     [Fact]
     public void Read_WithANumberToken_ThrowsJsonException()
     {
@@ -47,6 +58,10 @@ public class DnsNameJsonConverterTests
         Assert.Equal("A DNS name must be a JSON string.", exception.Message);
     }
 
+    /// <summary>
+    ///     Checks both the parsed DNS name and the subsequent serialized string for accepted
+    ///     presentation forms.
+    /// </summary>
     [Theory]
     [InlineData("www.example.")]
     [InlineData(".")]
@@ -63,6 +78,7 @@ public class DnsNameJsonConverterTests
         Assert.Equal(json, JsonSerializer.Serialize(read, Options));
     }
 
+    /// <summary>Preserves an absent name as null during JSON deserialization.</summary>
     [Fact]
     public void Read_WithJsonNull_ReturnsNull()
     {

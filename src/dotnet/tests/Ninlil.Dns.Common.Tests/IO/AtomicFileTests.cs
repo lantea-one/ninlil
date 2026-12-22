@@ -16,11 +16,15 @@ public sealed class AtomicFileTests : IDisposable
 
     private string TargetPath => Path.Combine(_directory, "target.bin");
 
+    /// <summary>Removes the temporary directory that isolates this test case's writes.</summary>
     public void Dispose() => TemporaryFiles.DeleteDirectory(_directory);
 
     private string[] TempFiles() =>
         [.. Directory.GetFiles(_directory, "*.tmp", SearchOption.AllDirectories)];
 
+    /// <summary>
+    ///     Replaces a longer existing file with the requested bytes and leaves no staging file.
+    /// </summary>
     [Fact]
     public void WrittenContentRoundTripsAndReplacesAnExistingFile()
     {
@@ -32,6 +36,10 @@ public sealed class AtomicFileTests : IDisposable
         Assert.Empty(TempFiles());
     }
 
+    /// <summary>
+    ///     Releases a reader that blocks delete sharing and checks that the replacement completes
+    ///     without temporary files.
+    /// </summary>
     [Fact]
     public async Task AWriteWaitsForAReaderThatBlocksDeleteSharingAndThenReplacesTheFile()
     {
@@ -53,6 +61,10 @@ public sealed class AtomicFileTests : IDisposable
         Assert.Empty(TempFiles());
     }
 
+    /// <summary>
+    ///     Fails with an I/O exception when a Windows reader holds the destination open through the
+    ///     retry period, and removes the staged file.
+    /// </summary>
     [Fact]
     public void AWriteGivesUpAfterABoundedWaitWhenAReaderNeverReleasesTheFile()
     {
@@ -76,6 +88,10 @@ public sealed class AtomicFileTests : IDisposable
         Assert.Empty(TempFiles());
     }
 
+    /// <summary>
+    ///     Writes readable bytes inside a missing directory hierarchy and cleans up the staging
+    ///     file.
+    /// </summary>
     [Fact]
     public async Task AsyncWriteRoundTripsAndCreatesMissingDirectories()
     {
@@ -91,6 +107,7 @@ public sealed class AtomicFileTests : IDisposable
         Assert.Empty(TempFiles());
     }
 
+    /// <summary>Gives a newly written Unix file only owner read and write permissions.</summary>
     [Fact]
     public void ANewOwnerOnlyFileIsMode0600()
     {
@@ -105,6 +122,9 @@ public sealed class AtomicFileTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Removes group and other read access when replacing a Unix file in owner-only mode.
+    /// </summary>
     [Fact]
     public void OwnerOnlyNarrowsAnExistingWiderFile()
     {
@@ -128,6 +148,10 @@ public sealed class AtomicFileTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Keeps group read permission through replacement and verifies that the file contains the
+    ///     new bytes.
+    /// </summary>
     [Fact]
     public void PreserveExistingKeepsAGroupReadableMode()
     {
@@ -144,6 +168,9 @@ public sealed class AtomicFileTests : IDisposable
         Assert.Equal(new byte[] { 2 }, File.ReadAllBytes(TargetPath));
     }
 
+    /// <summary>
+    ///     Uses owner-only permissions when there is no existing destination mode to preserve.
+    /// </summary>
     [Fact]
     public void PreserveExistingGives0600ToAFileThatDoesNotExistYet()
     {
@@ -158,6 +185,9 @@ public sealed class AtomicFileTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Keeps a newly created Unix directory private when creating its first owner-only file.
+    /// </summary>
     [Fact]
     public void AMissingDirectoryIsCreatedOwnerOnlyForOwnerOnlyFiles()
     {
@@ -174,6 +204,10 @@ public sealed class AtomicFileTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Discards uncommitted staged bytes and removes the staging file when the stage is
+    ///     disposed.
+    /// </summary>
     [Fact]
     public void ADisposedUncommittedStageLeavesTheTargetUnchangedAndNoTempFile()
     {
@@ -192,6 +226,10 @@ public sealed class AtomicFileTests : IDisposable
         Assert.Empty(TempFiles());
     }
 
+    /// <summary>
+    ///     Keeps the live destination readable with its existing content until the staged write
+    ///     commits.
+    /// </summary>
     [Fact]
     public void TheTargetIsUntouchedUntilCommit()
     {
@@ -210,6 +248,10 @@ public sealed class AtomicFileTests : IDisposable
         Assert.Empty(TempFiles());
     }
 
+    /// <summary>
+    ///     Uses a destination directory to force commit failure, then checks that the directory
+    ///     remains and the stage is cleaned up.
+    /// </summary>
     [Fact]
     public void AFailedCommitLeavesTheTargetIntactAndRemovesTheTempFile()
     {
@@ -224,6 +266,10 @@ public sealed class AtomicFileTests : IDisposable
         Assert.Empty(TempFiles());
     }
 
+    /// <summary>
+    ///     Shares a synchronization lock across equivalent path spellings and separates locks for
+    ///     different targets.
+    /// </summary>
     [Fact]
     public void ThePathLockIsTheSameInstanceForTwoSpellingsOfOnePath()
     {

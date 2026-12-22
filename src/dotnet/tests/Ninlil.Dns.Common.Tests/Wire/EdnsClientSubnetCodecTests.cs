@@ -13,6 +13,9 @@ namespace Ninlil.Dns.Common.Tests.Wire;
 /// </summary>
 public class EdnsClientSubnetCodecTests
 {
+    /// <summary>
+    ///     Keeps the IPv4 family and prefix widths after encoding only the selected network.
+    /// </summary>
     [Fact]
     public void EncodeThenTryDecodeRoundTripsAnIPv4Address()
     {
@@ -27,6 +30,9 @@ public class EdnsClientSubnetCodecTests
         Assert.Equal(0, data.ScopePrefixLength);
     }
 
+    /// <summary>
+    ///     Keeps the IPv6 family and prefix widths through a masked network round trip.
+    /// </summary>
     [Fact]
     public void EncodeThenTryDecodeRoundTripsAnIPv6Address()
     {
@@ -41,6 +47,7 @@ public class EdnsClientSubnetCodecTests
         Assert.Equal(19, data.ScopePrefixLength);
     }
 
+    /// <summary>Emits the EDNS option code that identifies Client Subnet data.</summary>
     [Fact]
     public void EncodeSetsTheOptionCodeToClientSubnet()
     {
@@ -53,6 +60,10 @@ public class EdnsClientSubnetCodecTests
         Assert.Equal((ushort)EdnsOptionCodeEnum.ClientSubnet, encoded.Code);
     }
 
+    /// <summary>Clears the unused low-order bits in the last significant address byte.</summary>
+    /// <param name="input">The full client address before masking.</param>
+    /// <param name="expectedMasked">The decoded address with host bits cleared.</param>
+    /// <param name="sourcePrefixLength">The number of source address bits to retain.</param>
     [Theory]
     [InlineData("192.0.2.255", "192.0.2.128", (byte)25)]
     [InlineData("192.0.2.255", "192.0.0.0", (byte)16)]
@@ -72,6 +83,10 @@ public class EdnsClientSubnetCodecTests
         Assert.Equal(IPAddress.Parse(expectedMasked), data.Address);
     }
 
+    /// <summary>
+    ///     Encodes the same network bytes for addresses whose only differences lie outside the
+    ///     source prefix.
+    /// </summary>
     [Fact]
     public void EncodeOfTwoAddressesDifferingOnlyPastTheSourcePrefixLengthEncodesIdentically()
     {
@@ -89,6 +104,9 @@ public class EdnsClientSubnetCodecTests
         Assert.Equal(first.Data, second.Data);
     }
 
+    /// <summary>
+    ///     Returns no decoded value when the payload does not contain a complete header.
+    /// </summary>
     [Fact]
     public void TryDecodeRejectsATruncatedPayload()
     {
@@ -100,6 +118,7 @@ public class EdnsClientSubnetCodecTests
         Assert.Null(data);
     }
 
+    /// <summary>Returns no subnet for an unrecognized address family.</summary>
     [Fact]
     public void TryDecodeRejectsAnUnrecognizedFamily()
     {
@@ -115,6 +134,9 @@ public class EdnsClientSubnetCodecTests
         Assert.Null(data);
     }
 
+    /// <summary>
+    ///     Rejects an out-of-range prefix because the selected family cannot represent it.
+    /// </summary>
     [Fact]
     public void TryDecodeRejectsASourcePrefixLengthExceedingTheFamilysMaximum()
     {
@@ -130,6 +152,9 @@ public class EdnsClientSubnetCodecTests
         Assert.Null(data);
     }
 
+    /// <summary>
+    ///     Rejects an address whose encoded byte count is inconsistent with its prefix length.
+    /// </summary>
     [Fact]
     public void TryDecodeRejectsAnAddressLengthThatDoesNotMatchTheSourcePrefixLength()
     {
@@ -145,6 +170,7 @@ public class EdnsClientSubnetCodecTests
         Assert.Null(data);
     }
 
+    /// <summary>Treats a missing option as an unsuccessful decode without a result.</summary>
     [Fact]
     public void TryDecodeRejectsANullOption()
     {

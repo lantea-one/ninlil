@@ -10,6 +10,10 @@ namespace Ninlil.Dns.Common.Tests.Net;
 /// </summary>
 public sealed class ClientIdentifierFormatTests
 {
+    /// <summary>
+    ///     Accepts the supported separator and case variants and compares each to the byte-
+    ///     preserving normal form.
+    /// </summary>
     [Theory]
     [InlineData("AA:BB:CC:DD:EE:FF", "aa:bb:cc:dd:ee:ff")]
     [InlineData("aa-bb-cc-dd-ee-ff", "aa:bb:cc:dd:ee:ff")]
@@ -31,6 +35,9 @@ public sealed class ClientIdentifierFormatTests
         Assert.Equal(expected, normalized);
     }
 
+    /// <summary>
+    ///     Leaves no normalized value when the input is outside the accepted identifier syntax.
+    /// </summary>
     [Theory]
     [InlineData(null)]
     [InlineData("")]
@@ -50,6 +57,10 @@ public sealed class ClientIdentifierFormatTests
         Assert.Null(normalized);
     }
 
+    /// <summary>
+    ///     Accepts the last identifier size that fits the canonical text column and rejects the
+    ///     next byte.
+    /// </summary>
     [Fact]
     public void TryNormalize_At85Bytes_IsAcceptedAnd86BytesAreRefused()
     {
@@ -61,14 +72,19 @@ public sealed class ClientIdentifierFormatTests
         Assert.False(ClientIdentifierFormat.TryNormalize(eightySix, out _));
     }
 
+    /// <summary>Compares the bytes independently of separator and case.</summary>
     [Fact]
     public void AreEqual_ForTwoSpellingsOfOneIdentifier_IsTrue() =>
         Assert.True(ClientIdentifierFormat.AreEqual("AA-BB", "aa:bb"));
 
+    /// <summary>Keeps a DHCP decline key distinct from a hexadecimal client identifier.</summary>
     [Fact]
     public void AreEqual_ForADeclineKeyAndAnIdentifierWithTheSameDigits_IsFalse() =>
         Assert.False(ClientIdentifierFormat.AreEqual("declined:10.0.0.5", "de:ce:d1:00:05"));
 
+    /// <summary>
+    ///     Keeps leading zeros and emits two lowercase hexadecimal digits per byte.
+    /// </summary>
     [Fact]
     public void Format_WritesLowercaseColonSeparatedHex() =>
         Assert.Equal("00:1b:ff", ClientIdentifierFormat.Format([0x00, 0x1b, 0xff]));

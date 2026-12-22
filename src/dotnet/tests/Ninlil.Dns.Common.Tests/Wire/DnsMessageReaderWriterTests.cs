@@ -10,6 +10,10 @@ namespace Ninlil.Dns.Common.Tests.Wire;
 /// </summary>
 public class DnsMessageReaderWriterTests
 {
+    /// <summary>
+    ///     Preserves the query identifier, recursion flag and question name when reading emitted
+    ///     bytes.
+    /// </summary>
     [Fact]
     public void AnOrdinaryMessageRoundTripsThroughWriteAndRead()
     {
@@ -132,6 +136,10 @@ public class DnsMessageReaderWriterTests
         return [.. bytes];
     }
 
+    /// <summary>
+    ///     Accepts a complete wire name at the maximum length, including its label length bytes and
+    ///     root terminator.
+    /// </summary>
     [Fact]
     public void ANameOf255OctetsIsAccepted()
     {
@@ -141,6 +149,10 @@ public class DnsMessageReaderWriterTests
         Assert.Equal(255, message.Questions[0].Name.WireLength);
     }
 
+    /// <summary>
+    ///     Rejects an otherwise complete wire name that exceeds the total name length limit by one
+    ///     octet.
+    /// </summary>
     [Fact]
     public void ANameOf256OctetsThrowsFormatException()
     {
@@ -149,6 +161,10 @@ public class DnsMessageReaderWriterTests
         );
     }
 
+    /// <summary>
+    ///     Enforces the full name length limit even when the reader follows no compression
+    ///     pointers.
+    /// </summary>
     [Fact]
     public void AVeryLongPointerFreeNameThrowsFormatException()
     {
@@ -158,6 +174,7 @@ public class DnsMessageReaderWriterTests
         );
     }
 
+    /// <summary>Rejects compression in the TSIG algorithm name field.</summary>
     [Fact]
     public void ATsigAlgorithmNameThatIsACompressionPointerThrowsFormatException()
     {
@@ -168,6 +185,9 @@ public class DnsMessageReaderWriterTests
         Assert.Throws<FormatException>(() => DnsMessageReader.Read(Message(0, 0, tsig)));
     }
 
+    /// <summary>
+    ///     Bounds each NAPTR character string to the bytes available in the record.
+    /// </summary>
     [Fact]
     public void ANaptrRecordWithATruncatedCharacterStringThrowsFormatException()
     {
@@ -179,6 +199,9 @@ public class DnsMessageReaderWriterTests
         Assert.Throws<FormatException>(() => DnsMessageReader.Read([.. bytes]));
     }
 
+    /// <summary>
+    ///     Rejects an IPSECKEY record when the selected gateway field is incomplete.
+    /// </summary>
     [Fact]
     public void AnIpSecKeyRecordWithATruncatedGatewayThrowsFormatException()
     {
@@ -190,6 +213,7 @@ public class DnsMessageReaderWriterTests
         Assert.Throws<FormatException>(() => DnsMessageReader.Read([.. bytes]));
     }
 
+    /// <summary>Rejects an additional record after the final TSIG position.</summary>
     [Fact]
     public void ARecordAfterTheTsigThrowsFormatException()
     {
@@ -198,6 +222,7 @@ public class DnsMessageReaderWriterTests
         );
     }
 
+    /// <summary>Rejects a repeated authentication record in the additional section.</summary>
     [Fact]
     public void TwoTsigRecordsThrowFormatException()
     {
@@ -206,6 +231,7 @@ public class DnsMessageReaderWriterTests
         );
     }
 
+    /// <summary>Rejects a repeated EDNS pseudo-record in one message.</summary>
     [Fact]
     public void TwoOptRecordsThrowFormatException()
     {
@@ -214,6 +240,11 @@ public class DnsMessageReaderWriterTests
         );
     }
 
+    /// <summary>
+    ///     Enforces the TSIG class and TTL requirements while reading the additional section.
+    /// </summary>
+    /// <param name="recordClass">The TSIG class code in the fixture packet.</param>
+    /// <param name="ttl">The TTL in the TSIG record header.</param>
     [Theory]
     [InlineData((ushort)1, 0u)]
     [InlineData((ushort)255, 1u)]
@@ -224,6 +255,10 @@ public class DnsMessageReaderWriterTests
         );
     }
 
+    /// <summary>
+    ///     Reports the exact byte offset of TSIG after the earlier additional records and decodes
+    ///     those records as well.
+    /// </summary>
     [Fact]
     public void AValidSignedMessageStillReportsItsTsigOffset()
     {

@@ -112,9 +112,17 @@ public sealed class NetworkEntryTests
             && ClientAddress.Normalize(parsed).Equals(normalizedAddress);
     }
 
+    /// <summary>
+    ///     Feeds the comparison theories one configured entry at a time, including malformed
+    ///     entries.
+    /// </summary>
     public static IEnumerable<object[]> EntryData() =>
         Entries.Select(entry => new object[] { entry });
 
+    /// <summary>
+    ///     Uses the parse-per-call reference to check the compiled matcher and the public
+    ///     convenience method over the same address set.
+    /// </summary>
     [Theory]
     [MemberData(nameof(EntryData))]
     public void Contains_ForEveryAddressForm_EqualsTheParsePerCallAlgorithm(string entry)
@@ -135,6 +143,10 @@ public sealed class NetworkEntryTests
         }
     }
 
+    /// <summary>
+    ///     Checks that entries rejected by the compiled parser match no address in the parse-per-
+    ///     call reference.
+    /// </summary>
     [Theory]
     [MemberData(nameof(EntryData))]
     public void TryParse_AnEntryThatDoesNotParse_MatchesNoAddressInTheReference(string entry)
@@ -151,6 +163,9 @@ public sealed class NetworkEntryTests
             Assert.False(ReferenceNetworkContains(entry, IPAddress.Parse(text)));
     }
 
+    /// <summary>
+    ///     Keeps a missing address outside a compiled CIDR network and a compiled host entry.
+    /// </summary>
     [Fact]
     public void Contains_ANullAddress_MatchesNothing()
     {
@@ -161,6 +176,9 @@ public sealed class NetworkEntryTests
         Assert.False(bare.Contains(null));
     }
 
+    /// <summary>
+    ///     Checks explicit matching outcomes independently of the reference implementation.
+    /// </summary>
     [Theory]
     [InlineData("::ffff:192.0.2.0/120", "192.0.2.5", true)]
     [InlineData("::ffff:192.0.2.0/120", "192.0.3.5", false)]
@@ -179,6 +197,9 @@ public sealed class NetworkEntryTests
         Assert.Equal(expected, network.Contains(IPAddress.Parse(address)));
     }
 
+    /// <summary>
+    ///     Confirms invalid entry text yields neither a successful parse nor a compiled matcher.
+    /// </summary>
     [Theory]
     [InlineData("not an address")]
     [InlineData("192.0.2.0/99")]

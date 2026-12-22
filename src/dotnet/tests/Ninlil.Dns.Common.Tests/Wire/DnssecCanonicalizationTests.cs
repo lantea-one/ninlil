@@ -50,6 +50,10 @@ public class DnssecCanonicalizationTests
         Assert.Equal(expectedOrder, resorted);
     }
 
+    /// <summary>
+    ///     Orders records by successive unsigned RDATA octets, using later bytes to break a shared
+    ///     prefix.
+    /// </summary>
     [Fact]
     public void CanonicalOrderSortsAnRRsetByRdataAsAnUnsignedOctetSequence()
     {
@@ -86,6 +90,9 @@ public class DnssecCanonicalizationTests
         Assert.Equal(2, ordered[1].Data[3]);
     }
 
+    /// <summary>
+    ///     Decodes canonicalized NS data to verify the embedded server name is lowercase.
+    /// </summary>
     [Fact]
     public void ToCanonicalRdataLowercasesAnEmbeddedNameForApplicableTypes()
     {
@@ -102,6 +109,10 @@ public class DnssecCanonicalizationTests
         Assert.Equal("ns1.example.com.", canonicalDecoded.NameServer.ToString());
     }
 
+    /// <summary>
+    ///     Preserves ordinary address data exactly while returning independent storage for
+    ///     canonical data.
+    /// </summary>
     [Fact]
     public void ToCanonicalRdataLeavesRdataWithNoEmbeddedNameByteIdenticalButCopied()
     {
@@ -181,6 +192,9 @@ public class DnssecCanonicalizationTests
         Assert.Equal(expected, signingInput);
     }
 
+    /// <summary>
+    ///     Retains the case of the NSEC next-domain field when producing canonical RDATA.
+    /// </summary>
     [Fact]
     public void ToCanonicalRdataLeavesAnNsecNextDomainNameInItsOriginalCase()
     {
@@ -206,6 +220,9 @@ public class DnssecCanonicalizationTests
         Assert.Equal(rdata, canonicalRdata);
     }
 
+    /// <summary>
+    ///     Checks the signer field's exact lowercase wire bytes in the signing input.
+    /// </summary>
     [Fact]
     public void BuildSigningInputWritesTheSignerNameInLowerCase()
     {
@@ -256,6 +273,10 @@ public class DnssecCanonicalizationTests
         );
     }
 
+    /// <summary>
+    ///     Uses the signature's label count to preserve the rightmost owner labels under a
+    ///     wildcard.
+    /// </summary>
     [Fact]
     public void ReconstructSignedOwnerRebuildsAWildcardFromTheRightmostLabels()
     {
@@ -265,6 +286,10 @@ public class DnssecCanonicalizationTests
         );
     }
 
+    /// <summary>
+    ///     Preserves an existing wildcard owner when the label count describes its non-wildcard
+    ///     suffix.
+    /// </summary>
     [Fact]
     public void ReconstructSignedOwnerKeepsAWildcardOwnerWhoseLabelsExcludeTheAsterisk()
     {
@@ -274,6 +299,9 @@ public class DnssecCanonicalizationTests
         );
     }
 
+    /// <summary>
+    ///     Uses the supplied name as the signed owner when no labels were expanded.
+    /// </summary>
     [Fact]
     public void ReconstructSignedOwnerKeepsTheOwnerWhenLabelsMatchItsLabelCount()
     {
@@ -282,12 +310,18 @@ public class DnssecCanonicalizationTests
         Assert.Equal(owner, DnssecCanonicalization.ReconstructSignedOwner(owner, 3));
     }
 
+    /// <summary>
+    ///     Returns no reconstructed name if the signature claims more labels than are present.
+    /// </summary>
     [Fact]
     public void ReconstructSignedOwnerReturnsNullWhenLabelsExceedTheLabelCount()
     {
         Assert.Null(DnssecCanonicalization.ReconstructSignedOwner(DnsName.Parse("example."), 2));
     }
 
+    /// <summary>
+    ///     Recognizes a wildcard directly below the root when no suffix labels are signed.
+    /// </summary>
     [Fact]
     public void ReconstructSignedOwnerOfALabelsValueOfZeroIsTheRootWildcard()
     {
@@ -297,6 +331,9 @@ public class DnssecCanonicalizationTests
         );
     }
 
+    /// <summary>
+    ///     Writes the wildcard owner in the signing input for a synthesized answer.
+    /// </summary>
     [Fact]
     public void BuildSigningInputForAWildcardExpansionUsesTheWildcardOwner()
     {
@@ -342,6 +379,9 @@ public class DnssecCanonicalizationTests
         );
     }
 
+    /// <summary>
+    ///     Rejects signing input when the signature label count is inconsistent with the owner.
+    /// </summary>
     [Fact]
     public void BuildSigningInputThrowsWhenLabelsExceedTheOwnerLabelCount()
     {
