@@ -513,20 +513,8 @@ public record DhcpRaProtocolSettingsDetail(
 ///     This record is the REST shape of configuration section <c>DhcpServer:Ra</c>
 ///     (<c>GET /api/dhcp-settings/ra</c>): what the server's Router Advertisements contain. The
 ///     transport and timing settings are in <see cref="DhcpRaProtocolSettingsDetail" />.
-///     <para>
-///         <b><c>DhcpServer:Ra:Prefixes</c> is not included.</b> Each advertised prefix has its own
-///         on-link and autonomous flags and two lifetimes, which suits a separate sub-resource
-///         (as <c>/api/dhcp-scopes/{scopeId}/reservations</c> gives reservations) better than a
-///         field here. Prefixes are configured in the configuration file only.
-///     </para>
-///     <para>
-///         <b><c>routes</c> is included.</b> An RFC 4191 route is a simple triple (prefix
-///         and length, preference, lifetime), so a <c>PATCH</c> replaces the whole list, as it
-///         does <c>recursiveDnsServers</c> and <c>dnsSearchListDomains</c>.
-///         <c>DhcpServer:Ra</c> lives in the JSON configuration file, not the database, so its list
-///         entries have no stable identifiers to build a sub-resource on. Every change needs a
-///         restart.
-///     </para>
+///     Each array in a PATCH replaces that list. The next advertisement uses the new values.
+///     Only the top-level prefix list syncs to cluster peers. Overrides belong to one node.
 /// </summary>
 /// <param name="ManagedAddressConfiguration">The RFC 4861 "M" flag: hosts should get addresses from stateful DHCPv6. Defaults to <see langword="false" />.</param>
 /// <param name="OtherConfiguration">The RFC 4861 "O" flag: hosts should use DHCPv6 for configuration other than addresses. Defaults to <see langword="false" />.</param>
@@ -540,11 +528,8 @@ public record DhcpRaProtocolSettingsDetail(
 /// <param name="DnsSearchListDomains">The DNS Search List domains (RFC 8106 Section 5.2) advertised to SLAAC hosts.</param>
 /// <param name="DnsSearchListLifetime">How long a host may use <c>dnsSearchListDomains</c>. Defaults to 1800 seconds.</param>
 /// <param name="Routes">The specific routes advertised in RFC 4191 Section 2.3 Route Information options.</param>
-/// <param name="InterfaceOverrides">
-///     Per-interface content overrides. <see cref="DhcpRaInterfaceOverrideDetail" /> explains how
-///     a <see langword="null" /> field inherits the value above, and why its prefix and route
-///     lists are not exposed here.
-/// </param>
+/// <param name="Prefixes">Shared IPv6 networks advertised on interfaces that inherit the list.</param>
+/// <param name="InterfaceOverrides">Node-local overrides for individual network interfaces.</param>
 public record DhcpRaSettingsDetail(
     bool ManagedAddressConfiguration,
     bool OtherConfiguration,
@@ -558,7 +543,27 @@ public record DhcpRaSettingsDetail(
     IReadOnlyList<string> DnsSearchListDomains,
     TimeSpan DnsSearchListLifetime,
     IReadOnlyList<DhcpRaRouteDetail> Routes,
-    IReadOnlyList<DhcpRaInterfaceOverrideDetail> InterfaceOverrides
+    IReadOnlyList<DhcpRaInterfaceOverrideDetail> InterfaceOverrides,
+    IReadOnlyList<DhcpRaPrefixDetail> Prefixes
+);
+
+/// <summary>
+///     One IPv6 network advertised in a Prefix Information option (RFC 4861 §4.6.2).
+///     Shared and interface-specific lists use the same fields and validation.
+/// </summary>
+/// <param name="Prefix">IPv6 network address without a slash or host bits. Multicast and link-local addresses are invalid.</param>
+/// <param name="PrefixLength">Number of network bits from 0 to 128. Defaults to 64.</param>
+/// <param name="OnLink">Whether hosts can reach the prefix directly. Defaults to true.</param>
+/// <param name="Autonomous">Whether hosts can use SLAAC. Defaults to true and requires a /64.</param>
+/// <param name="ValidLifetime">How long addresses stay valid after each advertisement. Defaults to 30 days.</param>
+/// <param name="PreferredLifetime">How long addresses stay preferred, at most the valid lifetime. Defaults to 7 days.</param>
+public record DhcpRaPrefixDetail(
+    string Prefix,
+    int PrefixLength,
+    bool OnLink,
+    bool Autonomous,
+    TimeSpan ValidLifetime,
+    TimeSpan PreferredLifetime
 );
 
 /// <summary>
@@ -586,14 +591,8 @@ public record DhcpRaRouteDetail(
 ///     the matching global field. A <see langword="null" /> <c>recursiveDnsServers</c> or
 ///     <c>dnsSearchListDomains</c> inherits the global list; any other value, even an empty
 ///     list, replaces it.
-///     <para>
-///         <b>The override's <c>Prefixes</c> and <c>Routes</c> lists are not included.</b>
-///         Prefixes are file-only globally too (see <see cref="DhcpRaSettingsDetail" />), and a
-///         route list nested inside this list would make the API and UI much more complex. Both
-///         can be set in the JSON configuration file
-///         (the <c>Prefixes</c> and <c>Routes</c> of each <c>DhcpServer:Ra:InterfaceOverrides</c>
-///         entry).
-///     </para>
+///     The override's route list is configured in the JSON file. Saving the same interface
+///     preserves those routes.
 /// </summary>
 /// <param name="InterfaceName">The OS-reported network interface name this override applies to (for example <c>eth0</c>), matched case-insensitively.</param>
 /// <param name="Exclude">When <see langword="true" />, no Router Advertisements are sent on this interface and every other field is ignored.</param>
@@ -608,6 +607,7 @@ public record DhcpRaRouteDetail(
 /// <param name="RecursiveDnsServerLifetime">Overrides <c>DhcpRaSettingsDetail.recursiveDnsServerLifetime</c> for this interface, or inherits it when <see langword="null" />.</param>
 /// <param name="DnsSearchListDomains">Wholesale-replaces <c>DhcpRaSettingsDetail.dnsSearchListDomains</c> for this interface when non-<see langword="null" />, or inherits the global list when <see langword="null" />.</param>
 /// <param name="DnsSearchListLifetime">Overrides <c>DhcpRaSettingsDetail.dnsSearchListLifetime</c> for this interface, or inherits it when <see langword="null" />.</param>
+/// <param name="Prefixes">The interface's prefix list. Null inherits shared prefixes. An empty list advertises none.</param>
 public record DhcpRaInterfaceOverrideDetail(
     string InterfaceName,
     bool Exclude,
@@ -621,7 +621,8 @@ public record DhcpRaInterfaceOverrideDetail(
     IReadOnlyList<string> RecursiveDnsServers,
     TimeSpan? RecursiveDnsServerLifetime,
     IReadOnlyList<string> DnsSearchListDomains,
-    TimeSpan? DnsSearchListLifetime
+    TimeSpan? DnsSearchListLifetime,
+    IReadOnlyList<DhcpRaPrefixDetail> Prefixes
 );
 
 /// <summary>
