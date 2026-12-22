@@ -15,7 +15,7 @@
 # SHA-256> with the label ninlil.builder=<toolchain>, and runs the container from that tag. Each invocation also
 # holds a private tag until its container exits. Hourly cleanup removes superseded shared tags.
 #
-# Usage: in-container.sh [--docker] <dotnet|node|arch|lint|packages|docs> <command> [argument...]
+# Usage: in-container.sh [--docker] <dotnet|node|smoke|arch|lint|packages|docs> <command> [argument...]
 #   --docker  Also hands the container the host's Docker socket, for the tests that start
 #             database containers (Testcontainers), and routes those containers' published ports
 #             through the bridge gateway or the rootless daemon's private loopback.
@@ -33,7 +33,7 @@ if [[ "${1:-}" == '--docker' ]]; then
     docker_socket=true
     shift
 fi
-toolchain="${1:?usage: in-container.sh [--docker] <dotnet|node|arch|lint|packages|docs> <command> [argument...]}"
+toolchain="${1:?usage: in-container.sh [--docker] <dotnet|node|smoke|arch|lint|packages|docs> <command> [argument...]}"
 shift
 
 repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -105,6 +105,10 @@ arguments=(
     --env NPM_CI_TIMEOUT
     --env NPM_CI_KILL_AFTER
 )
+# The smoke host runs with disposable credentials. Only Chromium in the same container needs it.
+if [[ "${toolchain}" == 'smoke' ]]; then
+    arguments+=(--network none)
+fi
 if [[ "${toolchain}" == 'dotnet' && -n "${TEST_NINLIL_DOT_HOST:-}" ]]; then
     arguments+=(--env TEST_NINLIL_DOT_HOST)
     if [[ -n "${TEST_NINLIL_DOT_IPV4:-}" ]]; then

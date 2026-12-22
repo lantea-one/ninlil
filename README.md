@@ -6403,6 +6403,7 @@ only needs to know where to read.
 6. Open **Settings**, then **Storage**. The **Primary and read replica** card shows the replica as
    *Eligible* once its first check passes (within `NINLIL_STORAGE_READ_REPLICA_LAG_CHECK_INTERVAL_SECONDS`,
    5 seconds by default), together with its lag and how many database scopes went to each side.
+   On phones, each value appears below its label and long host names wrap.
    The same data is in `GET /api/storage` (the `primary` and `readReplica` objects).
 
 **PostgreSQL**
@@ -7595,6 +7596,7 @@ containers and at every boot: `qemu-user-static-binfmt`, or
 | `pull-request.yml` | Pull requests into `develop`/`main` | Tests, lint and a strict wiki build (`verify`). No version, binaries, packages, image or publish. Also named `Build`, so the status reads `Build / Pipeline (pull_request)` |
 | `release.yml` | Every push to a `v<yyyy>.<mm>.<dd>.<increment>` branch | Tests, then builds and publishes a release |
 | `pipeline.yml` | Called by the three above | The shared jobs: version; lint with the script self-tests; .NET and admin console tests; then, in parallel, one job per binary and one per NuGet package family; the Arch Linux packages, the install-tested Deb and RPM packages and the multi-architecture image from the Linux binaries; the Windows smoke test; the whole .NET test suite natively on Windows (builds of `develop` and `main` only; Docker tests excluded; the image, the NuGet packages and publish wait for it); and finally publish |
+| `console-smoke.yml` | Nightly at 06:41 on the Forgejo schedule, or by hand | Builds `develop` and checks every admin console page in Chromium. The `admin-console-smoke` artifact keeps the reports and available screenshots for seven days, even when a check fails. See [browser checks](./CONTRIBUTING.md#check-the-admin-console-in-a-browser) for manual branch and page selection. |
 | `cleanup.yml` | Hourly | Removes pre-release releases, tags, container tags, and NuGet versions older than 24 hours |
 | `bump-pins.yml` | Mondays, or by hand | Refreshes the image digests and the checkout and artifact action commits (below) and opens a pull request into `develop` (by hand, any branch) |
 

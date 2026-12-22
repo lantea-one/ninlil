@@ -11,6 +11,7 @@
 #           DNS-over-QUIC tests, and zip for the Windows release archive.
 #   node    Node.js 24 with a Java runtime (`npm run build` regenerates the typed API client with
 #           openapi-generator-cli, a Java tool) and Chromium for the Karma suite.
+#   smoke   The Node.js toolchain with the .NET SDK for the browser harness and its SQLite host.
 #   arch    makepkg, for the ninlil packages. Arch Linux publishes amd64 images only, so
 #           in-container.sh runs this one as linux/amd64 everywhere.
 #   lint    shellcheck and actionlint at pinned versions, plus bash, git, jq, curl and python3,
@@ -67,6 +68,11 @@ RUN apt-get update \
 
 # Karma's Chrome launcher finds the browser through CHROME_BIN.
 ENV CHROME_BIN=/usr/bin/chromium
+
+# The harness launches the prebuilt host with dotnet run and drives Chromium over loopback.
+FROM node AS smoke
+COPY --from=dotnet /usr/share/dotnet /usr/share/dotnet
+ENV DOTNET_ROOT=/usr/share/dotnet PATH=/usr/share/dotnet:${PATH}
 
 # ---------------------------------------------------------------------------------------------
 # arch
