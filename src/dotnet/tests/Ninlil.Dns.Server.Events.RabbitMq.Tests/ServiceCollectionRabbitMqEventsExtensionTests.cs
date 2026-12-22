@@ -15,6 +15,9 @@ namespace Ninlil.Dns.Server.Events.RabbitMq.Tests;
 /// </summary>
 public class ServiceCollectionRabbitMqEventsExtensionTests
 {
+    /// <summary>
+    ///     Resolves the RabbitMQ transport through the interface used by the event broker.
+    /// </summary>
     [Fact]
     public async Task RegistersTheRabbitMqTransportAsTheBrokerTransportInterface()
     {
@@ -33,6 +36,9 @@ public class ServiceCollectionRabbitMqEventsExtensionTests
         Assert.IsType<RabbitMqDnsServerEventBrokerTransport>(transport);
     }
 
+    /// <summary>
+    ///     Reads RabbitMQ transport settings from the designated configuration section.
+    /// </summary>
     [Fact]
     public async Task BindsOptionsFromTheExpectedConfigurationSection()
     {

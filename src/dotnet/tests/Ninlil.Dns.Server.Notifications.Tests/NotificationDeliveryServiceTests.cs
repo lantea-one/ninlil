@@ -49,6 +49,9 @@ public sealed class NotificationDeliveryServiceTests : IAsyncLifetime
     private int _failuresBeforeSuccess;
     private int _requestCount;
 
+    /// <summary>
+    ///     Starts a loopback webhook endpoint that records requests and can fail on demand.
+    /// </summary>
     public async Task InitializeAsync()
     {
         _credentialProtector = new WebhookCredentialProtector(
@@ -90,6 +93,7 @@ public sealed class NotificationDeliveryServiceTests : IAsyncLifetime
         await _fakeServer.StartAsync();
     }
 
+    /// <summary>Disposes the fixture dependencies after delivery tests complete.</summary>
     public async Task DisposeAsync()
     {
         await _fakeServer.StopAsync();
@@ -98,6 +102,10 @@ public sealed class NotificationDeliveryServiceTests : IAsyncLifetime
 
     private string TargetUrl => $"{_fakeServer.Urls.First()}/webhook";
 
+    /// <summary>
+    ///     Checks the outbound webhook body, authorization header and signature for a matching
+    ///     subscription.
+    /// </summary>
     [Fact]
     public async Task MatchingSubscriptionReceivesPostWithCorrectBodyAuthHeaderAndHmacSignature()
     {
@@ -149,6 +157,10 @@ public sealed class NotificationDeliveryServiceTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Checks that a matching channel sends the configured Basic credentials in the authorization
+    ///     header.
+    /// </summary>
     [Fact]
     public async Task MatchingSubscriptionWithBasicAuthSendsTheExpectedAuthorizationHeader()
     {
@@ -184,6 +196,9 @@ public sealed class NotificationDeliveryServiceTests : IAsyncLifetime
         Assert.Equal(expected, request.AuthorizationHeader);
     }
 
+    /// <summary>
+    ///     Checks that an event outside the subscription's filter causes no webhook call.
+    /// </summary>
     [Fact]
     public async Task NonMatchingSubscriptionNeverReceivesTheEvent()
     {
@@ -207,6 +222,7 @@ public sealed class NotificationDeliveryServiceTests : IAsyncLifetime
         Assert.Empty(_capturedRequests);
     }
 
+    /// <summary>Checks that a disabled subscription makes no outbound request.</summary>
     [Fact]
     public async Task DisabledSubscriptionIsNeverCalled()
     {
@@ -244,6 +260,9 @@ public sealed class NotificationDeliveryServiceTests : IAsyncLifetime
         Assert.Single(_capturedRequests);
     }
 
+    /// <summary>
+    ///     Checks that a matching email channel with no registered sender creates no delivery attempt.
+    /// </summary>
     [Fact]
     public async Task DeliverAsync_WithNoEmailSenderRegistered_SkipsMatchingEmailChannel()
     {
@@ -269,6 +288,10 @@ public sealed class NotificationDeliveryServiceTests : IAsyncLifetime
         Assert.Empty(attemptRepository.Items);
     }
 
+    /// <summary>
+    ///     Checks that a mismatch between the saved and current channel kinds dead-letters the row
+    ///     without sending.
+    /// </summary>
     [Fact]
     public async Task ResumeDueAsync_WhenTargetKindDiffers_DeadLettersWithoutSending()
     {
@@ -300,6 +323,10 @@ public sealed class NotificationDeliveryServiceTests : IAsyncLifetime
         Assert.Equal(NotificationDeliveryStatusEnum.DeadLettered, attempt.Status);
     }
 
+    /// <summary>
+    ///     Checks that a pending email whose sender is unavailable is dead-lettered without an attempt
+    ///     to send.
+    /// </summary>
     [Fact]
     public async Task ResumeDueAsync_WithNoEmailSenderRegistered_DeadLettersWithoutSending()
     {
@@ -332,6 +359,10 @@ public sealed class NotificationDeliveryServiceTests : IAsyncLifetime
         Assert.Null(attempt.NextRetryDueUtc);
     }
 
+    /// <summary>
+    ///     Checks that repeated HTTP failure reaches the configured attempt limit and dead-letters the
+    ///     delivery.
+    /// </summary>
     [Fact]
     public async Task FailingEndpointIsRetriedUpToMaxDeliveryAttemptsThenDeadLetters()
     {
@@ -377,6 +408,9 @@ public sealed class NotificationDeliveryServiceTests : IAsyncLifetime
         Assert.Equal(3, _capturedRequests.Count);
     }
 
+    /// <summary>
+    ///     Checks that the same delivery succeeds when its first failure is resumed.
+    /// </summary>
     [Fact]
     public async Task EndpointThatFailsOnceThenSucceedsIsDeliveredOnTheResumedRetry()
     {
@@ -415,6 +449,10 @@ public sealed class NotificationDeliveryServiceTests : IAsyncLifetime
         Assert.NotNull(attempt.CompletedAtUtc);
     }
 
+    /// <summary>
+    ///     Checks that deletion of a subscription makes the resumed row terminal without attempting a
+    ///     send.
+    /// </summary>
     [Fact]
     public async Task ResumeAttemptAsync_ForADeletedSubscription_DeadLettersImmediatelyWithoutAttempting()
     {
@@ -483,6 +521,9 @@ public sealed class NotificationDeliveryServiceTests : IAsyncLifetime
         Assert.Equal(requestsBeforeResume, _capturedRequests.Count);
     }
 
+    /// <summary>
+    ///     Checks that disabling a subscription postpones its retry without another send attempt.
+    /// </summary>
     [Fact]
     public async Task ResumeAttemptAsync_ForADisabledSubscription_ReschedulesWithoutAttempting()
     {

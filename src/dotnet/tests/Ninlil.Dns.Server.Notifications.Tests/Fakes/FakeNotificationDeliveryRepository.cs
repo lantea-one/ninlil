@@ -16,13 +16,18 @@ namespace Ninlil.Dns.Server.Notifications.Tests.Fakes;
 /// </summary>
 public sealed class FakeNotificationDeliveryRepository : INotificationDeliveryRepository
 {
+    /// <summary>
+    ///     Exposes mutable fixture rows so tests can seed retries and inspect saved outcomes.
+    /// </summary>
     public readonly List<NotificationDeliveryEntity> Items = [];
 
+    /// <summary>Returns the tracked delivery with the given identifier, if present.</summary>
     public Task<NotificationDeliveryEntity> GetByIdAsync(
         Guid id,
         CancellationToken stoppingToken = default
     ) => Task.FromResult(Items.FirstOrDefault(item => item.Id == id));
 
+    /// <summary>Copies rows matching the optional predicate into a snapshot list.</summary>
     public Task<IReadOnlyList<NotificationDeliveryEntity>> ListAsync(
         Expression<Func<NotificationDeliveryEntity, bool>> predicate = null,
         CancellationToken stoppingToken = default
@@ -31,6 +36,7 @@ public sealed class FakeNotificationDeliveryRepository : INotificationDeliveryRe
             predicate is null ? [.. Items] : [.. Items.Where(predicate.Compile())]
         );
 
+    /// <summary>Tracks the supplied row so tests can inspect delivery outcomes.</summary>
     public Task AddAsync(
         NotificationDeliveryEntity entity,
         CancellationToken stoppingToken = default
@@ -40,8 +46,10 @@ public sealed class FakeNotificationDeliveryRepository : INotificationDeliveryRe
         return Task.CompletedTask;
     }
 
+    /// <summary>Leaves the tracked object in place because callers mutate it directly.</summary>
     public void Update(NotificationDeliveryEntity entity) { }
 
+    /// <summary>Removes a tracked row from the in-memory store.</summary>
     public void Remove(NotificationDeliveryEntity entity) => Items.Remove(entity);
 
     /// <summary>
@@ -55,6 +63,10 @@ public sealed class FakeNotificationDeliveryRepository : INotificationDeliveryRe
     /// </summary>
     public List<int> DueReadLimits { get; } = [];
 
+    /// <summary>
+    ///     Returns a limited batch of pending, due rows in due-time and identifier order and records
+    ///     the read.
+    /// </summary>
     public Task<IReadOnlyList<NotificationDeliveryEntity>> ListDueForRetryAsync(
         DateTimeOffset asOfUtc,
         int maxCount,
@@ -78,6 +90,9 @@ public sealed class FakeNotificationDeliveryRepository : INotificationDeliveryRe
         ]);
     }
 
+    /// <summary>
+    ///     Removes only terminal rows completed before the cutoff and reports the deletion count.
+    /// </summary>
     public Task<int> DeleteCompletedOlderThanAsync(
         DateTimeOffset cutoffUtc,
         CancellationToken stoppingToken = default
@@ -91,6 +106,9 @@ public sealed class FakeNotificationDeliveryRepository : INotificationDeliveryRe
         return Task.FromResult(removed);
     }
 
+    /// <summary>
+    ///     Pages the channel's deliveries newest first, breaking timestamp ties by identifier.
+    /// </summary>
     public Task<IReadOnlyList<NotificationDeliveryEntity>> SearchByChannelIdAsync(
         Guid channelId,
         int skip,
@@ -106,6 +124,7 @@ public sealed class FakeNotificationDeliveryRepository : INotificationDeliveryRe
                 .Take(take),
         ]);
 
+    /// <summary>Counts the in-memory deliveries belonging to the requested channel.</summary>
     public Task<int> CountByChannelIdAsync(
         Guid channelId,
         CancellationToken stoppingToken = default

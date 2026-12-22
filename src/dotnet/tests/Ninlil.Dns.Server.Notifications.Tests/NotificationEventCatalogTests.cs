@@ -20,6 +20,9 @@ public sealed class NotificationEventCatalogTests
     public void IsDeliverable_ForClientDiscovered_ReturnsTrue() =>
         Assert.True(NotificationEventCatalog.IsDeliverable("ClientDiscovered"));
 
+    /// <summary>
+    ///     Checks that notification registration subscribes exactly once to every catalog event type.
+    /// </summary>
     [Fact]
     public void AddNinlilDnsServerNotifications_RegistersOneSubscriberForEachCatalogTypeAndNoOther()
     {
@@ -52,6 +55,9 @@ public sealed class NotificationEventCatalogTests
         Assert.Equal(12, registeredEventTypes.Count);
     }
 
+    /// <summary>
+    ///     Checks that the event names used by notifications come from the shared registry.
+    /// </summary>
     [Fact]
     public void EventTypeNames_AreTheRegistryNamesOfTheCatalogTypes()
     {
@@ -68,6 +74,7 @@ public sealed class NotificationEventCatalogTests
         );
     }
 
+    /// <summary>Rejects an event name absent from the notification catalog.</summary>
     [Theory]
     [InlineData("DnsQueryReceived")]
     [InlineData("DnsQueryAnswered")]

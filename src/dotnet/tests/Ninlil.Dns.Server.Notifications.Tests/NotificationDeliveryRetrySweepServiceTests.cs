@@ -39,6 +39,9 @@ public sealed class NotificationDeliveryRetrySweepServiceTests : IAsyncLifetime
         TaskCreationOptions.RunContinuationsAsynchronously
     );
 
+    /// <summary>
+    ///     Starts the retry fixture with a controllable HTTP sender and test repositories.
+    /// </summary>
     public async Task InitializeAsync()
     {
         WebApplicationBuilder builder = WebApplication.CreateBuilder();
@@ -95,6 +98,7 @@ public sealed class NotificationDeliveryRetrySweepServiceTests : IAsyncLifetime
         );
     }
 
+    /// <summary>Releases fixture services and their owned dependencies.</summary>
     public async Task DisposeAsync()
     {
         await _fakeServer.StopAsync();
@@ -106,6 +110,7 @@ public sealed class NotificationDeliveryRetrySweepServiceTests : IAsyncLifetime
 
     private string TargetUrl => $"{_fakeServer.Urls.First()}/webhook";
 
+    /// <summary>Checks that a successful retry marks the existing due row as delivered.</summary>
     [Fact]
     public async Task SweepAsync_ResumesADueDeliveryAndAdvancesItToSuccess()
     {
@@ -127,6 +132,9 @@ public sealed class NotificationDeliveryRetrySweepServiceTests : IAsyncLifetime
         Assert.Equal(2, attempt.AttemptCount);
     }
 
+    /// <summary>
+    ///     Checks that a failed retry at the attempt limit moves the due row to dead letter.
+    /// </summary>
     [Fact]
     public async Task SweepAsync_ResumesADueDeliveryThroughToDeadLetter()
     {
@@ -147,6 +155,9 @@ public sealed class NotificationDeliveryRetrySweepServiceTests : IAsyncLifetime
         Assert.Equal(2, attempt.AttemptCount);
     }
 
+    /// <summary>
+    ///     Checks that retries for distinct subscriptions can overlap and that every result is saved.
+    /// </summary>
     [Fact]
     public async Task SweepAsync_WithThreeDueRowsOfThreeSubscriptions_ResumesThemInParallelAndSavesAll()
     {
@@ -168,6 +179,10 @@ public sealed class NotificationDeliveryRetrySweepServiceTests : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    ///     Checks that a failing sweep emits one warning and waits the configured interval before
+    ///     trying again.
+    /// </summary>
     [Fact]
     public async Task ExecuteAsync_WhenEverySweepThrows_WaitsTheIntervalAndWarnsOncePerSweep()
     {
@@ -192,6 +207,9 @@ public sealed class NotificationDeliveryRetrySweepServiceTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Checks that a zero sweep interval warns once and falls back to the default delay.
+    /// </summary>
     [Fact]
     public async Task ExecuteAsync_WithAZeroSweepInterval_WaitsTheDefaultAndWarnsOnceAboutIt()
     {
@@ -216,6 +234,9 @@ public sealed class NotificationDeliveryRetrySweepServiceTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Checks that retention prunes expired terminal rows while keeping pending deliveries.
+    /// </summary>
     [Fact]
     public async Task SweepAsync_RemovesTerminalDeliveriesPastTheRetentionPeriodButNeverAPendingOne()
     {

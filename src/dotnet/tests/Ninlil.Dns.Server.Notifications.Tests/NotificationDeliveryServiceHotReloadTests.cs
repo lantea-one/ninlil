@@ -32,6 +32,9 @@ public sealed class NotificationDeliveryServiceHotReloadTests : IAsyncLifetime
     private int _requestCount;
     private int _failuresBeforeSuccess;
 
+    /// <summary>
+    ///     Starts the loopback webhook endpoint and lets the test control its failure count.
+    /// </summary>
     public async Task InitializeAsync()
     {
         WebApplicationBuilder builder = WebApplication.CreateBuilder();
@@ -54,6 +57,7 @@ public sealed class NotificationDeliveryServiceHotReloadTests : IAsyncLifetime
         await _fakeServer.StartAsync();
     }
 
+    /// <summary>Stops and disposes the loopback webhook endpoint.</summary>
     public async Task DisposeAsync()
     {
         await _fakeServer.StopAsync();
@@ -85,6 +89,10 @@ public sealed class NotificationDeliveryServiceHotReloadTests : IAsyncLifetime
         Assert.Equal(TimeSpan.FromSeconds(17), next.Timeout);
     }
 
+    /// <summary>
+    ///     Checks that a preset file update changes the delay calculated on the next failure without
+    ///     restarting the service.
+    /// </summary>
     [Fact]
     public async Task AWriteThroughPresetConfigurationFileApplier_ChangesTheRetryDelayTheVeryNextAttemptComputes_WithNoRestart()
     {
@@ -197,16 +205,15 @@ public sealed class NotificationDeliveryServiceHotReloadTests : IAsyncLifetime
                 path
             );
 
-            // Poll for the new value rather than waiting for one OnChange: a late notification
-            // from the first write can race this one.
+            // Wait for the exact value because a late notification from the first write
+            // can arrive during this wait.
             await WaitForReloadAsync(
                 monitor,
                 () => monitor.CurrentValue.InitialRetryDelay == TimeSpan.FromSeconds(1)
             );
 
-            // The same service instance, built before the write, now computes the backoff from
-            // the new delay, so the value is read per attempt, not captured at construction.
-            // After attempt 2 the backoff is 2x InitialRetryDelay (see ComputeBackoffDelay).
+            // The retry uses the delay from the configuration monitor at the time of the
+            // attempt. The second attempt doubles InitialRetryDelay.
             await deliveryService.ResumeAttemptAsync(attempt, CancellationToken.None);
 
             Assert.Equal(2, attempt.AttemptCount);

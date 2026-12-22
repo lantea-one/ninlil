@@ -265,19 +265,36 @@ public sealed class WebhookChannelSenderTests
     /// <summary>Creates the delivery service with in-memory dependencies and HTTP request capture.</summary>
     private sealed class Harness : IDisposable
     {
+        /// <summary>Captures outbound webhook requests and supplies fixture responses.</summary>
         public CapturingHandler Handler { get; } = new();
 
+        /// <summary>
+        ///     Keeps delivery rows available for assertions against service outcomes.
+        /// </summary>
         public FakeNotificationDeliveryRepository Deliveries { get; } = new();
 
+        /// <summary>
+        ///     Counts save calls to verify when the service persists its delivery state.
+        /// </summary>
         public FakeUnitOfWork UnitOfWork { get; } = new();
 
+        /// <summary>
+        ///     Protects fixture credentials with keys that live for the harness lifetime.
+        /// </summary>
         public WebhookCredentialProtector Protector { get; } =
             new(new EphemeralDataProtectionProvider());
 
         private readonly HttpClient client;
 
+        /// <summary>
+        ///     Creates an HTTP client that routes every request through the recording handler.
+        /// </summary>
         public Harness() => client = new HttpClient(Handler);
 
+        /// <summary>
+        ///     Creates a webhook delivery service over the supplied fixed channels and the harness
+        ///     dependencies.
+        /// </summary>
         public NotificationDeliveryService Service(
             IReadOnlyList<NotificationChannelEntity> channels
         ) =>
@@ -292,12 +309,14 @@ public sealed class WebhookChannelSenderTests
                 NullLogger<NotificationDeliveryService>.Instance
             );
 
+        /// <summary>Disposes the client and its in-memory handler.</summary>
         public void Dispose() => client.Dispose();
     }
 
     /// <summary>Routes the sender's named client to the test's in-memory handler.</summary>
     private sealed class FixedHttpClientFactory(HttpClient client) : IHttpClientFactory
     {
+        /// <summary>Returns the fixture client for the requested name.</summary>
         public HttpClient CreateClient(string name) => client;
     }
 
@@ -315,10 +334,16 @@ public sealed class WebhookChannelSenderTests
         /// <summary>Supplies a transport failure before a response is available.</summary>
         public Exception Failure { get; set; }
 
+        /// <summary>Exposes the request details captured for delivery assertions.</summary>
         public ConcurrentQueue<CapturedRequest> Requests { get; } = new();
 
+        /// <summary>Provides queued response status codes, with success as the default.</summary>
         public ConcurrentQueue<HttpStatusCode> StatusCodes { get; } = new();
 
+        /// <summary>
+        ///     Records the outbound request and serves a queued response unless a failure is
+        ///     configured.
+        /// </summary>
         protected override async Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request,
             CancellationToken stoppingToken

@@ -31,10 +31,17 @@ public sealed class NotificationDeliveryRetrySweepBatchTests
     /// </summary>
     private sealed class Harness
     {
+        /// <summary>
+        ///     Records resume attempts so assertions can check which rows the sweep handles.
+        /// </summary>
         public FakeNotificationDeliveryRepository Attempts { get; } = new();
 
+        /// <summary>
+        ///     Records the scopes the worker opens while reading and resuming batches.
+        /// </summary>
         public CountingScopeFactory Scopes { get; }
 
+        /// <summary>Exposes the retry worker configured with the tracking fixtures.</summary>
         public NotificationDeliveryRetrySweepService Service { get; }
 
         /// <summary>
@@ -172,6 +179,7 @@ public sealed class NotificationDeliveryRetrySweepBatchTests
         }
     }
 
+    /// <summary>Checks that the sweep reads and resumes 1203 due rows in three batches.</summary>
     [Fact]
     public async Task SweepAsync_With1203DueRows_ResumesAllOfThemInThreeReads()
     {
@@ -189,6 +197,10 @@ public sealed class NotificationDeliveryRetrySweepBatchTests
         );
     }
 
+    /// <summary>
+    ///     Checks that older email work filling a batch does not prevent both supported kinds from
+    ///     processing.
+    /// </summary>
     [Fact]
     public async Task SweepAsync_WithFullBatchOfOlderEmailRows_ProcessesBothKinds()
     {
@@ -225,6 +237,7 @@ public sealed class NotificationDeliveryRetrySweepBatchTests
         );
     }
 
+    /// <summary>Stops after the initial read when the repository has no due rows.</summary>
     [Fact]
     public async Task SweepAsync_WithNothingDue_ReadsOnce()
     {
@@ -236,6 +249,9 @@ public sealed class NotificationDeliveryRetrySweepBatchTests
         Assert.Equal(1, harness.Attempts.DueReadCount);
     }
 
+    /// <summary>
+    ///     Confirms the third read returns an empty batch after exactly two full batches.
+    /// </summary>
     [Fact]
     public async Task SweepAsync_WithExactlyTwoFullBatchesDue_ReadsAThirdTimeAndStopsOnTheEmptyBatch()
     {
@@ -248,6 +264,7 @@ public sealed class NotificationDeliveryRetrySweepBatchTests
         Assert.Equal(3, harness.Attempts.DueReadCount);
     }
 
+    /// <summary>Checks that separate dependency scopes own successive batch reads.</summary>
     [Fact]
     public async Task SweepAsync_ReadsEachBatchInAScopeOfItsOwn()
     {
@@ -261,6 +278,9 @@ public sealed class NotificationDeliveryRetrySweepBatchTests
         Assert.Equal(4, harness.Scopes.Created);
     }
 
+    /// <summary>
+    ///     Stops the sweep when a second read returns only rows it already resumed.
+    /// </summary>
     [Fact]
     public async Task SweepAsync_WhenAResumeLeavesTheRowsDue_DoesNotReadThemAgainInTheSameSweep()
     {
@@ -280,6 +300,9 @@ public sealed class NotificationDeliveryRetrySweepBatchTests
         Assert.Equal(2, harness.Attempts.DueReadCount);
     }
 
+    /// <summary>
+    ///     Prevents a row from resuming twice when its updated due time places it behind older rows.
+    /// </summary>
     [Fact]
     public async Task SweepAsync_WhenAResumeLeavesTheRowsDueBehindOlderOnes_ResumesEachRowOnce()
     {
@@ -297,6 +320,7 @@ public sealed class NotificationDeliveryRetrySweepBatchTests
         Assert.Equal(3, harness.Attempts.DueReadCount);
     }
 
+    /// <summary>Stops after a single, partial read even when its rows remain due.</summary>
     [Fact]
     public async Task SweepAsync_WhenFewerThanABatchStayDue_ReadsOnce()
     {
@@ -310,6 +334,7 @@ public sealed class NotificationDeliveryRetrySweepBatchTests
         Assert.Equal(1, harness.Attempts.DueReadCount);
     }
 
+    /// <summary>Propagates a second-batch save failure without reading a later batch.</summary>
     [Fact]
     public async Task SweepAsync_WhenASaveFailsInTheSecondBatch_ThrowsWithoutReadingAgain()
     {

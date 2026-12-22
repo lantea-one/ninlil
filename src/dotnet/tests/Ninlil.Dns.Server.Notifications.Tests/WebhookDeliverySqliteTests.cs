@@ -42,6 +42,9 @@ public sealed class WebhookDeliverySqliteTests : IAsyncLifetime
     private WebApplication _fakeServer;
     private int _requestCount;
 
+    /// <summary>
+    ///     Starts a SQLite fixture to exercise persistence through the delivery service.
+    /// </summary>
     public async Task InitializeAsync()
     {
         WebApplicationBuilder builder = WebApplication.CreateBuilder();
@@ -66,6 +69,7 @@ public sealed class WebhookDeliverySqliteTests : IAsyncLifetime
         );
     }
 
+    /// <summary>Disposes fixture services and their SQLite resources.</summary>
     public async Task DisposeAsync()
     {
         await _fakeServer.StopAsync();
@@ -77,6 +81,7 @@ public sealed class WebhookDeliverySqliteTests : IAsyncLifetime
 
     private string TargetUrl => $"{_fakeServer.Urls.First()}/webhook";
 
+    /// <summary>Checks that two matching subscriptions persist distinct attempt rows.</summary>
     [Fact]
     public async Task DeliverAsync_WithTwoMatchingSubscriptions_SavesTwoAttemptRows()
     {
@@ -94,6 +99,10 @@ public sealed class WebhookDeliverySqliteTests : IAsyncLifetime
         Assert.Equal(2, _requestCount);
     }
 
+    /// <summary>
+    ///     Checks that an unreadable credential persists a dead-lettered row before any request is
+    ///     sent.
+    /// </summary>
     [Fact]
     public async Task DeliverAsync_WithAnUnreadableCredential_SavesADeadLetteredRowAndSendsNothing()
     {
@@ -115,6 +124,10 @@ public sealed class WebhookDeliverySqliteTests : IAsyncLifetime
         Assert.Equal(0, _requestCount);
     }
 
+    /// <summary>
+    ///     Checks that an unreadable signing secret persists a dead-lettered row without sending an
+    ///     unsigned request.
+    /// </summary>
     [Fact]
     public async Task DeliverAsync_WithAnUnreadableSigningSecret_SavesADeadLetteredRowAndSendsNothing()
     {
@@ -131,6 +144,10 @@ public sealed class WebhookDeliverySqliteTests : IAsyncLifetime
         Assert.Equal(0, _requestCount);
     }
 
+    /// <summary>
+    ///     Checks that a retry with an unreadable credential is dead-lettered and absent from the next
+    ///     sweep.
+    /// </summary>
     [Fact]
     public async Task SweepAsync_ForAPendingRowWithAnUnreadableCredential_DeadLettersItOnceAndFindsNothingNext()
     {
@@ -155,6 +172,10 @@ public sealed class WebhookDeliverySqliteTests : IAsyncLifetime
         Assert.Equal(0, _requestCount);
     }
 
+    /// <summary>
+    ///     Checks that a retry with an unreadable signing secret is dead-lettered and absent from the
+    ///     next sweep.
+    /// </summary>
     [Fact]
     public async Task SweepAsync_ForAPendingRowWithAnUnreadableSigningSecret_DeadLettersItOnceAndFindsNothingNext()
     {

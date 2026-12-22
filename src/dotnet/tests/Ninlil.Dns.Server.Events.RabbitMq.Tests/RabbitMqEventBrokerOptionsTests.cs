@@ -6,6 +6,7 @@ namespace Ninlil.Dns.Server.Events.RabbitMq.Tests;
 /// </summary>
 public class RabbitMqEventBrokerOptionsTests
 {
+    /// <summary>Checks the default local RabbitMQ endpoint and the fanout exchange name.</summary>
     [Fact]
     public void DefaultsAreASensibleLocalBrokerAndAFanoutExchangeName()
     {
@@ -19,6 +20,7 @@ public class RabbitMqEventBrokerOptionsTests
         Assert.Equal("ninlil-dns-events", options.ExchangeName);
     }
 
+    /// <summary>Keeps the reconnect backoff ceiling at least as long as the first delay.</summary>
     [Fact]
     public void ReconnectBackoffCeilingIsAtOrAboveTheInitialDelay()
     {

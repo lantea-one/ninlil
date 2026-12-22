@@ -62,6 +62,10 @@ public sealed class RabbitMqConnectionLifecycleTests : IAsyncLifetime
     /// <inheritdoc />
     public async Task DisposeAsync() => await _container.DisposeAsync();
 
+    /// <summary>
+    ///     Checks that three broker-side closes leave only one live connection and no duplicate
+    ///     delivery.
+    /// </summary>
     [Fact]
     public async Task Reconnect_AfterThreeBrokerSideCloses_LeavesExactlyOneConnectionAndDeliversOnce()
     {
@@ -129,6 +133,9 @@ public sealed class RabbitMqConnectionLifecycleTests : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    ///     Checks that an exchange declaration failure releases the connection it opened.
+    /// </summary>
     [Fact]
     public async Task Connect_WhenTheExchangeDeclarationIsRefused_DoesNotLeaveConnectionsOpen()
     {
@@ -159,6 +166,9 @@ public sealed class RabbitMqConnectionLifecycleTests : IAsyncLifetime
         Assert.False(transport.IsConnected);
     }
 
+    /// <summary>
+    ///     Allows shutdown handler removal after RabbitMQ has disposed the connection.
+    /// </summary>
     [Fact]
     public async Task RemoveShutdownHandler_OnADisposedConnection_DoesNotThrow()
     {
