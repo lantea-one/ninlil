@@ -135,22 +135,39 @@ public sealed class UdpAcmeChallengeProbeTests
         return result;
     }
 
+    /// <summary>
+    ///     Checks that a matching response and TXT value confirm propagation.
+    /// </summary>
     [Fact]
     public async Task ServesValue_WhenTheServerAnswersTheValue_ReturnsTrue() =>
         Assert.True(await ProbeAsync(Reply.ValueV1, "v1", true));
 
+    /// <summary>
+    ///     Checks that a response containing a different TXT value leaves the challenge
+    ///     unconfirmed.
+    /// </summary>
     [Fact]
     public async Task ServesValue_WhenTheServerAnswersAnotherValue_ReturnsFalse() =>
         Assert.False(await ProbeAsync(Reply.ValueV1, "v2", false));
 
+    /// <summary>
+    ///     Checks that an unrelated transaction ID never confirms the challenge by itself.
+    /// </summary>
     [Fact]
     public async Task ServesValue_WhenOnlyAReplyWithAnotherIdArrives_IgnoresItUntilTheTimeout() =>
         Assert.False(await ProbeAsync(Reply.WrongIdOnly, "v1", false));
 
+    /// <summary>
+    ///     Checks that an unrelated DNS question never confirms the challenge by itself.
+    /// </summary>
     [Fact]
     public async Task ServesValue_WhenOnlyAReplyWithAnotherQuestionArrives_IgnoresItUntilTheTimeout() =>
         Assert.False(await ProbeAsync(Reply.WrongQuestionOnly, "v1", false));
 
+    /// <summary>
+    ///     Checks that an unrelated datagram does not prevent accepting a subsequent matching
+    ///     challenge response.
+    /// </summary>
     [Fact]
     public async Task ServesValue_WhenAReplyWithAnotherIdPrecedesTheRealOne_ReturnsTrue() =>
         Assert.True(await ProbeAsync(Reply.WrongIdThenValueV1, "v1", true));

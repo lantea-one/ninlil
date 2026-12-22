@@ -19,6 +19,9 @@ public sealed class ManualTimeProvider : TimeProvider
     /// </summary>
     public int TimersCreated { get; private set; }
 
+    /// <summary>
+    ///     Returns the simulated UTC instant controlled by the test.
+    /// </summary>
     public override DateTimeOffset GetUtcNow() => _now;
 
     /// <summary>
@@ -77,6 +80,9 @@ public sealed class ManualTimeProvider : TimeProvider
         /// </summary>
         public DateTimeOffset DueAt { get; private set; } = DateTimeOffset.MaxValue;
 
+        /// <summary>
+        ///     Schedules a firing relative to the manual clock and records its repeat period.
+        /// </summary>
         public bool Change(TimeSpan dueTime, TimeSpan period)
         {
             _period = period;
@@ -93,8 +99,15 @@ public sealed class ManualTimeProvider : TimeProvider
         public void Reschedule(DateTimeOffset now) =>
             DueAt = _period == Timeout.InfiniteTimeSpan ? DateTimeOffset.MaxValue : now + _period;
 
+        /// <summary>
+        ///     Invokes the registered callback with its state after the clock selects the timer as
+        ///     due.
+        /// </summary>
         public void Fire() => callback(state);
 
+        /// <summary>
+        ///     Removes the timer from the manual clock and marks it unscheduled.
+        /// </summary>
         public void Dispose()
         {
             lock (owner._lock)
@@ -104,6 +117,9 @@ public sealed class ManualTimeProvider : TimeProvider
             }
         }
 
+        /// <summary>
+        ///     Applies the same unscheduling when the timer is disposed asynchronously.
+        /// </summary>
         public ValueTask DisposeAsync()
         {
             Dispose();

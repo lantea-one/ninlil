@@ -13,6 +13,10 @@ namespace Ninlil.Dns.Server.Acme.Tests;
 /// </summary>
 public sealed class AcmeCertificateRenewalServiceLoopTests
 {
+    /// <summary>
+    ///     Checks that the renewal loop schedules another pass after an exception and its
+    ///     background task remains active.
+    /// </summary>
     [Fact]
     public async Task ExecuteAsync_WhenTheFirstPassThrows_DoesNotFaultAndTriesAgain()
     {

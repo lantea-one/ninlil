@@ -10,7 +10,13 @@ namespace Ninlil.Dns.Server.Acme.Tests;
 /// </summary>
 public sealed class RecordingEventPublisher : IDnsServerEventPublisher
 {
+    /// <summary>
+    ///     Keeps the emitted events in publication order for assertions on renewal outcomes.
+    /// </summary>
     public List<IDnsServerEvent> Published { get; } = [];
 
+    /// <summary>
+    ///     Appends each event instead of dispatching it to subscribers.
+    /// </summary>
     public void Publish(IDnsServerEvent domainEvent) => Published.Add(domainEvent);
 }

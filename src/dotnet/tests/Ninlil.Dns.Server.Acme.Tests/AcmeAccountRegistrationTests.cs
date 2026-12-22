@@ -48,6 +48,10 @@ public sealed class AcmeAccountRegistrationTests
             ca
         );
 
+    /// <summary>
+    ///     Checks that account registration agrees to the terms, persists the key, and omits the
+    ///     contact field when no addresses are configured.
+    /// </summary>
     [Fact]
     public async Task NewAccount_WithNoContactEmails_SendsNoAdminAtLocalhostAndNoContact()
     {
@@ -65,6 +69,10 @@ public sealed class AcmeAccountRegistrationTests
         Assert.NotNull(store.AccountKeyPem);
     }
 
+    /// <summary>
+    ///     Checks that registration sends the configured contacts once each as mailto URIs in their
+    ///     first-seen order.
+    /// </summary>
     [Fact]
     public async Task NewAccount_WithSeveralEmails_RegistersEachOnceInOrder()
     {
@@ -88,6 +96,10 @@ public sealed class AcmeAccountRegistrationTests
         );
     }
 
+    /// <summary>
+    ///     Checks that changed contact settings result in exactly one account update with the
+    ///     desired addresses.
+    /// </summary>
     [Fact]
     public async Task ExistingAccount_WhoseContactsDiffer_IsUpdatedOnce()
     {
@@ -104,6 +116,9 @@ public sealed class AcmeAccountRegistrationTests
         );
     }
 
+    /// <summary>
+    ///     Checks that the same contacts in a different order leave the remote account unchanged.
+    /// </summary>
     [Fact]
     public async Task ExistingAccount_WithTheSameContactSet_IsNotUpdated()
     {
@@ -125,6 +140,10 @@ public sealed class AcmeAccountRegistrationTests
         );
     }
 
+    /// <summary>
+    ///     Checks that a remote contact update failure logs one warning and leaves the existing
+    ///     account context usable.
+    /// </summary>
     [Fact]
     public async Task ExistingAccount_WhenTheUpdateFails_StillReturnsTheContextAndLogsAWarning()
     {
@@ -144,6 +163,10 @@ public sealed class AcmeAccountRegistrationTests
         Assert.Single(logger.Entries, entry => entry == LogLevel.Warning);
     }
 
+    /// <summary>
+    ///     Checks that contact normalization ignores missing inputs and blank entries and preserves
+    ///     the order of unique addresses.
+    /// </summary>
     [Fact]
     public void BuildContactUris_DropsBlanksAndDuplicatesAndKeepsOrder()
     {
