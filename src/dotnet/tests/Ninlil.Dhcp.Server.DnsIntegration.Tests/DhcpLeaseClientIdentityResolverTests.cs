@@ -38,6 +38,10 @@ public sealed class DhcpLeaseClientIdentityResolverTests : IAsyncLifetime
 
     private IHost _host;
 
+    /// <summary>
+    ///     Wires the SQLite repository, a call counter and a manual clock into the identity
+    ///     snapshot fixture.
+    /// </summary>
     public async Task InitializeAsync()
     {
         HostApplicationBuilder builder = Host.CreateApplicationBuilder();
@@ -60,6 +64,9 @@ public sealed class DhcpLeaseClientIdentityResolverTests : IAsyncLifetime
         await context.Database.EnsureCreatedAsync();
     }
 
+    /// <summary>
+    ///     Disposes the host and removes the snapshot fixture's SQLite files.
+    /// </summary>
     public Task DisposeAsync()
     {
         _host.Dispose();
@@ -69,6 +76,10 @@ public sealed class DhcpLeaseClientIdentityResolverTests : IAsyncLifetime
         return Task.CompletedTask;
     }
 
+    /// <summary>
+    ///     An active IPv4 address resolves to the lease identifier as a MAC with the IPv4 protocol
+    ///     tag.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_WithAnAddressHeldByAnActiveDhcpv4Lease_ReturnsItsMacAddress()
     {
@@ -106,6 +117,10 @@ public sealed class DhcpLeaseClientIdentityResolverTests : IAsyncLifetime
         Assert.Equal(InternetProtocolVersionEnum.IPv4, resolution.ProtocolVersion);
     }
 
+    /// <summary>
+    ///     An active IPv6 address resolves to its DUID with the IPv6 tag even when the DUID
+    ///     contains a MAC.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_WithAnAddressHeldByAnActiveDhcpv6Lease_ReturnsItsDuid()
     {
@@ -143,6 +158,9 @@ public sealed class DhcpLeaseClientIdentityResolverTests : IAsyncLifetime
         Assert.Equal(InternetProtocolVersionEnum.IPv6, resolution.ProtocolVersion);
     }
 
+    /// <summary>
+    ///     The resolver does not attribute a request to a released lease that remains in storage.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_WithAnAddressHeldOnlyByAReleasedLease_ReturnsNull()
     {
@@ -178,6 +196,9 @@ public sealed class DhcpLeaseClientIdentityResolverTests : IAsyncLifetime
         Assert.Null(resolution);
     }
 
+    /// <summary>
+    ///     An address outside all stored leases has no DHCP identity to return.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_WithAnAddressNoLeaseEverHeld_ReturnsNull()
     {
@@ -311,6 +332,9 @@ public sealed class DhcpLeaseClientIdentityResolverTests : IAsyncLifetime
         Assert.Null(await resolver.ResolveAsync(IPAddress.Parse("192.0.2.11")));
     }
 
+    /// <summary>
+    ///     The snapshot excludes an expired row even if its lease state is still active.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_WithAnActiveLeaseAlreadyPastItsExpiry_ReturnsNull()
     {
@@ -366,6 +390,10 @@ public sealed class DhcpLeaseClientIdentityResolverTests : IAsyncLifetime
         Assert.Equal("aa:aa:aa:aa:aa:04", resolution?.ClientIdentifier);
     }
 
+    /// <summary>
+    ///     Dropping the lease table forces a refresh failure while the cached address remains
+    ///     resolvable.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_WhenARefreshFails_KeepsAnsweringFromTheLastGoodSnapshot()
     {

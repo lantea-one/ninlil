@@ -40,6 +40,9 @@ public sealed partial class DhcpDnsRegistrationServiceTests : IAsyncLifetime
     private ILeaseRepository _leaseRepository;
     private IUnitOfWork _unitOfWork;
 
+    /// <summary>
+    ///     Creates a temporary SQLite host with the zone writer and the DHCP and DNS repositories.
+    /// </summary>
     public async Task InitializeAsync()
     {
         HostApplicationBuilder builder = Host.CreateApplicationBuilder();
@@ -64,6 +67,9 @@ public sealed partial class DhcpDnsRegistrationServiceTests : IAsyncLifetime
         _unitOfWork = _host.Services.GetRequiredService<IUnitOfWork>();
     }
 
+    /// <summary>
+    ///     Disposes the host before removing the SQLite database files.
+    /// </summary>
     public Task DisposeAsync()
     {
         _host.Dispose();
@@ -232,6 +238,10 @@ public sealed partial class DhcpDnsRegistrationServiceTests : IAsyncLifetime
         Assert.Single(await GetManagedRecordsAsync(zoneId));
     }
 
+    /// <summary>
+    ///     The lease row is already expired when a grant arrives, so its managed DNS record is
+    ///     removed.
+    /// </summary>
     [Fact]
     public async Task HandleLeaseChangeAsync_GrantedEventForARowThatExpired_RemovesTheRecord()
     {
@@ -249,6 +259,10 @@ public sealed partial class DhcpDnsRegistrationServiceTests : IAsyncLifetime
         Assert.Empty(await GetManagedRecordsAsync(zoneId));
     }
 
+    /// <summary>
+    ///     A stale expiration notification leaves the address from the currently active lease in
+    ///     DNS.
+    /// </summary>
     [Fact]
     public async Task HandleLeaseChangeAsync_ExpiredEventForARowThatIsActiveAgain_KeepsTheRecord()
     {
@@ -263,6 +277,9 @@ public sealed partial class DhcpDnsRegistrationServiceTests : IAsyncLifetime
         Assert.Equal(AData("192.0.2.31"), record.DataJson);
     }
 
+    /// <summary>
+    ///     A delayed release notification does not delete the record when the lease row is active.
+    /// </summary>
     [Fact]
     public async Task HandleLeaseChangeAsync_ReleasedEventForARowThatIsActiveAgain_KeepsTheRecord()
     {
@@ -276,6 +293,10 @@ public sealed partial class DhcpDnsRegistrationServiceTests : IAsyncLifetime
         Assert.Single(await GetManagedRecordsAsync(zoneId));
     }
 
+    /// <summary>
+    ///     An offered or reserved row leaves the existing address in place and reports the skipped
+    ///     state.
+    /// </summary>
     [Theory]
     [InlineData(LeaseStateEnum.Offered)]
     [InlineData(LeaseStateEnum.Reserved)]
@@ -307,6 +328,10 @@ public sealed partial class DhcpDnsRegistrationServiceTests : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    ///     A grant under a configured zone writes the lease address as a managed A record at the
+    ///     host's qualified name.
+    /// </summary>
     [Fact]
     public async Task HandleLeaseChangeAsync_Granted_RegistersARecord()
     {
@@ -330,6 +355,9 @@ public sealed partial class DhcpDnsRegistrationServiceTests : IAsyncLifetime
         Assert.Equal("192.0.2.15", data.Address.ToString());
     }
 
+    /// <summary>
+    ///     A repeated unchanged grant succeeds and leaves a single managed row for the owner.
+    /// </summary>
     [Fact]
     public async Task HandleLeaseChangeAsync_GrantedTwiceWithNoChange_WritesOnlyOnce()
     {
@@ -347,6 +375,9 @@ public sealed partial class DhcpDnsRegistrationServiceTests : IAsyncLifetime
         Assert.Single(managed);
     }
 
+    /// <summary>
+    ///     The owner's sole A record contains the new lease address after the grant.
+    /// </summary>
     [Fact]
     public async Task HandleLeaseChangeAsync_GrantedWithNewAddress_OverwritesExistingRecord()
     {
@@ -371,6 +402,10 @@ public sealed partial class DhcpDnsRegistrationServiceTests : IAsyncLifetime
         Assert.Equal("192.0.2.18", data.Address.ToString());
     }
 
+    /// <summary>
+    ///     When the host name changes, the current qualified owner becomes the only managed
+    ///     record.
+    /// </summary>
     [Fact]
     public async Task HandleLeaseChangeAsync_GrantedWithNewHostName_RemovesOldRecordAndAddsNew()
     {
@@ -391,6 +426,9 @@ public sealed partial class DhcpDnsRegistrationServiceTests : IAsyncLifetime
         Assert.Equal("new-name.lease4.example.com", record.Name);
     }
 
+    /// <summary>
+    ///     Releasing a stored lease removes its registered owner from the zone.
+    /// </summary>
     [Fact]
     public async Task HandleLeaseChangeAsync_Released_RemovesRecord()
     {
@@ -409,6 +447,9 @@ public sealed partial class DhcpDnsRegistrationServiceTests : IAsyncLifetime
         Assert.Empty(await GetManagedRecordsAsync(zoneId));
     }
 
+    /// <summary>
+    ///     Expiration removes the existing managed record after the row ceases to be active.
+    /// </summary>
     [Fact]
     public async Task HandleLeaseChangeAsync_Expired_RemovesRecord()
     {
@@ -427,6 +468,9 @@ public sealed partial class DhcpDnsRegistrationServiceTests : IAsyncLifetime
         Assert.Empty(await GetManagedRecordsAsync(zoneId));
     }
 
+    /// <summary>
+    ///     A grant without a destination zone cannot register the lease name.
+    /// </summary>
     [Fact]
     public async Task HandleLeaseChangeAsync_ScopeWithNoDesignatedZone_IsSkipped()
     {
@@ -439,6 +483,9 @@ public sealed partial class DhcpDnsRegistrationServiceTests : IAsyncLifetime
         Assert.True(result.WasSkipped);
     }
 
+    /// <summary>
+    ///     A configured zone that disallows lease writes remains free of managed records.
+    /// </summary>
     [Fact]
     public async Task HandleLeaseChangeAsync_IneligibleZoneType_IsSkipped()
     {
@@ -453,6 +500,9 @@ public sealed partial class DhcpDnsRegistrationServiceTests : IAsyncLifetime
         Assert.Empty(await GetManagedRecordsAsync(zoneId));
     }
 
+    /// <summary>
+    ///     A lease without a host label leaves no managed address record in the configured zone.
+    /// </summary>
     [Fact]
     public async Task HandleLeaseChangeAsync_NoHostName_IsSkipped()
     {
@@ -467,6 +517,10 @@ public sealed partial class DhcpDnsRegistrationServiceTests : IAsyncLifetime
         Assert.Empty(await GetManagedRecordsAsync(zoneId));
     }
 
+    /// <summary>
+    ///     The registration lowercases the host label, replaces the underscore with a hyphen and
+    ///     removes trailing punctuation.
+    /// </summary>
     [Fact]
     public async Task HandleLeaseChangeAsync_HostNameNeedsSanitizing_RegistersCleanLabel()
     {
@@ -481,6 +535,9 @@ public sealed partial class DhcpDnsRegistrationServiceTests : IAsyncLifetime
         Assert.Equal("my-phone.lease9.example.com", result.OwnerName);
     }
 
+    /// <summary>
+    ///     A missing lease row leaves the handler without an address or owner to register.
+    /// </summary>
     [Fact]
     public async Task HandleLeaseChangeAsync_UnknownLease_IsSkipped()
     {
@@ -543,6 +600,10 @@ public sealed partial class DhcpDnsRegistrationServiceTests : IAsyncLifetime
             new CnameRecordData(DnsName.Parse(target))
         );
 
+    /// <summary>
+    ///     A static A record keeps its address and the refusal warning names the client and
+    ///     requested host.
+    /// </summary>
     [Fact]
     public async Task HandleLeaseChangeAsync_StaticARecordAtTheName_IsRefusedAndLogged()
     {
@@ -575,6 +636,9 @@ public sealed partial class DhcpDnsRegistrationServiceTests : IAsyncLifetime
         Assert.Contains("nas.c1.example.com", warning);
     }
 
+    /// <summary>
+    ///     A static AAAA record prevents a DHCPv6 grant from adding a managed address at its owner.
+    /// </summary>
     [Fact]
     public async Task HandleLeaseChangeAsync_StaticAaaaRecordAtTheName_IsRefused()
     {
@@ -601,6 +665,9 @@ public sealed partial class DhcpDnsRegistrationServiceTests : IAsyncLifetime
         Assert.Empty(await GetManagedRecordsAsync(zoneId));
     }
 
+    /// <summary>
+    ///     A static alias at the proposed owner blocks lease registration.
+    /// </summary>
     [Fact]
     public async Task HandleLeaseChangeAsync_StaticCnameAtTheName_IsRefused()
     {
@@ -622,6 +689,10 @@ public sealed partial class DhcpDnsRegistrationServiceTests : IAsyncLifetime
         Assert.Empty(await GetManagedRecordsAsync(zoneId));
     }
 
+    /// <summary>
+    ///     Even static TXT data reserves the owner name, and the warning identifies that record
+    ///     type.
+    /// </summary>
     [Fact]
     public async Task HandleLeaseChangeAsync_StaticTxtAtTheName_IsRefused()
     {
@@ -645,6 +716,10 @@ public sealed partial class DhcpDnsRegistrationServiceTests : IAsyncLifetime
         Assert.Contains("Txt", Assert.Single(logger.Warnings));
     }
 
+    /// <summary>
+    ///     A conflicting live lease keeps its address, and the warning identifies the client that
+    ///     holds the name.
+    /// </summary>
     [Fact]
     public async Task HandleLeaseChangeAsync_NameOfAnotherClientsActiveLease_IsRefusedAndTheirRecordKept()
     {
@@ -674,6 +749,9 @@ public sealed partial class DhcpDnsRegistrationServiceTests : IAsyncLifetime
         Assert.Contains("11:11:11:11:11:11", Assert.Single(logger.Warnings));
     }
 
+    /// <summary>
+    ///     A managed name becomes available when its competing lease is expired.
+    /// </summary>
     [Fact]
     public async Task HandleLeaseChangeAsync_NameOfAnotherClientWhoseLeaseExpired_IsReplaced()
     {
@@ -704,6 +782,9 @@ public sealed partial class DhcpDnsRegistrationServiceTests : IAsyncLifetime
         Assert.Equal(AData("192.0.2.51"), record.DataJson);
     }
 
+    /// <summary>
+    ///     An orphaned managed record does not reserve a name against a new lease.
+    /// </summary>
     [Fact]
     public async Task HandleLeaseChangeAsync_NameOfARecordWithNoLiveLease_IsReplaced()
     {
@@ -726,6 +807,9 @@ public sealed partial class DhcpDnsRegistrationServiceTests : IAsyncLifetime
         Assert.Equal(AData("192.0.2.61"), record.DataJson);
     }
 
+    /// <summary>
+    ///     A change of IPv4 address for the same client leaves one record under its existing name.
+    /// </summary>
     [Fact]
     public async Task HandleLeaseChangeAsync_OneClientMovingToANewAddress_KeepsItsName()
     {
@@ -746,6 +830,10 @@ public sealed partial class DhcpDnsRegistrationServiceTests : IAsyncLifetime
         Assert.Equal(AData("192.0.2.11"), record.DataJson);
     }
 
+    /// <summary>
+    ///     If the requested replacement name is refused, the stale managed record for the client's
+    ///     former name is still removed.
+    /// </summary>
     [Fact]
     public async Task HandleLeaseChangeAsync_RefusedNameForAClientRegisteredUnderAnotherName_RemovesTheOldRecord()
     {
@@ -779,12 +867,25 @@ public sealed partial class DhcpDnsRegistrationServiceTests : IAsyncLifetime
     /// </summary>
     private sealed class CapturingLogger : ILogger<DhcpDnsRegistrationService>
     {
+        /// <summary>
+        ///     Contains the formatted warnings that the conflict tests inspect.
+        /// </summary>
         public List<string> Warnings { get; } = [];
 
+        /// <summary>
+        ///     Returns no scope because the fixture captures warning text without scope state.
+        /// </summary>
         public IDisposable BeginScope<TState>(TState state) => null;
 
+        /// <summary>
+        ///     Allows every log level through the fixture's enabled check.
+        /// </summary>
         public bool IsEnabled(LogLevel logLevel) => true;
 
+        /// <summary>
+        ///     Captures the formatted text for warning entries so the test can inspect refusal
+        ///     details.
+        /// </summary>
         public void Log<TState>(
             LogLevel logLevel,
             EventId eventId,
@@ -798,8 +899,15 @@ public sealed partial class DhcpDnsRegistrationServiceTests : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    ///     Discards zone update events so registration tests can inspect persisted records without
+    ///     running event subscribers.
+    /// </summary>
     private sealed class NoOpEventPublisher : IDnsServerEventPublisher
     {
+        /// <summary>
+        ///     Accepts a zone update notification without dispatching to subscribers.
+        /// </summary>
         public void Publish(IDnsServerEvent domainEvent) { }
     }
 }

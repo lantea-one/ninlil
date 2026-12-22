@@ -52,6 +52,9 @@ public sealed class Dhcpv6DnsIntegrationEndToEndTests : IAsyncLifetime
 
     private IHost _host;
 
+    /// <summary>
+    ///     Starts the DHCPv6 engine and DNS event dispatcher against a temporary SQLite database.
+    /// </summary>
     public async Task InitializeAsync()
     {
         HostApplicationBuilder builder = Host.CreateApplicationBuilder();
@@ -84,6 +87,9 @@ public sealed class Dhcpv6DnsIntegrationEndToEndTests : IAsyncLifetime
         await _host.StartAsync();
     }
 
+    /// <summary>
+    ///     Stops background dispatch before disposing the host and deleting the SQLite files.
+    /// </summary>
     public async Task DisposeAsync()
     {
         await _host.StopAsync();
@@ -92,6 +98,10 @@ public sealed class Dhcpv6DnsIntegrationEndToEndTests : IAsyncLifetime
         TemporaryFiles.DeleteSqliteDatabase(_databasePath);
     }
 
+    /// <summary>
+    ///     The reply assigns DNS registration to the server, the leased address resolves as AAAA,
+    ///     and release removes its record.
+    /// </summary>
     [Fact]
     public async Task GrantedLease_WithClientFqdn_ProducesARealResolvableAaaaRecord_AndReleaseRemovesItAgain()
     {
@@ -414,12 +424,25 @@ public sealed class Dhcpv6DnsIntegrationEndToEndTests : IAsyncLifetime
         return resolution.Response;
     }
 
+    /// <summary>
+    ///     Supplies a fixed options instance to components that require an options monitor in the
+    ///     integration fixture.
+    /// </summary>
     private sealed class StaticOptionsMonitor<TOptions>(TOptions value) : IOptionsMonitor<TOptions>
     {
+        /// <summary>
+        ///     The fixture's fixed options value.
+        /// </summary>
         public TOptions CurrentValue { get; } = value;
 
+        /// <summary>
+        ///     Returns the fixed value for any options name.
+        /// </summary>
         public TOptions Get(string name) => CurrentValue;
 
+        /// <summary>
+        ///     Returns no subscription because the fixture never changes its options.
+        /// </summary>
         public IDisposable OnChange(Action<TOptions, string> listener) => null;
     }
 }

@@ -28,6 +28,9 @@ public sealed class DhcpDnsUpdatePolicyTests : IAsyncLifetime
 
     private IHost _host;
 
+    /// <summary>
+    ///     Creates a temporary SQLite zone repository for policy lookups.
+    /// </summary>
     public async Task InitializeAsync()
     {
         HostApplicationBuilder builder = Host.CreateApplicationBuilder();
@@ -41,6 +44,9 @@ public sealed class DhcpDnsUpdatePolicyTests : IAsyncLifetime
             .Database.EnsureCreatedAsync();
     }
 
+    /// <summary>
+    ///     Disposes the policy host and then deletes the SQLite files.
+    /// </summary>
     public Task DisposeAsync()
     {
         _host.Dispose();
@@ -78,6 +84,10 @@ public sealed class DhcpDnsUpdatePolicyTests : IAsyncLifetime
         return await policy.RegistersHostNamesAsync(scope);
     }
 
+    /// <summary>
+    ///     A primary or cloud primary zone enables registration, while a secondary zone declines
+    ///     responsibility.
+    /// </summary>
     [Theory]
     [InlineData(ZoneTypeEnum.Primary, true)]
     [InlineData(ZoneTypeEnum.CloudPrimary, true)]
@@ -92,14 +102,25 @@ public sealed class DhcpDnsUpdatePolicyTests : IAsyncLifetime
         Assert.Equal(expected, await AskAsync(new DhcpScopeEntity { DnsZoneId = zoneId }));
     }
 
+    /// <summary>
+    ///     A scope without a zone assignment declines responsibility for registering a client
+    ///     name.
+    /// </summary>
     [Fact]
     public async Task RegistersHostNamesAsync_ForAScopeWithoutAZone_IsFalse() =>
         Assert.False(await AskAsync(new DhcpScopeEntity { DnsZoneId = null }));
 
+    /// <summary>
+    ///     A scope referencing a missing zone does not announce that the server registers names.
+    /// </summary>
     [Fact]
     public async Task RegistersHostNamesAsync_ForAZoneThatNoLongerExists_IsFalse() =>
         Assert.False(await AskAsync(new DhcpScopeEntity { DnsZoneId = Guid.NewGuid() }));
 
+    /// <summary>
+    ///     The integration policy is the sole registration regardless of whether the engine is
+    ///     added first or last.
+    /// </summary>
     [Fact]
     public void AddNinlilDhcpDnsIntegration_InEitherOrderWithTheEngine_ReplacesTheDefaultPolicy()
     {

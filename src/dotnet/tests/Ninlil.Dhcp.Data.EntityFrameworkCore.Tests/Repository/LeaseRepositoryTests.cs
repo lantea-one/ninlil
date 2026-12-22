@@ -18,10 +18,19 @@ public sealed class LeaseRepositoryTests : IAsyncLifetime
 {
     private readonly DhcpRepositorySearchTestHost _testHost = new();
 
+    /// <summary>
+    ///     Creates the SQLite test host for lease persistence.
+    /// </summary>
     public Task InitializeAsync() => _testHost.InitializeAsync();
 
+    /// <summary>
+    ///     Disposes the host and deletes the temporary SQLite files.
+    /// </summary>
     public Task DisposeAsync() => _testHost.DisposeAsync().AsTask();
 
+    /// <summary>
+    ///     The stored lease retains its scope, address, identity, state and UTC lease times.
+    /// </summary>
     [Fact]
     public async Task AddAsync_ThenGetByIdAsync_RoundTripsEveryField()
     {
@@ -76,6 +85,10 @@ public sealed class LeaseRepositoryTests : IAsyncLifetime
         Assert.Equal(expiresAtUtc, lease.LeaseExpiresAtUtc);
     }
 
+    /// <summary>
+    ///     Identifier and address queries locate the expected leases, while a scope query excludes
+    ///     other scopes.
+    /// </summary>
     [Fact]
     public async Task FindByClientIdentifierAsync_And_FindByIpAddressAsync_And_ListByScopeIdAsync_AllWork()
     {
@@ -114,7 +127,7 @@ public sealed class LeaseRepositoryTests : IAsyncLifetime
                     State = LeaseStateEnum.Active,
                 }
             );
-            // A lease in a different scope, which must not appear in a lookup scoped to scopeName.
+            // Listing by scope ID must exclude this lease even when the query has no other filter.
             await repository.AddAsync(
                 new LeaseEntity
                 {

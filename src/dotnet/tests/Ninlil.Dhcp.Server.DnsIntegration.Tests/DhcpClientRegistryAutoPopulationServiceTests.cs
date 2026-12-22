@@ -37,6 +37,10 @@ public sealed class DhcpClientRegistryAutoPopulationServiceTests : IAsyncLifetim
     private IDnsClientAddressRepository _clientAddressRepository;
     private IUnitOfWork _unitOfWork;
 
+    /// <summary>
+    ///     Creates a temporary SQLite database so the service can read leases and persist client
+    ///     identities.
+    /// </summary>
     public async Task InitializeAsync()
     {
         HostApplicationBuilder builder = Host.CreateApplicationBuilder();
@@ -57,6 +61,9 @@ public sealed class DhcpClientRegistryAutoPopulationServiceTests : IAsyncLifetim
         _unitOfWork = _host.Services.GetRequiredService<IUnitOfWork>();
     }
 
+    /// <summary>
+    ///     Disposes the repository host before deleting the SQLite files.
+    /// </summary>
     public Task DisposeAsync()
     {
         _host.Dispose();
@@ -121,6 +128,10 @@ public sealed class DhcpClientRegistryAutoPopulationServiceTests : IAsyncLifetim
         return leaseId;
     }
 
+    /// <summary>
+    ///     A new grant records DHCP as the client origin and stores the IPv4 identifier separately
+    ///     from the display name.
+    /// </summary>
     [Fact]
     public async Task GrantedLease_ForAPreviouslyUnseenIdentifier_CreatesAKnownClientRow()
     {
@@ -149,6 +160,9 @@ public sealed class DhcpClientRegistryAutoPopulationServiceTests : IAsyncLifetim
         Assert.Equal(InternetProtocolVersionEnum.IPv4, address.ProtocolVersion);
     }
 
+    /// <summary>
+    ///     The grant records a known client even when the lease has no name to display.
+    /// </summary>
     [Fact]
     public async Task GrantedLease_WithNoHostName_CreatesARowWithANullDisplayName()
     {
@@ -168,6 +182,10 @@ public sealed class DhcpClientRegistryAutoPopulationServiceTests : IAsyncLifetim
         Assert.Null(client.DisplayName);
     }
 
+    /// <summary>
+    ///     A renewal keeps the display name edited by the operator and creates no additional
+    ///     client.
+    /// </summary>
     [Fact]
     public async Task GrantedLease_ForAnAlreadyKnownIdentifier_NeverOverwritesAnOperatorEditedDisplayName()
     {
@@ -209,6 +227,10 @@ public sealed class DhcpClientRegistryAutoPopulationServiceTests : IAsyncLifetim
         Assert.Equal("Operator-Renamed Device", afterRenewal.DisplayName);
     }
 
+    /// <summary>
+    ///     An active lease row alone does not register a client when the event is a non-grant
+    ///     change.
+    /// </summary>
     [Theory]
     [InlineData(DhcpLeaseChangeKindEnum.Released)]
     [InlineData(DhcpLeaseChangeKindEnum.Expired)]
@@ -229,6 +251,9 @@ public sealed class DhcpClientRegistryAutoPopulationServiceTests : IAsyncLifetim
         Assert.Null(client);
     }
 
+    /// <summary>
+    ///     A grant event for a missing row cannot supply an identity to register.
+    /// </summary>
     [Fact]
     public async Task GrantedLease_ForANonexistentLease_DoesNothing()
     {
@@ -252,6 +277,9 @@ public sealed class DhcpClientRegistryAutoPopulationServiceTests : IAsyncLifetim
             .HandleLeaseChangeAsync(leaseId, DhcpLeaseChangeKindEnum.Granted);
     }
 
+    /// <summary>
+    ///     The MAC in a DUID-LLT links both protocol identifiers to a single stored device.
+    /// </summary>
     [Fact]
     public async Task GrantedDhcpv6Lease_WhoseDuidEmbedsAKnownMac_JoinsThatDeviceInsteadOfDuplicatingIt()
     {
@@ -274,6 +302,10 @@ public sealed class DhcpClientRegistryAutoPopulationServiceTests : IAsyncLifetim
         Assert.Equal(2, (await _clientAddressRepository.ListByClientIdAsync(viaV4.Id)).Count);
     }
 
+    /// <summary>
+    ///     An IPv4 grant can fill the display name left blank when the matching DUID-LL registered
+    ///     the device.
+    /// </summary>
     [Fact]
     public async Task GrantedDhcpv4Lease_MatchingAKnownDuidLl_JoinsAndFillsAMissingDisplayName()
     {
@@ -287,6 +319,9 @@ public sealed class DhcpClientRegistryAutoPopulationServiceTests : IAsyncLifetim
         Assert.Equal("printer", device.DisplayName);
     }
 
+    /// <summary>
+    ///     Joining an IPv6 identifier to an existing IPv4 device leaves the device's name intact.
+    /// </summary>
     [Fact]
     public async Task LinkingANewIdentifier_NeverOverwritesAnExistingDisplayName()
     {
@@ -301,6 +336,10 @@ public sealed class DhcpClientRegistryAutoPopulationServiceTests : IAsyncLifetim
         Assert.Equal("nas", device.DisplayName);
     }
 
+    /// <summary>
+    ///     A DUID-LL containing a different MAC leaves the IPv4 and IPv6 leases on separate device
+    ///     rows.
+    /// </summary>
     [Fact]
     public async Task GrantedDhcpv6Lease_ForADifferentMac_CreatesASeparateDevice()
     {
@@ -312,6 +351,10 @@ public sealed class DhcpClientRegistryAutoPopulationServiceTests : IAsyncLifetim
         Assert.Equal(2, (await _clientRepository.ListAsync()).Count);
     }
 
+    /// <summary>
+    ///     When two registered IPv4 identifier forms share a MAC, a matching DUID-LL does not pick
+    ///     either row.
+    /// </summary>
     [Fact]
     public async Task GrantedLease_MatchingMoreThanOneDevice_CreatesANewDeviceRatherThanGuessing()
     {
@@ -354,6 +397,9 @@ public sealed class DhcpClientRegistryAutoPopulationServiceTests : IAsyncLifetim
         await _unitOfWork.SaveChangesAsync();
     }
 
+    /// <summary>
+    ///     Two grants of the same lease each produce an address-bearing sighting of the same MAC.
+    /// </summary>
     [Fact]
     public async Task EveryGrant_IncludingARenewalOfAKnownDevice_IsRecordedAsAPresenceSighting()
     {
@@ -372,6 +418,10 @@ public sealed class DhcpClientRegistryAutoPopulationServiceTests : IAsyncLifetim
         Assert.All(recorder.Sightings, sighting => Assert.NotNull(sighting.Address));
     }
 
+    /// <summary>
+    ///     A delegated prefix identifies the client without supplying an individual address for
+    ///     presence tracking.
+    /// </summary>
     [Fact]
     public async Task APrefixDelegationGrant_RecordsTheIdentityButNotTheDelegatedPrefix()
     {

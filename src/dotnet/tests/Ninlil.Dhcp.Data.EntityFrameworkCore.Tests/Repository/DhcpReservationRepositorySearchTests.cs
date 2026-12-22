@@ -21,8 +21,14 @@ public sealed class DhcpReservationRepositorySearchTests : IAsyncLifetime
     private Guid _scopeId;
     private Guid _otherScopeId;
 
+    /// <summary>
+    ///     Creates the SQLite test host for reservation queries.
+    /// </summary>
     public Task InitializeAsync() => _testHost.InitializeAsync();
 
+    /// <summary>
+    ///     Disposes the host and deletes the temporary SQLite files.
+    /// </summary>
     public Task DisposeAsync() => _testHost.DisposeAsync().AsTask();
 
     /// <summary>
@@ -93,6 +99,10 @@ public sealed class DhcpReservationRepositorySearchTests : IAsyncLifetime
             IpAddress = ipAddress,
         };
 
+    /// <summary>
+    ///     Reservations from another scope are excluded before rows are sorted by client
+    ///     identifier.
+    /// </summary>
     [Fact]
     public async Task SearchByScopeIdAsync_ReturnsOnlyThatScopesReservationsOrderedByClientIdentifier()
     {
@@ -122,6 +132,10 @@ public sealed class DhcpReservationRepositorySearchTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Page boundaries follow client identifier order and do not repeat a reservation from the
+    ///     first page.
+    /// </summary>
     [Fact]
     public async Task SearchByScopeIdAsync_Paginated_ReturnsTheCorrectSliceForEachPage()
     {
@@ -156,6 +170,9 @@ public sealed class DhcpReservationRepositorySearchTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Each scope gets its own total even when both contain reservations.
+    /// </summary>
     [Fact]
     public async Task CountByScopeIdAsync_CountsOnlyThatScopesReservations()
     {
@@ -172,6 +189,10 @@ public sealed class DhcpReservationRepositorySearchTests : IAsyncLifetime
         Assert.Equal(1, otherScopeCount);
     }
 
+    /// <summary>
+    ///     The identifier and address lookups find the same row, and a lookup in the other scope
+    ///     misses.
+    /// </summary>
     [Fact]
     public async Task FindByClientIdentifierAsync_And_FindByIpAddressAsync_ReturnTheMatchingReservation()
     {
