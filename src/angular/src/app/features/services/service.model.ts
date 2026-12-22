@@ -1,4 +1,4 @@
-import { ManagedServiceCategoryEnum, ManagedServiceSummary } from '../../api-client-legacy';
+import { ManagedServiceCategoryEnum, ManagedServiceSummary } from '../../api-client';
 
 /** The three actions the Services page can run on a service. */
 export type ServiceLifecycleAction = 'start' | 'stop' | 'restart';

@@ -14,7 +14,7 @@ import {
   DhcpScopeDetail,
   DhcpScopeStatisticsDetail,
   DhcpScopesService,
-} from '../../../../api-client-legacy';
+} from '../../../../api-client';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,

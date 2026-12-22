@@ -44,7 +44,7 @@ import {
   ZoneDetail,
   ZoneTypeEnum,
   ZonesService,
-} from '../../../../api-client-legacy';
+} from '../../../../api-client';
 import { extractErrorMessage } from '../../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 import {
@@ -220,7 +220,7 @@ export class DhcpScopeFormComponent implements OnInit {
   readonly form = this.formBuilder.group({
     name: ['', [Validators.required]],
     protocolVersion: this.formBuilder.control<InternetProtocolVersionEnum>(
-      InternetProtocolVersionEnum.Ipv4,
+      InternetProtocolVersionEnum.IPv4,
       [Validators.required],
     ),
     rangeStartAddress: ['', [Validators.required]],
@@ -260,7 +260,7 @@ export class DhcpScopeFormComponent implements OnInit {
 
   /** The selected `protocolVersion` as a signal (the form's `valueChanges` is not one). */
   private readonly selectedProtocolVersion = signal<InternetProtocolVersionEnum>(
-    InternetProtocolVersionEnum.Ipv4,
+    InternetProtocolVersionEnum.IPv4,
   );
 
   /** The selected `kind` as a signal. */
@@ -268,7 +268,7 @@ export class DhcpScopeFormComponent implements OnInit {
 
   /** Whether the `kind` select is shown: IPv6 scopes only. */
   readonly showKindField = computed(
-    () => this.selectedProtocolVersion() === InternetProtocolVersionEnum.Ipv6,
+    () => this.selectedProtocolVersion() === InternetProtocolVersionEnum.IPv6,
   );
 
   /** Whether the `delegatedPrefixLength` field is shown and required: IPv6 Prefix Delegation scopes only. */
@@ -278,7 +278,7 @@ export class DhcpScopeFormComponent implements OnInit {
 
   /** Whether the gateway field is shown: IPv4 scopes only, because DHCPv6 has no router option (Router Advertisements supply routers). */
   readonly showGatewayField = computed(
-    () => this.selectedProtocolVersion() === InternetProtocolVersionEnum.Ipv4,
+    () => this.selectedProtocolVersion() === InternetProtocolVersionEnum.IPv4,
   );
 
   /**
@@ -287,13 +287,13 @@ export class DhcpScopeFormComponent implements OnInit {
    * for DHCPv6 (the server rejects both on save).
    */
   private readonly optionTagValidator: ValidatorFn = (control) =>
-    this.selectedProtocolVersion() === InternetProtocolVersionEnum.Ipv4
+    this.selectedProtocolVersion() === InternetProtocolVersionEnum.IPv4
       ? dhcpv4OptionTagValidator(control)
       : dhcpv6OptionCodeValidator(control);
 
   /** Whether the scope is a DHCPv6 scope; the option rows show the DHCPv6 value length hint. */
   readonly isDhcpv6Scope = computed(
-    () => this.selectedProtocolVersion() === InternetProtocolVersionEnum.Ipv6,
+    () => this.selectedProtocolVersion() === InternetProtocolVersionEnum.IPv6,
   );
 
   /**
@@ -307,7 +307,7 @@ export class DhcpScopeFormComponent implements OnInit {
 
   /** This method returns the hint for a custom option row (IPv4 scopes only), or null. */
   optionHint(tag: number | null): string | null {
-    return this.selectedProtocolVersion() === InternetProtocolVersionEnum.Ipv4
+    return this.selectedProtocolVersion() === InternetProtocolVersionEnum.IPv4
       ? dhcpv4OptionHint(tag)
       : null;
   }
@@ -320,13 +320,13 @@ export class DhcpScopeFormComponent implements OnInit {
       this.options.controls.forEach((row) => row.controls.optionTag.updateValueAndValidity());
 
       // DHCPv6 has no router option, and the server rejects a gateway on an IPv6 scope.
-      if (protocolVersion === InternetProtocolVersionEnum.Ipv6) {
+      if (protocolVersion === InternetProtocolVersionEnum.IPv6) {
         this.form.controls.gatewayAddresses.setValue('');
       }
 
       // Prefix Delegation exists only for IPv6, so a non-IPv6 scope is reset to AddressAssignment.
       if (
-        protocolVersion !== InternetProtocolVersionEnum.Ipv6 &&
+        protocolVersion !== InternetProtocolVersionEnum.IPv6 &&
         this.form.controls.kind.value !== DhcpScopeKindEnum.AddressAssignment
       ) {
         this.form.controls.kind.setValue(DhcpScopeKindEnum.AddressAssignment);
@@ -428,7 +428,7 @@ export class DhcpScopeFormComponent implements OnInit {
       maxLeaseDuration: value.maxLeaseDuration,
       isDisabled: value.isDisabled,
       gatewayAddresses:
-        value.protocolVersion === InternetProtocolVersionEnum.Ipv4
+        value.protocolVersion === InternetProtocolVersionEnum.IPv4
           ? splitLines(value.gatewayAddresses)
           : [],
       dnsServerAddresses: splitLines(value.dnsServerAddresses),
@@ -451,13 +451,11 @@ export class DhcpScopeFormComponent implements OnInit {
         await firstValueFrom(
           this.scopesApi.apiDhcpScopesIdPut({
             id: scopeId,
-            dhcpScopeWriteRequest: request,
+            body: request,
           }),
         );
       } else {
-        const created = await firstValueFrom(
-          this.scopesApi.apiDhcpScopesPost({ dhcpScopeWriteRequest: request }),
-        );
+        const created = await firstValueFrom(this.scopesApi.apiDhcpScopesPost({ body: request }));
         scopeId = created.id!;
         // Remember the id before the options are saved: if one fails, a retry must PUT this scope.
         this.savedScopeId.set(scopeId);
@@ -601,7 +599,7 @@ export class DhcpScopeFormComponent implements OnInit {
       if (!isServerAddress) {
         try {
           valueHex = encodeDhcpOptionValue(entry?.valueType ?? null, raw.value);
-          if (this.selectedProtocolVersion() === InternetProtocolVersionEnum.Ipv4) {
+          if (this.selectedProtocolVersion() === InternetProtocolVersionEnum.IPv4) {
             assertDhcpv4OptionValueLength(valueHex);
           } else {
             assertDhcpv6OptionValueLength(valueHex);
@@ -666,7 +664,7 @@ export class DhcpScopeFormComponent implements OnInit {
           this.customOptionsApi.apiDhcpScopesScopeIdCustomOptionsIdPut({
             scopeId,
             id: write.id!,
-            dhcpScopeCustomOptionWriteRequest: write.request,
+            body: write.request,
           }),
         );
       } catch (error) {
@@ -679,7 +677,7 @@ export class DhcpScopeFormComponent implements OnInit {
         const created = await firstValueFrom(
           this.customOptionsApi.apiDhcpScopesScopeIdCustomOptionsPost({
             scopeId,
-            dhcpScopeCustomOptionWriteRequest: write.request,
+            body: write.request,
           }),
         );
         if (created.id) {
@@ -712,7 +710,7 @@ export class DhcpScopeFormComponent implements OnInit {
       // kind and delegatedPrefixLength, so the loaded values must be applied after them.
       this.form.patchValue({
         name: scope.name ?? '',
-        protocolVersion: scope.protocolVersion ?? InternetProtocolVersionEnum.Ipv4,
+        protocolVersion: scope.protocolVersion ?? InternetProtocolVersionEnum.IPv4,
         rangeStartAddress: scope.rangeStartAddress ?? '',
         rangeEndAddress: scope.rangeEndAddress ?? '',
         subnetPrefixLength: scope.subnetPrefixLength ?? 24,
@@ -735,7 +733,7 @@ export class DhcpScopeFormComponent implements OnInit {
 
       // Load the catalog for the scope's protocol before building rows, so each row can match
       // its catalog entry.
-      await this.loadOptionCatalog(scope.protocolVersion ?? InternetProtocolVersionEnum.Ipv4);
+      await this.loadOptionCatalog(scope.protocolVersion ?? InternetProtocolVersionEnum.IPv4);
 
       const optionsPage = await firstValueFrom(
         this.customOptionsApi.apiDhcpScopesScopeIdCustomOptionsGet({

@@ -14,7 +14,7 @@ import {
   SpinnerComponent,
 } from '@coreui/angular';
 import { firstValueFrom } from 'rxjs';
-import { ClusterNodeDetail, ClusterService } from '../../../api-client-legacy';
+import { ClusterNodeDetail, ClusterService } from '../../../api-client';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';
 
@@ -97,7 +97,7 @@ export class EditNodeDialogComponent {
       await firstValueFrom(
         this.clusterApi.apiClusterNodesIdPatch({
           id: target.id,
-          clusterNodeWriteRequest: {
+          body: {
             name: value.name,
             comments: value.comments || null,
           },

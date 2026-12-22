@@ -10,11 +10,7 @@ import {
 } from '@coreui/angular';
 import { IconDirective } from '@coreui/icons-angular';
 import { firstValueFrom } from 'rxjs';
-import {
-  DhcpScopesService,
-  DhcpTagRuleDetail,
-  DhcpTagRulesService,
-} from '../../../../api-client-legacy';
+import { DhcpScopesService, DhcpTagRuleDetail, DhcpTagRulesService } from '../../../../api-client';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,

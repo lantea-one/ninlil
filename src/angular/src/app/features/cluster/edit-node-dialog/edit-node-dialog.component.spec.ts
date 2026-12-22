@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { ClusterNodeDetail, ClusterService } from '../../../api-client-legacy';
+import { ClusterNodeDetail, ClusterService } from '../../../api-client';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { EditNodeDialogComponent } from './edit-node-dialog.component';
 
@@ -65,7 +65,7 @@ describe('EditNodeDialogComponent', () => {
 
     expect(clusterApiSpy.apiClusterNodesIdPatch).toHaveBeenCalledWith({
       id: 'node-1',
-      clusterNodeWriteRequest: { name: 'ninlil-office', comments: 'renamed' },
+      body: { name: 'ninlil-office', comments: 'renamed' },
     });
     expect(notificationSpy.success).toHaveBeenCalledWith('Saved changes to ninlil-office.');
     expect(visibleChangeSpy).toHaveBeenCalledWith(false);
@@ -81,7 +81,7 @@ describe('EditNodeDialogComponent', () => {
 
     expect(clusterApiSpy.apiClusterNodesIdPatch).toHaveBeenCalledWith({
       id: 'node-1',
-      clusterNodeWriteRequest: { name: 'ninlil-basement', comments: null },
+      body: { name: 'ninlil-basement', comments: null },
     });
   });
 

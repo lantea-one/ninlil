@@ -5,11 +5,7 @@ import { Router, provideRouter } from '@angular/router';
 import { ChartjsComponent } from '@coreui/angular-chartjs';
 import type { InteractionItem } from 'chart.js';
 import { of } from 'rxjs';
-import {
-  DnsStatisticsTopKind,
-  StatisticsService,
-  StatisticsServiceInterface,
-} from '../../../api-client-legacy';
+import { DnsStatisticsTopKind, StatisticsService } from '../../../api-client';
 import { ThemeService } from '../../../core/theme/theme.service';
 import { ChartThemeService } from '../../../shared/charts/chart-theme.service';
 import { TrafficHistoryService } from '../traffic-history/traffic-history.service';
@@ -21,7 +17,7 @@ describe('TrafficBreakdownComponent', () => {
   let navigate: jasmine.Spy;
 
   beforeEach(async () => {
-    const api = jasmine.createSpyObj<StatisticsServiceInterface>('StatisticsService', [
+    const api = jasmine.createSpyObj<StatisticsService>('StatisticsService', [
       'apiStatisticsTopGet',
       'apiStatisticsMixGet',
     ]);

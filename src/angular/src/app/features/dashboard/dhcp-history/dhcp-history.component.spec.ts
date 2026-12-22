@@ -5,10 +5,11 @@ import { provideRouter } from '@angular/router';
 import { ChartjsComponent } from '@coreui/angular-chartjs';
 import { of } from 'rxjs';
 import {
+  DhcpStatisticsMode,
   DhcpStatisticsSummary,
+  InternetProtocolVersionEnum,
   StatisticsService,
-  StatisticsServiceInterface,
-} from '../../../api-client-legacy';
+} from '../../../api-client';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ThemeService } from '../../../core/theme/theme.service';
 import { ChartThemeService } from '../../../shared/charts/chart-theme.service';
@@ -18,7 +19,7 @@ import { DhcpHistoryComponent } from './dhcp-history.component';
 /** Exercises local pools, relay charts, and switching protocols against the DHCP statistics API. */
 describe('DhcpHistoryComponent', () => {
   let fixture: ComponentFixture<DhcpHistoryComponent>;
-  let api: jasmine.SpyObj<StatisticsServiceInterface>;
+  let api: jasmine.SpyObj<StatisticsService>;
 
   /** Opens the chart panel with configured protocol modes and one bucket of traffic. */
   async function open(summary: DhcpStatisticsSummary, mayWriteScopes = true) {
@@ -27,7 +28,7 @@ describe('DhcpHistoryComponent', () => {
       toUtc: '2026-11-02T00:00:00Z',
       bucket: 'Hour',
     };
-    api = jasmine.createSpyObj<StatisticsServiceInterface>('StatisticsService', [
+    api = jasmine.createSpyObj<StatisticsService>('StatisticsService', [
       'apiStatisticsDhcpTimeseriesGet',
     ]);
     api.apiStatisticsDhcpTimeseriesGet.and.callFake(({ protocol }) =>
@@ -76,17 +77,17 @@ describe('DhcpHistoryComponent', () => {
   }
 
   it('hides DHCP history and makes no series request when both protocols are off', async () => {
-    await open({ dhcpv4Mode: 'Off', dhcpv6Mode: 'Off' });
+    await open({ dhcpv4Mode: DhcpStatisticsMode.Off, dhcpv6Mode: DhcpStatisticsMode.Off });
     expect(fixture.nativeElement.querySelector('section')).toBeNull();
     expect(api.apiStatisticsDhcpTimeseriesGet).not.toHaveBeenCalled();
   });
 
   it('surfaces a local pool at 90 percent utilization with the theme warning color', async () => {
     await open({
-      dhcpv4Mode: 'Local',
+      dhcpv4Mode: DhcpStatisticsMode.Local,
       scopes: [
         {
-          protocolVersion: 'IPv4',
+          protocolVersion: InternetProtocolVersionEnum.IPv4,
           scopeId: 'pool1',
           scopeName: 'Office',
           utilizationPercent: 90,
@@ -119,10 +120,10 @@ describe('DhcpHistoryComponent', () => {
   it('opens the read-safe scope reservations page for an operator without scope write access', async () => {
     await open(
       {
-        dhcpv4Mode: 'Local',
+        dhcpv4Mode: DhcpStatisticsMode.Local,
         scopes: [
           {
-            protocolVersion: 'IPv4',
+            protocolVersion: InternetProtocolVersionEnum.IPv4,
             scopeId: 'pool1',
             scopeName: 'Office',
           },
@@ -136,14 +137,14 @@ describe('DhcpHistoryComponent', () => {
   });
 
   it('shows forwarded requests in relay mode without a pool chart', async () => {
-    await open({ dhcpv4Mode: 'Relay' });
+    await open({ dhcpv4Mode: DhcpStatisticsMode.Relay });
     expect(fixture.nativeElement.textContent).toContain('Relayed traffic');
     expect(fixture.nativeElement.textContent).not.toContain('Pool utilization');
     expect(seriesLabels()).toContain('Requests forwarded');
   });
 
   it('switches message types and API protocol when IPv6 is selected', async () => {
-    await open({ dhcpv4Mode: 'Local', dhcpv6Mode: 'Local' });
+    await open({ dhcpv4Mode: DhcpStatisticsMode.Local, dhcpv6Mode: DhcpStatisticsMode.Local });
     expect(seriesLabels()).toContain('Received DISCOVER');
     const select: HTMLSelectElement = fixture.nativeElement.querySelector('select');
     select.value = 'IPv6';

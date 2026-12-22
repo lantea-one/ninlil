@@ -18,7 +18,7 @@ import {
   ManagedServiceCategoryEnum,
   ManagedServiceSummary,
   ServicesService,
-} from '../../../api-client-legacy';
+} from '../../../api-client';
 import { AuthService } from '../../../core/auth/auth.service';
 import {
   ConfirmDialogComponent,

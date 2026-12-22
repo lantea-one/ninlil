@@ -4,11 +4,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { ChartjsComponent } from '@coreui/angular-chartjs';
 import type { ChartData, ChartOptions, InteractionItem } from 'chart.js';
-import {
-  DnsStatisticsTopKind,
-  StatisticsCount,
-  StatisticsService,
-} from '../../../api-client-legacy';
+import { DnsStatisticsTopKind, StatisticsCount, StatisticsService } from '../../../api-client';
 import { ChartThemeService } from '../../../shared/charts/chart-theme.service';
 import { TrafficHistoryService } from '../traffic-history/traffic-history.service';
 import { compactRankLabel, foldSmallSlices, queryLogParams } from './breakdown.model';

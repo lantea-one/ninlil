@@ -22,7 +22,7 @@ import {
 } from '@coreui/angular';
 import { IconDirective } from '@coreui/icons-angular';
 import { AuthService } from '../../core/auth/auth.service';
-import { BackupRestoreResponse, BackupService as BackupApiService } from '../../api-client-legacy';
+import { BackupRestoreResponse, BackupService as BackupApiService } from '../../api-client';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
@@ -231,7 +231,7 @@ export class BackupComponent {
     this.restoringBackup.set(true);
     try {
       const summary = await firstValueFrom(
-        this.backupApi.apiBackupRestorePost({ archive: file, passphrase }),
+        this.backupApi.apiBackupRestorePost({ body: { archive: file, passphrase } }),
       );
 
       this.lastRestoreSummary.set(summary ?? null);

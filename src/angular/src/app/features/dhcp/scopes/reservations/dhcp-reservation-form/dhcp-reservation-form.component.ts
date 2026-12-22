@@ -22,7 +22,7 @@ import {
   DhcpReservationsService,
   DhcpScopeKindEnum,
   DhcpScopesService,
-} from '../../../../../api-client-legacy';
+} from '../../../../../api-client';
 import { extractErrorMessage } from '../../../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../../../shared/notification/notification.service';
 import {
@@ -127,7 +127,7 @@ export class DhcpReservationFormComponent implements OnInit {
           this.reservationsApi.apiDhcpScopesScopeIdReservationsIdPut({
             scopeId: this.scopeId,
             id: this.reservationId,
-            dhcpReservationWriteRequest: request,
+            body: request,
           }),
         );
         this.notification.success('Reservation saved.');
@@ -135,7 +135,7 @@ export class DhcpReservationFormComponent implements OnInit {
         await firstValueFrom(
           this.reservationsApi.apiDhcpScopesScopeIdReservationsPost({
             scopeId: this.scopeId,
-            dhcpReservationWriteRequest: request,
+            body: request,
           }),
         );
         this.notification.success('Reservation added.');

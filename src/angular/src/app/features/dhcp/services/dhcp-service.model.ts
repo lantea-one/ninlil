@@ -1,4 +1,4 @@
-import { DhcpServiceKindEnum } from '../../../api-client-legacy';
+import { DhcpServiceKindEnum } from '../../../api-client';
 
 /** The two actions the DHCP Services page can run on a service. */
 export type DhcpServiceLifecycleAction = 'start' | 'stop';

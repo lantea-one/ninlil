@@ -3,11 +3,7 @@ import { signal } from '@angular/core';
 import { By } from '@angular/platform-browser';
 import { ChartjsComponent } from '@coreui/angular-chartjs';
 import { of } from 'rxjs';
-import {
-  StatisticsNode,
-  StatisticsService,
-  StatisticsServiceInterface,
-} from '../../../api-client-legacy';
+import { StatisticsNode, StatisticsService } from '../../../api-client';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ThemeService } from '../../../core/theme/theme.service';
 import { TrafficHistoryComponent } from './traffic-history.component';
@@ -15,7 +11,7 @@ import { TrafficHistoryComponent } from './traffic-history.component';
 /** Verifies dashboard filters, chart datasets and the colors sent to Chart.js. */
 describe('TrafficHistoryComponent', () => {
   const mode = signal<'light' | 'dark'>('light');
-  let api: jasmine.SpyObj<StatisticsServiceInterface>;
+  let api: jasmine.SpyObj<StatisticsService>;
   let fixture: ComponentFixture<TrafficHistoryComponent>;
 
   /** Opens the history panel with a controlled statistics response. */

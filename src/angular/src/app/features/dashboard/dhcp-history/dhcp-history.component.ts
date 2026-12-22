@@ -9,7 +9,7 @@ import {
   DhcpStatisticsPoint,
   InternetProtocolVersionEnum,
   StatisticsService,
-} from '../../../api-client-legacy';
+} from '../../../api-client';
 import { ChartThemeService } from '../../../shared/charts/chart-theme.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { TrafficHistoryService } from '../traffic-history/traffic-history.service';
@@ -36,7 +36,7 @@ export class DhcpHistoryComponent {
   private readonly history = inject(TrafficHistoryService);
   protected readonly theme = inject(ChartThemeService);
   private readonly preference = signal<InternetProtocolVersionEnum>(
-    InternetProtocolVersionEnum.Ipv4,
+    InternetProtocolVersionEnum.IPv4,
   );
 
   protected readonly scopePage = computed(() =>

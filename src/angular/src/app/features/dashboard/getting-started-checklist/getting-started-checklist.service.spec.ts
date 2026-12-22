@@ -5,7 +5,7 @@ import {
   TransportSettingsService as TransportSettingsApiService,
   UsersService as UsersApiService,
   ZonesService as ZonesApiService,
-} from '../../../api-client-legacy';
+} from '../../../api-client';
 import { AuthService } from '../../../core/auth/auth.service';
 import { GettingStartedChecklistService } from './getting-started-checklist.service';
 

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
-import { ManagedServiceCategoryEnum, ServicesService } from '../../../api-client-legacy';
+import { ManagedServiceCategoryEnum, ServicesService } from '../../../api-client';
 import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { ServiceListComponent } from './service-list.component';

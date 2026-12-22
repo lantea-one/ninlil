@@ -2,7 +2,7 @@ import { NgClass } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
 import { BadgeComponent, CardBodyComponent, CardComponent } from '@coreui/angular';
 import { IconDirective } from '@coreui/icons-angular';
-import { StatusResponse } from '../../../api-client-legacy';
+import { StatusResponse } from '../../../api-client';
 
 /** This interface describes one tile, recomputed when the status changes. */
 interface TileViewModel {

@@ -1,4 +1,4 @@
-import { DnsStatisticsPoint } from '../../../api-client-legacy';
+import { DnsStatisticsPoint } from '../../../api-client';
 
 /** Splits every bucket into the three mutually exclusive outcomes on the traffic chart. */
 export function queryOutcomes(point: DnsStatisticsPoint) {

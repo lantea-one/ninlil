@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
-import { DhcpScopesService } from '../../../../api-client-legacy';
+import { DhcpScopeKindEnum, DhcpScopesService } from '../../../../api-client';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 import { DhcpScopeListComponent } from './dhcp-scope-list.component';
 
@@ -92,7 +92,7 @@ describe('DhcpScopeListComponent', () => {
   it("carries each scope's own kind through to the list, for the Kind column", async () => {
     const fixture = await createComponent();
 
-    expect(fixture.componentInstance.scopes()[0].kind).toBe('AddressAssignment');
+    expect(fixture.componentInstance.scopes()[0].kind).toBe(DhcpScopeKindEnum.AddressAssignment);
     expect(fixture.componentInstance.displayedColumns).toContain('kind');
   });
 

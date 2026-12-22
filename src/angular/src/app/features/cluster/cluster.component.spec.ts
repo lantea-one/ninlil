@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { ClusterService } from '../../api-client-legacy';
+import { ClusterService } from '../../api-client';
 import { NotificationService } from '../../shared/notification/notification.service';
 import { Clipboard } from '@angular/cdk/clipboard';
 import { ClusterComponent, shortThumbprint } from './cluster.component';
@@ -154,7 +154,7 @@ describe('ClusterComponent', () => {
     await fixture.componentInstance.join();
 
     expect(clusterApiSpy.apiClusterNodesJoinPost).toHaveBeenCalledWith({
-      clusterJoinRequest: {
+      body: {
         inviteCode: 'ninlil-cluster-invite-1.xyz',
         displayName: 'ninlil-basement',
       },

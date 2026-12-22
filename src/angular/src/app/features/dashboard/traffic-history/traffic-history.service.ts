@@ -1,7 +1,7 @@
 import { enabledProtocols } from '../dhcp-history/dhcp-history.model';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { StatisticsBucket, StatisticsService } from '../../../api-client-legacy';
+import { StatisticsBucket, StatisticsService } from '../../../api-client';
 import { AuthService } from '../../../core/auth/auth.service';
 
 /** Shares the dashboard's time window and node selection across statistics panels. */

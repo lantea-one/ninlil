@@ -15,7 +15,7 @@ import {
   DhcpReservationsService,
   DhcpScopeKindEnum,
   DhcpScopesService,
-} from '../../../../../api-client-legacy';
+} from '../../../../../api-client';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,

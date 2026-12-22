@@ -24,7 +24,7 @@ import {
   ClusterNodeDetail,
   ClusterNodeStatusEnum,
   ClusterService,
-} from '../../api-client-legacy';
+} from '../../api-client';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
@@ -220,7 +220,7 @@ export class ClusterComponent {
     try {
       await firstValueFrom(
         this.clusterApi.apiClusterNodesJoinPost({
-          clusterJoinRequest: {
+          body: {
             inviteCode: value.inviteCode,
             displayName: value.displayName || undefined,
           },

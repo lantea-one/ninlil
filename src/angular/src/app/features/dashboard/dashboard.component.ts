@@ -2,7 +2,7 @@ import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { SpinnerComponent } from '@coreui/angular';
 import { DnsEventsHubService } from '../../core/realtime/dns-events-hub.service';
 import { DashboardStatsService } from './dashboard-stats.service';
-import { StatusResponse } from '../../api-client-legacy';
+import { StatusResponse } from '../../api-client';
 import { GettingStartedItem, QuickStat } from './dashboard.model';
 import { GettingStartedChecklistComponent } from './getting-started-checklist/getting-started-checklist.component';
 import { GettingStartedChecklistService } from './getting-started-checklist/getting-started-checklist.service';

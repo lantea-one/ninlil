@@ -7,7 +7,7 @@ import {
   NinlilWebService,
   NotificationChannelsService as NotificationChannelsApiService,
   ZonesService as ZonesApiService,
-} from '../../api-client-legacy';
+} from '../../api-client';
 import { AuthService } from '../../core/auth/auth.service';
 import { DashboardStatsService } from './dashboard-stats.service';
 

@@ -5,10 +5,13 @@ import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angul
 import { of, throwError } from 'rxjs';
 import {
   DhcpOptionCatalogService,
+  DhcpOptionValueSourceEnum,
+  DhcpOptionValueTypeEnum,
   DhcpScopesService,
   DhcpTagRuleOptionsService,
   DhcpTagRulesService,
-} from '../../../../api-client-legacy';
+  Dhcpv4TagMatchModeEnum,
+} from '../../../../api-client';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 import { DhcpTagRuleFormComponent } from './dhcp-tag-rule-form.component';
 
@@ -132,14 +135,14 @@ describe('DhcpTagRuleFormComponent', () => {
     fixture.componentInstance.form.patchValue({
       name: 'pxe',
       vendorClassIdentifierMatch: 'PXEClient',
-      vendorClassIdentifierMatchMode: 'Prefix',
+      vendorClassIdentifierMatchMode: Dhcpv4TagMatchModeEnum.Prefix,
     });
 
     await fixture.componentInstance.save();
 
     expect(tagRulesApiSpy.apiDhcpTagRulesPost).toHaveBeenCalledWith(
       jasmine.objectContaining({
-        dhcpTagRuleWriteRequest: jasmine.objectContaining({
+        body: jasmine.objectContaining({
           name: 'pxe',
           vendorClassIdentifierMatchMode: 'Prefix',
           scopeId: null,
@@ -215,7 +218,7 @@ describe('DhcpTagRuleFormComponent', () => {
     expect(tagRulesApiSpy.apiDhcpTagRulesIdPut).toHaveBeenCalledWith(
       jasmine.objectContaining({
         id: 'rule-6',
-        dhcpTagRuleWriteRequest: jasmine.objectContaining({
+        body: jasmine.objectContaining({
           vendorClassEnterpriseNumber: 32473,
           relayAgentRemoteIdHex: '00007ED9AABB',
           relayInterfaceIdHex: '65746830',
@@ -421,7 +424,7 @@ describe('DhcpTagRuleFormComponent', () => {
 
       expect(fixture.componentInstance.options.at(0).controls.optionTag.value).toBe(6);
       expect(fixture.componentInstance.optionRowViewState()[0]).toEqual({
-        valueType: 'IPv4AddressList',
+        valueType: DhcpOptionValueTypeEnum.IPv4AddressList,
         isServerAddressEligible: true,
       });
     });
@@ -446,7 +449,7 @@ describe('DhcpTagRuleFormComponent', () => {
       expect(tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsPost).toHaveBeenCalledWith(
         jasmine.objectContaining({
           tagRuleId: 'rule-1',
-          dhcpTagRuleOptionWriteRequest: jasmine.objectContaining({
+          body: jasmine.objectContaining({
             optionTag: 6,
             valueHex: 'C0A80101',
             valueSource: 'Custom',
@@ -468,13 +471,15 @@ describe('DhcpTagRuleFormComponent', () => {
       fixture.componentInstance.addOptionRow();
       fixture.componentInstance.options.at(0).controls.catalogSelection.setValue('IPv4:6');
       fixture.componentInstance.onOptionCatalogSelectionChange(0);
-      fixture.componentInstance.options.at(0).controls.valueSource.setValue('ServerAddress');
+      fixture.componentInstance.options
+        .at(0)
+        .controls.valueSource.setValue(DhcpOptionValueSourceEnum.ServerAddress);
 
       await fixture.componentInstance.save();
 
       expect(tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsPost).toHaveBeenCalledWith(
         jasmine.objectContaining({
-          dhcpTagRuleOptionWriteRequest: jasmine.objectContaining({
+          body: jasmine.objectContaining({
             optionTag: 6,
             valueHex: '',
             valueSource: 'ServerAddress',
@@ -579,7 +584,7 @@ describe('DhcpTagRuleFormComponent', () => {
         '2001:db8:0:0:0:0:0:1',
       );
       expect(fixture.componentInstance.optionRowViewState()[0]).toEqual({
-        valueType: 'IPv6AddressList',
+        valueType: DhcpOptionValueTypeEnum.IPv6AddressList,
         isServerAddressEligible: true,
       });
     });
@@ -654,7 +659,7 @@ describe('DhcpTagRuleFormComponent', () => {
       expect(tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsIdPut).toHaveBeenCalledWith(
         jasmine.objectContaining({
           id: 'odd',
-          dhcpTagRuleOptionWriteRequest: jasmine.objectContaining({
+          body: jasmine.objectContaining({
             optionTag: 3,
             valueHex: '0102',
           }),
@@ -732,7 +737,7 @@ describe('DhcpTagRuleFormComponent', () => {
 
       const posts = tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsPost;
       expect(posts).toHaveBeenCalledTimes(3);
-      expect(posts.calls.argsFor(2)[0].dhcpTagRuleOptionWriteRequest.optionTag).toBe(201);
+      expect(posts.calls.argsFor(2)[0].body.optionTag).toBe(201);
       expect(tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsIdPut).toHaveBeenCalledWith(
         jasmine.objectContaining({ tagRuleId: 'rule-9', id: 'option-a' }),
       );

@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
-import { BackupService as BackupApiService } from '../../api-client-legacy';
+import { BackupService as BackupApiService } from '../../api-client';
 import { AuthService } from '../../core/auth/auth.service';
 import { NotificationService } from '../../shared/notification/notification.service';
 import { BackupDownloadService } from './backup-download.service';
@@ -223,8 +223,10 @@ describe('BackupComponent', () => {
     await restorePromise;
 
     expect(backupApiSpy.apiBackupRestorePost).toHaveBeenCalledWith({
-      archive: archiveFile,
-      passphrase: 'a-strong-test-passphrase',
+      body: {
+        archive: archiveFile,
+        passphrase: 'a-strong-test-passphrase',
+      },
     });
     expect(component.lastRestoreSummary()?.totalEntitiesImported).toBe(3);
     expect(component.restoredEntityCounts()).toEqual([
@@ -253,8 +255,10 @@ describe('BackupComponent', () => {
     await restorePromise;
 
     expect(backupApiSpy.apiBackupRestorePost).toHaveBeenCalledWith({
-      archive: archiveFile,
-      passphrase: '',
+      body: {
+        archive: archiveFile,
+        passphrase: '',
+      },
     });
     expect(component.lastRestoreSummary()?.totalEntitiesImported).toBe(1);
   });

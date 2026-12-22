@@ -6,7 +6,8 @@ import {
   DhcpLeaseDetail,
   DhcpLeasesService,
   DhcpScopesService,
-} from '../../../../api-client-legacy';
+  LeaseStateEnum,
+} from '../../../../api-client';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 import { DhcpLeaseListComponent } from './dhcp-lease-list.component';
@@ -298,7 +299,7 @@ describe('DhcpLeaseListComponent', () => {
     await releasePromise;
 
     expect(leasesApiSpy.apiDhcpLeasesIdReleasePost).toHaveBeenCalledWith({ id: 'lease-1' });
-    expect(fixture.componentInstance.leases()[0].state).toBe('Released');
+    expect(fixture.componentInstance.leases()[0].state).toBe(LeaseStateEnum.Released);
     expect(notificationSpy.success).toHaveBeenCalled();
   });
 
