@@ -517,6 +517,9 @@ public class RaAdvertisementProviderTests
                 new RaAdvertisedPrefixOptions { Prefix = "192.0.2.0", PrefixLength = 24 },
                 new RaAdvertisedPrefixOptions { Prefix = "2001:db8:1::", PrefixLength = 200 },
                 new RaAdvertisedPrefixOptions { Prefix = "2001:db8:2::7", PrefixLength = 64 },
+                new RaAdvertisedPrefixOptions { Prefix = "2001:db8:5::", PrefixLength = 48 },
+                new RaAdvertisedPrefixOptions { Prefix = "2001:db8:4::", PrefixLength = 64 },
+                new RaAdvertisedPrefixOptions { Prefix = "2001:db8:4:0::", PrefixLength = 64 },
             ],
             Routes =
             [
@@ -540,7 +543,7 @@ public class RaAdvertisementProviderTests
 
         Assert.True(advertisement.TryGetPrefixInformationOptions(out var prefixes));
         RaPrefixInformationOption prefix = Assert.Single(prefixes);
-        Assert.Equal(IPAddress.Parse("2001:db8:2::"), prefix.Prefix);
+        Assert.Equal(IPAddress.Parse("2001:db8:4::"), prefix.Prefix);
 
         Assert.True(advertisement.TryGetRouteInformationOptions(out var routes));
         RaRouteInformationOption route = Assert.Single(routes);

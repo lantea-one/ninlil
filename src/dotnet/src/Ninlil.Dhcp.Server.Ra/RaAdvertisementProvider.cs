@@ -151,30 +151,21 @@ public sealed class RaAdvertisementProvider : IRaAdvertisementProvider
             RetransTimer = retransTimer,
         };
 
-        foreach (RaAdvertisedPrefixOptions prefix in prefixes)
+        HashSet<(IPAddress, int)> seenPrefixes = [];
+        for (int i = 0; i < prefixes.Count; i++)
         {
-            // Skip a prefix the rules reject so the rest of the advertisement still goes out.
-            // The prefix is masked to its length: hosts form addresses from the prefix bits only.
-            string prefixProblem =
-                RaContentRules.CheckPrefix(prefix.Prefix, prefix.PrefixLength)
-                ?? RaContentRules.CheckPrefixLifetimes(
-                    prefix.ValidLifetime,
-                    prefix.PreferredLifetime
-                );
-
+            RaAdvertisedPrefixOptions prefix = prefixes[i];
             if (
-                prefixProblem is not null
-                || !RaContentRules.TryNormalizePrefix(
-                    prefix.Prefix,
-                    prefix.PrefixLength,
-                    out IPAddress maskedPrefix
+                RaContentRules.CheckAdvertisedPrefix(
+                    prefix,
+                    $"prefixes[{i}]",
+                    seenPrefixes,
+                    out IPAddress network
                 )
+                is string error
             )
             {
-                problems.Add(
-                    $"Prefix '{prefix.Prefix}/{prefix.PrefixLength}' is skipped{where}: "
-                        + prefixProblem
-                );
+                problems.Add($"Prefix is skipped{where}: {error}");
                 continue;
             }
 
@@ -186,7 +177,7 @@ public sealed class RaAdvertisementProvider : IRaAdvertisementProvider
                     Autonomous = prefix.Autonomous,
                     ValidLifetime = prefix.ValidLifetime,
                     PreferredLifetime = prefix.PreferredLifetime,
-                    Prefix = maskedPrefix,
+                    Prefix = network,
                 }
             );
         }
