@@ -13,6 +13,10 @@ outside Forgejo.
 
 ### Added
 
+- **The console asks before discarding unsaved settings.** On forms that track changed
+  fields, you can cancel navigation to keep editing. Reloading or closing the tab can
+  also trigger a browser warning. [Using the admin console](./README.md#using-the-admin-console)
+  ([#200](https://git.lantea.one/lantea-one/ninlil/issues/200)).
 - **Edit Router Advertisement prefixes in the DHCP settings console or API.** Ninlil validates
   networks and lifetimes before saving. The console asks for confirmation. Cluster peers share
   the default list, and each node keeps its own interface overrides.
