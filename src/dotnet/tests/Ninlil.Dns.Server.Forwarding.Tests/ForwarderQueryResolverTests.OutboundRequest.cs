@@ -76,6 +76,10 @@ public sealed partial class ForwarderQueryResolverTests
             )
         );
 
+    /// <summary>
+    ///     Checks that the upstream request preserves DO and payload size while removing unrelated
+    ///     client options.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_WithValidationOff_RelaysNoClientEdnsOptionButKeepsDoAndPayload()
     {
@@ -87,6 +91,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Empty(forwarded.Edns.Options);
     }
 
+    /// <summary>
+    ///     Checks that the resolver's generated Client Subnet value is the only outbound EDNS
+    ///     option.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_WithTheEcsServiceOn_SendsTheBuiltEcsAsTheOnlyOption()
     {
@@ -100,6 +108,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.False(forwarded.Edns.DnssecOk);
     }
 
+    /// <summary>
+    ///     Checks that a non-EDNS request stays non-EDNS upstream when neither validation nor ECS
+    ///     calls for OPT.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_WithValidationOffAndNoClientEdns_SendsNoOptRecord()
     {
@@ -109,6 +121,9 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.False(forwarded.CheckingDisabled);
     }
 
+    /// <summary>
+    ///     Checks that enabling ECS can add an OPT record to a request that arrived without EDNS.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_WithTheEcsServiceOnAndNoClientEdns_SendsAnOptWithOnlyEcs()
     {
@@ -124,6 +139,9 @@ public sealed partial class ForwarderQueryResolverTests
         );
     }
 
+    /// <summary>
+    ///     Checks that the client's checking-disabled request remains set on the upstream query.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_WithTheClientCheckingDisabled_PassesCdUpstream()
     {
@@ -135,6 +153,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.True(forwarded.CheckingDisabled);
     }
 
+    /// <summary>
+    ///     Checks that enabling validation sets both DO and CD, uses the configured payload size,
+    ///     and strips client options.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_WithValidationOn_SendsDoAndCdAndNoClientOptions()
     {
@@ -149,6 +171,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Empty(forwarded.Edns.Options);
     }
 
+    /// <summary>
+    ///     Checks that validation creates an OPT record with DO even when the original query has no
+    ///     OPT record.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_WithValidationOnAndNoClientEdns_SendsAnOptWithDo()
     {
@@ -178,6 +204,9 @@ public sealed partial class ForwarderQueryResolverTests
         return DnsMessageWriter.Write(response);
     }
 
+    /// <summary>
+    ///     Checks that an upstream authoritative flag is not attributed to the forwarding server.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_WithAnUpstreamAnswerMarkedAuthoritative_ClearsAaOnTheReply()
     {
@@ -190,6 +219,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.False(resolution.Response.IsAuthoritativeAnswer);
     }
 
+    /// <summary>
+    ///     Checks that the server advertises its own recursion availability even when its upstream
+    ///     leaves RA clear.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_WithAnUpstreamAnswerWithoutRa_SetsRaOnTheReply()
     {
@@ -204,6 +237,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.True(resolution.Response.RecursionAvailable);
     }
 
+    /// <summary>
+    ///     Checks that cached responses apply the same local AA and RA shaping without another
+    ///     upstream exchange.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_WithACacheHit_ClearsAaAndSetsRaToo()
     {

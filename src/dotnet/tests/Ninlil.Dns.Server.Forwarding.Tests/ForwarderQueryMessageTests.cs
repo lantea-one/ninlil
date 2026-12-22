@@ -33,6 +33,10 @@ public class ForwarderQueryMessageTests
         return message;
     }
 
+    /// <summary>
+    ///     Checks that replacing a query ID copies the DNS message while retaining its flags and
+    ///     question.
+    /// </summary>
     [Fact]
     public void WithId_Always_ReturnsACopyWithTheNewIdAndLeavesTheInputAlone()
     {
@@ -52,6 +56,10 @@ public class ForwarderQueryMessageTests
         Assert.Single(original.Questions);
     }
 
+    /// <summary>
+    ///     Checks that response matching treats upper- and lowercase forms of the same DNS question
+    ///     as equivalent.
+    /// </summary>
     [Fact]
     public void IsReplyTo_ForTheSameQuestionInAnotherCase_IsTrue()
     {
@@ -60,6 +68,9 @@ public class ForwarderQueryMessageTests
         );
     }
 
+    /// <summary>
+    ///     Rejects an answer naming a different query owner.
+    /// </summary>
     [Fact]
     public void IsReplyTo_ForAnotherName_IsFalse()
     {
@@ -68,6 +79,9 @@ public class ForwarderQueryMessageTests
         );
     }
 
+    /// <summary>
+    ///     Rejects an answer that changes the question's resource record type.
+    /// </summary>
     [Fact]
     public void IsReplyTo_ForAnotherType_IsFalse()
     {
@@ -79,6 +93,9 @@ public class ForwarderQueryMessageTests
         );
     }
 
+    /// <summary>
+    ///     Rejects an answer that changes the question's DNS class.
+    /// </summary>
     [Fact]
     public void IsReplyTo_ForAnotherClass_IsFalse()
     {
@@ -90,6 +107,9 @@ public class ForwarderQueryMessageTests
         );
     }
 
+    /// <summary>
+    ///     Checks that missing or additional questions do not match a single-question message.
+    /// </summary>
     [Fact]
     public void IsReplyTo_ForADifferentQuestionCount_IsFalse()
     {
@@ -102,6 +122,9 @@ public class ForwarderQueryMessageTests
         Assert.False(ForwarderQueryMessage.IsReplyTo(Query("www.example.com"), twoQuestions));
     }
 
+    /// <summary>
+    ///     Checks that generating multiple transaction IDs produces more than one value.
+    /// </summary>
     [Fact]
     public void NewRandomId_CalledRepeatedly_DoesNotReturnOneValueOnly()
     {

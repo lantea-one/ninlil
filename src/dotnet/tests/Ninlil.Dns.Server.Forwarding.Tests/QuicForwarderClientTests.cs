@@ -147,6 +147,9 @@ public class QuicForwarderClientTests
             }
         }
 
+        /// <summary>
+        ///     Stops the QUIC fixture and disposes the listener and certificate.
+        /// </summary>
         public async ValueTask DisposeAsync()
         {
             await listener.DisposeAsync();
@@ -196,6 +199,10 @@ public class QuicForwarderClientTests
 
     private static bool IsQuicAvailable() => QuicListener.IsSupported && QuicConnection.IsSupported;
 
+    /// <summary>
+    ///     Checks that the DOQ exchange sends ID zero while the reply to the caller retains the
+    ///     original ID.
+    /// </summary>
     [Fact]
     public async Task ForwardAsync_Always_SendsMessageIdZeroAndRestoresTheClientsIdOnTheReply()
     {
@@ -221,6 +228,9 @@ public class QuicForwarderClientTests
         Assert.Equal(0x1234, reply.Id);
     }
 
+    /// <summary>
+    ///     Checks that a nonzero response ID is a protocol error on the QUIC stream.
+    /// </summary>
     [Fact]
     public async Task ForwardAsync_ForAReplyWithANonZeroId_Throws()
     {
@@ -242,6 +252,10 @@ public class QuicForwarderClientTests
         );
     }
 
+    /// <summary>
+    ///     Checks that a DOQ response has to answer the original question before it can be
+    ///     returned.
+    /// </summary>
     [Fact]
     public async Task ForwardAsync_ForAReplyToAnotherQuestion_Throws()
     {

@@ -15,6 +15,10 @@ namespace Ninlil.Dns.Server.Forwarding.Tests;
 /// <summary>Exercises independent DNS forwarders with real Valkey connections and a counting UDP upstream.</summary>
 public sealed partial class ForwarderQueryResolverTests
 {
+    /// <summary>
+    ///     Checks that Valkey peers share answers and their age only within the same configured
+    ///     namespace.
+    /// </summary>
     [Fact]
     [Trait("Category", "RequiresDocker")]
     public async Task Valkey_PeersWithTheSameForwarders_ReuseAnswersOnlyWithinTheirNamespace()

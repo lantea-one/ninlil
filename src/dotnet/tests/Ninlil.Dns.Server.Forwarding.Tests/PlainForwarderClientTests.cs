@@ -81,6 +81,9 @@ public class PlainForwarderClientTests
             _ = RunTcpAsync(cts.Token);
         }
 
+        /// <summary>
+        ///     Provides the common port owned by the UDP and TCP fake.
+        /// </summary>
         public int Port => ((IPEndPoint)udpSocket.LocalEndPoint).Port;
 
         /// <summary>
@@ -182,6 +185,9 @@ public class PlainForwarderClientTests
             }
         }
 
+        /// <summary>
+        ///     Closes both upstream sockets and stops the fixture's request loops.
+        /// </summary>
         public void Dispose()
         {
             cts.Cancel();
@@ -240,6 +246,10 @@ public class PlainForwarderClientTests
         return () => ids[Math.Min(Interlocked.Increment(ref next), ids.Length - 1)];
     }
 
+    /// <summary>
+    ///     Checks that the generated ID is sent upstream while the original message and
+    ///     caller-visible ID remain intact.
+    /// </summary>
     [Fact]
     public async Task ForwardAsync_Always_SendsTheGeneratedIdAndRestoresTheClientsIdOnTheReply()
     {
@@ -254,6 +264,10 @@ public class PlainForwarderClientTests
         Assert.Equal(0x1234, reply.Id);
     }
 
+    /// <summary>
+    ///     Checks that an unrelated UDP question does not end the receive loop before a matching
+    ///     response arrives.
+    /// </summary>
     [Fact]
     public async Task ForwardAsync_ForAReplyToAnotherQuestionFirst_KeepsWaitingForTheRightReply()
     {
@@ -270,6 +284,10 @@ public class PlainForwarderClientTests
         Assert.Equal("www.example.com", reply.Questions[0].Name.ToString().TrimEnd('.'));
     }
 
+    /// <summary>
+    ///     Checks that an unrelated UDP transaction ID does not prevent receiving the matching
+    ///     response.
+    /// </summary>
     [Fact]
     public async Task ForwardAsync_ForAReplyWithAnotherIdFirst_KeepsWaitingForTheRightReply()
     {
@@ -290,6 +308,10 @@ public class PlainForwarderClientTests
         Assert.True(reply.IsResponse);
     }
 
+    /// <summary>
+    ///     Checks that UDP responses that never match leave the operation pending until its
+    ///     caller's deadline.
+    /// </summary>
     [Fact]
     public async Task ForwardAsync_ForARepliesThatNeverMatch_EndsWithTheCallersTimeout()
     {
@@ -302,6 +324,10 @@ public class PlainForwarderClientTests
         );
     }
 
+    /// <summary>
+    ///     Checks that truncation starts a TCP exchange with a new ID and the full answer uses the
+    ///     original caller ID.
+    /// </summary>
     [Fact]
     public async Task ForwardAsync_ForATruncatedUdpReply_RetriesOverTcpWithAFreshId()
     {
@@ -319,6 +345,9 @@ public class PlainForwarderClientTests
         Assert.Equal(0x1234, reply.Id);
     }
 
+    /// <summary>
+    ///     Checks that an unrelated TCP response ID is rejected rather than treated as an answer.
+    /// </summary>
     [Fact]
     public async Task ForwardAsync_ForATcpReplyWithAnotherId_Throws()
     {
@@ -333,6 +362,10 @@ public class PlainForwarderClientTests
         );
     }
 
+    /// <summary>
+    ///     Checks that a TCP response to another question is rejected even on the expected
+    ///     connection.
+    /// </summary>
     [Fact]
     public async Task ForwardAsync_ForATcpReplyToAnotherQuestion_Throws()
     {

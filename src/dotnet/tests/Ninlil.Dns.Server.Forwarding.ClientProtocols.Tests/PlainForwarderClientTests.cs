@@ -152,6 +152,10 @@ public sealed class PlainForwarderClientTests : IAsyncLifetime
             },
         };
 
+    /// <summary>
+    ///     Checks that a loopback UDP exchange returns the expected single address and the caller's
+    ///     transaction ID.
+    /// </summary>
     [Fact]
     public async Task ForwardAsync_OverUdp_RoundTripsARealQuery()
     {
@@ -176,6 +180,10 @@ public sealed class PlainForwarderClientTests : IAsyncLifetime
         Assert.Equal(ExpectedAnswer, new IPAddress(response.Answers[0].Data));
     }
 
+    /// <summary>
+    ///     Checks that a truncated UDP reply leads to a successful TCP exchange containing forty
+    ///     addresses.
+    /// </summary>
     [Fact]
     public async Task ForwardAsync_WhenTheUdpAnswerIsTruncated_RetriesOverTcpAndGetsTheFullAnswer()
     {
@@ -209,8 +217,16 @@ public sealed class PlainForwarderClientTests : IAsyncLifetime
     /// </summary>
     private sealed class ManyRecordsResolver(IPAddress answer) : IDnsQueryResolver
     {
+        /// <summary>
+        ///     Controls the number of address records returned so the fixture can exceed the UDP
+        ///     payload limit.
+        /// </summary>
         public int AnswerCount { get; set; } = 1;
 
+        /// <summary>
+        ///     Builds an answer containing the configured number of address records for the
+        ///     original question.
+        /// </summary>
         public ValueTask<DnsQueryResolution> TryResolveAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default
@@ -242,8 +258,15 @@ public sealed class PlainForwarderClientTests : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    ///     Keeps event dispatch outside the socket exchange so it exercises only the DNS transport
+    ///     and pipeline.
+    /// </summary>
     private sealed class NoOpEventPublisher : IDnsServerEventPublisher
     {
+        /// <summary>
+        ///     Ignores emitted events because replies are checked directly on the client.
+        /// </summary>
         public void Publish(IDnsServerEvent domainEvent) { }
     }
 }

@@ -186,6 +186,10 @@ public sealed partial class ForwarderQueryResolverTests
         }
     }
 
+    /// <summary>
+    ///     Checks that denying an alias target returns the configured block response instead of the
+    ///     forwarded payload.
+    /// </summary>
     [Fact]
     public async Task ForwardedAnswer_WithACnameToABlockedDomain_GetsTheBlockResponse()
     {
@@ -209,6 +213,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(0, answered.AnswerCount);
     }
 
+    /// <summary>
+    ///     Checks that an alias-target denial uses sinkhole records when that response mode is
+    ///     configured.
+    /// </summary>
     [Fact]
     public async Task ForwardedAnswer_WithACnameToABlockedDomain_HonoursSinkholeMode()
     {
@@ -232,6 +240,9 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(IPAddress.Any.GetAddressBytes(), sinkhole.Data);
     }
 
+    /// <summary>
+    ///     Checks that the alias block disappears when the CNAME filtering switch is disabled.
+    /// </summary>
     [Fact]
     public async Task ForwardedAnswer_WithACnameToABlockedDomain_PassesWhenTheSettingIsOff()
     {
@@ -249,6 +260,9 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(DnsResourceRecordTypeEnum.Cname, response.Answers[0].Type);
     }
 
+    /// <summary>
+    ///     Checks that a forwarded alias with an unlisted target keeps the upstream answer.
+    /// </summary>
     [Fact]
     public async Task ForwardedAnswer_WithACnameToAnUnlistedDomain_IsDeliveredUnchanged()
     {
@@ -271,8 +285,15 @@ public sealed partial class ForwarderQueryResolverTests
     /// </summary>
     private sealed class CapturingEventPublisher : IDnsServerEventPublisher
     {
+        /// <summary>
+        ///     Collects answer events so the tests can inspect the recorded result of filtering a
+        ///     forwarded response.
+        /// </summary>
         public List<DnsQueryAnsweredEvent> AnsweredEvents { get; } = [];
 
+        /// <summary>
+        ///     Records answered events and ignores other pipeline event kinds.
+        /// </summary>
         public void Publish(IDnsServerEvent domainEvent)
         {
             if (domainEvent is DnsQueryAnsweredEvent answered)

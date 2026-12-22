@@ -36,6 +36,10 @@ public sealed class ForwardedResponseCacheKeyTests
             Edns = edns,
         };
 
+    /// <summary>
+    ///     Supplies requests with distinct flag and subnet combinations for comparing the two key
+    ///     creation paths.
+    /// </summary>
     public static TheoryData<string> Cases() =>
         [
             "plain",
@@ -50,6 +54,10 @@ public sealed class ForwardedResponseCacheKeyTests
             "class-chaos",
         ];
 
+    /// <summary>
+    ///     Checks that keys built from parsed components and complete outbound DNS requests have
+    ///     equal values and hash codes.
+    /// </summary>
     [Theory]
     [MemberData(nameof(Cases))]
     public void Create_FromTheSetKeyAndTheEcsOption_EqualsCreateFromTheOutboundRequest(string name)
@@ -109,6 +117,10 @@ public sealed class ForwardedResponseCacheKeyTests
         }
     }
 
+    /// <summary>
+    ///     Checks that upstream-set identity separates responses even when a question and flags
+    ///     match.
+    /// </summary>
     [Fact]
     public void Create_ForDifferentSets_GivesKeysThatAreNotEqual()
     {

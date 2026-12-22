@@ -38,6 +38,10 @@ public sealed partial class ForwarderQueryResolverTests
     /// </summary>
     private sealed class DnssecEnvironment
     {
+        /// <summary>
+        ///     Wires a fake signed hierarchy, configurable time and validation policy, and a
+        ///     recording upstream into the validation fixture.
+        /// </summary>
         public DnssecEnvironment()
         {
             Clock = new ManualTimeProvider();
@@ -60,13 +64,47 @@ public sealed partial class ForwarderQueryResolverTests
             Upstream = new HierarchyForwarderClient(Hierarchy);
         }
 
+        /// <summary>
+        ///     Controls validation and cache time for tests that move signature or response
+        ///     lifetimes.
+        /// </summary>
         public ManualTimeProvider Clock { get; }
+
+        /// <summary>
+        ///     Supplies a signed hierarchy and denial records for the validator's trust-chain
+        ///     lookups.
+        /// </summary>
         public SignedHierarchy Hierarchy { get; }
+
+        /// <summary>
+        ///     Holds the resolver policy controlled by each test.
+        /// </summary>
         public RecursiveServerOptions Options { get; private set; }
+
+        /// <summary>
+        ///     Exposes fixture settings to the resolver on demand.
+        /// </summary>
         public SwappableOptionsMonitor<RecursiveServerOptions> Monitor { get; }
+
+        /// <summary>
+        ///     Supplies the domain exclusions that can mark otherwise unvalidated private responses
+        ///     insecure.
+        /// </summary>
         public InsecureDomainPolicy InsecureDomains { get; }
+
+        /// <summary>
+        ///     Performs recursive lookups for chain material from the fixture hierarchy.
+        /// </summary>
         public IterativeResolutionEngine Engine { get; }
+
+        /// <summary>
+        ///     Validates forwarded DNS answers against the fixture's trust chain.
+        /// </summary>
         public DnssecValidator Validator { get; }
+
+        /// <summary>
+        ///     Provides the ordinary upstream answers without using external DNS traffic.
+        /// </summary>
         public HierarchyForwarderClient Upstream { get; }
 
         /// <summary>
@@ -118,8 +156,15 @@ public sealed partial class ForwarderQueryResolverTests
                 ),
             ];
 
+        /// <summary>
+        ///     Identifies the forwarder transport implemented by the fixture.
+        /// </summary>
         public UpstreamForwarderProtocolEnum Protocol => UpstreamForwarderProtocolEnum.Plain;
 
+        /// <summary>
+        ///     Records the outgoing DNS request and supplies the configured answer for verification
+        ///     by the real resolver code.
+        /// </summary>
         public Task<DnsMessage> ForwardAsync(
             UpstreamForwarderDefinition definition,
             DnsMessage query,
@@ -279,6 +324,10 @@ public sealed partial class ForwarderQueryResolverTests
             (RrSigRecordData)DnsRecordDataCodecRegistry.Decode(signature.Type, signature.Data)
         ).TypeCovered;
 
+    /// <summary>
+    ///     Checks that the default forwarding configuration returns a response whose signatures
+    ///     validate.
+    /// </summary>
     [Fact]
     public async Task Dnssec_WithTheDefaultOptions_ASignedForwardedAnswerIsHandled()
     {
@@ -294,6 +343,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Contains(resolution.Response.Answers, record => record.Type == A);
     }
 
+    /// <summary>
+    ///     Checks that a validating client receives an authenticated answer with default policy
+    ///     enabled.
+    /// </summary>
     [Fact]
     public async Task Dnssec_WithTheDefaultOptions_ASignedAnswerForADoClientIsSecure()
     {
@@ -365,6 +418,10 @@ public sealed partial class ForwarderQueryResolverTests
         );
     }
 
+    /// <summary>
+    ///     Checks that validation sets DO and CD upstream and strips TSIG and unrelated client
+    ///     option data.
+    /// </summary>
     [Fact]
     public async Task Dnssec_TheQuerySentUpstream_HasDoAndCdAndNoTsigOrClientOptions()
     {
@@ -407,6 +464,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.False(request.Edns.DnssecOk);
     }
 
+    /// <summary>
+    ///     Checks that a client without EDNS receives neither an OPT record nor accompanying DNSSEC
+    ///     proofs.
+    /// </summary>
     [Fact]
     public async Task Dnssec_AClientWithoutEdns_GetsNoOptAndNoDnssecRecords()
     {
@@ -423,6 +484,9 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.DoesNotContain(response.AuthorityRecords, IsDnssecRecord);
     }
 
+    /// <summary>
+    ///     Checks that EDNS alone yields a new OPT record but does not request DNSSEC records.
+    /// </summary>
     [Fact]
     public async Task Dnssec_AClientWithEdnsButWithoutDo_GetsAFreshOptAndNoDnssecRecords()
     {
@@ -445,6 +509,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.DoesNotContain(response.Answers, IsDnssecRecord);
     }
 
+    /// <summary>
+    ///     Checks that a DO request receives signatures and local authentication status without
+    ///     inheriting the upstream OPT options.
+    /// </summary>
     [Fact]
     public async Task Dnssec_ADoClient_GetsSignaturesAdAndAnOptWithoutUpstreamOptions()
     {
@@ -463,6 +531,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Empty(response.Edns.Options);
     }
 
+    /// <summary>
+    ///     Checks that a client asking only for authentication gets AD without supplemental
+    ///     signatures.
+    /// </summary>
     [Fact]
     public async Task Dnssec_AClientThatOnlySetsAd_GetsAdButNoSignatures()
     {
@@ -478,6 +550,9 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.DoesNotContain(response.Answers, IsDnssecRecord);
     }
 
+    /// <summary>
+    ///     Checks that upstream AD cannot promote an answer classified as insecure.
+    /// </summary>
     [Fact]
     public async Task Dnssec_UpstreamAdOnAnInsecureAnswer_IsCleared()
     {
@@ -494,6 +569,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.False(response.AuthenticData);
     }
 
+    /// <summary>
+    ///     Checks that disabling local validation still clears authentication asserted by the
+    ///     upstream.
+    /// </summary>
     [Fact]
     public async Task Dnssec_UpstreamAdWithValidationOff_IsCleared()
     {
@@ -512,6 +591,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.False(environment.Upstream.AnswerQueries[0].CheckingDisabled);
     }
 
+    /// <summary>
+    ///     Checks that validation disabled leaves the client's DO and CD choices in control of the
+    ///     sent request.
+    /// </summary>
     [Fact]
     public async Task Dnssec_WithValidationOff_TheClientsOwnFlagsAreForwarded()
     {
@@ -526,6 +609,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.False(sent.CheckingDisabled);
     }
 
+    /// <summary>
+    ///     Checks that validation accepts legitimate alias chains, including a signed chain ending
+    ///     in an insecure zone.
+    /// </summary>
     [Theory]
     [InlineData("web.example.com")]
     [InlineData("toinsecure.example.com")]
@@ -546,6 +633,9 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(name == "web.example.com", response.AuthenticData);
     }
 
+    /// <summary>
+    ///     Checks that validating the signed target does not authenticate an unverified alias hop.
+    /// </summary>
     [Fact]
     public async Task Dnssec_AForgedUnsignedCnameHopIntoASignedTarget_IsBogus()
     {
@@ -565,6 +655,9 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.False(resolution.IsHandled);
     }
 
+    /// <summary>
+    ///     Checks that alias resolution with a signed proof of missing data can remain secure.
+    /// </summary>
     [Fact]
     public async Task Dnssec_ACnameToANameWithNoData_IsSecureWhenTheTargetsProofHolds()
     {
@@ -585,6 +678,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.True(response.AuthenticData);
     }
 
+    /// <summary>
+    ///     Checks that an alias to a nonexistent owner can return authenticated NXDOMAIN when
+    ///     denial validation succeeds.
+    /// </summary>
     [Fact]
     public async Task Dnssec_ACnameToANameThatDoesNotExist_IsSecureWhenTheProofHolds()
     {
@@ -600,6 +697,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.True(response.AuthenticData);
     }
 
+    /// <summary>
+    ///     Checks that a negative response missing its required proof is not treated as a
+    ///     successful forwarder answer.
+    /// </summary>
     [Fact]
     public async Task Dnssec_ANegativeAnswerWithoutItsProof_IsBogus()
     {
@@ -622,6 +723,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.False(resolution.IsHandled);
     }
 
+    /// <summary>
+    ///     Checks that signed denial responses preserve their negative status and receive local
+    ///     authentication.
+    /// </summary>
     [Theory]
     [InlineData("missing.example.com", DnsResponseCodeEnum.NxDomain)]
     [InlineData("www.example.com", DnsResponseCodeEnum.NoError)]
@@ -649,6 +754,10 @@ public sealed partial class ForwarderQueryResolverTests
         );
     }
 
+    /// <summary>
+    ///     Checks that a valid wildcard answer retains its proof and authentication for an EDNS
+    ///     client requesting DNSSEC.
+    /// </summary>
     [Fact]
     public async Task Dnssec_AWildcardAnswerFromASignedZone_IsSecureAndKeepsItsProofForADoClient()
     {
@@ -667,6 +776,9 @@ public sealed partial class ForwarderQueryResolverTests
         );
     }
 
+    /// <summary>
+    ///     Checks that missing wildcard proof prevents the response from being accepted as secure.
+    /// </summary>
     [Fact]
     public async Task Dnssec_AWildcardAnswerWithoutItsProof_IsBogus()
     {
@@ -682,6 +794,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.False(resolution.IsHandled);
     }
 
+    /// <summary>
+    ///     Checks that wildcard resolution can return the answer without including supplemental
+    ///     proof for a client without DO.
+    /// </summary>
     [Fact]
     public async Task Dnssec_AWildcardAnswerForAClientWithoutDo_CarriesNoProof()
     {
@@ -698,6 +814,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.False(response.AuthenticData);
     }
 
+    /// <summary>
+    ///     Checks that a checking-disabled caller can get the bogus response without AD and that
+    ///     later calls validate independently.
+    /// </summary>
     [Fact]
     public async Task Dnssec_ABogusAnswerForAClientWithCd_IsReturnedWithoutAdAndNotCached()
     {
@@ -732,6 +852,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(3, environment.Upstream.AnswerQueries.Count);
     }
 
+    /// <summary>
+    ///     Checks that a client requiring validation receives no successful forwarded result for a
+    ///     bogus answer.
+    /// </summary>
     [Fact]
     public async Task Dnssec_ABogusAnswerForAClientWithoutCd_IsAFailedForwarder()
     {
@@ -747,6 +871,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.False(resolution.IsHandled);
     }
 
+    /// <summary>
+    ///     Checks that trust-chain verification rejects an answer signed by a key outside the
+    ///     trusted chain.
+    /// </summary>
     [Fact]
     public async Task Dnssec_AnAnswerForAnUpstreamThatSignsWithTheWrongKey_IsRejectedByTheRealChain()
     {
@@ -777,6 +905,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.False(resolution.IsHandled);
     }
 
+    /// <summary>
+    ///     Checks that configured Client Subnet data can reach the upstream without returning that
+    ///     option to either kind of client reply.
+    /// </summary>
     [Fact]
     public async Task Dnssec_AnEcsOptionIsSentUpstreamButNeverReturnedToTheClient()
     {
@@ -814,6 +946,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Empty(withEdns.Edns.Options);
     }
 
+    /// <summary>
+    ///     Checks that a secure cache entry can serve different client DNSSEC preferences without
+    ///     losing its validation state or refetching.
+    /// </summary>
     [Fact]
     public async Task Dnssec_ACachedAnswer_IsShapedForEachClientAndKeepsItsSecureFlag()
     {
@@ -855,6 +991,9 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Empty(doHit.Edns.Options);
     }
 
+    /// <summary>
+    ///     Checks that serving stale data clears AD even when the fresh answer was secure.
+    /// </summary>
     [Fact]
     public async Task Dnssec_AStaleAnswer_NeverCarriesAd()
     {

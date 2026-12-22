@@ -23,6 +23,9 @@ public sealed class ForwarderEndpointCacheTests
     private readonly CapturingLogger<ForwarderEndpointCache> _logger = new();
     private readonly ForwarderEndpointCache _cache;
 
+    /// <summary>
+    ///     Builds an endpoint cache with a controlled clock, host lookup, and captured diagnostics.
+    /// </summary>
     public ForwarderEndpointCacheTests()
     {
         _cache = new ForwarderEndpointCache(
@@ -44,6 +47,10 @@ public sealed class ForwarderEndpointCacheTests
         await _cache.WhenIdleAsync();
     }
 
+    /// <summary>
+    ///     Checks that parsing a named endpoint preserves its TLS hostname and selected port before
+    ///     DNS lookup.
+    /// </summary>
     [Fact]
     public void Parse_OfAHostNameDefinition_LeavesTheAddressNullAndKeepsTheName()
     {
@@ -56,6 +63,9 @@ public sealed class ForwarderEndpointCacheTests
         Assert.Equal(853, definition.Port);
     }
 
+    /// <summary>
+    ///     Checks that an HTTPS URL can be used directly without a separate lookup by this cache.
+    /// </summary>
     [Fact]
     public void TryGetSendable_ForADohUrl_ReturnsItAtOnceAndNeverResolves()
     {
@@ -69,6 +79,10 @@ public sealed class ForwarderEndpointCacheTests
         Assert.Empty(_resolver.Calls);
     }
 
+    /// <summary>
+    ///     Checks that an IP literal returns its configured port with no asynchronous hostname
+    ///     lookup.
+    /// </summary>
     [Fact]
     public void TryGetSendable_ForALiteralAddress_ReturnsItAtOnceAndNeverResolves()
     {
@@ -79,6 +93,10 @@ public sealed class ForwarderEndpointCacheTests
         Assert.Empty(_resolver.Calls);
     }
 
+    /// <summary>
+    ///     Checks that an unresolved hostname starts exactly one lookup and becomes usable with its
+    ///     original hostname and port after completion.
+    /// </summary>
     [Fact]
     public async Task TryGetSendable_ForANewHostName_ReturnsNullAndStartsOneLookup()
     {
@@ -96,6 +114,9 @@ public sealed class ForwarderEndpointCacheTests
         Assert.Single(_resolver.Calls);
     }
 
+    /// <summary>
+    ///     Checks that dual-family hostname results prefer the available IPv4 address.
+    /// </summary>
     [Fact]
     public async Task TryGetSendable_ForAHostWithBothFamilies_PicksTheIPv4Address()
     {
@@ -106,6 +127,10 @@ public sealed class ForwarderEndpointCacheTests
         Assert.Equal(IPAddress.Parse("192.0.2.9"), _cache.TryGetSendable(HostDefinition).Address);
     }
 
+    /// <summary>
+    ///     Checks that a host with only IPv6 results does not require an IPv4 address to be
+    ///     sendable.
+    /// </summary>
     [Fact]
     public async Task TryGetSendable_ForAHostWithOnlyIPv6_UsesIt()
     {
@@ -116,6 +141,9 @@ public sealed class ForwarderEndpointCacheTests
         Assert.Equal(IPAddress.Parse("2001:db8::1"), _cache.TryGetSendable(HostDefinition).Address);
     }
 
+    /// <summary>
+    ///     Checks that an unexpired address is reused without a new lookup.
+    /// </summary>
     [Fact]
     public async Task TryGetSendable_BeforeTheRefreshIntervalPasses_StartsNoNewLookup()
     {
@@ -127,6 +155,10 @@ public sealed class ForwarderEndpointCacheTests
         Assert.Single(_resolver.Calls);
     }
 
+    /// <summary>
+    ///     Checks that refresh serves the last address until one background lookup completes and
+    ///     then exposes its replacement.
+    /// </summary>
     [Fact]
     public async Task TryGetSendable_AfterTheRefreshInterval_ServesTheOldAddressWhileOneRefreshRuns()
     {
@@ -147,6 +179,10 @@ public sealed class ForwarderEndpointCacheTests
         Assert.Equal(2, _resolver.Calls.Count);
     }
 
+    /// <summary>
+    ///     Checks that failed refreshes keep the last usable address and warn only once during a
+    ///     failure streak.
+    /// </summary>
     [Fact]
     public async Task TryGetSendable_WhenRefreshesFail_KeepsTheLastGoodAddressAndWarnsOncePerStreak()
     {
@@ -184,6 +220,10 @@ public sealed class ForwarderEndpointCacheTests
         Assert.Equal(IPAddress.Parse("192.0.2.5"), _cache.TryGetSendable(HostDefinition).Address);
     }
 
+    /// <summary>
+    ///     Checks that a host with no successful lookup remains unavailable until a later scheduled
+    ///     attempt succeeds.
+    /// </summary>
     [Fact]
     public async Task TryGetSendable_WhenTheFirstLookupFails_StaysUnsendableAndRetriesAfterTheInterval()
     {
@@ -203,6 +243,9 @@ public sealed class ForwarderEndpointCacheTests
         Assert.Equal(IPAddress.Parse("192.0.2.3"), _cache.TryGetSendable(HostDefinition).Address);
     }
 
+    /// <summary>
+    ///     Checks that resolving to an empty address list does not make an endpoint sendable.
+    /// </summary>
     [Fact]
     public async Task TryGetSendable_WhenALookupReturnsNoAddress_CountsAsAFailure()
     {
@@ -213,6 +256,10 @@ public sealed class ForwarderEndpointCacheTests
         Assert.Null(_cache.TryGetSendable(HostDefinition));
     }
 
+    /// <summary>
+    ///     Checks that removing a definition invalidates its address and a later lookup starts from
+    ///     scratch.
+    /// </summary>
     [Fact]
     public async Task Retain_DropsADefinitionThatIsNoLongerConfigured()
     {
@@ -224,6 +271,10 @@ public sealed class ForwarderEndpointCacheTests
         Assert.Equal(2, _resolver.Calls.Count);
     }
 
+    /// <summary>
+    ///     Checks that retaining a configured endpoint preserves its address without another
+    ///     lookup.
+    /// </summary>
     [Fact]
     public async Task Retain_KeepsAConfiguredDefinition()
     {
@@ -235,6 +286,9 @@ public sealed class ForwarderEndpointCacheTests
         Assert.Single(_resolver.Calls);
     }
 
+    /// <summary>
+    ///     Checks that invalid syntax logs once and never reaches the hostname resolver.
+    /// </summary>
     [Fact]
     public void TryGetSendable_ForAnUnparseableDefinition_ReturnsNullAndWarnsOnce()
     {

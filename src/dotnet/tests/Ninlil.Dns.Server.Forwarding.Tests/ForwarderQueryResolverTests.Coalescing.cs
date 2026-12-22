@@ -184,6 +184,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Single(resolution.Response.Answers);
     }
 
+    /// <summary>
+    ///     Checks that one upstream request services multiple identical callers and each receives
+    ///     its own transaction ID.
+    /// </summary>
     [Fact]
     public async Task Coalescing_ABurstOfIdenticalQueries_SendsOneUpstreamQueryAndEachReplyKeepsItsOwnId()
     {
@@ -240,6 +244,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(0, resolver.InFlightCount);
     }
 
+    /// <summary>
+    ///     Checks that canceling one waiting caller leaves the exchange led by another caller
+    ///     running.
+    /// </summary>
     [Fact]
     public async Task Coalescing_AFollowerWhoseOwnTokenIsCancelled_StopsWaitingAndLeavesTheLeaderRunning()
     {
@@ -288,6 +296,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(0, resolver.FollowersWaiting);
     }
 
+    /// <summary>
+    ///     Checks that leader cancellation releases waiting queries so they can each try the
+    ///     upstream.
+    /// </summary>
     [Fact]
     public async Task Coalescing_WhenTheLeaderIsCancelled_EveryFollowerRunsItsOwnAttempt()
     {
@@ -341,6 +353,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(0, resolver.InFlightCount);
     }
 
+    /// <summary>
+    ///     Checks that a failed leader exchange leaves followers free to attempt the full forwarder
+    ///     set.
+    /// </summary>
     [Fact]
     public async Task Coalescing_WhenTheLeaderFailsOnEveryForwarder_EachFollowerRunsItsOwnAttemptOnEveryForwarder()
     {
@@ -379,6 +395,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(0, resolver.FollowersWaiting);
     }
 
+    /// <summary>
+    ///     Checks that no shared cache result can satisfy waiting callers when the leader's
+    ///     response is ineligible for storage.
+    /// </summary>
     [Fact]
     public async Task Coalescing_WhenTheLeadersAnswerIsNotCacheable_EachFollowerForwardsItself()
     {
@@ -419,6 +439,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(0, resolver.InFlightCount);
     }
 
+    /// <summary>
+    ///     Checks that forwarding an unvalidated answer to a checking-disabled caller does not give
+    ///     other callers a reusable validation result.
+    /// </summary>
     [Fact]
     public async Task Coalescing_WhenTheLeadersAnswerIsBogusForAClientThatSetCd_EachFollowerValidatesItsOwnAnswer()
     {
@@ -495,6 +519,10 @@ public sealed partial class ForwarderQueryResolverTests
         ) => Task.FromResult(DnssecValidationResult.Bogus("test"));
     }
 
+    /// <summary>
+    ///     Checks that different cache inputs keep requests independent while another query is in
+    ///     flight.
+    /// </summary>
     [Theory]
     [InlineData("name")]
     [InlineData("type")]
@@ -547,8 +575,8 @@ public sealed partial class ForwarderQueryResolverTests
 
         if (difference == "forwarderset")
         {
-            // The same question now resolves to a forwarder zone's servers instead of the global
-            // set, which the key must tell apart.
+            // The same question can use a different forwarding set. The key must keep the two
+            // answers separate.
             await SeedForwarderZoneAsync("example.com", "127.0.0.1:5302");
         }
 
@@ -569,6 +597,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(0, resolver.InFlightCount);
     }
 
+    /// <summary>
+    ///     Checks that a leader exception removes the in-flight entry and releases followers to
+    ///     forward independently.
+    /// </summary>
     [Fact]
     public async Task Coalescing_WhenTheLeaderThrows_NoEntryIsLeftAndEachFollowerRunsItsOwnAttempt()
     {
@@ -643,6 +675,9 @@ public sealed partial class ForwarderQueryResolverTests
         public int Flush() => inner.Flush();
     }
 
+    /// <summary>
+    ///     Checks that disabling caching also bypasses coordination between duplicate requests.
+    /// </summary>
     [Fact]
     public async Task Coalescing_WithTheCacheSwitchedOff_EveryIdenticalQueryGoesUpstreamAtOnce()
     {
@@ -678,6 +713,10 @@ public sealed partial class ForwarderQueryResolverTests
             AssertAnsweredWithOwnId(results[index], (ushort)(index + 1));
     }
 
+    /// <summary>
+    ///     Checks that a set with no usable endpoint does not return an answer even if its question
+    ///     is cached.
+    /// </summary>
     [Fact]
     public async Task Coalescing_AForwarderSetWithNothingSendable_IsNotHandledEvenWithACachedAnswer()
     {

@@ -208,12 +208,18 @@ public class ForwardedResponseCacheTests
         Assert.False(cache.TryStore(Key(address), answer));
     }
 
+    /// <summary>
+    ///     Reuses cache entries across DNS case and transaction-ID differences.
+    /// </summary>
     [Fact]
     public void Key_IgnoresNameCaseAndTheTransactionId()
     {
         Assert.Equal(Key(Query("www.example.com", id: 1)), Key(Query("WwW.ExAmPlE.CoM.", id: 999)));
     }
 
+    /// <summary>
+    ///     Checks that the cache separates requests that differ in DO, CD, or the presence of EDNS.
+    /// </summary>
     [Fact]
     public void Key_DistinguishesTheDoBitTheCdBitAndEdnsPresence()
     {
@@ -224,6 +230,10 @@ public class ForwardedResponseCacheTests
         Assert.NotEqual(plain, Key(Query("example.com", edns: false)));
     }
 
+    /// <summary>
+    ///     Checks that query type, forwarding context, validation, and the encoded client subnet
+    ///     all contribute to identity.
+    /// </summary>
     [Fact]
     public void Key_DistinguishesTypeUpstreamSetValidationAndClientSubnet()
     {
@@ -260,6 +270,10 @@ public class ForwardedResponseCacheTests
         Assert.Equal("000118000A0000", subnetKey.ClientSubnet);
     }
 
+    /// <summary>
+    ///     Checks that mismatched DO flags miss while equivalent names differing only by case can
+    ///     find the entry.
+    /// </summary>
     [Fact]
     public void Lookup_WithTheOtherDoBit_Misses()
     {
@@ -278,6 +292,10 @@ public class ForwardedResponseCacheTests
 
     // --- Positive answers and TTLs -------------------------------------------------------------
 
+    /// <summary>
+    ///     Checks that a cache hit reuses answer data while restoring the current question spelling
+    ///     and transaction ID.
+    /// </summary>
     [Fact]
     public void Hit_CarriesTheRequestsIdAndQuestionSpelling()
     {
@@ -293,6 +311,10 @@ public class ForwardedResponseCacheTests
         Assert.Single(hit.Answers);
     }
 
+    /// <summary>
+    ///     Checks that all returned TTLs age from insertion and the smallest answer TTL determines
+    ///     freshness.
+    /// </summary>
     [Fact]
     public void Positive_LivesForTheLowestTtlInTheAnswer_AndTtlsCountDown()
     {
@@ -317,6 +339,9 @@ public class ForwardedResponseCacheTests
         Assert.Null(cache.TryGet(Key(request), request));
     }
 
+    /// <summary>
+    ///     Limits a positive cache lifetime to a week even when the upstream TTL is larger.
+    /// </summary>
     [Fact]
     public void Positive_IsCappedAtSevenDays()
     {
@@ -329,6 +354,9 @@ public class ForwardedResponseCacheTests
         Assert.Equal(TimeSpan.FromDays(7), lifetime);
     }
 
+    /// <summary>
+    ///     Checks that changing the first hit does not affect a later caller's copy of the answer.
+    /// </summary>
     [Fact]
     public void Hit_IsACopyTheCallerMayChange()
     {
@@ -350,6 +378,9 @@ public class ForwardedResponseCacheTests
 
     // --- Negative answers ----------------------------------------------------------------------
 
+    /// <summary>
+    ///     Uses the SOA minimum for the negative lifetime when it is lower than the SOA record TTL.
+    /// </summary>
     [Fact]
     public void NxDomain_LivesForTheSoaMinimumWhenThatIsLowerThanTheSoaTtl()
     {
@@ -362,6 +393,9 @@ public class ForwardedResponseCacheTests
         Assert.Equal(TimeSpan.FromSeconds(60), lifetime);
     }
 
+    /// <summary>
+    ///     Uses the SOA record TTL when it is lower than the SOA minimum.
+    /// </summary>
     [Fact]
     public void NxDomain_LivesForTheSoaTtlWhenThatIsLowerThanTheMinimum()
     {
@@ -374,6 +408,10 @@ public class ForwardedResponseCacheTests
         Assert.Equal(TimeSpan.FromSeconds(45), lifetime);
     }
 
+    /// <summary>
+    ///     Limits negative cache retention to three hours even when the supplied SOA permits a
+    ///     longer interval.
+    /// </summary>
     [Fact]
     public void Negative_IsCappedAtThreeHours()
     {
@@ -386,6 +424,9 @@ public class ForwardedResponseCacheTests
         Assert.Equal(TimeSpan.FromHours(3), lifetime);
     }
 
+    /// <summary>
+    ///     Checks that a cached NoData response retains the authoritative SOA with its aged TTL.
+    /// </summary>
     [Fact]
     public void NoData_IsCachedAndServedWithItsSoa()
     {
@@ -408,6 +449,9 @@ public class ForwardedResponseCacheTests
         Assert.Null(cache.TryGet(Key(request), request));
     }
 
+    /// <summary>
+    ///     Limits a negative answer reached through an alias to the lifetime of its CNAME.
+    /// </summary>
     [Fact]
     public void CnameToNoData_LivesNoLongerThanTheCname()
     {
@@ -424,6 +468,9 @@ public class ForwardedResponseCacheTests
         Assert.Equal(TimeSpan.FromSeconds(20), lifetime);
     }
 
+    /// <summary>
+    ///     Requires an SOA before NXDOMAIN or NoData can enter the cache.
+    /// </summary>
     [Fact]
     public void Negative_WithoutAnSoa_IsNotCached()
     {
@@ -437,6 +484,9 @@ public class ForwardedResponseCacheTests
 
     // --- Never cached --------------------------------------------------------------------------
 
+    /// <summary>
+    ///     Checks that upstream error responses are not reused as ordinary cache entries.
+    /// </summary>
     [Theory]
     [InlineData(DnsResponseCodeEnum.ServerFailure)]
     [InlineData(DnsResponseCodeEnum.Refused)]
@@ -458,6 +508,9 @@ public class ForwardedResponseCacheTests
         Assert.Equal(0, cache.GetStatistics().EntryCount);
     }
 
+    /// <summary>
+    ///     Checks that a partial answer marked truncated never enters the cache.
+    /// </summary>
     [Fact]
     public void TruncatedAnswers_AreNeverCached()
     {
@@ -468,6 +521,9 @@ public class ForwardedResponseCacheTests
         Assert.False(cache.TryStore(Key(Query("example.com")), upstream));
     }
 
+    /// <summary>
+    ///     Checks that a response that expires immediately is not retained.
+    /// </summary>
     [Fact]
     public void ZeroTtlAnswers_AreNeverCached()
     {
@@ -476,6 +532,10 @@ public class ForwardedResponseCacheTests
         Assert.False(cache.TryStore(Key(Query("example.com")), Positive("example.com", ttl: 0)));
     }
 
+    /// <summary>
+    ///     Checks that disabling the cache suppresses both reads and admissions and can be reversed
+    ///     for entries already stored.
+    /// </summary>
     [Fact]
     public void WithTheCacheSwitchedOff_NothingIsStoredOrServed()
     {
@@ -495,6 +555,10 @@ public class ForwardedResponseCacheTests
 
     // --- Serve-stale ---------------------------------------------------------------------------
 
+    /// <summary>
+    ///     Checks that stale reads are opt-in, age the response to the configured stale TTL, and
+    ///     cease after the stale window.
+    /// </summary>
     [Fact]
     public void Stale_IsServedWithAThirtySecondTtlOnlyWhenServeStaleIsOn()
     {
@@ -516,6 +580,10 @@ public class ForwardedResponseCacheTests
         Assert.Null(cache.TryGetStale(Key(request), request));
     }
 
+    /// <summary>
+    ///     Checks that sweeping retains expired entries only while the service can return them as
+    ///     stale.
+    /// </summary>
     [Fact]
     public void Sweep_KeepsExpiredAnswersForTheServeStaleWindowOnly()
     {
@@ -533,6 +601,9 @@ public class ForwardedResponseCacheTests
 
     // --- Size bound, flush, removal ------------------------------------------------------------
 
+    /// <summary>
+    ///     Checks that capacity eviction drops the response with the earliest expiry.
+    /// </summary>
     [Fact]
     public void SizeBound_EvictsTheSoonestToExpireFirst()
     {
@@ -554,6 +625,10 @@ public class ForwardedResponseCacheTests
         Assert.Equal("forwarded-expired-or-capacity", evicted.Reason);
     }
 
+    /// <summary>
+    ///     Checks that statistics include the cache name, configured limit, entry count, and lookup
+    ///     outcomes.
+    /// </summary>
     [Fact]
     public void Statistics_ReportEntriesHitsMissesAndTheBound()
     {
@@ -570,6 +645,9 @@ public class ForwardedResponseCacheTests
         Assert.Equal(1, statistics.Misses);
     }
 
+    /// <summary>
+    ///     Checks that flushing reports the number removed and leaves no response available.
+    /// </summary>
     [Fact]
     public void Flush_EmptiesTheCache()
     {
@@ -582,6 +660,10 @@ public class ForwardedResponseCacheTests
         Assert.Equal(0, cache.GetStatistics().EntryCount);
     }
 
+    /// <summary>
+    ///     Checks that name removal clears all variants of the exact owner while preserving a
+    ///     different owner.
+    /// </summary>
     [Fact]
     public void Remove_ForgetsOneNameAcrossTypesAndUpstreamSets()
     {
@@ -605,6 +687,10 @@ public class ForwardedResponseCacheTests
 
     // --- Per-client shape -------------------------------------------------------------------
 
+    /// <summary>
+    ///     Checks that a secure hit honors a DNSSEC request and gets fresh EDNS shaping without the
+    ///     upstream option list.
+    /// </summary>
     [Fact]
     public void Hit_ForASecureAnswerAndADoClient_SetsAdAndKeepsTheSignatures()
     {
@@ -621,6 +707,10 @@ public class ForwardedResponseCacheTests
         Assert.Empty(hit.Edns.Options);
     }
 
+    /// <summary>
+    ///     Checks that an ordinary non-DO request omits supplemental DNSSEC records and does not
+    ///     claim AD.
+    /// </summary>
     [Fact]
     public void Hit_ForASecureAnswerAndAClientWithoutDo_DropsDnssecRecordsAndAd()
     {
@@ -636,6 +726,10 @@ public class ForwardedResponseCacheTests
         Assert.Null(hit.Edns);
     }
 
+    /// <summary>
+    ///     Checks that a cached response that did not validate securely cannot gain AD from its
+    ///     upstream header.
+    /// </summary>
     [Fact]
     public void Hit_ForAnAnswerThatWasNotSecure_NeverSetsAdEvenWhenTheUpstreamDid()
     {
@@ -646,6 +740,10 @@ public class ForwardedResponseCacheTests
         Assert.False(cache.TryGet(Key(request), request).AuthenticData);
     }
 
+    /// <summary>
+    ///     Checks that requesting AD explicitly preserves authentication for a secure cached answer
+    ///     even without DO.
+    /// </summary>
     [Fact]
     public void Hit_ForAClientThatOnlySetsAd_KeepsAdOnASecureAnswer()
     {
@@ -657,6 +755,9 @@ public class ForwardedResponseCacheTests
         Assert.True(cache.TryGet(Key(request), request).AuthenticData);
     }
 
+    /// <summary>
+    ///     Checks that a question for RRSIG returns the requested type despite the absence of DO.
+    /// </summary>
     [Fact]
     public void Hit_ForAQueryForTheSignatureType_KeepsTheSignaturesWithoutDo()
     {
@@ -673,6 +774,10 @@ public class ForwardedResponseCacheTests
         Assert.Single(hit.Answers);
     }
 
+    /// <summary>
+    ///     Checks that a retained stale answer never carries AD even when it passed validation
+    ///     while fresh.
+    /// </summary>
     [Fact]
     public void Stale_ForASecureAnswer_NeverSetsAd()
     {
@@ -720,6 +825,10 @@ public class ForwardedResponseCacheTests
             )
         );
 
+    /// <summary>
+    ///     Caps a cached answer's freshness at signature expiry when that occurs before the data
+    ///     TTL.
+    /// </summary>
     [Fact]
     public void TryStore_WithASignatureExpiringBeforeTheTtl_ExpiresWithTheSignature()
     {
@@ -741,6 +850,10 @@ public class ForwardedResponseCacheTests
         Assert.Null(cache.TryGet(Key(request), request));
     }
 
+    /// <summary>
+    ///     Caps a cached answer's freshness at the signature's original TTL when that is lower than
+    ///     the record TTL.
+    /// </summary>
     [Fact]
     public void TryStore_WithASignatureOriginalTtlBelowTheRecordTtl_ExpiresAtTheOriginalTtl()
     {
@@ -762,6 +875,10 @@ public class ForwardedResponseCacheTests
         Assert.Null(cache.TryGet(Key(request), request));
     }
 
+    /// <summary>
+    ///     Checks that an authenticated negative response cannot remain fresh beyond the expiry of
+    ///     its denial signature.
+    /// </summary>
     [Fact]
     public void TryStore_ANegativeAnswerWithASignatureExpiringSoon_ExpiresWithTheSignature()
     {
@@ -782,6 +899,9 @@ public class ForwardedResponseCacheTests
         Assert.Null(cache.TryGet(Key(request), request));
     }
 
+    /// <summary>
+    ///     Checks that changing one hit's message and EDNS state leaves a subsequent hit unchanged.
+    /// </summary>
     [Fact]
     public void Hit_TwoHitsForTheSameEntry_ShareNoMessageState()
     {

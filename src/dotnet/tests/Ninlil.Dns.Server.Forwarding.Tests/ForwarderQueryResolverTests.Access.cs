@@ -45,6 +45,10 @@ public sealed partial class ForwarderQueryResolverTests
         return (resolution, upstream.QueryCount);
     }
 
+    /// <summary>
+    ///     Checks that a nonrecursive request leaves forwarding unhandled without an upstream
+    ///     exchange.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_WithRecursionDesiredClear_ReturnsNotHandledAndSendsNothing()
     {
@@ -57,6 +61,9 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(0, sent);
     }
 
+    /// <summary>
+    ///     Checks that forwarding ignores the STATUS operation before contacting any upstream.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_WithAStatusOpcode_ReturnsNotHandledAndSendsNothing()
     {
@@ -69,6 +76,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(0, sent);
     }
 
+    /// <summary>
+    ///     Checks that disabled recursion cannot use the forwarders without an explicit access
+    ///     decision.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_WithRecursionOffAndNoAccessEngine_ReturnsNotHandledAndSendsNothing()
     {
@@ -81,6 +92,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(0, sent);
     }
 
+    /// <summary>
+    ///     Checks that an access rule can authorize forwarding for its eligible client even with
+    ///     recursion disabled globally.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_WithRecursionOffButARuleGrantingRecursionAccess_Forwards()
     {
@@ -96,6 +111,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(1, sent);
     }
 
+    /// <summary>
+    ///     Checks that an access rule for a different client cannot grant the current request
+    ///     forwarding access.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_WithRecursionOffAndARuleForAnotherAddress_ReturnsNotHandledAndSendsNothing()
     {

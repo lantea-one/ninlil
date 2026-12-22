@@ -41,6 +41,10 @@ public sealed partial class ForwarderQueryResolverTests
         environment.Hierarchy.Client.Responder = (_, _, _) =>
             throw new IOException("No route to the root servers.");
 
+    /// <summary>
+    ///     Checks that forward-only validation authenticates a signed answer without sending any
+    ///     iterative queries.
+    /// </summary>
     [Fact]
     public async Task Dnssec_ForwardOnly_WhenTheIterativeEngineIsUnreachable_ASignedAnswerIsSecure()
     {
@@ -58,6 +62,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(0, environment.Hierarchy.Client.QueryCount);
     }
 
+    /// <summary>
+    ///     Checks that the forward-only lookup path can establish authenticated NXDOMAIN without
+    ///     reaching the iterative engine.
+    /// </summary>
     [Fact]
     public async Task Dnssec_ForwardOnly_ADenialOfExistenceIsSecure()
     {
@@ -75,6 +83,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(0, environment.Hierarchy.Client.QueryCount);
     }
 
+    /// <summary>
+    ///     Checks that an unsigned child under a signed parent is answered without AD when chain
+    ///     data comes from forwarders.
+    /// </summary>
     [Fact]
     public async Task Dnssec_ForwardOnly_AnAnswerOfAnUnsignedZoneUnderASignedParentIsInsecure()
     {
@@ -91,6 +103,9 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.False(response.AuthenticData);
     }
 
+    /// <summary>
+    ///     Checks that using the forward-only validation path does not admit a forged response.
+    /// </summary>
     [Fact]
     public async Task Dnssec_ForwardOnly_AForgedAnswerIsStillRejected()
     {
@@ -108,6 +123,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.False(resolution.IsHandled);
     }
 
+    /// <summary>
+    ///     Checks that chain requests use recursion and DNSSEC flags but do not propagate TSIG or
+    ///     client EDNS options.
+    /// </summary>
     [Fact]
     public async Task Dnssec_TheChainLookups_AskTheForwardersWithDoCdAndRdAndNoTsigOrOptions()
     {
@@ -163,11 +182,20 @@ public sealed partial class ForwarderQueryResolverTests
         Func<UpstreamForwarderDefinition, DnsMessage, DnsMessage> script
     ) : IUpstreamForwarderClient
     {
+        /// <summary>
+        ///     Records the validation lookups sent through this fake forwarder.
+        /// </summary>
         public List<(UpstreamForwarderDefinition Definition, DnsMessage Query)> Queries { get; } =
         [];
 
+        /// <summary>
+        ///     Identifies the transport used to route requests to the fake.
+        /// </summary>
         public UpstreamForwarderProtocolEnum Protocol => UpstreamForwarderProtocolEnum.Plain;
 
+        /// <summary>
+        ///     Captures the lookup and returns a fixture response so chain fetches can be asserted.
+        /// </summary>
         public Task<DnsMessage> ForwardAsync(
             UpstreamForwarderDefinition definition,
             DnsMessage query,
@@ -257,6 +285,10 @@ public sealed partial class ForwarderQueryResolverTests
         return step;
     }
 
+    /// <summary>
+    ///     Checks that a repeated validation lookup reuses both answer data and DNSSEC records from
+    ///     its cache.
+    /// </summary>
     [Fact]
     public async Task Fetch_ARepeatedLookup_IsAnsweredFromTheCache()
     {
@@ -292,6 +324,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.NotEmpty(second.DnssecRecords);
     }
 
+    /// <summary>
+    ///     Checks that failure fetching a DNSKEY from the first candidate allows the second
+    ///     candidate to supply the result.
+    /// </summary>
     [Fact]
     public async Task Fetch_WhenTheFirstForwarderFailsOnDnsKey_TheSecondIsUsed()
     {
@@ -323,6 +359,9 @@ public sealed partial class ForwarderQueryResolverTests
         );
     }
 
+    /// <summary>
+    ///     Checks that exhausting the candidates yields SERVFAIL for the validation lookup.
+    /// </summary>
     [Fact]
     public async Task Fetch_WhenEveryForwarderFails_ReturnsServFail()
     {
@@ -345,6 +384,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(RecursiveResolutionStatusEnum.ServFail, result.Status);
     }
 
+    /// <summary>
+    ///     Checks that an exhausted lookup budget prevents new upstream traffic and yields
+    ///     SERVFAIL.
+    /// </summary>
     [Fact]
     public async Task Fetch_WhenTheBudgetIsSpent_SendsNothingAndReturnsServFail()
     {
@@ -379,6 +422,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Single(client.Queries);
     }
 
+    /// <summary>
+    ///     Checks that a forwarded response is rejected when the lookup budget cannot complete its
+    ///     required validation chain.
+    /// </summary>
     [Fact]
     public async Task Dnssec_ForwardOnly_WhenTheBudgetCannotCoverTheChain_TheAnswerIsBogus()
     {

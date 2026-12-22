@@ -17,6 +17,10 @@ namespace Ninlil.Dns.Server.Forwarding.Tests;
 /// </summary>
 public sealed partial class ForwarderQueryResolverTests
 {
+    /// <summary>
+    ///     Checks that a pending hostname lookup does not block ready numeric upstreams or create
+    ///     spurious warnings.
+    /// </summary>
     [Fact]
     public async Task HostNames_WithTheLookupBlocked_AreSkippedForTheNextForwarderAtOnce()
     {
@@ -59,6 +63,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(0, cacheLog.Count(LogLevel.Warning));
     }
 
+    /// <summary>
+    ///     Checks that completion of an asynchronous hostname lookup makes the endpoint usable for
+    ///     a later request.
+    /// </summary>
     [Fact]
     public async Task HostNames_OnceTheLookupFinishes_AreUsedForLaterQueries()
     {
@@ -91,6 +99,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(1, byName.QueryCount);
     }
 
+    /// <summary>
+    ///     Checks that removing a configured hostname discards its cached address and requires
+    ///     resolution if it returns.
+    /// </summary>
     [Fact]
     public async Task HostNames_OfARemovedForwarder_AreForgottenWhenTheSetChanges()
     {
@@ -117,7 +129,6 @@ public sealed partial class ForwarderQueryResolverTests
         await SeedForwarderAsync($"127.0.0.1:{byAddress.Port}", sortOrder: 1);
         await resolver.TryResolveAsync(BuildContext(BuildQuery(2, "b.example.com.")));
 
-        // The host name is no longer configured, so its state is gone and a use looks it up anew.
         Assert.Null(endpoints.TryGetSendable("udp://fwd.example:5353"));
         Assert.Equal(2, hostResolver.Calls.Count);
     }
