@@ -30,12 +30,24 @@ public sealed class SqliteMigrationSnapshotTests(SqliteEngineFixture fixture)
     /// </summary>
     private sealed class ListLogger : ILogger
     {
+        /// <summary>
+        ///     Contains the SQLite migration messages and their levels for diagnostic assertions.
+        /// </summary>
         public List<(LogLevel Level, string Message)> Entries { get; } = [];
 
+        /// <summary>
+        ///     Ignores scope state because the assertions inspect formatted message text.
+        /// </summary>
         public IDisposable BeginScope<TState>(TState state) => null;
 
+        /// <summary>
+        ///     Enables all log levels for inspection by the fixture.
+        /// </summary>
         public bool IsEnabled(LogLevel logLevel) => true;
 
+        /// <summary>
+        ///     Formats each event so the tests can verify the guidance the migrator emits.
+        /// </summary>
         public void Log<TState>(
             LogLevel logLevel,
             EventId eventId,

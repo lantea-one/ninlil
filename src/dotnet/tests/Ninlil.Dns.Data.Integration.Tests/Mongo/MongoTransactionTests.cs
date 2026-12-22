@@ -100,6 +100,10 @@ public abstract class MongoTransactionTestsBase(EngineFixtureBase fixture)
 public sealed class MongoTransactionReplicaSetTests(MongoDbEngineFixture fixture)
     : MongoTransactionTestsBase(fixture)
 {
+    /// <summary>
+    ///     A failed operation in a replica-set unit of work rolls back a successful insert from
+    ///     the same batch.
+    /// </summary>
     [Fact]
     public async Task SaveChangesAsync_WhenALaterWriteFails_LeavesNoEarlierWriteBehind()
     {
@@ -110,6 +114,10 @@ public sealed class MongoTransactionReplicaSetTests(MongoDbEngineFixture fixture
         Assert.False(userAStored);
     }
 
+    /// <summary>
+    ///     A successful unit of work reports both writes and exposes both committed users to a
+    ///     fresh reader.
+    /// </summary>
     [Fact]
     public async Task SaveChangesAsync_WithTwoGoodWrites_StoresBoth()
     {
@@ -133,6 +141,9 @@ public sealed class MongoTransactionReplicaSetTests(MongoDbEngineFixture fixture
         Assert.NotNull(await reader.GetByIdAsync(second.Id));
     }
 
+    /// <summary>
+    ///     One save accepts a 50,000-entry replacement and persists the changed list metadata.
+    /// </summary>
     [Fact]
     public async Task SaveChangesAsync_WithAFilterListRefreshOf50000EntriesAndAListUpdate_Succeeds()
     {
@@ -189,6 +200,10 @@ public sealed class MongoTransactionReplicaSetTests(MongoDbEngineFixture fixture
 public sealed class MongoTransactionStandaloneTests(MongoDbStandaloneEngineFixture fixture)
     : MongoTransactionTestsBase(fixture)
 {
+    /// <summary>
+    ///     Standalone MongoDB surfaces a later write error while preserving a write performed
+    ///     before it.
+    /// </summary>
     [Fact]
     public async Task SaveChangesAsync_WhenALaterWriteFails_KeepsTheEarlierWrite()
     {

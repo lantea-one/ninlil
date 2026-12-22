@@ -107,6 +107,9 @@ public abstract class QueryLogSearchTestsBase(EngineFixtureBase fixture) : IAsyn
         );
     }
 
+    /// <summary>
+    ///     The search and count match the literal underscore in the DMARC name only.
+    /// </summary>
     [Fact]
     public async Task SearchAsync_TermWithUnderscore_MatchesTheUnderscoreLiterally()
     {
@@ -116,6 +119,9 @@ public abstract class QueryLogSearchTestsBase(EngineFixtureBase fixture) : IAsyn
         Assert.Equal(1, count);
     }
 
+    /// <summary>
+    ///     A percent sign in the search term selects the entry containing that character.
+    /// </summary>
     [Fact]
     public async Task SearchAsync_TermWithPercent_MatchesThePercentLiterally()
     {
@@ -125,6 +131,9 @@ public abstract class QueryLogSearchTestsBase(EngineFixtureBase fixture) : IAsyn
         Assert.Equal(1, count);
     }
 
+    /// <summary>
+    ///     Square brackets in a search term match the brackets in the stored domain.
+    /// </summary>
     [Fact]
     public async Task SearchAsync_TermWithBrackets_MatchesTheBracketsLiterally()
     {
@@ -134,6 +143,9 @@ public abstract class QueryLogSearchTestsBase(EngineFixtureBase fixture) : IAsyn
         Assert.Equal(1, count);
     }
 
+    /// <summary>
+    ///     The DMARC term selects the same entry and count when its case changes.
+    /// </summary>
     [Fact]
     public async Task SearchAsync_TermInOtherCase_StillMatches()
     {

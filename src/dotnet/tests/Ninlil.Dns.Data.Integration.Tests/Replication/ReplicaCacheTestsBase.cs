@@ -392,12 +392,24 @@ public abstract class ReplicaCacheTestsBase(ReplicatedEngineHost host)
     {
         private DateTimeOffset _now = DateTimeOffset.UtcNow;
 
+        /// <summary>
+        ///     Returns the instant controlled by the cache test.
+        /// </summary>
         public override DateTimeOffset GetUtcNow() => _now;
 
+        /// <summary>
+        ///     Exposes the tick frequency used to measure simulated cache age.
+        /// </summary>
         public override long TimestampFrequency => TimeSpan.TicksPerSecond;
 
+        /// <summary>
+        ///     Returns the simulated UTC tick count so timestamp differences track the test clock.
+        /// </summary>
         public override long GetTimestamp() => _now.UtcTicks;
 
+        /// <summary>
+        ///     Moves the clock past a cache expiry without waiting for the real refresh interval.
+        /// </summary>
         public void Advance(TimeSpan amount) => _now += amount;
     }
 }

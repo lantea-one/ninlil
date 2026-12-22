@@ -43,6 +43,10 @@ public sealed class SqlServerReplicationTests(SqlServerReplicatedEngineFixture f
         return name;
     }
 
+    /// <summary>
+    ///     After synchronization the read-intent connection to the secondary sees a row from the
+    ///     primary.
+    /// </summary>
     [Fact]
     public async Task Secondary_AfterAWriteOnThePrimary_ShowsTheRow()
     {
@@ -53,6 +57,10 @@ public sealed class SqlServerReplicationTests(SqlServerReplicatedEngineFixture f
         Assert.Equal(1, await CountAsync(Host.BuildReplicaConnectionString(name)));
     }
 
+    /// <summary>
+    ///     A suspended availability-group database cannot expose the new row until data movement
+    ///     resumes.
+    /// </summary>
     [Fact]
     public async Task Secondary_WhileDataMovementIsSuspended_DoesNotShowTheRowUntilResumed()
     {
@@ -73,6 +81,9 @@ public sealed class SqlServerReplicationTests(SqlServerReplicatedEngineFixture f
         Assert.Equal(1, await CountAsync(Host.BuildReplicaConnectionString(name)));
     }
 
+    /// <summary>
+    ///     A connection without read-only application intent cannot open the secondary database.
+    /// </summary>
     [Fact]
     public async Task Secondary_WithoutTheReadOnlyIntent_RejectsTheConnection()
     {
@@ -83,6 +94,9 @@ public sealed class SqlServerReplicationTests(SqlServerReplicatedEngineFixture f
         );
     }
 
+    /// <summary>
+    ///     The secondary rejects a direct write with SQL Server error 3906.
+    /// </summary>
     [Fact]
     public async Task Secondary_OnAWrite_RefusesIt()
     {
