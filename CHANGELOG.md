@@ -99,6 +99,10 @@ and monitoring before upgrading. The previous names have no aliases
 
 ### Behaviour worth knowing
 
+**Console unit tests run with Vitest and Chromium.** Run `npm test -- --watch=false`
+from `src/angular`. Set `CHROME_BIN` to use an installed Chromium executable.
+([#213](https://git.lantea.one/lantea-one/ninlil/issues/213)).
+
 **The [notification library](./README.md#clustering-events-and-notifications) renders a separate
 payload for each channel.** Webhooks can sign a custom body. Email uses the identity SMTP
 settings and retries at most once, including recipients who accepted the first message.
