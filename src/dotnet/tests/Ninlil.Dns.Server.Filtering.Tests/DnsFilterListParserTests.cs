@@ -16,6 +16,10 @@ public class DnsFilterListParserTests
 
     private static DnsFilterListReplacementEntry Exception(string value) => new(value, true);
 
+    /// <summary>
+    ///     Checks that a DNS-shaped Adblock rule becomes an ordinary domain entry without its rule
+    ///     delimiters.
+    /// </summary>
     [Theory]
     [InlineData("||ads.example.com^")]
     [InlineData("||ads.example.com^|")]
@@ -33,6 +37,10 @@ public class DnsFilterListParserTests
         Assert.Equal(0, result.SkippedRuleCount);
     }
 
+    /// <summary>
+    ///     Checks that a blocking list preserves an Adblock exception as a separate exception
+    ///     entry.
+    /// </summary>
     [Fact]
     public void AdblockExceptionRule_BecomesAnExceptionEntry()
     {
@@ -44,6 +52,9 @@ public class DnsFilterListParserTests
         Assert.Equal(1, result.ExceptionCount);
     }
 
+    /// <summary>
+    ///     Checks that a whitelist source turns its exception syntax into an ordinary allow entry.
+    /// </summary>
     [Fact]
     public void AdblockExceptionRule_InAnAllowList_BecomesAnOrdinaryEntry()
     {
@@ -59,6 +70,10 @@ public class DnsFilterListParserTests
         Assert.Equal(0, result.ExceptionCount);
     }
 
+    /// <summary>
+    ///     Checks that headers, comments, and blank lines affect neither results nor skipped-rule
+    ///     accounting.
+    /// </summary>
     [Theory]
     [InlineData("! Title: Example DNS filter")]
     [InlineData("!")]
@@ -78,6 +93,9 @@ public class DnsFilterListParserTests
         Assert.Equal(0, result.SkippedRuleCount);
     }
 
+    /// <summary>
+    ///     Checks that rules with unsupported browser-filter syntax are omitted and counted.
+    /// </summary>
     [Theory]
     [InlineData("||ads.example.com^$important")]
     [InlineData("||ads.example.com^$client=192.168.1.5")]
@@ -116,6 +134,9 @@ public class DnsFilterListParserTests
         Assert.Equal(1, result.SkippedRuleCount);
     }
 
+    /// <summary>
+    ///     Checks that the parser accepts both hosts-file mappings and unadorned domain names.
+    /// </summary>
     [Theory]
     [InlineData("0.0.0.0 ads.example.com")]
     [InlineData("127.0.0.1 ads.example.com")]
@@ -136,6 +157,9 @@ public class DnsFilterListParserTests
         Assert.Equal(0, result.SkippedRuleCount);
     }
 
+    /// <summary>
+    ///     Checks that each hostname on a shared hosts-file line becomes a separate entry.
+    /// </summary>
     [Fact]
     public void HostsLine_WithSeveralNames_KeepsEveryName()
     {
@@ -146,6 +170,10 @@ public class DnsFilterListParserTests
         Assert.Equal([Rule("ads.example.com"), Rule("tracker.example.com")], result.Entries);
     }
 
+    /// <summary>
+    ///     Checks that the standard local host entries are silently discarded, leaving only
+    ///     actionable domains.
+    /// </summary>
     [Fact]
     public void StockHostsFileBoilerplate_IsDroppedWithoutBeingCounted()
     {
@@ -171,6 +199,10 @@ public class DnsFilterListParserTests
         Assert.Equal(0, result.SkippedRuleCount);
     }
 
+    /// <summary>
+    ///     Checks that malformed hosts lines and invalid names are omitted and counted as skipped
+    ///     input.
+    /// </summary>
     [Theory]
     [InlineData("0.0.0.0")]
     [InlineData("192.0.2.1")]
@@ -186,6 +218,10 @@ public class DnsFilterListParserTests
         Assert.Equal(1, result.SkippedRuleCount);
     }
 
+    /// <summary>
+    ///     Checks that equivalent case and trailing-root spellings produce normalized domain
+    ///     values.
+    /// </summary>
     [Theory]
     [InlineData("||ADS.Example.COM^", "ads.example.com")]
     [InlineData("0.0.0.0 ADS.EXAMPLE.COM", "ads.example.com")]
@@ -204,6 +240,9 @@ public class DnsFilterListParserTests
         Assert.Equal(expected, result.Entries[0].Value);
     }
 
+    /// <summary>
+    ///     Checks that internationalized domains are stored in the ASCII form used for match keys.
+    /// </summary>
     [Theory]
     [InlineData("||bücher.example^", "xn--bcher-kva.example")]
     [InlineData("||BÜCHER.example^", "xn--bcher-kva.example")]
@@ -218,6 +257,10 @@ public class DnsFilterListParserTests
         Assert.Equal([Rule(expected)], result.Entries);
     }
 
+    /// <summary>
+    ///     Checks that a source with Windows line endings can combine domain rules, exceptions, and
+    ///     hosts mappings with consistent accounting.
+    /// </summary>
     [Fact]
     public void MixedFormatList_WithCrlfLineEndings_ParsesEveryFormatTogether()
     {
@@ -260,6 +303,9 @@ public class DnsFilterListParserTests
         Assert.Equal(4, result.SkippedRuleCount);
     }
 
+    /// <summary>
+    ///     Checks that a domain rule and an exception for the same name remain distinct.
+    /// </summary>
     [Fact]
     public void SameNameAsRuleAndException_KeepsBoth()
     {
@@ -270,6 +316,9 @@ public class DnsFilterListParserTests
         Assert.Equal([Rule("x.example"), Exception("x.example")], result.Entries);
     }
 
+    /// <summary>
+    ///     Checks that empty and absent source text produce no entries.
+    /// </summary>
     [Fact]
     public void EmptyOrNullContent_ProducesNothing()
     {
@@ -277,6 +326,10 @@ public class DnsFilterListParserTests
         Assert.Empty(DnsFilterListParser.ParseDomainList(null).Entries);
     }
 
+    /// <summary>
+    ///     Checks that a network list accepts an address or CIDR before annotation text and counts
+    ///     invalid lines.
+    /// </summary>
     [Fact]
     public void NetworkList_TakesTheFirstTokenAndIgnoresAnnotations()
     {
@@ -311,6 +364,10 @@ public class DnsFilterListParserTests
         Assert.Equal(2, result.SkippedRuleCount);
     }
 
+    /// <summary>
+    ///     Checks that a client-source list parses CIDR entries using the same format as
+    ///     response-address lists.
+    /// </summary>
     [Fact]
     public void ClientSourceList_UsesTheNetworkFormatToo()
     {

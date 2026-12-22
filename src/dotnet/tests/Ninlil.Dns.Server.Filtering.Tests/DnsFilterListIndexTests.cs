@@ -76,6 +76,10 @@ public class DnsFilterListIndexTests
             Kind = kind,
         };
 
+    /// <summary>
+    ///     Compares individual index matches with a parent-domain suffix rule over the test entries
+    ///     and candidate names.
+    /// </summary>
     [Fact]
     public void ContainsDomain_ForEveryEntryAndName_AgreesWithTheEndsWithRule()
     {
@@ -98,6 +102,10 @@ public class DnsFilterListIndexTests
         }
     }
 
+    /// <summary>
+    ///     Checks that bulk index construction agrees with the reference suffix check for every
+    ///     candidate.
+    /// </summary>
     [Fact]
     public void ContainsDomain_WithManyEntriesAtOnce_AgreesWithTheEndsWithRule()
     {
@@ -142,6 +150,10 @@ public class DnsFilterListIndexTests
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
     }
 
+    /// <summary>
+    ///     Checks that exception names are searchable only through the exception index while
+    ///     ordinary entries remain in the rule index.
+    /// </summary>
     [Fact]
     public void ContainsDomain_ForAnExceptionEntry_IsFoundOnlyInTheExceptionSet()
     {
@@ -155,6 +167,10 @@ public class DnsFilterListIndexTests
         Assert.True(index.ContainsDomain("img.cdn.example.com", true));
     }
 
+    /// <summary>
+    ///     Checks that wildcard and regex entries stay in the pattern collection with their
+    ///     compiled matchers and exception flags.
+    /// </summary>
     [Fact]
     public void Build_ForWildcardAndRegexEntries_KeepsThemOutOfTheHashSets()
     {
@@ -174,6 +190,10 @@ public class DnsFilterListIndexTests
         Assert.True(index.Patterns[1].IsException);
     }
 
+    /// <summary>
+    ///     Checks which expressions can use the linear matcher and that unsupported expressions
+    ///     retain their fallback.
+    /// </summary>
     [Fact]
     public void Build_ForPatternEntries_BuildsTheLinearRegexOnceAndRecordsTheFallback()
     {
@@ -195,6 +215,9 @@ public class DnsFilterListIndexTests
         Assert.Same(fallback.Compiled, fallback.MatchRegex);
     }
 
+    /// <summary>
+    ///     Checks that rebuilding an index reuses compiled matchers only for unchanged entries.
+    /// </summary>
     [Fact]
     public void Build_WithAPreviousIndex_ReusesTheCompiledPatternsOfUnchangedEntries()
     {
@@ -220,6 +243,10 @@ public class DnsFilterListIndexTests
         Assert.Null(second.Patterns[2].Compiled);
     }
 
+    /// <summary>
+    ///     Checks that index lookup matches both a covered network address and a single-address
+    ///     entry.
+    /// </summary>
     [Fact]
     public void ContainsAddress_ForANetworkList_MatchesAnyEntry()
     {
