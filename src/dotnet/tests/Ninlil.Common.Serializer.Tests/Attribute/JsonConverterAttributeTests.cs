@@ -10,14 +10,24 @@ namespace Ninlil.Common.Serializer.Tests.Attribute;
 /// </summary>
 public class JsonConverterAttributeTests
 {
+    /// <summary>
+    ///     Converts integers directly to and from JSON numbers so the attribute can name a concrete
+    ///     converter.
+    /// </summary>
     private class ExampleConverter : JsonConverter<int>
     {
+        /// <summary>
+        ///     Reads the integer token as the property value.
+        /// </summary>
         public override int Read(
             ref System.Text.Json.Utf8JsonReader reader,
             Type typeToConvert,
             System.Text.Json.JsonSerializerOptions options
         ) => reader.GetInt32();
 
+        /// <summary>
+        ///     Writes the property as a number without wrapping it in a string.
+        /// </summary>
         public override void Write(
             System.Text.Json.Utf8JsonWriter writer,
             int value,
@@ -25,6 +35,10 @@ public class JsonConverterAttributeTests
         ) => writer.WriteNumberValue(value);
     }
 
+    /// <summary>
+    ///     Checks that reflection exposes the concrete type through the framework's converter
+    ///     attribute.
+    /// </summary>
     [Fact]
     public void Constructor_SetsUnderlyingConverterType_ToTheGenericArgument()
     {
@@ -33,6 +47,10 @@ public class JsonConverterAttributeTests
         Assert.Equal(typeof(ExampleConverter), attribute.ConverterType);
     }
 
+    /// <summary>
+    ///     Checks that the framework accepts a property decorated with the generic converter
+    ///     attribute.
+    /// </summary>
     [Fact]
     public void AppliedToAProperty_IsHonoredByTheRealSerializer()
     {
@@ -44,8 +62,15 @@ public class JsonConverterAttributeTests
         Assert.Equal("""{"Value":5}""", json);
     }
 
+    /// <summary>
+    ///     Carries an attributed property so the framework can resolve the converter during
+    ///     serialization.
+    /// </summary>
     private class Wrapper
     {
+        /// <summary>
+        ///     Holds the integer passed to the attributed converter.
+        /// </summary>
         [JsonConverter<ExampleConverter>]
         public int Value { get; set; }
     }

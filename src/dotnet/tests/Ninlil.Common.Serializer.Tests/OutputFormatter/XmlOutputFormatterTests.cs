@@ -12,8 +12,14 @@ namespace Ninlil.Common.Serializer.Tests.OutputFormatter;
 /// </summary>
 public class XmlOutputFormatterTests
 {
+    /// <summary>
+    ///     Provides a public model for the XML response formatter to serialize to memory.
+    /// </summary>
     public class Simple
     {
+        /// <summary>
+        ///     Holds the response text expected inside a child element.
+        /// </summary>
         public string Value { get; set; }
     }
 
@@ -40,6 +46,10 @@ public class XmlOutputFormatterTests
         return new StreamReader(responseBody, Encoding.UTF8).ReadToEnd();
     }
 
+    /// <summary>
+    ///     Checks that the response body contains an element with the model's property name and
+    ///     value.
+    /// </summary>
     [Fact]
     public async Task WriteResponseBodyAsync_WritesSerializedXml()
     {
@@ -52,6 +62,9 @@ public class XmlOutputFormatterTests
         Assert.Contains("<Value>x</Value>", body);
     }
 
+    /// <summary>
+    ///     Checks that the pretty flag indents the child element in the response.
+    /// </summary>
     [Fact]
     public async Task WriteResponseBodyAsync_PrettyFlag_ProducesIndentedOutput()
     {

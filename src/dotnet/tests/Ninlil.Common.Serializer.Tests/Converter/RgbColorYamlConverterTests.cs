@@ -11,12 +11,27 @@ namespace Ninlil.Common.Serializer.Tests.Converter;
 /// </summary>
 public class RgbColorYamlConverterTests
 {
+    /// <summary>
+    ///     The fixture places non-nullable and nullable colors side by side in a YAML
+    ///     mapping.
+    /// </summary>
     private class Wrapper
     {
+        /// <summary>
+        ///     The required property represents a missing color with the empty sentinel.
+        /// </summary>
         public Color Color { get; set; }
+
+        /// <summary>
+        ///     The sibling property represents a missing color with null.
+        /// </summary>
         public Color? NullableColor { get; set; }
     }
 
+    /// <summary>
+    ///     The first color retains all three channels and the reader still reaches the
+    ///     nullable sibling.
+    /// </summary>
     [Fact]
     public void RoundTrips_Color()
     {
@@ -36,6 +51,9 @@ public class RgbColorYamlConverterTests
         Assert.Equal(8, result.NullableColor.Value.R);
     }
 
+    /// <summary>
+    ///     The two color properties retain their distinct empty and null representations.
+    /// </summary>
     [Fact]
     public void RoundTrips_EmptyColor_AsColorEmpty()
     {
@@ -48,11 +66,13 @@ public class RgbColorYamlConverterTests
         Assert.Null(result.NullableColor);
     }
 
+    /// <summary>
+    ///     Malformed color text returns the empty color sentinel instead of causing
+    ///     deserialization to fail.
+    /// </summary>
     [Fact]
     public void Deserialize_MalformedColor_ReturnsEmpty_NotThrow()
     {
-        // The written rgb(r, g, b) form must read back (see RgbColorJsonConverterTests);
-        // ColorTranslator.FromHtml cannot parse it.
         Wrapper result = YamlSerializer.Deserialize<Wrapper>("color: \"not-a-color\"\n");
 
         Assert.Equal(Color.Empty, result.Color);

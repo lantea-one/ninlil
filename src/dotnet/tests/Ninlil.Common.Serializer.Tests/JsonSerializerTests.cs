@@ -16,27 +16,58 @@ namespace Ninlil.Common.Serializer.Tests;
 /// </summary>
 public class JsonSerializerTests
 {
+    /// <summary>
+    ///     Exposes the subset of members available when serialization uses an interface as its
+    ///     declared type.
+    /// </summary>
     private interface IHasName
     {
+        /// <summary>The name included in the interface serialization contract.</summary>
         string Name { get; }
     }
 
+    /// <summary>
+    ///     Adds a property absent from the interface so the tests can distinguish runtime and
+    ///     declared types.
+    /// </summary>
     private class Concrete : IHasName
     {
+        /// <summary>
+        ///     Provides the property visible to both declared-type and runtime-type serialization.
+        /// </summary>
         public string Name { get; set; }
+
+        /// <summary>
+        ///     Marks output that includes the concrete contract.
+        /// </summary>
         public int OnlyOnConcrete { get; set; }
     }
 
+    /// <summary>
+    ///     Carries text for exercising quoting, formatting, and round trips.
+    /// </summary>
     private class Simple
     {
+        /// <summary>
+        ///     Preserves the exact string across the serializer's read and write paths.
+        /// </summary>
         public string Value { get; set; }
     }
 
+    /// <summary>
+    ///     Provides a property that requires a registered IP address converter.
+    /// </summary>
     private class Addressed
     {
+        /// <summary>
+        ///     Holds the address checked when the wrapper enriches explicit caller options.
+        /// </summary>
         public IPAddress Address { get; set; }
     }
 
+    /// <summary>
+    ///     Checks that a text property survives a round trip through the default JSON options.
+    /// </summary>
     [Fact]
     public void Serialize_Deserialize_RoundTrips()
     {
@@ -48,6 +79,9 @@ public class JsonSerializerTests
         Assert.Equal("hello", result.Value);
     }
 
+    /// <summary>
+    ///     Preserves the declared PascalCase name in output produced by the static wrapper.
+    /// </summary>
     [Fact]
     public void Serialize_UsesPascalCase_NoNamingPolicyApplied()
     {
@@ -58,6 +92,9 @@ public class JsonSerializerTests
         Assert.Contains("\"Value\":\"x\"", json);
     }
 
+    /// <summary>
+    ///     Recognizes absent and whitespace-only input without trying to parse a JSON document.
+    /// </summary>
     [Fact]
     public void Deserialize_NullOrEmptyJson_ReturnsDefault()
     {
@@ -66,6 +103,9 @@ public class JsonSerializerTests
         Assert.Null(JsonSerializer.Deserialize<Simple>("   "));
     }
 
+    /// <summary>
+    ///     Checks that the Type-based overload also accepts absent and empty input.
+    /// </summary>
     [Fact]
     public void Deserialize_NonGeneric_NullOrEmptyJson_ReturnsNull()
     {
@@ -73,12 +113,18 @@ public class JsonSerializerTests
         Assert.Null(JsonSerializer.Deserialize(typeof(Simple), ""));
     }
 
+    /// <summary>
+    ///     Distinguishes an absent payload from the four-character JSON literal null.
+    /// </summary>
     [Fact]
     public void Serialize_NullPayload_ReturnsNull()
     {
         Assert.Null(JsonSerializer.Serialize((object)null));
     }
 
+    /// <summary>
+    ///     Distinguishes pretty output from compact output by checking for line breaks.
+    /// </summary>
     [Fact]
     public void SerializePretty_ProducesIndentedOutput()
     {
@@ -89,6 +135,9 @@ public class JsonSerializerTests
         Assert.Contains("\n", pretty);
     }
 
+    /// <summary>
+    ///     Requires the success flag and the bound property for valid JSON.
+    /// </summary>
     [Fact]
     public void TryDeserialize_ValidJson_ReturnsTrue()
     {
@@ -98,6 +147,9 @@ public class JsonSerializerTests
         Assert.Equal("x", result.Value);
     }
 
+    /// <summary>
+    ///     Checks that invalid syntax leaves no result and reports failure without throwing.
+    /// </summary>
     [Fact]
     public void TryDeserialize_MalformedJson_ReturnsFalse()
     {
@@ -107,6 +159,10 @@ public class JsonSerializerTests
         Assert.Null(result);
     }
 
+    /// <summary>
+    ///     Checks that the successful try-write path supplies the serialized property as well as
+    ///     its flag.
+    /// </summary>
     [Fact]
     public void TrySerialize_ValidPayload_ReturnsTrue()
     {
@@ -116,6 +172,9 @@ public class JsonSerializerTests
         Assert.Contains("\"Value\":\"x\"", json);
     }
 
+    /// <summary>
+    ///     Preserves the identity and converter count of options already frozen by the framework.
+    /// </summary>
     [Fact]
     public void GetOptions_ReadOnlyInstance_IsReturnedVerbatim_NotMutated()
     {
@@ -134,6 +193,10 @@ public class JsonSerializerTests
         Assert.Equal(converterCountBefore, result.Converters.Count);
     }
 
+    /// <summary>
+    ///     Checks that feeding completed options back into the wrapper keeps one entry per
+    ///     converter type.
+    /// </summary>
     [Fact]
     public void GetOptions_CalledRepeatedly_OnSameMutableInstance_DoesNotDuplicateConverters()
     {
@@ -154,6 +217,10 @@ public class JsonSerializerTests
         Assert.All(converterTypeCounts, kvp => Assert.Equal(1, kvp.Value));
     }
 
+    /// <summary>
+    ///     Checks that only the returned copy acquires shared converters and the requested
+    ///     indentation.
+    /// </summary>
     [Fact]
     public void GetOptions_MutableCallerOptions_AreNotChanged_AndACompletedCopyIsReturned()
     {
@@ -168,6 +235,10 @@ public class JsonSerializerTests
         Assert.True(result.WriteIndented);
     }
 
+    /// <summary>
+    ///     Completes plain caller options with IP address support without changing their converter
+    ///     list.
+    /// </summary>
     [Fact]
     public void Deserialize_WithExplicitOptions_UsesTheSharedConverters()
     {
@@ -184,6 +255,10 @@ public class JsonSerializerTests
         Assert.Empty(plain.Converters);
     }
 
+    /// <summary>
+    ///     Checks that writing an IP address leaves the caller's converter list empty and its
+    ///     options mutable.
+    /// </summary>
     [Fact]
     public void Serialize_WithExplicitOptions_LeavesTheCallersOptionsUnchanged()
     {
@@ -199,12 +274,15 @@ public class JsonSerializerTests
         Assert.False(plain.IsReadOnly);
     }
 
+    /// <summary>
+    ///     Pins the escaping of persisted compact JSON and checks that reading restores the
+    ///     original text.
+    /// </summary>
     [Fact]
     public void Serialize_Compact_IsByteIdenticalToTheOptionsOutput_AndKeepsTextExact()
     {
-        // Stored JSON (records, journal, backups, broker messages) goes through this serializer,
-        // so the compact bytes must not change when the sanitising pass is gone. The expected
-        // text is written out because comparing with the same options alone would prove nothing.
+        // Persisted records, journals, backups and broker messages depend on the compact format.
+        // A literal expected string detects changes that both serializers would otherwise share.
         var payload = new Simple { Value = "q\" c\": \"d \\ line\nnext \u00e9\u4e2d" };
         const string expected =
             "{\"Value\":\"q\\u0022 c\\u0022: \\u0022d \\\\ line\\nnext \\u00E9\\u4E2D\"}";
@@ -223,6 +301,9 @@ public class JsonSerializerTests
         Assert.Equal(payload.Value, JsonSerializer.Deserialize<Simple>(json).Value);
     }
 
+    /// <summary>
+    ///     Checks that formatted JSON preserves embedded quotes and line breaks when read again.
+    /// </summary>
     [Fact]
     public void SerializePretty_Output_DeserializesBackToAnEqualPayload()
     {
@@ -234,6 +315,10 @@ public class JsonSerializerTests
         Assert.Equal(payload.Value, JsonSerializer.Deserialize<Simple>(json).Value);
     }
 
+    /// <summary>
+    ///     Checks the defaults for comments, trailing commas, case-insensitive reads, indentation,
+    ///     and shared converters.
+    /// </summary>
     [Fact]
     public void GetOptions_NoArguments_AppliesLibraryDefaults()
     {
@@ -246,6 +331,10 @@ public class JsonSerializerTests
         Assert.NotEmpty(options.Converters);
     }
 
+    /// <summary>
+    ///     Checks that callers can request indentation when obtaining options without a
+    ///     caller-supplied instance.
+    /// </summary>
     [Fact]
     public void GetOptions_PrettyFlag_SetsWriteIndented()
     {
@@ -254,6 +343,10 @@ public class JsonSerializerTests
         Assert.True(options.WriteIndented);
     }
 
+    /// <summary>
+    ///     Checks that the object overload includes runtime-only members of an interface-typed
+    ///     payload.
+    /// </summary>
     [Fact]
     public void Serialize_WithExplicitConcreteType_SerializesConcreteMembers()
     {
@@ -267,6 +360,10 @@ public class JsonSerializerTests
         Assert.Contains("\"OnlyOnConcrete\":42", json);
     }
 
+    /// <summary>
+    ///     Checks that the generic overload limits output to members declared on the inferred
+    ///     interface.
+    /// </summary>
     [Fact]
     public void SerializeGeneric_WithInterfaceTypeArgument_SerializesOnlyInterfaceMembers()
     {

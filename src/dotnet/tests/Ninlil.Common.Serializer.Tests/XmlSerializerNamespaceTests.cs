@@ -38,6 +38,10 @@ public class XmlSerializerNamespaceTests
         public string Value { get; set; }
     }
 
+    /// <summary>
+    ///     Checks that a registered namespace appears on serialization and disappears after
+    ///     clearing the registry.
+    /// </summary>
     [Fact]
     public void AddNamespace_And_ClearNamespaces_DoNotThrow()
     {
@@ -56,7 +60,10 @@ public class XmlSerializerNamespaceTests
         Assert.DoesNotContain("http://example.com/test", cleared);
     }
 
-    // Fails today (probabilistically): serializing enumerates the shared set while it is changed.
+    /// <summary>
+    ///     Checks that parallel writes and serialization complete without racing over the namespace
+    ///     collection, and that cleanup removes the test namespaces.
+    /// </summary>
     [Fact]
     public void AddNamespace_WhileOtherThreadsSerialize_NeverThrows()
     {

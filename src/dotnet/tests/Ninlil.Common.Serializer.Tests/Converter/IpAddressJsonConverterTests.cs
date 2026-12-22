@@ -17,9 +17,17 @@ public class IpAddressJsonConverterTests
     /// </summary>
     private class Wrapper
     {
+        /// <summary>
+        ///     The address property invokes the registered IP converter during a JSON round
+        ///     trip.
+        /// </summary>
         public IPAddress Address { get; set; }
     }
 
+    /// <summary>
+    ///     An IPv4 address survives JSON serialization and deserialization as the same
+    ///     address.
+    /// </summary>
     [Fact]
     public void RoundTrips_Ipv4Address()
     {
@@ -31,6 +39,9 @@ public class IpAddressJsonConverterTests
         Assert.Equal(IPAddress.Parse("192.168.1.1"), result.Address);
     }
 
+    /// <summary>
+    ///     An IPv6 loopback address retains its value through JSON.
+    /// </summary>
     [Fact]
     public void RoundTrips_Ipv6Address()
     {
@@ -42,6 +53,9 @@ public class IpAddressJsonConverterTests
         Assert.Equal(IPAddress.Parse("::1"), result.Address);
     }
 
+    /// <summary>
+    ///     The JSON round trip preserves the absence of an address.
+    /// </summary>
     [Fact]
     public void RoundTrips_NullAddress()
     {
@@ -53,6 +67,9 @@ public class IpAddressJsonConverterTests
         Assert.Null(result.Address);
     }
 
+    /// <summary>
+    ///     A JSON string that cannot parse as an IP address produces a null property.
+    /// </summary>
     [Fact]
     public void Deserialize_MalformedAddress_ReturnsNull()
     {

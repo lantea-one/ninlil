@@ -17,8 +17,15 @@ namespace Ninlil.Common.Serializer.Tests.ModelBinder;
 /// </summary>
 public class FromDataUriQueryModelBinderTests
 {
+    /// <summary>
+    ///     Bypasses object validation so the test can exercise Data URI parsing without an MVC
+    ///     host.
+    /// </summary>
     private class NoOpObjectModelValidator : IObjectModelValidator
     {
+        /// <summary>
+        ///     Lets parsed values reach the binding result without applying validation rules.
+        /// </summary>
         public void Validate(
             ActionContext actionContext,
             ValidationStateDictionary validationState,
@@ -58,6 +65,9 @@ public class FromDataUriQueryModelBinderTests
         );
     }
 
+    /// <summary>
+    ///     Checks that the query binder sets a DataUriModel and preserves its declared media type.
+    /// </summary>
     [Fact]
     public async Task BindModelAsync_ValidDataUriInQuery_BindsSuccessfully()
     {
@@ -75,6 +85,9 @@ public class FromDataUriQueryModelBinderTests
         Assert.Equal("text/plain", uri.MimeType);
     }
 
+    /// <summary>
+    ///     Leaves the result unset when the query omits the parameter.
+    /// </summary>
     [Fact]
     public async Task BindModelAsync_MissingQueryValue_LeavesResultUnset()
     {
@@ -87,6 +100,9 @@ public class FromDataUriQueryModelBinderTests
         Assert.False(context.Result.IsModelSet);
     }
 
+    /// <summary>
+    ///     Checks that invalid URI syntax marks model state invalid.
+    /// </summary>
     [Fact]
     public async Task BindModelAsync_MalformedDataUri_AddsModelError()
     {

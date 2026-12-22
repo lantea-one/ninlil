@@ -29,8 +29,14 @@ public class JsonSerializerProcessWideCollection
 [Collection(JsonSerializerProcessWideCollection.Name)]
 public class JsonSerializerProcessWideTests
 {
+    /// <summary>
+    ///     Provides a control payload whose representation uses the shared JSON options.
+    /// </summary>
     private class Simple
     {
+        /// <summary>
+        ///     Holds the text compared after serialization and deserialization.
+        /// </summary>
         public string Value { get; set; }
     }
 
@@ -39,6 +45,10 @@ public class JsonSerializerProcessWideTests
     /// </summary>
     private class Late
     {
+        /// <summary>
+        ///     Provides a numeric property for the default JSON representation before a custom
+        ///     converter takes over.
+        /// </summary>
         public int Number { get; set; }
     }
 
@@ -48,12 +58,19 @@ public class JsonSerializerProcessWideTests
     /// </summary>
     private class LateConverter : JsonConverter<Late>
     {
+        /// <summary>
+        ///     Returns a known sentinel value that distinguishes converter output from normal
+        ///     object binding.
+        /// </summary>
         public override Late Read(
             ref Utf8JsonReader reader,
             Type typeToConvert,
             JsonSerializerOptions options
         ) => new() { Number = 1 };
 
+        /// <summary>
+        ///     Writes a fixed string to make use of the registered converter visible in the output.
+        /// </summary>
         public override void Write(
             Utf8JsonWriter writer,
             Late value,
@@ -69,16 +86,26 @@ public class JsonSerializerProcessWideTests
     /// <typeparam name="T">The type the dummy converter claims to convert.</typeparam>
     private class DummyConverter<T> : JsonConverter<T>
     {
+        /// <summary>
+        ///     Rejects reads because the registration stress test never converts this type.
+        /// </summary>
         public override T Read(
             ref Utf8JsonReader reader,
             Type typeToConvert,
             JsonSerializerOptions options
         ) => throw new NotSupportedException();
 
+        /// <summary>
+        ///     Rejects writes because the registration stress test never converts this type.
+        /// </summary>
         public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options) =>
             throw new NotSupportedException();
     }
 
+    /// <summary>
+    ///     Checks that a changed default naming policy reaches compact and pretty output and that
+    ///     clearing it restores PascalCase.
+    /// </summary>
     [Fact]
     public void Serialize_AfterSerializerOptionsAreSet_HonoursThem()
     {
@@ -106,6 +133,10 @@ public class JsonSerializerProcessWideTests
         Assert.Equal("{\"Value\":\"x\"}", JsonSerializer.Serialize(new Simple { Value = "x" }));
     }
 
+    /// <summary>
+    ///     Checks that using the stored options does not freeze the caller's options or add
+    ///     converters to them.
+    /// </summary>
     [Fact]
     public void SerializerOptions_SetToCallerOptions_StoresACopyAndNeverChangesTheCaller()
     {
@@ -125,6 +156,10 @@ public class JsonSerializerProcessWideTests
         }
     }
 
+    /// <summary>
+    ///     Checks that repeated reads reuse one options instance carrying every shared converter
+    ///     type.
+    /// </summary>
     [Fact]
     public void SerializerOptions_Read_CarriesTheSharedConverters_AndIsTheSameInstanceEachTime()
     {
@@ -136,6 +171,10 @@ public class JsonSerializerProcessWideTests
             Assert.Contains(first.Converters, c => c.GetType() == shared.GetType());
     }
 
+    /// <summary>
+    ///     Checks that registering a converter invalidates cached options for compact output,
+    ///     pretty output, and reads.
+    /// </summary>
     [Fact]
     public void AddConverter_AfterTheFirstSerialization_IsUsedByTheNextCall()
     {
@@ -159,6 +198,9 @@ public class JsonSerializerProcessWideTests
         }
     }
 
+    /// <summary>
+    ///     Keeps the registered count stable when a converter of an existing type is added twice.
+    /// </summary>
     [Fact]
     public void AddConverter_ByInstance_DoesNotDuplicate()
     {
@@ -173,6 +215,10 @@ public class JsonSerializerProcessWideTests
         Assert.Equal(before, JsonSerializer.Converters.Count);
     }
 
+    /// <summary>
+    ///     While other threads round-trip a sample object, every converter added concurrently must
+    ///     reach both the registry and the cached serializer options.
+    /// </summary>
     [Fact]
     public async Task AddConverter_WhileOtherThreadsSerialize_LosesNoConverterAndThrowsNothing()
     {

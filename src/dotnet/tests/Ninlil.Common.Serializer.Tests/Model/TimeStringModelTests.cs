@@ -12,6 +12,9 @@ namespace Ninlil.Common.Serializer.Tests.Model;
 /// </summary>
 public class TimeStringModelTests
 {
+    /// <summary>
+    ///     An empty duration is invalid and represents no structured value.
+    /// </summary>
     [Fact]
     public void Empty_IsInvalid_AndIsNull()
     {
@@ -21,6 +24,9 @@ public class TimeStringModelTests
         Assert.True(empty.IsNull());
     }
 
+    /// <summary>
+    ///     A populated duration passes validation and represents a concrete value.
+    /// </summary>
     [Fact]
     public void Populated_IsValid_AndIsNotNull()
     {
@@ -30,6 +36,15 @@ public class TimeStringModelTests
         Assert.False(populated.IsNull());
     }
 
+    /// <summary>
+    ///     The parser assigns each unit to its own component and sets omitted units to zero.
+    /// </summary>
+    /// <param name="input">The duration containing one or more unit suffixes.</param>
+    /// <param name="days">The expected day component.</param>
+    /// <param name="hours">The expected hour component.</param>
+    /// <param name="minutes">The expected minute component.</param>
+    /// <param name="seconds">The expected second component.</param>
+    /// <param name="milliseconds">The expected millisecond component.</param>
     [Theory]
     [InlineData("1d", 1, 0, 0, 0, 0)]
     [InlineData("2h", 0, 2, 0, 0, 0)]
@@ -55,6 +70,10 @@ public class TimeStringModelTests
         Assert.Equal(milliseconds, model.Milliseconds);
     }
 
+    /// <summary>
+    ///     Normalization carries seconds through days while retaining the millisecond
+    ///     remainder.
+    /// </summary>
     [Fact]
     public void Normalize_CarriesOverflowingComponentsUpward()
     {
@@ -70,6 +89,9 @@ public class TimeStringModelTests
         Assert.Equal(999, model.Milliseconds);
     }
 
+    /// <summary>
+    ///     Formatting a duration writes only its populated units.
+    /// </summary>
     [Fact]
     public void ToString_OmitsZeroComponents()
     {
@@ -78,6 +100,9 @@ public class TimeStringModelTests
         Assert.Equal("1d3s", model.ToString());
     }
 
+    /// <summary>
+    ///     Converting to a TimeSpan preserves all five parsed units.
+    /// </summary>
     [Fact]
     public void ToTimeSpan_ReflectsParsedComponents()
     {
@@ -88,6 +113,9 @@ public class TimeStringModelTests
         Assert.Equal(new TimeSpan(1, 2, 3, 4, 5), span);
     }
 
+    /// <summary>
+    ///     Conversion to and from a TimeSpan and a string preserves the same duration.
+    /// </summary>
     [Fact]
     public void FromTimeSpan_And_ImplicitConversions_RoundTrip()
     {
@@ -105,6 +133,9 @@ public class TimeStringModelTests
         Assert.Equal(span, roundTripped.ToTimeSpan());
     }
 
+    /// <summary>
+    ///     A missing nullable TimeSpan produces no duration model.
+    /// </summary>
     [Fact]
     public void ImplicitConversion_FromNullableTimeSpan_Null_ReturnsNull()
     {
@@ -114,6 +145,9 @@ public class TimeStringModelTests
         Assert.Null(model);
     }
 
+    /// <summary>
+    ///     Invalid duration text leaves no model and returns false.
+    /// </summary>
     [Fact]
     public void TryParse_InvalidInput_ReturnsFalse()
     {
@@ -123,6 +157,10 @@ public class TimeStringModelTests
         Assert.Null(model);
     }
 
+    /// <summary>
+    ///     JSON round trips retain the canonical text for a combined hours-and-minutes
+    ///     duration.
+    /// </summary>
     [Fact]
     public void RoundTrips_ThroughJson()
     {
@@ -132,6 +170,10 @@ public class TimeStringModelTests
         Assert.Equal("2h30m", result.ToString());
     }
 
+    /// <summary>
+    ///     The elapsed-time helper returns a duration near the interval from the supplied
+    ///     clock time.
+    /// </summary>
     [Fact]
     public void Since_ComputesElapsedTime()
     {

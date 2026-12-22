@@ -16,6 +16,9 @@ namespace Ninlil.Common.Serializer.Tests.Filter;
 /// </summary>
 public class FromXmlQueryOperationFilterTests
 {
+    /// <summary>
+    ///     Advertises application/xml for a query value parsed as an XML document.
+    /// </summary>
     [Fact]
     public void Apply_ParameterBoundByFromXmlQuery_AddsXmlContentType()
     {
@@ -57,6 +60,9 @@ public class FromXmlQueryOperationFilterTests
         Assert.True(parameter.Content.ContainsKey("application/xml"));
     }
 
+    /// <summary>
+    ///     Leaves parameters without the XML binder free of XML content metadata.
+    /// </summary>
     [Fact]
     public void Apply_ParameterNotBoundByFromXmlQuery_LeavesOperationUnchanged()
     {

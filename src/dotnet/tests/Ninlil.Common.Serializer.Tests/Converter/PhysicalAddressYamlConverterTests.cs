@@ -11,12 +11,28 @@ namespace Ninlil.Common.Serializer.Tests.Converter;
 /// </summary>
 public class PhysicalAddressYamlConverterTests
 {
+    /// <summary>
+    ///     Two MAC address properties expose whether the converter positions the YAML reader
+    ///     correctly.
+    /// </summary>
     private class Wrapper
     {
+        /// <summary>
+        ///     The first address exercises conversion before another MAC scalar is read.
+        /// </summary>
         public PhysicalAddress First { get; set; }
+
+        /// <summary>
+        ///     The second address checks that the converter leaves the next scalar
+        ///     available.
+        /// </summary>
         public PhysicalAddress Second { get; set; }
     }
 
+    /// <summary>
+    ///     Two distinct MAC addresses return to their own properties after YAML
+    ///     serialization.
+    /// </summary>
     [Fact]
     public void RoundTrips_TwoSiblingAddresses()
     {
@@ -33,6 +49,9 @@ public class PhysicalAddressYamlConverterTests
         Assert.Equal(PhysicalAddress.Parse("AA-BB-CC-DD-EE-FF"), result.Second);
     }
 
+    /// <summary>
+    ///     Malformed MAC text yields a null address without a YAML parsing exception.
+    /// </summary>
     [Fact]
     public void Deserialize_MalformedAddress_ReturnsNull()
     {

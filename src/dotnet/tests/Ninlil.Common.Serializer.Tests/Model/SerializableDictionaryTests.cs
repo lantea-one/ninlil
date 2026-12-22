@@ -14,6 +14,9 @@ namespace Ninlil.Common.Serializer.Tests.Model;
 /// </summary>
 public class SerializableDictionaryTests
 {
+    /// <summary>
+    ///     XML serialization restores each value under its original string key.
+    /// </summary>
     [Fact]
     public void RoundTrips_StringKeyedDictionary_ThroughXml()
     {
@@ -31,6 +34,10 @@ public class SerializableDictionaryTests
         Assert.Equal("two", result["second"]);
     }
 
+    /// <summary>
+    ///     XML deserialization restores integer keys as integers with their associated
+    ///     values.
+    /// </summary>
     [Fact]
     public void RoundTrips_IntKeyedDictionary_ThroughXml()
     {
@@ -44,6 +51,9 @@ public class SerializableDictionaryTests
         Assert.Equal("b", result[2]);
     }
 
+    /// <summary>
+    ///     An empty dictionary round-trips without adding entries.
+    /// </summary>
     [Fact]
     public void RoundTrips_EmptyDictionary()
     {
@@ -55,6 +65,9 @@ public class SerializableDictionaryTests
         Assert.Empty(result);
     }
 
+    /// <summary>
+    ///     The XML round trip preserves a present key whose value is null.
+    /// </summary>
     [Fact]
     public void RoundTrips_NullValue()
     {
@@ -67,6 +80,9 @@ public class SerializableDictionaryTests
         Assert.Null(result["key"]);
     }
 
+    /// <summary>
+    ///     The dictionary supplies no schema through the custom XML serialization interface.
+    /// </summary>
     [Fact]
     public void GetSchema_ReturnsNull()
     {
@@ -75,6 +91,9 @@ public class SerializableDictionaryTests
         Assert.Null(dictionary.GetSchema());
     }
 
+    /// <summary>
+    ///     Construction from a dictionary preserves each key and its associated value.
+    /// </summary>
     [Fact]
     public void Constructor_FromExistingDictionary_CopiesEntries()
     {

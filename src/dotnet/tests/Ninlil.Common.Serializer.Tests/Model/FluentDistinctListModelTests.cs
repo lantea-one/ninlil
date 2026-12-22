@@ -13,10 +13,19 @@ namespace Ninlil.Common.Serializer.Tests.Model;
 /// </summary>
 public class FluentDistinctListModelTests
 {
+    /// <summary>
+    ///     The record separates the selector key from payload equality so replacement can be
+    ///     tested.
+    /// </summary>
+    /// <param name="Key">The value the list uses to select distinct entries.</param>
+    /// <param name="Payload">The value that can differ between records with the same key.</param>
     private record Item(string Key, string Payload);
 
     private static FluentDistinctListModel<Item, string> NewList() => new(i => i.Key);
 
+    /// <summary>
+    ///     Adding an unequal record with the same key replaces the payload.
+    /// </summary>
     [Fact]
     public void WithItem_ReplacesExistingItem_WithSameDistinctPropertyValue()
     {
@@ -31,6 +40,9 @@ public class FluentDistinctListModelTests
         Assert.Equal("second", single.Payload);
     }
 
+    /// <summary>
+    ///     Adding items selected under different keys keeps both entries.
+    /// </summary>
     [Fact]
     public void WithItem_DistinctKeys_KeepsBothItems()
     {
@@ -41,6 +53,9 @@ public class FluentDistinctListModelTests
         Assert.Equal(2, list.Count);
     }
 
+    /// <summary>
+    ///     Construction from a collection keeps the first payload for each repeated key.
+    /// </summary>
     [Fact]
     public void Constructor_FromCollection_DedupsUpFront()
     {
@@ -56,6 +71,9 @@ public class FluentDistinctListModelTests
         Assert.Equal("1", list.Single(i => i.Key == "a").Payload);
     }
 
+    /// <summary>
+    ///     Removal targets the selected key and leaves the entry with a different key.
+    /// </summary>
     [Fact]
     public void WithoutItem_ByMatchValue_RemovesMatchingItem()
     {
@@ -69,6 +87,9 @@ public class FluentDistinctListModelTests
         Assert.Equal("b", remaining.Key);
     }
 
+    /// <summary>
+    ///     A batch removes two nonadjacent keys without invalidating enumeration.
+    /// </summary>
     [Fact]
     public void WithoutItems_ByMatchValues_RemovesEachMatch_WithoutThrowing()
     {
@@ -85,6 +106,9 @@ public class FluentDistinctListModelTests
         Assert.Equal("b", remaining.Key);
     }
 
+    /// <summary>
+    ///     The params overload removes every entry when all keys are listed.
+    /// </summary>
     [Fact]
     public void WithoutItems_ByParamsMatchValues_RemovesEachMatch()
     {
@@ -97,6 +121,10 @@ public class FluentDistinctListModelTests
         Assert.Empty(list);
     }
 
+    /// <summary>
+    ///     The static helper preserves the first payload and its encounter order for each
+    ///     key.
+    /// </summary>
     [Fact]
     public void Distinct_StaticHelper_KeepsFirstOccurrencePerKey()
     {
@@ -108,6 +136,10 @@ public class FluentDistinctListModelTests
         Assert.Equal(["1", "3"], result.Select(i => i.Payload));
     }
 
+    /// <summary>
+    ///     Adding a second null-key record replaces the first and retains the distinct non-
+    ///     null entry.
+    /// </summary>
     [Fact]
     public void WithItem_WithANullKey_ReplacesTheItemWithANullKey_WithoutThrowing()
     {
@@ -121,6 +153,9 @@ public class FluentDistinctListModelTests
         Assert.DoesNotContain(list, i => i.Payload == "first");
     }
 
+    /// <summary>
+    ///     A null match value removes the null-key entry while retaining the non-null entry.
+    /// </summary>
     [Fact]
     public void WithoutItem_ByANullMatchValue_RemovesTheItemWithANullKey()
     {

@@ -11,6 +11,9 @@ namespace Ninlil.Common.Serializer.Tests.Model;
 /// </summary>
 public class NetworkAclModelTests
 {
+    /// <summary>
+    ///     An unprefixed network becomes an allow rule with the supplied address and prefix.
+    /// </summary>
     [Fact]
     public void Parses_PlainAddress_AsAllow()
     {
@@ -23,6 +26,9 @@ public class NetworkAclModelTests
         Assert.Equal(24, model.Address.CidrMask);
     }
 
+    /// <summary>
+    ///     The exclamation mark selects the deny flag and leaves a parsed host address.
+    /// </summary>
     [Fact]
     public void Parses_DenyPrefixedAddress()
     {
@@ -34,6 +40,9 @@ public class NetworkAclModelTests
         Assert.Equal(IPAddress.Parse("192.168.1.1"), model.Address.IpAddress);
     }
 
+    /// <summary>
+    ///     The false sentinel is valid without an address and sets only the remove flag.
+    /// </summary>
     [Fact]
     public void Parses_FalseSentinel_AsRemove()
     {
@@ -46,6 +55,9 @@ public class NetworkAclModelTests
         Assert.True(model.IsValid());
     }
 
+    /// <summary>
+    ///     The remove rule writes the literal required to parse it again.
+    /// </summary>
     [Fact]
     public void ToString_Remove_IsFalseLiteral()
     {
@@ -54,6 +66,9 @@ public class NetworkAclModelTests
         Assert.Equal("false", model.ToString());
     }
 
+    /// <summary>
+    ///     Formatting a deny rule retains the marker and CIDR suffix.
+    /// </summary>
     [Fact]
     public void ToString_Deny_IncludesPrefix()
     {
@@ -62,6 +77,9 @@ public class NetworkAclModelTests
         Assert.Equal("!10.0.0.0/24", model.ToString());
     }
 
+    /// <summary>
+    ///     Formatting an allow rule writes the bare network without a marker.
+    /// </summary>
     [Fact]
     public void ToString_Allow_HasNoPrefix()
     {
@@ -70,6 +88,9 @@ public class NetworkAclModelTests
         Assert.Equal("10.0.0.0/24", model.ToString());
     }
 
+    /// <summary>
+    ///     Formatting can drop the deny marker or the prefix independently.
+    /// </summary>
     [Fact]
     public void ToString_CanSelectivelyOmitComponents()
     {
@@ -79,6 +100,9 @@ public class NetworkAclModelTests
         Assert.Equal("!10.0.0.0", model.ToString(true, true, false));
     }
 
+    /// <summary>
+    ///     An empty rule is invalid when it has neither a network nor a removal sentinel.
+    /// </summary>
     [Fact]
     public void IsValid_EmptyModel_IsFalse()
     {
@@ -87,6 +111,9 @@ public class NetworkAclModelTests
         Assert.False(model.IsValid());
     }
 
+    /// <summary>
+    ///     A malformed deny token returns false and leaves no rule.
+    /// </summary>
     [Fact]
     public void TryParse_MalformedInput_ReturnsFalse()
     {
@@ -96,6 +123,9 @@ public class NetworkAclModelTests
         Assert.Null(model);
     }
 
+    /// <summary>
+    ///     An IPv6 deny rule preserves its action, address and prefix when reparsed.
+    /// </summary>
     [Fact]
     public void RoundTrips_ThroughToStringAndBack()
     {

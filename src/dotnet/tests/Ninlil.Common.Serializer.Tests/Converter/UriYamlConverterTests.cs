@@ -10,12 +10,25 @@ namespace Ninlil.Common.Serializer.Tests.Converter;
 /// </summary>
 public class UriYamlConverterTests
 {
+    /// <summary>
+    ///     Two URI properties allow a round trip to expose YAML reader positioning errors.
+    /// </summary>
     private class Wrapper
     {
+        /// <summary>
+        ///     The first URI exercises conversion while another URI scalar follows it.
+        /// </summary>
         public Uri First { get; set; }
+
+        /// <summary>
+        ///     The second URI checks whether the reader reaches the next property.
+        /// </summary>
         public Uri Second { get; set; }
     }
 
+    /// <summary>
+    ///     Distinct absolute URIs return to their respective properties.
+    /// </summary>
     [Fact]
     public void RoundTrips_TwoSiblingUris()
     {

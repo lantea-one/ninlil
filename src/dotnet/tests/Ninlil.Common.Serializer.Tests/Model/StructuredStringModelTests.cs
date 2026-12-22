@@ -7,8 +7,7 @@ namespace Ninlil.Common.Serializer.Tests.Model;
 ///     These tests cover the behaviour <see cref="StructuredStringModel" /> adds on top of its
 ///     subclasses: the static <c>IsMatch</c> check, equality against null, the message of a rejected
 ///     value and the XML round trip through <c>ReadXml</c> and <c>WriteXml</c>. They use
-///     <see cref="NetworkAddressModel" /> as the concrete model and a private holder type for the XML
-///     tests, with no shared state. Tests marked "fails today" threw or failed before the fix.
+///     <see cref="NetworkAddressModel" /> as the concrete model and <see cref="XmlProbeHolder" /> for the XML tests.
 /// </summary>
 public class StructuredStringModelTests
 {
@@ -29,7 +28,10 @@ public class StructuredStringModelTests
         public string After { get; set; }
     }
 
-    // Fails today: IsMatch threw MissingMethodException for every type.
+    /// <summary>
+    ///     Both matching overloads accept an address that follows the concrete model
+    ///     grammar.
+    /// </summary>
     [Fact]
     public void IsMatch_ForAValidValue_ReturnsTrue()
     {
@@ -37,7 +39,12 @@ public class StructuredStringModelTests
         Assert.True(StructuredStringModel.IsMatch<NetworkAddressModel>("2001:db8::/32"));
     }
 
-    // Fails today: IsMatch threw MissingMethodException for every type.
+    /// <summary>
+    ///     Both matching overloads reject values outside the grammar, including absent text.
+    /// </summary>
+    /// <param name="value">
+    ///     Address text that the network address model cannot match, or null.
+    /// </param>
     [Theory]
     [InlineData("!!not-valid")]
     [InlineData("garbage")]
@@ -49,12 +56,18 @@ public class StructuredStringModelTests
         Assert.False(StructuredStringModel.IsMatch<NetworkAddressModel>(value));
     }
 
+    /// <summary>
+    ///     A non-model type has no structured-string pattern even with valid address text.
+    /// </summary>
     [Fact]
     public void IsMatch_ForATypeThatIsNotAStructuredString_ReturnsFalse()
     {
         Assert.False(StructuredStringModel.IsMatch(typeof(string), "10.0.0.0/24"));
     }
 
+    /// <summary>
+    ///     The abstract base type cannot provide a concrete matching pattern.
+    /// </summary>
     [Fact]
     public void IsMatch_ForTheAbstractBaseType_ReturnsFalse()
     {
@@ -62,7 +75,9 @@ public class StructuredStringModelTests
         Assert.False(StructuredStringModel.IsMatch(typeof(StructuredStringModel), "10.0.0.0/24"));
     }
 
-    // Fails today: two null operands compared as not equal.
+    /// <summary>
+    ///     The equality and inequality operators agree when both references are null.
+    /// </summary>
     [Fact]
     public void EqualityOperator_WithTwoNullModels_IsTrue()
     {
@@ -70,7 +85,9 @@ public class StructuredStringModelTests
         Assert.False((StructuredStringModel)null != (StructuredStringModel)null);
     }
 
-    // Fails today: null == model was false while model == null was true.
+    /// <summary>
+    ///     An empty concrete model compares equal to null in either operand order.
+    /// </summary>
     [Fact]
     public void EqualityOperator_WithAnEmptyModelAndNull_IsTrueInBothOrders()
     {
@@ -82,6 +99,9 @@ public class StructuredStringModelTests
         Assert.False(null != empty);
     }
 
+    /// <summary>
+    ///     A populated model remains unequal to null in either operand order.
+    /// </summary>
     [Fact]
     public void EqualityOperator_WithAValidModelAndNull_IsFalseInBothOrders()
     {
@@ -93,6 +113,9 @@ public class StructuredStringModelTests
         Assert.True(null != valid);
     }
 
+    /// <summary>
+    ///     Separate instances compare by their formatted address and prefix values.
+    /// </summary>
     [Fact]
     public void EqualityOperator_WithTwoModels_ComparesTheirStringForms()
     {
@@ -104,7 +127,9 @@ public class StructuredStringModelTests
         );
     }
 
-    // Fails today: the message named the model type where the value belongs.
+    /// <summary>
+    ///     The format error identifies both the original text and the concrete parser.
+    /// </summary>
     [Fact]
     public void Parse_ForARejectedValue_NamesTheValueAndTheModelType()
     {
@@ -116,7 +141,10 @@ public class StructuredStringModelTests
         Assert.Contains("for NetworkAddressModel", error.Message);
     }
 
-    // Fails today: ReadXml threw MissingMethodException (wrapped in InvalidOperationException).
+    /// <summary>
+    ///     XML round trips preserve the model text and leave the reader positioned for the
+    ///     next element.
+    /// </summary>
     [Fact]
     public void Xml_RoundTrip_KeepsTheAddressAndTheElementAfterIt()
     {
@@ -134,7 +162,10 @@ public class StructuredStringModelTests
         Assert.Equal("tail", result.After);
     }
 
-    // Fails today: ReadXml threw MissingMethodException (wrapped in InvalidOperationException).
+    /// <summary>
+    ///     An empty model retains its null-like state and does not consume the following
+    ///     element.
+    /// </summary>
     [Fact]
     public void Xml_RoundTrip_WithAnEmptyAddress_KeepsItEmptyAndKeepsTheElementAfterIt()
     {
@@ -148,7 +179,10 @@ public class StructuredStringModelTests
         Assert.Equal("tail", result.After);
     }
 
-    // Fails today: ReadXml threw MissingMethodException (wrapped in InvalidOperationException).
+    /// <summary>
+    ///     Reading a self-closing address treats it as empty and still reads its next
+    ///     sibling.
+    /// </summary>
     [Fact]
     public void Xml_SelfClosingAddressElement_ReadsAsEmptyAndKeepsTheElementAfterIt()
     {
@@ -160,7 +194,10 @@ public class StructuredStringModelTests
         Assert.Equal("tail", result.After);
     }
 
-    // Fails today: the inner exception was MissingMethodException, not FormatException.
+    /// <summary>
+    ///     An invalid XML address surfaces a format error naming the text inside the
+    ///     serializer exception.
+    /// </summary>
     [Fact]
     public void Xml_AddressThatMatchesNoPattern_ThrowsAFormatExceptionNamingTheValue()
     {
@@ -174,7 +211,10 @@ public class StructuredStringModelTests
         Assert.Contains("'garbage'", inner.Message);
     }
 
-    // Fails today: the inner exception was MissingMethodException, not FormatException.
+    /// <summary>
+    ///     An address that matches the pattern but fails IP parsing surfaces a format error
+    ///     with its text.
+    /// </summary>
     [Fact]
     public void Xml_AddressThatMatchesButIsNotAnAddress_ThrowsAFormatException()
     {

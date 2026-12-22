@@ -24,9 +24,15 @@ public class ListMapJsonConverterTests
     /// </summary>
     private class VisibleKeyItem
     {
+        /// <summary>
+        ///     The list-map converter uses this ordinary JSON property as the item key.
+        /// </summary>
         [ListMapKey]
         public string Name { get; set; }
 
+        /// <summary>
+        ///     The payload distinguishes entries whose names supply their keys.
+        /// </summary>
         public int Value { get; set; }
     }
 
@@ -36,10 +42,18 @@ public class ListMapJsonConverterTests
     /// </summary>
     private class HiddenKeyItem
     {
+        /// <summary>
+        ///     This key is ignored by normal serialization and must be supplied by the list-
+        ///     map converter.
+        /// </summary>
         [ListMapKey]
         [JsonIgnore]
         public string Id { get; set; }
 
+        /// <summary>
+        ///     The payload remains subject to normal serialization while the converter
+        ///     handles the key.
+        /// </summary>
         public string Description { get; set; }
     }
 
@@ -49,16 +63,31 @@ public class ListMapJsonConverterTests
     /// </summary>
     private class VisibleKeyContainer
     {
+        /// <summary>
+        ///     The property attribute applies the converter to a list whose keys are
+        ///     visible.
+        /// </summary>
         [JsonConverter(typeof(ListMapJsonConverter<VisibleKeyItem>))]
         public List<VisibleKeyItem> Items { get; set; }
     }
 
+    /// <summary>
+    ///     The container opts an ignored-key list into conversion so the keys can still
+    ///     round-trip.
+    /// </summary>
     private class HiddenKeyContainer
     {
+        /// <summary>
+        ///     The property exercises explicit key injection for the ignored item
+        ///     identifier.
+        /// </summary>
         [JsonConverter(typeof(ListMapJsonConverter<HiddenKeyItem>))]
         public List<HiddenKeyItem> Items { get; set; }
     }
 
+    /// <summary>
+    ///     The list is written as a JSON array and each item retains its key and payload.
+    /// </summary>
     [Fact]
     public void RoundTrips_VisibleKeyItems_AsJsonArray()
     {
@@ -80,6 +109,10 @@ public class ListMapJsonConverterTests
         Assert.Contains(result.Items, i => i.Name == "b" && i.Value == 2);
     }
 
+    /// <summary>
+    ///     The converter emits the ignored identifier and restores it alongside the
+    ///     description.
+    /// </summary>
     [Fact]
     public void RoundTrips_HiddenKeyItems_ThroughReflectionReinjection()
     {
@@ -105,6 +138,10 @@ public class ListMapJsonConverterTests
         Assert.Contains(result.Items, i => i.Id == "id-2" && i.Description == "second");
     }
 
+    /// <summary>
+    ///     A nested list can round-trip with the read-only options supplied by the
+    ///     serializer.
+    /// </summary>
     [Fact]
     public void RoundTrips_AsNestedPropertyOfAContainer_ThroughAlreadyLockedOptions()
     {
@@ -124,6 +161,9 @@ public class ListMapJsonConverterTests
         Assert.Equal("nested", result.Items[0].Description);
     }
 
+    /// <summary>
+    ///     An empty JSON array produces an initialized list with no items.
+    /// </summary>
     [Fact]
     public void Read_EmptyArray_ReturnsEmptyList()
     {
@@ -135,6 +175,9 @@ public class ListMapJsonConverterTests
         Assert.Empty(result.Items);
     }
 
+    /// <summary>
+    ///     An object where a JSON array is expected yields an empty list.
+    /// </summary>
     [Fact]
     public void Read_NonArrayJson_ReturnsEmptyList()
     {
@@ -146,6 +189,9 @@ public class ListMapJsonConverterTests
         Assert.Empty(result.Items);
     }
 
+    /// <summary>
+    ///     An item without its key contributes no entry.
+    /// </summary>
     [Fact]
     public void Read_ElementMissingKey_IsSkipped()
     {
@@ -156,6 +202,9 @@ public class ListMapJsonConverterTests
         Assert.Empty(result.Items);
     }
 
+    /// <summary>
+    ///     An omitted list property keeps its default null value.
+    /// </summary>
     [Fact]
     public void Read_NullList_WhenPropertyOmitted_StaysNull()
     {
@@ -164,6 +213,10 @@ public class ListMapJsonConverterTests
         Assert.Null(result.Items);
     }
 
+    /// <summary>
+    ///     An explicitly null list property serializes as JSON null through the standard
+    ///     null handling.
+    /// </summary>
     [Fact]
     public void Write_NullList_WritesJsonNull_NotThrow()
     {

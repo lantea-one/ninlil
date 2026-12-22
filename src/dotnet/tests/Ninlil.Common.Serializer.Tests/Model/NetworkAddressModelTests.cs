@@ -10,6 +10,9 @@ namespace Ninlil.Common.Serializer.Tests.Model;
 /// </summary>
 public class NetworkAddressModelTests
 {
+    /// <summary>
+    ///     A standalone IPv4 host is valid with no explicit prefix.
+    /// </summary>
     [Fact]
     public void Parses_BareIpv4Address()
     {
@@ -20,6 +23,9 @@ public class NetworkAddressModelTests
         Assert.True(model.IsValid());
     }
 
+    /// <summary>
+    ///     An IPv4 network retains its address and explicit prefix as separate values.
+    /// </summary>
     [Fact]
     public void Parses_Ipv4AddressWithCidr()
     {
@@ -30,6 +36,9 @@ public class NetworkAddressModelTests
         Assert.True(model.IsValid());
     }
 
+    /// <summary>
+    ///     A compressed IPv6 network retains its address and prefix and passes validation.
+    /// </summary>
     [Fact]
     public void Parses_Ipv6AddressWithCidr()
     {
@@ -40,6 +49,12 @@ public class NetworkAddressModelTests
         Assert.True(model.IsValid());
     }
 
+    /// <summary>
+    ///     A parsed IPv4 prefix above 32 bits makes the network invalid.
+    /// </summary>
+    /// <param name="cidr">
+    ///     The candidate prefix length. Negative lengths cannot be represented by the input grammar.
+    /// </param>
     [Theory]
     [InlineData(33)] // Out of range for IPv4 (max 32).
     [InlineData(-1)]
@@ -55,6 +70,9 @@ public class NetworkAddressModelTests
         Assert.False(model.IsValid());
     }
 
+    /// <summary>
+    ///     An IPv6 prefix above 128 bits makes the network invalid.
+    /// </summary>
     [Fact]
     public void IsValid_RejectsOutOfRangeIpv6Cidr()
     {
@@ -63,6 +81,9 @@ public class NetworkAddressModelTests
         Assert.False(model.IsValid());
     }
 
+    /// <summary>
+    ///     An address model with no value fails validation.
+    /// </summary>
     [Fact]
     public void IsValid_EmptyModel_IsFalse()
     {
@@ -71,6 +92,10 @@ public class NetworkAddressModelTests
         Assert.False(model.IsValid());
     }
 
+    /// <summary>
+    ///     Default formatting includes the explicit prefix so the network can be parsed
+    ///     again.
+    /// </summary>
     [Fact]
     public void ToString_Default_IncludesIpAndCidr()
     {
@@ -79,6 +104,9 @@ public class NetworkAddressModelTests
         Assert.Equal("10.0.0.0/24", model.ToString());
     }
 
+    /// <summary>
+    ///     The address-only format drops the slash and prefix.
+    /// </summary>
     [Fact]
     public void ToString_CanOmitCidr()
     {
@@ -87,6 +115,9 @@ public class NetworkAddressModelTests
         Assert.Equal("10.0.0.0", model.ToString(true, false));
     }
 
+    /// <summary>
+    ///     The prefix-only format retains the slash and prefix.
+    /// </summary>
     [Fact]
     public void ToString_CanOmitIp()
     {
@@ -95,6 +126,9 @@ public class NetworkAddressModelTests
         Assert.Equal("/24", model.ToString(false, true));
     }
 
+    /// <summary>
+    ///     Failed parsing leaves the result null as well as returning false.
+    /// </summary>
     [Fact]
     public void TryParse_MalformedInput_ReturnsFalse()
     {

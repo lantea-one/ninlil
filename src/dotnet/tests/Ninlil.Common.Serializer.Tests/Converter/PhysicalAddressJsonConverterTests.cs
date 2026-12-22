@@ -10,11 +10,21 @@ namespace Ninlil.Common.Serializer.Tests.Converter;
 /// </summary>
 public class PhysicalAddressJsonConverterTests
 {
+    /// <summary>
+    ///     The fixture invokes the JSON converter through a MAC address property.
+    /// </summary>
     private class Wrapper
     {
+        /// <summary>
+        ///     The address property supplies a MAC address or an absent value to the
+        ///     serializer.
+        /// </summary>
         public PhysicalAddress Address { get; set; }
     }
 
+    /// <summary>
+    ///     A hyphenated MAC address survives a JSON round trip as the original address.
+    /// </summary>
     [Fact]
     public void RoundTrips_MacAddress()
     {
@@ -26,6 +36,9 @@ public class PhysicalAddressJsonConverterTests
         Assert.Equal(PhysicalAddress.Parse("00-11-22-33-44-55"), result.Address);
     }
 
+    /// <summary>
+    ///     An absent MAC address stays null after a JSON round trip.
+    /// </summary>
     [Fact]
     public void RoundTrips_NullAddress()
     {
@@ -37,6 +50,9 @@ public class PhysicalAddressJsonConverterTests
         Assert.Null(result.Address);
     }
 
+    /// <summary>
+    ///     JSON deserialization treats malformed MAC text as an absent address.
+    /// </summary>
     [Fact]
     public void Deserialize_MalformedAddress_ReturnsNull()
     {

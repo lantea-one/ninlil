@@ -10,12 +10,29 @@ namespace Ninlil.Common.Serializer.Tests.Converter;
 /// </summary>
 public class VersionYamlConverterTests
 {
+    /// <summary>
+    ///     The fixture keeps two version values adjacent to exercise YAML reader
+    ///     positioning.
+    /// </summary>
     private class Wrapper
     {
+        /// <summary>
+        ///     The first version includes a build component and precedes another version
+        ///     scalar.
+        /// </summary>
         public Version First { get; set; }
+
+        /// <summary>
+        ///     The second version lacks a build component and checks parser advancement past
+        ///     the first.
+        /// </summary>
         public Version Second { get; set; }
     }
 
+    /// <summary>
+    ///     Version values with different component counts retain their respective values and
+    ///     positions.
+    /// </summary>
     [Fact]
     public void RoundTrips_TwoSiblingVersions()
     {
@@ -28,6 +45,9 @@ public class VersionYamlConverterTests
         Assert.Equal(new Version(4, 5), result.Second);
     }
 
+    /// <summary>
+    ///     A malformed version scalar maps to a null property.
+    /// </summary>
     [Fact]
     public void Deserialize_MalformedVersion_ReturnsNull()
     {

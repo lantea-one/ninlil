@@ -13,11 +13,22 @@ namespace Ninlil.Common.Serializer.Tests.Converter;
 /// </summary>
 public class StructuredStringJsonConverterTests
 {
+    /// <summary>
+    ///     The fixture invokes the structured-string converter on a duration inside a JSON
+    ///     object.
+    /// </summary>
     private class Wrapper
     {
+        /// <summary>
+        ///     The duration property exercises the concrete time grammar and the null case.
+        /// </summary>
         public TimeStringModel Duration { get; set; }
     }
 
+    /// <summary>
+    ///     A populated duration retains its canonical units and values after a JSON round
+    ///     trip.
+    /// </summary>
     [Fact]
     public void RoundTrips_PopulatedValue()
     {
@@ -30,6 +41,9 @@ public class StructuredStringJsonConverterTests
         Assert.Equal("1d2h3m", result.Duration.ToString());
     }
 
+    /// <summary>
+    ///     Writing and reading a missing duration preserves JSON null.
+    /// </summary>
     [Fact]
     public void RoundTrips_NullValue()
     {
@@ -43,6 +57,9 @@ public class StructuredStringJsonConverterTests
         Assert.Null(result.Duration);
     }
 
+    /// <summary>
+    ///     An empty JSON string yields no duration.
+    /// </summary>
     [Fact]
     public void Deserialize_EmptyString_ReturnsNull()
     {
@@ -51,6 +68,9 @@ public class StructuredStringJsonConverterTests
         Assert.Null(result.Duration);
     }
 
+    /// <summary>
+    ///     Text containing only spaces yields no duration.
+    /// </summary>
     [Fact]
     public void Deserialize_WhitespaceOnlyString_ReturnsNull()
     {
@@ -59,6 +79,9 @@ public class StructuredStringJsonConverterTests
         Assert.Null(result.Duration);
     }
 
+    /// <summary>
+    ///     A JSON null token maps to a null duration.
+    /// </summary>
     [Fact]
     public void Deserialize_JsonNull_ReturnsNull()
     {
@@ -67,6 +90,10 @@ public class StructuredStringJsonConverterTests
         Assert.Null(result.Duration);
     }
 
+    /// <summary>
+    ///     An invalid duration reports the original value and the concrete model type in its
+    ///     JSON error.
+    /// </summary>
     [Fact]
     public void Deserialize_TextThatDoesNotParse_ThrowsJsonExceptionNamingTheValueAndTheModel()
     {
@@ -78,6 +105,11 @@ public class StructuredStringJsonConverterTests
         Assert.Contains(nameof(TimeStringModel), exception.Message);
     }
 
+    /// <summary>
+    ///     Numbers, booleans, objects and arrays are rejected where duration strings are
+    ///     expected.
+    /// </summary>
+    /// <param name="token">The non-string JSON value inserted into the duration property.</param>
     [Theory]
     [InlineData("5")]
     [InlineData("true")]
@@ -90,6 +122,10 @@ public class StructuredStringJsonConverterTests
         );
     }
 
+    /// <summary>
+    ///     An object-valued duration aborts the containing model instead of allowing a
+    ///     partial read.
+    /// </summary>
     [Fact]
     public void Deserialize_ANonStringTokenInsideAnObject_LeavesNoPartialResult()
     {

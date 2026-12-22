@@ -16,8 +16,14 @@ namespace Ninlil.Common.Serializer.Tests.ModelBinder;
 /// </summary>
 public class FromXmlQueryModelBinderTests
 {
+    /// <summary>
+    ///     Bypasses object validation so the test can exercise XML parsing without an MVC host.
+    /// </summary>
     private class NoOpObjectModelValidator : IObjectModelValidator
     {
+        /// <summary>
+        ///     Lets parsed values reach the binding result without applying validation rules.
+        /// </summary>
         public void Validate(
             ActionContext actionContext,
             ValidationStateDictionary validationState,
@@ -26,8 +32,14 @@ public class FromXmlQueryModelBinderTests
         ) { }
     }
 
+    /// <summary>
+    ///     Provides a public model for the XML serializer to populate through query binding.
+    /// </summary>
     public class Simple
     {
+        /// <summary>
+        ///     Holds the text read from the XML embedded in the query.
+        /// </summary>
         public string Value { get; set; }
     }
 
@@ -66,6 +78,9 @@ public class FromXmlQueryModelBinderTests
         );
     }
 
+    /// <summary>
+    ///     Checks that a valid XML query sets the expected typed model and its property value.
+    /// </summary>
     [Fact]
     public async Task BindModelAsync_ValidXmlInQuery_BindsSuccessfully()
     {
@@ -82,6 +97,9 @@ public class FromXmlQueryModelBinderTests
         Assert.Equal("x", simple.Value);
     }
 
+    /// <summary>
+    ///     Leaves the result unset when the query omits the parameter.
+    /// </summary>
     [Fact]
     public async Task BindModelAsync_MissingQueryValue_LeavesResultUnset()
     {
@@ -92,6 +110,9 @@ public class FromXmlQueryModelBinderTests
         Assert.False(context.Result.IsModelSet);
     }
 
+    /// <summary>
+    ///     Checks that invalid XML marks model state invalid.
+    /// </summary>
     [Fact]
     public async Task BindModelAsync_MalformedXml_AddsModelError()
     {

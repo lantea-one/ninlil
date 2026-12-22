@@ -9,11 +9,20 @@ namespace Ninlil.Common.Serializer.Tests.Converter;
 /// </summary>
 public class UriJsonConverterTests
 {
+    /// <summary>
+    ///     The fixture invokes the registered URI converter on a property of a JSON object.
+    /// </summary>
     private class Wrapper
     {
+        /// <summary>
+        ///     The address property can hold an absolute URI, relative URI or null.
+        /// </summary>
         public Uri Address { get; set; }
     }
 
+    /// <summary>
+    ///     An absolute URI retains the path and query string after JSON serialization.
+    /// </summary>
     [Fact]
     public void RoundTrips_AbsoluteUri()
     {
@@ -25,6 +34,9 @@ public class UriJsonConverterTests
         Assert.Equal(new Uri("https://example.com/path?query=1"), result.Address);
     }
 
+    /// <summary>
+    ///     A relative reference retains its path text through JSON.
+    /// </summary>
     [Fact]
     public void RoundTrips_RelativeUri()
     {
@@ -36,6 +48,9 @@ public class UriJsonConverterTests
         Assert.Equal("relative/path", result.Address.ToString());
     }
 
+    /// <summary>
+    ///     An absent URI remains null through a JSON round trip.
+    /// </summary>
     [Fact]
     public void RoundTrips_NullUri()
     {
