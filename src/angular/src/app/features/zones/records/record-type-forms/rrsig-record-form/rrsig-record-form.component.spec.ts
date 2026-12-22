@@ -20,7 +20,7 @@ describe('RrSigRecordFormComponent', () => {
   });
 
   it('starts invalid with an empty signer name and signature', () => {
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('accepts a full set and round-trips it through getData()', () => {
@@ -36,24 +36,24 @@ describe('RrSigRecordFormComponent', () => {
       signature: 'bW9jay1zaWduYXR1cmU=',
     };
     component.form.setValue(value);
-    expect(component.form.valid).toBeTrue();
+    expect(component.form.valid).toBe(true);
     expect(component.getData()).toEqual(value);
   });
 
   it('rejects a labels value above 255, the real byte-sized backend bound', () => {
     component.form.controls.labels.setValue(256);
-    expect(component.form.controls.labels.hasError('max')).toBeTrue();
+    expect(component.form.controls.labels.hasError('max')).toBe(true);
 
     component.form.controls.labels.setValue(255);
-    expect(component.form.controls.labels.hasError('max')).toBeFalse();
+    expect(component.form.controls.labels.hasError('max')).toBe(false);
   });
 
   it('rejects a timestamp field above 4294967295, the real 32-bit unsigned backend bound', () => {
     component.form.controls.signatureExpiration.setValue(4294967296);
-    expect(component.form.controls.signatureExpiration.hasError('max')).toBeTrue();
+    expect(component.form.controls.signatureExpiration.hasError('max')).toBe(true);
 
     component.form.controls.signatureExpiration.setValue(4294967295);
-    expect(component.form.controls.signatureExpiration.hasError('max')).toBeFalse();
+    expect(component.form.controls.signatureExpiration.hasError('max')).toBe(false);
   });
 
   it('patches the form from a supplied initialData input', () => {

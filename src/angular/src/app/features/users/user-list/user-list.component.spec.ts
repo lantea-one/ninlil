@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -17,21 +18,17 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('UserListComponent', () => {
   let usersApiSpy: {
-    apiUsersGet: jasmine.Spy;
-    apiUsersIdPut: jasmine.Spy;
-    apiUsersIdDelete: jasmine.Spy;
+    apiUsersGet: Mock;
+    apiUsersIdPut: Mock;
+    apiUsersIdDelete: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent() {
-    usersApiSpy = jasmine.createSpyObj('UsersService', [
-      'apiUsersGet',
-      'apiUsersIdPut',
-      'apiUsersIdDelete',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    usersApiSpy = { apiUsersGet: vi.fn(), apiUsersIdPut: vi.fn(), apiUsersIdDelete: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    usersApiSpy.apiUsersGet.and.returnValue(
+    usersApiSpy.apiUsersGet.mockReturnValue(
       of({
         items: [
           {
@@ -73,7 +70,7 @@ describe('UserListComponent', () => {
     expect(usersApiSpy.apiUsersGet).toHaveBeenCalledWith({ skip: 0, take: 25 });
     expect(fixture.componentInstance.users().length).toBe(1);
     expect(fixture.componentInstance.totalCount()).toBe(1);
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('onPageChange() requests the correctly offset skip/take, per the chosen page size', async () => {
@@ -86,7 +83,7 @@ describe('UserListComponent', () => {
 
   it('toggleDisabled() PUTs the full profile with the flipped flag, then reloads the page', async () => {
     const fixture = await createComponent();
-    usersApiSpy.apiUsersIdPut.and.returnValue(of(undefined));
+    usersApiSpy.apiUsersIdPut.mockReturnValue(of(undefined));
 
     await fixture.componentInstance.toggleDisabled(fixture.componentInstance.users()[0]);
 
@@ -112,7 +109,7 @@ describe('UserListComponent', () => {
 
   it('deleteUser() deletes and reloads the page once confirmed', async () => {
     const fixture = await createComponent();
-    usersApiSpy.apiUsersIdDelete.and.returnValue(of(undefined));
+    usersApiSpy.apiUsersIdDelete.mockReturnValue(of(undefined));
 
     const deletePromise = fixture.componentInstance.deleteUser(
       fixture.componentInstance.users()[0],
@@ -127,7 +124,7 @@ describe('UserListComponent', () => {
 
   it('shows an error notification when delete fails', async () => {
     const fixture = await createComponent();
-    usersApiSpy.apiUsersIdDelete.and.returnValue(
+    usersApiSpy.apiUsersIdDelete.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 409, error: 'in use' })),
     );
 
@@ -145,7 +142,7 @@ describe('UserListComponent', () => {
 
     fixture.componentInstance.resetPassword(fixture.componentInstance.users()[0]);
 
-    expect(fixture.componentInstance.resetPasswordDialogVisible()).toBeTrue();
+    expect(fixture.componentInstance.resetPasswordDialogVisible()).toBe(true);
     expect(fixture.componentInstance.resetPasswordDialogTarget()).toEqual({
       id: 'user-1',
       userName: 'jsmith',

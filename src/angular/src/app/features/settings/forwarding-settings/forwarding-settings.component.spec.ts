@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
@@ -16,19 +17,16 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('ForwardingSettingsComponent', () => {
   let apiSpy: {
-    apiForwardingSettingsGet: jasmine.Spy;
-    apiForwardingSettingsPatch: jasmine.Spy;
+    apiForwardingSettingsGet: Mock;
+    apiForwardingSettingsPatch: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent(configureApi?: () => void) {
-    apiSpy = jasmine.createSpyObj('ForwardingSettingsService', [
-      'apiForwardingSettingsGet',
-      'apiForwardingSettingsPatch',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    apiSpy = { apiForwardingSettingsGet: vi.fn(), apiForwardingSettingsPatch: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    apiSpy.apiForwardingSettingsGet.and.returnValue(
+    apiSpy.apiForwardingSettingsGet.mockReturnValue(
       of({
         enable: false,
         failoverStrategy: 'HealthCheckedRoundRobin',
@@ -60,14 +58,14 @@ describe('ForwardingSettingsComponent', () => {
     const fixture = await createComponent();
 
     expect(apiSpy.apiForwardingSettingsGet).toHaveBeenCalled();
-    expect(fixture.componentInstance.form.controls.enable.value).toBeFalse();
+    expect(fixture.componentInstance.form.controls.enable.value).toBe(false);
     expect(fixture.componentInstance.form.controls.healthCheckInterval.value).toBe('00:00:30');
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('save() PATCHes the full form, then surfaces the hot-reload note', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiForwardingSettingsPatch.and.returnValue(
+      apiSpy.apiForwardingSettingsPatch.mockReturnValue(
         of({
           note: 'Written to the configuration file. This setting is read live, so it takes effect immediately -- no restart required.',
         }),
@@ -78,27 +76,27 @@ describe('ForwardingSettingsComponent', () => {
     await fixture.componentInstance.save();
 
     expect(apiSpy.apiForwardingSettingsPatch).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({ enable: true, failoverStrategy: 'HealthCheckedRoundRobin' }),
+      body: expect.objectContaining({ enable: true, failoverStrategy: 'HealthCheckedRoundRobin' }),
     });
     expect(notificationSpy.success).toHaveBeenCalledWith(
-      jasmine.stringContaining('takes effect immediately'),
+      expect.stringContaining('takes effect immediately'),
     );
   });
 
   it('loads and saves the answer cache settings', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiForwardingSettingsPatch.and.returnValue(of({ note: 'saved' }));
+      apiSpy.apiForwardingSettingsPatch.mockReturnValue(of({ note: 'saved' }));
     });
     const form = fixture.componentInstance.form;
 
-    expect(form.controls.enableCache.value).toBeFalse();
+    expect(form.controls.enableCache.value).toBe(false);
     expect(form.controls.maxCacheEntries.value).toBe(2500);
 
     form.patchValue({ enableCache: true, maxCacheEntries: 5000 });
     await fixture.componentInstance.save();
 
     expect(apiSpy.apiForwardingSettingsPatch).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({ enableCache: true, maxCacheEntries: 5000 }),
+      body: expect.objectContaining({ enableCache: true, maxCacheEntries: 5000 }),
     });
   });
 
@@ -107,7 +105,7 @@ describe('ForwardingSettingsComponent', () => {
 
     fixture.componentInstance.form.patchValue({ maxCacheEntries: 0 });
 
-    expect(fixture.componentInstance.form.controls.maxCacheEntries.valid).toBeFalse();
+    expect(fixture.componentInstance.form.controls.maxCacheEntries.valid).toBe(false);
   });
 
   it('rejects a malformed duration', async () => {
@@ -115,12 +113,12 @@ describe('ForwardingSettingsComponent', () => {
 
     fixture.componentInstance.form.patchValue({ perForwarderTimeout: '' });
 
-    expect(fixture.componentInstance.form.controls.perForwarderTimeout.valid).toBeFalse();
+    expect(fixture.componentInstance.form.controls.perForwarderTimeout.valid).toBe(false);
   });
 
   it('shows an error message when saving fails', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiForwardingSettingsPatch.and.returnValue(
+      apiSpy.apiForwardingSettingsPatch.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 400, error: 'bad value' })),
       );
     });

@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -17,34 +18,28 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('SelfUpdateSettingsComponent', () => {
   let settingsApiSpy: {
-    apiSelfUpdateSettingsGet: jasmine.Spy;
-    apiSelfUpdateSettingsPatch: jasmine.Spy;
+    apiSelfUpdateSettingsGet: Mock;
+    apiSelfUpdateSettingsPatch: Mock;
   };
   let statusApiSpy: {
-    apiSelfUpdateGet: jasmine.Spy;
-    apiSelfUpdateCheckPost: jasmine.Spy;
+    apiSelfUpdateGet: Mock;
+    apiSelfUpdateCheckPost: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent(configureApi?: () => void, canReadStatus = true) {
-    settingsApiSpy = jasmine.createSpyObj('SelfUpdateSettingsService', [
-      'apiSelfUpdateSettingsGet',
-      'apiSelfUpdateSettingsPatch',
-    ]);
-    statusApiSpy = jasmine.createSpyObj('SelfUpdateService', [
-      'apiSelfUpdateGet',
-      'apiSelfUpdateCheckPost',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    settingsApiSpy = { apiSelfUpdateSettingsGet: vi.fn(), apiSelfUpdateSettingsPatch: vi.fn() };
+    statusApiSpy = { apiSelfUpdateGet: vi.fn(), apiSelfUpdateCheckPost: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    settingsApiSpy.apiSelfUpdateSettingsGet.and.returnValue(
+    settingsApiSpy.apiSelfUpdateSettingsGet.mockReturnValue(
       of({
         enableAutomaticCheck: true,
         releaseFeedUrl: '',
         checkInterval: '1.00:00:00',
       }),
     );
-    statusApiSpy.apiSelfUpdateGet.and.returnValue(
+    statusApiSpy.apiSelfUpdateGet.mockReturnValue(
       of({
         configured: false,
         currentVersion: '1.0.0.0',
@@ -87,11 +82,11 @@ describe('SelfUpdateSettingsComponent', () => {
 
     expect(settingsApiSpy.apiSelfUpdateSettingsGet).toHaveBeenCalled();
     expect(statusApiSpy.apiSelfUpdateGet).toHaveBeenCalled();
-    expect(fixture.componentInstance.form.controls.enableAutomaticCheck.value).toBeTrue();
+    expect(fixture.componentInstance.form.controls.enableAutomaticCheck.value).toBe(true);
     expect(fixture.componentInstance.form.controls.releaseFeedUrl.value).toBe('');
     expect(fixture.componentInstance.currentVersion()).toBe('1.0.0.0');
-    expect(fixture.componentInstance.updateAvailable()).toBeFalse();
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.updateAvailable()).toBe(false);
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('without selfupdate:read makes no status request and names the permission', async () => {
@@ -106,7 +101,7 @@ describe('SelfUpdateSettingsComponent', () => {
 
   it('shows the message of a failed status read in the status card', async () => {
     const fixture = await createComponent(() => {
-      statusApiSpy.apiSelfUpdateGet.and.returnValue(
+      statusApiSpy.apiSelfUpdateGet.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 500, error: 'status store down' })),
       );
     });
@@ -118,7 +113,7 @@ describe('SelfUpdateSettingsComponent', () => {
 
   it('save() PATCHes the form', async () => {
     const fixture = await createComponent(() => {
-      settingsApiSpy.apiSelfUpdateSettingsPatch.and.returnValue(
+      settingsApiSpy.apiSelfUpdateSettingsPatch.mockReturnValue(
         of({ note: 'takes effect on the very next check tick -- no restart required.' }),
       );
     });
@@ -129,16 +124,16 @@ describe('SelfUpdateSettingsComponent', () => {
     await fixture.componentInstance.save();
 
     expect(settingsApiSpy.apiSelfUpdateSettingsPatch).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({
+      body: expect.objectContaining({
         releaseFeedUrl: 'https://example.com/releases.json',
       }),
     });
-    expect(notificationSpy.success).toHaveBeenCalledWith(jasmine.stringContaining('no restart'));
+    expect(notificationSpy.success).toHaveBeenCalledWith(expect.stringContaining('no restart'));
   });
 
   it('shows an error message when saving fails', async () => {
     const fixture = await createComponent(() => {
-      settingsApiSpy.apiSelfUpdateSettingsPatch.and.returnValue(
+      settingsApiSpy.apiSelfUpdateSettingsPatch.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 400, error: 'bad url' })),
       );
     });
@@ -150,7 +145,7 @@ describe('SelfUpdateSettingsComponent', () => {
 
   it('checkNow() triggers a real check and updates the status card', async () => {
     const fixture = await createComponent(() => {
-      statusApiSpy.apiSelfUpdateCheckPost.and.returnValue(
+      statusApiSpy.apiSelfUpdateCheckPost.mockReturnValue(
         of({
           configured: true,
           currentVersion: '1.0.0.0',
@@ -168,14 +163,14 @@ describe('SelfUpdateSettingsComponent', () => {
     await fixture.componentInstance.checkNow();
 
     expect(statusApiSpy.apiSelfUpdateCheckPost).toHaveBeenCalled();
-    expect(fixture.componentInstance.updateAvailable()).toBeTrue();
+    expect(fixture.componentInstance.updateAvailable()).toBe(true);
     expect(fixture.componentInstance.latestKnownVersion()).toBe('2.0.0.0');
-    expect(notificationSpy.success).toHaveBeenCalledWith(jasmine.stringContaining('2.0.0.0'));
+    expect(notificationSpy.success).toHaveBeenCalledWith(expect.stringContaining('2.0.0.0'));
   });
 
   it("shows the latest release's notes, expanded when an update is available", async () => {
     const fixture = await createComponent(() => {
-      statusApiSpy.apiSelfUpdateCheckPost.and.returnValue(
+      statusApiSpy.apiSelfUpdateCheckPost.mockReturnValue(
         of({
           configured: true,
           currentVersion: '1.0.0.0',
@@ -193,7 +188,7 @@ describe('SelfUpdateSettingsComponent', () => {
     const notes: HTMLDetailsElement | null = (fixture.nativeElement as HTMLElement).querySelector(
       'details.release-notes',
     );
-    expect(notes?.open).toBeTrue();
+    expect(notes?.open).toBe(true);
     expect(notes?.textContent).toContain('Fixes a DHCP renewal bug.');
     // The raw ISO timestamp is formatted for reading, not shown as-is.
     expect((fixture.nativeElement as HTMLElement).textContent).not.toContain(
@@ -203,7 +198,7 @@ describe('SelfUpdateSettingsComponent', () => {
 
   it('shows an error message when checking now fails', async () => {
     const fixture = await createComponent(() => {
-      statusApiSpy.apiSelfUpdateCheckPost.and.returnValue(
+      statusApiSpy.apiSelfUpdateCheckPost.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 502, error: 'unreachable' })),
       );
     });

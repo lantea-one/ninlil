@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -17,21 +18,21 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('CloudProviderCredentialListComponent', () => {
   let credentialsApiSpy: {
-    apiCloudProviderCredentialsGet: jasmine.Spy;
-    apiCloudProviderCredentialsIdPatch: jasmine.Spy;
-    apiCloudProviderCredentialsIdDelete: jasmine.Spy;
+    apiCloudProviderCredentialsGet: Mock;
+    apiCloudProviderCredentialsIdPatch: Mock;
+    apiCloudProviderCredentialsIdDelete: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent() {
-    credentialsApiSpy = jasmine.createSpyObj('CloudProviderCredentialsService', [
-      'apiCloudProviderCredentialsGet',
-      'apiCloudProviderCredentialsIdPatch',
-      'apiCloudProviderCredentialsIdDelete',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    credentialsApiSpy = {
+      apiCloudProviderCredentialsGet: vi.fn(),
+      apiCloudProviderCredentialsIdPatch: vi.fn(),
+      apiCloudProviderCredentialsIdDelete: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    credentialsApiSpy.apiCloudProviderCredentialsGet.and.returnValue(
+    credentialsApiSpy.apiCloudProviderCredentialsGet.mockReturnValue(
       of({
         items: [
           {
@@ -87,7 +88,7 @@ describe('CloudProviderCredentialListComponent', () => {
 
   it('toggleDisabled() sends a single-field merge patch, then reloads the page', async () => {
     const fixture = await createComponent();
-    credentialsApiSpy.apiCloudProviderCredentialsIdPatch.and.returnValue(of(undefined));
+    credentialsApiSpy.apiCloudProviderCredentialsIdPatch.mockReturnValue(of(undefined));
 
     await fixture.componentInstance.toggleDisabled(fixture.componentInstance.credentials()[0]);
 
@@ -112,7 +113,7 @@ describe('CloudProviderCredentialListComponent', () => {
 
   it('deleteCredential() deletes and reloads the page once the confirmation dialog is accepted', async () => {
     const fixture = await createComponent();
-    credentialsApiSpy.apiCloudProviderCredentialsIdDelete.and.returnValue(of(undefined));
+    credentialsApiSpy.apiCloudProviderCredentialsIdDelete.mockReturnValue(of(undefined));
 
     const deletePromise = fixture.componentInstance.deleteCredential(
       fixture.componentInstance.credentials()[0],
@@ -128,7 +129,7 @@ describe('CloudProviderCredentialListComponent', () => {
 
   it('shows an error notification when delete fails', async () => {
     const fixture = await createComponent();
-    credentialsApiSpy.apiCloudProviderCredentialsIdDelete.and.returnValue(
+    credentialsApiSpy.apiCloudProviderCredentialsIdDelete.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 409, error: 'in use' })),
     );
 

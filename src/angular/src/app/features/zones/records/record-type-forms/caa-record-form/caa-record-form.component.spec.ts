@@ -17,17 +17,17 @@ describe('CaaRecordFormComponent', () => {
   });
 
   it('starts invalid with an empty value', () => {
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('defaults the tag to "issue" and isCritical to false', () => {
     expect(component.form.getRawValue().tag).toBe('issue');
-    expect(component.form.getRawValue().isCritical).toBeFalse();
+    expect(component.form.getRawValue().isCritical).toBe(false);
   });
 
   it('accepts a value and round-trips the full record through getData()', () => {
     component.form.setValue({ tag: 'issuewild', value: 'letsencrypt.org', isCritical: true });
-    expect(component.form.valid).toBeTrue();
+    expect(component.form.valid).toBe(true);
     expect(component.getData()).toEqual({
       tag: 'issuewild',
       value: 'letsencrypt.org',

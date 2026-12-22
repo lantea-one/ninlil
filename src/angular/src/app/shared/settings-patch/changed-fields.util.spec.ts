@@ -81,7 +81,7 @@ describe('changedFields', () => {
 
 describe('hasChangedFields', () => {
   it('is false for an empty difference and true otherwise', () => {
-    expect(hasChangedFields({})).toBeFalse();
-    expect(hasChangedFields({ enable: false })).toBeTrue();
+    expect(hasChangedFields({})).toBe(false);
+    expect(hasChangedFields({ enable: false })).toBe(true);
   });
 });

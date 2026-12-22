@@ -20,7 +20,7 @@ describe('isIpv6Address', () => {
     '::13.1.68.3',
   ]) {
     it(`accepts ${address}`, () => {
-      expect(isIpv6Address(address)).toBeTrue();
+      expect(isIpv6Address(address)).toBe(true);
     });
   }
 
@@ -46,7 +46,7 @@ describe('isIpv6Address', () => {
     '0:0:192.0.2.1::',
   ]) {
     it(`rejects "${address}"`, () => {
-      expect(isIpv6Address(address)).toBeFalse();
+      expect(isIpv6Address(address)).toBe(false);
     });
   }
 });
@@ -162,7 +162,9 @@ describe('parseIpv6', () => {
     '',
   ]) {
     it(`throws for "${address}"`, () => {
-      expect(() => parseIpv6(address)).toThrowError(`"${address}" is not a valid IPv6 address.`);
+      expect(() => parseIpv6(address)).toThrow(
+        new Error(`"${address}" is not a valid IPv6 address.`),
+      );
     });
   }
 });

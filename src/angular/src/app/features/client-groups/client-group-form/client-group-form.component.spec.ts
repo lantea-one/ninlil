@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -20,20 +21,20 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('ClientGroupFormComponent', () => {
   let clientGroupsApiSpy: {
-    apiClientGroupsIdGet: jasmine.Spy;
-    apiClientGroupsPost: jasmine.Spy;
-    apiClientGroupsIdPut: jasmine.Spy;
+    apiClientGroupsIdGet: Mock;
+    apiClientGroupsPost: Mock;
+    apiClientGroupsIdPut: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
-  let navigateSpy: jasmine.Spy;
+  let notificationSpy: { success: Mock; error: Mock };
+  let navigateSpy: Mock;
 
   async function createComponent(groupId: string | null, configureApis?: () => void) {
-    clientGroupsApiSpy = jasmine.createSpyObj('ClientGroupsService', [
-      'apiClientGroupsIdGet',
-      'apiClientGroupsPost',
-      'apiClientGroupsIdPut',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    clientGroupsApiSpy = {
+      apiClientGroupsIdGet: vi.fn(),
+      apiClientGroupsPost: vi.fn(),
+      apiClientGroupsIdPut: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
     configureApis?.();
 
@@ -52,7 +53,7 @@ describe('ClientGroupFormComponent', () => {
       ],
     }).compileComponents();
 
-    navigateSpy = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     const fixture = TestBed.createComponent(ClientGroupFormComponent);
     fixture.detectChanges();
@@ -64,24 +65,24 @@ describe('ClientGroupFormComponent', () => {
   it('create mode: does not load any group', async () => {
     const fixture = await createComponent(null);
 
-    expect(fixture.componentInstance.isEditMode).toBeFalse();
+    expect(fixture.componentInstance.isEditMode).toBe(false);
     expect(clientGroupsApiSpy.apiClientGroupsIdGet).not.toHaveBeenCalled();
   });
 
   it('edit mode: loads the existing group and populates every field', async () => {
     const fixture = await createComponent('group-1', () => {
-      clientGroupsApiSpy.apiClientGroupsIdGet.and.returnValue(
+      clientGroupsApiSpy.apiClientGroupsIdGet.mockReturnValue(
         of({ id: 'group-1', name: 'lan', isDefault: true, isDisabled: false }),
       );
     });
 
     expect(fixture.componentInstance.form.controls.name.value).toBe('lan');
-    expect(fixture.componentInstance.form.controls.isDefault.value).toBeTrue();
+    expect(fixture.componentInstance.form.controls.isDefault.value).toBe(true);
   });
 
   it('save() in create mode POSTs the built request and navigates back to the list', async () => {
     const fixture = await createComponent(null, () => {
-      clientGroupsApiSpy.apiClientGroupsPost.and.returnValue(of({ id: 'new-group' }));
+      clientGroupsApiSpy.apiClientGroupsPost.mockReturnValue(of({ id: 'new-group' }));
     });
     fixture.componentInstance.form.patchValue({ name: 'lan' });
 
@@ -95,10 +96,10 @@ describe('ClientGroupFormComponent', () => {
 
   it('save() in edit mode PUTs the built request', async () => {
     const fixture = await createComponent('group-1', () => {
-      clientGroupsApiSpy.apiClientGroupsIdGet.and.returnValue(
+      clientGroupsApiSpy.apiClientGroupsIdGet.mockReturnValue(
         of({ id: 'group-1', name: 'lan', isDefault: false, isDisabled: false }),
       );
-      clientGroupsApiSpy.apiClientGroupsIdPut.and.returnValue(of(undefined));
+      clientGroupsApiSpy.apiClientGroupsIdPut.mockReturnValue(of(undefined));
     });
 
     await fixture.componentInstance.save();
@@ -112,7 +113,7 @@ describe('ClientGroupFormComponent', () => {
 
   it('shows an error message and does not navigate when saving fails', async () => {
     const fixture = await createComponent(null, () => {
-      clientGroupsApiSpy.apiClientGroupsPost.and.returnValue(
+      clientGroupsApiSpy.apiClientGroupsPost.mockReturnValue(
         throwError(
           () =>
             new HttpErrorResponse({

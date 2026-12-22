@@ -17,12 +17,12 @@ describe('SrvRecordFormComponent', () => {
   });
 
   it('starts invalid with an empty target host', () => {
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('accepts a full priority/weight/port/target set and round-trips it through getData()', () => {
     component.form.setValue({ priority: 10, weight: 60, port: 5060, target: 'sip.example.com.' });
-    expect(component.form.valid).toBeTrue();
+    expect(component.form.valid).toBe(true);
     expect(component.getData()).toEqual({
       priority: 10,
       weight: 60,
@@ -33,7 +33,7 @@ describe('SrvRecordFormComponent', () => {
 
   it('rejects a port outside the 0-65535 range', () => {
     component.form.setValue({ priority: 0, weight: 0, port: 99999, target: 'sip.example.com.' });
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('patches the form from a supplied initialData input', () => {

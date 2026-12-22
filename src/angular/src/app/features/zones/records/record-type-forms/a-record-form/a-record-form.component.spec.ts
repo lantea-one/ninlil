@@ -17,18 +17,18 @@ describe('ARecordFormComponent', () => {
   });
 
   it('starts invalid with an empty address', () => {
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('accepts a well-formed IPv4 address and round-trips it through getData()', () => {
     component.form.controls.address.setValue('203.0.113.5');
-    expect(component.form.valid).toBeTrue();
+    expect(component.form.valid).toBe(true);
     expect(component.getData()).toEqual({ address: '203.0.113.5' });
   });
 
   it('rejects a non-IPv4-shaped value', () => {
     component.form.controls.address.setValue('not-an-address');
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('patches the form from a supplied initialData input, for editing an existing record', () => {

@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -17,22 +18,22 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('DhcpReservationListComponent', () => {
   let reservationsApiSpy: {
-    apiDhcpScopesScopeIdReservationsGet: jasmine.Spy;
-    apiDhcpScopesScopeIdReservationsIdDelete: jasmine.Spy;
+    apiDhcpScopesScopeIdReservationsGet: Mock;
+    apiDhcpScopesScopeIdReservationsIdDelete: Mock;
   };
-  let scopesApiSpy: { apiDhcpScopesIdGet: jasmine.Spy };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let scopesApiSpy: { apiDhcpScopesIdGet: Mock };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent() {
-    reservationsApiSpy = jasmine.createSpyObj('DhcpReservationsService', [
-      'apiDhcpScopesScopeIdReservationsGet',
-      'apiDhcpScopesScopeIdReservationsIdDelete',
-    ]);
-    scopesApiSpy = jasmine.createSpyObj('DhcpScopesService', ['apiDhcpScopesIdGet']);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    reservationsApiSpy = {
+      apiDhcpScopesScopeIdReservationsGet: vi.fn(),
+      apiDhcpScopesScopeIdReservationsIdDelete: vi.fn(),
+    };
+    scopesApiSpy = { apiDhcpScopesIdGet: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    scopesApiSpy.apiDhcpScopesIdGet.and.returnValue(of({ id: 'scope-1', name: 'lan' }));
-    reservationsApiSpy.apiDhcpScopesScopeIdReservationsGet.and.returnValue(
+    scopesApiSpy.apiDhcpScopesIdGet.mockReturnValue(of({ id: 'scope-1', name: 'lan' }));
+    reservationsApiSpy.apiDhcpScopesScopeIdReservationsGet.mockReturnValue(
       of({
         items: [
           {
@@ -83,7 +84,7 @@ describe('DhcpReservationListComponent', () => {
 
   it('deleteReservation() deletes and reloads the page once confirmed', async () => {
     const fixture = await createComponent();
-    reservationsApiSpy.apiDhcpScopesScopeIdReservationsIdDelete.and.returnValue(of(undefined));
+    reservationsApiSpy.apiDhcpScopesScopeIdReservationsIdDelete.mockReturnValue(of(undefined));
 
     const deletePromise = fixture.componentInstance.deleteReservation(
       fixture.componentInstance.reservations()[0],
@@ -100,7 +101,7 @@ describe('DhcpReservationListComponent', () => {
 
   it('shows an error notification when delete fails', async () => {
     const fixture = await createComponent();
-    reservationsApiSpy.apiDhcpScopesScopeIdReservationsIdDelete.and.returnValue(
+    reservationsApiSpy.apiDhcpScopesScopeIdReservationsIdDelete.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 409, error: 'conflict' })),
     );
 
@@ -116,22 +117,22 @@ describe('DhcpReservationListComponent', () => {
   it('is not a Prefix Delegation scope by default', async () => {
     const fixture = await createComponent();
 
-    expect(fixture.componentInstance.isPrefixDelegationScope()).toBeFalse();
+    expect(fixture.componentInstance.isPrefixDelegationScope()).toBe(false);
   });
 
   it('flags itself as a Prefix Delegation scope once the owning scope loads as one', async () => {
-    scopesApiSpy = jasmine.createSpyObj('DhcpScopesService', ['apiDhcpScopesIdGet']);
-    scopesApiSpy.apiDhcpScopesIdGet.and.returnValue(
+    scopesApiSpy = { apiDhcpScopesIdGet: vi.fn() };
+    scopesApiSpy.apiDhcpScopesIdGet.mockReturnValue(
       of({ id: 'scope-1', name: 'prefixes', kind: 'PrefixDelegation' }),
     );
-    reservationsApiSpy = jasmine.createSpyObj('DhcpReservationsService', [
-      'apiDhcpScopesScopeIdReservationsGet',
-      'apiDhcpScopesScopeIdReservationsIdDelete',
-    ]);
-    reservationsApiSpy.apiDhcpScopesScopeIdReservationsGet.and.returnValue(
+    reservationsApiSpy = {
+      apiDhcpScopesScopeIdReservationsGet: vi.fn(),
+      apiDhcpScopesScopeIdReservationsIdDelete: vi.fn(),
+    };
+    reservationsApiSpy.apiDhcpScopesScopeIdReservationsGet.mockReturnValue(
       of({ items: [], skip: 0, take: 25, totalCount: 0 }),
     );
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
     await TestBed.configureTestingModule({
       imports: [DhcpReservationListComponent],
@@ -152,6 +153,6 @@ describe('DhcpReservationListComponent', () => {
     await flushMicrotasks();
     fixture.detectChanges();
 
-    expect(fixture.componentInstance.isPrefixDelegationScope()).toBeTrue();
+    expect(fixture.componentInstance.isPrefixDelegationScope()).toBe(true);
   });
 });

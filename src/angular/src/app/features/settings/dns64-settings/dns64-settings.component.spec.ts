@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -15,19 +16,16 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('Dns64SettingsComponent', () => {
   let apiSpy: {
-    apiDns64SettingsGet: jasmine.Spy;
-    apiDns64SettingsPatch: jasmine.Spy;
+    apiDns64SettingsGet: Mock;
+    apiDns64SettingsPatch: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent(configureApi?: () => void) {
-    apiSpy = jasmine.createSpyObj('Dns64SettingsService', [
-      'apiDns64SettingsGet',
-      'apiDns64SettingsPatch',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    apiSpy = { apiDns64SettingsGet: vi.fn(), apiDns64SettingsPatch: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    apiSpy.apiDns64SettingsGet.and.returnValue(
+    apiSpy.apiDns64SettingsGet.mockReturnValue(
       of({
         enable: false,
         synthesisPrefix: '64:ff9b::/96',
@@ -54,14 +52,14 @@ describe('Dns64SettingsComponent', () => {
     const fixture = await createComponent();
 
     expect(apiSpy.apiDns64SettingsGet).toHaveBeenCalled();
-    expect(fixture.componentInstance.form.controls.enable.value).toBeFalse();
+    expect(fixture.componentInstance.form.controls.enable.value).toBe(false);
     expect(fixture.componentInstance.form.controls.synthesisPrefix.value).toBe('64:ff9b::/96');
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('save() PATCHes the form', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiDns64SettingsPatch.and.returnValue(
+      apiSpy.apiDns64SettingsPatch.mockReturnValue(
         of({ note: 'takes effect immediately -- no restart required.' }),
       );
     });
@@ -70,16 +68,16 @@ describe('Dns64SettingsComponent', () => {
     await fixture.componentInstance.save();
 
     expect(apiSpy.apiDns64SettingsPatch).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({ enable: true, synthesisPrefix: '64:ff9b::/96' }),
+      body: expect.objectContaining({ enable: true, synthesisPrefix: '64:ff9b::/96' }),
     });
     expect(notificationSpy.success).toHaveBeenCalledWith(
-      jasmine.stringContaining('no restart required'),
+      expect.stringContaining('no restart required'),
     );
   });
 
   it('does not save when the synthesis prefix is blank', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiDns64SettingsPatch.and.returnValue(of({ note: 'ok' }));
+      apiSpy.apiDns64SettingsPatch.mockReturnValue(of({ note: 'ok' }));
     });
 
     fixture.componentInstance.form.patchValue({ synthesisPrefix: '' });
@@ -90,7 +88,7 @@ describe('Dns64SettingsComponent', () => {
 
   it('shows an error message when saving fails', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiDns64SettingsPatch.and.returnValue(
+      apiSpy.apiDns64SettingsPatch.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 400, error: 'bad prefix' })),
       );
     });

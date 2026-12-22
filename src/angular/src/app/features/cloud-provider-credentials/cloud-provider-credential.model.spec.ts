@@ -44,9 +44,9 @@ describe('cloud-provider-credential.model', () => {
   });
 
   it('credentialsPayloadIsComplete() is true only when every field is non-blank', () => {
-    expect(credentialsPayloadIsComplete({ ApiToken: 'value' })).toBeTrue();
-    expect(credentialsPayloadIsComplete({ ApiToken: '' })).toBeFalse();
-    expect(credentialsPayloadIsComplete({ ApiToken: '   ' })).toBeFalse();
-    expect(credentialsPayloadIsComplete({ AccessKeyId: 'a', SecretAccessKey: '' })).toBeFalse();
+    expect(credentialsPayloadIsComplete({ ApiToken: 'value' })).toBe(true);
+    expect(credentialsPayloadIsComplete({ ApiToken: '' })).toBe(false);
+    expect(credentialsPayloadIsComplete({ ApiToken: '   ' })).toBe(false);
+    expect(credentialsPayloadIsComplete({ AccessKeyId: 'a', SecretAccessKey: '' })).toBe(false);
   });
 });

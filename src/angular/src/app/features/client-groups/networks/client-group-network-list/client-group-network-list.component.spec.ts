@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -15,22 +16,22 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('ClientGroupNetworkListComponent', () => {
   let networksApiSpy: {
-    apiClientGroupsGroupIdNetworksGet: jasmine.Spy;
-    apiClientGroupsGroupIdNetworksIdDelete: jasmine.Spy;
+    apiClientGroupsGroupIdNetworksGet: Mock;
+    apiClientGroupsGroupIdNetworksIdDelete: Mock;
   };
-  let clientGroupsApiSpy: { apiClientGroupsIdGet: jasmine.Spy };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let clientGroupsApiSpy: { apiClientGroupsIdGet: Mock };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent() {
-    networksApiSpy = jasmine.createSpyObj('ClientGroupNetworksService', [
-      'apiClientGroupsGroupIdNetworksGet',
-      'apiClientGroupsGroupIdNetworksIdDelete',
-    ]);
-    clientGroupsApiSpy = jasmine.createSpyObj('ClientGroupsService', ['apiClientGroupsIdGet']);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    networksApiSpy = {
+      apiClientGroupsGroupIdNetworksGet: vi.fn(),
+      apiClientGroupsGroupIdNetworksIdDelete: vi.fn(),
+    };
+    clientGroupsApiSpy = { apiClientGroupsIdGet: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    clientGroupsApiSpy.apiClientGroupsIdGet.and.returnValue(of({ id: 'group-1', name: 'lan' }));
-    networksApiSpy.apiClientGroupsGroupIdNetworksGet.and.returnValue(
+    clientGroupsApiSpy.apiClientGroupsIdGet.mockReturnValue(of({ id: 'group-1', name: 'lan' }));
+    networksApiSpy.apiClientGroupsGroupIdNetworksGet.mockReturnValue(
       of({
         items: [{ id: 'network-1', clientGroupId: 'group-1', cidr: '192.168.1.0/24' }],
         skip: 0,
@@ -74,7 +75,7 @@ describe('ClientGroupNetworkListComponent', () => {
 
   it('deleteNetwork() deletes and reloads once confirmed', async () => {
     const fixture = await createComponent();
-    networksApiSpy.apiClientGroupsGroupIdNetworksIdDelete.and.returnValue(of(undefined));
+    networksApiSpy.apiClientGroupsGroupIdNetworksIdDelete.mockReturnValue(of(undefined));
 
     const deletePromise = fixture.componentInstance.deleteNetwork(
       fixture.componentInstance.networks()[0],

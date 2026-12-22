@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -16,21 +17,21 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('ForwarderListComponent', () => {
   let forwardersApiSpy: {
-    apiForwardersGet: jasmine.Spy;
-    apiForwardersIdPatch: jasmine.Spy;
-    apiForwardersIdDelete: jasmine.Spy;
+    apiForwardersGet: Mock;
+    apiForwardersIdPatch: Mock;
+    apiForwardersIdDelete: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent() {
-    forwardersApiSpy = jasmine.createSpyObj('ForwardersService', [
-      'apiForwardersGet',
-      'apiForwardersIdPatch',
-      'apiForwardersIdDelete',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    forwardersApiSpy = {
+      apiForwardersGet: vi.fn(),
+      apiForwardersIdPatch: vi.fn(),
+      apiForwardersIdDelete: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    forwardersApiSpy.apiForwardersGet.and.returnValue(
+    forwardersApiSpy.apiForwardersGet.mockReturnValue(
       of({
         items: [
           {
@@ -76,7 +77,7 @@ describe('ForwarderListComponent', () => {
 
   it('toggleDisabled() sends a single-field merge patch, then reloads the page', async () => {
     const fixture = await createComponent();
-    forwardersApiSpy.apiForwardersIdPatch.and.returnValue(of(undefined));
+    forwardersApiSpy.apiForwardersIdPatch.mockReturnValue(of(undefined));
 
     await fixture.componentInstance.toggleDisabled(fixture.componentInstance.forwarders()[0]);
 
@@ -89,7 +90,7 @@ describe('ForwarderListComponent', () => {
 
   it('deleteForwarder() deletes and reloads the page once the confirmation dialog is accepted', async () => {
     const fixture = await createComponent();
-    forwardersApiSpy.apiForwardersIdDelete.and.returnValue(of(undefined));
+    forwardersApiSpy.apiForwardersIdDelete.mockReturnValue(of(undefined));
 
     const deletePromise = fixture.componentInstance.deleteForwarder(
       fixture.componentInstance.forwarders()[0],
@@ -115,7 +116,7 @@ describe('ForwarderListComponent', () => {
 
   it('shows an error notification when delete fails', async () => {
     const fixture = await createComponent();
-    forwardersApiSpy.apiForwardersIdDelete.and.returnValue(
+    forwardersApiSpy.apiForwardersIdDelete.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 409, error: 'in use' })),
     );
 

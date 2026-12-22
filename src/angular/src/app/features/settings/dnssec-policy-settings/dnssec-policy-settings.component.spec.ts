@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -16,19 +17,16 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('DnssecPolicySettingsComponent', () => {
   let apiSpy: {
-    apiDnssecPolicySettingsGet: jasmine.Spy;
-    apiDnssecPolicySettingsPatch: jasmine.Spy;
+    apiDnssecPolicySettingsGet: Mock;
+    apiDnssecPolicySettingsPatch: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent(configureApi?: () => void) {
-    apiSpy = jasmine.createSpyObj('DnssecPolicySettingsService', [
-      'apiDnssecPolicySettingsGet',
-      'apiDnssecPolicySettingsPatch',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    apiSpy = { apiDnssecPolicySettingsGet: vi.fn(), apiDnssecPolicySettingsPatch: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    apiSpy.apiDnssecPolicySettingsGet.and.returnValue(of({ allowedAlgorithms: [] }));
+    apiSpy.apiDnssecPolicySettingsGet.mockReturnValue(of({ allowedAlgorithms: [] }));
     configureApi?.();
 
     await TestBed.configureTestingModule({
@@ -48,15 +46,15 @@ describe('DnssecPolicySettingsComponent', () => {
 
   it('loads the current effective allowlist on init', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiDnssecPolicySettingsGet.and.returnValue(
+      apiSpy.apiDnssecPolicySettingsGet.mockReturnValue(
         of({ allowedAlgorithms: [DnssecAlgorithmEnum.Rsasha256] }),
       );
     });
 
     expect(apiSpy.apiDnssecPolicySettingsGet).toHaveBeenCalled();
-    expect(fixture.componentInstance.isSelected(DnssecAlgorithmEnum.Rsasha256)).toBeTrue();
-    expect(fixture.componentInstance.isSelected(DnssecAlgorithmEnum.Ed25519)).toBeFalse();
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.isSelected(DnssecAlgorithmEnum.Rsasha256)).toBe(true);
+    expect(fixture.componentInstance.isSelected(DnssecAlgorithmEnum.Ed25519)).toBe(false);
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('offers no checkbox for an algorithm the server refuses to sign with', async () => {
@@ -74,28 +72,28 @@ describe('DnssecPolicySettingsComponent', () => {
 
   it('drops a prohibited algorithm that is already in the stored allowlist', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiDnssecPolicySettingsGet.and.returnValue(
+      apiSpy.apiDnssecPolicySettingsGet.mockReturnValue(
         of({ allowedAlgorithms: [DnssecAlgorithmEnum.Rsasha1, DnssecAlgorithmEnum.Ed25519] }),
       );
     });
 
-    expect(fixture.componentInstance.isSelected(DnssecAlgorithmEnum.Rsasha1)).toBeFalse();
-    expect(fixture.componentInstance.isSelected(DnssecAlgorithmEnum.Ed25519)).toBeTrue();
+    expect(fixture.componentInstance.isSelected(DnssecAlgorithmEnum.Rsasha1)).toBe(false);
+    expect(fixture.componentInstance.isSelected(DnssecAlgorithmEnum.Ed25519)).toBe(true);
   });
 
   it('toggle() flips a single algorithm', async () => {
     const fixture = await createComponent();
 
     fixture.componentInstance.toggle(DnssecAlgorithmEnum.Ed25519);
-    expect(fixture.componentInstance.isSelected(DnssecAlgorithmEnum.Ed25519)).toBeTrue();
+    expect(fixture.componentInstance.isSelected(DnssecAlgorithmEnum.Ed25519)).toBe(true);
 
     fixture.componentInstance.toggle(DnssecAlgorithmEnum.Ed25519);
-    expect(fixture.componentInstance.isSelected(DnssecAlgorithmEnum.Ed25519)).toBeFalse();
+    expect(fixture.componentInstance.isSelected(DnssecAlgorithmEnum.Ed25519)).toBe(false);
   });
 
   it('save() PATCHes the selected algorithms, then surfaces the hot-reloaded note', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiDnssecPolicySettingsPatch.and.returnValue(
+      apiSpy.apiDnssecPolicySettingsPatch.mockReturnValue(
         of({ note: 'Written to the configuration file. ... no restart required.' }),
       );
     });
@@ -107,13 +105,13 @@ describe('DnssecPolicySettingsComponent', () => {
       body: { allowedAlgorithms: [DnssecAlgorithmEnum.Rsasha256] },
     });
     expect(notificationSpy.success).toHaveBeenCalledWith(
-      jasmine.stringContaining('no restart required'),
+      expect.stringContaining('no restart required'),
     );
   });
 
   it('shows an error message when saving fails', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiDnssecPolicySettingsPatch.and.returnValue(
+      apiSpy.apiDnssecPolicySettingsPatch.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 400, error: 'bad value' })),
       );
     });

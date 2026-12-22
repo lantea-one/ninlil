@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
@@ -17,26 +18,22 @@ function flushMicrotasks(): Promise<void> {
 describe('ConfirmEmailChangeComponent', () => {
   let fixture: ComponentFixture<ConfirmEmailChangeComponent>;
   let authServiceSpy: {
-    confirmEmailChange: jasmine.Spy;
-    logout: jasmine.Spy;
-    isAuthenticated: jasmine.Spy;
+    confirmEmailChange: Mock;
+    logout: Mock;
+    isAuthenticated: Mock;
   };
 
   async function createWith(
     queryParams: Record<string, string>,
     options: { signedIn?: boolean; failWith?: unknown } = {},
   ): Promise<void> {
-    authServiceSpy = jasmine.createSpyObj('AuthService', [
-      'confirmEmailChange',
-      'logout',
-      'isAuthenticated',
-    ]);
-    authServiceSpy.isAuthenticated.and.returnValue(options.signedIn ?? false);
-    authServiceSpy.logout.and.resolveTo();
+    authServiceSpy = { confirmEmailChange: vi.fn(), logout: vi.fn(), isAuthenticated: vi.fn() };
+    authServiceSpy.isAuthenticated.mockReturnValue(options.signedIn ?? false);
+    authServiceSpy.logout.mockResolvedValue(undefined);
     if (options.failWith) {
-      authServiceSpy.confirmEmailChange.and.rejectWith(options.failWith);
+      authServiceSpy.confirmEmailChange.mockRejectedValue(options.failWith);
     } else {
-      authServiceSpy.confirmEmailChange.and.resolveTo();
+      authServiceSpy.confirmEmailChange.mockResolvedValue(undefined);
     }
 
     await TestBed.configureTestingModule({
@@ -64,7 +61,7 @@ describe('ConfirmEmailChangeComponent', () => {
     fixture.detectChanges();
     await flushMicrotasks();
 
-    expect(authServiceSpy.confirmEmailChange).toHaveBeenCalledOnceWith(
+    expect(authServiceSpy.confirmEmailChange).toHaveBeenCalledExactlyOnceWith(
       'user-1',
       'new@example.com',
       'Abc_-123',

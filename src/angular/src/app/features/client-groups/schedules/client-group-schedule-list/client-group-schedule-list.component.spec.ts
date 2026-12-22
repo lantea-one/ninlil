@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -15,24 +16,24 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('ClientGroupScheduleListComponent', () => {
   let schedulesApiSpy: {
-    apiClientGroupsGroupIdSchedulesGet: jasmine.Spy;
-    apiClientGroupsGroupIdSchedulesIdDelete: jasmine.Spy;
+    apiClientGroupsGroupIdSchedulesGet: Mock;
+    apiClientGroupsGroupIdSchedulesIdDelete: Mock;
   };
-  let clientGroupsApiSpy: { apiClientGroupsIdGet: jasmine.Spy };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let clientGroupsApiSpy: { apiClientGroupsIdGet: Mock };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent() {
-    schedulesApiSpy = jasmine.createSpyObj('ClientGroupSchedulesService', [
-      'apiClientGroupsGroupIdSchedulesGet',
-      'apiClientGroupsGroupIdSchedulesIdDelete',
-    ]);
-    clientGroupsApiSpy = jasmine.createSpyObj('ClientGroupsService', ['apiClientGroupsIdGet']);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    schedulesApiSpy = {
+      apiClientGroupsGroupIdSchedulesGet: vi.fn(),
+      apiClientGroupsGroupIdSchedulesIdDelete: vi.fn(),
+    };
+    clientGroupsApiSpy = { apiClientGroupsIdGet: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    clientGroupsApiSpy.apiClientGroupsIdGet.and.returnValue(
+    clientGroupsApiSpy.apiClientGroupsIdGet.mockReturnValue(
       of({ id: 'group-1', name: 'Trusted LAN' }),
     );
-    schedulesApiSpy.apiClientGroupsGroupIdSchedulesGet.and.returnValue(
+    schedulesApiSpy.apiClientGroupsGroupIdSchedulesGet.mockReturnValue(
       of({
         items: [
           {
@@ -81,7 +82,7 @@ describe('ClientGroupScheduleListComponent', () => {
 
   it('deleteSchedule() removes and reloads once confirmed', async () => {
     const fixture = await createComponent();
-    schedulesApiSpy.apiClientGroupsGroupIdSchedulesIdDelete.and.returnValue(of(undefined));
+    schedulesApiSpy.apiClientGroupsGroupIdSchedulesIdDelete.mockReturnValue(of(undefined));
 
     const deletePromise = fixture.componentInstance.deleteSchedule(
       fixture.componentInstance.schedules()[0],

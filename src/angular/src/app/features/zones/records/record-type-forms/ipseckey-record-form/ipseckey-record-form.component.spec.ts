@@ -19,17 +19,17 @@ describe('IpSecKeyRecordFormComponent', () => {
   });
 
   it('starts valid with gateway type 0 (no gateway) and shows neither gateway field', () => {
-    expect(component.form.valid).toBeTrue();
-    expect(component.showGatewayAddress()).toBeFalse();
-    expect(component.showGatewayName()).toBeFalse();
+    expect(component.form.valid).toBe(true);
+    expect(component.showGatewayAddress()).toBe(false);
+    expect(component.showGatewayName()).toBe(false);
   });
 
   it('shows the gateway address field for gateway type 1 and sends null for gatewayName', () => {
     component.form.controls.gatewayType.setValue(1);
     component.form.controls.gatewayAddressText.setValue('203.0.113.1');
     fixture.detectChanges();
-    expect(component.showGatewayAddress()).toBeTrue();
-    expect(component.showGatewayName()).toBeFalse();
+    expect(component.showGatewayAddress()).toBe(true);
+    expect(component.showGatewayName()).toBe(false);
     expect(component.getData()).toEqual({
       precedence: 10,
       gatewayType: 1,
@@ -46,7 +46,7 @@ describe('IpSecKeyRecordFormComponent', () => {
     component.form.controls.algorithm.setValue(2);
     component.form.controls.publicKey.setValue('bW9jay1rZXk=');
     fixture.detectChanges();
-    expect(component.showGatewayName()).toBeTrue();
+    expect(component.showGatewayName()).toBe(true);
     expect(component.getData()).toEqual({
       precedence: 10,
       gatewayType: 3,
@@ -67,7 +67,7 @@ describe('IpSecKeyRecordFormComponent', () => {
       publicKey: 'a2V5',
     });
     fixture.detectChanges();
-    expect(component.showGatewayAddress()).toBeTrue();
+    expect(component.showGatewayAddress()).toBe(true);
     expect(component.form.controls.gatewayAddressText.value).toBe('2001:db8::1');
   });
 });

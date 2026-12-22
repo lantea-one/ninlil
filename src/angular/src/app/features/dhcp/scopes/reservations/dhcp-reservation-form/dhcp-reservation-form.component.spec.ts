@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -15,29 +16,29 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('DhcpReservationFormComponent', () => {
   let reservationsApiSpy: {
-    apiDhcpScopesScopeIdReservationsPost: jasmine.Spy;
-    apiDhcpScopesScopeIdReservationsIdPut: jasmine.Spy;
-    apiDhcpScopesScopeIdReservationsIdGet: jasmine.Spy;
+    apiDhcpScopesScopeIdReservationsPost: Mock;
+    apiDhcpScopesScopeIdReservationsIdPut: Mock;
+    apiDhcpScopesScopeIdReservationsIdGet: Mock;
   };
-  let scopesApiSpy: { apiDhcpScopesIdGet: jasmine.Spy };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
-  let navigateSpy: jasmine.Spy;
+  let scopesApiSpy: { apiDhcpScopesIdGet: Mock };
+  let notificationSpy: { success: Mock; error: Mock };
+  let navigateSpy: Mock;
 
   async function createComponent(
     reservationId: string | null,
     configureApis?: () => void,
     scopeKind: string = 'AddressAssignment',
   ) {
-    reservationsApiSpy = jasmine.createSpyObj('DhcpReservationsService', [
-      'apiDhcpScopesScopeIdReservationsPost',
-      'apiDhcpScopesScopeIdReservationsIdPut',
-      'apiDhcpScopesScopeIdReservationsIdGet',
-    ]);
-    scopesApiSpy = jasmine.createSpyObj('DhcpScopesService', ['apiDhcpScopesIdGet']);
-    scopesApiSpy.apiDhcpScopesIdGet.and.returnValue(
+    reservationsApiSpy = {
+      apiDhcpScopesScopeIdReservationsPost: vi.fn(),
+      apiDhcpScopesScopeIdReservationsIdPut: vi.fn(),
+      apiDhcpScopesScopeIdReservationsIdGet: vi.fn(),
+    };
+    scopesApiSpy = { apiDhcpScopesIdGet: vi.fn() };
+    scopesApiSpy.apiDhcpScopesIdGet.mockReturnValue(
       of({ id: 'scope-1', name: 'lan', kind: scopeKind }),
     );
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
     configureApis?.();
 
@@ -62,7 +63,7 @@ describe('DhcpReservationFormComponent', () => {
       ],
     }).compileComponents();
 
-    navigateSpy = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     const fixture = TestBed.createComponent(DhcpReservationFormComponent);
     fixture.detectChanges();
@@ -73,12 +74,12 @@ describe('DhcpReservationFormComponent', () => {
 
   it('is in create mode with no reservationId route param', async () => {
     const fixture = await createComponent(null);
-    expect(fixture.componentInstance.isEditMode).toBeFalse();
+    expect(fixture.componentInstance.isEditMode).toBe(false);
   });
 
   it('posts a new reservation and navigates back to the reservation list', async () => {
     const fixture = await createComponent(null, () => {
-      reservationsApiSpy.apiDhcpScopesScopeIdReservationsPost.and.returnValue(of({ id: 'res-1' }));
+      reservationsApiSpy.apiDhcpScopesScopeIdReservationsPost.mockReturnValue(of({ id: 'res-1' }));
     });
 
     fixture.componentInstance.form.patchValue({
@@ -89,7 +90,7 @@ describe('DhcpReservationFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(reservationsApiSpy.apiDhcpScopesScopeIdReservationsPost).toHaveBeenCalledWith(
-      jasmine.objectContaining({ scopeId: 'scope-1' }),
+      expect.objectContaining({ scopeId: 'scope-1' }),
     );
     expect(notificationSpy.success).toHaveBeenCalled();
     expect(navigateSpy).toHaveBeenCalledWith(['/dhcp-scopes', 'scope-1', 'reservations']);
@@ -97,7 +98,7 @@ describe('DhcpReservationFormComponent', () => {
 
   it('loads an existing reservation in edit mode and PUTs on save', async () => {
     const fixture = await createComponent('res-1', () => {
-      reservationsApiSpy.apiDhcpScopesScopeIdReservationsIdGet.and.returnValue(
+      reservationsApiSpy.apiDhcpScopesScopeIdReservationsIdGet.mockReturnValue(
         of({
           id: 'res-1',
           scopeId: 'scope-1',
@@ -108,7 +109,7 @@ describe('DhcpReservationFormComponent', () => {
           comments: null,
         }),
       );
-      reservationsApiSpy.apiDhcpScopesScopeIdReservationsIdPut.and.returnValue(of(undefined));
+      reservationsApiSpy.apiDhcpScopesScopeIdReservationsIdPut.mockReturnValue(of(undefined));
     });
 
     expect(fixture.componentInstance.form.controls.clientIdentifier.value).toBe(
@@ -118,7 +119,7 @@ describe('DhcpReservationFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(reservationsApiSpy.apiDhcpScopesScopeIdReservationsIdPut).toHaveBeenCalledWith(
-      jasmine.objectContaining({ scopeId: 'scope-1', id: 'res-1' }),
+      expect.objectContaining({ scopeId: 'scope-1', id: 'res-1' }),
     );
     expect(notificationSpy.success).toHaveBeenCalled();
   });
@@ -135,14 +136,14 @@ describe('DhcpReservationFormComponent', () => {
   it('flags itself as a Prefix Delegation scope once the owning scope loads as one', async () => {
     const fixture = await createComponent(null, undefined, 'PrefixDelegation');
 
-    expect(fixture.componentInstance.isPrefixDelegationScope()).toBeTrue();
+    expect(fixture.componentInstance.isPrefixDelegationScope()).toBe(true);
   });
 
   it('save() does nothing against a Prefix Delegation scope, even with an otherwise-valid form', async () => {
     const fixture = await createComponent(
       null,
       () => {
-        reservationsApiSpy.apiDhcpScopesScopeIdReservationsPost.and.returnValue(
+        reservationsApiSpy.apiDhcpScopesScopeIdReservationsPost.mockReturnValue(
           of({ id: 'res-1' }),
         );
       },
@@ -164,8 +165,8 @@ describe('DhcpReservationFormComponent', () => {
     const form = fixture.componentInstance.form;
     form.patchValue({ ipAddress: '192.168.1.50', clientIdentifier: 'aa:bb-cc' });
 
-    expect(form.controls.clientIdentifier.hasError('clientIdentifier')).toBeTrue();
-    expect(form.invalid).toBeTrue();
+    expect(form.controls.clientIdentifier.hasError('clientIdentifier')).toBe(true);
+    expect(form.invalid).toBe(true);
     await fixture.componentInstance.save();
     expect(reservationsApiSpy.apiDhcpScopesScopeIdReservationsPost).not.toHaveBeenCalled();
 
@@ -176,7 +177,7 @@ describe('DhcpReservationFormComponent', () => {
       'aabbccddeeff',
     ]) {
       form.patchValue({ clientIdentifier: value });
-      expect(form.controls.clientIdentifier.valid).withContext(value).toBeTrue();
+      expect(form.controls.clientIdentifier.valid, value).toBe(true);
     }
   });
 });

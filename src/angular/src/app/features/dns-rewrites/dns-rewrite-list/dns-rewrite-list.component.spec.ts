@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -23,13 +24,13 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('DnsRewriteListComponent', () => {
   let rewritesApiSpy: {
-    apiDnsRewritesGet: jasmine.Spy;
-    apiDnsRewritesIdPatch: jasmine.Spy;
-    apiDnsRewritesIdDelete: jasmine.Spy;
+    apiDnsRewritesGet: Mock;
+    apiDnsRewritesIdPatch: Mock;
+    apiDnsRewritesIdDelete: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
-  let clientsApiSpy: { apiClientsIdGet: jasmine.Spy };
-  let clientGroupsApiSpy: { apiClientGroupsIdGet: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
+  let clientsApiSpy: { apiClientsIdGet: Mock };
+  let clientGroupsApiSpy: { apiClientGroupsIdGet: Mock };
 
   const GLOBAL_REWRITE = {
     id: 'rewrite-1',
@@ -40,12 +41,12 @@ describe('DnsRewriteListComponent', () => {
   };
 
   function scopeLookupProviders() {
-    clientsApiSpy = jasmine.createSpyObj('ClientsService', ['apiClientsIdGet']);
-    clientGroupsApiSpy = jasmine.createSpyObj('ClientGroupsService', ['apiClientGroupsIdGet']);
-    clientsApiSpy.apiClientsIdGet.and.returnValue(
+    clientsApiSpy = { apiClientsIdGet: vi.fn() };
+    clientGroupsApiSpy = { apiClientGroupsIdGet: vi.fn() };
+    clientsApiSpy.apiClientsIdGet.mockReturnValue(
       of({ id: 'client-1', displayName: 'Kids tablet' }),
     );
-    clientGroupsApiSpy.apiClientGroupsIdGet.and.returnValue(of({ id: 'group-1', name: 'Kids' }));
+    clientGroupsApiSpy.apiClientGroupsIdGet.mockReturnValue(of({ id: 'group-1', name: 'Kids' }));
     return [
       { provide: ClientsService, useValue: clientsApiSpy },
       { provide: ClientGroupsService, useValue: clientGroupsApiSpy },
@@ -53,14 +54,14 @@ describe('DnsRewriteListComponent', () => {
   }
 
   async function createComponent(items: unknown[] = [GLOBAL_REWRITE]) {
-    rewritesApiSpy = jasmine.createSpyObj('DnsRewritesService', [
-      'apiDnsRewritesGet',
-      'apiDnsRewritesIdPatch',
-      'apiDnsRewritesIdDelete',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    rewritesApiSpy = {
+      apiDnsRewritesGet: vi.fn(),
+      apiDnsRewritesIdPatch: vi.fn(),
+      apiDnsRewritesIdDelete: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    rewritesApiSpy.apiDnsRewritesGet.and.returnValue(
+    rewritesApiSpy.apiDnsRewritesGet.mockReturnValue(
       of({ items, skip: 0, take: 25, totalCount: items.length }),
     );
 
@@ -75,7 +76,7 @@ describe('DnsRewriteListComponent', () => {
     }).compileComponents();
 
     // An administrator's view: every permission held.
-    spyOn(TestBed.inject(AuthService), 'hasPermission').and.returnValue(true);
+    vi.spyOn(TestBed.inject(AuthService), 'hasPermission').mockReturnValue(true);
     const fixture = TestBed.createComponent(DnsRewriteListComponent);
     fixture.detectChanges();
     await flushMicrotasks();
@@ -93,7 +94,7 @@ describe('DnsRewriteListComponent', () => {
 
   it('toggleDisabled() sends a single-field merge patch, then reloads the page', async () => {
     const fixture = await createComponent();
-    rewritesApiSpy.apiDnsRewritesIdPatch.and.returnValue(of(undefined));
+    rewritesApiSpy.apiDnsRewritesIdPatch.mockReturnValue(of(undefined));
 
     await fixture.componentInstance.toggleDisabled(fixture.componentInstance.rewrites()[0]);
 
@@ -106,7 +107,7 @@ describe('DnsRewriteListComponent', () => {
 
   it('deleteRewrite() deletes and reloads the page once the confirmation dialog is accepted', async () => {
     const fixture = await createComponent();
-    rewritesApiSpy.apiDnsRewritesIdDelete.and.returnValue(of(undefined));
+    rewritesApiSpy.apiDnsRewritesIdDelete.mockReturnValue(of(undefined));
 
     const deletePromise = fixture.componentInstance.deleteRewrite(
       fixture.componentInstance.rewrites()[0],
@@ -132,7 +133,7 @@ describe('DnsRewriteListComponent', () => {
 
   it('shows an error notification when delete fails', async () => {
     const fixture = await createComponent();
-    rewritesApiSpy.apiDnsRewritesIdDelete.and.returnValue(
+    rewritesApiSpy.apiDnsRewritesIdDelete.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 409, error: 'in use' })),
     );
 
@@ -146,13 +147,13 @@ describe('DnsRewriteListComponent', () => {
   });
 
   it('shows an error notification when the initial load fails', async () => {
-    rewritesApiSpy = jasmine.createSpyObj('DnsRewritesService', [
-      'apiDnsRewritesGet',
-      'apiDnsRewritesIdPatch',
-      'apiDnsRewritesIdDelete',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
-    rewritesApiSpy.apiDnsRewritesGet.and.returnValue(
+    rewritesApiSpy = {
+      apiDnsRewritesGet: vi.fn(),
+      apiDnsRewritesIdPatch: vi.fn(),
+      apiDnsRewritesIdDelete: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
+    rewritesApiSpy.apiDnsRewritesGet.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 500, error: 'boom' })),
     );
 
@@ -211,7 +212,7 @@ describe('DnsRewriteListComponent', () => {
     const toggle: HTMLButtonElement = fixture.nativeElement.querySelector(
       'td.cdk-column-disabled button',
     );
-    expect(toggle.disabled).toBeTrue();
+    expect(toggle.disabled).toBe(true);
   });
 
   it('falls back to a generic label when the client cannot be looked up', async () => {
@@ -219,7 +220,7 @@ describe('DnsRewriteListComponent', () => {
       { ...GLOBAL_REWRITE, id: 'rewrite-2', clientId: 'client-1' },
     ]);
     // Swap in a failing lookup and reload, so the second lookup is the one refused.
-    clientsApiSpy.apiClientsIdGet.and.returnValue(
+    clientsApiSpy.apiClientsIdGet.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 403 })),
     );
     await fixture.componentInstance.onPageChange({ pageIndex: 0, pageSize: 25 });

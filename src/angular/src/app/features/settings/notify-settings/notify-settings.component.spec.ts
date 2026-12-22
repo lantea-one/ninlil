@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -15,19 +16,16 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('NotifySettingsComponent', () => {
   let apiSpy: {
-    apiNotifySettingsGet: jasmine.Spy;
-    apiNotifySettingsPatch: jasmine.Spy;
+    apiNotifySettingsGet: Mock;
+    apiNotifySettingsPatch: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent(configureApi?: () => void) {
-    apiSpy = jasmine.createSpyObj('NotifySettingsService', [
-      'apiNotifySettingsGet',
-      'apiNotifySettingsPatch',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    apiSpy = { apiNotifySettingsGet: vi.fn(), apiNotifySettingsPatch: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    apiSpy.apiNotifySettingsGet.and.returnValue(
+    apiSpy.apiNotifySettingsGet.mockReturnValue(
       of({
         maxAttempts: 5,
         responseTimeout: '00:00:03',
@@ -57,12 +55,12 @@ describe('NotifySettingsComponent', () => {
 
     expect(apiSpy.apiNotifySettingsGet).toHaveBeenCalled();
     expect(fixture.componentInstance.form.controls.maxAttempts.value).toBe(5);
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('save() PATCHes the full form, then surfaces the hot-reloaded note', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiNotifySettingsPatch.and.returnValue(
+      apiSpy.apiNotifySettingsPatch.mockReturnValue(
         of({ note: 'Written to the configuration file. ... no restart required.' }),
       );
     });
@@ -71,16 +69,16 @@ describe('NotifySettingsComponent', () => {
     await fixture.componentInstance.save();
 
     expect(apiSpy.apiNotifySettingsPatch).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({ maxAttempts: 8 }),
+      body: expect.objectContaining({ maxAttempts: 8 }),
     });
     expect(notificationSpy.success).toHaveBeenCalledWith(
-      jasmine.stringContaining('no restart required'),
+      expect.stringContaining('no restart required'),
     );
   });
 
   it('shows an error message when saving fails', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiNotifySettingsPatch.and.returnValue(
+      apiSpy.apiNotifySettingsPatch.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 400, error: 'bad value' })),
       );
     });

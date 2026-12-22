@@ -20,14 +20,12 @@ name: 'Ninlil Pipeline'
 ## image and smoke steps run under binfmt emulation there. The Deb and RPM install test pulls
 ## Debian, Ubuntu, Rocky Linux and Fedora images from public.ecr.aws and quay.io.
 ##
-## Tests run as the runner's unprivileged user inside a container on Docker's bridge network, so
-## they never collide with the DNS, DHCP, web, and database services the runner hosts; every
-## test listener (Karma's included) also takes a port the operating system reports as free, so
-## two copies of the suite never meet.
+## Each suite runs in a disposable container on Docker's bridge network. Its listeners
+## use the container's network namespace, so parallel jobs can run on the same host.
 ##
 ## The three test jobs (test-dotnet, test-windows, test-admin-console) upload their results as a
 ## run artifact named test-results-<job> (14 days of retention), also when the tests fail: the
-## .NET jobs write one TRX file per test project, the Karma job its console log. The upload uses
+## .NET jobs write one TRX file per test project, the Vitest job its console log. The upload uses
 ## the Forgejo build of the upload action, pinned by commit like actions/checkout (bump-pins.sh
 ## moves both); the upstream action refuses to run outside GitHub. The pin stays on major version
 ## 3: version 4 uses an artifact protocol the Forgejo server refuses ("not currently supported on
@@ -210,7 +208,7 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
   ##
-  ## Lint, format check and the Karma suite of the Angular admin console. Runs for every kind,
+  ## Lint, format check and the Vitest suite of the Angular admin console. Runs for every kind,
   ## with no dependencies.
   ##
   test-admin-console:
@@ -243,16 +241,15 @@ jobs:
           '
         shell: 'bash'
       ##
-      - name: 'Run the Jasmine/Karma Suite'
+      - name: 'Run the Vitest Suite'
         run: |-
-          # Headless Chromium; Karma listens on a free loopback port (karma.conf.js).
-          # The console output is the only result Karma writes (no JUnit reporter is installed),
-          # so it is kept as a log for the upload below. pipefail keeps Karma's exit status.
+          # Playwright uses the image's Chromium. Keep Vitest's output even on failure
+          # and let pipefail propagate the test exit status through tee.
           ./.forgejo/scripts/in-container.sh node bash -c '
             set -euo pipefail
             mkdir -p TestResults/ci
             cd src/angular
-            npm run test -- --watch=false --browsers=ChromeHeadlessNoSandbox 2>&1 | tee ../../TestResults/ci/karma.log
+            npm run test -- --watch=false 2>&1 | tee ../../TestResults/ci/vitest.log
           '
         shell: 'bash'
       ##

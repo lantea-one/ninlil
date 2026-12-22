@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -13,16 +14,14 @@ function flushMicrotasks(): Promise<void> {
  * TestBed with spy-backed `ClientActivityService` and `ClientsService` and a stubbed route.
  */
 describe('ClientActivityListComponent', () => {
-  let activityApiSpy: { apiClientsClientIdActivityGet: jasmine.Spy };
-  let clientsApiSpy: { apiClientsIdGet: jasmine.Spy };
+  let activityApiSpy: { apiClientsClientIdActivityGet: Mock };
+  let clientsApiSpy: { apiClientsIdGet: Mock };
 
   async function createComponent() {
-    activityApiSpy = jasmine.createSpyObj('ClientActivityService', [
-      'apiClientsClientIdActivityGet',
-    ]);
-    clientsApiSpy = jasmine.createSpyObj('ClientsService', ['apiClientsIdGet']);
+    activityApiSpy = { apiClientsClientIdActivityGet: vi.fn() };
+    clientsApiSpy = { apiClientsIdGet: vi.fn() };
 
-    clientsApiSpy.apiClientsIdGet.and.returnValue(
+    clientsApiSpy.apiClientsIdGet.mockReturnValue(
       of({
         id: 'client-1',
         addresses: [
@@ -31,7 +30,7 @@ describe('ClientActivityListComponent', () => {
         displayName: 'Living Room TV',
       }),
     );
-    activityApiSpy.apiClientsClientIdActivityGet.and.returnValue(
+    activityApiSpy.apiClientsClientIdActivityGet.mockReturnValue(
       of({
         items: [
           {
@@ -89,7 +88,7 @@ describe('ClientActivityListComponent', () => {
 
   it('onPageChange() reloads the requested page', async () => {
     const fixture = await createComponent();
-    activityApiSpy.apiClientsClientIdActivityGet.calls.reset();
+    activityApiSpy.apiClientsClientIdActivityGet.mockClear();
 
     await fixture.componentInstance.onPageChange({ pageIndex: 2, pageSize: 10 });
 
@@ -102,7 +101,7 @@ describe('ClientActivityListComponent', () => {
 
   it('refresh() re-issues the same page request', async () => {
     const fixture = await createComponent();
-    activityApiSpy.apiClientsClientIdActivityGet.calls.reset();
+    activityApiSpy.apiClientsClientIdActivityGet.mockClear();
 
     await fixture.componentInstance.refresh();
 
@@ -114,12 +113,10 @@ describe('ClientActivityListComponent', () => {
   });
 
   it('surfaces a real error message when the load fails', async () => {
-    activityApiSpy = jasmine.createSpyObj('ClientActivityService', [
-      'apiClientsClientIdActivityGet',
-    ]);
-    clientsApiSpy = jasmine.createSpyObj('ClientsService', ['apiClientsIdGet']);
-    clientsApiSpy.apiClientsIdGet.and.returnValue(of({ id: 'client-1' }));
-    activityApiSpy.apiClientsClientIdActivityGet.and.returnValue(
+    activityApiSpy = { apiClientsClientIdActivityGet: vi.fn() };
+    clientsApiSpy = { apiClientsIdGet: vi.fn() };
+    clientsApiSpy.apiClientsIdGet.mockReturnValue(of({ id: 'client-1' }));
+    activityApiSpy.apiClientsClientIdActivityGet.mockReturnValue(
       throwError(() => new Error('boom')),
     );
 

@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
@@ -26,51 +27,51 @@ function flushMicrotasks(): Promise<void> {
  * events hub, self-update and auth services.
  */
 describe('DashboardComponent', () => {
-  let statsServiceFake: { fetchStatus: jasmine.Spy; fetchQuickStats: jasmine.Spy };
-  let checklistServiceFake: { fetchItems: jasmine.Spy };
+  let statsServiceFake: { fetchStatus: Mock; fetchQuickStats: Mock };
+  let checklistServiceFake: { fetchItems: Mock };
   let eventsHubFake: {
-    start: jasmine.Spy;
-    stop: jasmine.Spy;
+    start: Mock;
+    stop: Mock;
     feed: ReturnType<typeof signal>;
     connectionState: ReturnType<typeof signal>;
   };
 
   let filteringApiFake: {
-    apiFilteringSettingsGet: jasmine.Spy;
-    apiFilteringSettingsPausePost: jasmine.Spy;
+    apiFilteringSettingsGet: Mock;
+    apiFilteringSettingsPausePost: Mock;
   };
 
   /** Renders the dashboard with only the permissions each test requests. */
   async function createComponent(permissions: string[] = []) {
     statsServiceFake = {
-      fetchStatus: jasmine
-        .createSpy('fetchStatus')
-        .and.resolveTo({ status: 'Healthy', components: null }),
-      fetchQuickStats: jasmine.createSpy('fetchQuickStats').and.resolveTo([]),
+      fetchStatus: vi.fn().mockResolvedValue({ status: 'Healthy', components: null }),
+      fetchQuickStats: vi.fn().mockResolvedValue([]),
     };
     checklistServiceFake = {
-      fetchItems: jasmine.createSpy('fetchItems').and.resolveTo([]),
+      fetchItems: vi.fn().mockResolvedValue([]),
     };
     eventsHubFake = {
-      start: jasmine.createSpy('start').and.resolveTo(undefined),
-      stop: jasmine.createSpy('stop').and.resolveTo(undefined),
+      start: vi.fn().mockResolvedValue(undefined),
+      stop: vi.fn().mockResolvedValue(undefined),
       feed: signal([]),
       connectionState: signal('disconnected'),
     };
 
-    const selfUpdateApiFake = jasmine.createSpyObj('SelfUpdateService', ['apiSelfUpdateGet']);
-    selfUpdateApiFake.apiSelfUpdateGet.and.returnValue(
+    const selfUpdateApiFake = { apiSelfUpdateGet: vi.fn() };
+    selfUpdateApiFake.apiSelfUpdateGet.mockReturnValue(
       of({ configured: false, currentVersion: '1.0.0.0', updateAvailable: false }),
     );
     // hasPermission() returns false, so SelfUpdateNoticeComponent in the template never fetches;
     // its own spec covers it.
-    const authFake = jasmine.createSpyObj('AuthService', ['hasPermission']);
-    authFake.hasPermission.and.callFake((permission: string) => permissions.includes(permission));
+    const authFake = { hasPermission: vi.fn() };
+    authFake.hasPermission.mockImplementation((permission: string) =>
+      permissions.includes(permission),
+    );
     filteringApiFake = {
-      apiFilteringSettingsGet: jasmine.createSpy('apiFilteringSettingsGet').and.returnValue(of({})),
-      apiFilteringSettingsPausePost: jasmine
-        .createSpy('apiFilteringSettingsPausePost')
-        .and.returnValue(of({ pausedUntilUtc: new Date(Date.now() + 900_000).toISOString() })),
+      apiFilteringSettingsGet: vi.fn().mockReturnValue(of({})),
+      apiFilteringSettingsPausePost: vi
+        .fn()
+        .mockReturnValue(of({ pausedUntilUtc: new Date(Date.now() + 900_000).toISOString() })),
     };
 
     await TestBed.configureTestingModule({
@@ -100,8 +101,10 @@ describe('DashboardComponent', () => {
 
   it('loads status and quick stats on init, then renders the health grid and quick stats', async () => {
     const fixture = await createComponent();
-    statsServiceFake.fetchStatus.and.resolveTo({ status: 'Healthy', components: [] });
-    statsServiceFake.fetchQuickStats.and.resolveTo([{ label: 'Zones', icon: 'cilLan', count: 5 }]);
+    statsServiceFake.fetchStatus.mockResolvedValue({ status: 'Healthy', components: [] });
+    statsServiceFake.fetchQuickStats.mockResolvedValue([
+      { label: 'Zones', icon: 'cilLan', count: 5 },
+    ]);
 
     fixture.detectChanges();
     await flushMicrotasks();
@@ -111,14 +114,14 @@ describe('DashboardComponent', () => {
     expect(fixture.componentInstance.quickStats()).toEqual([
       { label: 'Zones', icon: 'cilLan', count: 5 },
     ]);
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
     expect(fixture.nativeElement.querySelector('app-health-tile-grid')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('app-quick-stats')).not.toBeNull();
   });
 
   it('pauses filter lists for 15 minutes and shows the server countdown', async () => {
     const now = Date.now();
-    spyOn(Date, 'now').and.returnValue(now);
+    vi.spyOn(Date, 'now').mockReturnValue(now);
     const fixture = await createComponent(['filteringsettings:write', 'filteringsettings:read']);
     fixture.detectChanges();
     await flushMicrotasks();
@@ -155,7 +158,7 @@ describe('DashboardComponent', () => {
 
   it('loads the "Getting Started" checklist items on init, alongside status and quick stats', async () => {
     const fixture = await createComponent();
-    checklistServiceFake.fetchItems.and.resolveTo([
+    checklistServiceFake.fetchItems.mockResolvedValue([
       { id: 'add-zone', label: 'Add your first zone', complete: false, routerLink: '/zones' },
     ]);
 
@@ -179,7 +182,7 @@ describe('DashboardComponent', () => {
 
   it('shows an error message, and never the health grid, when the initial load itself throws', async () => {
     const fixture = await createComponent();
-    statsServiceFake.fetchStatus.and.rejectWith(new Error('network error'));
+    statsServiceFake.fetchStatus.mockRejectedValue(new Error('network error'));
 
     fixture.detectChanges();
     await flushMicrotasks();

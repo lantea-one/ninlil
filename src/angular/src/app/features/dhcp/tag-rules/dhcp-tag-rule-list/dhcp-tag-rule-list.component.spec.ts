@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -16,26 +17,26 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('DhcpTagRuleListComponent', () => {
   let tagRulesApiSpy: {
-    apiDhcpTagRulesGet: jasmine.Spy;
-    apiDhcpTagRulesIdPatch: jasmine.Spy;
-    apiDhcpTagRulesIdDelete: jasmine.Spy;
+    apiDhcpTagRulesGet: Mock;
+    apiDhcpTagRulesIdPatch: Mock;
+    apiDhcpTagRulesIdDelete: Mock;
   };
-  let scopesApiSpy: { apiDhcpScopesGet: jasmine.Spy };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let scopesApiSpy: { apiDhcpScopesGet: Mock };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent() {
-    tagRulesApiSpy = jasmine.createSpyObj('DhcpTagRulesService', [
-      'apiDhcpTagRulesGet',
-      'apiDhcpTagRulesIdPatch',
-      'apiDhcpTagRulesIdDelete',
-    ]);
-    scopesApiSpy = jasmine.createSpyObj('DhcpScopesService', ['apiDhcpScopesGet']);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    tagRulesApiSpy = {
+      apiDhcpTagRulesGet: vi.fn(),
+      apiDhcpTagRulesIdPatch: vi.fn(),
+      apiDhcpTagRulesIdDelete: vi.fn(),
+    };
+    scopesApiSpy = { apiDhcpScopesGet: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    scopesApiSpy.apiDhcpScopesGet.and.returnValue(
+    scopesApiSpy.apiDhcpScopesGet.mockReturnValue(
       of({ items: [{ id: 'scope-1', name: 'lan' }], skip: 0, take: 200, totalCount: 1 }),
     );
-    tagRulesApiSpy.apiDhcpTagRulesGet.and.returnValue(
+    tagRulesApiSpy.apiDhcpTagRulesGet.mockReturnValue(
       of({
         items: [
           {
@@ -91,7 +92,7 @@ describe('DhcpTagRuleListComponent', () => {
 
   it('toggleDisabled() sends a single-field merge patch, then reloads the page', async () => {
     const fixture = await createComponent();
-    tagRulesApiSpy.apiDhcpTagRulesIdPatch.and.returnValue(of(undefined));
+    tagRulesApiSpy.apiDhcpTagRulesIdPatch.mockReturnValue(of(undefined));
 
     await fixture.componentInstance.toggleDisabled(fixture.componentInstance.rules()[0]);
 
@@ -104,7 +105,7 @@ describe('DhcpTagRuleListComponent', () => {
 
   it('deleteRule() deletes and reloads the page once confirmed', async () => {
     const fixture = await createComponent();
-    tagRulesApiSpy.apiDhcpTagRulesIdDelete.and.returnValue(of(undefined));
+    tagRulesApiSpy.apiDhcpTagRulesIdDelete.mockReturnValue(of(undefined));
 
     const deletePromise = fixture.componentInstance.deleteRule(
       fixture.componentInstance.rules()[0],
@@ -118,7 +119,7 @@ describe('DhcpTagRuleListComponent', () => {
 
   it('shows an error notification when delete fails', async () => {
     const fixture = await createComponent();
-    tagRulesApiSpy.apiDhcpTagRulesIdDelete.and.returnValue(
+    tagRulesApiSpy.apiDhcpTagRulesIdDelete.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 409, error: 'in use' })),
     );
 

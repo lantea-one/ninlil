@@ -21,7 +21,7 @@ describe('Nsec3RecordFormComponent', () => {
   });
 
   it('starts invalid with an empty next hashed owner name', () => {
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('allows an empty salt (no salt configured)', () => {
@@ -33,7 +33,7 @@ describe('Nsec3RecordFormComponent', () => {
       nextHashedOwnerNameHex: 'deadbeef',
       typesText: '',
     });
-    expect(component.form.valid).toBeTrue();
+    expect(component.form.valid).toBe(true);
     expect(component.getData().salt).toBe('');
   });
 

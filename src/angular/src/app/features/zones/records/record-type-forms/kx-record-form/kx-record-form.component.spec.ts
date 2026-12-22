@@ -17,18 +17,18 @@ describe('KxRecordFormComponent', () => {
   });
 
   it('starts invalid with an empty exchanger', () => {
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('accepts a preference/exchanger pair and round-trips it through getData()', () => {
     component.form.setValue({ preference: 5, exchanger: 'kx.example.com.' });
-    expect(component.form.valid).toBeTrue();
+    expect(component.form.valid).toBe(true);
     expect(component.getData()).toEqual({ preference: 5, exchanger: 'kx.example.com.' });
   });
 
   it('rejects a preference outside the 0-65535 range', () => {
     component.form.setValue({ preference: -1, exchanger: 'kx.example.com.' });
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('patches the form from a supplied initialData input', () => {

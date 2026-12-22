@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -17,20 +18,17 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('FilteringSettingsComponent', () => {
   let apiSpy: {
-    apiFilteringSettingsGet: jasmine.Spy;
-    apiFilteringSettingsPatch: jasmine.Spy;
+    apiFilteringSettingsGet: Mock;
+    apiFilteringSettingsPatch: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   /** Loads the page with settings and PATCH responses supplied by service spies. */
   async function createComponent(configureApi?: () => void) {
-    apiSpy = jasmine.createSpyObj('FilteringSettingsService', [
-      'apiFilteringSettingsGet',
-      'apiFilteringSettingsPatch',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    apiSpy = { apiFilteringSettingsGet: vi.fn(), apiFilteringSettingsPatch: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    apiSpy.apiFilteringSettingsGet.and.returnValue(
+    apiSpy.apiFilteringSettingsGet.mockReturnValue(
       of({
         enable: false,
         blockResponseMode: 'NxDomain',
@@ -62,14 +60,14 @@ describe('FilteringSettingsComponent', () => {
     const fixture = await createComponent();
 
     expect(apiSpy.apiFilteringSettingsGet).toHaveBeenCalled();
-    expect(fixture.componentInstance.form.controls.enable.value).toBeFalse();
+    expect(fixture.componentInstance.form.controls.enable.value).toBe(false);
     expect(fixture.componentInstance.form.controls.sinkholeTimeToLiveSeconds.value).toBe(60);
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('save() PATCHes the full form, then surfaces the hot-reload note', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiFilteringSettingsPatch.and.returnValue(
+      apiSpy.apiFilteringSettingsPatch.mockReturnValue(
         of({
           note: 'Written to the configuration file. This setting is read live, so it takes effect immediately -- no restart required.',
         }),
@@ -80,16 +78,16 @@ describe('FilteringSettingsComponent', () => {
     await fixture.componentInstance.save();
 
     expect(apiSpy.apiFilteringSettingsPatch).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({ enable: true, precedence: 'AllowWins' }),
+      body: expect.objectContaining({ enable: true, precedence: 'AllowWins' }),
     });
     expect(notificationSpy.success).toHaveBeenCalledWith(
-      jasmine.stringContaining('takes effect immediately'),
+      expect.stringContaining('takes effect immediately'),
     );
   });
 
   it('saves NODATA when the operator chooses it in the response mode select', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiFilteringSettingsPatch.and.returnValue(of({ note: 'Saved.' }));
+      apiSpy.apiFilteringSettingsPatch.mockReturnValue(of({ note: 'Saved.' }));
     });
     const select: HTMLSelectElement = fixture.nativeElement.querySelector(
       '#filtering-block-response-mode',
@@ -101,13 +99,13 @@ describe('FilteringSettingsComponent', () => {
     await fixture.componentInstance.save();
 
     expect(apiSpy.apiFilteringSettingsPatch).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({ blockResponseMode: 'NoData' }),
+      body: expect.objectContaining({ blockResponseMode: 'NoData' }),
     });
   });
 
   it('saves REFUSED without a TTL when the operator switches from an invalid TTL', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiFilteringSettingsPatch.and.returnValue(of({ note: 'Saved.' }));
+      apiSpy.apiFilteringSettingsPatch.mockReturnValue(of({ note: 'Saved.' }));
     });
     const select: HTMLSelectElement = fixture.nativeElement.querySelector(
       '#filtering-block-response-mode',
@@ -121,21 +119,21 @@ describe('FilteringSettingsComponent', () => {
 
     expect(fixture.nativeElement.querySelector('#filtering-sinkhole-ttl')).toBeNull();
     expect(apiSpy.apiFilteringSettingsPatch).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({ blockResponseMode: 'Refused' }),
+      body: expect.objectContaining({ blockResponseMode: 'Refused' }),
     });
-    const patch = apiSpy.apiFilteringSettingsPatch.calls.mostRecent()?.args[0]?.body ?? {};
-    expect(Object.hasOwn(patch, 'sinkholeTimeToLiveSeconds')).toBeFalse();
+    const patch = apiSpy.apiFilteringSettingsPatch.mock.lastCall?.[0]?.body ?? {};
+    expect(Object.hasOwn(patch, 'sinkholeTimeToLiveSeconds')).toBe(false);
   });
 
   it('loads and saves the CNAME-cloaking toggle', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiFilteringSettingsGet.and.returnValue(
+      apiSpy.apiFilteringSettingsGet.mockReturnValue(
         of({ enable: true, precedence: 'AllowWins', blockCnameCloaking: false }),
       );
-      apiSpy.apiFilteringSettingsPatch.and.returnValue(of({ note: 'Saved.' }));
+      apiSpy.apiFilteringSettingsPatch.mockReturnValue(of({ note: 'Saved.' }));
     });
 
-    expect(fixture.componentInstance.form.controls.blockCnameCloaking.value).toBeFalse();
+    expect(fixture.componentInstance.form.controls.blockCnameCloaking.value).toBe(false);
 
     const checkbox: HTMLInputElement = fixture.nativeElement.querySelector(
       '#filtering-block-cname-cloaking',
@@ -145,16 +143,16 @@ describe('FilteringSettingsComponent', () => {
     await fixture.componentInstance.save();
 
     expect(apiSpy.apiFilteringSettingsPatch).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({ blockCnameCloaking: true }),
+      body: expect.objectContaining({ blockCnameCloaking: true }),
     });
   });
 
   it('defaults the CNAME-cloaking toggle to on when the server omits it', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiFilteringSettingsGet.and.returnValue(of({ enable: false }));
+      apiSpy.apiFilteringSettingsGet.mockReturnValue(of({ enable: false }));
     });
 
-    expect(fixture.componentInstance.form.controls.blockCnameCloaking.value).toBeTrue();
+    expect(fixture.componentInstance.form.controls.blockCnameCloaking.value).toBe(true);
   });
 
   it('accepts blocked answer TTLs up to the API limit', async () => {
@@ -162,12 +160,12 @@ describe('FilteringSettingsComponent', () => {
 
     const ttl = fixture.componentInstance.form.controls.sinkholeTimeToLiveSeconds;
     ttl.setValue(0);
-    expect(ttl.valid).toBeTrue();
+    expect(ttl.valid).toBe(true);
     ttl.setValue(2147483647);
-    expect(ttl.valid).toBeTrue();
+    expect(ttl.valid).toBe(true);
     ttl.setValue(2147483648);
-    expect(ttl.valid).toBeFalse();
-    expect(fixture.componentInstance.form.invalid).toBeTrue();
+    expect(ttl.valid).toBe(false);
+    expect(fixture.componentInstance.form.invalid).toBe(true);
   });
 
   it('rejects a malformed sinkhole IPv4 address', async () => {
@@ -175,12 +173,12 @@ describe('FilteringSettingsComponent', () => {
 
     fixture.componentInstance.form.patchValue({ sinkholeAddressV4: 'not-an-ip' });
 
-    expect(fixture.componentInstance.form.controls.sinkholeAddressV4.valid).toBeFalse();
+    expect(fixture.componentInstance.form.controls.sinkholeAddressV4.valid).toBe(false);
   });
 
   it('shows an error message when saving fails', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiFilteringSettingsPatch.and.returnValue(
+      apiSpy.apiFilteringSettingsPatch.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 400, error: 'bad value' })),
       );
     });

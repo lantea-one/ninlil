@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -18,19 +19,16 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('QueryLoggingSettingsComponent', () => {
   let apiSpy: {
-    apiQueryLoggingSettingsGet: jasmine.Spy;
-    apiQueryLoggingSettingsPatch: jasmine.Spy;
+    apiQueryLoggingSettingsGet: Mock;
+    apiQueryLoggingSettingsPatch: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent(configureApi?: () => void) {
-    apiSpy = jasmine.createSpyObj('QueryLoggingSettingsService', [
-      'apiQueryLoggingSettingsGet',
-      'apiQueryLoggingSettingsPatch',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    apiSpy = { apiQueryLoggingSettingsGet: vi.fn(), apiQueryLoggingSettingsPatch: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    apiSpy.apiQueryLoggingSettingsGet.and.returnValue(
+    apiSpy.apiQueryLoggingSettingsGet.mockReturnValue(
       of({
         enable: true,
         retentionPeriod: '30.00:00:00',
@@ -50,7 +48,7 @@ describe('QueryLoggingSettingsComponent', () => {
     }).compileComponents();
 
     // An administrator's view: every permission held, so the write-only footer renders.
-    spyOn(TestBed.inject(AuthService), 'hasPermission').and.returnValue(true);
+    vi.spyOn(TestBed.inject(AuthService), 'hasPermission').mockReturnValue(true);
     const fixture = TestBed.createComponent(QueryLoggingSettingsComponent);
     fixture.detectChanges();
     await flushMicrotasks();
@@ -63,12 +61,12 @@ describe('QueryLoggingSettingsComponent', () => {
 
     expect(apiSpy.apiQueryLoggingSettingsGet).toHaveBeenCalled();
     expect(fixture.componentInstance.form.controls.retentionPeriod.value).toBe('30.00:00:00');
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('save() PATCHes only the changed field, then surfaces the restart-required note', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiQueryLoggingSettingsPatch.and.returnValue(
+      apiSpy.apiQueryLoggingSettingsPatch.mockReturnValue(
         of({ note: 'Written to the configuration file. ... a restart is required.' }),
       );
     });
@@ -76,17 +74,17 @@ describe('QueryLoggingSettingsComponent', () => {
     fixture.componentInstance.form.patchValue({ enable: false });
     await fixture.componentInstance.save();
 
-    expect(apiSpy.apiQueryLoggingSettingsPatch).toHaveBeenCalledOnceWith({
+    expect(apiSpy.apiQueryLoggingSettingsPatch).toHaveBeenCalledExactlyOnceWith({
       body: { enable: false },
     });
     expect(notificationSpy.success).toHaveBeenCalledWith(
-      jasmine.stringContaining('a restart is required'),
+      expect.stringContaining('a restart is required'),
     );
   });
 
   it('shows an error message when saving fails', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiQueryLoggingSettingsPatch.and.returnValue(
+      apiSpy.apiQueryLoggingSettingsPatch.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 400, error: 'bad value' })),
       );
     });
@@ -96,7 +94,7 @@ describe('QueryLoggingSettingsComponent', () => {
 
     expect(fixture.componentInstance.errorMessage()).toBe('bad value');
     // A failed save keeps the edit pending.
-    expect(fixture.componentInstance.hasChanges()).toBeTrue();
+    expect(fixture.componentInstance.hasChanges()).toBe(true);
   });
 
   it('defaults the privacy level to Full and shows its own description', async () => {
@@ -124,7 +122,7 @@ describe('QueryLoggingSettingsComponent', () => {
 
   it('save() sends privacyLevel alone, without the restart-only fields, and surfaces a mixed-reload note verbatim', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiQueryLoggingSettingsPatch.and.returnValue(
+      apiSpy.apiQueryLoggingSettingsPatch.mockReturnValue(
         of({
           note: "Written to the configuration file. 'privacyLevel' took effect immediately, no restart required.",
         }),
@@ -136,11 +134,11 @@ describe('QueryLoggingSettingsComponent', () => {
     });
     await fixture.componentInstance.save();
 
-    expect(apiSpy.apiQueryLoggingSettingsPatch).toHaveBeenCalledOnceWith({
+    expect(apiSpy.apiQueryLoggingSettingsPatch).toHaveBeenCalledExactlyOnceWith({
       body: { privacyLevel: QueryLogPrivacyLevelEnum.ClientAnonymized },
     });
     expect(notificationSpy.success).toHaveBeenCalledWith(
-      jasmine.stringContaining('no restart required'),
+      expect.stringContaining('no restart required'),
     );
   });
 
@@ -150,7 +148,7 @@ describe('QueryLoggingSettingsComponent', () => {
       'c-card-footer button',
     ) as HTMLButtonElement;
 
-    expect(button.disabled).toBeTrue();
+    expect(button.disabled).toBe(true);
     expect(button.getAttribute('title')).toBe('No changes to save');
 
     await fixture.componentInstance.save();
@@ -158,23 +156,23 @@ describe('QueryLoggingSettingsComponent', () => {
 
     fixture.componentInstance.form.patchValue({ enable: false });
     fixture.detectChanges();
-    expect(button.disabled).toBeFalse();
-    expect(button.hasAttribute('title')).toBeFalse();
+    expect(button.disabled).toBe(false);
+    expect(button.hasAttribute('title')).toBe(false);
   });
 
   it('save() moves the baseline, so the next save sends only what changed since', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiQueryLoggingSettingsPatch.and.returnValue(of({ note: 'ok' }));
+      apiSpy.apiQueryLoggingSettingsPatch.mockReturnValue(of({ note: 'ok' }));
     });
 
     fixture.componentInstance.form.patchValue({ enable: false });
     await fixture.componentInstance.save();
-    expect(fixture.componentInstance.hasChanges()).toBeFalse();
+    expect(fixture.componentInstance.hasChanges()).toBe(false);
 
     fixture.componentInstance.form.patchValue({ cleanupInterval: '02:00:00' });
     await fixture.componentInstance.save();
 
-    expect(apiSpy.apiQueryLoggingSettingsPatch.calls.mostRecent().args[0]).toEqual({
+    expect(apiSpy.apiQueryLoggingSettingsPatch.mock.lastCall![0]).toEqual({
       body: { cleanupInterval: '02:00:00' },
     });
   });

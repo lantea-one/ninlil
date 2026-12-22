@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
@@ -23,9 +24,7 @@ const IPV4_ADDRESS: ClientAddressDetail = {
   protocolVersion: InternetProtocolVersionEnum.IPv4,
   address: '192.0.2.42',
   firstSeenUtc: '2026-09-10T09:00:00Z',
-  // A getter, not a value computed when this file loads: Karma loads every spec file first and
-  // runs the tests minutes later on a slow CI runner, which would turn "2 min ago" into
-  // "7 min ago". Each read measures from the moment the test builds its component. The
+  // The specs may run long after this file loads. Each read measures from the moment the test builds its component. The
   // component reads its clock right after this getter, so exactly two minutes sits on the rounding
   // boundary. The extra 30 seconds keep the result at "2 min ago" whichever read comes first, and
   // if the clock steps back between the two.
@@ -55,31 +54,31 @@ const IPV6_ADDRESS: ClientAddressDetail = {
  */
 describe('ClientAddressListComponent', () => {
   let addressesApiSpy: {
-    apiClientsClientIdAddressesGet: jasmine.Spy;
-    apiClientsClientIdAddressesPost: jasmine.Spy;
-    apiClientsClientIdAddressesIdDelete: jasmine.Spy;
+    apiClientsClientIdAddressesGet: Mock;
+    apiClientsClientIdAddressesPost: Mock;
+    apiClientsClientIdAddressesIdDelete: Mock;
   };
-  let clientsApiSpy: { apiClientsIdGet: jasmine.Spy };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let clientsApiSpy: { apiClientsIdGet: Mock };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent(
     addresses: ClientAddressDetail[] = [IPV4_ADDRESS, IPV6_ADDRESS],
     canWrite = true,
   ) {
-    addressesApiSpy = jasmine.createSpyObj('ClientAddressesService', [
-      'apiClientsClientIdAddressesGet',
-      'apiClientsClientIdAddressesPost',
-      'apiClientsClientIdAddressesIdDelete',
-    ]);
-    clientsApiSpy = jasmine.createSpyObj('ClientsService', ['apiClientsIdGet']);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
-    const authServiceSpy = jasmine.createSpyObj('AuthService', ['hasPermission']);
-    authServiceSpy.hasPermission.and.returnValue(canWrite);
+    addressesApiSpy = {
+      apiClientsClientIdAddressesGet: vi.fn(),
+      apiClientsClientIdAddressesPost: vi.fn(),
+      apiClientsClientIdAddressesIdDelete: vi.fn(),
+    };
+    clientsApiSpy = { apiClientsIdGet: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
+    const authServiceSpy = { hasPermission: vi.fn() };
+    authServiceSpy.hasPermission.mockReturnValue(canWrite);
 
-    addressesApiSpy.apiClientsClientIdAddressesGet.and.returnValue(
+    addressesApiSpy.apiClientsClientIdAddressesGet.mockReturnValue(
       of({ items: addresses, skip: 0, take: 100, totalCount: addresses.length }),
     );
-    clientsApiSpy.apiClientsIdGet.and.returnValue(
+    clientsApiSpy.apiClientsIdGet.mockReturnValue(
       of({ id: 'client-1', displayName: 'Living Room TV', addresses }),
     );
 
@@ -125,7 +124,7 @@ describe('ClientAddressListComponent', () => {
 
   it('adds an identifier with a trimmed value, then reloads and clears the form', async () => {
     const fixture = await createComponent();
-    addressesApiSpy.apiClientsClientIdAddressesPost.and.returnValue(of(IPV6_ADDRESS));
+    addressesApiSpy.apiClientsClientIdAddressesPost.mockReturnValue(of(IPV6_ADDRESS));
     const component = fixture.componentInstance;
     component.form.setValue({
       clientIdentifier: '  00:03:00:01:aa:bb:cc:dd:ee:ff  ',
@@ -156,7 +155,7 @@ describe('ClientAddressListComponent', () => {
 
   it("shows the server's own refusal of a duplicate identifier", async () => {
     const fixture = await createComponent();
-    addressesApiSpy.apiClientsClientIdAddressesPost.and.returnValue(
+    addressesApiSpy.apiClientsClientIdAddressesPost.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 409, error: 'already registered' })),
     );
     fixture.componentInstance.form.controls.clientIdentifier.setValue('b8:27:eb:12:34:56');
@@ -168,7 +167,7 @@ describe('ClientAddressListComponent', () => {
 
   it('removes an identifier once the confirmation is accepted', async () => {
     const fixture = await createComponent();
-    addressesApiSpy.apiClientsClientIdAddressesIdDelete.and.returnValue(of(undefined));
+    addressesApiSpy.apiClientsClientIdAddressesIdDelete.mockReturnValue(of(undefined));
 
     const removal = fixture.componentInstance.removeAddress(IPV6_ADDRESS);
     fixture.componentInstance.onConfirmDialogResolved(true);
@@ -186,7 +185,7 @@ describe('ClientAddressListComponent', () => {
       '[data-testid="remove-address"]',
     );
 
-    expect(remove.disabled).toBeTrue();
+    expect(remove.disabled).toBe(true);
   });
 
   it('hides the add form and remove actions without clients:write', async () => {
@@ -201,7 +200,7 @@ describe('ClientAddressListComponent', () => {
     const form = fixture.componentInstance.form;
     form.patchValue({ clientIdentifier: 'zz:bb' });
 
-    expect(form.controls.clientIdentifier.hasError('clientIdentifier')).toBeTrue();
+    expect(form.controls.clientIdentifier.hasError('clientIdentifier')).toBe(true);
     await fixture.componentInstance.addAddress();
     expect(addressesApiSpy.apiClientsClientIdAddressesPost).not.toHaveBeenCalled();
 
@@ -212,7 +211,7 @@ describe('ClientAddressListComponent', () => {
       'aabbccddeeff',
     ]) {
       form.patchValue({ clientIdentifier: value });
-      expect(form.controls.clientIdentifier.valid).withContext(value).toBeTrue();
+      expect(form.controls.clientIdentifier.valid, value).toBe(true);
     }
   });
 });

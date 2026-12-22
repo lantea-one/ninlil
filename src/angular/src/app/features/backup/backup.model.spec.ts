@@ -30,9 +30,9 @@ describe('triggerBlobDownload', () => {
     const blob = new Blob(['archive bytes'], { type: 'application/octet-stream' });
     const objectUrl = 'blob:fake-url';
 
-    spyOn(URL, 'createObjectURL').and.returnValue(objectUrl);
-    const revokeSpy = spyOn(URL, 'revokeObjectURL');
-    const clickSpy = spyOn(HTMLAnchorElement.prototype, 'click');
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue(objectUrl);
+    const revokeSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
 
     triggerBlobDownload(blob, 'archive.ltbk');
 
@@ -43,11 +43,11 @@ describe('triggerBlobDownload', () => {
 
   it('sets the anchor own download attribute to the supplied file name', () => {
     const blob = new Blob(['archive bytes']);
-    spyOn(URL, 'createObjectURL').and.returnValue('blob:fake-url');
-    spyOn(URL, 'revokeObjectURL');
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:fake-url');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
 
     let capturedDownloadAttribute = '';
-    spyOn(HTMLAnchorElement.prototype, 'click').and.callFake(function (
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
       this: HTMLAnchorElement,
     ): void {
       capturedDownloadAttribute = this.download;

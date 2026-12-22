@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -22,22 +23,22 @@ describe('ClientListAssignmentFormComponent', () => {
   beforeEach(() => (deniedPermissions = []));
 
   let listAssignmentsApiSpy: {
-    apiClientsClientIdListAssignmentsGet: jasmine.Spy;
-    apiClientsClientIdListAssignmentsPost: jasmine.Spy;
+    apiClientsClientIdListAssignmentsGet: Mock;
+    apiClientsClientIdListAssignmentsPost: Mock;
   };
-  let filterListsApiSpy: { apiFilterListsGet: jasmine.Spy };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
-  let navigateSpy: jasmine.Spy;
+  let filterListsApiSpy: { apiFilterListsGet: Mock };
+  let notificationSpy: { success: Mock; error: Mock };
+  let navigateSpy: Mock;
 
   async function createComponent(configureApis?: () => void) {
-    listAssignmentsApiSpy = jasmine.createSpyObj('ClientListAssignmentsService', [
-      'apiClientsClientIdListAssignmentsGet',
-      'apiClientsClientIdListAssignmentsPost',
-    ]);
-    filterListsApiSpy = jasmine.createSpyObj('FilterListsService', ['apiFilterListsGet']);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    listAssignmentsApiSpy = {
+      apiClientsClientIdListAssignmentsGet: vi.fn(),
+      apiClientsClientIdListAssignmentsPost: vi.fn(),
+    };
+    filterListsApiSpy = { apiFilterListsGet: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    filterListsApiSpy.apiFilterListsGet.and.returnValue(
+    filterListsApiSpy.apiFilterListsGet.mockReturnValue(
       of({
         items: [
           { id: 'list-1', name: 'threat-intel' },
@@ -48,7 +49,7 @@ describe('ClientListAssignmentFormComponent', () => {
         totalCount: 2,
       }),
     );
-    listAssignmentsApiSpy.apiClientsClientIdListAssignmentsGet.and.returnValue(
+    listAssignmentsApiSpy.apiClientsClientIdListAssignmentsGet.mockReturnValue(
       of({
         items: [{ id: 'assignment-1', clientId: 'client-1', listId: 'list-1' }],
         skip: 0,
@@ -73,9 +74,9 @@ describe('ClientListAssignmentFormComponent', () => {
       ],
     }).compileComponents();
 
-    navigateSpy = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
-    spyOn(TestBed.inject(AuthService), 'hasPermission').and.callFake(
+    vi.spyOn(TestBed.inject(AuthService), 'hasPermission').mockImplementation(
       (permission: string) => !deniedPermissions.includes(permission),
     );
     const fixture = TestBed.createComponent(ClientListAssignmentFormComponent);
@@ -91,7 +92,7 @@ describe('ClientListAssignmentFormComponent', () => {
 
     expect(filterListsApiSpy.apiFilterListsGet).not.toHaveBeenCalled();
     expect(fixture.componentInstance.errorMessage()).toBeNull();
-    expect(fixture.componentInstance.listsUnavailable()).toBeTrue();
+    expect(fixture.componentInstance.listsUnavailable()).toBe(true);
     expect(fixture.nativeElement.querySelector('[data-testid="lists-unavailable"]')).not.toBeNull();
   });
 
@@ -104,7 +105,7 @@ describe('ClientListAssignmentFormComponent', () => {
 
   it('save() POSTs the selected listId and navigates back to the assignment list', async () => {
     const fixture = await createComponent(() => {
-      listAssignmentsApiSpy.apiClientsClientIdListAssignmentsPost.and.returnValue(
+      listAssignmentsApiSpy.apiClientsClientIdListAssignmentsPost.mockReturnValue(
         of({ id: 'assignment-2' }),
       );
     });

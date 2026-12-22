@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -17,12 +18,12 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('MacVendorSettingsComponent', () => {
   let apiSpy: {
-    apiMacVendorSettingsGet: jasmine.Spy;
-    apiMacVendorSettingsPatch: jasmine.Spy;
-    apiMacVendorSettingsRefreshPost: jasmine.Spy;
+    apiMacVendorSettingsGet: Mock;
+    apiMacVendorSettingsPatch: Mock;
+    apiMacVendorSettingsRefreshPost: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
-  let authSpy: { hasPermission: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
+  let authSpy: { hasPermission: Mock };
 
   const status = {
     dataSource: 'Embedded' as const,
@@ -39,16 +40,16 @@ describe('MacVendorSettingsComponent', () => {
   };
 
   async function createComponent(canManage = true, configureApi?: () => void) {
-    apiSpy = jasmine.createSpyObj('MacVendorSettingsService', [
-      'apiMacVendorSettingsGet',
-      'apiMacVendorSettingsPatch',
-      'apiMacVendorSettingsRefreshPost',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
-    authSpy = jasmine.createSpyObj('AuthService', ['hasPermission']);
-    authSpy.hasPermission.and.returnValue(canManage);
+    apiSpy = {
+      apiMacVendorSettingsGet: vi.fn(),
+      apiMacVendorSettingsPatch: vi.fn(),
+      apiMacVendorSettingsRefreshPost: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
+    authSpy = { hasPermission: vi.fn() };
+    authSpy.hasPermission.mockReturnValue(canManage);
 
-    apiSpy.apiMacVendorSettingsGet.and.returnValue(
+    apiSpy.apiMacVendorSettingsGet.mockReturnValue(
       of({
         enableAutomaticRefresh: true,
         refreshInterval: '14.00:00:00',
@@ -92,7 +93,7 @@ describe('MacVendorSettingsComponent', () => {
 
   it('PATCHes every field and shows the backend note on save', async () => {
     const fixture = await createComponent(true, () =>
-      apiSpy.apiMacVendorSettingsPatch.and.returnValue(of({ note: 'Applied live.' })),
+      apiSpy.apiMacVendorSettingsPatch.mockReturnValue(of({ note: 'Applied live.' })),
     );
     fixture.componentInstance.form.controls.refreshInterval.setValue('30.00:00:00');
 
@@ -121,7 +122,7 @@ describe('MacVendorSettingsComponent', () => {
 
   it('surfaces a backend rejection as an error banner', async () => {
     const fixture = await createComponent(true, () =>
-      apiSpy.apiMacVendorSettingsPatch.and.returnValue(
+      apiSpy.apiMacVendorSettingsPatch.mockReturnValue(
         throwError(
           () =>
             new HttpErrorResponse({
@@ -140,7 +141,7 @@ describe('MacVendorSettingsComponent', () => {
 
   it('refreshes on demand and shows the new status', async () => {
     const fixture = await createComponent(true, () =>
-      apiSpy.apiMacVendorSettingsRefreshPost.and.returnValue(
+      apiSpy.apiMacVendorSettingsRefreshPost.mockReturnValue(
         of({
           ...status,
           dataSource: 'Downloaded',
@@ -168,7 +169,7 @@ describe('MacVendorSettingsComponent', () => {
 
   it('reports a failed refresh without treating it as an error response', async () => {
     const fixture = await createComponent(true, () =>
-      apiSpy.apiMacVendorSettingsRefreshPost.and.returnValue(
+      apiSpy.apiMacVendorSettingsRefreshPost.mockReturnValue(
         of({
           ...status,
           lastRefreshAttemptUtc: '2026-09-23T18:00:00Z',

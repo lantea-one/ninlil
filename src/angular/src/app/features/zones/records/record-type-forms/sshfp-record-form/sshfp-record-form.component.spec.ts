@@ -20,7 +20,7 @@ describe('SshfpRecordFormComponent', () => {
   });
 
   it('starts invalid with an empty fingerprint', () => {
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('defaults algorithm to RSA and fingerprintType to SHA-256', () => {
@@ -30,7 +30,7 @@ describe('SshfpRecordFormComponent', () => {
 
   it('accepts a hex fingerprint and round-trips it as base64 through getData()', () => {
     component.form.setValue({ algorithm: 4, fingerprintType: 2, fingerprintHex: 'deadbeef' });
-    expect(component.form.valid).toBeTrue();
+    expect(component.form.valid).toBe(true);
     expect(component.getData()).toEqual({
       algorithm: 4,
       fingerprintType: 2,
@@ -40,7 +40,7 @@ describe('SshfpRecordFormComponent', () => {
 
   it('rejects an odd-length hex fingerprint', () => {
     component.form.setValue({ algorithm: 1, fingerprintType: 1, fingerprintHex: 'abc' });
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('patches the form from a supplied initialData input, decoding base64 back to hex', () => {

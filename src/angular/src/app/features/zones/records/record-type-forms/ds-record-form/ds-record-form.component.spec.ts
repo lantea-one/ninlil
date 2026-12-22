@@ -19,7 +19,7 @@ describe('DsRecordFormComponent', () => {
   });
 
   it('starts invalid with an empty digest', () => {
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('accepts a full set and round-trips the hex digest as base64 through getData()', () => {
@@ -29,7 +29,7 @@ describe('DsRecordFormComponent', () => {
       digestType: 2,
       digestHex: 'deadbeefcafefeed',
     });
-    expect(component.form.valid).toBeTrue();
+    expect(component.form.valid).toBe(true);
     expect(component.getData()).toEqual({
       keyTag: 12345,
       algorithm: DnssecAlgorithmEnum.Rsasha256,
@@ -40,7 +40,7 @@ describe('DsRecordFormComponent', () => {
 
   it('rejects an odd-length hex digest', () => {
     component.form.controls.digestHex.setValue('abc');
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('patches the form from a supplied initialData input, decoding base64 back to hex', () => {

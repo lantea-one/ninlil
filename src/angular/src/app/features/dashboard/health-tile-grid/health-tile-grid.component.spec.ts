@@ -20,7 +20,7 @@ describe('HealthTileGridComponent', () => {
     const html = fixture.nativeElement as HTMLElement;
     expect(html.textContent).toContain('Unknown');
     expect(fixture.componentInstance.tiles()).toEqual([]);
-    expect(fixture.componentInstance.hasDetail()).toBeFalse();
+    expect(fixture.componentInstance.hasDetail()).toBe(false);
   });
 
   it('shows the detail hint and no per-component tiles when components is null', async () => {
@@ -28,7 +28,7 @@ describe('HealthTileGridComponent', () => {
     fixture.componentRef.setInput('status', { status: 'Healthy', components: null });
     fixture.detectChanges();
 
-    expect(fixture.componentInstance.hasDetail()).toBeFalse();
+    expect(fixture.componentInstance.hasDetail()).toBe(false);
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('status:read');
   });
 
@@ -53,7 +53,7 @@ describe('HealthTileGridComponent', () => {
     expect(fixture.componentInstance.tiles()[0].cssClass).toBe('status-healthy');
     expect(fixture.componentInstance.tiles()[1].cssClass).toBe('status-degraded');
     expect(fixture.componentInstance.tiles()[2].cssClass).toBe('status-unhealthy');
-    expect(fixture.componentInstance.hasDetail()).toBeTrue();
+    expect(fixture.componentInstance.hasDetail()).toBe(true);
 
     const html = fixture.nativeElement as HTMLElement;
     expect(html.textContent).toContain('timeout');

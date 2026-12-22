@@ -1,14 +1,14 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { BrandingSettingsService as BrandingApiService } from '../../api-client';
 import { BrandingService } from './branding.service';
 
 /**
- * A hand-written fake for the generated `BrandingApiService`. The `AuthService` spec explains why
- * it is a plain object rather than a `jasmine.SpyObj`.
+ * This fake supplies responses from `BrandingApiService` for the service tests.
  */
 interface FakeBrandingApiService {
-  apiBrandingSettingsEffectiveGet: jasmine.Spy;
+  apiBrandingSettingsEffectiveGet: Mock;
 }
 
 /**
@@ -23,7 +23,7 @@ describe('BrandingService', () => {
 
   beforeEach(() => {
     brandingApiSpy = {
-      apiBrandingSettingsEffectiveGet: jasmine.createSpy('apiBrandingSettingsEffectiveGet'),
+      apiBrandingSettingsEffectiveGet: vi.fn(),
     };
 
     TestBed.configureTestingModule({
@@ -43,7 +43,7 @@ describe('BrandingService', () => {
   });
 
   it("initialize() falls back to this app's own compiled-in title when the read fails (e.g. an anonymous caller pre-sign-in)", async () => {
-    brandingApiSpy.apiBrandingSettingsEffectiveGet.and.returnValue(
+    brandingApiSpy.apiBrandingSettingsEffectiveGet.mockReturnValue(
       throwError(() => new Error('401 Unauthorized')),
     );
 
@@ -55,7 +55,7 @@ describe('BrandingService', () => {
   });
 
   it('initialize() applies a real configured site title to document.title on success', async () => {
-    brandingApiSpy.apiBrandingSettingsEffectiveGet.and.returnValue(
+    brandingApiSpy.apiBrandingSettingsEffectiveGet.mockReturnValue(
       of({ siteTitle: 'Acme Corp DNS', logoDataUri: 'data:image/png;base64,AAAA' }),
     );
 
@@ -67,7 +67,7 @@ describe('BrandingService', () => {
   });
 
   it('initialize() falls back to the compiled-in title when no custom title is configured', async () => {
-    brandingApiSpy.apiBrandingSettingsEffectiveGet.and.returnValue(
+    brandingApiSpy.apiBrandingSettingsEffectiveGet.mockReturnValue(
       of({ siteTitle: null, logoDataUri: null }),
     );
 

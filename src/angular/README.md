@@ -21,16 +21,18 @@ a built console is in
 | `npm run build`                           | Regenerates the API client, then builds the production bundle into `dist/`     |
 | `npm run lint` / `npm run lint:fix`       | ESLint (flat config, `angular-eslint`)                                         |
 | `npm run format:check` / `npm run format` | Prettier                                                                       |
-| `npm test`                                | Jasmine/Karma unit tests in headless Chromium                                  |
+| `npm test`                                | Vitest unit tests in headless Chromium                                         |
 | `npm run generate:api`                    | Regenerates `src/app/api-client/` from `openapi/swagger.json`                  |
 
-Building the console requires Node.js with npm. Tests also need
-Chromium or Chrome. Set `CHROME_BIN` if it is not found automatically, e.g.
-`CHROME_BIN=/usr/bin/chromium npm test -- --watch=false --browsers=ChromeHeadlessNoSandbox`.
+Building the console requires Node.js and npm. The Angular test runner launches
+headless Chromium through Playwright. After `npm ci`, run `npx playwright install chromium`
+or set `CHROME_BIN` to an installed browser, as CI does.
 
-`npm run lint`, `npm run format:check`, the build, and the test suite are all pipeline gates, run
-exactly as above. Karma listens on a free loopback port the operating system assigns, never its
-fixed default of 9876, so more than one run can share a machine.
+```bash
+CHROME_BIN=/usr/bin/chromium npm test -- --watch=false
+```
+
+The pipeline runs lint, formatting checks, the test suite and the production build.
 
 ## The generated API client
 
@@ -68,9 +70,8 @@ test, then run `npm run generate:api` and commit both together. See
 - **TypeScript strict mode** is on.
 - **TSDoc on every public service, guard, interceptor, and component**, explaining _why_, to the
   same depth as the backend's XML doc comments.
-- **Tests stay on Jasmine/Karma** rather than the CLI's newer Vitest-based default, as a
-  deliberate choice; Karma runs headless and unsandboxed (`ChromeHeadlessNoSandbox`, see
-  `karma.conf.js`) so it works in CI and in containers.
+- **Tests use Vitest** with Playwright and headless Chromium. CI sets `CHROME_BIN`
+  to the system Chromium executable.
 - **`@for` over a `FormArray` whose rows can be removed**: track the `FormGroup` instance
   (`track row`), not `$index`, or a native `<select>` in a later row can keep showing a removed
   row's selection.
@@ -83,7 +84,7 @@ test, then run `npm run generate:api` and commit both together. See
 - **CoreUI `cTable` needs `[responsive]="true"` to scroll sideways on a narrow screen.** The input
   has no boolean transform, so a bare `responsive` attribute passes an empty string, which is
   falsy, and the table gets no `table-responsive` wrapper.
-- **Every spec gets the app's CoreUI icon set.** `src/test-setup.spec.ts` registers
+- **Every spec gets the app's CoreUI icon set.** `src/test-setup.ts` registers
   `core/icons/core-ui-icons.ts` in each test bed, so no spec seeds `IconSetService` and
   `CoreUI WARN: Icon ... is not registered` never appears. A spec that calls
   `TestBed.resetTestingModule()` inside a test adds `provideCoreUiIcons()` to its providers again.

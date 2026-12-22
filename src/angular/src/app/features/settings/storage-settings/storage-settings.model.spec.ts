@@ -71,9 +71,9 @@ describe('storage-settings.model', () => {
         encryptionMode: 'Require',
       },
     });
-    expect('sqlite' in request).toBeFalse();
-    expect('mySql' in request).toBeFalse();
-    expect('sqlServer' in request).toBeFalse();
+    expect('sqlite' in request).toBe(false);
+    expect('mySql' in request).toBe(false);
+    expect('sqlServer' in request).toBe(false);
   });
 
   it('builds a MySQL request with only the mySql section populated', () => {

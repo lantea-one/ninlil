@@ -20,7 +20,7 @@ describe('CertRecordFormComponent', () => {
   });
 
   it('starts invalid with an empty certificate and defaults algorithm to "(none)"', () => {
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
     expect(component.form.getRawValue().algorithm).toBe(component.noAlgorithmValue);
   });
 
@@ -31,7 +31,7 @@ describe('CertRecordFormComponent', () => {
       algorithm: component.noAlgorithmValue,
       certificate: 'bW9jay1jZXJ0',
     });
-    expect(component.form.valid).toBeTrue();
+    expect(component.form.valid).toBe(true);
     expect(component.getData()).toEqual({
       certificateType: 3,
       keyTag: 0,

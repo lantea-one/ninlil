@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -15,8 +16,8 @@ import {
  */
 describe('ResetPasswordDialogComponent', () => {
   let fixture: ComponentFixture<ResetPasswordDialogComponent>;
-  let usersApiSpy: { apiUsersIdResetPasswordPost: jasmine.Spy };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let usersApiSpy: { apiUsersIdResetPasswordPost: Mock };
+  let notificationSpy: { success: Mock; error: Mock };
 
   const target: ResetPasswordDialogTarget = {
     id: 'user-1',
@@ -25,8 +26,8 @@ describe('ResetPasswordDialogComponent', () => {
   };
 
   async function createWith(visible = true): Promise<void> {
-    usersApiSpy = jasmine.createSpyObj('UsersService', ['apiUsersIdResetPasswordPost']);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    usersApiSpy = { apiUsersIdResetPasswordPost: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
     await TestBed.configureTestingModule({
       imports: [ResetPasswordDialogComponent],
@@ -44,10 +45,10 @@ describe('ResetPasswordDialogComponent', () => {
 
   it('submit() with the AutoGenerate mode reveals the generated password and closes the mode-selection step', async () => {
     await createWith();
-    usersApiSpy.apiUsersIdResetPasswordPost.and.returnValue(
+    usersApiSpy.apiUsersIdResetPasswordPost.mockReturnValue(
       of({ mode: 'AutoGenerate', generatedPassword: 'xK9#mQ2wLp7$vN4rT8bE' }),
     );
-    const visibleChangeSpy = jasmine.createSpy('visibleChange');
+    const visibleChangeSpy = vi.fn();
     fixture.componentInstance.visibleChange.subscribe(visibleChangeSpy);
 
     await fixture.componentInstance.submit();
@@ -57,7 +58,7 @@ describe('ResetPasswordDialogComponent', () => {
       body: { mode: 'AutoGenerate' },
     });
     expect(visibleChangeSpy).toHaveBeenCalledWith(false);
-    expect(fixture.componentInstance.revealDialogVisible()).toBeTrue();
+    expect(fixture.componentInstance.revealDialogVisible()).toBe(true);
     expect(fixture.componentInstance.revealDialogData()?.secrets).toEqual([
       { label: 'New password', value: 'xK9#mQ2wLp7$vN4rT8bE' },
     ]);
@@ -66,10 +67,10 @@ describe('ResetPasswordDialogComponent', () => {
   it('submit() with the EmailLink mode shows a success notification and emits completed', async () => {
     await createWith();
     fixture.componentInstance.modeForm.controls.mode.setValue(AdminPasswordResetMode.EmailLink);
-    usersApiSpy.apiUsersIdResetPasswordPost.and.returnValue(
+    usersApiSpy.apiUsersIdResetPasswordPost.mockReturnValue(
       of({ mode: 'EmailLink', generatedPassword: null }),
     );
-    const completedSpy = jasmine.createSpy('completed');
+    const completedSpy = vi.fn();
     fixture.componentInstance.completed.subscribe(completedSpy);
 
     await fixture.componentInstance.submit();
@@ -82,13 +83,13 @@ describe('ResetPasswordDialogComponent', () => {
       'Password reset link sent to jsmith@example.com.',
     );
     expect(completedSpy).toHaveBeenCalled();
-    expect(fixture.componentInstance.revealDialogVisible()).toBeFalse();
+    expect(fixture.componentInstance.revealDialogVisible()).toBe(false);
   });
 
   it('submit() shows a clear error message on failure -- e.g. SMTP not configured -- and stays open', async () => {
     await createWith();
     fixture.componentInstance.modeForm.controls.mode.setValue(AdminPasswordResetMode.EmailLink);
-    usersApiSpy.apiUsersIdResetPasswordPost.and.returnValue(
+    usersApiSpy.apiUsersIdResetPasswordPost.mockReturnValue(
       throwError(
         () => new HttpErrorResponse({ status: 400, error: { detail: 'SMTP is not configured.' } }),
       ),
@@ -97,7 +98,7 @@ describe('ResetPasswordDialogComponent', () => {
     await fixture.componentInstance.submit();
 
     expect(fixture.componentInstance.errorMessage()).toBe('SMTP is not configured.');
-    expect(fixture.componentInstance.submitting()).toBeFalse();
+    expect(fixture.componentInstance.submitting()).toBe(false);
   });
 
   it('submit() does nothing while already submitting or with no target', async () => {
@@ -112,7 +113,7 @@ describe('ResetPasswordDialogComponent', () => {
   it('onModalVisibleChange(false) clears the error and emits visibleChange(false)', async () => {
     await createWith();
     fixture.componentInstance.errorMessage.set('some error');
-    const visibleChangeSpy = jasmine.createSpy('visibleChange');
+    const visibleChangeSpy = vi.fn();
     fixture.componentInstance.visibleChange.subscribe(visibleChangeSpy);
 
     fixture.componentInstance.onModalVisibleChange(false);
@@ -124,12 +125,12 @@ describe('ResetPasswordDialogComponent', () => {
   it('onRevealDialogClosed() hides the reveal dialog and emits completed', async () => {
     await createWith();
     fixture.componentInstance.revealDialogVisible.set(true);
-    const completedSpy = jasmine.createSpy('completed');
+    const completedSpy = vi.fn();
     fixture.componentInstance.completed.subscribe(completedSpy);
 
     fixture.componentInstance.onRevealDialogClosed();
 
-    expect(fixture.componentInstance.revealDialogVisible()).toBeFalse();
+    expect(fixture.componentInstance.revealDialogVisible()).toBe(false);
     expect(completedSpy).toHaveBeenCalled();
   });
 });

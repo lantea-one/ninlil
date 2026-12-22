@@ -54,12 +54,12 @@ describe('CoreuiPaginationComponent', () => {
 
   it('reports hasPrevious/hasNext correctly at each end', async () => {
     const first = await createComponent(0, 25, 60);
-    expect(first.componentInstance.hasPrevious()).toBeFalse();
-    expect(first.componentInstance.hasNext()).toBeTrue();
+    expect(first.componentInstance.hasPrevious()).toBe(false);
+    expect(first.componentInstance.hasNext()).toBe(true);
 
     const last = await createComponent(2, 25, 60);
-    expect(last.componentInstance.hasPrevious()).toBeTrue();
-    expect(last.componentInstance.hasNext()).toBeFalse();
+    expect(last.componentInstance.hasPrevious()).toBe(true);
+    expect(last.componentInstance.hasNext()).toBe(false);
   });
 
   it('goToNext() emits the next page index, keeping the same page size', async () => {

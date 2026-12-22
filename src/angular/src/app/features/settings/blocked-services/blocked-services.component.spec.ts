@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -18,21 +19,21 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('BlockedServicesComponent', () => {
   let apiSpy: {
-    apiBlockedServicesGet: jasmine.Spy;
-    apiBlockedServicesKeyPost: jasmine.Spy;
-    apiBlockedServicesKeyDelete: jasmine.Spy;
+    apiBlockedServicesGet: Mock;
+    apiBlockedServicesKeyPost: Mock;
+    apiBlockedServicesKeyDelete: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent(canReadFilterLists = false) {
-    apiSpy = jasmine.createSpyObj('BlockedServicesService', [
-      'apiBlockedServicesGet',
-      'apiBlockedServicesKeyPost',
-      'apiBlockedServicesKeyDelete',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    apiSpy = {
+      apiBlockedServicesGet: vi.fn(),
+      apiBlockedServicesKeyPost: vi.fn(),
+      apiBlockedServicesKeyDelete: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    apiSpy.apiBlockedServicesGet.and.returnValue(
+    apiSpy.apiBlockedServicesGet.mockReturnValue(
       of([
         {
           key: 'tiktok',
@@ -62,7 +63,7 @@ describe('BlockedServicesComponent', () => {
       ],
     }).compileComponents();
 
-    spyOn(TestBed.inject(AuthService), 'hasPermission').and.callFake(
+    vi.spyOn(TestBed.inject(AuthService), 'hasPermission').mockImplementation(
       (permission: string) => canReadFilterLists && permission === 'filterlists:read',
     );
 
@@ -78,7 +79,7 @@ describe('BlockedServicesComponent', () => {
 
     expect(apiSpy.apiBlockedServicesGet).toHaveBeenCalled();
     expect(fixture.componentInstance.services().length).toBe(2);
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('says on the global page that a block applies to every client', async () => {
@@ -99,19 +100,19 @@ describe('BlockedServicesComponent', () => {
 
   it('toggle() enables a disabled entry', async () => {
     const fixture = await createComponent();
-    apiSpy.apiBlockedServicesKeyPost.and.returnValue(
+    apiSpy.apiBlockedServicesKeyPost.mockReturnValue(
       of({ key: 'tiktok', displayName: 'TikTok', isEnabled: true }),
     );
-    apiSpy.apiBlockedServicesGet.and.returnValue(
+    apiSpy.apiBlockedServicesGet.mockReturnValue(
       of([{ key: 'tiktok', displayName: 'TikTok', isEnabled: true }]),
     );
 
     await fixture.componentInstance.toggle(fixture.componentInstance.services()[0]);
 
     expect(apiSpy.apiBlockedServicesKeyPost).toHaveBeenCalledWith(
-      jasmine.objectContaining({ key: 'tiktok' }),
+      expect.objectContaining({ key: 'tiktok' }),
     );
-    expect(notificationSpy.success).toHaveBeenCalledWith(jasmine.stringContaining('blocked'));
+    expect(notificationSpy.success).toHaveBeenCalledWith(expect.stringContaining('blocked'));
   });
 
   it('toggle() disables an already-enabled entry', async () => {
@@ -119,22 +120,22 @@ describe('BlockedServicesComponent', () => {
     fixture.componentInstance.services.set([
       { key: 'tiktok', displayName: 'TikTok', isEnabled: true },
     ]);
-    apiSpy.apiBlockedServicesKeyDelete.and.returnValue(of(undefined));
-    apiSpy.apiBlockedServicesGet.and.returnValue(
+    apiSpy.apiBlockedServicesKeyDelete.mockReturnValue(of(undefined));
+    apiSpy.apiBlockedServicesGet.mockReturnValue(
       of([{ key: 'tiktok', displayName: 'TikTok', isEnabled: false }]),
     );
 
     await fixture.componentInstance.toggle(fixture.componentInstance.services()[0]);
 
     expect(apiSpy.apiBlockedServicesKeyDelete).toHaveBeenCalledWith(
-      jasmine.objectContaining({ key: 'tiktok' }),
+      expect.objectContaining({ key: 'tiktok' }),
     );
-    expect(notificationSpy.success).toHaveBeenCalledWith(jasmine.stringContaining('unblocked'));
+    expect(notificationSpy.success).toHaveBeenCalledWith(expect.stringContaining('unblocked'));
   });
 
   it('shows an error message when a toggle fails', async () => {
     const fixture = await createComponent();
-    apiSpy.apiBlockedServicesKeyPost.and.returnValue(
+    apiSpy.apiBlockedServicesKeyPost.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 500, error: 'boom' })),
     );
 
@@ -144,13 +145,13 @@ describe('BlockedServicesComponent', () => {
   });
 
   it('forwards an optional clientId input on every load and toggle call', async () => {
-    apiSpy = jasmine.createSpyObj('BlockedServicesService', [
-      'apiBlockedServicesGet',
-      'apiBlockedServicesKeyPost',
-      'apiBlockedServicesKeyDelete',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
-    apiSpy.apiBlockedServicesGet.and.returnValue(
+    apiSpy = {
+      apiBlockedServicesGet: vi.fn(),
+      apiBlockedServicesKeyPost: vi.fn(),
+      apiBlockedServicesKeyDelete: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
+    apiSpy.apiBlockedServicesGet.mockReturnValue(
       of([{ key: 'tiktok', displayName: 'TikTok', isEnabled: false }]),
     );
 
@@ -170,16 +171,16 @@ describe('BlockedServicesComponent', () => {
     fixture.detectChanges();
 
     expect(apiSpy.apiBlockedServicesGet).toHaveBeenCalledWith(
-      jasmine.objectContaining({ clientId: 'client-123' }),
+      expect.objectContaining({ clientId: 'client-123' }),
     );
 
-    apiSpy.apiBlockedServicesKeyPost.and.returnValue(
+    apiSpy.apiBlockedServicesKeyPost.mockReturnValue(
       of({ key: 'tiktok', displayName: 'TikTok', isEnabled: true }),
     );
     await fixture.componentInstance.toggle(fixture.componentInstance.services()[0]);
 
     expect(apiSpy.apiBlockedServicesKeyPost).toHaveBeenCalledWith(
-      jasmine.objectContaining({ key: 'tiktok', clientId: 'client-123' }),
+      expect.objectContaining({ key: 'tiktok', clientId: 'client-123' }),
     );
   });
   it('links a blocked service to the filter list behind it, for users who can read lists', async () => {

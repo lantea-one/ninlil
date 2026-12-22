@@ -9,13 +9,13 @@ describe('smtp-settings.model', () => {
     const result = buildSmtpSettingsPatchBody({ smtpHost: 'smtp.example.com', password: '' });
 
     expect(result).toEqual({ smtpHost: 'smtp.example.com' });
-    expect('password' in result).toBeFalse();
+    expect('password' in result).toBe(false);
   });
 
   it('omits the password key entirely when the field is only whitespace', () => {
     const result = buildSmtpSettingsPatchBody({ smtpHost: 'smtp.example.com', password: '   ' });
 
-    expect('password' in result).toBeFalse();
+    expect('password' in result).toBe(false);
   });
 
   it('includes the password key when the caller actually typed a new value', () => {

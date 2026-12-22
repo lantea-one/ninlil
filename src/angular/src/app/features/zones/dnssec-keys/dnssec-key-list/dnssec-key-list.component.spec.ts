@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -29,14 +30,14 @@ describe('DnssecKeyListComponent', () => {
   beforeEach(() => (deniedPermissions = []));
 
   let dnssecKeysApiSpy: {
-    apiZonesZoneIdDnssecKeysGet: jasmine.Spy;
-    apiZonesZoneIdDnssecKeysIdPatch: jasmine.Spy;
-    apiZonesZoneIdDnssecKeysIdDelete: jasmine.Spy;
-    apiZonesZoneIdDnssecKeysIdRollPost: jasmine.Spy;
-    apiZonesZoneIdDnssecKeysIdConfirmParentDsUpdatedPost: jasmine.Spy;
+    apiZonesZoneIdDnssecKeysGet: Mock;
+    apiZonesZoneIdDnssecKeysIdPatch: Mock;
+    apiZonesZoneIdDnssecKeysIdDelete: Mock;
+    apiZonesZoneIdDnssecKeysIdRollPost: Mock;
+    apiZonesZoneIdDnssecKeysIdConfirmParentDsUpdatedPost: Mock;
   };
-  let zonesApiSpy: { apiZonesIdGet: jasmine.Spy };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let zonesApiSpy: { apiZonesIdGet: Mock };
+  let notificationSpy: { success: Mock; error: Mock };
 
   /** This helper wraps the given keys in a one-page result. */
   function pageOf(items: unknown[]) {
@@ -57,20 +58,20 @@ describe('DnssecKeyListComponent', () => {
     ],
     zoneOverrides: Record<string, unknown> = {},
   ) {
-    dnssecKeysApiSpy = jasmine.createSpyObj('DnssecKeysService', [
-      'apiZonesZoneIdDnssecKeysGet',
-      'apiZonesZoneIdDnssecKeysIdPatch',
-      'apiZonesZoneIdDnssecKeysIdDelete',
-      'apiZonesZoneIdDnssecKeysIdRollPost',
-      'apiZonesZoneIdDnssecKeysIdConfirmParentDsUpdatedPost',
-    ]);
-    zonesApiSpy = jasmine.createSpyObj('ZonesService', ['apiZonesIdGet']);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    dnssecKeysApiSpy = {
+      apiZonesZoneIdDnssecKeysGet: vi.fn(),
+      apiZonesZoneIdDnssecKeysIdPatch: vi.fn(),
+      apiZonesZoneIdDnssecKeysIdDelete: vi.fn(),
+      apiZonesZoneIdDnssecKeysIdRollPost: vi.fn(),
+      apiZonesZoneIdDnssecKeysIdConfirmParentDsUpdatedPost: vi.fn(),
+    };
+    zonesApiSpy = { apiZonesIdGet: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    zonesApiSpy.apiZonesIdGet.and.returnValue(
+    zonesApiSpy.apiZonesIdGet.mockReturnValue(
       of({ id: 'zone-1', name: 'example.com', ...zoneOverrides }),
     );
-    dnssecKeysApiSpy.apiZonesZoneIdDnssecKeysGet.and.returnValue(of(pageOf(items)));
+    dnssecKeysApiSpy.apiZonesZoneIdDnssecKeysGet.mockReturnValue(of(pageOf(items)));
 
     await TestBed.configureTestingModule({
       imports: [DnssecKeyListComponent],
@@ -86,7 +87,7 @@ describe('DnssecKeyListComponent', () => {
       ],
     }).compileComponents();
 
-    spyOn(TestBed.inject(AuthService), 'hasPermission').and.callFake(
+    vi.spyOn(TestBed.inject(AuthService), 'hasPermission').mockImplementation(
       (permission: string) => !deniedPermissions.includes(permission),
     );
     const fixture = TestBed.createComponent(DnssecKeyListComponent);
@@ -188,7 +189,7 @@ describe('DnssecKeyListComponent', () => {
 
   it('toggleRetired() sends a single-field merge patch, then reloads the page', async () => {
     const fixture = await createComponent();
-    dnssecKeysApiSpy.apiZonesZoneIdDnssecKeysIdPatch.and.returnValue(of(undefined));
+    dnssecKeysApiSpy.apiZonesZoneIdDnssecKeysIdPatch.mockReturnValue(of(undefined));
 
     await fixture.componentInstance.toggleRetired(fixture.componentInstance.keys()[0]);
 
@@ -212,7 +213,7 @@ describe('DnssecKeyListComponent', () => {
 
   it('deleteKey() deletes and reloads the page once the confirmation dialog is accepted', async () => {
     const fixture = await createComponent();
-    dnssecKeysApiSpy.apiZonesZoneIdDnssecKeysIdDelete.and.returnValue(of(undefined));
+    dnssecKeysApiSpy.apiZonesZoneIdDnssecKeysIdDelete.mockReturnValue(of(undefined));
 
     const deletePromise = fixture.componentInstance.deleteKey(fixture.componentInstance.keys()[0]);
     fixture.componentInstance.onConfirmDialogResolved(true);
@@ -227,7 +228,7 @@ describe('DnssecKeyListComponent', () => {
 
   it('shows an error notification when delete fails', async () => {
     const fixture = await createComponent();
-    dnssecKeysApiSpy.apiZonesZoneIdDnssecKeysIdDelete.and.returnValue(
+    dnssecKeysApiSpy.apiZonesZoneIdDnssecKeysIdDelete.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 409, error: 'in use' })),
     );
 
@@ -244,7 +245,7 @@ describe('DnssecKeyListComponent', () => {
     fixture.componentInstance.rollKey(fixture.componentInstance.keys()[0]);
     fixture.detectChanges();
 
-    expect(fixture.componentInstance.rolloverDialogVisible()).toBeTrue();
+    expect(fixture.componentInstance.rolloverDialogVisible()).toBe(true);
     expect(fixture.componentInstance.rolloverKey()?.id).toBe('key-1');
     expect(dnssecKeysApiSpy.apiZonesZoneIdDnssecKeysIdRollPost).not.toHaveBeenCalled();
   });
@@ -254,7 +255,7 @@ describe('DnssecKeyListComponent', () => {
 
     await fixture.componentInstance.onRolled({ id: 'key-2', keyTag: 54321 });
 
-    expect(notificationSpy.success).toHaveBeenCalledWith(jasmine.stringContaining('54321'));
+    expect(notificationSpy.success).toHaveBeenCalledWith(expect.stringContaining('54321'));
     // The reload fetches the incoming key's row, so the new Published or DoubleSignature key
     // appears.
     expect(dnssecKeysApiSpy.apiZonesZoneIdDnssecKeysGet).toHaveBeenCalledTimes(2);
@@ -269,7 +270,7 @@ describe('DnssecKeyListComponent', () => {
     button.click();
     fixture.detectChanges();
 
-    expect(fixture.componentInstance.recordsDialogVisible()).toBeTrue();
+    expect(fixture.componentInstance.recordsDialogVisible()).toBe(true);
     expect(fixture.componentInstance.recordsKey()?.id).toBe('key-1');
   });
 
@@ -317,7 +318,7 @@ describe('DnssecKeyListComponent', () => {
 
   it('confirmParentDsUpdated() confirms and reloads the page once the confirmation dialog is accepted', async () => {
     const fixture = await createComponent();
-    dnssecKeysApiSpy.apiZonesZoneIdDnssecKeysIdConfirmParentDsUpdatedPost.and.returnValue(
+    dnssecKeysApiSpy.apiZonesZoneIdDnssecKeysIdConfirmParentDsUpdatedPost.mockReturnValue(
       of(undefined),
     );
 
@@ -335,7 +336,7 @@ describe('DnssecKeyListComponent', () => {
 
   it('shows an error notification when confirming the parent DS update fails', async () => {
     const fixture = await createComponent();
-    dnssecKeysApiSpy.apiZonesZoneIdDnssecKeysIdConfirmParentDsUpdatedPost.and.returnValue(
+    dnssecKeysApiSpy.apiZonesZoneIdDnssecKeysIdConfirmParentDsUpdatedPost.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 400, error: 'not mid-rollover' })),
     );
 

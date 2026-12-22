@@ -20,7 +20,7 @@ describe('AplRecordFormComponent', () => {
   });
 
   it('starts valid with an empty item list', () => {
-    expect(component.form.valid).toBeTrue();
+    expect(component.form.valid).toBe(true);
     expect(component.items.length).toBe(0);
   });
 
@@ -35,7 +35,7 @@ describe('AplRecordFormComponent', () => {
     component.addItem();
     component.items.at(0).patchValue({ cidr: '192.0.2.0/24', negated: false });
 
-    expect(component.form.valid).toBeTrue();
+    expect(component.form.valid).toBe(true);
     expect(component.getData()).toEqual({
       items: [
         {
@@ -51,7 +51,7 @@ describe('AplRecordFormComponent', () => {
   it('rejects a malformed CIDR prefix', () => {
     component.addItem();
     component.items.at(0).patchValue({ cidr: 'not-a-cidr', negated: false });
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('patches the form from a supplied initialData input, formatting bytes back into CIDR text', () => {
@@ -100,8 +100,8 @@ describe('AplRecordFormComponent', () => {
       '#apl-cidr-0',
     );
     expect(input?.value).toBe('family 3, prefix 16, 0a01');
-    expect(input?.disabled).toBeTrue();
-    expect(component.form.valid).toBeTrue();
+    expect(input?.disabled).toBe(true);
+    expect(component.form.valid).toBe(true);
     expect(component.getData().items[0]).toEqual(unknown);
     expect(component.getData().items[1].addressFamily).toBe(1);
   });

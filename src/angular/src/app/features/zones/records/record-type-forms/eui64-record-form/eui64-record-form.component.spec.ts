@@ -20,12 +20,12 @@ describe('Eui64RecordFormComponent', () => {
   });
 
   it('starts invalid with an empty identifier', () => {
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('accepts a well-formed 8-octet address and round-trips it as base64 through getData()', () => {
     component.form.controls.identifierMac.setValue('00:1a:2b:3c:4d:5e:6f:70');
-    expect(component.form.valid).toBeTrue();
+    expect(component.form.valid).toBe(true);
     expect(component.getData()).toEqual({
       identifier: macToBase64('00:1a:2b:3c:4d:5e:6f:70'),
     });
@@ -33,7 +33,7 @@ describe('Eui64RecordFormComponent', () => {
 
   it('rejects a 6-octet (EUI48-shaped) address', () => {
     component.form.controls.identifierMac.setValue('00:1a:2b:3c:4d:5e');
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('patches the form from a supplied initialData input, decoding base64 back to hex form', () => {

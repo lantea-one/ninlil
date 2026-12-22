@@ -47,7 +47,7 @@ describe('ConfirmDialogComponent', () => {
 
   it('onConfirm() emits resolved(true)', async () => {
     await createWith({ title: 'Delete zone?', message: 'This cannot be undone.' });
-    const resolvedSpy = jasmine.createSpy('resolved');
+    const resolvedSpy = vi.fn();
     fixture.componentInstance.resolved.subscribe(resolvedSpy);
 
     fixture.componentInstance.onConfirm();
@@ -57,7 +57,7 @@ describe('ConfirmDialogComponent', () => {
 
   it('onCancel() emits resolved(false)', async () => {
     await createWith({ title: 'Delete zone?', message: 'This cannot be undone.' });
-    const resolvedSpy = jasmine.createSpy('resolved');
+    const resolvedSpy = vi.fn();
     fixture.componentInstance.resolved.subscribe(resolvedSpy);
 
     fixture.componentInstance.onCancel();
@@ -67,7 +67,7 @@ describe('ConfirmDialogComponent', () => {
 
   it('onModalVisibleChange(false) emits resolved(false), matching a backdrop click or Escape', async () => {
     await createWith({ title: 'Delete zone?', message: 'This cannot be undone.' });
-    const resolvedSpy = jasmine.createSpy('resolved');
+    const resolvedSpy = vi.fn();
     fixture.componentInstance.resolved.subscribe(resolvedSpy);
 
     fixture.componentInstance.onModalVisibleChange(false);
@@ -77,7 +77,7 @@ describe('ConfirmDialogComponent', () => {
 
   it('onModalVisibleChange(true) emits nothing -- only a transition to closed is a real outcome', async () => {
     await createWith({ title: 'Delete zone?', message: 'This cannot be undone.' });
-    const resolvedSpy = jasmine.createSpy('resolved');
+    const resolvedSpy = vi.fn();
     fixture.componentInstance.resolved.subscribe(resolvedSpy);
 
     fixture.componentInstance.onModalVisibleChange(true);

@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -10,10 +11,10 @@ import { ForgotPasswordComponent } from './forgot-password.component';
  */
 describe('ForgotPasswordComponent', () => {
   let fixture: ComponentFixture<ForgotPasswordComponent>;
-  let authServiceSpy: { forgotPassword: jasmine.Spy };
+  let authServiceSpy: { forgotPassword: Mock };
 
   async function createComponent(): Promise<void> {
-    authServiceSpy = jasmine.createSpyObj('AuthService', ['forgotPassword']);
+    authServiceSpy = { forgotPassword: vi.fn() };
 
     await TestBed.configureTestingModule({
       imports: [ForgotPasswordComponent],
@@ -44,7 +45,7 @@ describe('ForgotPasswordComponent', () => {
 
   it("submit() calls AuthService.forgotPassword with the entered address and shows the backend's own generic message", async () => {
     await createComponent();
-    authServiceSpy.forgotPassword.and.resolveTo(
+    authServiceSpy.forgotPassword.mockResolvedValue(
       'If an account exists for that e-mail address, a password reset link has been sent to it.',
     );
     fixture.componentInstance.form.setValue({ email: 'someone@example.com' });
@@ -52,7 +53,7 @@ describe('ForgotPasswordComponent', () => {
     await fixture.componentInstance.submit();
 
     expect(authServiceSpy.forgotPassword).toHaveBeenCalledWith('someone@example.com');
-    expect(fixture.componentInstance.completed()).toBeTrue();
+    expect(fixture.componentInstance.completed()).toBe(true);
     expect(fixture.componentInstance.confirmationMessage()).toBe(
       'If an account exists for that e-mail address, a password reset link has been sent to it.',
     );
@@ -64,7 +65,7 @@ describe('ForgotPasswordComponent', () => {
     await createComponent();
     const genericMessage =
       'If an account exists for that e-mail address, a password reset link has been sent to it.';
-    authServiceSpy.forgotPassword.and.resolveTo(genericMessage);
+    authServiceSpy.forgotPassword.mockResolvedValue(genericMessage);
 
     fixture.componentInstance.form.setValue({ email: 'real-account@example.com' });
     await fixture.componentInstance.submit();
@@ -88,12 +89,12 @@ describe('ForgotPasswordComponent', () => {
 
   it('submit() shows a generic error message on a genuine transport/network failure, never anything address-specific', async () => {
     await createComponent();
-    authServiceSpy.forgotPassword.and.rejectWith(new Error('network error'));
+    authServiceSpy.forgotPassword.mockRejectedValue(new Error('network error'));
     fixture.componentInstance.form.setValue({ email: 'someone@example.com' });
 
     await fixture.componentInstance.submit();
 
-    expect(fixture.componentInstance.completed()).toBeFalse();
+    expect(fixture.componentInstance.completed()).toBe(false);
     expect(fixture.componentInstance.errorMessage()).toBe(
       'Something went wrong submitting this request. Please try again in a moment.',
     );
@@ -103,7 +104,7 @@ describe('ForgotPasswordComponent', () => {
     await createComponent();
     fixture.componentInstance.form.setValue({ email: 'not-an-email' });
 
-    expect(fixture.componentInstance.form.invalid).toBeTrue();
+    expect(fixture.componentInstance.form.invalid).toBe(true);
 
     await fixture.componentInstance.submit();
 

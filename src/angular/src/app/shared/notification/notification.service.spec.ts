@@ -15,7 +15,7 @@ describe('NotificationService', () => {
 
     expect(service.toasts()).toEqual([
       {
-        id: jasmine.any(Number),
+        id: expect.any(Number),
         message: 'Zone created.',
         color: 'success',
         autoHideDelayMs: 4000,

@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -16,20 +17,20 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('DnsRewriteFormComponent', () => {
   let rewritesApiSpy: {
-    apiDnsRewritesIdGet: jasmine.Spy;
-    apiDnsRewritesPost: jasmine.Spy;
-    apiDnsRewritesIdPut: jasmine.Spy;
+    apiDnsRewritesIdGet: Mock;
+    apiDnsRewritesPost: Mock;
+    apiDnsRewritesIdPut: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
-  let navigateSpy: jasmine.Spy;
+  let notificationSpy: { success: Mock; error: Mock };
+  let navigateSpy: Mock;
 
   async function createComponent(rewriteId: string | null, configureApis?: () => void) {
-    rewritesApiSpy = jasmine.createSpyObj('DnsRewritesService', [
-      'apiDnsRewritesIdGet',
-      'apiDnsRewritesPost',
-      'apiDnsRewritesIdPut',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    rewritesApiSpy = {
+      apiDnsRewritesIdGet: vi.fn(),
+      apiDnsRewritesPost: vi.fn(),
+      apiDnsRewritesIdPut: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
     configureApis?.();
 
@@ -48,7 +49,7 @@ describe('DnsRewriteFormComponent', () => {
       ],
     }).compileComponents();
 
-    navigateSpy = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     const fixture = TestBed.createComponent(DnsRewriteFormComponent);
     fixture.detectChanges();
@@ -60,13 +61,13 @@ describe('DnsRewriteFormComponent', () => {
   it('create mode: does not load any rewrite', async () => {
     const fixture = await createComponent(null);
 
-    expect(fixture.componentInstance.isEditMode).toBeFalse();
+    expect(fixture.componentInstance.isEditMode).toBe(false);
     expect(rewritesApiSpy.apiDnsRewritesIdGet).not.toHaveBeenCalled();
   });
 
   it('edit mode: loads the existing rewrite and populates every field', async () => {
     const fixture = await createComponent('rewrite-1', () => {
-      rewritesApiSpy.apiDnsRewritesIdGet.and.returnValue(
+      rewritesApiSpy.apiDnsRewritesIdGet.mockReturnValue(
         of({
           id: 'rewrite-1',
           domain: 'host.example.com',
@@ -82,7 +83,7 @@ describe('DnsRewriteFormComponent', () => {
 
   it('save() in create mode POSTs the built request and navigates back to the list', async () => {
     const fixture = await createComponent(null, () => {
-      rewritesApiSpy.apiDnsRewritesPost.and.returnValue(of({ id: 'new-rewrite' }));
+      rewritesApiSpy.apiDnsRewritesPost.mockReturnValue(of({ id: 'new-rewrite' }));
     });
     fixture.componentInstance.form.patchValue({
       domain: 'host.example.com',
@@ -92,7 +93,7 @@ describe('DnsRewriteFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(rewritesApiSpy.apiDnsRewritesPost).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({
+      body: expect.objectContaining({
         domain: 'host.example.com',
         target: '203.0.113.5',
       }),
@@ -102,24 +103,24 @@ describe('DnsRewriteFormComponent', () => {
 
   it('save() in edit mode PUTs the built request', async () => {
     const fixture = await createComponent('rewrite-1', () => {
-      rewritesApiSpy.apiDnsRewritesIdGet.and.returnValue(
+      rewritesApiSpy.apiDnsRewritesIdGet.mockReturnValue(
         of({ id: 'rewrite-1', domain: 'host.example.com', target: '203.0.113.5' }),
       );
-      rewritesApiSpy.apiDnsRewritesIdPut.and.returnValue(of(undefined));
+      rewritesApiSpy.apiDnsRewritesIdPut.mockReturnValue(of(undefined));
     });
 
     await fixture.componentInstance.save();
 
     expect(rewritesApiSpy.apiDnsRewritesIdPut).toHaveBeenCalledWith({
       id: 'rewrite-1',
-      body: jasmine.objectContaining({ domain: 'host.example.com' }),
+      body: expect.objectContaining({ domain: 'host.example.com' }),
     });
     expect(navigateSpy).toHaveBeenCalledWith(['/dns-rewrites']);
   });
 
   it('shows an error message and does not navigate when saving fails', async () => {
     const fixture = await createComponent(null, () => {
-      rewritesApiSpy.apiDnsRewritesPost.and.returnValue(
+      rewritesApiSpy.apiDnsRewritesPost.mockReturnValue(
         throwError(
           () =>
             new HttpErrorResponse({
@@ -150,12 +151,12 @@ describe('DnsRewriteFormComponent', () => {
 
   it('shows an error message when loading the existing rewrite fails', async () => {
     const fixture = await createComponent('rewrite-1', () => {
-      rewritesApiSpy.apiDnsRewritesIdGet.and.returnValue(
+      rewritesApiSpy.apiDnsRewritesIdGet.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 404 })),
       );
     });
 
     expect(fixture.componentInstance.errorMessage()).toContain('could not be found');
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 });

@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -23,31 +24,31 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('NotificationChannelFormComponent', () => {
   let channelsApiSpy: {
-    apiNotificationChannelsEventTypesGet: jasmine.Spy;
-    apiNotificationChannelsIdTestPost: jasmine.Spy;
-    apiNotificationChannelsIdGet: jasmine.Spy;
-    apiNotificationChannelsPost: jasmine.Spy;
-    apiNotificationChannelsIdPatch: jasmine.Spy;
+    apiNotificationChannelsEventTypesGet: Mock;
+    apiNotificationChannelsIdTestPost: Mock;
+    apiNotificationChannelsIdGet: Mock;
+    apiNotificationChannelsPost: Mock;
+    apiNotificationChannelsIdPatch: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
-  let navigateSpy: jasmine.Spy;
+  let notificationSpy: { success: Mock; error: Mock };
+  let navigateSpy: Mock;
   let canReadSmtp: boolean;
-  let getSmtp: jasmine.Spy;
+  let getSmtp: Mock;
 
   /** Starts the form with controllable notification and SMTP APIs. */
   async function createComponent(channelId: string | null, configureApis?: () => void) {
-    channelsApiSpy = jasmine.createSpyObj('NotificationChannelsService', [
-      'apiNotificationChannelsIdGet',
-      'apiNotificationChannelsEventTypesGet',
-      'apiNotificationChannelsIdTestPost',
-      'apiNotificationChannelsPost',
-      'apiNotificationChannelsIdPatch',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    channelsApiSpy = {
+      apiNotificationChannelsIdGet: vi.fn(),
+      apiNotificationChannelsEventTypesGet: vi.fn(),
+      apiNotificationChannelsIdTestPost: vi.fn(),
+      apiNotificationChannelsPost: vi.fn(),
+      apiNotificationChannelsIdPatch: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    channelsApiSpy.apiNotificationChannelsEventTypesGet.and.returnValue(of(['DnsZoneChanged']));
+    channelsApiSpy.apiNotificationChannelsEventTypesGet.mockReturnValue(of(['DnsZoneChanged']));
     canReadSmtp = false;
-    getSmtp = jasmine.createSpy('apiSmtpSettingsGet').and.returnValue(of({}));
+    getSmtp = vi.fn().mockReturnValue(of({}));
     configureApis?.();
 
     await TestBed.configureTestingModule({
@@ -73,7 +74,7 @@ describe('NotificationChannelFormComponent', () => {
       ],
     }).compileComponents();
 
-    navigateSpy = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     const fixture = TestBed.createComponent(NotificationChannelFormComponent);
     fixture.detectChanges();
@@ -85,7 +86,7 @@ describe('NotificationChannelFormComponent', () => {
   it('create mode: has no owning subscription to load, and defaults the auth mode to None', async () => {
     const fixture = await createComponent(null);
 
-    expect(fixture.componentInstance.isEditMode).toBeFalse();
+    expect(fixture.componentInstance.isEditMode).toBe(false);
     expect(channelsApiSpy.apiNotificationChannelsIdGet).not.toHaveBeenCalled();
     expect(fixture.componentInstance.form.controls.authMode.value).toBe(WebhookAuthModeEnum.None);
   });
@@ -98,7 +99,7 @@ describe('NotificationChannelFormComponent', () => {
       eventTypeNames: ['DnsZoneChanged'],
     });
     expect(component.form.controls.name.value).toBe('');
-    expect(component.form.controls.name.hasError('required')).toBeTrue();
+    expect(component.form.controls.name.hasError('required')).toBe(true);
     await component.save();
     expect(channelsApiSpy.apiNotificationChannelsPost).not.toHaveBeenCalled();
   });
@@ -115,7 +116,7 @@ describe('NotificationChannelFormComponent', () => {
 
   it('groups the catalog’s device and DHCP events under readable labels', async () => {
     const fixture = await createComponent(null, () => {
-      channelsApiSpy.apiNotificationChannelsEventTypesGet.and.returnValue(
+      channelsApiSpy.apiNotificationChannelsEventTypesGet.mockReturnValue(
         of(['ClientDiscovered', 'DhcpLeaseChanged', 'FutureEvent']),
       );
     });
@@ -138,10 +139,10 @@ describe('NotificationChannelFormComponent', () => {
 
   it('saves the event names from the checked boxes and clears unchecked choices', async () => {
     const fixture = await createComponent(null, () => {
-      channelsApiSpy.apiNotificationChannelsEventTypesGet.and.returnValue(
+      channelsApiSpy.apiNotificationChannelsEventTypesGet.mockReturnValue(
         of(['ClientDiscovered', 'DhcpLeaseChanged', 'FutureEvent']),
       );
-      channelsApiSpy.apiNotificationChannelsPost.and.returnValue(of({ channel: { id: 'alerts' } }));
+      channelsApiSpy.apiNotificationChannelsPost.mockReturnValue(of({ channel: { id: 'alerts' } }));
     });
     const component = fixture.componentInstance;
     component.form.patchValue({ name: 'Alerts', targetUrl: 'https://example.org' });
@@ -157,7 +158,7 @@ describe('NotificationChannelFormComponent', () => {
     await component.save();
 
     expect(channelsApiSpy.apiNotificationChannelsPost).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({
+      body: expect.objectContaining({
         eventTypeNames: ['DhcpLeaseChanged', 'FutureEvent'],
       }),
     });
@@ -165,7 +166,7 @@ describe('NotificationChannelFormComponent', () => {
 
   it('shows e-mail fields and saves recipients without webhook settings', async () => {
     const fixture = await createComponent(null, () => {
-      channelsApiSpy.apiNotificationChannelsPost.and.returnValue(of({ channel: { id: 'mail' } }));
+      channelsApiSpy.apiNotificationChannelsPost.mockReturnValue(of({ channel: { id: 'mail' } }));
     });
     const component = fixture.componentInstance;
     expect(fixture.nativeElement.querySelector('#webhook-target-url')).not.toBeNull();
@@ -186,9 +187,9 @@ describe('NotificationChannelFormComponent', () => {
     expect(fixture.nativeElement.querySelector('#notification-email-recipients')).not.toBeNull();
     await component.save();
 
-    const request = channelsApiSpy.apiNotificationChannelsPost.calls.mostRecent().args[0].body;
+    const request = channelsApiSpy.apiNotificationChannelsPost.mock.lastCall![0].body;
     expect(request).toEqual(
-      jasmine.objectContaining({
+      expect.objectContaining({
         kind: 'Email',
         emailRecipients: ['owner@example.org', 'admin@example.org'],
         maxDeliveryAttempts: 2,
@@ -222,7 +223,7 @@ describe('NotificationChannelFormComponent', () => {
 
     const { payloadTemplate, payloadContentType } = fixture.componentInstance.form.getRawValue();
     expect(JSON.parse(payloadTemplate)).toEqual(
-      jasmine.objectContaining({ topic: 'ninlil-alerts', title: '{{eventType}}' }),
+      expect.objectContaining({ topic: 'ninlil-alerts', title: '{{eventType}}' }),
     );
     expect(payloadContentType).toBe('application/json');
     expect(fixture.nativeElement.querySelector('#webhook-target-url').placeholder).toBe(
@@ -232,10 +233,10 @@ describe('NotificationChannelFormComponent', () => {
 
   it('sends a test for the saved channel ID and displays the delivery outcome', async () => {
     const fixture = await createComponent('saved', () => {
-      channelsApiSpy.apiNotificationChannelsIdGet.and.returnValue(
+      channelsApiSpy.apiNotificationChannelsIdGet.mockReturnValue(
         of({ id: 'saved', kind: NotificationChannelKindEnum.Webhook }),
       );
-      channelsApiSpy.apiNotificationChannelsIdTestPost.and.returnValue(
+      channelsApiSpy.apiNotificationChannelsIdTestPost.mockReturnValue(
         of({ success: false, statusCode: 503, errorMessage: 'Receiver unavailable' }),
       );
     });
@@ -247,7 +248,7 @@ describe('NotificationChannelFormComponent', () => {
     await flushMicrotasks();
     fixture.detectChanges();
 
-    expect(channelsApiSpy.apiNotificationChannelsIdTestPost).toHaveBeenCalledOnceWith({
+    expect(channelsApiSpy.apiNotificationChannelsIdTestPost).toHaveBeenCalledExactlyOnceWith({
       id: 'saved',
     });
     expect(channelsApiSpy.apiNotificationChannelsIdPatch).not.toHaveBeenCalled();
@@ -261,24 +262,24 @@ describe('NotificationChannelFormComponent', () => {
 
   it('keeps the saved e-mail kind locked and confirms a successful test send', async () => {
     const fixture = await createComponent('saved-mail', () => {
-      channelsApiSpy.apiNotificationChannelsIdGet.and.returnValue(
+      channelsApiSpy.apiNotificationChannelsIdGet.mockReturnValue(
         of({
           id: 'saved-mail',
           kind: NotificationChannelKindEnum.Email,
           emailRecipients: ['owner@example.org'],
         }),
       );
-      channelsApiSpy.apiNotificationChannelsIdTestPost.and.returnValue(of({ success: true }));
+      channelsApiSpy.apiNotificationChannelsIdTestPost.mockReturnValue(of({ success: true }));
     });
 
-    expect(fixture.componentInstance.form.controls.kind.disabled).toBeTrue();
+    expect(fixture.componentInstance.form.controls.kind.disabled).toBe(true);
     expect(fixture.nativeElement.querySelector('#notification-email-recipients').value).toBe(
       'owner@example.org',
     );
     await fixture.componentInstance.sendTest();
     fixture.detectChanges();
 
-    expect(channelsApiSpy.apiNotificationChannelsIdTestPost).toHaveBeenCalledOnceWith({
+    expect(channelsApiSpy.apiNotificationChannelsIdTestPost).toHaveBeenCalledExactlyOnceWith({
       id: 'saved-mail',
     });
     expect(
@@ -288,7 +289,7 @@ describe('NotificationChannelFormComponent', () => {
 
   it('save() in create mode with Bearer auth and HMAC signing shows the reveal-once dialog with both secrets, without navigating yet', async () => {
     const fixture = await createComponent(null, () => {
-      channelsApiSpy.apiNotificationChannelsPost.and.returnValue(
+      channelsApiSpy.apiNotificationChannelsPost.mockReturnValue(
         of({
           channel: { id: 'hook-1', name: 'alert-zone-changes' },
           authCredentials: { BearerToken: 'c29tZS10b2tlbg==' },
@@ -309,16 +310,16 @@ describe('NotificationChannelFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(channelsApiSpy.apiNotificationChannelsPost).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({
+      body: expect.objectContaining({
         name: 'alert-zone-changes',
         authMode: WebhookAuthModeEnum.Bearer,
         authCredentials: { BearerToken: 'plaintext-token' },
         enableHmacSigning: true,
       }),
     });
-    expect(fixture.componentInstance.revealDialogVisible()).toBeTrue();
+    expect(fixture.componentInstance.revealDialogVisible()).toBe(true);
     expect(fixture.componentInstance.revealDialogData()).toEqual(
-      jasmine.objectContaining({
+      expect.objectContaining({
         secrets: [
           { label: 'Bearer token', value: 'c29tZS10b2tlbg==' },
           { label: 'HMAC signing secret', value: 'c29tZS1obWFjLXNlY3JldA==' },
@@ -330,7 +331,7 @@ describe('NotificationChannelFormComponent', () => {
 
   it('onSecretDialogClosed() hides the dialog and navigates to the list, once dismissed', async () => {
     const fixture = await createComponent(null, () => {
-      channelsApiSpy.apiNotificationChannelsPost.and.returnValue(
+      channelsApiSpy.apiNotificationChannelsPost.mockReturnValue(
         of({
           channel: { id: 'hook-1', name: 'alert-zone-changes' },
           authCredentials: { BearerToken: 'c29tZS10b2tlbg==' },
@@ -348,13 +349,13 @@ describe('NotificationChannelFormComponent', () => {
 
     fixture.componentInstance.onSecretDialogClosed();
 
-    expect(fixture.componentInstance.revealDialogVisible()).toBeFalse();
+    expect(fixture.componentInstance.revealDialogVisible()).toBe(false);
     expect(navigateSpy).toHaveBeenCalledWith(['/notification-channels']);
   });
 
   it('save() in create mode with no secrets to reveal (auth None, signing off) navigates to the list immediately', async () => {
     const fixture = await createComponent(null, () => {
-      channelsApiSpy.apiNotificationChannelsPost.and.returnValue(
+      channelsApiSpy.apiNotificationChannelsPost.mockReturnValue(
         of({ channel: { id: 'hook-1', name: 'alert-zone-changes' } }),
       );
     });
@@ -366,7 +367,7 @@ describe('NotificationChannelFormComponent', () => {
 
     await fixture.componentInstance.save();
 
-    expect(fixture.componentInstance.revealDialogVisible()).toBeFalse();
+    expect(fixture.componentInstance.revealDialogVisible()).toBe(false);
     expect(navigateSpy).toHaveBeenCalledWith(['/notification-channels']);
   });
 
@@ -389,7 +390,7 @@ describe('NotificationChannelFormComponent', () => {
 
   it('edit mode: loads the existing subscription, disables credential fields, and never re-opens the reveal dialog on save', async () => {
     const fixture = await createComponent('hook-1', () => {
-      channelsApiSpy.apiNotificationChannelsIdGet.and.returnValue(
+      channelsApiSpy.apiNotificationChannelsIdGet.mockReturnValue(
         of({
           id: 'hook-1',
           name: 'alert-zone-changes',
@@ -401,33 +402,33 @@ describe('NotificationChannelFormComponent', () => {
           isDisabled: false,
         }),
       );
-      channelsApiSpy.apiNotificationChannelsIdPatch.and.returnValue(of(undefined));
+      channelsApiSpy.apiNotificationChannelsIdPatch.mockReturnValue(of(undefined));
     });
 
-    expect(fixture.componentInstance.isEditMode).toBeTrue();
-    expect(fixture.componentInstance.hasHmacSigningSecret()).toBeTrue();
-    expect(fixture.componentInstance.form.controls.authMode.disabled).toBeTrue();
+    expect(fixture.componentInstance.isEditMode).toBe(true);
+    expect(fixture.componentInstance.hasHmacSigningSecret()).toBe(true);
+    expect(fixture.componentInstance.form.controls.authMode.disabled).toBe(true);
 
     fixture.componentInstance.form.patchValue({ comments: 'rotated soon' });
     await fixture.componentInstance.save();
 
     expect(channelsApiSpy.apiNotificationChannelsIdPatch).toHaveBeenCalledWith({
       id: 'hook-1',
-      body: jasmine.objectContaining({
+      body: expect.objectContaining({
         name: 'alert-zone-changes',
         comments: 'rotated soon',
       }),
     });
-    const patchBody = channelsApiSpy.apiNotificationChannelsIdPatch.calls.mostRecent().args[0].body;
+    const patchBody = channelsApiSpy.apiNotificationChannelsIdPatch.mock.lastCall![0].body;
     expect(patchBody.authMode).toBeUndefined();
     expect(patchBody.authCredentials).toBeUndefined();
-    expect(fixture.componentInstance.revealDialogVisible()).toBeFalse();
+    expect(fixture.componentInstance.revealDialogVisible()).toBe(false);
     expect(navigateSpy).toHaveBeenCalledWith(['/notification-channels']);
   });
 
   it('edit mode: rotating credentials includes authMode/authCredentials in the same patch', async () => {
     const fixture = await createComponent('hook-1', () => {
-      channelsApiSpy.apiNotificationChannelsIdGet.and.returnValue(
+      channelsApiSpy.apiNotificationChannelsIdGet.mockReturnValue(
         of({
           id: 'hook-1',
           name: 'alert-zone-changes',
@@ -439,7 +440,7 @@ describe('NotificationChannelFormComponent', () => {
           isDisabled: false,
         }),
       );
-      channelsApiSpy.apiNotificationChannelsIdPatch.and.returnValue(of(undefined));
+      channelsApiSpy.apiNotificationChannelsIdPatch.mockReturnValue(of(undefined));
     });
 
     fixture.componentInstance.startRotatingCredentials();
@@ -453,7 +454,7 @@ describe('NotificationChannelFormComponent', () => {
 
     expect(channelsApiSpy.apiNotificationChannelsIdPatch).toHaveBeenCalledWith({
       id: 'hook-1',
-      body: jasmine.objectContaining({
+      body: expect.objectContaining({
         authMode: WebhookAuthModeEnum.Basic,
         authCredentials: { Username: 'operator', Password: 'hunter2' },
       }),
@@ -462,7 +463,7 @@ describe('NotificationChannelFormComponent', () => {
 
   it('shows an error message and does not navigate when saving fails', async () => {
     const fixture = await createComponent(null, () => {
-      channelsApiSpy.apiNotificationChannelsPost.and.returnValue(
+      channelsApiSpy.apiNotificationChannelsPost.mockReturnValue(
         throwError(
           () =>
             new HttpErrorResponse({

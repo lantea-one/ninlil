@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -15,19 +16,16 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('SmtpSettingsComponent', () => {
   let apiSpy: {
-    apiSmtpSettingsGet: jasmine.Spy;
-    apiSmtpSettingsPatch: jasmine.Spy;
+    apiSmtpSettingsGet: Mock;
+    apiSmtpSettingsPatch: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent(configureApi?: () => void) {
-    apiSpy = jasmine.createSpyObj('SmtpSettingsService', [
-      'apiSmtpSettingsGet',
-      'apiSmtpSettingsPatch',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    apiSpy = { apiSmtpSettingsGet: vi.fn(), apiSmtpSettingsPatch: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    apiSpy.apiSmtpSettingsGet.and.returnValue(
+    apiSpy.apiSmtpSettingsGet.mockReturnValue(
       of({
         smtpHost: 'smtp.example.com',
         smtpPort: 587,
@@ -65,13 +63,13 @@ describe('SmtpSettingsComponent', () => {
     expect(fixture.componentInstance.form.controls.publicBaseUrl.value).toBe(
       'https://dns.example.com',
     );
-    expect(fixture.componentInstance.passwordConfigured()).toBeTrue();
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.passwordConfigured()).toBe(true);
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('save() PATCHes the form without the password key when left blank, then surfaces the hot-reload note', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiSmtpSettingsPatch.and.returnValue(
+      apiSpy.apiSmtpSettingsPatch.mockReturnValue(
         of({
           note: 'Written to the configuration file. This setting is read live, so it takes effect immediately -- no restart required.',
         }),
@@ -82,31 +80,31 @@ describe('SmtpSettingsComponent', () => {
     await fixture.componentInstance.save();
 
     expect(apiSpy.apiSmtpSettingsPatch).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({
+      body: expect.objectContaining({
         smtpHost: 'smtp2.example.com',
         publicBaseUrl: 'https://dns.example.com',
       }),
     });
-    const sentBody = apiSpy.apiSmtpSettingsPatch.calls.mostRecent().args[0].body;
-    expect('password' in sentBody).toBeFalse();
+    const sentBody = apiSpy.apiSmtpSettingsPatch.mock.lastCall![0].body;
+    expect('password' in sentBody).toBe(false);
     expect(notificationSpy.success).toHaveBeenCalledWith(
-      jasmine.stringContaining('takes effect immediately'),
+      expect.stringContaining('takes effect immediately'),
     );
   });
 
   it('save() includes the password key when the operator actually typed a new one, then clears the field', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiSmtpSettingsPatch.and.returnValue(of({ note: 'ok' }));
+      apiSpy.apiSmtpSettingsPatch.mockReturnValue(of({ note: 'ok' }));
     });
 
     fixture.componentInstance.form.patchValue({ password: 'a-real-new-password' });
     await fixture.componentInstance.save();
 
-    const sentBody = apiSpy.apiSmtpSettingsPatch.calls.mostRecent().args[0].body;
+    const sentBody = apiSpy.apiSmtpSettingsPatch.mock.lastCall![0].body;
     expect(sentBody.password).toBe('a-real-new-password');
     // The password field is cleared, not filled from the response.
     expect(fixture.componentInstance.form.controls.password.value).toBe('');
-    expect(fixture.componentInstance.passwordConfigured()).toBeTrue();
+    expect(fixture.componentInstance.passwordConfigured()).toBe(true);
   });
 
   it('rejects a blank SMTP host', async () => {
@@ -114,8 +112,8 @@ describe('SmtpSettingsComponent', () => {
 
     fixture.componentInstance.form.patchValue({ smtpHost: '' });
 
-    expect(fixture.componentInstance.form.controls.smtpHost.valid).toBeFalse();
-    expect(fixture.componentInstance.form.invalid).toBeTrue();
+    expect(fixture.componentInstance.form.controls.smtpHost.valid).toBe(false);
+    expect(fixture.componentInstance.form.invalid).toBe(true);
   });
 
   it('rejects an out-of-range SMTP port', async () => {
@@ -123,7 +121,7 @@ describe('SmtpSettingsComponent', () => {
 
     fixture.componentInstance.form.patchValue({ smtpPort: 70000 });
 
-    expect(fixture.componentInstance.form.controls.smtpPort.valid).toBeFalse();
+    expect(fixture.componentInstance.form.controls.smtpPort.valid).toBe(false);
   });
 
   it('rejects a malformed from address', async () => {
@@ -131,12 +129,12 @@ describe('SmtpSettingsComponent', () => {
 
     fixture.componentInstance.form.patchValue({ fromAddress: 'not-an-email' });
 
-    expect(fixture.componentInstance.form.controls.fromAddress.valid).toBeFalse();
+    expect(fixture.componentInstance.form.controls.fromAddress.valid).toBe(false);
   });
 
   it('shows an error message when saving fails', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiSmtpSettingsPatch.and.returnValue(
+      apiSpy.apiSmtpSettingsPatch.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 400, error: 'bad value' })),
       );
     });
@@ -155,7 +153,7 @@ describe('SmtpSettingsComponent', () => {
 
   it('shows the override callout when the secret comes from the environment', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiSmtpSettingsGet.and.returnValue(
+      apiSpy.apiSmtpSettingsGet.mockReturnValue(
         of({ passwordFromEnvironment: true, passwordConfigured: true }),
       );
     });
@@ -168,7 +166,7 @@ describe('SmtpSettingsComponent', () => {
 
   it('shows the warning callout when the saved secret is unreadable', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiSmtpSettingsGet.and.returnValue(of({ passwordUnreadable: true }));
+      apiSpy.apiSmtpSettingsGet.mockReturnValue(of({ passwordUnreadable: true }));
     });
 
     expect(fixture.nativeElement.textContent).toContain('The saved password cannot be decrypted');
@@ -179,7 +177,7 @@ describe('SmtpSettingsComponent', () => {
     const message =
       "SMTP username 'mailer' is set but no password is configured. Enter the password in the SMTP settings, or clear the username for a server that accepts anonymous connections.";
     const fixture = await createComponent(() => {
-      apiSpy.apiSmtpSettingsPatch.and.returnValue(
+      apiSpy.apiSmtpSettingsPatch.mockReturnValue(
         throwError(
           () =>
             new HttpErrorResponse({

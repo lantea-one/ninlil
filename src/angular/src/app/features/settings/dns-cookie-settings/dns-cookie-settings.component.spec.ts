@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -14,17 +15,14 @@ function flushMicrotasks(): Promise<void> {
  * TestBed with a spy-backed settings service and `NotificationService`.
  */
 describe('DnsCookieSettingsComponent', () => {
-  let apiSpy: { apiDnsCookieSettingsGet: jasmine.Spy; apiDnsCookieSettingsPatch: jasmine.Spy };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let apiSpy: { apiDnsCookieSettingsGet: Mock; apiDnsCookieSettingsPatch: Mock };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent(configureApi?: () => void) {
-    apiSpy = jasmine.createSpyObj('DnsCookieSettingsService', [
-      'apiDnsCookieSettingsGet',
-      'apiDnsCookieSettingsPatch',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    apiSpy = { apiDnsCookieSettingsGet: vi.fn(), apiDnsCookieSettingsPatch: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    apiSpy.apiDnsCookieSettingsGet.and.returnValue(
+    apiSpy.apiDnsCookieSettingsGet.mockReturnValue(
       of({ enable: true, require: false, secretRotationInterval: '1.00:00:00' }),
     );
     configureApi?.();
@@ -48,13 +46,13 @@ describe('DnsCookieSettingsComponent', () => {
     const fixture = await createComponent();
 
     expect(apiSpy.apiDnsCookieSettingsGet).toHaveBeenCalled();
-    expect(fixture.componentInstance.form.controls.enable.value).toBeTrue();
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.form.controls.enable.value).toBe(true);
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('save() PATCHes the full form, then surfaces the restart-required note', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiDnsCookieSettingsPatch.and.returnValue(
+      apiSpy.apiDnsCookieSettingsPatch.mockReturnValue(
         of({ note: 'Written to the configuration file. ... a restart is required.' }),
       );
     });
@@ -63,16 +61,16 @@ describe('DnsCookieSettingsComponent', () => {
     await fixture.componentInstance.save();
 
     expect(apiSpy.apiDnsCookieSettingsPatch).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({ require: true }),
+      body: expect.objectContaining({ require: true }),
     });
     expect(notificationSpy.success).toHaveBeenCalledWith(
-      jasmine.stringContaining('a restart is required'),
+      expect.stringContaining('a restart is required'),
     );
   });
 
   it('shows an error message when saving fails', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiDnsCookieSettingsPatch.and.returnValue(
+      apiSpy.apiDnsCookieSettingsPatch.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 400, error: 'bad value' })),
       );
     });

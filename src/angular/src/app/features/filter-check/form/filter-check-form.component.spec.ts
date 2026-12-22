@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
@@ -7,11 +8,11 @@ import { FilterCheckFormComponent } from './filter-check-form.component';
 
 /** Covers a linked domain check and the verdict, rule explanations, schedule and API error shown in the form. */
 describe('FilterCheckFormComponent', () => {
-  let post: jasmine.Spy;
+  let post: Mock;
 
   /** Opens the checker on a domain supplied by the query log and provides a controllable API. */
   function open() {
-    post = jasmine.createSpy('apiFilterCheckPost');
+    post = vi.fn();
     TestBed.configureTestingModule({
       imports: [FilterCheckFormComponent],
       providers: [
@@ -37,7 +38,7 @@ describe('FilterCheckFormComponent', () => {
       clientId: ' kitchen ',
       allLists: true,
     });
-    post.and.returnValue(
+    post.mockReturnValue(
       of({
         verdict: 'Blocked',
         filteringEnabled: false,
@@ -56,7 +57,7 @@ describe('FilterCheckFormComponent', () => {
     await fixture.componentInstance.check();
     fixture.detectChanges();
 
-    expect(post).toHaveBeenCalledOnceWith({
+    expect(post).toHaveBeenCalledExactlyOnceWith({
       body: {
         domain: 'ads.example.test.',
         clientAddress: '192.0.2.17',
@@ -78,14 +79,14 @@ describe('FilterCheckFormComponent', () => {
   it('shows an empty result and handles a permission error on a later check', async () => {
     const fixture = open();
     const page: HTMLElement = fixture.nativeElement;
-    post.and.returnValue(of({ verdict: 'Allowed', filteringEnabled: true, matches: [] }));
+    post.mockReturnValue(of({ verdict: 'Allowed', filteringEnabled: true, matches: [] }));
     await fixture.componentInstance.check();
     fixture.detectChanges();
     expect(page.textContent).toContain('Allowed');
     expect(page.textContent).toContain('No domain list matches');
     expect(page.textContent).not.toContain('List filtering is inactive');
 
-    post.and.returnValue(
+    post.mockReturnValue(
       throwError(
         () => new HttpErrorResponse({ status: 403, error: { detail: 'Permission denied.' } }),
       ),

@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import {
@@ -17,25 +18,23 @@ import { DashboardStatsService } from './dashboard-stats.service';
  */
 describe('DashboardStatsService', () => {
   let service: DashboardStatsService;
-  let statusApiSpy: { statusGet: jasmine.Spy };
-  let zonesApiSpy: { apiZonesGet: jasmine.Spy };
-  let forwardersApiSpy: { apiForwardersGet: jasmine.Spy };
-  let filterListsApiSpy: { apiFilterListsGet: jasmine.Spy };
-  let clientSummary: jasmine.Spy;
-  let hasPermission: jasmine.Spy;
-  let channelsApiSpy: { apiNotificationChannelsGet: jasmine.Spy };
+  let statusApiSpy: { statusGet: Mock };
+  let zonesApiSpy: { apiZonesGet: Mock };
+  let forwardersApiSpy: { apiForwardersGet: Mock };
+  let filterListsApiSpy: { apiFilterListsGet: Mock };
+  let clientSummary: Mock;
+  let hasPermission: Mock;
+  let channelsApiSpy: { apiNotificationChannelsGet: Mock };
 
   beforeEach(() => {
-    clientSummary = jasmine
-      .createSpy('apiClientsSummaryGet')
-      .and.returnValue(of({ discoveredCount: 7 }));
-    hasPermission = jasmine.createSpy('hasPermission').and.returnValue(false);
-    statusApiSpy = { statusGet: jasmine.createSpy('statusGet') };
-    zonesApiSpy = { apiZonesGet: jasmine.createSpy('apiZonesGet') };
-    forwardersApiSpy = { apiForwardersGet: jasmine.createSpy('apiForwardersGet') };
-    filterListsApiSpy = { apiFilterListsGet: jasmine.createSpy('apiFilterListsGet') };
+    clientSummary = vi.fn().mockReturnValue(of({ discoveredCount: 7 }));
+    hasPermission = vi.fn().mockReturnValue(false);
+    statusApiSpy = { statusGet: vi.fn() };
+    zonesApiSpy = { apiZonesGet: vi.fn() };
+    forwardersApiSpy = { apiForwardersGet: vi.fn() };
+    filterListsApiSpy = { apiFilterListsGet: vi.fn() };
     channelsApiSpy = {
-      apiNotificationChannelsGet: jasmine.createSpy('apiNotificationChannelsGet'),
+      apiNotificationChannelsGet: vi.fn(),
     };
 
     TestBed.configureTestingModule({
@@ -55,7 +54,7 @@ describe('DashboardStatsService', () => {
   });
 
   it('fetchStatus() returns the /status response', async () => {
-    statusApiSpy.statusGet.and.returnValue(
+    statusApiSpy.statusGet.mockReturnValue(
       of({
         status: 'Healthy',
         components: [{ name: 'storage', status: 'Healthy', description: 'OK', error: null }],
@@ -69,7 +68,7 @@ describe('DashboardStatsService', () => {
   });
 
   it('fetchStatus() propagates a summary-only response (components: null) unchanged', async () => {
-    statusApiSpy.statusGet.and.returnValue(of({ status: 'Healthy', components: null }));
+    statusApiSpy.statusGet.mockReturnValue(of({ status: 'Healthy', components: null }));
 
     const result = await service.fetchStatus();
 
@@ -77,15 +76,15 @@ describe('DashboardStatsService', () => {
   });
 
   it('fetchQuickStats() reads totalCount from each of the 4 list endpoints, requesting skip=0&take=1', async () => {
-    hasPermission.withArgs('notifications:read').and.returnValue(true);
-    zonesApiSpy.apiZonesGet.and.returnValue(of({ items: [], skip: 0, take: 1, totalCount: 12 }));
-    forwardersApiSpy.apiForwardersGet.and.returnValue(
+    hasPermission.mockImplementation((permission) => permission === 'notifications:read');
+    zonesApiSpy.apiZonesGet.mockReturnValue(of({ items: [], skip: 0, take: 1, totalCount: 12 }));
+    forwardersApiSpy.apiForwardersGet.mockReturnValue(
       of({ items: [], skip: 0, take: 1, totalCount: 3 }),
     );
-    filterListsApiSpy.apiFilterListsGet.and.returnValue(
+    filterListsApiSpy.apiFilterListsGet.mockReturnValue(
       of({ items: [], skip: 0, take: 1, totalCount: 2 }),
     );
-    channelsApiSpy.apiNotificationChannelsGet.and.returnValue(
+    channelsApiSpy.apiNotificationChannelsGet.mockReturnValue(
       of({ items: [], skip: 0, take: 1, totalCount: 0 }),
     );
 
@@ -107,29 +106,29 @@ describe('DashboardStatsService', () => {
   it('omits the notification count for users who lack channel read permission', async () => {
     const stats = await service.fetchQuickStats();
 
-    expect(stats).not.toContain(jasmine.objectContaining({ label: 'Notifications' }));
+    expect(stats).not.toContainEqual(expect.objectContaining({ label: 'Notifications' }));
     expect(channelsApiSpy.apiNotificationChannelsGet).not.toHaveBeenCalled();
   });
 
   it('shows the pending discovery count only to users who can read clients', async () => {
-    expect(await service.fetchQuickStats()).not.toContain(
-      jasmine.objectContaining({ label: 'Discovered devices' }),
+    expect(await service.fetchQuickStats()).not.toContainEqual(
+      expect.objectContaining({ label: 'Discovered devices' }),
     );
     expect(clientSummary).not.toHaveBeenCalled();
 
-    hasPermission.withArgs('clients:read').and.returnValue(true);
+    hasPermission.mockImplementation((permission) => permission === 'clients:read');
     const stats = await service.fetchQuickStats();
-    expect(clientSummary).toHaveBeenCalledOnceWith({});
-    expect(stats).toContain({ label: 'Discovered devices', icon: 'cilDevices', count: 7 });
+    expect(clientSummary).toHaveBeenCalledExactlyOnceWith({});
+    expect(stats).toContainEqual({ label: 'Discovered devices', icon: 'cilDevices', count: 7 });
   });
 
   it('fetchQuickStats() renders a stat as unavailable (count: null) rather than failing the whole batch', async () => {
-    zonesApiSpy.apiZonesGet.and.returnValue(of({ items: [], skip: 0, take: 1, totalCount: 12 }));
-    forwardersApiSpy.apiForwardersGet.and.returnValue(throwError(() => new Error('403 Forbidden')));
-    filterListsApiSpy.apiFilterListsGet.and.returnValue(
+    zonesApiSpy.apiZonesGet.mockReturnValue(of({ items: [], skip: 0, take: 1, totalCount: 12 }));
+    forwardersApiSpy.apiForwardersGet.mockReturnValue(throwError(() => new Error('403 Forbidden')));
+    filterListsApiSpy.apiFilterListsGet.mockReturnValue(
       of({ items: [], skip: 0, take: 1, totalCount: 2 }),
     );
-    channelsApiSpy.apiNotificationChannelsGet.and.returnValue(
+    channelsApiSpy.apiNotificationChannelsGet.mockReturnValue(
       of({ items: [], skip: 0, take: 1, totalCount: 0 }),
     );
 

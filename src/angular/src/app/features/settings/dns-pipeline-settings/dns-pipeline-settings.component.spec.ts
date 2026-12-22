@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -16,19 +17,16 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('DnsPipelineSettingsComponent', () => {
   let apiSpy: {
-    apiDnsPipelineSettingsGet: jasmine.Spy;
-    apiDnsPipelineSettingsPatch: jasmine.Spy;
+    apiDnsPipelineSettingsGet: Mock;
+    apiDnsPipelineSettingsPatch: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent(configureApi?: () => void) {
-    apiSpy = jasmine.createSpyObj('DnsPipelineSettingsService', [
-      'apiDnsPipelineSettingsGet',
-      'apiDnsPipelineSettingsPatch',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    apiSpy = { apiDnsPipelineSettingsGet: vi.fn(), apiDnsPipelineSettingsPatch: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    apiSpy.apiDnsPipelineSettingsGet.and.returnValue(
+    apiSpy.apiDnsPipelineSettingsGet.mockReturnValue(
       of({
         workerCount: 8,
         maxConcurrentQueries: 1000,
@@ -49,7 +47,7 @@ describe('DnsPipelineSettingsComponent', () => {
     }).compileComponents();
 
     // An administrator's view: every permission held, so the write-only footer renders.
-    spyOn(TestBed.inject(AuthService), 'hasPermission').and.returnValue(true);
+    vi.spyOn(TestBed.inject(AuthService), 'hasPermission').mockReturnValue(true);
     const fixture = TestBed.createComponent(DnsPipelineSettingsComponent);
     fixture.detectChanges();
     await flushMicrotasks();
@@ -63,12 +61,12 @@ describe('DnsPipelineSettingsComponent', () => {
     expect(apiSpy.apiDnsPipelineSettingsGet).toHaveBeenCalled();
     expect(fixture.componentInstance.form.controls.workerCount.value).toBe(8);
     expect(fixture.componentInstance.form.controls.maxConcurrentQueries.value).toBe(1000);
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('save() PATCHes only the changed field, then surfaces whatever note the backend returns', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiDnsPipelineSettingsPatch.and.returnValue(
+      apiSpy.apiDnsPipelineSettingsPatch.mockReturnValue(
         of({ note: 'Written to the configuration file. ... restart it specifically.' }),
       );
     });
@@ -76,17 +74,17 @@ describe('DnsPipelineSettingsComponent', () => {
     fixture.componentInstance.form.patchValue({ workerCount: 2 });
     await fixture.componentInstance.save();
 
-    expect(apiSpy.apiDnsPipelineSettingsPatch).toHaveBeenCalledOnceWith({
+    expect(apiSpy.apiDnsPipelineSettingsPatch).toHaveBeenCalledExactlyOnceWith({
       body: { workerCount: 2 },
     });
     expect(notificationSpy.success).toHaveBeenCalledWith(
-      jasmine.stringContaining('restart it specifically'),
+      expect.stringContaining('restart it specifically'),
     );
   });
 
   it('save() sends a hot-reloaded field alone, so the restart note is not asked for', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiDnsPipelineSettingsPatch.and.returnValue(
+      apiSpy.apiDnsPipelineSettingsPatch.mockReturnValue(
         of({ note: 'takes effect immediately -- no restart required.' }),
       );
     });
@@ -94,7 +92,7 @@ describe('DnsPipelineSettingsComponent', () => {
     fixture.componentInstance.form.patchValue({ maxUdpAmplificationFactor: 10 });
     await fixture.componentInstance.save();
 
-    expect(apiSpy.apiDnsPipelineSettingsPatch).toHaveBeenCalledOnceWith({
+    expect(apiSpy.apiDnsPipelineSettingsPatch).toHaveBeenCalledExactlyOnceWith({
       body: { maxUdpAmplificationFactor: 10 },
     });
   });
@@ -105,7 +103,7 @@ describe('DnsPipelineSettingsComponent', () => {
       'c-card-footer button',
     ) as HTMLButtonElement;
 
-    expect(button.disabled).toBeTrue();
+    expect(button.disabled).toBe(true);
     expect(button.getAttribute('title')).toBe('No changes to save');
 
     await fixture.componentInstance.save();
@@ -113,23 +111,23 @@ describe('DnsPipelineSettingsComponent', () => {
 
     fixture.componentInstance.form.patchValue({ workerCount: 2 });
     fixture.detectChanges();
-    expect(button.disabled).toBeFalse();
-    expect(button.hasAttribute('title')).toBeFalse();
+    expect(button.disabled).toBe(false);
+    expect(button.hasAttribute('title')).toBe(false);
   });
 
   it('save() moves the baseline, so the next save sends only what changed since', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiDnsPipelineSettingsPatch.and.returnValue(of({ note: 'ok' }));
+      apiSpy.apiDnsPipelineSettingsPatch.mockReturnValue(of({ note: 'ok' }));
     });
 
     fixture.componentInstance.form.patchValue({ workerCount: 2 });
     await fixture.componentInstance.save();
-    expect(fixture.componentInstance.hasChanges()).toBeFalse();
+    expect(fixture.componentInstance.hasChanges()).toBe(false);
 
     fixture.componentInstance.form.patchValue({ channelCapacity: 8192 });
     await fixture.componentInstance.save();
 
-    expect(apiSpy.apiDnsPipelineSettingsPatch.calls.mostRecent().args[0]).toEqual({
+    expect(apiSpy.apiDnsPipelineSettingsPatch.mock.lastCall![0]).toEqual({
       body: { channelCapacity: 8192 },
     });
   });
@@ -153,13 +151,13 @@ describe('DnsPipelineSettingsComponent', () => {
     fixture.componentInstance.form.patchValue({ maxConcurrentQueries: 0 });
     await fixture.componentInstance.save();
 
-    expect(fixture.componentInstance.form.controls.maxConcurrentQueries.valid).toBeFalse();
+    expect(fixture.componentInstance.form.controls.maxConcurrentQueries.valid).toBe(false);
     expect(apiSpy.apiDnsPipelineSettingsPatch).not.toHaveBeenCalled();
   });
 
   it('shows an error message when saving fails', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiDnsPipelineSettingsPatch.and.returnValue(
+      apiSpy.apiDnsPipelineSettingsPatch.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 400, error: 'bad value' })),
       );
     });
@@ -169,6 +167,6 @@ describe('DnsPipelineSettingsComponent', () => {
 
     expect(fixture.componentInstance.errorMessage()).toBe('bad value');
     // A failed save keeps the edit pending.
-    expect(fixture.componentInstance.hasChanges()).toBeTrue();
+    expect(fixture.componentInstance.hasChanges()).toBe(true);
   });
 });

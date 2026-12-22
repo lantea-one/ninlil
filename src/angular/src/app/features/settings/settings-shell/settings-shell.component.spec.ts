@@ -15,8 +15,8 @@ class SettingsPageStubComponent {}
  */
 describe('SettingsShellComponent', () => {
   async function createComponent(permissions: readonly string[], url?: string) {
-    const authServiceSpy = jasmine.createSpyObj('AuthService', ['hasPermission']);
-    authServiceSpy.hasPermission.and.callFake((permission: string) =>
+    const authServiceSpy = { hasPermission: vi.fn() };
+    authServiceSpy.hasPermission.mockImplementation((permission: string) =>
       permissions.includes(permission),
     );
 

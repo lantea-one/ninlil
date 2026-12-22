@@ -20,7 +20,7 @@ describe('SvcbHttpsRecordFormComponent', () => {
   });
 
   it('starts valid with priority 0 (alias form) and no parameters', () => {
-    expect(component.form.valid).toBeTrue();
+    expect(component.form.valid).toBe(true);
     expect(component.parameters.length).toBe(0);
   });
 

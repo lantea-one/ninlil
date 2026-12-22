@@ -37,21 +37,21 @@ function key(overrides: Partial<DnssecKeyDetail>): DnssecKeyDetail {
  */
 describe('dnssec-key.model', () => {
   it('isRsaAlgorithm() is true for every RSA-family algorithm', () => {
-    expect(isRsaAlgorithm(DnssecAlgorithmEnum.Rsamd5)).toBeTrue();
-    expect(isRsaAlgorithm(DnssecAlgorithmEnum.Rsasha1)).toBeTrue();
-    expect(isRsaAlgorithm(DnssecAlgorithmEnum.Rsasha1Nsec3Sha1)).toBeTrue();
-    expect(isRsaAlgorithm(DnssecAlgorithmEnum.Rsasha256)).toBeTrue();
-    expect(isRsaAlgorithm(DnssecAlgorithmEnum.Rsasha512)).toBeTrue();
+    expect(isRsaAlgorithm(DnssecAlgorithmEnum.Rsamd5)).toBe(true);
+    expect(isRsaAlgorithm(DnssecAlgorithmEnum.Rsasha1)).toBe(true);
+    expect(isRsaAlgorithm(DnssecAlgorithmEnum.Rsasha1Nsec3Sha1)).toBe(true);
+    expect(isRsaAlgorithm(DnssecAlgorithmEnum.Rsasha256)).toBe(true);
+    expect(isRsaAlgorithm(DnssecAlgorithmEnum.Rsasha512)).toBe(true);
   });
 
   it('isRsaAlgorithm() is false for every non-RSA algorithm family', () => {
-    expect(isRsaAlgorithm(DnssecAlgorithmEnum.Dsa)).toBeFalse();
-    expect(isRsaAlgorithm(DnssecAlgorithmEnum.DsaNsec3Sha1)).toBeFalse();
-    expect(isRsaAlgorithm(DnssecAlgorithmEnum.EccGost)).toBeFalse();
-    expect(isRsaAlgorithm(DnssecAlgorithmEnum.Ecdsap256Sha256)).toBeFalse();
-    expect(isRsaAlgorithm(DnssecAlgorithmEnum.Ecdsap384Sha384)).toBeFalse();
-    expect(isRsaAlgorithm(DnssecAlgorithmEnum.Ed25519)).toBeFalse();
-    expect(isRsaAlgorithm(DnssecAlgorithmEnum.Ed448)).toBeFalse();
+    expect(isRsaAlgorithm(DnssecAlgorithmEnum.Dsa)).toBe(false);
+    expect(isRsaAlgorithm(DnssecAlgorithmEnum.DsaNsec3Sha1)).toBe(false);
+    expect(isRsaAlgorithm(DnssecAlgorithmEnum.EccGost)).toBe(false);
+    expect(isRsaAlgorithm(DnssecAlgorithmEnum.Ecdsap256Sha256)).toBe(false);
+    expect(isRsaAlgorithm(DnssecAlgorithmEnum.Ecdsap384Sha384)).toBe(false);
+    expect(isRsaAlgorithm(DnssecAlgorithmEnum.Ed25519)).toBe(false);
+    expect(isRsaAlgorithm(DnssecAlgorithmEnum.Ed448)).toBe(false);
   });
 
   it('lifecycleStateBadgeColor() maps every real lifecycle state to a distinct badge color', () => {
@@ -67,21 +67,21 @@ describe('dnssec-key.model', () => {
   });
 
   it('canStartRollover() is true only for a key currently Active', () => {
-    expect(
-      canStartRollover(key({ lifecycleState: DnssecKeyLifecycleStateEnum.Active })),
-    ).toBeTrue();
-    expect(
-      canStartRollover(key({ lifecycleState: DnssecKeyLifecycleStateEnum.Published })),
-    ).toBeFalse();
+    expect(canStartRollover(key({ lifecycleState: DnssecKeyLifecycleStateEnum.Active }))).toBe(
+      true,
+    );
+    expect(canStartRollover(key({ lifecycleState: DnssecKeyLifecycleStateEnum.Published }))).toBe(
+      false,
+    );
     expect(
       canStartRollover(key({ lifecycleState: DnssecKeyLifecycleStateEnum.DoubleSignature })),
-    ).toBeFalse();
-    expect(
-      canStartRollover(key({ lifecycleState: DnssecKeyLifecycleStateEnum.Retired })),
-    ).toBeFalse();
-    expect(
-      canStartRollover(key({ lifecycleState: DnssecKeyLifecycleStateEnum.Removed })),
-    ).toBeFalse();
+    ).toBe(false);
+    expect(canStartRollover(key({ lifecycleState: DnssecKeyLifecycleStateEnum.Retired }))).toBe(
+      false,
+    );
+    expect(canStartRollover(key({ lifecycleState: DnssecKeyLifecycleStateEnum.Removed }))).toBe(
+      false,
+    );
   });
 
   it('awaitingParentDsConfirmation() is true only for an unconfirmed KSK mid-rollover', () => {
@@ -93,7 +93,7 @@ describe('dnssec-key.model', () => {
           parentDsConfirmedAtUtc: null,
         }),
       ),
-    ).toBeTrue();
+    ).toBe(true);
   });
 
   it('awaitingParentDsConfirmation() is false for a ZSK, even mid-rollover', () => {
@@ -105,7 +105,7 @@ describe('dnssec-key.model', () => {
           parentDsConfirmedAtUtc: null,
         }),
       ),
-    ).toBeFalse();
+    ).toBe(false);
   });
 
   it('awaitingParentDsConfirmation() is false for a KSK not currently mid-rollover', () => {
@@ -117,7 +117,7 @@ describe('dnssec-key.model', () => {
           parentDsConfirmedAtUtc: null,
         }),
       ),
-    ).toBeFalse();
+    ).toBe(false);
   });
 
   it('awaitingParentDsConfirmation() is false once already confirmed', () => {
@@ -129,7 +129,7 @@ describe('dnssec-key.model', () => {
           parentDsConfirmedAtUtc: '2026-09-17T00:00:00Z',
         }),
       ),
-    ).toBeFalse();
+    ).toBe(false);
   });
 
   it('dnssecAlgorithmNumber() gives the IANA number a DS record carries', () => {
@@ -151,8 +151,8 @@ describe('signing-prohibited DNSSEC algorithms', () => {
     expect(SIGNING_DNSSEC_ALGORITHMS.map((a) => dnssecAlgorithmNumber(a))).toEqual([
       8, 10, 13, 14, 15, 16,
     ]);
-    expect(isSigningProhibited(DnssecAlgorithmEnum.Rsasha1)).toBeTrue();
-    expect(isSigningProhibited(DnssecAlgorithmEnum.Ed25519)).toBeFalse();
+    expect(isSigningProhibited(DnssecAlgorithmEnum.Rsasha1)).toBe(true);
+    expect(isSigningProhibited(DnssecAlgorithmEnum.Ed25519)).toBe(false);
   });
 });
 

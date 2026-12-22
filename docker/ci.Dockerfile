@@ -9,7 +9,7 @@
 #
 #   dotnet  The .NET SDK, plus libmsquic from Microsoft's Ubuntu 24.04 repository for the
 #           DNS-over-QUIC tests, and zip for the Windows release archive.
-#   node    Node.js 24 for client generation and the Angular build, plus Chromium for Karma.
+#   node    Node.js 24 for client generation and the Angular build, plus Chromium for Vitest.
 #   smoke   The Node.js toolchain with the .NET SDK for the browser harness and its SQLite host.
 #   arch    makepkg, for the ninlil packages. Arch Linux publishes amd64 images only, so
 #           in-container.sh runs this one as linux/amd64 everywhere.
@@ -65,7 +65,7 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends chromium \
     && rm -rf /var/lib/apt/lists/*
 
-# Karma's Chrome launcher finds the browser through CHROME_BIN.
+# Playwright launches the installed Chromium through Angular's CHROME_BIN setting.
 ENV CHROME_BIN=/usr/bin/chromium
 
 # The harness launches the prebuilt host with dotnet run and drives Chromium over loopback.

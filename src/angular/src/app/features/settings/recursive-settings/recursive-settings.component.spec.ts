@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -27,27 +28,24 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('RecursiveSettingsComponent', () => {
   let apiSpy: {
-    apiRecursiveSettingsGet: jasmine.Spy;
-    apiRecursiveSettingsPatch: jasmine.Spy;
+    apiRecursiveSettingsGet: Mock;
+    apiRecursiveSettingsPatch: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
-  let cacheApiSpy: { apiDnsCacheGet: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
+  let cacheApiSpy: { apiDnsCacheGet: Mock };
 
   async function createComponent(
     configureApi?: () => void,
     overrides: Record<string, unknown> = {},
   ) {
-    apiSpy = jasmine.createSpyObj('RecursiveSettingsService', [
-      'apiRecursiveSettingsGet',
-      'apiRecursiveSettingsPatch',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
-    cacheApiSpy = jasmine.createSpyObj('DnsCacheService', ['apiDnsCacheGet']);
-    cacheApiSpy.apiDnsCacheGet.and.returnValue(
+    apiSpy = { apiRecursiveSettingsGet: vi.fn(), apiRecursiveSettingsPatch: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
+    cacheApiSpy = { apiDnsCacheGet: vi.fn() };
+    cacheApiSpy.apiDnsCacheGet.mockReturnValue(
       of([{ name: 'forwarded', entryCount: 12, maxEntries: 10000, hits: 30, misses: 10 }]),
     );
 
-    apiSpy.apiRecursiveSettingsGet.and.returnValue(
+    apiSpy.apiRecursiveSettingsGet.mockReturnValue(
       of({
         enableRecursion: false,
         enableDnssecValidation: true,
@@ -87,7 +85,7 @@ describe('RecursiveSettingsComponent', () => {
     }).compileComponents();
 
     // An administrator's view: every permission held, so the write-only buttons render.
-    spyOn(TestBed.inject(AuthService), 'hasPermission').and.returnValue(true);
+    vi.spyOn(TestBed.inject(AuthService), 'hasPermission').mockReturnValue(true);
     const fixture = TestBed.createComponent(RecursiveSettingsComponent);
     fixture.detectChanges();
     await flushMicrotasks();
@@ -108,16 +106,16 @@ describe('RecursiveSettingsComponent', () => {
     const fixture = await createComponent();
 
     expect(apiSpy.apiRecursiveSettingsGet).toHaveBeenCalled();
-    expect(fixture.componentInstance.form.controls.enableRecursion.value).toBeFalse();
+    expect(fixture.componentInstance.form.controls.enableRecursion.value).toBe(false);
     expect(fixture.componentInstance.form.controls.maxReferralDepth.value).toBe(30);
-    expect(fixture.componentInstance.form.controls.enableServeStale.value).toBeTrue();
+    expect(fixture.componentInstance.form.controls.enableServeStale.value).toBe(true);
     expect(fixture.componentInstance.form.controls.prefetchWindow.value).toBe('00:00:10');
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('save() PATCHes only the changed field, then surfaces the hot-reload note', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiRecursiveSettingsPatch.and.returnValue(
+      apiSpy.apiRecursiveSettingsPatch.mockReturnValue(
         of({
           note: 'Written to the configuration file. This setting is read live, so it takes effect immediately -- no restart required.',
         }),
@@ -127,11 +125,11 @@ describe('RecursiveSettingsComponent', () => {
     fixture.componentInstance.form.patchValue({ enableRecursion: true });
     await fixture.componentInstance.save();
 
-    expect(apiSpy.apiRecursiveSettingsPatch).toHaveBeenCalledOnceWith({
+    expect(apiSpy.apiRecursiveSettingsPatch).toHaveBeenCalledExactlyOnceWith({
       body: { enableRecursion: true },
     });
     expect(notificationSpy.success).toHaveBeenCalledWith(
-      jasmine.stringContaining('takes effect immediately'),
+      expect.stringContaining('takes effect immediately'),
     );
   });
 
@@ -141,7 +139,7 @@ describe('RecursiveSettingsComponent', () => {
       '.form-card c-card-footer button',
     ) as HTMLButtonElement;
 
-    expect(button.disabled).toBeTrue();
+    expect(button.disabled).toBe(true);
     expect(button.getAttribute('title')).toBe('No changes to save');
 
     await fixture.componentInstance.save();
@@ -149,8 +147,8 @@ describe('RecursiveSettingsComponent', () => {
 
     fixture.componentInstance.form.patchValue({ enableRecursion: true });
     fixture.detectChanges();
-    expect(button.disabled).toBeFalse();
-    expect(button.hasAttribute('title')).toBeFalse();
+    expect(button.disabled).toBe(false);
+    expect(button.hasAttribute('title')).toBe(false);
   });
 
   it('treats a time span written differently but equal as unchanged', async () => {
@@ -158,29 +156,29 @@ describe('RecursiveSettingsComponent', () => {
 
     fixture.componentInstance.form.patchValue({ prefetchRecentAccessWindow: '0:05:00' });
 
-    expect(fixture.componentInstance.hasChanges()).toBeFalse();
+    expect(fixture.componentInstance.hasChanges()).toBe(false);
   });
 
   it('save() moves the baseline, so the next save sends only what changed since', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiRecursiveSettingsPatch.and.returnValue(of({ note: 'ok' }));
+      apiSpy.apiRecursiveSettingsPatch.mockReturnValue(of({ note: 'ok' }));
     });
 
     fixture.componentInstance.form.patchValue({ enableRecursion: true });
     await fixture.componentInstance.save();
-    expect(fixture.componentInstance.hasChanges()).toBeFalse();
+    expect(fixture.componentInstance.hasChanges()).toBe(false);
 
     fixture.componentInstance.form.patchValue({ maxReferralDepth: 20 });
     await fixture.componentInstance.save();
 
-    expect(apiSpy.apiRecursiveSettingsPatch.calls.mostRecent().args[0]).toEqual({
+    expect(apiSpy.apiRecursiveSettingsPatch.mock.lastCall![0]).toEqual({
       body: { maxReferralDepth: 20 },
     });
   });
 
   it('shows an error message when saving fails', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiRecursiveSettingsPatch.and.returnValue(
+      apiSpy.apiRecursiveSettingsPatch.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 400, error: 'bad value' })),
       );
     });
@@ -190,7 +188,7 @@ describe('RecursiveSettingsComponent', () => {
 
     expect(fixture.componentInstance.errorMessage()).toBe('bad value');
     // A failed save keeps the edit pending.
-    expect(fixture.componentInstance.hasChanges()).toBeTrue();
+    expect(fixture.componentInstance.hasChanges()).toBe(true);
   });
 
   it('loads the root hint and trust anchor overrides as editable rows', async () => {
@@ -211,21 +209,21 @@ describe('RecursiveSettingsComponent', () => {
 
   it('save() leaves unchanged override lists out, so no restart is reported', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiRecursiveSettingsPatch.and.returnValue(of({ note: 'Saved.' }));
+      apiSpy.apiRecursiveSettingsPatch.mockReturnValue(of({ note: 'Saved.' }));
     });
 
     fixture.componentInstance.form.patchValue({ enableRecursion: true });
     await fixture.componentInstance.save();
 
-    const body = apiSpy.apiRecursiveSettingsPatch.calls.mostRecent().args[0].body;
-    expect('rootHintServersOverride' in body).toBeFalse();
-    expect('trustAnchorsOverride' in body).toBeFalse();
-    expect('rootHintServers' in body).toBeFalse();
+    const body = apiSpy.apiRecursiveSettingsPatch.mock.lastCall![0].body;
+    expect('rootHintServersOverride' in body).toBe(false);
+    expect('trustAnchorsOverride' in body).toBe(false);
+    expect('rootHintServers' in body).toBe(false);
   });
 
   it('save() sends a changed override list', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiRecursiveSettingsPatch.and.returnValue(of({ note: 'Restart required.' }));
+      apiSpy.apiRecursiveSettingsPatch.mockReturnValue(of({ note: 'Restart required.' }));
     });
     const component = fixture.componentInstance;
 
@@ -233,21 +231,21 @@ describe('RecursiveSettingsComponent', () => {
     component.rootHintServers.at(0).setValue({ name: 'a.root.test.', addresses: '192.0.2.1' });
     await component.save();
 
-    expect(apiSpy.apiRecursiveSettingsPatch).toHaveBeenCalledOnceWith({
+    expect(apiSpy.apiRecursiveSettingsPatch).toHaveBeenCalledExactlyOnceWith({
       body: { rootHintServersOverride: [{ name: 'a.root.test.', addresses: ['192.0.2.1'] }] },
     });
   });
 
   it('removing the last row sends an empty list, restoring the built-in root', async () => {
     const fixture = await createComponent(
-      () => apiSpy.apiRecursiveSettingsPatch.and.returnValue(of({ note: 'Saved.' })),
+      () => apiSpy.apiRecursiveSettingsPatch.mockReturnValue(of({ note: 'Saved.' })),
       { rootHintServersOverride: [{ name: 'a.root.test.', addresses: ['192.0.2.1'] }] },
     );
 
     fixture.componentInstance.removeRootHintServer(0);
     await fixture.componentInstance.save();
 
-    expect(apiSpy.apiRecursiveSettingsPatch).toHaveBeenCalledOnceWith({
+    expect(apiSpy.apiRecursiveSettingsPatch).toHaveBeenCalledExactlyOnceWith({
       body: { rootHintServersOverride: [] },
     });
   });
@@ -284,30 +282,30 @@ describe('RecursiveSettingsComponent', () => {
 
   it('save() leaves an unchanged Insecure domain list out', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiRecursiveSettingsPatch.and.returnValue(of({ note: 'Saved.' }));
+      apiSpy.apiRecursiveSettingsPatch.mockReturnValue(of({ note: 'Saved.' }));
     });
 
     fixture.componentInstance.form.patchValue({ enableRecursion: true });
     await fixture.componentInstance.save();
 
-    const body = apiSpy.apiRecursiveSettingsPatch.calls.mostRecent().args[0].body;
-    expect('insecureDomains' in body).toBeFalse();
-    expect('insecureDomainsText' in body).toBeFalse();
+    const body = apiSpy.apiRecursiveSettingsPatch.mock.lastCall![0].body;
+    expect('insecureDomains' in body).toBe(false);
+    expect('insecureDomainsText' in body).toBe(false);
   });
 
   it('save() sends an edited Insecure domain list and marks it custom', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiRecursiveSettingsPatch.and.returnValue(of({ note: 'Saved.' }));
+      apiSpy.apiRecursiveSettingsPatch.mockReturnValue(of({ note: 'Saved.' }));
     });
     const component = fixture.componentInstance;
 
     component.form.controls.insecureDomainsText.setValue('home.arpa\nCorp.Example.\n');
     await component.save();
 
-    expect(apiSpy.apiRecursiveSettingsPatch).toHaveBeenCalledOnceWith({
+    expect(apiSpy.apiRecursiveSettingsPatch).toHaveBeenCalledExactlyOnceWith({
       body: { insecureDomains: ['home.arpa', 'corp.example'] },
     });
-    expect(component.insecureDomainsCustom()).toBeTrue();
+    expect(component.insecureDomainsCustom()).toBe(true);
 
     // A second save without a change sends nothing: Save is disabled and the call is refused.
     await component.save();
@@ -316,24 +314,24 @@ describe('RecursiveSettingsComponent', () => {
 
   it('save() can send an empty Insecure domain list', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiRecursiveSettingsPatch.and.returnValue(of({ note: 'Saved.' }));
+      apiSpy.apiRecursiveSettingsPatch.mockReturnValue(of({ note: 'Saved.' }));
     });
 
     fixture.componentInstance.form.controls.insecureDomainsText.setValue('');
     await fixture.componentInstance.save();
 
-    expect(apiSpy.apiRecursiveSettingsPatch).toHaveBeenCalledOnceWith({
+    expect(apiSpy.apiRecursiveSettingsPatch).toHaveBeenCalledExactlyOnceWith({
       body: { insecureDomains: [] },
     });
   });
 
   it('Restore defaults refills the editor and a save then sends null', async () => {
     const fixture = await createComponent(
-      () => apiSpy.apiRecursiveSettingsPatch.and.returnValue(of({ note: 'Saved.' })),
+      () => apiSpy.apiRecursiveSettingsPatch.mockReturnValue(of({ note: 'Saved.' })),
       { insecureDomains: ['corp.example'], useCustomInsecureDomains: true },
     );
     const component = fixture.componentInstance;
-    expect(component.insecureDomainsCustom()).toBeTrue();
+    expect(component.insecureDomainsCustom()).toBe(true);
 
     const button: HTMLButtonElement = fixture.nativeElement.querySelector(
       '[data-action="restore-insecure-domains"]',
@@ -343,15 +341,15 @@ describe('RecursiveSettingsComponent', () => {
 
     await component.save();
 
-    expect(apiSpy.apiRecursiveSettingsPatch).toHaveBeenCalledOnceWith({
+    expect(apiSpy.apiRecursiveSettingsPatch).toHaveBeenCalledExactlyOnceWith({
       body: { insecureDomains: null },
     });
-    expect(component.insecureDomainsCustom()).toBeFalse();
+    expect(component.insecureDomainsCustom()).toBe(false);
   });
 
   it('editing after Restore defaults sends the edited list, not null', async () => {
     const fixture = await createComponent(
-      () => apiSpy.apiRecursiveSettingsPatch.and.returnValue(of({ note: 'Saved.' })),
+      () => apiSpy.apiRecursiveSettingsPatch.mockReturnValue(of({ note: 'Saved.' })),
       { insecureDomains: ['corp.example'], useCustomInsecureDomains: true },
     );
     const component = fixture.componentInstance;
@@ -360,7 +358,7 @@ describe('RecursiveSettingsComponent', () => {
     component.form.controls.insecureDomainsText.setValue('internal');
     await component.save();
 
-    expect(apiSpy.apiRecursiveSettingsPatch).toHaveBeenCalledOnceWith({
+    expect(apiSpy.apiRecursiveSettingsPatch).toHaveBeenCalledExactlyOnceWith({
       body: { insecureDomains: ['internal'] },
     });
   });

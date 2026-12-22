@@ -43,9 +43,7 @@ describe('DeviceIconPickerComponent', () => {
     await createHost();
     // An icon the picker offers but `coreUiIcons` (the list the app registers) lacks renders blank.
     for (const option of DEVICE_ICON_CATALOG) {
-      expect((coreUiIcons as Record<string, unknown>)[option.icon])
-        .withContext(option.icon)
-        .toBeDefined();
+      expect((coreUiIcons as Record<string, unknown>)[option.icon], option.icon).toBeDefined();
     }
     expect(TestBed.inject(IconSetService)).toBeTruthy();
   });
@@ -62,7 +60,7 @@ describe('DeviceIconPickerComponent', () => {
 
     (element.querySelector('[data-icon-key="Router"]') as HTMLButtonElement).click();
     expect(fixture.componentInstance.control.value).toBe(DnsClientDeviceIconEnum.Router);
-    expect(fixture.componentInstance.control.touched).toBeTrue();
+    expect(fixture.componentInstance.control.touched).toBe(true);
   });
 
   it('maps "Automatic" to null and names the vendor suggestion on it', async () => {

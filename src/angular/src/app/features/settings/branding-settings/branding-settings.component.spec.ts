@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -25,19 +26,16 @@ function fileSelectedEvent(file: File | null): Event {
  */
 describe('BrandingSettingsComponent', () => {
   let apiSpy: {
-    apiBrandingSettingsGet: jasmine.Spy;
-    apiBrandingSettingsPatch: jasmine.Spy;
+    apiBrandingSettingsGet: Mock;
+    apiBrandingSettingsPatch: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent(configureApi?: () => void) {
-    apiSpy = jasmine.createSpyObj('BrandingSettingsService', [
-      'apiBrandingSettingsGet',
-      'apiBrandingSettingsPatch',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    apiSpy = { apiBrandingSettingsGet: vi.fn(), apiBrandingSettingsPatch: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    apiSpy.apiBrandingSettingsGet.and.returnValue(
+    apiSpy.apiBrandingSettingsGet.mockReturnValue(
       of({
         siteTitle: null,
         logoDataUri: null,
@@ -68,13 +66,13 @@ describe('BrandingSettingsComponent', () => {
 
     expect(apiSpy.apiBrandingSettingsGet).toHaveBeenCalled();
     expect(fixture.componentInstance.form.controls.hostnameString.value).toBe('dns-server');
-    expect(fixture.componentInstance.form.controls.enableChaosVersionQueries.value).toBeFalse();
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.form.controls.enableChaosVersionQueries.value).toBe(false);
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('save() PATCHes the full form, then surfaces the hot-reload note', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiBrandingSettingsPatch.and.returnValue(
+      apiSpy.apiBrandingSettingsPatch.mockReturnValue(
         of({ note: 'Written to the configuration file. ... takes effect immediately.' }),
       );
     });
@@ -87,27 +85,27 @@ describe('BrandingSettingsComponent', () => {
     await fixture.componentInstance.save();
 
     expect(apiSpy.apiBrandingSettingsPatch).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({
+      body: expect.objectContaining({
         siteTitle: 'Acme Corp DNS',
         hostnameString: 'acme-ns1',
         enableChaosVersionQueries: true,
       }),
     });
     expect(notificationSpy.success).toHaveBeenCalledWith(
-      jasmine.stringContaining('takes effect immediately'),
+      expect.stringContaining('takes effect immediately'),
     );
   });
 
   it('save() sends an explicit null siteTitle when the field is left blank', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiBrandingSettingsPatch.and.returnValue(of({ note: 'ok' }));
+      apiSpy.apiBrandingSettingsPatch.mockReturnValue(of({ note: 'ok' }));
     });
 
     fixture.componentInstance.form.patchValue({ siteTitle: '   ' });
     await fixture.componentInstance.save();
 
     expect(apiSpy.apiBrandingSettingsPatch).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({ siteTitle: null }),
+      body: expect.objectContaining({ siteTitle: null }),
     });
   });
 
@@ -116,13 +114,13 @@ describe('BrandingSettingsComponent', () => {
 
     fixture.componentInstance.form.patchValue({ hostnameString: '' });
 
-    expect(fixture.componentInstance.form.controls.hostnameString.valid).toBeFalse();
-    expect(fixture.componentInstance.form.invalid).toBeTrue();
+    expect(fixture.componentInstance.form.controls.hostnameString.valid).toBe(false);
+    expect(fixture.componentInstance.form.invalid).toBe(true);
   });
 
   it('shows an error message when saving fails', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiBrandingSettingsPatch.and.returnValue(
+      apiSpy.apiBrandingSettingsPatch.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 400, error: 'bad value' })),
       );
     });
@@ -141,7 +139,7 @@ describe('BrandingSettingsComponent', () => {
 
       const logoDataUri = fixture.componentInstance.form.controls.logoDataUri.value;
       expect(logoDataUri).toContain('data:image/png;base64,');
-      expect(fixture.componentInstance.form.controls.logoDataUri.dirty).toBeTrue();
+      expect(fixture.componentInstance.form.controls.logoDataUri.dirty).toBe(true);
       expect(fixture.componentInstance.logoFileError()).toBeNull();
     });
 
@@ -171,7 +169,7 @@ describe('BrandingSettingsComponent', () => {
       fixture.componentInstance.removeLogo();
 
       expect(fixture.componentInstance.form.controls.logoDataUri.value).toBeNull();
-      expect(fixture.componentInstance.form.controls.logoDataUri.dirty).toBeTrue();
+      expect(fixture.componentInstance.form.controls.logoDataUri.dirty).toBe(true);
     });
   });
 });

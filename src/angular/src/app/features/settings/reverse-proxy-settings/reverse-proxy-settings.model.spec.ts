@@ -40,13 +40,13 @@ describe('reverse-proxy-settings.model', () => {
       const result = buildSharedSecretPatchField('');
 
       expect(result).toEqual({});
-      expect('sharedSecret' in result).toBeFalse();
+      expect('sharedSecret' in result).toBe(false);
     });
 
     it('omits the sharedSecret key entirely when the field is only whitespace', () => {
       const result = buildSharedSecretPatchField('   ');
 
-      expect('sharedSecret' in result).toBeFalse();
+      expect('sharedSecret' in result).toBe(false);
     });
 
     it('includes the sharedSecret key when the caller actually typed a new value', () => {

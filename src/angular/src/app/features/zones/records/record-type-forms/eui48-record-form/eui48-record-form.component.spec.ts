@@ -20,18 +20,18 @@ describe('Eui48RecordFormComponent', () => {
   });
 
   it('starts invalid with an empty identifier', () => {
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('accepts a well-formed MAC address and round-trips it as base64 through getData()', () => {
     component.form.controls.identifierMac.setValue('00:1a:2b:3c:4d:5e');
-    expect(component.form.valid).toBeTrue();
+    expect(component.form.valid).toBe(true);
     expect(component.getData()).toEqual({ identifier: macToBase64('00:1a:2b:3c:4d:5e') });
   });
 
   it('rejects a malformed MAC address', () => {
     component.form.controls.identifierMac.setValue('not-a-mac');
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('patches the form from a supplied initialData input, decoding base64 back to MAC form', () => {

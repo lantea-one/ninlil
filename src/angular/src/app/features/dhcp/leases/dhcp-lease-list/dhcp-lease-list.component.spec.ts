@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -23,13 +24,13 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('DhcpLeaseListComponent', () => {
   let leasesApiSpy: {
-    apiDhcpLeasesGet: jasmine.Spy;
-    apiDhcpLeasesIdReleasePost: jasmine.Spy;
-    apiDhcpLeasesIdReservationPost: jasmine.Spy;
+    apiDhcpLeasesGet: Mock;
+    apiDhcpLeasesIdReleasePost: Mock;
+    apiDhcpLeasesIdReservationPost: Mock;
   };
-  let scopesApiSpy: { apiDhcpScopesGet: jasmine.Spy };
-  let authServiceSpy: { hasPermission: jasmine.Spy };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let scopesApiSpy: { apiDhcpScopesGet: Mock };
+  let authServiceSpy: { hasPermission: Mock };
+  let notificationSpy: { success: Mock; error: Mock };
 
   /** Creates the lease view with independent release and scope write permissions. */
   async function createComponent(
@@ -37,26 +38,26 @@ describe('DhcpLeaseListComponent', () => {
     canReserve = canManage,
     canReadScopes = canReserve,
   ) {
-    leasesApiSpy = jasmine.createSpyObj('DhcpLeasesService', [
-      'apiDhcpLeasesGet',
-      'apiDhcpLeasesIdReleasePost',
-      'apiDhcpLeasesIdReservationPost',
-    ]);
-    scopesApiSpy = jasmine.createSpyObj('DhcpScopesService', ['apiDhcpScopesGet']);
-    authServiceSpy = jasmine.createSpyObj('AuthService', ['hasPermission']);
-    authServiceSpy.hasPermission.and.callFake((permission: string) =>
+    leasesApiSpy = {
+      apiDhcpLeasesGet: vi.fn(),
+      apiDhcpLeasesIdReleasePost: vi.fn(),
+      apiDhcpLeasesIdReservationPost: vi.fn(),
+    };
+    scopesApiSpy = { apiDhcpScopesGet: vi.fn() };
+    authServiceSpy = { hasPermission: vi.fn() };
+    authServiceSpy.hasPermission.mockImplementation((permission: string) =>
       permission === 'dhcpleases:manage'
         ? canManage
         : permission === 'dhcpscopes:read'
           ? canReadScopes
           : canReserve,
     );
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    scopesApiSpy.apiDhcpScopesGet.and.returnValue(
+    scopesApiSpy.apiDhcpScopesGet.mockReturnValue(
       of({ items: [{ id: 'scope-1', name: 'lan' }], skip: 0, take: 200, totalCount: 1 }),
     );
-    leasesApiSpy.apiDhcpLeasesGet.and.returnValue(
+    leasesApiSpy.apiDhcpLeasesGet.mockReturnValue(
       of({
         items: [
           {
@@ -132,19 +133,19 @@ describe('DhcpLeaseListComponent', () => {
   });
 
   it("shows the prefixLength column and carries a Prefix Delegation lease's own value through", async () => {
-    leasesApiSpy = jasmine.createSpyObj('DhcpLeasesService', [
-      'apiDhcpLeasesGet',
-      'apiDhcpLeasesIdReleasePost',
-      'apiDhcpLeasesIdReservationPost',
-    ]);
-    scopesApiSpy = jasmine.createSpyObj('DhcpScopesService', ['apiDhcpScopesGet']);
-    authServiceSpy = jasmine.createSpyObj('AuthService', ['hasPermission']);
-    authServiceSpy.hasPermission.and.returnValue(true);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
-    scopesApiSpy.apiDhcpScopesGet.and.returnValue(
+    leasesApiSpy = {
+      apiDhcpLeasesGet: vi.fn(),
+      apiDhcpLeasesIdReleasePost: vi.fn(),
+      apiDhcpLeasesIdReservationPost: vi.fn(),
+    };
+    scopesApiSpy = { apiDhcpScopesGet: vi.fn() };
+    authServiceSpy = { hasPermission: vi.fn() };
+    authServiceSpy.hasPermission.mockReturnValue(true);
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
+    scopesApiSpy.apiDhcpScopesGet.mockReturnValue(
       of({ items: [{ id: 'scope-1', name: 'prefixes' }], skip: 0, take: 200, totalCount: 1 }),
     );
-    leasesApiSpy.apiDhcpLeasesGet.and.returnValue(
+    leasesApiSpy.apiDhcpLeasesGet.mockReturnValue(
       of({
         items: [
           {
@@ -197,12 +198,12 @@ describe('DhcpLeaseListComponent', () => {
     const fixture = await createComponent(false, true);
     const page: HTMLElement = fixture.nativeElement;
     expect(page.querySelector('button[aria-label^="Release "]')).toBeNull();
-    leasesApiSpy.apiDhcpLeasesIdReservationPost.and.returnValue(
+    leasesApiSpy.apiDhcpLeasesIdReservationPost.mockReturnValue(
       of({ id: 'reservation-1', scopeId: 'scope-1' }),
     );
     const button = page.querySelector<HTMLButtonElement>('button[aria-label^="Reserve "]');
 
-    expect(button).withContext('The active address can be reserved').not.toBeNull();
+    expect(button, 'The active address can be reserved').not.toBeNull();
     if (!button) return;
     button.click();
     expect(leasesApiSpy.apiDhcpLeasesIdReservationPost).not.toHaveBeenCalled();
@@ -212,10 +213,13 @@ describe('DhcpLeaseListComponent', () => {
     await flushMicrotasks();
     fixture.detectChanges();
 
-    expect(leasesApiSpy.apiDhcpLeasesIdReservationPost).toHaveBeenCalledOnceWith({ id: 'lease-1' });
-    expect(page.querySelector('a[href="/dhcp-scopes/scope-1/reservations/reservation-1/edit"]'))
-      .withContext('The created reservation can be opened')
-      .not.toBeNull();
+    expect(leasesApiSpy.apiDhcpLeasesIdReservationPost).toHaveBeenCalledExactlyOnceWith({
+      id: 'lease-1',
+    });
+    expect(
+      page.querySelector('a[href="/dhcp-scopes/scope-1/reservations/reservation-1/edit"]'),
+      'The created reservation can be opened',
+    ).not.toBeNull();
   });
 
   it('offers Reserve without requesting a scope list when scope read is absent', async () => {
@@ -263,7 +267,7 @@ describe('DhcpLeaseListComponent', () => {
     it(`reports status ${status} from the reservation endpoint and clears the pending action`, async () => {
       const fixture = await createComponent();
       const component = fixture.componentInstance;
-      leasesApiSpy.apiDhcpLeasesIdReservationPost.and.returnValue(
+      leasesApiSpy.apiDhcpLeasesIdReservationPost.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status })),
       );
 
@@ -279,7 +283,7 @@ describe('DhcpLeaseListComponent', () => {
 
   it('release() confirms first, then calls the release endpoint and replaces the lease row', async () => {
     const fixture = await createComponent();
-    leasesApiSpy.apiDhcpLeasesIdReleasePost.and.returnValue(
+    leasesApiSpy.apiDhcpLeasesIdReleasePost.mockReturnValue(
       of({
         id: 'lease-1',
         protocolVersion: 'IPv4',
@@ -316,7 +320,7 @@ describe('DhcpLeaseListComponent', () => {
 
   it('release() reports an error via the notification service when the endpoint fails', async () => {
     const fixture = await createComponent();
-    leasesApiSpy.apiDhcpLeasesIdReleasePost.and.returnValue(throwError(() => new Error('boom')));
+    leasesApiSpy.apiDhcpLeasesIdReleasePost.mockReturnValue(throwError(() => new Error('boom')));
 
     const releasePromise = fixture.componentInstance.release(fixture.componentInstance.leases()[0]);
     await flushMicrotasks();

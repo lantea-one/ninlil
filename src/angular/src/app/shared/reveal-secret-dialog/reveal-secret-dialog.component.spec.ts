@@ -1,3 +1,4 @@
+import type { Mocked } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Clipboard } from '@angular/cdk/clipboard';
 import {
@@ -11,10 +12,10 @@ import {
  */
 describe('RevealSecretDialogComponent', () => {
   let fixture: ComponentFixture<RevealSecretDialogComponent>;
-  let clipboardSpy: jasmine.SpyObj<Clipboard>;
+  let clipboardSpy: Mocked<Pick<Clipboard, 'copy'>>;
 
   async function createWith(data: RevealSecretDialogData, visible = true): Promise<void> {
-    clipboardSpy = jasmine.createSpyObj('Clipboard', ['copy']);
+    clipboardSpy = { copy: vi.fn() };
 
     await TestBed.configureTestingModule({
       imports: [RevealSecretDialogComponent],
@@ -98,8 +99,8 @@ describe('RevealSecretDialogComponent', () => {
       secrets: [{ label: 'Shared secret', value: 'c29tZS1zZWNyZXQ=' }],
     });
 
-    const visibleChangeSpy = jasmine.createSpy('visibleChange');
-    const closedSpy = jasmine.createSpy('closed');
+    const visibleChangeSpy = vi.fn();
+    const closedSpy = vi.fn();
     fixture.componentInstance.visibleChange.subscribe(visibleChangeSpy);
     fixture.componentInstance.closed.subscribe(closedSpy);
 

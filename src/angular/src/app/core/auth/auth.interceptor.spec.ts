@@ -2,6 +2,8 @@ import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import type { Mock, MockInstance } from 'vitest';
 import { authInterceptor } from './auth.interceptor';
 import { AuthService } from './auth.service';
 
@@ -14,11 +16,11 @@ import { AuthService } from './auth.service';
 describe('authInterceptor', () => {
   let httpClient: HttpClient;
   let httpMock: HttpTestingController;
-  let authServiceFake: { accessToken: string | null; refresh: jasmine.Spy };
-  let navigateByUrlSpy: jasmine.Spy;
+  let authServiceFake: { accessToken: string | null; refresh: Mock<AuthService['refresh']> };
+  let navigateByUrlSpy: MockInstance<Router['navigateByUrl']>;
 
   beforeEach(() => {
-    authServiceFake = { accessToken: null, refresh: jasmine.createSpy('refresh') };
+    authServiceFake = { accessToken: null, refresh: vi.fn<AuthService['refresh']>() };
 
     TestBed.configureTestingModule({
       providers: [
@@ -30,7 +32,7 @@ describe('authInterceptor', () => {
 
     httpClient = TestBed.inject(HttpClient);
     httpMock = TestBed.inject(HttpTestingController);
-    navigateByUrlSpy = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    navigateByUrlSpy = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
   });
 
   afterEach(() => httpMock.verify());
@@ -49,7 +51,7 @@ describe('authInterceptor', () => {
     httpClient.get('/api/zones').subscribe();
 
     const request = httpMock.expectOne('/api/zones');
-    expect(request.request.headers.has('Authorization')).toBeFalse();
+    expect(request.request.headers.has('Authorization')).toBe(false);
     request.flush({});
   });
 
@@ -59,7 +61,7 @@ describe('authInterceptor', () => {
     httpClient.post('/api/auth/login', {}).subscribe();
 
     const request = httpMock.expectOne('/api/auth/login');
-    expect(request.request.headers.has('Authorization')).toBeFalse();
+    expect(request.request.headers.has('Authorization')).toBe(false);
     request.flush({});
   });
 
@@ -73,106 +75,81 @@ describe('authInterceptor', () => {
     request.flush({});
   });
 
-  it('attempts a silent refresh for a 401 from /api/auth/two-factor/..., unlike a true anonymous /api/auth/ endpoint', (done) => {
+  it('attempts a silent refresh for a 401 from /api/auth/two-factor/..., unlike a true anonymous /api/auth/ endpoint', async () => {
     authServiceFake.accessToken = 'expired-access-token';
-    authServiceFake.refresh.and.callFake(async () => {
+    authServiceFake.refresh.mockImplementation(async () => {
       authServiceFake.accessToken = 'fresh-access-token';
       return true;
     });
 
-    httpClient.get('/api/auth/two-factor/status').subscribe({
-      next: () => {
-        expect(authServiceFake.refresh).toHaveBeenCalledTimes(1);
-        done();
-      },
-    });
+    const response = firstValueFrom(httpClient.get('/api/auth/two-factor/status'));
 
     const firstAttempt = httpMock.expectOne('/api/auth/two-factor/status');
     firstAttempt.flush('unauthorized', { status: 401, statusText: 'Unauthorized' });
 
-    Promise.resolve()
-      .then(() => Promise.resolve())
-      .then(() => {
-        const retriedAttempt = httpMock.expectOne('/api/auth/two-factor/status');
-        expect(retriedAttempt.request.headers.get('Authorization')).toBe(
-          'Bearer fresh-access-token',
-        );
-        retriedAttempt.flush({});
-      });
+    // The interceptor sends the retry when the refresh promise resolves.
+    await Promise.resolve();
+    const retriedAttempt = httpMock.expectOne('/api/auth/two-factor/status');
+    expect(retriedAttempt.request.headers.get('Authorization')).toBe('Bearer fresh-access-token');
+    retriedAttempt.flush({});
+
+    await expect(response).resolves.toEqual({});
+    expect(authServiceFake.refresh).toHaveBeenCalledTimes(1);
   });
 
-  it('silently refreshes and retries once after a 401 on a non-auth request', (done) => {
+  it('silently refreshes and retries once after a 401 on a non-auth request', async () => {
     authServiceFake.accessToken = 'expired-access-token';
-    authServiceFake.refresh.and.callFake(async () => {
+    authServiceFake.refresh.mockImplementation(async () => {
       authServiceFake.accessToken = 'fresh-access-token';
       return true;
     });
 
-    httpClient.get('/api/zones').subscribe({
-      next: (body) => {
-        expect(body).toEqual({ ok: true });
-        expect(authServiceFake.refresh).toHaveBeenCalledTimes(1);
-        expect(navigateByUrlSpy).not.toHaveBeenCalled();
-        done();
-      },
-    });
+    const response = firstValueFrom(httpClient.get('/api/zones'));
 
     const firstAttempt = httpMock.expectOne('/api/zones');
     expect(firstAttempt.request.headers.get('Authorization')).toBe('Bearer expired-access-token');
     firstAttempt.flush('unauthorized', { status: 401, statusText: 'Unauthorized' });
 
-    // The retry is sent once the fake refresh's promise resolves. This test is not fakeAsync,
-    // so the second expectOne waits a couple of microtasks with Promise.resolve().then().
-    Promise.resolve()
-      .then(() => Promise.resolve())
-      .then(() => {
-        const retriedAttempt = httpMock.expectOne('/api/zones');
-        expect(retriedAttempt.request.headers.get('Authorization')).toBe(
-          'Bearer fresh-access-token',
-        );
-        retriedAttempt.flush({ ok: true });
-      });
+    await Promise.resolve();
+    const retriedAttempt = httpMock.expectOne('/api/zones');
+    expect(retriedAttempt.request.headers.get('Authorization')).toBe('Bearer fresh-access-token');
+    retriedAttempt.flush({ ok: true });
+
+    await expect(response).resolves.toEqual({ ok: true });
+    expect(authServiceFake.refresh).toHaveBeenCalledTimes(1);
+    expect(navigateByUrlSpy).not.toHaveBeenCalled();
   });
 
-  it('routes to /login and gives up when the silent refresh itself fails', (done) => {
+  it('routes to /login and gives up when the silent refresh itself fails', async () => {
     authServiceFake.accessToken = 'expired-access-token';
-    authServiceFake.refresh.and.resolveTo(false);
+    authServiceFake.refresh.mockResolvedValue(false);
 
-    httpClient.get('/api/zones').subscribe({
-      error: () => {
-        expect(navigateByUrlSpy).toHaveBeenCalledWith('/login');
-        done();
-      },
-    });
-
+    const response = firstValueFrom(httpClient.get('/api/zones'));
     const request = httpMock.expectOne('/api/zones');
     request.flush('unauthorized', { status: 401, statusText: 'Unauthorized' });
+
+    await expect(response).rejects.toMatchObject({ status: 401 });
+    expect(navigateByUrlSpy).toHaveBeenCalledWith('/login');
   });
 
-  it('never attempts a refresh or routes to /login for a 401 on a request that was already anonymous (no access token attached)', (done) => {
+  it('never attempts a refresh or routes to /login for a 401 on a request that was already anonymous (no access token attached)', async () => {
     // No access token: this is a startup call such as BrandingService.initialize() made before
     // sign-in. Redirecting here would pull a visitor off /forgot-password or /reset-password.
-    httpClient.get('/api/branding-settings/effective').subscribe({
-      error: () => {
-        expect(authServiceFake.refresh).not.toHaveBeenCalled();
-        expect(navigateByUrlSpy).not.toHaveBeenCalled();
-        done();
-      },
-    });
-
+    const response = firstValueFrom(httpClient.get('/api/branding-settings/effective'));
     const request = httpMock.expectOne('/api/branding-settings/effective');
     request.flush('unauthorized', { status: 401, statusText: 'Unauthorized' });
+
+    await expect(response).rejects.toMatchObject({ status: 401 });
+    expect(authServiceFake.refresh).not.toHaveBeenCalled();
+    expect(navigateByUrlSpy).not.toHaveBeenCalled();
   });
 
-  it('never attempts a refresh for a 401 returned by an /api/auth/ endpoint itself', (done) => {
-    httpClient.post('/api/auth/login', {}).subscribe({
-      error: () => {
-        expect(authServiceFake.refresh).not.toHaveBeenCalled();
-        done();
-      },
-    });
-
+  it('never attempts a refresh for a 401 returned by an /api/auth/ endpoint itself', async () => {
+    const response = firstValueFrom(httpClient.post('/api/auth/login', {}));
     const request = httpMock.expectOne('/api/auth/login');
     request.flush('bad credentials', { status: 401, statusText: 'Unauthorized' });
+
+    await expect(response).rejects.toMatchObject({ status: 401 });
+    expect(authServiceFake.refresh).not.toHaveBeenCalled();
   });
 });

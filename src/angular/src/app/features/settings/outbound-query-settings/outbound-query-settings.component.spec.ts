@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NEVER, of, throwError } from 'rxjs';
@@ -15,19 +16,16 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('OutboundQuerySettingsComponent', () => {
   let apiSpy: {
-    apiOutboundQuerySettingsGet: jasmine.Spy;
-    apiOutboundQuerySettingsPatch: jasmine.Spy;
+    apiOutboundQuerySettingsGet: Mock;
+    apiOutboundQuerySettingsPatch: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent(configureApi?: () => void) {
-    apiSpy = jasmine.createSpyObj('OutboundQuerySettingsService', [
-      'apiOutboundQuerySettingsGet',
-      'apiOutboundQuerySettingsPatch',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    apiSpy = { apiOutboundQuerySettingsGet: vi.fn(), apiOutboundQuerySettingsPatch: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    apiSpy.apiOutboundQuerySettingsGet.and.returnValue(
+    apiSpy.apiOutboundQuerySettingsGet.mockReturnValue(
       of({
         enableSourcePortPool: false,
         poolSizePerAddressFamily: 128,
@@ -55,22 +53,22 @@ describe('OutboundQuerySettingsComponent', () => {
     const fixture = await createComponent();
 
     expect(apiSpy.apiOutboundQuerySettingsGet).toHaveBeenCalled();
-    expect(fixture.componentInstance.form.controls.enableSourcePortPool.value).toBeFalse();
+    expect(fixture.componentInstance.form.controls.enableSourcePortPool.value).toBe(false);
     expect(fixture.componentInstance.form.controls.excludedSourcePortsText.value).toBe('51820');
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('defaults the source-port pool to off until settings load', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiOutboundQuerySettingsGet.and.returnValue(NEVER);
+      apiSpy.apiOutboundQuerySettingsGet.mockReturnValue(NEVER);
     });
 
-    expect(fixture.componentInstance.form.controls.enableSourcePortPool.value).toBeFalse();
+    expect(fixture.componentInstance.form.controls.enableSourcePortPool.value).toBe(false);
   });
 
   it('save() splits the excluded-ports textarea into a trimmed, numeric array', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiOutboundQuerySettingsPatch.and.returnValue(of({ note: 'ok' }));
+      apiSpy.apiOutboundQuerySettingsPatch.mockReturnValue(of({ note: 'ok' }));
     });
 
     fixture.componentInstance.form.patchValue({
@@ -79,13 +77,13 @@ describe('OutboundQuerySettingsComponent', () => {
     await fixture.componentInstance.save();
 
     expect(apiSpy.apiOutboundQuerySettingsPatch).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({ excludedSourcePorts: [51820, 5353] }),
+      body: expect.objectContaining({ excludedSourcePorts: [51820, 5353] }),
     });
   });
 
   it('shows an error message when saving fails', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiOutboundQuerySettingsPatch.and.returnValue(
+      apiSpy.apiOutboundQuerySettingsPatch.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 400, error: 'bad value' })),
       );
     });

@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -26,27 +27,27 @@ describe('ClientGroupListAssignmentListComponent', () => {
   beforeEach(() => (deniedPermissions = []));
 
   let listAssignmentsApiSpy: {
-    apiClientGroupsGroupIdListAssignmentsGet: jasmine.Spy;
-    apiClientGroupsGroupIdListAssignmentsIdDelete: jasmine.Spy;
+    apiClientGroupsGroupIdListAssignmentsGet: Mock;
+    apiClientGroupsGroupIdListAssignmentsIdDelete: Mock;
   };
-  let clientGroupsApiSpy: { apiClientGroupsIdGet: jasmine.Spy };
-  let filterListsApiSpy: { apiFilterListsGet: jasmine.Spy };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let clientGroupsApiSpy: { apiClientGroupsIdGet: Mock };
+  let filterListsApiSpy: { apiFilterListsGet: Mock };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent() {
-    listAssignmentsApiSpy = jasmine.createSpyObj('ClientGroupListAssignmentsService', [
-      'apiClientGroupsGroupIdListAssignmentsGet',
-      'apiClientGroupsGroupIdListAssignmentsIdDelete',
-    ]);
-    clientGroupsApiSpy = jasmine.createSpyObj('ClientGroupsService', ['apiClientGroupsIdGet']);
-    filterListsApiSpy = jasmine.createSpyObj('FilterListsService', ['apiFilterListsGet']);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    listAssignmentsApiSpy = {
+      apiClientGroupsGroupIdListAssignmentsGet: vi.fn(),
+      apiClientGroupsGroupIdListAssignmentsIdDelete: vi.fn(),
+    };
+    clientGroupsApiSpy = { apiClientGroupsIdGet: vi.fn() };
+    filterListsApiSpy = { apiFilterListsGet: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    clientGroupsApiSpy.apiClientGroupsIdGet.and.returnValue(of({ id: 'group-1', name: 'lan' }));
-    filterListsApiSpy.apiFilterListsGet.and.returnValue(
+    clientGroupsApiSpy.apiClientGroupsIdGet.mockReturnValue(of({ id: 'group-1', name: 'lan' }));
+    filterListsApiSpy.apiFilterListsGet.mockReturnValue(
       of({ items: [{ id: 'list-1', name: 'threat-intel' }], skip: 0, take: 500, totalCount: 1 }),
     );
-    listAssignmentsApiSpy.apiClientGroupsGroupIdListAssignmentsGet.and.returnValue(
+    listAssignmentsApiSpy.apiClientGroupsGroupIdListAssignmentsGet.mockReturnValue(
       of({
         items: [{ id: 'assignment-1', clientGroupId: 'group-1', listId: 'list-1' }],
         skip: 0,
@@ -70,7 +71,7 @@ describe('ClientGroupListAssignmentListComponent', () => {
       ],
     }).compileComponents();
 
-    spyOn(TestBed.inject(AuthService), 'hasPermission').and.callFake(
+    vi.spyOn(TestBed.inject(AuthService), 'hasPermission').mockImplementation(
       (permission: string) => !deniedPermissions.includes(permission),
     );
     const fixture = TestBed.createComponent(ClientGroupListAssignmentListComponent);
@@ -101,7 +102,7 @@ describe('ClientGroupListAssignmentListComponent', () => {
 
   it('deleteAssignment() removes and reloads once confirmed', async () => {
     const fixture = await createComponent();
-    listAssignmentsApiSpy.apiClientGroupsGroupIdListAssignmentsIdDelete.and.returnValue(
+    listAssignmentsApiSpy.apiClientGroupsGroupIdListAssignmentsIdDelete.mockReturnValue(
       of(undefined),
     );
 

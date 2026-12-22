@@ -17,7 +17,7 @@ describe('SoaRecordFormComponent', () => {
   });
 
   it('starts invalid with an empty primary name server and mailbox', () => {
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('defaults refresh/retry/expire/minimum TTL to sensible RFC 1035-style values', () => {
@@ -33,7 +33,7 @@ describe('SoaRecordFormComponent', () => {
       primaryNameServer: 'ns1.example.com.',
       responsiblePersonMailbox: 'admin.example.com.',
     });
-    expect(component.form.valid).toBeTrue();
+    expect(component.form.valid).toBe(true);
     expect(component.getData()).toEqual({
       primaryNameServer: 'ns1.example.com.',
       responsiblePersonMailbox: 'admin.example.com.',
@@ -47,10 +47,10 @@ describe('SoaRecordFormComponent', () => {
 
   it('rejects a serial value above 4294967295, the real 32-bit unsigned backend bound', () => {
     component.form.controls.serial.setValue(4294967296);
-    expect(component.form.controls.serial.hasError('max')).toBeTrue();
+    expect(component.form.controls.serial.hasError('max')).toBe(true);
 
     component.form.controls.serial.setValue(4294967295);
-    expect(component.form.controls.serial.hasError('max')).toBeFalse();
+    expect(component.form.controls.serial.hasError('max')).toBe(false);
   });
 
   it('patches every field from a supplied initialData input, for editing an existing SOA', () => {

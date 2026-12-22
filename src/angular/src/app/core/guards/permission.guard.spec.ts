@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { Router, RouterStateSnapshot, UrlTree } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
@@ -9,13 +10,13 @@ import { anyPermissionGuard, permissionGuard } from './permission.guard';
  * injection context with a fake `AuthService`.
  */
 describe('permissionGuard', () => {
-  let authServiceFake: { isAuthenticated: jasmine.Spy; hasPermission: jasmine.Spy };
+  let authServiceFake: { isAuthenticated: Mock; hasPermission: Mock };
   let router: Router;
 
   beforeEach(() => {
     authServiceFake = {
-      isAuthenticated: jasmine.createSpy('isAuthenticated'),
-      hasPermission: jasmine.createSpy('hasPermission'),
+      isAuthenticated: vi.fn(),
+      hasPermission: vi.fn(),
     };
 
     TestBed.configureTestingModule({
@@ -26,7 +27,7 @@ describe('permissionGuard', () => {
   });
 
   it('redirects to /login when the caller is not signed in at all', () => {
-    authServiceFake.isAuthenticated.and.returnValue(false);
+    authServiceFake.isAuthenticated.mockReturnValue(false);
 
     const guard = permissionGuard('zones:read');
     const result = TestBed.runInInjectionContext(() =>
@@ -38,8 +39,8 @@ describe('permissionGuard', () => {
   });
 
   it('redirects to /forbidden when signed in but lacking the required permission', () => {
-    authServiceFake.isAuthenticated.and.returnValue(true);
-    authServiceFake.hasPermission.and.returnValue(false);
+    authServiceFake.isAuthenticated.mockReturnValue(true);
+    authServiceFake.hasPermission.mockReturnValue(false);
 
     const guard = permissionGuard('zones:read');
     const result = TestBed.runInInjectionContext(() =>
@@ -51,20 +52,20 @@ describe('permissionGuard', () => {
   });
 
   it('allows navigation when signed in and holding the required permission', () => {
-    authServiceFake.isAuthenticated.and.returnValue(true);
-    authServiceFake.hasPermission.and.returnValue(true);
+    authServiceFake.isAuthenticated.mockReturnValue(true);
+    authServiceFake.hasPermission.mockReturnValue(true);
 
     const guard = permissionGuard('zones:read');
     const result = TestBed.runInInjectionContext(() =>
       guard({} as never, { url: '/zones' } as RouterStateSnapshot),
     );
 
-    expect(result).toBeTrue();
+    expect(result).toBe(true);
   });
 
   it('anyPermissionGuard allows navigation when any one of its permissions is held', () => {
-    authServiceFake.isAuthenticated.and.returnValue(true);
-    authServiceFake.hasPermission.and.callFake(
+    authServiceFake.isAuthenticated.mockReturnValue(true);
+    authServiceFake.hasPermission.mockImplementation(
       (permission: string) => permission === 'smtpsettings:read',
     );
 
@@ -73,12 +74,12 @@ describe('permissionGuard', () => {
       guard({} as never, { url: '/settings' } as RouterStateSnapshot),
     );
 
-    expect(result).toBeTrue();
+    expect(result).toBe(true);
   });
 
   it('anyPermissionGuard redirects to /forbidden when none of its permissions is held', () => {
-    authServiceFake.isAuthenticated.and.returnValue(true);
-    authServiceFake.hasPermission.and.returnValue(false);
+    authServiceFake.isAuthenticated.mockReturnValue(true);
+    authServiceFake.hasPermission.mockReturnValue(false);
 
     const guard = anyPermissionGuard(['presets:read', 'smtpsettings:read']);
     const result = TestBed.runInInjectionContext(() =>

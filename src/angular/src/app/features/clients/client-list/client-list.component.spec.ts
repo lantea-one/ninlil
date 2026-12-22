@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideCoreUiIcons } from '../../../core/icons/core-ui-icons';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
@@ -44,9 +45,7 @@ const DUAL_STACK_CLIENT: ClientDetail = {
   isDisabled: false,
   origin: DnsClientOriginEnum.Manual,
   isOnline: true,
-  // A getter, not a value computed when this file loads: Karma loads every spec file first and
-  // runs the tests minutes later on a slow CI runner, which would turn "5 min ago" into
-  // "9 min ago". Each read measures from the moment the test builds its component. The
+  // The specs may run long after this file loads. Each read measures from the moment the test builds its component. The
   // component takes its clock first and reads this getter while it maps the rows, so exactly five
   // minutes gives 299.999 seconds, which is "4 min ago", when the clock ticks in between. The extra
   // 30 seconds keep the result at "5 min ago".
@@ -112,14 +111,14 @@ describe('ClientListComponent', () => {
   beforeEach(() => (deniedPermissions = []));
 
   let clientsApiSpy: {
-    apiClientsGet: jasmine.Spy;
-    apiClientsSummaryGet: jasmine.Spy;
-    apiClientsIdPatch: jasmine.Spy;
-    apiClientsIdDelete: jasmine.Spy;
-    apiClientsIdAcknowledgePost: jasmine.Spy;
+    apiClientsGet: Mock;
+    apiClientsSummaryGet: Mock;
+    apiClientsIdPatch: Mock;
+    apiClientsIdDelete: Mock;
+    apiClientsIdAcknowledgePost: Mock;
   };
-  let clientGroupsApiSpy: { apiClientGroupsGet: jasmine.Spy };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let clientGroupsApiSpy: { apiClientGroupsGet: Mock };
+  let notificationSpy: { success: Mock; error: Mock };
 
   /** Configures the routed list with a spy-backed registry. */
   async function createComponent(
@@ -130,23 +129,23 @@ describe('ClientListComponent', () => {
       queryParams?: Record<string, string>;
     } = {},
   ) {
-    clientsApiSpy = jasmine.createSpyObj('ClientsService', [
-      'apiClientsGet',
-      'apiClientsSummaryGet',
-      'apiClientsIdPatch',
-      'apiClientsIdDelete',
-      'apiClientsIdAcknowledgePost',
-    ]);
-    clientsApiSpy.apiClientsIdAcknowledgePost.and.returnValue(of(undefined));
-    clientGroupsApiSpy = jasmine.createSpyObj('ClientGroupsService', ['apiClientGroupsGet']);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    clientsApiSpy = {
+      apiClientsGet: vi.fn(),
+      apiClientsSummaryGet: vi.fn(),
+      apiClientsIdPatch: vi.fn(),
+      apiClientsIdDelete: vi.fn(),
+      apiClientsIdAcknowledgePost: vi.fn(),
+    };
+    clientsApiSpy.apiClientsIdAcknowledgePost.mockReturnValue(of(undefined));
+    clientGroupsApiSpy = { apiClientGroupsGet: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
     const clients = options.clients ?? [DUAL_STACK_CLIENT, UNNAMED_CLIENT];
-    clientsApiSpy.apiClientsGet.and.returnValue(
+    clientsApiSpy.apiClientsGet.mockReturnValue(
       options.list ?? of({ items: clients, skip: 0, take: 25, totalCount: clients.length }),
     );
-    clientsApiSpy.apiClientsSummaryGet.and.returnValue(options.summary ?? of(SUMMARY));
-    clientGroupsApiSpy.apiClientGroupsGet.and.returnValue(
+    clientsApiSpy.apiClientsSummaryGet.mockReturnValue(options.summary ?? of(SUMMARY));
+    clientGroupsApiSpy.apiClientGroupsGet.mockReturnValue(
       of({ items: [{ id: 'group-1', name: 'Trusted LAN' }], skip: 0, take: 500, totalCount: 1 }),
     );
 
@@ -169,9 +168,9 @@ describe('ClientListComponent', () => {
     }).compileComponents();
 
     const router = TestBed.inject(Router);
-    spyOn(router, 'navigate').and.resolveTo(true);
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
-    spyOn(TestBed.inject(AuthService), 'hasPermission').and.callFake(
+    vi.spyOn(TestBed.inject(AuthService), 'hasPermission').mockImplementation(
       (permission: string) => !deniedPermissions.includes(permission),
     );
     const fixture = TestBed.createComponent(ClientListComponent);
@@ -195,7 +194,7 @@ describe('ClientListComponent', () => {
       sort: 'LastSeen',
     });
     expect(clientsApiSpy.apiClientsSummaryGet).toHaveBeenCalledWith({
-      newSinceUtc: jasmine.any(String),
+      newSinceUtc: expect.any(String),
     });
     expect(fixture.componentInstance.summary()?.onlineCount).toBe(1);
     expect(fixture.componentInstance.rows().length).toBe(2);
@@ -225,7 +224,7 @@ describe('ClientListComponent', () => {
     const titles = query(fixture, 'device-title');
     expect(titles.length).toBe(2);
     expect(titles[0].tagName).toBe('SPAN');
-    expect((query(fixture, 'favorite-toggle')[0] as HTMLButtonElement).disabled).toBeTrue();
+    expect((query(fixture, 'favorite-toggle')[0] as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('shows one row per device with every one of its addresses, IPv4 first', async () => {
@@ -266,7 +265,7 @@ describe('ClientListComponent', () => {
     const fixture = await createComponent();
     const unnamed = fixture.componentInstance.rows()[1];
 
-    expect(unnamed.hasDisplayName).toBeFalse();
+    expect(unnamed.hasDisplayName).toBe(false);
     expect(unnamed.title).toBe('02:11:22:33:44:55');
   });
 
@@ -279,7 +278,7 @@ describe('ClientListComponent', () => {
   it('selecting a summary card filters the list and mirrors it into the URL', async () => {
     const fixture = await createComponent();
     const router = TestBed.inject(Router);
-    clientsApiSpy.apiClientsGet.calls.reset();
+    clientsApiSpy.apiClientsGet.mockClear();
 
     await fixture.componentInstance.selectFilter('online');
 
@@ -291,7 +290,7 @@ describe('ClientListComponent', () => {
     });
     expect(router.navigate).toHaveBeenCalledWith(
       [],
-      jasmine.objectContaining({ queryParams: { filter: 'online', sort: null } }),
+      expect.objectContaining({ queryParams: { filter: 'online', sort: null } }),
     );
   });
 
@@ -300,17 +299,15 @@ describe('ClientListComponent', () => {
     const component = fixture.componentInstance;
 
     await component.selectFilter('offline');
-    expect(clientsApiSpy.apiClientsGet.calls.mostRecent().args[0].presence).toBe('Offline');
+    expect(clientsApiSpy.apiClientsGet.mock.lastCall![0].presence).toBe('Offline');
 
     await component.selectFilter('favorites');
-    expect(clientsApiSpy.apiClientsGet.calls.mostRecent().args[0].isFavorite).toBeTrue();
+    expect(clientsApiSpy.apiClientsGet.mock.lastCall![0].isFavorite).toBe(true);
 
     // "New today" filters from the exact instant the summary card counted from.
     await component.selectFilter('new');
-    const summarySince = clientsApiSpy.apiClientsSummaryGet.calls.mostRecent().args[0].newSinceUtc;
-    expect(clientsApiSpy.apiClientsGet.calls.mostRecent().args[0].createdSinceUtc).toBe(
-      summarySince,
-    );
+    const summarySince = clientsApiSpy.apiClientsSummaryGet.mock.lastCall![0].newSinceUtc;
+    expect(clientsApiSpy.apiClientsGet.mock.lastCall![0].createdSinceUtc).toBe(summarySince);
   });
 
   it('opens the unacknowledged discovered devices and shows their summary count', async () => {
@@ -321,7 +318,7 @@ describe('ClientListComponent', () => {
     card?.click();
     await flushMicrotasks();
 
-    expect(clientsApiSpy.apiClientsGet.calls.mostRecent().args[0]).toEqual({
+    expect(clientsApiSpy.apiClientsGet.mock.lastCall![0]).toEqual({
       skip: 0,
       take: 25,
       sort: 'LastSeen',
@@ -337,15 +334,17 @@ describe('ClientListComponent', () => {
     });
     const [acknowledge] = query(fixture, 'acknowledge-client');
     expect(acknowledge).toBeDefined();
-    clientsApiSpy.apiClientsSummaryGet.calls.reset();
+    clientsApiSpy.apiClientsSummaryGet.mockClear();
 
     acknowledge?.click();
     await flushMicrotasks();
 
-    expect(clientsApiSpy.apiClientsIdAcknowledgePost).toHaveBeenCalledOnceWith({ id: 'client-2' });
+    expect(clientsApiSpy.apiClientsIdAcknowledgePost).toHaveBeenCalledExactlyOnceWith({
+      id: 'client-2',
+    });
     expect(clientsApiSpy.apiClientsSummaryGet).toHaveBeenCalledTimes(1);
-    expect(clientsApiSpy.apiClientsGet.calls.mostRecent().args[0]).toEqual(
-      jasmine.objectContaining({ origin: 'Discovered', acknowledged: false }),
+    expect(clientsApiSpy.apiClientsGet.mock.lastCall![0]).toEqual(
+      expect.objectContaining({ origin: 'Discovered', acknowledged: false }),
     );
   });
 
@@ -396,7 +395,7 @@ describe('ClientListComponent', () => {
 
     await fixture.componentInstance.changeSort('Created');
 
-    expect(clientsApiSpy.apiClientsGet.calls.mostRecent().args[0]).toEqual({
+    expect(clientsApiSpy.apiClientsGet.mock.lastCall![0]).toEqual({
       skip: 0,
       take: 25,
       sort: 'Created',
@@ -405,8 +404,8 @@ describe('ClientListComponent', () => {
 
   it('toggleFavorite() patches the star and refreshes the counts', async () => {
     const fixture = await createComponent();
-    clientsApiSpy.apiClientsIdPatch.and.returnValue(of(undefined));
-    clientsApiSpy.apiClientsSummaryGet.calls.reset();
+    clientsApiSpy.apiClientsIdPatch.mockReturnValue(of(undefined));
+    clientsApiSpy.apiClientsSummaryGet.mockClear();
 
     query(fixture, 'favorite-toggle')[0].click();
     await flushMicrotasks();
@@ -436,7 +435,7 @@ describe('ClientListComponent', () => {
 
   it('toggleDisabled() sends a single-field merge patch, then reloads the page', async () => {
     const fixture = await createComponent();
-    clientsApiSpy.apiClientsIdPatch.and.returnValue(of(undefined));
+    clientsApiSpy.apiClientsIdPatch.mockReturnValue(of(undefined));
 
     await fixture.componentInstance.toggleDisabled(fixture.componentInstance.rows()[0]);
 
@@ -449,7 +448,7 @@ describe('ClientListComponent', () => {
 
   it('deleteClient() deletes and reloads once the confirmation dialog is accepted', async () => {
     const fixture = await createComponent();
-    clientsApiSpy.apiClientsIdDelete.and.returnValue(of(undefined));
+    clientsApiSpy.apiClientsIdDelete.mockReturnValue(of(undefined));
 
     const deletePromise = fixture.componentInstance.deleteClient(
       fixture.componentInstance.rows()[0],
@@ -475,7 +474,7 @@ describe('ClientListComponent', () => {
 
   it('shows an error notification when delete fails', async () => {
     const fixture = await createComponent();
-    clientsApiSpy.apiClientsIdDelete.and.returnValue(
+    clientsApiSpy.apiClientsIdDelete.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 409, error: 'in use' })),
     );
 

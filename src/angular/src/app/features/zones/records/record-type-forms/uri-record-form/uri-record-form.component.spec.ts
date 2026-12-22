@@ -17,12 +17,12 @@ describe('UriRecordFormComponent', () => {
   });
 
   it('starts invalid with an empty target', () => {
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('accepts a full set and round-trips it through getData()', () => {
     component.form.setValue({ priority: 1, weight: 5, target: 'https://example.com/' });
-    expect(component.form.valid).toBeTrue();
+    expect(component.form.valid).toBe(true);
     expect(component.getData()).toEqual({
       priority: 1,
       weight: 5,
@@ -32,7 +32,7 @@ describe('UriRecordFormComponent', () => {
 
   it('rejects a weight outside the 0-65535 range', () => {
     component.form.setValue({ priority: 0, weight: -1, target: 'https://example.com/' });
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('patches the form from a supplied initialData input', () => {

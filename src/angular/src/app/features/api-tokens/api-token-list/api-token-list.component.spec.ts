@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -16,17 +17,14 @@ function flushMicrotasks(): Promise<void> {
  * `NotificationService`.
  */
 describe('ApiTokenListComponent', () => {
-  let apiTokensApiSpy: { apiApiTokensGet: jasmine.Spy; apiApiTokensIdDelete: jasmine.Spy };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let apiTokensApiSpy: { apiApiTokensGet: Mock; apiApiTokensIdDelete: Mock };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent() {
-    apiTokensApiSpy = jasmine.createSpyObj('ApiTokensService', [
-      'apiApiTokensGet',
-      'apiApiTokensIdDelete',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    apiTokensApiSpy = { apiApiTokensGet: vi.fn(), apiApiTokensIdDelete: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    apiTokensApiSpy.apiApiTokensGet.and.returnValue(
+    apiTokensApiSpy.apiApiTokensGet.mockReturnValue(
       of([
         {
           id: 'token-1',
@@ -130,7 +128,7 @@ describe('ApiTokenListComponent', () => {
 
   it('revokeToken() revokes and reloads once confirmed', async () => {
     const fixture = await createComponent();
-    apiTokensApiSpy.apiApiTokensIdDelete.and.returnValue(of(undefined));
+    apiTokensApiSpy.apiApiTokensIdDelete.mockReturnValue(of(undefined));
 
     const revokePromise = fixture.componentInstance.revokeToken(
       fixture.componentInstance.tokens()[0],
@@ -144,7 +142,7 @@ describe('ApiTokenListComponent', () => {
 
   it('shows an error notification when revoke fails', async () => {
     const fixture = await createComponent();
-    apiTokensApiSpy.apiApiTokensIdDelete.and.returnValue(
+    apiTokensApiSpy.apiApiTokensIdDelete.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 404 })),
     );
 

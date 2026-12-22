@@ -19,12 +19,12 @@ describe('OpenPgpKeyRecordFormComponent', () => {
   });
 
   it('starts invalid with empty key data', () => {
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('accepts base64 key data and round-trips it through getData()', () => {
     component.form.controls.keyData.setValue('bW9jay1wZ3Ata2V5');
-    expect(component.form.valid).toBeTrue();
+    expect(component.form.valid).toBe(true);
     expect(component.getData()).toEqual({ keyData: 'bW9jay1wZ3Ata2V5' });
   });
 

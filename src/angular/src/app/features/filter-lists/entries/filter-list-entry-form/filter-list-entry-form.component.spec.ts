@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
@@ -33,14 +34,14 @@ function flushPreviewDebounce(): Promise<void> {
  */
 describe('FilterListEntryFormComponent', () => {
   let entriesApiSpy: {
-    apiFilterListsListIdEntriesIdGet: jasmine.Spy;
-    apiFilterListsListIdEntriesPost: jasmine.Spy;
-    apiFilterListsListIdEntriesIdPut: jasmine.Spy;
+    apiFilterListsListIdEntriesIdGet: Mock;
+    apiFilterListsListIdEntriesPost: Mock;
+    apiFilterListsListIdEntriesIdPut: Mock;
   };
-  let filterListsApiSpy: { apiFilterListsIdGet: jasmine.Spy };
-  let previewApiSpy: { apiFilterPatternPreviewPost: jasmine.Spy };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
-  let navigateSpy: jasmine.Spy;
+  let filterListsApiSpy: { apiFilterListsIdGet: Mock };
+  let previewApiSpy: { apiFilterPatternPreviewPost: Mock };
+  let notificationSpy: { success: Mock; error: Mock };
+  let navigateSpy: Mock;
 
   async function createComponent(
     entryId: string | null,
@@ -48,21 +49,19 @@ describe('FilterListEntryFormComponent', () => {
     configureApis?: () => void,
     listKind: DnsFilterListKindEnum = DnsFilterListKindEnum.Domain,
   ) {
-    entriesApiSpy = jasmine.createSpyObj('FilterListEntriesService', [
-      'apiFilterListsListIdEntriesIdGet',
-      'apiFilterListsListIdEntriesPost',
-      'apiFilterListsListIdEntriesIdPut',
-    ]);
-    filterListsApiSpy = jasmine.createSpyObj('FilterListsService', ['apiFilterListsIdGet']);
-    previewApiSpy = jasmine.createSpyObj('FilterPatternPreviewService', [
-      'apiFilterPatternPreviewPost',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    entriesApiSpy = {
+      apiFilterListsListIdEntriesIdGet: vi.fn(),
+      apiFilterListsListIdEntriesPost: vi.fn(),
+      apiFilterListsListIdEntriesIdPut: vi.fn(),
+    };
+    filterListsApiSpy = { apiFilterListsIdGet: vi.fn() };
+    previewApiSpy = { apiFilterPatternPreviewPost: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    filterListsApiSpy.apiFilterListsIdGet.and.returnValue(
+    filterListsApiSpy.apiFilterListsIdGet.mockReturnValue(
       of({ id: 'list-1', name: 'threat-intel', source, kind: listKind }),
     );
-    previewApiSpy.apiFilterPatternPreviewPost.and.returnValue(
+    previewApiSpy.apiFilterPatternPreviewPost.mockReturnValue(
       of({ isValid: true, error: null, matches: [] }),
     );
 
@@ -87,7 +86,7 @@ describe('FilterListEntryFormComponent', () => {
       ],
     }).compileComponents();
 
-    navigateSpy = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     const fixture = TestBed.createComponent(FilterListEntryFormComponent);
     fixture.detectChanges();
@@ -99,7 +98,7 @@ describe('FilterListEntryFormComponent', () => {
   it('is read-only, and never loads the entry, for a subscribed list', async () => {
     const fixture = await createComponent('entry-1', DnsFilterListSourceEnum.Subscribed);
 
-    expect(fixture.componentInstance.isReadOnly()).toBeTrue();
+    expect(fixture.componentInstance.isReadOnly()).toBe(true);
     expect(entriesApiSpy.apiFilterListsListIdEntriesIdGet).not.toHaveBeenCalled();
   });
 
@@ -114,7 +113,7 @@ describe('FilterListEntryFormComponent', () => {
 
   it('edit mode: loads the existing entry for a Local list', async () => {
     const fixture = await createComponent('entry-1', DnsFilterListSourceEnum.Local, () => {
-      entriesApiSpy.apiFilterListsListIdEntriesIdGet.and.returnValue(
+      entriesApiSpy.apiFilterListsListIdEntriesIdGet.mockReturnValue(
         of({ id: 'entry-1', value: 'bad.example', comment: 'seen in the wild' }),
       );
     });
@@ -125,7 +124,7 @@ describe('FilterListEntryFormComponent', () => {
 
   it('save() in create mode POSTs the built request and navigates back to the entry list', async () => {
     const fixture = await createComponent(null, DnsFilterListSourceEnum.Local, () => {
-      entriesApiSpy.apiFilterListsListIdEntriesPost.and.returnValue(of({ id: 'entry-1' }));
+      entriesApiSpy.apiFilterListsListIdEntriesPost.mockReturnValue(of({ id: 'entry-1' }));
     });
     fixture.componentInstance.form.patchValue({ value: 'bad.example' });
 
@@ -144,10 +143,10 @@ describe('FilterListEntryFormComponent', () => {
 
   it('save() in edit mode PUTs the built request', async () => {
     const fixture = await createComponent('entry-1', DnsFilterListSourceEnum.Local, () => {
-      entriesApiSpy.apiFilterListsListIdEntriesIdGet.and.returnValue(
+      entriesApiSpy.apiFilterListsListIdEntriesIdGet.mockReturnValue(
         of({ id: 'entry-1', value: 'bad.example', comment: null }),
       );
-      entriesApiSpy.apiFilterListsListIdEntriesIdPut.and.returnValue(of(undefined));
+      entriesApiSpy.apiFilterListsListIdEntriesIdPut.mockReturnValue(of(undefined));
     });
 
     await fixture.componentInstance.save();
@@ -166,7 +165,7 @@ describe('FilterListEntryFormComponent', () => {
 
   it('edit mode: loads an existing wildcard/regex entry with its own kind', async () => {
     const fixture = await createComponent('entry-1', DnsFilterListSourceEnum.Local, () => {
-      entriesApiSpy.apiFilterListsListIdEntriesIdGet.and.returnValue(
+      entriesApiSpy.apiFilterListsListIdEntriesIdGet.mockReturnValue(
         of({
           id: 'entry-1',
           value: '^ads?\\.example\\.com$',
@@ -177,12 +176,12 @@ describe('FilterListEntryFormComponent', () => {
     });
 
     expect(fixture.componentInstance.form.controls.kind.value).toBe(DnsFilterEntryKindEnum.Regex);
-    expect(fixture.componentInstance.isPatternKind()).toBeTrue();
+    expect(fixture.componentInstance.isPatternKind()).toBe(true);
   });
 
   it('save() POSTs a wildcard entry with its own kind', async () => {
     const fixture = await createComponent(null, DnsFilterListSourceEnum.Local, () => {
-      entriesApiSpy.apiFilterListsListIdEntriesPost.and.returnValue(of({ id: 'entry-1' }));
+      entriesApiSpy.apiFilterListsListIdEntriesPost.mockReturnValue(of({ id: 'entry-1' }));
     });
     fixture.componentInstance.form.patchValue({
       value: 'ads.*.example.com',
@@ -208,7 +207,7 @@ describe('FilterListEntryFormComponent', () => {
       kind: DnsFilterEntryKindEnum.Regex,
     });
 
-    expect(fixture.componentInstance.form.controls.value.hasError('invalidPattern')).toBeTrue();
+    expect(fixture.componentInstance.form.controls.value.hasError('invalidPattern')).toBe(true);
 
     await fixture.componentInstance.save();
 
@@ -218,11 +217,11 @@ describe('FilterListEntryFormComponent', () => {
   it('switching kind re-validates the value control against the new pattern grammar', async () => {
     const fixture = await createComponent(null, DnsFilterListSourceEnum.Local);
     fixture.componentInstance.form.patchValue({ value: '(', kind: DnsFilterEntryKindEnum.Domain });
-    expect(fixture.componentInstance.form.controls.value.hasError('invalidPattern')).toBeFalse();
+    expect(fixture.componentInstance.form.controls.value.hasError('invalidPattern')).toBe(false);
 
     fixture.componentInstance.form.controls.kind.setValue(DnsFilterEntryKindEnum.Regex);
 
-    expect(fixture.componentInstance.form.controls.value.hasError('invalidPattern')).toBeTrue();
+    expect(fixture.componentInstance.form.controls.value.hasError('invalidPattern')).toBe(true);
   });
 
   it('the kind select is hidden entirely for a non-Domain (e.g. ClientSource) list', async () => {
@@ -233,13 +232,13 @@ describe('FilterListEntryFormComponent', () => {
       DnsFilterListKindEnum.ClientSource,
     );
 
-    expect(fixture.componentInstance.isDomainKindList()).toBeFalse();
+    expect(fixture.componentInstance.isDomainKindList()).toBe(false);
     expect(fixture.componentInstance.form.controls.kind.value).toBe(DnsFilterEntryKindEnum.Domain);
   });
 
   it('typing a pattern calls the preview endpoint, debounced, and populates previewResult()', async () => {
     const fixture = await createComponent(null, DnsFilterListSourceEnum.Local);
-    previewApiSpy.apiFilterPatternPreviewPost.and.returnValue(
+    previewApiSpy.apiFilterPatternPreviewPost.mockReturnValue(
       of({
         isValid: true,
         error: null,
@@ -268,7 +267,7 @@ describe('FilterListEntryFormComponent', () => {
 
     fixture.componentInstance.form.patchValue({ value: 'ads.example.com' });
     await flushPreviewDebounce();
-    previewApiSpy.apiFilterPatternPreviewPost.calls.reset();
+    previewApiSpy.apiFilterPatternPreviewPost.mockClear();
 
     fixture.componentInstance.form.patchValue({ value: '' });
     await flushPreviewDebounce();
@@ -279,7 +278,7 @@ describe('FilterListEntryFormComponent', () => {
 
   it('a preview endpoint failure is swallowed, leaving the form itself usable', async () => {
     const fixture = await createComponent(null, DnsFilterListSourceEnum.Local);
-    previewApiSpy.apiFilterPatternPreviewPost.and.returnValue(
+    previewApiSpy.apiFilterPatternPreviewPost.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 500, error: 'boom' })),
     );
 
@@ -297,7 +296,7 @@ describe('FilterListEntryFormComponent', () => {
     component.sampleDomainsControl.setValue('ads.example.com, cdn.example.net');
     await flushPreviewDebounce();
 
-    const request = previewApiSpy.apiFilterPatternPreviewPost.calls.mostRecent().args[0].body;
+    const request = previewApiSpy.apiFilterPatternPreviewPost.mock.lastCall![0].body;
     expect(request.sampleDomains).toEqual(['ads.example.com', 'cdn.example.net']);
   });
 
@@ -307,7 +306,7 @@ describe('FilterListEntryFormComponent', () => {
     fixture.componentInstance.form.controls.value.setValue('ads.example.com');
     await flushPreviewDebounce();
 
-    const request = previewApiSpy.apiFilterPatternPreviewPost.calls.mostRecent().args[0].body;
+    const request = previewApiSpy.apiFilterPatternPreviewPost.mock.lastCall![0].body;
     expect(request.sampleDomains).toBeNull();
   });
 
@@ -317,12 +316,12 @@ describe('FilterListEntryFormComponent', () => {
 
     component.form.controls.value.setValue('ads.example.com');
     await flushPreviewDebounce();
-    const callsBefore = previewApiSpy.apiFilterPatternPreviewPost.calls.count();
+    const callsBefore = previewApiSpy.apiFilterPatternPreviewPost.mock.calls.length;
 
     component.sampleDomainsControl.setValue('tracker.example.org');
     await flushPreviewDebounce();
 
-    expect(previewApiSpy.apiFilterPatternPreviewPost.calls.count()).toBe(callsBefore + 1);
+    expect(previewApiSpy.apiFilterPatternPreviewPost.mock.calls.length).toBe(callsBefore + 1);
   });
 
   describe('parseSampleDomains', () => {

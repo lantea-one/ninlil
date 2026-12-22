@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { ManagedServiceCategoryEnum, ServicesService } from '../../../api-client';
@@ -16,13 +17,13 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('ServiceListComponent', () => {
   let servicesApiSpy: {
-    apiServicesGet: jasmine.Spy;
-    apiServicesNameStartPost: jasmine.Spy;
-    apiServicesNameStopPost: jasmine.Spy;
-    apiServicesNameRestartPost: jasmine.Spy;
+    apiServicesGet: Mock;
+    apiServicesNameStartPost: Mock;
+    apiServicesNameStopPost: Mock;
+    apiServicesNameRestartPost: Mock;
   };
-  let authServiceSpy: { hasPermission: jasmine.Spy };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let authServiceSpy: { hasPermission: Mock };
+  let notificationSpy: { success: Mock; error: Mock };
 
   const sampleServices = [
     { name: 'plain-udp', category: ManagedServiceCategoryEnum.Transport, isRunning: true },
@@ -35,17 +36,17 @@ describe('ServiceListComponent', () => {
   ];
 
   async function createComponent(canManage = true, loadShouldFail = false) {
-    servicesApiSpy = jasmine.createSpyObj('ServicesService', [
-      'apiServicesGet',
-      'apiServicesNameStartPost',
-      'apiServicesNameStopPost',
-      'apiServicesNameRestartPost',
-    ]);
-    authServiceSpy = jasmine.createSpyObj('AuthService', ['hasPermission']);
-    authServiceSpy.hasPermission.and.returnValue(canManage);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    servicesApiSpy = {
+      apiServicesGet: vi.fn(),
+      apiServicesNameStartPost: vi.fn(),
+      apiServicesNameStopPost: vi.fn(),
+      apiServicesNameRestartPost: vi.fn(),
+    };
+    authServiceSpy = { hasPermission: vi.fn() };
+    authServiceSpy.hasPermission.mockReturnValue(canManage);
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    servicesApiSpy.apiServicesGet.and.returnValue(
+    servicesApiSpy.apiServicesGet.mockReturnValue(
       loadShouldFail ? throwError(() => new Error('boom')) : of(sampleServices),
     );
 
@@ -71,7 +72,7 @@ describe('ServiceListComponent', () => {
     expect(servicesApiSpy.apiServicesGet).toHaveBeenCalled();
     expect(fixture.componentInstance.transportServices().length).toBe(2);
     expect(fixture.componentInstance.backgroundServices().length).toBe(1);
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('checks services:manage via AuthService.hasPermission to decide whether lifecycle buttons render', async () => {
@@ -88,7 +89,7 @@ describe('ServiceListComponent', () => {
 
   it('invoke("stop", ...) opens a confirmation naming the real transport risk before calling the API', async () => {
     const fixture = await createComponent();
-    servicesApiSpy.apiServicesNameStopPost.and.returnValue(
+    servicesApiSpy.apiServicesNameStopPost.mockReturnValue(
       of({ name: 'plain-udp', category: ManagedServiceCategoryEnum.Transport, isRunning: false }),
     );
 
@@ -115,7 +116,7 @@ describe('ServiceListComponent', () => {
 
   it('invoke("start", ...) calls the start endpoint and replaces the service summary in place', async () => {
     const fixture = await createComponent();
-    servicesApiSpy.apiServicesNameStartPost.and.returnValue(
+    servicesApiSpy.apiServicesNameStartPost.mockReturnValue(
       of({ name: 'doh', category: ManagedServiceCategoryEnum.Transport, isRunning: true }),
     );
 
@@ -127,12 +128,12 @@ describe('ServiceListComponent', () => {
     const updated = fixture.componentInstance
       .transportServices()
       .find((service) => service.name === 'doh');
-    expect(updated?.isRunning).toBeTrue();
+    expect(updated?.isRunning).toBe(true);
   });
 
   it('invoke("restart", ...) reports an error via NotificationService when the call fails', async () => {
     const fixture = await createComponent();
-    servicesApiSpy.apiServicesNameRestartPost.and.returnValue(throwError(() => new Error('boom')));
+    servicesApiSpy.apiServicesNameRestartPost.mockReturnValue(throwError(() => new Error('boom')));
 
     const invokePromise = fixture.componentInstance.invoke('restart', sampleServices[2]);
     fixture.componentInstance.onConfirmDialogResolved(true);

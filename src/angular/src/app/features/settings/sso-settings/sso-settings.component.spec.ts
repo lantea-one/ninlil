@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -17,19 +18,16 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('SsoSettingsComponent', () => {
   let apiSpy: {
-    apiSsoSettingsGet: jasmine.Spy;
-    apiSsoSettingsPatch: jasmine.Spy;
+    apiSsoSettingsGet: Mock;
+    apiSsoSettingsPatch: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent(configureApi?: () => void) {
-    apiSpy = jasmine.createSpyObj('OidcSsoSettingsService', [
-      'apiSsoSettingsGet',
-      'apiSsoSettingsPatch',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    apiSpy = { apiSsoSettingsGet: vi.fn(), apiSsoSettingsPatch: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    apiSpy.apiSsoSettingsGet.and.returnValue(
+    apiSpy.apiSsoSettingsGet.mockReturnValue(
       of({
         enable: true,
         displayName: 'Sign in with Authelia',
@@ -50,7 +48,7 @@ describe('SsoSettingsComponent', () => {
     }).compileComponents();
 
     // An administrator's view: every permission held, so the write-only footer renders.
-    spyOn(TestBed.inject(AuthService), 'hasPermission').and.returnValue(true);
+    vi.spyOn(TestBed.inject(AuthService), 'hasPermission').mockReturnValue(true);
     const fixture = TestBed.createComponent(SsoSettingsComponent);
     fixture.detectChanges();
     await flushMicrotasks();
@@ -62,20 +60,20 @@ describe('SsoSettingsComponent', () => {
     const fixture = await createComponent();
 
     expect(apiSpy.apiSsoSettingsGet).toHaveBeenCalled();
-    expect(fixture.componentInstance.form.controls.enable.value).toBeTrue();
+    expect(fixture.componentInstance.form.controls.enable.value).toBe(true);
     expect(fixture.componentInstance.form.controls.displayName.value).toBe('Sign in with Authelia');
     expect(fixture.componentInstance.form.controls.authority.value).toBe(
       'https://auth.example.com',
     );
     expect(fixture.componentInstance.form.controls.clientId.value).toBe('ninlil-dns');
     expect(fixture.componentInstance.form.controls.scopesText.value).toBe('openid profile email');
-    expect(fixture.componentInstance.clientSecretConfigured()).toBeTrue();
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.clientSecretConfigured()).toBe(true);
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('save() PATCHes the changed fields only, without the clientSecret key when left blank, splitting scopes into an array', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiSsoSettingsPatch.and.returnValue(
+      apiSpy.apiSsoSettingsPatch.mockReturnValue(
         of({
           note: 'Written to the configuration file. This setting takes effect on the very next read of OidcSsoOptions, but the OpenID Connect authentication scheme itself is only ever registered once, while the application is starting up -- a restart is required.',
         }),
@@ -88,18 +86,18 @@ describe('SsoSettingsComponent', () => {
     });
     await fixture.componentInstance.save();
 
-    expect(apiSpy.apiSsoSettingsPatch).toHaveBeenCalledOnceWith({
+    expect(apiSpy.apiSsoSettingsPatch).toHaveBeenCalledExactlyOnceWith({
       body: {
         displayName: 'Sign in with Keycloak',
         scopes: ['openid', 'profile', 'email', 'groups'],
       },
     });
-    expect(notificationSpy.success).toHaveBeenCalledWith(jasmine.stringContaining('restart'));
+    expect(notificationSpy.success).toHaveBeenCalledWith(expect.stringContaining('restart'));
   });
 
   it('save() sends displayName alone, so the backend reports a hot reload', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiSsoSettingsPatch.and.returnValue(
+      apiSpy.apiSsoSettingsPatch.mockReturnValue(
         of({ note: 'takes effect immediately -- no restart required.' }),
       );
     });
@@ -107,11 +105,11 @@ describe('SsoSettingsComponent', () => {
     fixture.componentInstance.form.patchValue({ displayName: 'Sign in with Keycloak' });
     await fixture.componentInstance.save();
 
-    expect(apiSpy.apiSsoSettingsPatch).toHaveBeenCalledOnceWith({
+    expect(apiSpy.apiSsoSettingsPatch).toHaveBeenCalledExactlyOnceWith({
       body: { displayName: 'Sign in with Keycloak' },
     });
     expect(notificationSpy.success).toHaveBeenCalledWith(
-      jasmine.stringContaining('no restart required'),
+      expect.stringContaining('no restart required'),
     );
   });
 
@@ -120,7 +118,7 @@ describe('SsoSettingsComponent', () => {
 
     fixture.componentInstance.form.patchValue({ scopesText: 'openid, profile,  email' });
 
-    expect(fixture.componentInstance.hasChanges()).toBeFalse();
+    expect(fixture.componentInstance.hasChanges()).toBe(false);
   });
 
   it('disables Save with a tooltip while nothing changed and does not send an empty patch', async () => {
@@ -129,7 +127,7 @@ describe('SsoSettingsComponent', () => {
       'c-card-footer button',
     ) as HTMLButtonElement;
 
-    expect(button.disabled).toBeTrue();
+    expect(button.disabled).toBe(true);
     expect(button.getAttribute('title')).toBe('No changes to save');
 
     await fixture.componentInstance.save();
@@ -138,41 +136,41 @@ describe('SsoSettingsComponent', () => {
     // A typed client secret is a change on its own.
     fixture.componentInstance.form.patchValue({ clientSecret: 'a-new-secret' });
     fixture.detectChanges();
-    expect(button.disabled).toBeFalse();
-    expect(button.hasAttribute('title')).toBeFalse();
+    expect(button.disabled).toBe(false);
+    expect(button.hasAttribute('title')).toBe(false);
   });
 
   it('save() moves the baseline, so the next save sends only what changed since', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiSsoSettingsPatch.and.returnValue(of({ note: 'ok' }));
+      apiSpy.apiSsoSettingsPatch.mockReturnValue(of({ note: 'ok' }));
     });
 
     fixture.componentInstance.form.patchValue({ displayName: 'Sign in with Keycloak' });
     await fixture.componentInstance.save();
-    expect(fixture.componentInstance.hasChanges()).toBeFalse();
+    expect(fixture.componentInstance.hasChanges()).toBe(false);
 
     fixture.componentInstance.form.patchValue({ clientId: 'ninlil-2' });
     await fixture.componentInstance.save();
 
-    expect(apiSpy.apiSsoSettingsPatch.calls.mostRecent().args[0]).toEqual({
+    expect(apiSpy.apiSsoSettingsPatch.mock.lastCall![0]).toEqual({
       body: { clientId: 'ninlil-2' },
     });
   });
 
   it('save() includes the clientSecret key when the operator actually typed one, then clears the field', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiSsoSettingsPatch.and.returnValue(of({ note: 'ok' }));
+      apiSpy.apiSsoSettingsPatch.mockReturnValue(of({ note: 'ok' }));
     });
 
     fixture.componentInstance.form.patchValue({ clientSecret: 'a-real-new-secret' });
     await fixture.componentInstance.save();
 
-    expect(apiSpy.apiSsoSettingsPatch).toHaveBeenCalledOnceWith({
+    expect(apiSpy.apiSsoSettingsPatch).toHaveBeenCalledExactlyOnceWith({
       body: { clientSecret: 'a-real-new-secret' },
     });
     // The secret field is cleared, not filled from the response.
     expect(fixture.componentInstance.form.controls.clientSecret.value).toBe('');
-    expect(fixture.componentInstance.clientSecretConfigured()).toBeTrue();
+    expect(fixture.componentInstance.clientSecretConfigured()).toBe(true);
   });
 
   it('rejects a blank authority', async () => {
@@ -180,8 +178,8 @@ describe('SsoSettingsComponent', () => {
 
     fixture.componentInstance.form.patchValue({ authority: '' });
 
-    expect(fixture.componentInstance.form.controls.authority.valid).toBeFalse();
-    expect(fixture.componentInstance.form.invalid).toBeTrue();
+    expect(fixture.componentInstance.form.controls.authority.valid).toBe(false);
+    expect(fixture.componentInstance.form.invalid).toBe(true);
   });
 
   it('rejects a blank client id', async () => {
@@ -189,7 +187,7 @@ describe('SsoSettingsComponent', () => {
 
     fixture.componentInstance.form.patchValue({ clientId: '' });
 
-    expect(fixture.componentInstance.form.controls.clientId.valid).toBeFalse();
+    expect(fixture.componentInstance.form.controls.clientId.valid).toBe(false);
   });
 
   it('rejects a blank scopes field', async () => {
@@ -197,12 +195,12 @@ describe('SsoSettingsComponent', () => {
 
     fixture.componentInstance.form.patchValue({ scopesText: '' });
 
-    expect(fixture.componentInstance.form.controls.scopesText.valid).toBeFalse();
+    expect(fixture.componentInstance.form.controls.scopesText.valid).toBe(false);
   });
 
   it('shows an error message when saving fails', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiSsoSettingsPatch.and.returnValue(
+      apiSpy.apiSsoSettingsPatch.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 400, error: 'bad value' })),
       );
     });
@@ -212,7 +210,7 @@ describe('SsoSettingsComponent', () => {
 
     expect(fixture.componentInstance.errorMessage()).toBe('bad value');
     // A failed save keeps the edit pending.
-    expect(fixture.componentInstance.hasChanges()).toBeTrue();
+    expect(fixture.componentInstance.hasChanges()).toBe(true);
   });
 
   it('shows no override or unreadable callout when neither flag is set', async () => {
@@ -224,7 +222,7 @@ describe('SsoSettingsComponent', () => {
 
   it('shows the override callout when the secret comes from the environment', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiSsoSettingsGet.and.returnValue(
+      apiSpy.apiSsoSettingsGet.mockReturnValue(
         of({ clientSecretFromEnvironment: true, clientSecretConfigured: true }),
       );
     });
@@ -237,7 +235,7 @@ describe('SsoSettingsComponent', () => {
 
   it('shows the warning callout when the saved secret is unreadable', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiSsoSettingsGet.and.returnValue(of({ clientSecretUnreadable: true }));
+      apiSpy.apiSsoSettingsGet.mockReturnValue(of({ clientSecretUnreadable: true }));
     });
 
     expect(fixture.nativeElement.textContent).toContain(

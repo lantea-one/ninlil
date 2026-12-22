@@ -37,7 +37,7 @@ describe('GettingStartedChecklistComponent', () => {
     const fixture = await createComponent();
     fixture.detectChanges();
 
-    expect(fixture.componentInstance.visible()).toBeFalse();
+    expect(fixture.componentInstance.visible()).toBe(false);
     expect(fixture.nativeElement.querySelector('.getting-started-card')).toBeNull();
   });
 
@@ -47,7 +47,7 @@ describe('GettingStartedChecklistComponent', () => {
     fixture.detectChanges();
 
     const html = fixture.nativeElement as HTMLElement;
-    expect(fixture.componentInstance.visible()).toBeTrue();
+    expect(fixture.componentInstance.visible()).toBe(true);
     const rows = html.querySelectorAll('.getting-started-item');
     expect(rows.length).toBe(2);
     expect(html.textContent).toContain('Add your first zone');
@@ -67,8 +67,8 @@ describe('GettingStartedChecklistComponent', () => {
     fixture.detectChanges();
 
     const rows = (fixture.nativeElement as HTMLElement).querySelectorAll('.getting-started-item');
-    expect(rows[0].classList.contains('complete')).toBeFalse();
-    expect(rows[1].classList.contains('complete')).toBeTrue();
+    expect(rows[0].classList.contains('complete')).toBe(false);
+    expect(rows[1].classList.contains('complete')).toBe(true);
   });
 
   it('auto-hides once every item is complete, even though the card was never dismissed', async () => {
@@ -76,8 +76,8 @@ describe('GettingStartedChecklistComponent', () => {
     fixture.componentRef.setInput('items', allCompleteItems);
     fixture.detectChanges();
 
-    expect(fixture.componentInstance.allComplete()).toBeTrue();
-    expect(fixture.componentInstance.visible()).toBeFalse();
+    expect(fixture.componentInstance.allComplete()).toBe(true);
+    expect(fixture.componentInstance.visible()).toBe(false);
     expect(fixture.nativeElement.querySelector('.getting-started-card')).toBeNull();
   });
 
@@ -92,7 +92,7 @@ describe('GettingStartedChecklistComponent', () => {
     dismissButton.click();
     fixture.detectChanges();
 
-    expect(fixture.componentInstance.visible()).toBeFalse();
+    expect(fixture.componentInstance.visible()).toBe(false);
     expect(localStorage.getItem(DISMISSED_STORAGE_KEY)).toBe('true');
   });
 
@@ -103,6 +103,6 @@ describe('GettingStartedChecklistComponent', () => {
     fixture.componentRef.setInput('items', incompleteItems);
     fixture.detectChanges();
 
-    expect(fixture.componentInstance.visible()).toBeFalse();
+    expect(fixture.componentInstance.visible()).toBe(false);
   });
 });

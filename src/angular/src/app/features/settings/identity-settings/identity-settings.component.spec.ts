@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
@@ -18,19 +19,16 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('IdentitySettingsComponent', () => {
   let apiSpy: {
-    apiIdentitySettingsGet: jasmine.Spy;
-    apiIdentitySettingsPatch: jasmine.Spy;
+    apiIdentitySettingsGet: Mock;
+    apiIdentitySettingsPatch: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent(configureApi?: () => void, canOpenRateLimitPage = true) {
-    apiSpy = jasmine.createSpyObj('IdentitySettingsService', [
-      'apiIdentitySettingsGet',
-      'apiIdentitySettingsPatch',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    apiSpy = { apiIdentitySettingsGet: vi.fn(), apiIdentitySettingsPatch: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    apiSpy.apiIdentitySettingsGet.and.returnValue(
+    apiSpy.apiIdentitySettingsGet.mockReturnValue(
       of({
         requiredLength: 12,
         requiredUniqueChars: 1,
@@ -71,12 +69,12 @@ describe('IdentitySettingsComponent', () => {
 
     expect(apiSpy.apiIdentitySettingsGet).toHaveBeenCalled();
     expect(fixture.componentInstance.form.controls.requiredLength.value).toBe(12);
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('save() PATCHes the full form, then surfaces the "next request" note', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiIdentitySettingsPatch.and.returnValue(
+      apiSpy.apiIdentitySettingsPatch.mockReturnValue(
         of({
           note: 'Written to the configuration file. ... takes effect immediately -- no restart required.',
         }),
@@ -87,21 +85,21 @@ describe('IdentitySettingsComponent', () => {
     await fixture.componentInstance.save();
 
     expect(apiSpy.apiIdentitySettingsPatch).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({ requiredLength: 16 }),
+      body: expect.objectContaining({ requiredLength: 16 }),
     });
     expect(notificationSpy.success).toHaveBeenCalledWith(
-      jasmine.stringContaining('no restart required'),
+      expect.stringContaining('no restart required'),
     );
   });
 
   it('save() leaves the lockout fields out of the PATCH body', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiIdentitySettingsPatch.and.returnValue(of({ note: 'saved' }));
+      apiSpy.apiIdentitySettingsPatch.mockReturnValue(of({ note: 'saved' }));
     });
 
     await fixture.componentInstance.save();
 
-    const body = apiSpy.apiIdentitySettingsPatch.calls.mostRecent().args[0].body;
+    const body = apiSpy.apiIdentitySettingsPatch.mock.lastCall![0].body;
     expect(Object.keys(body)).not.toContain('defaultLockoutTimeSpan');
     expect(Object.keys(body)).not.toContain('maxFailedAccessAttempts');
     expect(Object.keys(body)).not.toContain('allowedForNewUsers');
@@ -110,21 +108,21 @@ describe('IdentitySettingsComponent', () => {
 
   it('shows the require e-mail confirmation switch on, as loaded, and saves a switch-off', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiIdentitySettingsPatch.and.returnValue(of({ note: 'saved' }));
+      apiSpy.apiIdentitySettingsPatch.mockReturnValue(of({ note: 'saved' }));
     });
     const root = fixture.nativeElement as HTMLElement;
     const toggle = root.querySelector<HTMLInputElement>(
       '#identity-require-email-change-confirmation',
     );
 
-    expect(toggle?.checked).toBeTrue();
+    expect(toggle?.checked).toBe(true);
 
     toggle!.click();
     fixture.detectChanges();
     await fixture.componentInstance.save();
 
-    const body = apiSpy.apiIdentitySettingsPatch.calls.mostRecent().args[0].body;
-    expect(body.requireEmailChangeConfirmation).toBeFalse();
+    const body = apiSpy.apiIdentitySettingsPatch.mock.lastCall![0].body;
+    expect(body.requireEmailChangeConfirmation).toBe(false);
   });
 
   it('offers no lockout inputs and links the admin login rate limit page', async () => {
@@ -148,7 +146,7 @@ describe('IdentitySettingsComponent', () => {
 
   it('shows an error message when saving fails', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiIdentitySettingsPatch.and.returnValue(
+      apiSpy.apiIdentitySettingsPatch.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 400, error: 'bad value' })),
       );
     });
@@ -163,11 +161,11 @@ describe('IdentitySettingsComponent', () => {
     const form = fixture.componentInstance.form;
 
     form.patchValue({ requiredLength: 129 });
-    expect(form.controls.requiredLength.valid).toBeFalse();
+    expect(form.controls.requiredLength.valid).toBe(false);
     form.patchValue({ requiredLength: 128, requiredUniqueChars: 65 });
-    expect(form.controls.requiredUniqueChars.valid).toBeFalse();
+    expect(form.controls.requiredUniqueChars.valid).toBe(false);
     form.patchValue({ requiredLength: 128, requiredUniqueChars: 64 });
-    expect(form.valid).toBeTrue();
+    expect(form.valid).toBe(true);
   });
 
   it('rejects unique characters above the length with the API message', async () => {
@@ -177,14 +175,14 @@ describe('IdentitySettingsComponent', () => {
     form.patchValue({ requiredLength: 8, requiredUniqueChars: 9 });
     fixture.detectChanges();
 
-    expect(form.invalid).toBeTrue();
+    expect(form.invalid).toBe(true);
     expect(form.errors?.['uniqueExceedsLength']).toBe(
       "'requiredUniqueChars' (9) must not exceed 'requiredLength' (8).",
     );
     expect(fixture.nativeElement.textContent).toContain('must not exceed');
 
     form.patchValue({ requiredUniqueChars: 8 });
-    expect(form.valid).toBeTrue();
+    expect(form.valid).toBe(true);
   });
 
   it('save() sends nothing when unique characters exceed the length', async () => {

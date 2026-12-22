@@ -184,7 +184,7 @@ cd src/angular
 npm ci
 npm run build                                   # prebuild runs generate:api, then ng build
 npm run lint && npm run format:check
-npm test -- --watch=false --browsers=ChromeHeadlessNoSandbox   # set CHROME_BIN if needed
+npm test -- --watch=false   # set CHROME_BIN if needed
 ```
 
 Standalone components, signals, zoneless, CoreUI. Feature pages live under

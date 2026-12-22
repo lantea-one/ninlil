@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -16,19 +17,16 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('RateLimitingSettingsComponent', () => {
   let apiSpy: {
-    apiRateLimitingSettingsGet: jasmine.Spy;
-    apiRateLimitingSettingsPatch: jasmine.Spy;
+    apiRateLimitingSettingsGet: Mock;
+    apiRateLimitingSettingsPatch: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent(configureApi?: () => void) {
-    apiSpy = jasmine.createSpyObj('RateLimitingSettingsService', [
-      'apiRateLimitingSettingsGet',
-      'apiRateLimitingSettingsPatch',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    apiSpy = { apiRateLimitingSettingsGet: vi.fn(), apiRateLimitingSettingsPatch: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    apiSpy.apiRateLimitingSettingsGet.and.returnValue(
+    apiSpy.apiRateLimitingSettingsGet.mockReturnValue(
       of({
         enable: false,
         queriesPerSecond: 20,
@@ -69,12 +67,12 @@ describe('RateLimitingSettingsComponent', () => {
     expect(fixture.componentInstance.form.controls.queriesPerSecond.value).toBe(20);
     expect(fixture.componentInstance.form.controls.subnetPrefixLengthIPv4.value).toBe(24);
     expect(fixture.componentInstance.form.controls.subnetBypassCidrsText.value).toBe('10.0.0.0/8');
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('save() PATCHes the full form, then surfaces the restart-required note', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiRateLimitingSettingsPatch.and.returnValue(
+      apiSpy.apiRateLimitingSettingsPatch.mockReturnValue(
         of({ note: 'Written to the configuration file. ... a restart is required.' }),
       );
     });
@@ -83,20 +81,20 @@ describe('RateLimitingSettingsComponent', () => {
     await fixture.componentInstance.save();
 
     expect(apiSpy.apiRateLimitingSettingsPatch).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({
+      body: expect.objectContaining({
         enable: true,
         queriesPerSecond: 20,
         subnetBypassCidrs: ['10.0.0.0/8'],
       }),
     });
     expect(notificationSpy.success).toHaveBeenCalledWith(
-      jasmine.stringContaining('a restart is required'),
+      expect.stringContaining('a restart is required'),
     );
   });
 
   it('save() splits the bypass CIDR textarea into a trimmed, blank-free array', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiRateLimitingSettingsPatch.and.returnValue(of({ note: 'ok' }));
+      apiSpy.apiRateLimitingSettingsPatch.mockReturnValue(of({ note: 'ok' }));
     });
 
     fixture.componentInstance.form.patchValue({
@@ -105,7 +103,7 @@ describe('RateLimitingSettingsComponent', () => {
     await fixture.componentInstance.save();
 
     expect(apiSpy.apiRateLimitingSettingsPatch).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({
+      body: expect.objectContaining({
         subnetBypassCidrs: ['10.0.0.0/8', '192.168.0.0/16'],
       }),
     });
@@ -113,7 +111,7 @@ describe('RateLimitingSettingsComponent', () => {
 
   it('shows an error message when saving fails', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiRateLimitingSettingsPatch.and.returnValue(
+      apiSpy.apiRateLimitingSettingsPatch.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 400, error: 'bad value' })),
       );
     });

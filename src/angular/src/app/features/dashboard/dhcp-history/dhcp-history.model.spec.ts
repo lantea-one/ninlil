@@ -9,6 +9,6 @@ describe('DHCP history', () => {
   });
 
   it('marks a pool at 90 percent utilization', () => {
-    expect(busyPool({ totalSlots: '100', utilizationPercent: 90 })).toBeTrue();
+    expect(busyPool({ totalSlots: '100', utilizationPercent: 90 })).toBe(true);
   });
 });

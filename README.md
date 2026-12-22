@@ -7633,7 +7633,7 @@ run artifact, also when their tests fail. Open the run on the Actions page and l
 artifacts for `test-results-test-dotnet`, `test-results-test-windows` and
 `test-results-test-admin-console`; they expire after 14 days. The .NET artifacts hold TRX files, one
 per test project, in two folders: `main` (every test but one) and `rollover` (the live DNSSEC
-rollover test, which runs alone after the rest). The Karma artifact holds `karma.log`, the
+rollover test, which runs alone after the rest). The Angular test artifact holds `vitest.log`, the
 console output of the suite, because no JUnit reporter is installed. The upload action is
 [`forgejo/upload-artifact`](https://code.forgejo.org/forgejo/upload-artifact), the Forgejo build of
 the upload action, because the upstream one refuses to run outside GitHub. Its pin moves with the

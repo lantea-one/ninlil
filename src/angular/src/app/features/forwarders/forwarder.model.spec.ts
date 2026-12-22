@@ -53,7 +53,7 @@ describe('KNOWN_FORWARDER_OPTIONS', () => {
 
   it('startsEveryName_withItsProviderAndFitsTheNameColumn', () => {
     for (const option of KNOWN_FORWARDER_OPTIONS) {
-      expect(option.name.startsWith(`${option.provider} (`)).toBeTrue();
+      expect(option.name.startsWith(`${option.provider} (`)).toBe(true);
       // The forwarder name column holds 255 characters.
       expect(option.name.length).toBeLessThanOrEqual(255);
     }

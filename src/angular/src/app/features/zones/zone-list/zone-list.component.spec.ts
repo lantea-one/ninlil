@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -22,22 +23,18 @@ describe('ZoneListComponent', () => {
   beforeEach(() => (deniedPermissions = []));
 
   let zonesApiSpy: {
-    apiZonesGet: jasmine.Spy;
-    apiZonesIdPatch: jasmine.Spy;
-    apiZonesIdDelete: jasmine.Spy;
+    apiZonesGet: Mock;
+    apiZonesIdPatch: Mock;
+    apiZonesIdDelete: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   /** This helper creates the list with one zone, whose fields the caller can override. */
   async function createComponent(zoneOverrides: Record<string, unknown> = {}) {
-    zonesApiSpy = jasmine.createSpyObj('ZonesService', [
-      'apiZonesGet',
-      'apiZonesIdPatch',
-      'apiZonesIdDelete',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    zonesApiSpy = { apiZonesGet: vi.fn(), apiZonesIdPatch: vi.fn(), apiZonesIdDelete: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    zonesApiSpy.apiZonesGet.and.returnValue(
+    zonesApiSpy.apiZonesGet.mockReturnValue(
       of({
         items: [
           {
@@ -65,7 +62,7 @@ describe('ZoneListComponent', () => {
       ],
     }).compileComponents();
 
-    spyOn(TestBed.inject(AuthService), 'hasPermission').and.callFake(
+    vi.spyOn(TestBed.inject(AuthService), 'hasPermission').mockImplementation(
       (permission: string) => !deniedPermissions.includes(permission),
     );
     const fixture = TestBed.createComponent(ZoneListComponent);
@@ -88,7 +85,7 @@ describe('ZoneListComponent', () => {
     expect(element.querySelector('a[href="/zones/new"]')).not.toBeNull();
     expect(element.querySelector('a[href="/zones/zone-1/edit"]')).not.toBeNull();
     expect(element.querySelector('[aria-label="Delete zone"]')).not.toBeNull();
-    expect(element.querySelector<HTMLButtonElement>('td button')?.disabled).toBeFalse();
+    expect(element.querySelector<HTMLButtonElement>('td button')?.disabled).toBe(false);
   });
 
   it('scrolls the table sideways inside its card on a narrow screen', async () => {
@@ -138,7 +135,7 @@ describe('ZoneListComponent', () => {
     expect(element.querySelector('[aria-label="Delete zone"]')).toBeNull();
     // The status stays visible: it is also the zone's only enabled/disabled indicator.
     expect(element.querySelector<HTMLButtonElement>('td button')?.textContent).toContain('Enabled');
-    expect(element.querySelector<HTMLButtonElement>('td button')?.disabled).toBeTrue();
+    expect(element.querySelector<HTMLButtonElement>('td button')?.disabled).toBe(true);
     // Read-only navigation to the zone's records is still offered.
     expect(element.querySelector('a[href="/zones/zone-1/records"]')).not.toBeNull();
   });
@@ -149,7 +146,7 @@ describe('ZoneListComponent', () => {
     expect(zonesApiSpy.apiZonesGet).toHaveBeenCalledWith({ skip: 0, take: 25 });
     expect(fixture.componentInstance.zones().length).toBe(1);
     expect(fixture.componentInstance.totalCount()).toBe(1);
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('onPageChange() requests the correctly offset skip/take, per the chosen page size', async () => {
@@ -162,7 +159,7 @@ describe('ZoneListComponent', () => {
 
   it('toggleDisabled() sends a single-field merge patch, then reloads the page', async () => {
     const fixture = await createComponent();
-    zonesApiSpy.apiZonesIdPatch.and.returnValue(of(undefined));
+    zonesApiSpy.apiZonesIdPatch.mockReturnValue(of(undefined));
 
     await fixture.componentInstance.toggleDisabled(fixture.componentInstance.zones()[0]);
 
@@ -180,17 +177,17 @@ describe('ZoneListComponent', () => {
     const deletePromise = fixture.componentInstance.deleteZone(
       fixture.componentInstance.zones()[0],
     );
-    expect(fixture.componentInstance.confirmDialogVisible()).toBeTrue();
+    expect(fixture.componentInstance.confirmDialogVisible()).toBe(true);
     fixture.componentInstance.onConfirmDialogResolved(false);
     await deletePromise;
 
-    expect(fixture.componentInstance.confirmDialogVisible()).toBeFalse();
+    expect(fixture.componentInstance.confirmDialogVisible()).toBe(false);
     expect(zonesApiSpy.apiZonesIdDelete).not.toHaveBeenCalled();
   });
 
   it('deleteZone() deletes and reloads the page once the confirmation dialog is accepted', async () => {
     const fixture = await createComponent();
-    zonesApiSpy.apiZonesIdDelete.and.returnValue(of(undefined));
+    zonesApiSpy.apiZonesIdDelete.mockReturnValue(of(undefined));
 
     const deletePromise = fixture.componentInstance.deleteZone(
       fixture.componentInstance.zones()[0],
@@ -206,7 +203,7 @@ describe('ZoneListComponent', () => {
   it('shows an error notification, without navigating away, when delete fails', async () => {
     const { HttpErrorResponse } = await import('@angular/common/http');
     const fixture = await createComponent();
-    zonesApiSpy.apiZonesIdDelete.and.returnValue(
+    zonesApiSpy.apiZonesIdDelete.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 409, error: 'in use' })),
     );
 

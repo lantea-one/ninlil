@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -17,11 +18,11 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('DnsCacheCardComponent', () => {
   let apiSpy: {
-    apiDnsCacheGet: jasmine.Spy;
-    apiDnsCacheDelete: jasmine.Spy;
-    apiDnsCacheEntriesNameDelete: jasmine.Spy;
+    apiDnsCacheGet: Mock;
+    apiDnsCacheDelete: Mock;
+    apiDnsCacheEntriesNameDelete: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   const caches = [
     { name: 'dnssec', entryCount: 4, maxEntries: 10000, hits: 36, misses: 4 },
@@ -30,13 +31,13 @@ describe('DnsCacheCardComponent', () => {
   ];
 
   async function createComponent(permissions: string[], configureApi?: () => void) {
-    apiSpy = jasmine.createSpyObj('DnsCacheService', [
-      'apiDnsCacheGet',
-      'apiDnsCacheDelete',
-      'apiDnsCacheEntriesNameDelete',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
-    apiSpy.apiDnsCacheGet.and.returnValue(of(caches));
+    apiSpy = {
+      apiDnsCacheGet: vi.fn(),
+      apiDnsCacheDelete: vi.fn(),
+      apiDnsCacheEntriesNameDelete: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
+    apiSpy.apiDnsCacheGet.mockReturnValue(of(caches));
     configureApi?.();
 
     await TestBed.configureTestingModule({
@@ -105,7 +106,7 @@ describe('DnsCacheCardComponent', () => {
 
   it('flushes one cache once confirmed, then reloads the statistics', async () => {
     const fixture = await createComponent(['recursivesettings:write'], () => {
-      apiSpy.apiDnsCacheDelete.and.returnValue(of({ removedEntryCount: 1842 }));
+      apiSpy.apiDnsCacheDelete.mockReturnValue(of({ removedEntryCount: 1842 }));
     });
 
     const flushing = fixture.componentInstance.flush(caches[1]);
@@ -119,7 +120,7 @@ describe('DnsCacheCardComponent', () => {
 
   it('flushes every cache when no cache is named', async () => {
     const fixture = await createComponent(['recursivesettings:write'], () => {
-      apiSpy.apiDnsCacheDelete.and.returnValue(of({ removedEntryCount: 1 }));
+      apiSpy.apiDnsCacheDelete.mockReturnValue(of({ removedEntryCount: 1 }));
     });
 
     const flushing = fixture.componentInstance.flush();
@@ -142,7 +143,7 @@ describe('DnsCacheCardComponent', () => {
 
   it('removes one name and clears the field', async () => {
     const fixture = await createComponent(['recursivesettings:write'], () => {
-      apiSpy.apiDnsCacheEntriesNameDelete.and.returnValue(of({ removedEntryCount: 2 }));
+      apiSpy.apiDnsCacheEntriesNameDelete.mockReturnValue(of({ removedEntryCount: 2 }));
     });
     const component = fixture.componentInstance;
 
@@ -156,7 +157,7 @@ describe('DnsCacheCardComponent', () => {
 
   it('says so when a removed name was not cached', async () => {
     const fixture = await createComponent(['recursivesettings:write'], () => {
-      apiSpy.apiDnsCacheEntriesNameDelete.and.returnValue(of({ removedEntryCount: 0 }));
+      apiSpy.apiDnsCacheEntriesNameDelete.mockReturnValue(of({ removedEntryCount: 0 }));
     });
 
     fixture.componentInstance.removeForm.setValue({ name: 'nothing.example' });
@@ -176,7 +177,7 @@ describe('DnsCacheCardComponent', () => {
 
   it('reports a failed removal', async () => {
     const fixture = await createComponent(['recursivesettings:write'], () => {
-      apiSpy.apiDnsCacheEntriesNameDelete.and.returnValue(
+      apiSpy.apiDnsCacheEntriesNameDelete.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 400, error: 'not a name' })),
       );
     });
@@ -189,7 +190,7 @@ describe('DnsCacheCardComponent', () => {
 
   it('shows an error when the statistics cannot be loaded', async () => {
     const fixture = await createComponent(['recursivesettings:read'], () => {
-      apiSpy.apiDnsCacheGet.and.returnValue(
+      apiSpy.apiDnsCacheGet.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 500, error: 'boom' })),
       );
     });

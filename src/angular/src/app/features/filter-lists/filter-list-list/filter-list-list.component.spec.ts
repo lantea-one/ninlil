@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -22,21 +23,21 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('FilterListListComponent', () => {
   let filterListsApiSpy: {
-    apiFilterListsGet: jasmine.Spy;
-    apiFilterListsIdPatch: jasmine.Spy;
-    apiFilterListsIdDelete: jasmine.Spy;
+    apiFilterListsGet: Mock;
+    apiFilterListsIdPatch: Mock;
+    apiFilterListsIdDelete: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent() {
-    filterListsApiSpy = jasmine.createSpyObj('FilterListsService', [
-      'apiFilterListsGet',
-      'apiFilterListsIdPatch',
-      'apiFilterListsIdDelete',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    filterListsApiSpy = {
+      apiFilterListsGet: vi.fn(),
+      apiFilterListsIdPatch: vi.fn(),
+      apiFilterListsIdDelete: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    filterListsApiSpy.apiFilterListsGet.and.returnValue(
+    filterListsApiSpy.apiFilterListsGet.mockReturnValue(
       of({
         items: [
           {
@@ -96,7 +97,7 @@ describe('FilterListListComponent', () => {
     expect(filterListsApiSpy.apiFilterListsGet).toHaveBeenCalledWith({ skip: 0, take: 25 });
     expect(fixture.componentInstance.lists().length).toBe(3);
     expect(fixture.componentInstance.totalCount()).toBe(3);
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('onPageChange() requests the correctly offset skip/take, per the chosen page size', async () => {
@@ -109,7 +110,7 @@ describe('FilterListListComponent', () => {
 
   it('toggleDisabled() sends a single-field merge patch, then reloads the page', async () => {
     const fixture = await createComponent();
-    filterListsApiSpy.apiFilterListsIdPatch.and.returnValue(of(undefined));
+    filterListsApiSpy.apiFilterListsIdPatch.mockReturnValue(of(undefined));
 
     await fixture.componentInstance.toggleDisabled(fixture.componentInstance.lists()[0]);
 
@@ -135,7 +136,7 @@ describe('FilterListListComponent', () => {
 
   it('deleteList() deletes and reloads the page once the confirmation dialog is accepted', async () => {
     const fixture = await createComponent();
-    filterListsApiSpy.apiFilterListsIdDelete.and.returnValue(of(undefined));
+    filterListsApiSpy.apiFilterListsIdDelete.mockReturnValue(of(undefined));
 
     const deletePromise = fixture.componentInstance.deleteList(
       fixture.componentInstance.lists()[0],
@@ -150,7 +151,7 @@ describe('FilterListListComponent', () => {
 
   it('shows an error notification when delete fails', async () => {
     const fixture = await createComponent();
-    filterListsApiSpy.apiFilterListsIdDelete.and.returnValue(
+    filterListsApiSpy.apiFilterListsIdDelete.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 409, error: 'in use' })),
     );
 

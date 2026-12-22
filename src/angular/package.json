@@ -36,7 +36,6 @@
     "tslib": "^2.3.0"
   },
   "devDependencies": {
-    "@angular-devkit/build-angular": "^22.1.6",
     "@angular-eslint/eslint-plugin": "^22.2.0",
     "@angular-eslint/eslint-plugin-template": "^22.2.0",
     "@angular-eslint/template-parser": "^22.2.0",
@@ -44,19 +43,15 @@
     "@angular/cli": "^22.0.1",
     "@angular/compiler-cli": "^22.0.0",
     "@eslint/js": "^10.0.1",
-    "@types/jasmine": "^5.1.15",
+    "@vitest/browser-playwright": "^4.1.12",
     "angular-eslint": "^22.2.0",
     "eslint": "^10.9.1",
     "eslint-config-prettier": "^10.1.8",
-    "jasmine-core": "^5.13.0",
-    "karma": "^6.4.4",
-    "karma-chrome-launcher": "^3.2.0",
-    "karma-coverage": "^2.2.1",
-    "karma-jasmine": "^5.1.0",
-    "karma-jasmine-html-reporter": "^2.3.0",
     "ng-openapi-gen": "1.1.0",
+    "playwright": "^1.66.1",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2",
-    "typescript-eslint": "^8.68.0"
+    "typescript-eslint": "^8.68.0",
+    "vitest": "^4.1.12"
   }
 }

@@ -72,9 +72,9 @@ Version rules:
   band (`rollForward` is `latestFeature`).
 - The pipeline builds the console with Node.js 24 (`NODE_IMAGE` in
   [`docker/ci.Dockerfile`](./docker/ci.Dockerfile)), so use Node.js 24.
-- The pipeline uses Debian Chromium for browser tests.
-- The console tests find Chromium through the `CHROME_BIN` variable. Set it when the tests cannot
-  find the browser:
+- The console tests use Playwright. After `npm ci` in `src/angular`, run
+  `npx playwright install chromium` or point `CHROME_BIN` at an installed browser.
+  CI uses Debian Chromium.
 
   ```bash
   export CHROME_BIN=/usr/bin/chromium
@@ -233,7 +233,7 @@ command fail. List the projects with `ls src/dotnet/tests`.
 
    ```bash
    cd src/angular
-   npm test -- --watch=false --browsers=ChromeHeadlessNoSandbox
+   npm test -- --watch=false
    ```
 
    ```text
@@ -652,7 +652,7 @@ component, each in its own subfolder. Feature pages follow that "list + form" sh
    permission of the controller behind the page, and its icon must be registered in `src/app/core/icons/core-ui-icons.ts`.
 6. Write TSDoc (`/** */`) on every exported component, service, guard, function, constant and
    interface: what it is, why it exists and what uses it.
-7. Write a Jasmine spec next to each component, following an existing spec (TestBed setup, a mocked
+7. Write a unit test next to each component, following an existing spec (TestBed setup, a mocked
    API client, assertions on signal state).
 8. Run the four gates from `src/angular/`:
 
@@ -660,7 +660,7 @@ component, each in its own subfolder. Feature pages follow that "list + form" sh
    npm run lint
    npm run format:check
    npm run build
-   npm test -- --watch=false --browsers=ChromeHeadlessNoSandbox
+   npm test -- --watch=false
    ```
 
 9. Run the [smoke harness](#check-the-admin-console-in-a-browser) for the page.

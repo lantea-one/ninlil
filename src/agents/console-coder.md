@@ -35,7 +35,7 @@ Style:
 
 Gate (in `src/angular/`):
 - `npm run lint`, `npm run format:check` (`npm run format` to fix),
-  `npm test -- --watch=false --browsers=ChromeHeadlessNoSandbox` (set `CHROME_BIN` if needed),
+  `npm test -- --watch=false` (set `CHROME_BIN` if needed),
   `npm run build` with no warning lines.
 - A visible change: build the console into `wwwroot/` with `.forgejo/scripts/build-admin-console.sh`
   and run `node src/script/development/admin-console-smoke.mjs --out <scratch directory>` over the

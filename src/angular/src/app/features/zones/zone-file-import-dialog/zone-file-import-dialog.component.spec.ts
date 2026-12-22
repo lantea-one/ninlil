@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
@@ -16,7 +17,7 @@ describe('ZoneFileImportDialogComponent', () => {
     dryRun: true,
     warnings: ['Managed records were retained.'],
   };
-  let zones: { apiZonesIdImportPost: jasmine.Spy; apiZonesImportPost: jasmine.Spy };
+  let zones: { apiZonesIdImportPost: Mock; apiZonesImportPost: Mock };
   let canWrite: boolean;
 
   /** Creates the dialog in create mode or points it at a saved zone. */
@@ -30,9 +31,9 @@ describe('ZoneFileImportDialogComponent', () => {
 
   beforeEach(() => {
     canWrite = true;
-    zones = jasmine.createSpyObj('ZonesService', ['apiZonesIdImportPost', 'apiZonesImportPost']);
-    zones.apiZonesIdImportPost.and.returnValue(of(preview));
-    zones.apiZonesImportPost.and.returnValue(of(preview));
+    zones = { apiZonesIdImportPost: vi.fn(), apiZonesImportPost: vi.fn() };
+    zones.apiZonesIdImportPost.mockReturnValue(of(preview));
+    zones.apiZonesImportPost.mockReturnValue(of(preview));
     TestBed.configureTestingModule({
       imports: [ZoneFileImportDialogComponent],
       providers: [
@@ -46,7 +47,7 @@ describe('ZoneFileImportDialogComponent', () => {
     const fixture = create();
     const component = fixture.componentInstance;
     component.setMode(ZoneFileImportMode.Replace);
-    const applied = jasmine.createSpy('imported');
+    const applied = vi.fn();
     component.imported.subscribe(applied);
 
     await component.submit(false);
@@ -54,7 +55,7 @@ describe('ZoneFileImportDialogComponent', () => {
 
     await component.submit(true);
     fixture.detectChanges();
-    expect(zones.apiZonesIdImportPost).toHaveBeenCalledOnceWith({
+    expect(zones.apiZonesIdImportPost).toHaveBeenCalledExactlyOnceWith({
       id: 'zone-1',
       body: {
         text,
@@ -71,9 +72,9 @@ describe('ZoneFileImportDialogComponent', () => {
     );
 
     const saved = { ...preview, zoneId: 'zone-1', dryRun: false };
-    zones.apiZonesIdImportPost.and.returnValue(of(saved));
+    zones.apiZonesIdImportPost.mockReturnValue(of(saved));
     await component.submit(false);
-    expect(zones.apiZonesIdImportPost.calls.mostRecent().args[0]).toEqual({
+    expect(zones.apiZonesIdImportPost.mock.lastCall![0]).toEqual({
       id: 'zone-1',
       body: {
         text,
@@ -82,7 +83,7 @@ describe('ZoneFileImportDialogComponent', () => {
         dryRun: false,
       },
     });
-    expect(applied).toHaveBeenCalledOnceWith(saved);
+    expect(applied).toHaveBeenCalledExactlyOnceWith(saved);
   });
 
   it('requires another dry run when the text or mode changes', async () => {
@@ -104,7 +105,7 @@ describe('ZoneFileImportDialogComponent', () => {
     const component = create(null).componentInstance;
     component.setOrigin('example.test.');
     await component.submit(true);
-    expect(zones.apiZonesImportPost).toHaveBeenCalledOnceWith({
+    expect(zones.apiZonesImportPost).toHaveBeenCalledExactlyOnceWith({
       body: {
         text,
         origin: 'example.test.',
@@ -117,7 +118,7 @@ describe('ZoneFileImportDialogComponent', () => {
 
   it('retains a line-numbered error and keeps apply unavailable', async () => {
     const component = create().componentInstance;
-    zones.apiZonesIdImportPost.and.returnValue(
+    zones.apiZonesIdImportPost.mockReturnValue(
       throwError(
         () =>
           new HttpErrorResponse({ status: 400, error: { detail: 'Line 2: invalid DNS name.' } }),
@@ -132,7 +133,7 @@ describe('ZoneFileImportDialogComponent', () => {
 
   it('shows server denials and blocks submissions without write permission', async () => {
     const component = create().componentInstance;
-    zones.apiZonesIdImportPost.and.returnValue(
+    zones.apiZonesIdImportPost.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 403 })),
     );
     await component.submit(true);

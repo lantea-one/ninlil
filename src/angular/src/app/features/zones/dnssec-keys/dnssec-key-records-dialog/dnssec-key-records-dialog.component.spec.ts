@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { Clipboard } from '@angular/cdk/clipboard';
 import { DnssecAlgorithmEnum, DnssecKeyDetail, DnssecKeyRoleEnum } from '../../../../api-client';
@@ -21,10 +22,10 @@ const KSK: DnssecKeyDetail = {
  * only the DNSKEY for a ZSK, and what the copy buttons copy. TestBed with a spy `Clipboard`.
  */
 describe('DnssecKeyRecordsDialogComponent', () => {
-  let clipboardSpy: { copy: jasmine.Spy };
+  let clipboardSpy: { copy: Mock };
 
   async function createComponent(key: DnssecKeyDetail) {
-    clipboardSpy = jasmine.createSpyObj('Clipboard', ['copy']);
+    clipboardSpy = { copy: vi.fn() };
 
     await TestBed.configureTestingModule({
       imports: [DnssecKeyRecordsDialogComponent],

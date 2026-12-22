@@ -1,3 +1,4 @@
+import type { Mocked } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { By } from '@angular/platform-browser';
@@ -19,7 +20,7 @@ import { DhcpHistoryComponent } from './dhcp-history.component';
 /** Exercises local pools, relay charts, and switching protocols against the DHCP statistics API. */
 describe('DhcpHistoryComponent', () => {
   let fixture: ComponentFixture<DhcpHistoryComponent>;
-  let api: jasmine.SpyObj<StatisticsService>;
+  let api: Mocked<Pick<StatisticsService, 'apiStatisticsDhcpTimeseriesGet'>>;
 
   /** Opens the chart panel with configured protocol modes and one bucket of traffic. */
   async function open(summary: DhcpStatisticsSummary, mayWriteScopes = true) {
@@ -28,10 +29,8 @@ describe('DhcpHistoryComponent', () => {
       toUtc: '2026-11-02T00:00:00Z',
       bucket: 'Hour',
     };
-    api = jasmine.createSpyObj<StatisticsService>('StatisticsService', [
-      'apiStatisticsDhcpTimeseriesGet',
-    ]);
-    api.apiStatisticsDhcpTimeseriesGet.and.callFake(({ protocol }) =>
+    api = { apiStatisticsDhcpTimeseriesGet: vi.fn() };
+    api.apiStatisticsDhcpTimeseriesGet.mockImplementation(({ protocol }) =>
       of([
         {
           bucketStartUtc: '2026-11-01T02:00:00Z',
@@ -153,7 +152,7 @@ describe('DhcpHistoryComponent', () => {
     expect(seriesLabels()).toContain('Received SOLICIT');
     expect(seriesLabels()).not.toContain('Received DISCOVER');
     expect(api.apiStatisticsDhcpTimeseriesGet).toHaveBeenCalledWith(
-      jasmine.objectContaining({ protocol: 'IPv6' }),
+      expect.objectContaining({ protocol: 'IPv6' }),
     );
   });
 });
