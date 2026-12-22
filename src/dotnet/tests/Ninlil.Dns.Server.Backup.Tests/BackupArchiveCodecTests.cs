@@ -14,6 +14,9 @@ namespace Ninlil.Dns.Server.Backup.Tests;
 /// </summary>
 public sealed class BackupArchiveCodecTests
 {
+    /// <summary>
+    ///     The archive round-trip recovers the exact binary payload with the original passphrase.
+    /// </summary>
     [Fact]
     public void EncryptThenDecryptWithTheSamePassphraseReturnsTheOriginalPlaintext()
     {
@@ -25,6 +28,9 @@ public sealed class BackupArchiveCodecTests
         Assert.Equal(plaintext, decrypted);
     }
 
+    /// <summary>
+    ///     Two protected exports of the same payload are distinct and both recover the same bytes.
+    /// </summary>
     [Fact]
     public void EncryptProducesADifferentArchiveEveryTimeEvenForIdenticalInput()
     {
@@ -42,6 +48,9 @@ public sealed class BackupArchiveCodecTests
         Assert.Equal(plaintext, BackupArchiveCodec.Decrypt(second, "same-passphrase"));
     }
 
+    /// <summary>
+    ///     An incorrect passphrase fails through the archive decryption error contract.
+    /// </summary>
     [Fact]
     public void DecryptWithTheWrongPassphraseThrowsBackupDecryptionFailedException()
     {
@@ -55,6 +64,9 @@ public sealed class BackupArchiveCodecTests
         );
     }
 
+    /// <summary>
+    ///     An altered ciphertext is rejected without returning plaintext to restore.
+    /// </summary>
     [Fact]
     public void DecryptWithATamperedCiphertextThrowsBackupDecryptionFailedException()
     {
@@ -72,6 +84,9 @@ public sealed class BackupArchiveCodecTests
         );
     }
 
+    /// <summary>
+    ///     An altered protected header fails validation with the correct passphrase.
+    /// </summary>
     [Fact]
     public void DecryptWithATamperedHeaderThrowsBackupDecryptionFailedException()
     {
@@ -89,6 +104,10 @@ public sealed class BackupArchiveCodecTests
         );
     }
 
+    /// <summary>
+    ///     The codec rejects a derivation cost outside its supported bounds before starting key
+    ///     derivation.
+    /// </summary>
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
@@ -118,6 +137,10 @@ public sealed class BackupArchiveCodecTests
         Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(1));
     }
 
+    /// <summary>
+    ///     The encoded iteration count is readable in the documented byte order and can be used by
+    ///     a round-trip restore.
+    /// </summary>
     [Fact]
     public void TheIterationCountIsStoredLittleEndianAndTheCurrentCountStillDecrypts()
     {
@@ -133,12 +156,18 @@ public sealed class BackupArchiveCodecTests
         );
     }
 
+    /// <summary>
+    ///     A truncated input fails through the archive exception rather than a bounds error.
+    /// </summary>
     [Fact]
     public void DecryptWithATooShortArrayThrowsBackupDecryptionFailedException() =>
         Assert.Throws<BackupDecryptionFailedException>(() =>
             BackupArchiveCodec.Decrypt([1, 2, 3], "any-passphrase")
         );
 
+    /// <summary>
+    ///     A buffer without the encrypted archive signature is rejected as invalid input.
+    /// </summary>
     [Fact]
     public void DecryptWithTheWrongMagicHeaderThrowsBackupDecryptionFailedException()
     {
@@ -150,6 +179,9 @@ public sealed class BackupArchiveCodecTests
         );
     }
 
+    /// <summary>
+    ///     The unencrypted wrapper preserves every payload byte during extraction.
+    /// </summary>
     [Fact]
     public void WrapThenUnwrapReturnsTheOriginalPlaintextUnchanged()
     {
@@ -161,6 +193,9 @@ public sealed class BackupArchiveCodecTests
         Assert.Equal(plaintext, unwrapped);
     }
 
+    /// <summary>
+    ///     Archive kind can be identified without providing a passphrase or opening the payload.
+    /// </summary>
     [Fact]
     public void PeekKindReturnsUnencryptedForAWrappedArchiveAndEncryptedForAnEncryptedOne()
     {
@@ -174,6 +209,9 @@ public sealed class BackupArchiveCodecTests
         Assert.Equal(BackupArchiveKind.Encrypted, BackupArchiveCodec.PeekKind(encrypted));
     }
 
+    /// <summary>
+    ///     Unrecognized bytes produce an invalid archive error instead of a format classification.
+    /// </summary>
     [Fact]
     public void PeekKindThrowsBackupArchiveInvalidExceptionForUnrecognizedBytes()
     {
@@ -185,10 +223,17 @@ public sealed class BackupArchiveCodecTests
         );
     }
 
+    /// <summary>
+    ///     A truncated signature cannot identify an archive kind.
+    /// </summary>
     [Fact]
     public void PeekKindThrowsBackupArchiveInvalidExceptionForATooShortArray() =>
         Assert.Throws<BackupArchiveInvalidException>(() => BackupArchiveCodec.PeekKind([1, 2, 3]));
 
+    /// <summary>
+    ///     The plaintext reader refuses encrypted input rather than treating ciphertext as a
+    ///     backup payload.
+    /// </summary>
     [Fact]
     public void UnwrapOnAGenuinelyEncryptedArchiveThrowsBackupArchiveInvalidExceptionCleanly()
     {
@@ -202,6 +247,9 @@ public sealed class BackupArchiveCodecTests
         Assert.Throws<BackupArchiveInvalidException>(() => BackupArchiveCodec.Unwrap(encrypted));
     }
 
+    /// <summary>
+    ///     The encrypted reader rejects an archive written in the unencrypted format.
+    /// </summary>
     [Fact]
     public void DecryptOnAGenuinelyUnencryptedArchiveThrowsBackupDecryptionFailedExceptionCleanly()
     {

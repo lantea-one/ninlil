@@ -10,6 +10,10 @@ namespace Ninlil.Dns.Server.SelfUpdate.Tests;
 /// </summary>
 public class SelfUpdateStatusCacheTests
 {
+    /// <summary>
+    ///     Before a feed result arrives, the cache exposes the running version without claiming a
+    ///     latest version.
+    /// </summary>
     [Fact]
     public void Current_BeforeAnyUpdate_ReturnsAnEmptySnapshotSeededFromTheCurrentVersion()
     {
@@ -25,6 +29,9 @@ public class SelfUpdateStatusCacheTests
         Assert.Null(status.LastCheckedAtUtc);
     }
 
+    /// <summary>
+    ///     Replacing the snapshot makes the next cache read return the supplied instance.
+    /// </summary>
     [Fact]
     public void Update_ReplacesWhatALaterReadReturns()
     {

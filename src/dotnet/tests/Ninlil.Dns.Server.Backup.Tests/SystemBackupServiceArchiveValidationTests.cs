@@ -46,6 +46,10 @@ public sealed class SystemBackupServiceArchiveValidationTests : IAsyncLifetime
     private string _certificatePath;
     private IHost _host;
 
+    /// <summary>
+    ///     Builds a temporary restore host with persistent target files and a SQLite database for
+    ///     comparison.
+    /// </summary>
     public async Task InitializeAsync()
     {
         _keyRingDirectory = Path.Combine(_rootDirectory, "keyring");
@@ -91,6 +95,9 @@ public sealed class SystemBackupServiceArchiveValidationTests : IAsyncLifetime
             .Database.EnsureCreatedAsync();
     }
 
+    /// <summary>
+    ///     Disposes the restore host before removing the test directory.
+    /// </summary>
     public Task DisposeAsync()
     {
         _host.Dispose();
@@ -311,6 +318,9 @@ public sealed class SystemBackupServiceArchiveValidationTests : IAsyncLifetime
         return JsonNode.Parse(stream);
     }
 
+    /// <summary>
+    ///     An invalid key-ring entry leaves the database and target files intact.
+    /// </summary>
     [Theory]
     [InlineData("keyring/ninlil.db")]
     [InlineData("keyring/../x")]
@@ -333,6 +343,9 @@ public sealed class SystemBackupServiceArchiveValidationTests : IAsyncLifetime
         await AssertUnchangedAsync(before);
     }
 
+    /// <summary>
+    ///     Malformed key XML is rejected before the restore changes the target state.
+    /// </summary>
     [Fact]
     public async Task AKeyFileThatIsNotXmlIsRejectedAndNothingChanges()
     {
@@ -348,6 +361,9 @@ public sealed class SystemBackupServiceArchiveValidationTests : IAsyncLifetime
         await AssertUnchangedAsync(before);
     }
 
+    /// <summary>
+    ///     A valid XML document with an unexpected root cannot be imported as a key.
+    /// </summary>
     [Fact]
     public async Task AKeyFileWithAnotherRootElementIsRejectedAndNothingChanges()
     {
@@ -363,6 +379,10 @@ public sealed class SystemBackupServiceArchiveValidationTests : IAsyncLifetime
         await AssertUnchangedAsync(before);
     }
 
+    /// <summary>
+    ///     Multiple configuration entries make the restore ambiguous and preserve the existing
+    ///     target.
+    /// </summary>
     [Fact]
     public async Task ATwoConfigurationEntriesArchiveIsRejectedAndNothingChanges()
     {
@@ -384,6 +404,9 @@ public sealed class SystemBackupServiceArchiveValidationTests : IAsyncLifetime
         await AssertUnchangedAsync(before);
     }
 
+    /// <summary>
+    ///     Multiple certificate entries cannot select a replacement, so the target remains intact.
+    /// </summary>
     [Fact]
     public async Task ATwoCertificateEntriesArchiveIsRejectedAndNothingChanges()
     {
@@ -405,6 +428,9 @@ public sealed class SystemBackupServiceArchiveValidationTests : IAsyncLifetime
         await AssertUnchangedAsync(before);
     }
 
+    /// <summary>
+    ///     Malformed JSON and non-object configuration values are rejected without importing data.
+    /// </summary>
     [Theory]
     [InlineData("this is not json")]
     [InlineData("[1, 2]")]
@@ -425,6 +451,9 @@ public sealed class SystemBackupServiceArchiveValidationTests : IAsyncLifetime
         await AssertUnchangedAsync(before);
     }
 
+    /// <summary>
+    ///     The unpacked byte limit applies before the restore replaces any persisted state.
+    /// </summary>
     [Fact]
     public async Task APayloadPastTheUnpackedSizeCapIsRejectedAndNothingChanges()
     {
@@ -459,6 +488,10 @@ public sealed class SystemBackupServiceArchiveValidationTests : IAsyncLifetime
         await cappedService.RestoreBackupAsync(new MemoryStream(original), null);
     }
 
+    /// <summary>
+    ///     A successful restore merges keys, replaces the matching file, preserves unrelated keys
+    ///     and cleans up temporary files.
+    /// </summary>
     [Fact]
     public async Task AValidRestoreMergesTheKeyRingKeepsItOwnerOnlyAndLeavesNoTemporaryFiles()
     {
@@ -555,6 +588,10 @@ public sealed class SystemBackupServiceArchiveValidationTests : IAsyncLifetime
         Assert.Empty(check.CheckedFileNames);
     }
 
+    /// <summary>
+    ///     A ZIP entry representing only the key-ring directory is accepted alongside the key
+    ///     files.
+    /// </summary>
     [Fact]
     public async Task APlainKeyRingDirectoryEntryDoesNotBreakTheRestore()
     {
@@ -573,6 +610,9 @@ public sealed class SystemBackupServiceArchiveValidationTests : IAsyncLifetime
         Assert.Equal(OriginalConfiguration, await File.ReadAllTextAsync(_configurationPath));
     }
 
+    /// <summary>
+    ///     Restoring configuration contents preserves the existing Unix file permissions.
+    /// </summary>
     [Fact]
     public async Task ARestoreKeepsTheExistingConfigurationFileMode()
     {
@@ -588,6 +628,9 @@ public sealed class SystemBackupServiceArchiveValidationTests : IAsyncLifetime
         Assert.Equal(mode, File.GetUnixFileMode(_configurationPath));
     }
 
+    /// <summary>
+    ///     A gated stream keeps the first restore in flight while the second is refused.
+    /// </summary>
     [Fact]
     public async Task ASecondConcurrentRestoreIsRefusedAndTheFirstStillCompletes()
     {
@@ -699,6 +742,10 @@ public sealed class SystemBackupServiceArchiveValidationTests : IAsyncLifetime
         return zip.Entries.Sum(entry => entry.Length);
     }
 
+    /// <summary>
+    ///     Captures database and file state so a rejection can be checked against the state before
+    ///     restore.
+    /// </summary>
     private sealed record Snapshot(
         int ZoneCount,
         string[] KeyRingFiles,
@@ -749,6 +796,10 @@ public sealed class SystemBackupServiceArchiveValidationTests : IAsyncLifetime
     private sealed class BlockingStream(byte[] content, TaskCompletionSource started, Task release)
         : MemoryStream(content)
     {
+        /// <summary>
+        ///     Signals that a restore has reached the stream, then waits for the test to release
+        ///     the read.
+        /// </summary>
         public override async ValueTask<int> ReadAsync(
             Memory<byte> buffer,
             CancellationToken cancellationToken = default

@@ -36,6 +36,10 @@ public class SelfUpdateCheckServiceTests
         return (service, handler, cache);
     }
 
+    /// <summary>
+    ///     A missing feed URL leaves the checker unconfigured and records the attempt without
+    ///     issuing HTTP.
+    /// </summary>
     [Fact]
     public async Task CheckNowAsync_WithNoReleaseFeedUrl_NeverMakesARequest()
     {
@@ -55,6 +59,10 @@ public class SelfUpdateCheckServiceTests
         Assert.Equal(0, handler.RequestCount);
     }
 
+    /// <summary>
+    ///     A newer reported version is shown with its release URL and notes and clears the check
+    ///     error.
+    /// </summary>
     [Fact]
     public async Task CheckNowAsync_WithANewerFeedVersion_ReportsUpdateAvailable()
     {
@@ -78,6 +86,10 @@ public class SelfUpdateCheckServiceTests
         Assert.Equal(1, handler.RequestCount);
     }
 
+    /// <summary>
+    ///     Equal or older feed versions leave the update flag clear while retaining the version
+    ///     from the feed.
+    /// </summary>
     [Fact]
     public async Task CheckNowAsync_WithAnOlderOrEqualFeedVersion_ReportsNoUpdateAvailable()
     {
@@ -97,6 +109,10 @@ public class SelfUpdateCheckServiceTests
         Assert.Equal(new Version(1, 0, 0), status.LatestKnownVersion);
     }
 
+    /// <summary>
+    ///     A JSON parse error is exposed through check status without signaling an available
+    ///     update.
+    /// </summary>
     [Fact]
     public async Task CheckNowAsync_WithMalformedJson_RecordsAFailureWithoutThrowing()
     {
@@ -114,6 +130,10 @@ public class SelfUpdateCheckServiceTests
         Assert.NotNull(status.LastCheckError);
     }
 
+    /// <summary>
+    ///     An invalid version string leaves a check error instead of escaping as a parse
+    ///     exception.
+    /// </summary>
     [Fact]
     public async Task CheckNowAsync_WithAnUnparseableVersion_RecordsAFailureWithoutThrowing()
     {
@@ -132,6 +152,10 @@ public class SelfUpdateCheckServiceTests
         Assert.False(status.UpdateAvailable);
     }
 
+    /// <summary>
+    ///     A later feed error keeps the available version and release URL from the successful
+    ///     check.
+    /// </summary>
     [Fact]
     public async Task CheckNowAsync_WhenAFollowingCheckFails_PreservesTheLastKnownGoodResult()
     {
@@ -182,6 +206,10 @@ public class SelfUpdateCheckServiceTests
             LastCheckError = error,
         };
 
+    /// <summary>
+    ///     The absence of a check timestamp makes the service eligible for an immediate first
+    ///     check.
+    /// </summary>
     [Fact]
     public void IsCheckDue_WhenNeverChecked_IsDue()
     {
@@ -194,6 +222,10 @@ public class SelfUpdateCheckServiceTests
         );
     }
 
+    /// <summary>
+    ///     A failed result uses the shorter retry delay, while a successful check follows the
+    ///     configured interval.
+    /// </summary>
     [Theory]
     [InlineData(16, "boom", 24, true)] // a failure is retried at the next 15-minute tick
     [InlineData(5, "boom", 24, false)] // but not before it
@@ -216,6 +248,10 @@ public class SelfUpdateCheckServiceTests
         );
     }
 
+    /// <summary>
+    ///     The first eligible timer pass retries a failed startup request and a successful retry
+    ///     resets the normal schedule.
+    /// </summary>
     [Fact]
     public async Task RunOneCheckIfDueAsync_AfterAFailedStartupCheck_RetriesAtTheNextTick()
     {
