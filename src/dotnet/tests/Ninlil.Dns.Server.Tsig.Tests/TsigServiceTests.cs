@@ -116,6 +116,9 @@ public class TsigServiceTests(TsigServiceTestFixture fixture)
         return (rawMessage, tsigRecordStartOffset, reparsed);
     }
 
+    /// <summary>
+    ///     Signs a DNS message and verifies that it is accepted by the same configured service.
+    /// </summary>
     [Fact]
     public async Task SignThenVerifyRoundTripSucceeds()
     {
@@ -136,6 +139,9 @@ public class TsigServiceTests(TsigServiceTestFixture fixture)
         Assert.Equal(DnsResponseCodeEnum.NoError, result.Error);
     }
 
+    /// <summary>
+    ///     Rejects verification when bytes covered by the signature are changed after signing.
+    /// </summary>
     [Fact]
     public async Task VerifyFailsWhenTheSignedMessageIsTamperedWith()
     {
@@ -159,6 +165,9 @@ public class TsigServiceTests(TsigServiceTestFixture fixture)
         Assert.Equal(DnsResponseCodeEnum.BadVersionOrBadSignature, result.Error);
     }
 
+    /// <summary>
+    ///     Reports BADTIME when a valid signature falls outside the allowed time window.
+    /// </summary>
     [Fact]
     public async Task VerifyFailsWithBadTimeWhenTheTimestampIsOutsideTheFudgeWindow()
     {
@@ -187,6 +196,7 @@ public class TsigServiceTests(TsigServiceTestFixture fixture)
         Assert.Equal(key.Id, result.Key.Id);
     }
 
+    /// <summary>Reports BADKEY when the signature names an unknown key.</summary>
     [Fact]
     public async Task VerifyFailsWithBadKeyForAnUnknownKeyName()
     {
@@ -216,6 +226,7 @@ public class TsigServiceTests(TsigServiceTestFixture fixture)
         Assert.Equal(DnsResponseCodeEnum.BadKey, result.Error);
     }
 
+    /// <summary>Reports BADKEY for a configured key that has been disabled.</summary>
     [Fact]
     public async Task VerifyFailsWithBadKeyForADisabledKey()
     {
@@ -259,6 +270,9 @@ public class TsigServiceTests(TsigServiceTestFixture fixture)
         Assert.Equal(DnsResponseCodeEnum.BadKey, result.Error);
     }
 
+    /// <summary>
+    ///     Reports BADKEY when a key is deleted after it authenticates an earlier request.
+    /// </summary>
     [Fact]
     public async Task VerifyFailsWithBadKeyForAKeyDeletedAfterItWasUsed()
     {
@@ -292,6 +306,7 @@ public class TsigServiceTests(TsigServiceTestFixture fixture)
         Assert.Equal(DnsResponseCodeEnum.BadKey, result.Error);
     }
 
+    /// <summary>Reports BADKEY when the signature identifies an unsupported algorithm.</summary>
     [Fact]
     public async Task VerifyFailsWithBadKeyForAnUnsupportedAlgorithm()
     {
@@ -322,6 +337,7 @@ public class TsigServiceTests(TsigServiceTestFixture fixture)
         Assert.Equal(DnsResponseCodeEnum.BadKey, result.Error);
     }
 
+    /// <summary>Rejects a truncated MAC whose bytes are not a matching prefix.</summary>
     [Fact]
     public async Task VerifyFailsForAMacThatIsNotThePrefixOfTheRealMac()
     {
@@ -352,6 +368,7 @@ public class TsigServiceTests(TsigServiceTestFixture fixture)
         Assert.Equal(DnsResponseCodeEnum.BadVersionOrBadSignature, result.Error);
     }
 
+    /// <summary>Signs and verifies a response bound to a signed request.</summary>
     [Fact]
     public async Task SignResponseThenVerifyResponseRoundTripSucceeds()
     {
@@ -381,6 +398,10 @@ public class TsigServiceTests(TsigServiceTestFixture fixture)
         Assert.True(result.IsValid);
     }
 
+    /// <summary>
+    ///     Rejects verification when the supplied request MAC differs from the MAC used to sign the
+    ///     response.
+    /// </summary>
     [Fact]
     public async Task VerifyResponseFailsWhenTheRequestMacDoesNotMatchWhatWasSigned()
     {
@@ -415,6 +436,7 @@ public class TsigServiceTests(TsigServiceTestFixture fixture)
         Assert.Equal(DnsResponseCodeEnum.BadVersionOrBadSignature, result.Error);
     }
 
+    /// <summary>Signs and verifies a continuation bound to the preceding message MAC.</summary>
     [Fact]
     public async Task SignContinuationThenVerifyContinuationRoundTripSucceeds()
     {
@@ -445,6 +467,7 @@ public class TsigServiceTests(TsigServiceTestFixture fixture)
         Assert.True(result.IsValid);
     }
 
+    /// <summary>Rejects a continuation when the chained MAC does not match.</summary>
     [Fact]
     public async Task VerifyContinuationRejectsADeliberatelyBrokenChain()
     {
@@ -481,6 +504,7 @@ public class TsigServiceTests(TsigServiceTestFixture fixture)
         Assert.Equal(DnsResponseCodeEnum.BadVersionOrBadSignature, result.Error);
     }
 
+    /// <summary>Verifies a complete three-message chain in wire order.</summary>
     [Fact]
     public async Task FullThreeMessageSequenceChainsAndVerifiesEndToEnd()
     {
@@ -556,6 +580,9 @@ public class TsigServiceTests(TsigServiceTestFixture fixture)
         Assert.False(skippedResult.IsValid);
     }
 
+    /// <summary>
+    ///     Verifies a signed continuation that covers an unsigned intermediate message.
+    /// </summary>
     [Fact]
     public async Task VerifyContinuationToleratesARealUnsignedIntermediateMessage()
     {

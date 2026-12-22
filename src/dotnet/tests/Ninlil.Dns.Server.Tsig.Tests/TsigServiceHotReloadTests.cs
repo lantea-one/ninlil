@@ -22,44 +22,65 @@ namespace Ninlil.Dns.Server.Tsig.Tests;
 /// </summary>
 public sealed class TsigServiceHotReloadTests
 {
+    /// <summary>
+    ///     Serves one fixed TSIG key so the reload test exercises options changes independently of
+    ///     storage.
+    /// </summary>
     private sealed class SingleKeyTsigKeyRepository(TsigKeyEntity key) : ITsigKeyRepository
     {
+        /// <summary>Returns the fixture key when its name matches exactly.</summary>
         public Task<TsigKeyEntity> FindByNameAsync(
             string name,
             CancellationToken stoppingToken = default
         ) => Task.FromResult(name == key.Name ? key : null);
 
+        /// <summary>
+        ///     Rejects lookups by ID because the fixture loads keys by name or as a snapshot.
+        /// </summary>
         public Task<TsigKeyEntity> GetByIdAsync(
             Guid id,
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException();
 
+        /// <summary>Returns the single fixture key for cache warming.</summary>
         public Task<IReadOnlyList<TsigKeyEntity>> ListAsync(
             System.Linq.Expressions.Expression<Func<TsigKeyEntity, bool>> predicate = null,
             CancellationToken stoppingToken = default
         ) => Task.FromResult<IReadOnlyList<TsigKeyEntity>>([key]);
 
+        /// <summary>Rejects inserting keys into the fixed fixture.</summary>
         public Task AddAsync(TsigKeyEntity entity, CancellationToken stoppingToken = default) =>
             throw new NotSupportedException();
 
+        /// <summary>Rejects updating the fixed fixture key through the repository.</summary>
         public void Update(TsigKeyEntity entity) => throw new NotSupportedException();
 
+        /// <summary>Rejects removing the fixed fixture key.</summary>
         public void Remove(TsigKeyEntity entity) => throw new NotSupportedException();
 
+        /// <summary>Rejects paged searches because signing loads the snapshot directly.</summary>
         public Task<IReadOnlyList<TsigKeyEntity>> SearchAsync(
             int skip,
             int take,
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException();
 
+        /// <summary>Rejects count requests because signing never pages the key list.</summary>
         public Task<int> CountAsync(CancellationToken stoppingToken = default) =>
             throw new NotSupportedException();
 
+        /// <summary>
+        ///     Rejects cluster invite lookups because the fixture serves an ordinary signing key.
+        /// </summary>
         public Task<IReadOnlyList<TsigKeyEntity>> ListUnusedClusterInviteKeysAsync(
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException();
     }
 
+    /// <summary>
+    ///     Checks that a configuration preset update changes the Fudge field on the next signature
+    ///     without rebuilding the service.
+    /// </summary>
     [Fact]
     public async Task AWriteThroughPresetConfigurationFileApplier_ChangesTheFudgeTheVeryNextSignAsyncCallEmbeds_WithNoRestart()
     {

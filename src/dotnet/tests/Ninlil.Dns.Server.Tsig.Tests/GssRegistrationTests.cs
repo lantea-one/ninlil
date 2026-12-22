@@ -13,6 +13,7 @@ namespace Ninlil.Dns.Server.Tsig.Tests;
 /// </summary>
 public sealed class GssRegistrationTests
 {
+    /// <summary>Checks that default registration does not enable GSS negotiation.</summary>
     [Fact]
     public void Register_DefaultSettings_LeavesNegotiationDisabled()
     {
@@ -24,6 +25,7 @@ public sealed class GssRegistrationTests
         Assert.Empty(provider.GetServices<IDnsQueryResolver>());
     }
 
+    /// <summary>Checks that explicit enablement requires a configured keytab.</summary>
     [Fact]
     public void Register_EnabledWithoutKeytab_RejectsDefaultCredentials()
     {
@@ -42,6 +44,7 @@ public sealed class GssRegistrationTests
             );
     }
 
+    /// <summary>Rejects a configured context capacity of zero or less.</summary>
     [Theory]
     [InlineData("0")]
     [InlineData("-1")]

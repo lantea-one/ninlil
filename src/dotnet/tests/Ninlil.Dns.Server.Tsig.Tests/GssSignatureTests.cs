@@ -46,6 +46,9 @@ public sealed class GssSignatureTests : IClassFixture<TsigServiceTestFixture>, I
         services.Dispose();
     }
 
+    /// <summary>
+    ///     Checks that a verified reply includes the request MIC and uses the original DNS ID.
+    /// </summary>
     [Fact]
     public async Task VerifyAsync_ValidRequest_SignsTheReplyOverTheRequestMicAndOriginalId()
     {
@@ -64,6 +67,10 @@ public sealed class GssSignatureTests : IClassFixture<TsigServiceTestFixture>, I
         Assert.True(adapter.GetSignatureLength(verified) >= TsigLength(signed));
     }
 
+    /// <summary>
+    ///     Checks that the final key negotiation response omits the request MAC field for an unsigned
+    ///     query.
+    /// </summary>
     [Fact]
     public async Task SignAsync_FinalTkeyReplyToUnsignedQuery_OmitsTheEntireRequestMacField()
     {
@@ -82,6 +89,10 @@ public sealed class GssSignatureTests : IClassFixture<TsigServiceTestFixture>, I
         Assert.True(adapter.GetSignatureLength(signature) >= TsigLength(signed));
     }
 
+    /// <summary>
+    ///     Checks that authentication of a stale message permits a signed time error carrying the
+    ///     server clock.
+    /// </summary>
     [Fact]
     public async Task VerifyAsync_AuthenticRequestOutsideFudge_SignsBadTimeWithServerTime()
     {
@@ -108,6 +119,9 @@ public sealed class GssSignatureTests : IClassFixture<TsigServiceTestFixture>, I
         Assert.True(adapter.GetSignatureLength(outcome) >= TsigLength(response));
     }
 
+    /// <summary>
+    ///     Checks that unknown keys and invalid MICs receive unsigned BADKEY error responses.
+    /// </summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -205,27 +219,43 @@ public sealed class GssSignatureTests : IClassFixture<TsigServiceTestFixture>, I
     /// <summary>Issues a fresh test acceptor for a one-step exchange.</summary>
     private sealed class Factory : IGssSecurityContextFactory
     {
+        /// <summary>
+        ///     Creates a deterministic provider context for testing GSS transaction signatures.
+        /// </summary>
         public IGssSecurityContext Create() => new Context();
     }
 
     /// <summary>Produces a reproducible MIC so tests can inspect the digest construction.</summary>
     private sealed class Context : IGssSecurityContext
     {
+        /// <summary>Reports whether the fake provider has accepted a negotiation token.</summary>
         public bool IsComplete { get; private set; }
+
+        /// <summary>Exposes the fixed fixture principal for the authenticated context.</summary>
         public string RemotePrincipal => IsComplete ? "host@EXAMPLE" : null;
+
+        /// <summary>Supplies the fixture provider lifetime to the context store.</summary>
         public DateTimeOffset? ExpiresAtUtc => DateTimeOffset.FromUnixTimeSeconds(1750001000);
 
+        /// <summary>
+        ///     Completes the fake negotiation without generating a response token.
+        /// </summary>
         public bool Step(byte[] token, out byte[] outToken)
         {
             outToken = [];
             return IsComplete = true;
         }
 
+        /// <summary>
+        ///     Returns a deterministic MIC so the test can compare the message passed to signing.
+        /// </summary>
         public byte[] GetMic(ReadOnlySpan<byte> message) => SHA256.HashData(message);
 
+        /// <summary>Checks the supplied bytes against the deterministic fixture MIC.</summary>
         public bool VerifyMic(ReadOnlySpan<byte> message, ReadOnlySpan<byte> mic) =>
             mic.SequenceEqual(GetMic(message));
 
+        /// <summary>Disposes the fake context, which holds no native resource.</summary>
         public void Dispose() { }
     }
 }
