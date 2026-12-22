@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Ninlil.Dhcp.Common.Enum;
@@ -15,6 +16,8 @@ using Ninlil.Dhcp.Server.Tftp;
 using Ninlil.Dns.Common.Exceptions;
 using Ninlil.Dns.Identity.Authorization;
 using Ninlil.Dns.Server.Presets;
+using Ninlil.Web.ClusterSync;
+using Ninlil.Web.Configuration;
 using Ninlil.Web.Examples.DhcpSettings;
 using Ninlil.Web.Examples.Settings;
 using Ninlil.Web.Extension;
@@ -65,17 +68,9 @@ namespace Ninlil.Web.Controllers;
 ///         effect.
 ///     </para>
 ///     <para>
-///         <b><see cref="GetRa" /> and <see cref="PatchRa" /> leave out
-///         <see cref="RaOptions.Prefixes" /></b> but carry <see cref="RaOptions.Routes" /> as a
-///         whole-array-replace field (see <see cref="DhcpRaSettingsDetail" /> for why); advertised
-///         prefixes are set only in the configuration file.
-///     </para>
-///     <para>
-///         <b>They also carry <see cref="RaOptions.InterfaceOverrides" /></b> as a nested
-///         whole-array-replace field (<see cref="DhcpRaInterfaceOverrideDetail" />), so each
-///         network interface can advertise different content or none at all. That record lists
-///         which <see cref="RaOptions" /> fields an override can set; its own prefix and route
-///         lists, like <see cref="RaOptions.Prefixes" />, are set only in the configuration file.
+///         <see cref="PatchRa" /> replaces each supplied list in full. Shared prefixes
+///         sync independently of other RA settings. An interface can inherit those prefixes,
+///         advertise a different list or omit them. Interface overrides stay on this node.
 ///     </para>
 /// </summary>
 /// <param name="coreOptions">The shared DHCP engine settings loaded at startup.</param>
@@ -887,9 +882,8 @@ public class DhcpSettingsController(
     }
 
     /// <summary>
-    ///     This action returns the Router Advertisement content settings, with routes and interface
-    ///     overrides but without the advertised prefixes, which are set only in the configuration
-    ///     file. Requires <c>dhcpsettings:read</c>.
+    ///     Returns the live advertisement content, including shared and per-interface prefixes.
+    ///     Requires <c>dhcpsettings:read</c>.
     /// </summary>
     [HttpGet("ra")]
     [RequirePermission("dhcpsettings:read")]
@@ -935,17 +929,25 @@ public class DhcpSettingsController(
                             overrideEntry.RecursiveDnsServers,
                             overrideEntry.RecursiveDnsServerLifetime,
                             overrideEntry.DnsSearchListDomains,
-                            overrideEntry.DnsSearchListLifetime
+                            overrideEntry.DnsSearchListLifetime,
+                            overrideEntry
+                                .Prefixes?.Where(prefix => prefix?.Prefix is not null)
+                                .Select(ToPrefixDetail)
+                                .ToArray()
                         )
                     ),
-                ]
+                ],
+                current
+                    .Prefixes.Where(prefix => prefix?.Prefix is not null)
+                    .Select(ToPrefixDetail)
+                    .ToArray()
             )
         );
     }
 
     /// <summary>
     ///     This action merges a partial update into <c>DhcpServer:Ra</c> as an RFC 7396 merge
-    ///     patch, written to the configuration file; <c>routes</c> and
+    ///     patch. The shared <c>prefixes</c> list syncs to cluster peers. It, <c>routes</c> and
     ///     <c>interfaceOverrides</c> each replace the whole list. The change applies at the next
     ///     advertisement, with no restart. Returns 400 for an invalid value, including more than 75
     ///     RDNSS addresses or a search list that encodes to more than 1208 octets, the sizes that
@@ -956,7 +958,9 @@ public class DhcpSettingsController(
     [SwaggerRequestExample(typeof(JsonElement), typeof(DhcpRaSettingsPatchRequestExample))]
     [SwaggerResponseExample(StatusCodes.Status200OK, typeof(RuntimeSettingsWriteResultExample))]
     public async Task<ActionResult<RuntimeSettingsWriteResult>> PatchRa(
-        [FromBody] JsonElement patch
+        [FromBody] JsonElement patch,
+        [FromServices] ClusterConfigSyncSettingsRecorder recorder,
+        CancellationToken stoppingToken
     )
     {
         List<PresetConfigurationSetting> settings = [];
@@ -1164,6 +1168,17 @@ public class DhcpSettingsController(
                 )
             );
 
+        PresetConfigurationSetting sharedPrefixes = null;
+        if (patch.TryGetMergePatchField("prefixes", out JsonElement prefixesElement))
+        {
+            var prefixes = ParsePrefixes(prefixesElement, "prefixes");
+            sharedPrefixes = new PresetConfigurationSetting(
+                RaOptions.SectionName,
+                nameof(RaOptions.Prefixes),
+                prefixes
+            );
+        }
+
         if (patch.TryGetMergePatchField("routes", out JsonElement routesElement))
         {
             if (routesElement.ValueKind != JsonValueKind.Array)
@@ -1196,10 +1211,18 @@ public class DhcpSettingsController(
                 );
 
             List<RaInterfaceOverrideConfigurationEntry> overrideEntries = [];
+            var currentOverrides = raOptions.CurrentValue.InterfaceOverrides.ToLookup(
+                entry => entry.InterfaceName,
+                StringComparer.OrdinalIgnoreCase
+            );
 
             foreach (JsonElement overrideElement in interfaceOverridesElement.EnumerateArray())
                 overrideEntries.Add(
-                    ParseInterfaceOverrideEntry(overrideElement, overrideEntries.Count)
+                    ParseInterfaceOverrideEntry(
+                        overrideElement,
+                        overrideEntries.Count,
+                        currentOverrides
+                    )
                 );
 
             settings.Add(
@@ -1211,7 +1234,137 @@ public class DhcpSettingsController(
             );
         }
 
+        // Write all changes together. Only a change to the shared list advances its cluster clock.
+        if (
+            sharedPrefixes is not null
+            && await SharedPrefixesChangedAsync(sharedPrefixes, stoppingToken)
+        )
+        {
+            settings.Add(sharedPrefixes);
+            await recorder.ApplyAndRecordAsync(
+                ClusterSyncedSettingsCatalog.RaPrefixes,
+                [sharedPrefixes],
+                settings,
+                runtimeConfigurationOptions.ConfigurationFilePath,
+                stoppingToken
+            );
+            return Ok(new RuntimeSettingsWriteResult(RuntimeSettingsWriteResult.HotReloadedNote));
+        }
+        // Never write a stale, unchanged shared list over a concurrent save without a sync event.
+        if (sharedPrefixes is not null && settings.Count == 0)
+            return Ok(new RuntimeSettingsWriteResult(RuntimeSettingsWriteResult.HotReloadedNote));
         return await ApplyAsync(settings, RuntimeSettingsWriteResult.HotReloadedNote);
+    }
+
+    private async Task<bool> SharedPrefixesChangedAsync(
+        PresetConfigurationSetting requested,
+        CancellationToken stoppingToken
+    )
+    {
+        // A second PATCH can arrive before the file watcher updates the options monitor.
+        var root = await RuntimeConfigurationFileReader.ReadRootAsync(
+            runtimeConfigurationOptions.ConfigurationFilePath,
+            stoppingToken
+        );
+        JsonNode persisted = RuntimeConfigurationFileReader.FindSection(
+            root,
+            ClusterSyncedSettingsCatalog.RaPrefixes
+        );
+        List<RaAdvertisedPrefixOptions> previous;
+        try
+        {
+            previous =
+                persisted?.Deserialize<List<RaAdvertisedPrefixOptions>>(JsonSerializerOptions.Web)
+                ?? raOptions.CurrentValue.Prefixes;
+        }
+        catch (JsonException)
+        {
+            // A valid replacement can repair a malformed entry in a hand-edited file.
+            return true;
+        }
+
+        // Compare effective defaults and network addresses, including compressed IPv6 spellings.
+        var next = (List<RaAdvertisedPrefixOptions>)requested.Value;
+        return RaContentRules.CheckPrefixes(previous, "prefixes") is not null
+            || !previous.Select(ComparablePrefix).SequenceEqual(next.Select(ComparablePrefix));
+
+        static DhcpRaPrefixDetail ComparablePrefix(RaAdvertisedPrefixOptions entry) =>
+            ToPrefixDetail(entry) with
+            {
+                Prefix = IPAddress.Parse(entry.Prefix).ToString(),
+            };
+    }
+
+    private static DhcpRaPrefixDetail ToPrefixDetail(RaAdvertisedPrefixOptions entry) =>
+        new(
+            entry.Prefix,
+            entry.PrefixLength,
+            entry.OnLink,
+            entry.Autonomous,
+            entry.ValidLifetime,
+            entry.PreferredLifetime
+        );
+
+    private static List<RaAdvertisedPrefixOptions> ParsePrefixes(JsonElement element, string field)
+    {
+        if (element.ValueKind != JsonValueKind.Array)
+            throw new ValidationException($"'{field}' must be a JSON array of prefix objects.");
+
+        List<RaAdvertisedPrefixOptions> prefixes = [];
+        foreach (JsonElement item in element.EnumerateArray())
+        {
+            string path = $"{field}[{prefixes.Count}]";
+            if (item.ValueKind != JsonValueKind.Object)
+                throw new ValidationException($"'{path}' must be a JSON object.");
+
+            if (!item.TryGetMergePatchString("prefix", out string address, false, $"{path}.prefix"))
+                throw new ValidationException($"'{path}.prefix' is required.");
+            RaAdvertisedPrefixOptions prefix = new() { Prefix = address };
+            if (
+                item.TryGetMergePatchInt32(
+                    "prefixLength",
+                    out int length,
+                    0,
+                    128,
+                    $"{path}.prefixLength"
+                )
+            )
+                prefix.PrefixLength = length;
+            if (item.TryGetMergePatchBoolean("onLink", out bool onLink, $"{path}.onLink"))
+                prefix.OnLink = onLink;
+            if (
+                item.TryGetMergePatchBoolean(
+                    "autonomous",
+                    out bool autonomous,
+                    $"{path}.autonomous"
+                )
+            )
+                prefix.Autonomous = autonomous;
+            if (
+                item.TryGetMergePatchDuration(
+                    "validLifetime",
+                    out TimeSpan valid,
+                    TimeSpan.Zero,
+                    TimeSpan.MaxValue,
+                    $"{path}.validLifetime"
+                )
+            )
+                prefix.ValidLifetime = valid;
+            if (
+                item.TryGetMergePatchDuration(
+                    "preferredLifetime",
+                    out TimeSpan preferred,
+                    TimeSpan.Zero,
+                    TimeSpan.MaxValue,
+                    $"{path}.preferredLifetime"
+                )
+            )
+                prefix.PreferredLifetime = preferred;
+            prefixes.Add(prefix);
+        }
+        if (RaContentRules.CheckPrefixes(prefixes, field) is string error)
+            throw new ValidationException(error);
+        return prefixes;
     }
 
     /// <summary>
@@ -1286,9 +1439,11 @@ public class DhcpSettingsController(
     /// </summary>
     /// <param name="overrideElement">The array element.</param>
     /// <param name="index">The element's position in the array, for messages.</param>
+    /// <param name="currentOverrides">File-only routes to retain for each existing interface.</param>
     private static RaInterfaceOverrideConfigurationEntry ParseInterfaceOverrideEntry(
         JsonElement overrideElement,
-        int index
+        int index,
+        ILookup<string, RaInterfaceOverrideOptions> currentOverrides
     )
     {
         string path = $"interfaceOverrides[{index}]";
@@ -1422,6 +1577,25 @@ public class DhcpSettingsController(
             path
         );
 
+        List<RaAdvertisedPrefixOptions> prefixes = null;
+        if (
+            overrideElement.TryGetMergePatchField("prefixes", out JsonElement items)
+            && items.ValueKind != JsonValueKind.Null
+        )
+            prefixes = ParsePrefixes(items, $"{path}.prefixes");
+
+        // The override editor cannot supply file-only routes. Keep them with their interface
+        // even if an operator reorders the overrides while editing prefixes.
+        var routes = currentOverrides[interfaceName]
+            .FirstOrDefault()
+            ?.Routes?.Select(route => new RaRouteConfigurationEntry(
+                route.Prefix,
+                route.PrefixLength,
+                route.Preference.ToString(),
+                route.RouteLifetime.ToString()
+            ))
+            .ToList();
+
         return new RaInterfaceOverrideConfigurationEntry(
             interfaceName,
             exclude,
@@ -1435,7 +1609,9 @@ public class DhcpSettingsController(
             recursiveDnsServers,
             recursiveDnsServerLifetime?.ToString(),
             dnsSearchListDomains,
-            dnsSearchListLifetime?.ToString()
+            dnsSearchListLifetime?.ToString(),
+            prefixes,
+            routes
         );
     }
 
@@ -1567,6 +1743,8 @@ public class DhcpSettingsController(
         List<string> RecursiveDnsServers,
         string RecursiveDnsServerLifetime,
         List<string> DnsSearchListDomains,
-        string DnsSearchListLifetime
+        string DnsSearchListLifetime,
+        List<RaAdvertisedPrefixOptions> Prefixes,
+        List<RaRouteConfigurationEntry> Routes
     );
 }

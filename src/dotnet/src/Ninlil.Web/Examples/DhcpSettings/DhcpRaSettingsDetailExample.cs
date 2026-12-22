@@ -14,7 +14,7 @@ public class DhcpRaSettingsDetailExample : IExamplesProvider<DhcpRaSettingsDetai
     /// <summary>
     ///     This method returns a router configuration: a non-zero router lifetime (so hosts use
     ///     this server as their default router), a Recursive DNS Server, a DNS Search List, one
-    ///     specific route, and an <c>eth1</c> override that only shortens the router lifetime.
+    ///     specific route, and an <c>eth1</c> override with its own prefix and a shorter router lifetime.
     /// </summary>
     public DhcpRaSettingsDetail GetExamples() =>
         new(
@@ -29,6 +29,17 @@ public class DhcpRaSettingsDetailExample : IExamplesProvider<DhcpRaSettingsDetai
             RecursiveDnsServerLifetime: TimeSpan.FromSeconds(1800),
             DnsSearchListDomains: ["homelab.internal"],
             DnsSearchListLifetime: TimeSpan.FromSeconds(1800),
+            Prefixes:
+            [
+                new DhcpRaPrefixDetail(
+                    "2001:db8:1::",
+                    64,
+                    true,
+                    true,
+                    TimeSpan.FromDays(30),
+                    TimeSpan.FromDays(7)
+                ),
+            ],
             Routes:
             [
                 new DhcpRaRouteDetail(
@@ -53,7 +64,18 @@ public class DhcpRaSettingsDetailExample : IExamplesProvider<DhcpRaSettingsDetai
                     RecursiveDnsServers: null,
                     RecursiveDnsServerLifetime: null,
                     DnsSearchListDomains: null,
-                    DnsSearchListLifetime: null
+                    DnsSearchListLifetime: null,
+                    Prefixes:
+                    [
+                        new DhcpRaPrefixDetail(
+                            "2001:db8:2::",
+                            64,
+                            true,
+                            true,
+                            TimeSpan.FromDays(30),
+                            TimeSpan.FromDays(7)
+                        ),
+                    ]
                 ),
             ]
         );

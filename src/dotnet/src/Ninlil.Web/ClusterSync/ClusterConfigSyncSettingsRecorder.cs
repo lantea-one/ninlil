@@ -11,10 +11,11 @@ using Ninlil.Dns.Server.Presets;
 namespace Ninlil.Web.ClusterSync;
 
 /// <summary>
-///     This class is the sending side of cluster sync for settings sections. The five settings
+///     This class is the sending side of cluster sync for settings sections. The settings
 ///     controllers that sync across a cluster (<c>EventBrokerSettingsController</c>,
 ///     <c>RateLimitingSettingsController</c>, <c>DnsCookieSettingsController</c>,
-///     <c>ReverseProxySettingsController</c> and <c>RewriteSettingsController</c>) call it, as
+///     <c>ReverseProxySettingsController</c>, <c>RewriteSettingsController</c> and
+///     <c>DhcpSettingsController</c> for shared RA prefixes) call it, as
 ///     does <c>SafeSearchController</c> when it turns the rewrite engine on, after merging a
 ///     write into the runtime configuration file with <c>PresetConfigurationFileApplier</c>. It records the section's
 ///     last-write-wins state (<see cref="ClusterSyncedSettingsStateEntity" />) and publishes a
@@ -97,8 +98,9 @@ public class ClusterConfigSyncSettingsRecorder(
     ///     booleans and <see langword="null" /> keep their JSON types.
     /// </summary>
     /// <param name="sectionName">
-    ///     The section name, the options class's <c>SectionName</c> (for example
-    ///     <c>"DnsServer:Cookies"</c>). Peers receive it as
+    ///     The catalogue section name. This can be an options section (for example
+    ///     <c>"DnsServer:Cookies"</c>) or an independently synced list such as
+    ///     <see cref="ClusterSyncedSettingsCatalog.RaPrefixes" />. Peers receive it as
     ///     <see cref="ClusterConfigSyncEnvelope.EntityKey" /> and look up their state row by it, so
     ///     every node must use the same value.
     /// </param>

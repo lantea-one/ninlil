@@ -15,9 +15,12 @@ reference, including every behaviour of the backfill:
   has its own template, destination and delivery history.
 
 A cluster copies users and roles (with password hashes and two-factor secrets), filter lists, access
-control rules, forwarders, global rewrites, five settings sections and deletion records. It does not
+control rules, forwarders, global rewrites, settings and deletion records. The
+[shared Router Advertisement prefix list](../dhcp/router-advertisement.md) syncs independently of the other RA settings. Interface
+overrides stay local because interface names belong to one node. Upgrade all nodes to a version
+that recognizes `DhcpServer:Ra:Prefixes` before relying on prefix sync. The cluster does not
 copy zones and records (use [zone transfers](../dns/secondary-zones.md)), refresh and API tokens,
-notification channels, DHCP data, clients, TLS certificates or the JWT signing key.
+notification channels, DHCP scopes and leases, clients, TLS certificates or the JWT signing key.
 
 ## Check the optional Valkey connection
 
@@ -177,7 +180,7 @@ Node A invites, node B joins.
 
     The console does the same on the **Cluster** page (**Invite a peer** and **Join a cluster**).
 5. Wait for the backfill: after the next heartbeat that reaches node B (30 seconds by default), node A
-   sends node B everything in the list above. Zones, records and DHCP data are not copied.
+   sends node B everything in the list above. Zones, records and DHCP scopes and leases are not copied.
 6. Delete node B's own bootstrap account and role, after the backfill has finished and only when node B
    holds nothing you want to keep. Use `<token-a>`, which works on node B because both nodes share the
    key and node A's administrator exists there:

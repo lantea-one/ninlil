@@ -35,19 +35,33 @@ advertises nothing while the content is empty.
     ```
 
     In the console: **Presets & Settings**, **DHCP**, the **Router Advertisement Content** card.
-2. Add the prefix that devices build their addresses from. The API and the console cannot set
-   prefixes: add them to `appsettings.json` ([Configuration](../../configuration.md)), next to any
-   `Ra` settings step 1 saved. Ninlil reads the change at once:
+2. In **Router Advertisement Content**, choose **Add prefix** under **Shared advertised prefixes**.
+    Enter the network address and prefix length, then check the on-link and autonomous flags
+    and both lifetimes. Choose **Save**, review the networks and choose **Apply prefix changes**.
+    A wrong prefix can break IPv6 addressing for every device on the link. This example lets
+    devices build addresses in `fd00:50::/64` using the default flags and lifetimes.
 
-    ```json
-    {
-      "DhcpServer": {
-        "Ra": {
-          "Prefixes": [ { "Prefix": "fd00:50::", "PrefixLength": 64 } ]
-        }
-      }
-    }
+    ```bash
+    curl -k -X PATCH https://127.0.0.1:18443/api/dhcp-settings/ra -H 'Authorization: Bearer <token>' -H 'Content-Type: application/json' -d '{"prefixes":[{"prefix":"fd00:50::","prefixLength":64,"onLink":true,"autonomous":true,"validLifetime":"30.00:00:00","preferredLifetime":"7.00:00:00"}]}'
     ```
+
+    Use an IPv6 network address with all host bits clear. Each network can appear only once
+    per list. Link-local and multicast addresses are invalid. Autonomous addressing (SLAAC)
+    requires a /64. The preferred lifetime cannot exceed the valid lifetime. The API rejects
+    an invalid list with HTTP 400 and names the field. Ninlil skips invalid prefix entries in
+    the configuration file when building advertisements. If you edit that file by hand,
+    use the exact key names `DhcpServer`, `Ra`, `Prefixes` and `InterfaceOverrides` so later
+    API writes replace the same keys.
+
+    The shared list syncs to cluster peers. For a link that needs different prefixes, add an
+    interface override by name and select **Use a separate prefix list on this interface**.
+    Interface overrides stay on this node. An empty separate list advertises no prefixes on
+    that interface. Clear the checkbox to inherit the shared list again.
+
+    Each supplied array replaces the entire list. Omit `prefixes` at the top level to leave
+    the shared list alone, or send `[]` to clear it. Within an `interfaceOverrides` entry,
+    missing or null `prefixes` means inheritance and `[]` means no prefixes. After the file
+    reloads, the next advertisement uses the new settings without a restart.
 
 3. Start the service and save the switch (the variable is `NINLIL_DHCP_SERVER_PROTOCOL_RA_ENABLE`):
 

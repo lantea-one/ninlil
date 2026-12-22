@@ -89,6 +89,7 @@ export * from './dhcpOptionValueSourceEnum';
 export * from './dhcpOptionValueTypeEnum';
 export * from './dhcpProtocolSettingsDetail';
 export * from './dhcpRaInterfaceOverrideDetail';
+export * from './dhcpRaPrefixDetail';
 export * from './dhcpRaProtocolSettingsDetail';
 export * from './dhcpRaRouteDetail';
 export * from './dhcpRaSettingsDetail';

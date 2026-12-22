@@ -1,6 +1,9 @@
+import { NgTemplateOutlet } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
+  FormArray,
   FormControl,
   FormGroup,
   NonNullableFormBuilder,
@@ -28,10 +31,16 @@ import { IconDirective } from '@coreui/icons-angular';
 import { firstValueFrom, map } from 'rxjs';
 import {
   DhcpRaInterfaceOverrideDetail,
+  DhcpRaPrefixDetail,
   DhcpRaRouteDetail,
   DhcpSettingsService,
   RaRoutePreferenceEnum,
 } from '../../../api-client';
+import {
+  ConfirmDialogComponent,
+  ConfirmDialogData,
+} from '../../../shared/confirm-dialog/confirm-dialog.component';
+import { RaPrefixFormGroup, validateRaPrefix, validateRaPrefixList } from './ra-prefix.model';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import {
@@ -90,6 +99,8 @@ type RaInterfaceOverrideFormGroup = FormGroup<{
   recursiveDnsServerLifetime: FormControl<string>;
   dnsSearchListDomains: FormControl<string>;
   dnsSearchListLifetime: FormControl<string>;
+  useLocalPrefixes: FormControl<boolean>;
+  prefixes: FormArray<RaPrefixFormGroup>;
 }>;
 
 /**
@@ -104,25 +115,21 @@ type RaInterfaceOverrideFormGroup = FormGroup<{
  * (for example, the relay `Enable` flags choose in `Program.cs`, at startup, whether the local
  * engine or the relay agent answers), and each card shows the note the API returns after a save.
  * Two things apply at once: the core `leaseExpirySweepInterval` (which must be positive) and the
- * Router Advertisement content card (`raForm`), whose note says so. The core card sends only the
- * fields that changed, because its note depends on whether the sweep interval travels alone or
- * with a restart-only field; Save stays disabled while nothing changed. Every other card's note is
- * fixed (restart for the protocol, relay, TFTP and RA protocol cards, hot reload for `raForm`), so
- * those cards send their whole form. The RA card limits
+ * Router Advertisement content card (`raForm`). Both cards send only changed fields.
+ * This lets the server choose the appropriate restart note for the core card and avoids
+ * overwriting shared prefixes when editing unrelated RA fields. The RA card limits
  * Recursive DNS Servers to 75 entries so one advertisement fits 1240 octets
  * ({@link maxRecursiveDnsServersValidator}).
  *
  * <p>The two Router Advertisement cards split transport and timing (`raProtocolForm`) from content
- * (`raForm`). `raForm` has no control for `RaOptions.Prefixes`, which is set only in the
- * configuration file (see the controller). `raForm.routes` is a `FormArray` with one row per RFC
- * 4191 route, sent as a whole-list replace like `recursiveDnsServers` and `dnsSearchListDomains`.
- * `raForm.interfaceOverrides` gives one interface its own advertisement content, or excludes it;
- * blank fields on a row inherit the global values (see {@link RaInterfaceOverrideFormGroup}).
- * Per-interface prefix and route lists are also configuration-file-only.
+ * (`raForm`). Shared prefixes and routes use whole-list replacements. Each interface override can
+ * inherit the shared prefixes or advertise its own list, including an empty list.
  */
 @Component({
   selector: 'app-dhcp-settings',
   imports: [
+    NgTemplateOutlet,
+    ConfirmDialogComponent,
     IfPermissionDirective,
     ReactiveFormsModule,
     AlertComponent,
@@ -177,6 +184,20 @@ export class DhcpSettingsComponent implements OnInit {
   readonly raSubmitting = signal(false);
   readonly raErrorMessage = signal<string | null>(null);
 
+  /** Explains the effect of changing a shared or per-interface prefix list. */
+  readonly prefixConfirmation: ConfirmDialogData = {
+    title: 'Apply Router Advertisement prefix changes?',
+    message:
+      'An incorrect prefix can break IPv6 addressing on the link. Check the prefixes and their lifetimes before applying these changes.',
+    confirmLabel: 'Apply prefix changes',
+  };
+
+  /** Whether the operator is reviewing a prefix change before saving. */
+  readonly prefixConfirmationVisible = signal(false);
+  private resolvePrefixConfirmation: ((confirmed: boolean) => void) | null = null;
+  private readonly raPrefixServerError = signal<{ path: string; message: string } | null>(null);
+  private readonly raBaseline = signal<ReturnType<DhcpSettingsComponent['raBody']> | null>(null);
+
   readonly coreForm = this.formBuilder.group({
     serverIdentifierAddress: [''],
     enableAddressConflictDetection: [true],
@@ -195,12 +216,7 @@ export class DhcpSettingsComponent implements OnInit {
     { initialValue: this.coreForm.getRawValue() },
   );
 
-  /**
-   * The core settings as last loaded or saved, in the shape of the `PATCH` body. Only the core
-   * card is changed-only: `leaseExpirySweepInterval` applies at once and the other three fields
-   * need a restart, and the controller picks its note by which of them are present. Every other
-   * card's note is fixed, so those cards still send the whole form.
-   */
+  /** The loaded or saved core settings determine which changes require a restart. */
   private readonly coreBaseline = signal<ReturnType<typeof this.coreBody> | null>(null);
 
   /** The core fields edited since the last load or save, the body of the next core `PATCH`. */
@@ -268,9 +284,88 @@ export class DhcpSettingsComponent implements OnInit {
     recursiveDnsServerLifetime: ['00:30:00', [Validators.required]],
     dnsSearchListDomains: [''],
     dnsSearchListLifetime: ['00:30:00', [Validators.required]],
+    prefixes: this.buildPrefixList([]),
     routes: this.formBuilder.array<RaRouteFormGroup>([]),
     interfaceOverrides: this.formBuilder.array<RaInterfaceOverrideFormGroup>([]),
   });
+
+  private readonly raFormValue = toSignal(
+    this.raForm.valueChanges.pipe(map(() => this.raForm.getRawValue())),
+    { initialValue: this.raForm.getRawValue() },
+  );
+
+  /** Only submitted changes should enable Save, even when an operator undoes a prefix edit. */
+  readonly raHasChanges = computed(() => {
+    const baseline = this.raBaseline();
+    return (
+      baseline !== null &&
+      hasChangedFields(changedFields(baseline, this.raBody(this.raFormValue())))
+    );
+  });
+
+  /** The advertised prefixes shared by interfaces without a local list. */
+  get prefixes(): FormArray<RaPrefixFormGroup> {
+    return this.raForm.controls.prefixes;
+  }
+
+  /** This helper adds an editable prefix with the same defaults as the server. */
+  addPrefix(list: FormArray<RaPrefixFormGroup>): void {
+    list.push(this.buildPrefixGroup({}));
+  }
+
+  /** This helper removes a prefix from its shared or per-interface list. */
+  removePrefix(list: FormArray<RaPrefixFormGroup>, index: number): void {
+    list.removeAt(index);
+  }
+
+  /** Returns the server or client message for a field in a prefix row. */
+  prefixFieldError(
+    list: FormArray<RaPrefixFormGroup>,
+    index: number,
+    path: string,
+    field: keyof RaPrefixFormGroup['controls'],
+  ): string | null {
+    const server = this.raPrefixServerError();
+    if (server?.path === `${path}[${index}].${field}`) return server.message;
+    const row = list.at(index);
+    if (
+      field === 'prefix' &&
+      (list.errors?.['duplicateIndices'] as number[] | undefined)?.includes(index)
+    ) {
+      return 'This prefix already appears in this list.';
+    }
+    return row.errors?.[field] ?? null;
+  }
+
+  /** This handler resolves the pending save when the confirmation dialog closes. */
+  onPrefixConfirmationResolved(confirmed: boolean): void {
+    this.prefixConfirmationVisible.set(false);
+    this.resolvePrefixConfirmation?.(confirmed);
+    this.resolvePrefixConfirmation = null;
+  }
+
+  private buildPrefixGroup(prefix: DhcpRaPrefixDetail): RaPrefixFormGroup {
+    return this.formBuilder.group(
+      {
+        prefix: [prefix.prefix ?? ''],
+        prefixLength: [prefix.prefixLength ?? 64],
+        onLink: [prefix.onLink ?? true],
+        autonomous: [prefix.autonomous ?? true],
+        validLifetime: [prefix.validLifetime ?? '30.00:00:00'],
+        preferredLifetime: [prefix.preferredLifetime ?? '7.00:00:00'],
+      },
+      { validators: validateRaPrefix },
+    );
+  }
+
+  private buildPrefixList(prefixes: DhcpRaPrefixDetail[]): FormArray<RaPrefixFormGroup> {
+    return this.formBuilder.array(
+      prefixes.map((prefix) => this.buildPrefixGroup(prefix)),
+      {
+        validators: validateRaPrefixList,
+      },
+    );
+  }
 
   /** The advertised route (RFC 4191) rows. */
   get routes() {
@@ -283,6 +378,7 @@ export class DhcpSettingsComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.raForm.valueChanges.subscribe(() => this.raPrefixServerError.set(null));
     void this.loadAll();
   }
 
@@ -329,7 +425,7 @@ export class DhcpSettingsComponent implements OnInit {
   private buildInterfaceOverrideGroup(
     override: DhcpRaInterfaceOverrideDetail | null,
   ): RaInterfaceOverrideFormGroup {
-    return this.formBuilder.group({
+    const group = this.formBuilder.group({
       interfaceName: [override?.interfaceName ?? '', [Validators.required]],
       exclude: [override?.exclude ?? false],
       managedAddressConfiguration: [
@@ -348,7 +444,16 @@ export class DhcpSettingsComponent implements OnInit {
       recursiveDnsServerLifetime: [override?.recursiveDnsServerLifetime ?? ''],
       dnsSearchListDomains: [joinLines(override?.dnsSearchListDomains)],
       dnsSearchListLifetime: [override?.dnsSearchListLifetime ?? ''],
+      useLocalPrefixes: [override?.prefixes != null],
+      prefixes: this.buildPrefixList(override?.prefixes ?? []),
     });
+    const { useLocalPrefixes, prefixes } = group.controls;
+    if (!useLocalPrefixes.value) prefixes.disable();
+    useLocalPrefixes.valueChanges.subscribe((local) => {
+      if (local) prefixes.enable();
+      else prefixes.disable();
+    });
+    return group;
   }
 
   /**
@@ -544,64 +649,103 @@ export class DhcpSettingsComponent implements OnInit {
     }
   }
 
-  /**
-   * This method PATCHes the Router Advertisement content, everything except `RaOptions.Prefixes`.
-   * `routes` and `interfaceOverrides` replace the stored lists as a whole.
-   */
+  /** Builds the merge-patch representation of the Router Advertisement content form. */
+  private raBody(value: ReturnType<typeof this.raForm.getRawValue>) {
+    return {
+      managedAddressConfiguration: value.managedAddressConfiguration,
+      otherConfiguration: value.otherConfiguration,
+      routerLifetime: value.routerLifetime,
+      currentHopLimit: value.currentHopLimit,
+      reachableTime: value.reachableTime,
+      retransTimer: value.retransTimer,
+      linkMtu: value.linkMtu,
+      recursiveDnsServers: splitLines(value.recursiveDnsServers),
+      recursiveDnsServerLifetime: value.recursiveDnsServerLifetime,
+      dnsSearchListDomains: splitLines(value.dnsSearchListDomains),
+      dnsSearchListLifetime: value.dnsSearchListLifetime,
+      prefixes: value.prefixes.map((prefix) => ({ ...prefix, prefix: prefix.prefix.trim() })),
+      routes: value.routes.map((route) => ({
+        prefix: route.prefix || null,
+        prefixLength: route.prefixLength,
+        preference: route.preference,
+        routeLifetime: route.routeLifetime,
+      })),
+      interfaceOverrides: value.interfaceOverrides.map((override) => ({
+        interfaceName: override.interfaceName,
+        ...(override.useLocalPrefixes && {
+          prefixes: override.prefixes.map((prefix) => ({
+            ...prefix,
+            prefix: prefix.prefix.trim(),
+          })),
+        }),
+        exclude: override.exclude,
+        managedAddressConfiguration: parseOptionalTriStateBoolean(
+          override.managedAddressConfiguration,
+        ),
+        otherConfiguration: parseOptionalTriStateBoolean(override.otherConfiguration),
+        routerLifetime: parseOptionalText(override.routerLifetime),
+        currentHopLimit: parseOptionalNumber(override.currentHopLimit),
+        reachableTime: parseOptionalText(override.reachableTime),
+        retransTimer: parseOptionalText(override.retransTimer),
+        linkMtu: parseOptionalNumber(override.linkMtu),
+        recursiveDnsServers: parseOptionalLines(override.recursiveDnsServers),
+        recursiveDnsServerLifetime: parseOptionalText(override.recursiveDnsServerLifetime),
+        dnsSearchListDomains: parseOptionalLines(override.dnsSearchListDomains),
+        dnsSearchListLifetime: parseOptionalText(override.dnsSearchListLifetime),
+      })),
+    };
+  }
+
+  /** Saves changed RA fields after confirming any shared or per-interface prefix change. */
   async saveRa(): Promise<void> {
-    if (this.raForm.invalid || this.raSubmitting()) return;
+    const baseline = this.raBaseline();
+    if (this.raForm.invalid || this.raSubmitting() || baseline === null) return;
+    const current = this.raBody(this.raForm.getRawValue());
+    const changes = changedFields(baseline, current);
+    if (!hasChangedFields(changes)) return;
+
+    const localPrefixes = (body: ReturnType<DhcpSettingsComponent['raBody']>) => ({
+      overrides: body.interfaceOverrides.flatMap((entry) =>
+        entry.prefixes === undefined
+          ? []
+          : [{ interfaceName: entry.interfaceName, prefixes: entry.prefixes }],
+      ),
+    });
+    const prefixesChanged =
+      changes.prefixes !== undefined ||
+      hasChangedFields(changedFields(localPrefixes(baseline), localPrefixes(current)));
 
     this.raSubmitting.set(true);
     this.raErrorMessage.set(null);
-
-    const value = this.raForm.getRawValue();
+    this.raPrefixServerError.set(null);
 
     try {
+      if (prefixesChanged) {
+        const confirmed = await new Promise<boolean>((resolve) => {
+          this.resolvePrefixConfirmation = resolve;
+          this.prefixConfirmationVisible.set(true);
+        });
+        if (!confirmed) return;
+      }
+
       const result = await firstValueFrom(
-        this.dhcpSettingsApi.apiDhcpSettingsRaPatch({
-          body: {
-            managedAddressConfiguration: value.managedAddressConfiguration,
-            otherConfiguration: value.otherConfiguration,
-            routerLifetime: value.routerLifetime,
-            currentHopLimit: value.currentHopLimit,
-            reachableTime: value.reachableTime,
-            retransTimer: value.retransTimer,
-            linkMtu: value.linkMtu,
-            recursiveDnsServers: splitLines(value.recursiveDnsServers),
-            recursiveDnsServerLifetime: value.recursiveDnsServerLifetime,
-            dnsSearchListDomains: splitLines(value.dnsSearchListDomains),
-            dnsSearchListLifetime: value.dnsSearchListLifetime,
-            routes: value.routes.map((route) => ({
-              prefix: route.prefix || null,
-              prefixLength: route.prefixLength,
-              preference: route.preference,
-              routeLifetime: route.routeLifetime,
-            })),
-            interfaceOverrides: value.interfaceOverrides.map((override) => ({
-              interfaceName: override.interfaceName,
-              exclude: override.exclude,
-              managedAddressConfiguration: parseOptionalTriStateBoolean(
-                override.managedAddressConfiguration,
-              ),
-              otherConfiguration: parseOptionalTriStateBoolean(override.otherConfiguration),
-              routerLifetime: parseOptionalText(override.routerLifetime),
-              currentHopLimit: parseOptionalNumber(override.currentHopLimit),
-              reachableTime: parseOptionalText(override.reachableTime),
-              retransTimer: parseOptionalText(override.retransTimer),
-              linkMtu: parseOptionalNumber(override.linkMtu),
-              recursiveDnsServers: parseOptionalLines(override.recursiveDnsServers),
-              recursiveDnsServerLifetime: parseOptionalText(override.recursiveDnsServerLifetime),
-              dnsSearchListDomains: parseOptionalLines(override.dnsSearchListDomains),
-              dnsSearchListLifetime: parseOptionalText(override.dnsSearchListLifetime),
-            })),
-          },
-        }),
+        this.dhcpSettingsApi.apiDhcpSettingsRaPatch({ body: changes }),
       );
+      this.raBaseline.set(current);
       this.notification.success(result.note ?? 'Router Advertisement content settings saved.');
     } catch (error) {
-      this.raErrorMessage.set(
-        extractErrorMessage(error, 'Could not save Router Advertisement content settings.'),
+      const message = extractErrorMessage(
+        error,
+        'Could not save Router Advertisement content settings.',
       );
+      const field =
+        error instanceof HttpErrorResponse && error.status === 400
+          ? /'((?:interfaceOverrides\[\d+\]\.)?prefixes\[\d+\]\.(?:prefix|prefixLength|validLifetime|preferredLifetime|onLink|autonomous))'/.exec(
+              message,
+            )
+          : null;
+      if (field) this.raPrefixServerError.set({ path: field[1], message });
+      else this.raErrorMessage.set(message);
     } finally {
       this.raSubmitting.set(false);
     }
@@ -692,12 +836,16 @@ export class DhcpSettingsComponent implements OnInit {
         dnsSearchListLifetime: ra.dnsSearchListLifetime ?? '00:30:00',
       });
 
+      this.prefixes.clear();
+      for (const prefix of ra.prefixes ?? []) this.prefixes.push(this.buildPrefixGroup(prefix));
+
       this.routes.clear();
       for (const route of ra.routes ?? []) this.routes.push(this.buildRouteGroup(route));
 
       this.interfaceOverrides.clear();
       for (const override of ra.interfaceOverrides ?? [])
         this.interfaceOverrides.push(this.buildInterfaceOverrideGroup(override));
+      this.raBaseline.set(this.raBody(this.raForm.getRawValue()));
     } catch (error) {
       this.loadErrorMessage.set(extractErrorMessage(error, 'Could not load DHCP settings.'));
     } finally {

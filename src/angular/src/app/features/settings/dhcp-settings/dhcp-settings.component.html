@@ -624,10 +624,8 @@
 
     <c-card-body>
       <p class="hint">
-        What a Router Advertisement this server sends actually contains -- the M/O flags, timing
-        recommendations, Recursive DNS Server (RFC 8106) addresses, DNS Search List (RFC 8106)
-        domain suffixes, and advertised routes (RFC 4191). On-link/SLAAC prefixes are configured
-        separately and are not yet available here.
+        Configure the information this server sends in Router Advertisements, including prefixes for
+        IPv6 addressing, DNS information, and routes.
       </p>
 
       @if (raErrorMessage()) {
@@ -768,6 +766,19 @@
         </div>
 
         <div class="field full-width">
+          <div class="route-group-label">Shared advertised prefixes</div>
+          <div cFormText class="route-hint">
+            This list syncs to cluster peers. Each interface uses it unless it has its own list.
+          </div>
+          <ng-container
+            *ngTemplateOutlet="
+              prefixEditor;
+              context: { $implicit: prefixes, id: 'ra-shared-prefix', path: 'prefixes' }
+            "
+          />
+        </div>
+
+        <div class="field full-width">
           <div class="route-group-label">Advertised routes (RFC 4191)</div>
           <div cFormText class="route-hint">
             Specific routes this server advertises alongside itself -- a prefix length of 0
@@ -856,7 +867,7 @@
             advertises the exact same content shown above.
           </div>
           <div formArrayName="interfaceOverrides">
-            @for (override of interfaceOverrides.controls; track $index) {
+            @for (override of interfaceOverrides.controls; track override) {
               <div [formGroupName]="$index" class="interface-override-row">
                 <div class="interface-override-row-header">
                   <div class="field">
@@ -1037,6 +1048,33 @@
                     />
                   </div>
                 }
+                <c-form-check>
+                  <input
+                    cFormCheckInput
+                    type="checkbox"
+                    [id]="'ra-override-local-prefixes-' + $index"
+                    formControlName="useLocalPrefixes"
+                  />
+                  <label cFormCheckLabel [attr.for]="'ra-override-local-prefixes-' + $index">
+                    Use a separate prefix list on this interface
+                  </label>
+                </c-form-check>
+                @if (override.controls.useLocalPrefixes.value) {
+                  <div cFormText class="route-hint">
+                    This list stays on this node. Leave it empty to advertise no prefixes on this
+                    interface.
+                  </div>
+                  <ng-container
+                    *ngTemplateOutlet="
+                      prefixEditor;
+                      context: {
+                        $implicit: override.controls.prefixes,
+                        id: 'ra-override-' + $index + '-prefix',
+                        path: 'interfaceOverrides[' + $index + '].prefixes',
+                      }
+                    "
+                  />
+                }
               </div>
             }
           </div>
@@ -1061,7 +1099,9 @@
       <button
         cButton
         color="primary"
-        [disabled]="raForm.invalid || raSubmitting()"
+        [disabled]="raForm.invalid || raSubmitting() || !raHasChanges()"
+        [attr.title]="raHasChanges() ? null : 'No changes to save'"
+        id="ra-content-save"
         (click)="saveRa()"
       >
         @if (raSubmitting()) {
@@ -1073,3 +1113,127 @@
     </c-card-footer>
   </c-card>
 }
+
+<app-confirm-dialog
+  [visible]="prefixConfirmationVisible()"
+  [data]="prefixConfirmation"
+  (resolved)="onPrefixConfirmationResolved($event)"
+/>
+
+<ng-template #prefixEditor let-list let-id="id" let-path="path">
+  @for (row of list.controls; track row; let index = $index) {
+    <div [formGroup]="row" class="prefix-row">
+      <div class="field-row">
+        <div class="field">
+          <label cLabel [attr.for]="id + '-' + index + '-prefix'">IPv6 network prefix</label>
+          <input
+            cFormControl
+            [id]="id + '-' + index + '-prefix'"
+            formControlName="prefix"
+            placeholder="2001:db8:1::"
+            [attr.aria-describedby]="id + '-' + index + '-prefix-error'"
+          />
+          <div class="field-error" [id]="id + '-' + index + '-prefix-error'">
+            {{ prefixFieldError(list, index, path, 'prefix') }}
+          </div>
+        </div>
+        <div class="field prefix-length">
+          <label cLabel [attr.for]="id + '-' + index + '-prefixLength'">Prefix length</label>
+          <input
+            cFormControl
+            type="number"
+            min="0"
+            max="128"
+            [id]="id + '-' + index + '-prefixLength'"
+            formControlName="prefixLength"
+            [attr.aria-describedby]="id + '-' + index + '-prefixLength-error'"
+          />
+          <div class="field-error" [id]="id + '-' + index + '-prefixLength-error'">
+            {{ prefixFieldError(list, index, path, 'prefixLength') }}
+          </div>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label cLabel [attr.for]="id + '-' + index + '-validLifetime'">Valid lifetime</label>
+          <input
+            cFormControl
+            [id]="id + '-' + index + '-validLifetime'"
+            formControlName="validLifetime"
+            [attr.aria-describedby]="id + '-' + index + '-validLifetime-error'"
+          />
+          <div class="field-error" [id]="id + '-' + index + '-validLifetime-error'">
+            {{ prefixFieldError(list, index, path, 'validLifetime') }}
+          </div>
+        </div>
+        <div class="field">
+          <label cLabel [attr.for]="id + '-' + index + '-preferredLifetime'"
+            >Preferred lifetime</label
+          >
+          <input
+            cFormControl
+            [id]="id + '-' + index + '-preferredLifetime'"
+            formControlName="preferredLifetime"
+            [attr.aria-describedby]="id + '-' + index + '-preferredLifetime-error'"
+          />
+          <div class="field-error" [id]="id + '-' + index + '-preferredLifetime-error'">
+            {{ prefixFieldError(list, index, path, 'preferredLifetime') }}
+          </div>
+        </div>
+      </div>
+      <div class="field-row prefix-flags">
+        <c-form-check>
+          <input
+            cFormCheckInput
+            type="checkbox"
+            [id]="id + '-' + index + '-onLink'"
+            formControlName="onLink"
+            [attr.aria-describedby]="id + '-' + index + '-onLink-error'"
+          />
+          <label cFormCheckLabel [attr.for]="id + '-' + index + '-onLink'">On-link</label>
+          <div class="field-error" [id]="id + '-' + index + '-onLink-error'">
+            {{ prefixFieldError(list, index, path, 'onLink') }}
+          </div>
+        </c-form-check>
+        <c-form-check>
+          <input
+            cFormCheckInput
+            type="checkbox"
+            [id]="id + '-' + index + '-autonomous'"
+            formControlName="autonomous"
+            [attr.aria-describedby]="id + '-' + index + '-autonomous-error'"
+          />
+          <label cFormCheckLabel [attr.for]="id + '-' + index + '-autonomous'"
+            >Autonomous (SLAAC)</label
+          >
+          <div class="field-error" [id]="id + '-' + index + '-autonomous-error'">
+            {{ prefixFieldError(list, index, path, 'autonomous') }}
+          </div>
+        </c-form-check>
+        <button
+          cButton
+          size="sm"
+          variant="ghost"
+          color="danger"
+          type="button"
+          [attr.aria-label]="'Remove prefix ' + (index + 1)"
+          (click)="removePrefix(list, index)"
+        >
+          Remove prefix
+        </button>
+      </div>
+    </div>
+  }
+  <button
+    cButton
+    size="sm"
+    variant="outline"
+    color="secondary"
+    type="button"
+    [id]="id + '-add'"
+    (click)="addPrefix(list)"
+  >
+    <svg cIcon name="cilPlus" size="sm"></svg>
+    Add prefix
+  </button>
+</ng-template>

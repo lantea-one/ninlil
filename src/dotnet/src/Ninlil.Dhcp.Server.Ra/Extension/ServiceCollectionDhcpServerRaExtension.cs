@@ -26,6 +26,9 @@ public static class ServiceCollectionDhcpServerRaExtension
     )
     {
         instance.Configure<RaOptions>(configuration.GetSection(RaOptions.SectionName));
+        instance.PostConfigure<RaOptions>(options =>
+            RaPrefixOptionsBinding.Apply(options, configuration)
+        );
         instance.AddSingleton<IRaAdvertisementProvider, RaAdvertisementProvider>();
 
         // We're done, return the IServiceCollection instance.

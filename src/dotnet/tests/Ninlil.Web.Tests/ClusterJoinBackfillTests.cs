@@ -73,7 +73,7 @@ public sealed class ClusterJoinBackfillTests : IDisposable
             e => e.EntityType == "User" && e.EntityKey == seeded.User.Id.ToString()
         );
         Assert.Equal(
-            5,
+            ClusterSyncedSettingsCatalog.Sections.Count,
             onB.Count(e => e.EntityType == SettingsClusterConfigSyncEntityType.EntityTypeName)
         );
 

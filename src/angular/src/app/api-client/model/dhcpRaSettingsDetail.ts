@@ -8,11 +8,12 @@
  * Do not edit the class manually.
  */
 import { DhcpRaInterfaceOverrideDetail } from './dhcpRaInterfaceOverrideDetail';
+import { DhcpRaPrefixDetail } from './dhcpRaPrefixDetail';
 import { DhcpRaRouteDetail } from './dhcpRaRouteDetail';
 
 
 /**
- * This record is the REST shape of configuration section `DhcpServer:Ra` (`GET /api/dhcp-settings/ra`): what the server\'s Router Advertisements contain. The transport and timing settings are in `DhcpRaProtocolSettingsDetail`.  <b>`DhcpServer:Ra:Prefixes` is not included.</b> Each advertised prefix has its own     on-link and autonomous flags and two lifetimes, which suits a separate sub-resource     (as `/api/dhcp-scopes/{scopeId}/reservations` gives reservations) better than a     field here. Prefixes are configured in the configuration file only. <b>`routes` is included.</b> An RFC 4191 route is a simple triple (prefix     and length, preference, lifetime), so a `PATCH` replaces the whole list, as it     does `recursiveDnsServers` and `dnsSearchListDomains`.     `DhcpServer:Ra` lives in the JSON configuration file, not the database, so its list     entries have no stable identifiers to build a sub-resource on. Every change needs a     restart.
+ * This record is the REST shape of configuration section `DhcpServer:Ra` (`GET /api/dhcp-settings/ra`): what the server\'s Router Advertisements contain. The transport and timing settings are in `DhcpRaProtocolSettingsDetail`. Each array in a PATCH replaces that list. The next advertisement uses the new values. Only the top-level prefix list syncs to cluster peers. Overrides belong to one node.
  */
 export interface DhcpRaSettingsDetail { 
     /**
@@ -64,8 +65,12 @@ export interface DhcpRaSettingsDetail {
      */
     routes?: Array<DhcpRaRouteDetail> | null;
     /**
-     * Per-interface content overrides. `DhcpRaInterfaceOverrideDetail` explains how a null field inherits the value above, and why its prefix and route lists are not exposed here.
+     * Node-local overrides for individual network interfaces.
      */
     interfaceOverrides?: Array<DhcpRaInterfaceOverrideDetail> | null;
+    /**
+     * Shared IPv6 networks advertised on interfaces that inherit the list.
+     */
+    prefixes?: Array<DhcpRaPrefixDetail> | null;
 }
 

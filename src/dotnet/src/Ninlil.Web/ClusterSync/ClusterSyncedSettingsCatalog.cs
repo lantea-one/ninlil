@@ -1,3 +1,4 @@
+using Ninlil.Dhcp.Server.Ra;
 using Ninlil.Dns.Protocol.DnsOverTls.ProxyProtocol;
 using Ninlil.Dns.Server.Core.Cookies;
 using Ninlil.Dns.Server.Core.Events;
@@ -47,13 +48,16 @@ public sealed record ClusterSyncedSettingsSection(
 /// </summary>
 public static class ClusterSyncedSettingsCatalog
 {
+    /// <summary>Only the shared RA prefix list participates in last-write-wins settings sync.</summary>
+    public const string RaPrefixes = RaOptions.SectionName + ":" + nameof(RaOptions.Prefixes);
+
     private const string RabbitMq = RabbitMqEventBrokerOptions.SectionName;
 
     private const string ActiveMq = ActiveMqEventBrokerOptions.SectionName;
 
     /// <summary>
     ///     This property contains the synced sections: the event broker, rate limiting, DNS
-    ///     cookies, the reverse proxy (with its DNS-over-TLS PROXY protocol path) and rewrites.
+    ///     cookies, the reverse proxy (with its DNS-over-TLS PROXY protocol path), rewrites and shared RA prefixes.
     /// </summary>
     public static IReadOnlyList<ClusterSyncedSettingsSection> Sections { get; } =
     [
@@ -140,6 +144,7 @@ public static class ClusterSyncedSettingsCatalog
                 (DnsRewriteOptions.SectionName, nameof(DnsRewriteOptions.TimeToLiveSeconds)),
             ]
         ),
+        new(RaPrefixes, [(RaOptions.SectionName, nameof(RaOptions.Prefixes))]),
     ];
 
     /// <summary>

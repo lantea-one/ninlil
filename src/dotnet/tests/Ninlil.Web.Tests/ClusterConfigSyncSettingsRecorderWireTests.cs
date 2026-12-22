@@ -13,7 +13,7 @@ namespace Ninlil.Web.Tests;
 
 /// <summary>
 ///     This class pins the bytes live settings cluster sync puts on the wire. It records a write
-///     for each of the five synced sections through the real
+///     for each synced section through the real
 ///     <see cref="ClusterConfigSyncSettingsRecorder" /> against in-memory fakes, and compares the
 ///     published <c>SettingsJson</c> with a literal string, so any change to how the recorder
 ///     serializes a value (key order, number form, list form, null) fails here. The settings
@@ -22,6 +22,24 @@ namespace Ninlil.Web.Tests;
 /// </summary>
 public class ClusterConfigSyncSettingsRecorderWireTests
 {
+    /// <summary>The independently synced list still writes the Prefixes key under the RA section.</summary>
+    [Fact]
+    public async Task Record_ForSharedRaPrefixes_PublishesOnlyThePrefixArray()
+    {
+        string payload = await RecordAsync(
+            ClusterSyncedSettingsCatalog.RaPrefixes,
+            SettingsClusterConfigSyncSourceTests.SampleSettings(
+                ClusterSyncedSettingsCatalog.RaPrefixes
+            )
+        );
+        Assert.Equal(
+            """
+            [{"SectionPath":"DhcpServer:Ra","Key":"Prefixes","Value":[{"Prefix":"2001:db8:1::","PrefixLength":64,"OnLink":true,"Autonomous":true,"ValidLifetime":"30.00:00:00","PreferredLifetime":"7.00:00:00"}]}]
+            """,
+            payload
+        );
+    }
+
     [Fact]
     public async Task Record_ForCookies_PublishesTheExactPayload()
     {

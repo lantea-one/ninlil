@@ -30,7 +30,8 @@ public class ClusterSyncedSettingsControllerCatalogTests(NinlilDnsWebApplication
 {
     /// <summary>
     ///     This method returns the route, the section a controller records and a patch body that
-    ///     sets every field, for each of the five synced controllers.
+    ///     sets every field for controllers that sync their full section. Shared RA prefixes have
+    ///     separate tests because the rest of the RA section is local.
     /// </summary>
     public static TheoryData<string, string, string> Controllers() =>
         new()

@@ -11,11 +11,8 @@ namespace Ninlil.Web.Examples.DhcpSettings;
 public class DhcpRaSettingsPatchRequestExample : IExamplesProvider<JsonElement>
 {
     /// <summary>
-    ///     This method returns a patch that sets a Recursive DNS Server, a DNS Search List and one
-    ///     specific route, and adds an <c>eth1</c> override with a shorter router lifetime; every
-    ///     other field of the override inherits the global value. <c>routes</c> and
-    ///     <c>interfaceOverrides</c> each replace the whole list, so they must hold every entry
-    ///     wanted afterwards. The change needs a restart.
+    ///     This patch replaces the shared prefix and route lists and sets a different prefix
+    ///     for eth1. The next advertisement uses these values.
     /// </summary>
     public JsonElement GetExamples() =>
         JsonDocument
@@ -24,6 +21,16 @@ public class DhcpRaSettingsPatchRequestExample : IExamplesProvider<JsonElement>
                 {
                   "recursiveDnsServers": ["2001:db8::1"],
                   "dnsSearchListDomains": ["homelab.internal"],
+                  "prefixes": [
+                    {
+                      "prefix": "2001:db8:1::",
+                      "prefixLength": 64,
+                      "onLink": true,
+                      "autonomous": true,
+                      "validLifetime": "30.00:00:00",
+                      "preferredLifetime": "7.00:00:00"
+                    }
+                  ],
                   "routes": [
                     {
                       "prefix": "2001:db8:5::",
@@ -36,6 +43,7 @@ public class DhcpRaSettingsPatchRequestExample : IExamplesProvider<JsonElement>
                     {
                       "interfaceName": "eth1",
                       "exclude": false,
+                      "prefixes": [{ "prefix": "2001:db8:2::", "prefixLength": 64 }],
                       "routerLifetime": "00:05:00"
                     }
                   ]

@@ -8,8 +8,7 @@ namespace Ninlil.Dhcp.Server.Ra;
 ///     and sets what Router Advertisements contain: the M and O flags, link parameters,
 ///     prefixes, routes, MTU and DNS options, and per-interface overrides.
 ///     <see cref="RaAdvertisementProvider" /> reads it. Transport and timing settings are in
-///     <see cref="RaProtocolOptions" />. On-link and SLAAC prefixes are configured only here, in
-///     the configuration file.
+///     <see cref="RaProtocolOptions" />. The DHCP settings API also edits the shared and per-interface prefixes.
 /// </summary>
 public sealed class RaOptions
 {

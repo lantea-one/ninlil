@@ -450,6 +450,20 @@ public sealed class SettingsClusterConfigSyncSourceTests : IDisposable
                 new(proxyProtocol, "KnownProxies", new List<string> { "203.0.113.5" }),
                 new(proxyProtocol, "KnownNetworks", new List<string> { "172.16.0.0/16" }),
             ],
+            [ClusterSyncedSettingsCatalog.RaPrefixes] =
+            [
+                new(
+                    "DhcpServer:Ra",
+                    "Prefixes",
+                    new[]
+                    {
+                        new Ninlil.Dhcp.Server.Ra.RaAdvertisedPrefixOptions
+                        {
+                            Prefix = "2001:db8:1::",
+                        },
+                    }
+                ),
+            ],
             [rewrites] = [new(rewrites, "Enable", true), new(rewrites, "TimeToLiveSeconds", 900u)],
         };
 

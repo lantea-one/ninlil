@@ -3,15 +3,15 @@ namespace Ninlil.Dhcp.Server.Ra;
 
 /// <summary>
 ///     This class configures one prefix in <see cref="RaOptions.Prefixes" /> (or an interface
-///     override), sent as an RFC 4861 Section 4.6.2 Prefix Information option. Prefixes are
-///     configured only in the configuration file.
+///     override), sent as an RFC 4861 Section 4.6.2 Prefix Information option. The settings API and configuration file share
+///     the same prefix validation.
 /// </summary>
 public sealed class RaAdvertisedPrefixOptions
 {
     /// <summary>
     ///     This property contains the prefix as an IPv6 address (for example <c>2001:db8:1::</c>).
     ///     A value that is not IPv6, or is multicast or link-local, skips the prefix. Bits beyond
-    ///     <see cref="PrefixLength" /> are cleared before sending.
+    ///     <see cref="PrefixLength" /> must be zero.
     /// </summary>
     public string Prefix { get; set; }
 

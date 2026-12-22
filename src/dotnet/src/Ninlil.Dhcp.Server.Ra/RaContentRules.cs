@@ -196,6 +196,63 @@ public static class RaContentRules
                 + "are too long to advertise in one Router Advertisement."
             : null;
 
+    /// <summary>Checks a shared or per-interface prefix list for the settings API and identifies the first invalid field.</summary>
+    public static string CheckPrefixes(
+        IReadOnlyList<RaAdvertisedPrefixOptions> prefixes,
+        string field
+    )
+    {
+        if (prefixes is null)
+            return $"'{field}' must be a list.";
+        HashSet<(IPAddress, int)> seen = [];
+        for (int i = 0; i < prefixes.Count; i++)
+        {
+            string error = CheckAdvertisedPrefix(prefixes[i], $"{field}[{i}]", seen, out _);
+            if (error is not null)
+                return error;
+        }
+        return null;
+    }
+
+    // Returning the parsed address lets the provider send the same network that passed validation.
+    internal static string CheckAdvertisedPrefix(
+        RaAdvertisedPrefixOptions entry,
+        string field,
+        HashSet<(IPAddress, int)> seen,
+        out IPAddress address
+    )
+    {
+        address = null;
+        if (entry is null)
+            return $"'{field}' must be a prefix object.";
+        if (CheckPrefixLength(entry.PrefixLength) is string lengthError)
+            return $"'{field}.prefixLength': {lengthError}";
+        if (CheckPrefixAddress(entry.Prefix, false, out address) is string addressError)
+            return $"'{field}.prefix': {addressError}";
+        // IPAddress.TryParse also accepts bracketed endpoints, which are not network addresses.
+        if (entry.Prefix.Contains('['))
+            return $"'{field}.prefix' must be an IPv6 address without brackets or a port.";
+        if (entry.Prefix.Contains('%') || !address.Equals(Mask(address, entry.PrefixLength)))
+            return $"'{field}.prefix' must be a network address with zero host bits and no scope identifier.";
+        // RFC 4862 §5.5.3(d) requires the prefix and interface identifier to fill 128 bits.
+        // Ninlil supports SLAAC on links with a 64-bit interface identifier.
+        if (entry.Autonomous && entry.PrefixLength != 64)
+            return $"'{field}.prefixLength' must be 64 when autonomous is enabled.";
+        if (
+            CheckPrefixLifetimes(
+                entry.ValidLifetime,
+                entry.PreferredLifetime,
+                field + ".validLifetime",
+                field + ".preferredLifetime"
+            )
+            is string lifetimeError
+        )
+            return lifetimeError;
+        if (!seen.Add((address, entry.PrefixLength)))
+            return $"'{field}.prefix' duplicates an earlier prefix with the same length.";
+        return null;
+    }
+
     /// <summary>
     ///     This method checks a prefix length: 0 to 128.
     /// </summary>
@@ -229,17 +286,30 @@ public static class RaContentRules
     ///     This method checks that a prefix's preferred lifetime does not exceed its valid
     ///     lifetime; hosts ignore the option otherwise (RFC 4862 Section 5.5.3 (c)).
     /// </summary>
-    public static string CheckPrefixLifetimes(TimeSpan validLifetime, TimeSpan preferredLifetime)
+    public static string CheckPrefixLifetimes(TimeSpan validLifetime, TimeSpan preferredLifetime) =>
+        CheckPrefixLifetimes(
+            validLifetime,
+            preferredLifetime,
+            "validLifetime",
+            "preferredLifetime"
+        );
+
+    private static string CheckPrefixLifetimes(
+        TimeSpan validLifetime,
+        TimeSpan preferredLifetime,
+        string validField,
+        string preferredField
+    )
     {
         string error =
-            CheckLifetime(validLifetime, "validLifetime")
-            ?? CheckLifetime(preferredLifetime, "preferredLifetime");
+            CheckLifetime(validLifetime, validField)
+            ?? CheckLifetime(preferredLifetime, preferredField);
 
         if (error is not null)
             return error;
 
         return preferredLifetime > validLifetime
-            ? "'preferredLifetime' must not exceed 'validLifetime'."
+            ? $"'{preferredField}' must not exceed '{validField}'."
             : null;
     }
 
