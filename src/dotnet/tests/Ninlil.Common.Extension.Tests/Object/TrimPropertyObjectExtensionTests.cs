@@ -11,6 +11,9 @@ namespace Ninlil.Common.Extension.Tests.Object;
 /// </summary>
 public class TrimPropertyObjectExtensionTests
 {
+    /// <summary>
+    ///     Replaces the padded property value with its surrounding whitespace removed.
+    /// </summary>
     [Fact]
     public void TrimPropertyByNameTrimsTheCurrentValue()
     {
@@ -21,6 +24,7 @@ public class TrimPropertyObjectExtensionTests
         Assert.Equal("padded", instance.Name);
     }
 
+    /// <summary>Applies the fallback to both null and empty property values.</summary>
     [Fact]
     public void TrimPropertyByNameUsesDefaultValueWhenCurrentValueIsNullOrEmpty()
     {
@@ -35,6 +39,9 @@ public class TrimPropertyObjectExtensionTests
         Assert.Equal("fallback", empty.Name);
     }
 
+    /// <summary>
+    ///     Applies the fallback after trimming a value composed entirely of whitespace.
+    /// </summary>
     [Fact]
     public void TrimPropertyByNameUsesDefaultValueWhenCurrentValueIsOnlyWhitespace()
     {
@@ -45,6 +52,9 @@ public class TrimPropertyObjectExtensionTests
         Assert.Equal("fallback", instance.Name);
     }
 
+    /// <summary>
+    ///     Keeps the empty result when trimming whitespace and no fallback is supplied.
+    /// </summary>
     [Fact]
     public void TrimPropertyByNameWithoutADefaultTurnsWhitespaceIntoAnEmptyString()
     {
@@ -55,6 +65,7 @@ public class TrimPropertyObjectExtensionTests
         Assert.Equal(string.Empty, instance.Name);
     }
 
+    /// <summary>Preserves a null property when no fallback is supplied.</summary>
     [Fact]
     public void TrimPropertyByNameWithoutADefaultLeavesNullAsNull()
     {
@@ -65,6 +76,9 @@ public class TrimPropertyObjectExtensionTests
         Assert.Null(instance.Name);
     }
 
+    /// <summary>
+    ///     Trims and retains a nonblank value even when the caller supplies a fallback.
+    /// </summary>
     [Fact]
     public void TrimPropertyByNameKeepsANonBlankValueEvenWhenADefaultIsGiven()
     {
@@ -75,6 +89,7 @@ public class TrimPropertyObjectExtensionTests
         Assert.Equal("kept", instance.Name);
     }
 
+    /// <summary>Treats a null property name as a missing argument.</summary>
     [Fact]
     public void TrimPropertyByNameThrowsForNullPropertyName()
     {
@@ -87,6 +102,7 @@ public class TrimPropertyObjectExtensionTests
         );
     }
 
+    /// <summary>Rejects an empty property name as an invalid argument.</summary>
     [Fact]
     public void TrimPropertyByNameThrowsForEmptyPropertyName()
     {
@@ -97,6 +113,7 @@ public class TrimPropertyObjectExtensionTests
         );
     }
 
+    /// <summary>Reports a missing property as an argument-null error.</summary>
     [Fact]
     public void TrimPropertyByNameThrowsForUnknownPropertyName()
     {
@@ -107,6 +124,7 @@ public class TrimPropertyObjectExtensionTests
         );
     }
 
+    /// <summary>Rejects a numeric property before attempting to trim it.</summary>
     [Fact]
     public void TrimPropertyByNameThrowsForANonStringProperty()
     {
@@ -117,6 +135,9 @@ public class TrimPropertyObjectExtensionTests
         );
     }
 
+    /// <summary>
+    ///     Rejects a get-only string because the trimmed result cannot be assigned.
+    /// </summary>
     [Fact]
     public void TrimPropertyByNameThrowsForAReadOnlyProperty()
     {
@@ -127,6 +148,9 @@ public class TrimPropertyObjectExtensionTests
         );
     }
 
+    /// <summary>
+    ///     Supports selecting the property through an expression instead of a name string.
+    /// </summary>
     [Fact]
     public void TrimPropertyBySelectorTrimsTheCurrentValue()
     {

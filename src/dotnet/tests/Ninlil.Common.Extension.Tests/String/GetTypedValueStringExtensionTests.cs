@@ -14,18 +14,27 @@ namespace Ninlil.Common.Extension.Tests.String;
 /// </summary>
 public class GetTypedValueStringExtensionTests
 {
+    /// <summary>
+    ///     This enum isolates parsing by declared name without attribute aliases.
+    /// </summary>
     private enum SampleEnum
     {
         First,
         Second,
     }
 
+    /// <summary>
+    ///     Plain text survives conversion to the string target without a scalar conversion.
+    /// </summary>
     [Fact]
     public void GetTypedValueOnStringReturnsTheStringUnchanged()
     {
         Assert.Equal("hello", "hello".GetTypedValue<string>());
     }
 
+    /// <summary>
+    ///     Missing values and recognized null spellings yield zero for a non-nullable integer.
+    /// </summary>
     [Theory]
     [InlineData(null)]
     [InlineData("")]
@@ -37,18 +46,27 @@ public class GetTypedValueStringExtensionTests
         Assert.Equal(0, value.GetTypedValue<int>());
     }
 
+    /// <summary>
+    ///     A nullable integer preserves the null sentinel.
+    /// </summary>
     [Fact]
     public void GetTypedValueOnNullLikeTokenReturnsNullForANullableValueType()
     {
         Assert.Null("null".GetTypedValue<int?>());
     }
 
+    /// <summary>
+    ///     An enum without external aliases still parses by its declared member name.
+    /// </summary>
     [Fact]
     public void GetTypedValueOnEnumParsesByMemberName()
     {
         Assert.Equal(SampleEnum.Second, "Second".GetTypedValue<SampleEnum>());
     }
 
+    /// <summary>
+    ///     Typed conversion resolves an enum alias defined by an attribute.
+    /// </summary>
     [Fact]
     public void GetTypedValue_OnAnEnumDescription_ReturnsThatMember()
     {
@@ -58,18 +76,27 @@ public class GetTypedValueStringExtensionTests
         );
     }
 
+    /// <summary>
+    ///     The throwing overload reports an unknown enum label as a format error.
+    /// </summary>
     [Fact]
     public void GetTypedValue_OnAnUnknownEnumName_ThrowsFormatException()
     {
         Assert.Throws<FormatException>(() => "nope".GetTypedValue(typeof(SampleSecondValueEnum)));
     }
 
+    /// <summary>
+    ///     Callers of the try overload receive a failure flag for an unknown enum label.
+    /// </summary>
     [Fact]
     public void TryGetTypedValue_OnAnUnknownEnumName_ReturnsFalse()
     {
         Assert.False("nope".TryGetTypedValue(out SampleSecondValueEnum _));
     }
 
+    /// <summary>
+    ///     Runtime type conversion unwraps a nullable enum before matching the name.
+    /// </summary>
     [Fact]
     public void GetTypedValue_OnANullableEnumName_ReturnsTheMember()
     {
@@ -79,6 +106,9 @@ public class GetTypedValueStringExtensionTests
         );
     }
 
+    /// <summary>
+    ///     Boolean aliases include words, letters and digits, with case and padding tolerated.
+    /// </summary>
     [Theory]
     [InlineData("true", true)]
     [InlineData("yes", true)]
@@ -117,12 +147,18 @@ public class GetTypedValueStringExtensionTests
         Assert.False(value.TryGetTypedValue(out bool _));
     }
 
+    /// <summary>
+    ///     A byte conversion reads a hexadecimal value that contains an alphabetic digit.
+    /// </summary>
     [Fact]
     public void GetTypedValueOnByteParsesHexadecimal()
     {
         Assert.Equal((byte)0x1A, "1A".GetTypedValue<byte>());
     }
 
+    /// <summary>
+    ///     Byte-array text round-trips the bytes through Base64.
+    /// </summary>
     [Fact]
     public void GetTypedValueOnByteArrayParsesBase64()
     {
@@ -131,24 +167,36 @@ public class GetTypedValueStringExtensionTests
         Assert.Equal(expected, Convert.ToBase64String(expected).GetTypedValue<byte[]>());
     }
 
+    /// <summary>
+    ///     A one-character string yields the scalar character.
+    /// </summary>
     [Fact]
     public void GetTypedValueOnCharParsesASingleCharacter()
     {
         Assert.Equal('x', "x".GetTypedValue<char>());
     }
 
+    /// <summary>
+    ///     A character array preserves each character without requiring separators.
+    /// </summary>
     [Fact]
     public void GetTypedValueOnCharArrayReturnsEachCharacter()
     {
         Assert.Equal(['a', 'b', 'c'], "abc".GetTypedValue<char[]>());
     }
 
+    /// <summary>
+    ///     An ISO date is accepted without a time of day.
+    /// </summary>
     [Fact]
     public void GetTypedValueOnDateOnlyParsesTheDate()
     {
         Assert.Equal(new DateOnly(2026, 1, 2), "2026-01-02".GetTypedValue<DateOnly>());
     }
 
+    /// <summary>
+    ///     An ISO timestamp keeps both the calendar date and clock components.
+    /// </summary>
     [Fact]
     public void GetTypedValueOnDateTimeParsesTheDateTime()
     {
@@ -157,6 +205,9 @@ public class GetTypedValueStringExtensionTests
         Assert.Equal(new DateTime(2026, 1, 2, 3, 4, 5), result);
     }
 
+    /// <summary>
+    ///     A timestamp with an explicit UTC offset can be converted to an offset-aware value.
+    /// </summary>
     [Fact]
     public void GetTypedValueOnDateTimeOffsetParsesTheOffsetDateTime()
     {
@@ -165,24 +216,36 @@ public class GetTypedValueStringExtensionTests
         Assert.Equal(new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero), result);
     }
 
+    /// <summary>
+    ///     Fractional input retains its value in a decimal target.
+    /// </summary>
     [Fact]
     public void GetTypedValueOnDecimalParsesTheValue()
     {
         Assert.Equal(3.14m, "3.14".GetTypedValue<decimal>());
     }
 
+    /// <summary>
+    ///     A decimal point is recognized in the double conversion.
+    /// </summary>
     [Fact]
     public void GetTypedValueOnDoubleParsesTheValue()
     {
         Assert.Equal(3.14, "3.14".GetTypedValue<double>());
     }
 
+    /// <summary>
+    ///     A fractional value can populate a single-precision target.
+    /// </summary>
     [Fact]
     public void GetTypedValueOnFloatParsesTheValue()
     {
         Assert.Equal(3.14f, "3.14".GetTypedValue<float>());
     }
 
+    /// <summary>
+    ///     A GUID round-trips through its default textual representation.
+    /// </summary>
     [Fact]
     public void GetTypedValueOnGuidParsesTheValue()
     {
@@ -191,24 +254,36 @@ public class GetTypedValueStringExtensionTests
         Assert.Equal(expected, expected.ToString().GetTypedValue<Guid>());
     }
 
+    /// <summary>
+    ///     Digit text is accepted for the signed 32-bit target.
+    /// </summary>
     [Fact]
     public void GetTypedValueOnIntParsesTheValue()
     {
         Assert.Equal(42, "42".GetTypedValue<int>());
     }
 
+    /// <summary>
+    ///     A dotted IPv4 address becomes an address value instead of remaining raw text.
+    /// </summary>
     [Fact]
     public void GetTypedValueOnIpAddressParsesTheValue()
     {
         Assert.Equal(IPAddress.Parse("192.168.1.1"), "192.168.1.1".GetTypedValue<IPAddress>());
     }
 
+    /// <summary>
+    ///     Integer text outside the 32-bit range retains its value in a 64-bit target.
+    /// </summary>
     [Fact]
     public void GetTypedValueOnLongParsesTheValue()
     {
         Assert.Equal(9876543210L, "9876543210".GetTypedValue<long>());
     }
 
+    /// <summary>
+    ///     The email conversion supplies a typed address whose mailbox string is preserved.
+    /// </summary>
     [Fact]
     public void GetTypedValueOnMailAddressParsesTheValue()
     {
@@ -217,24 +292,36 @@ public class GetTypedValueStringExtensionTests
         Assert.Equal("user@example.com", result.Address);
     }
 
+    /// <summary>
+    ///     The 16-bit target receives a short from ordinary digit text.
+    /// </summary>
     [Fact]
     public void GetTypedValueOnShortParsesTheValue()
     {
         Assert.Equal((short)42, "42".GetTypedValue<short>());
     }
 
+    /// <summary>
+    ///     A clock time needs no calendar date to populate a time-only target.
+    /// </summary>
     [Fact]
     public void GetTypedValueOnTimeOnlyParsesTheValue()
     {
         Assert.Equal(new TimeOnly(3, 4, 5), "03:04:05".GetTypedValue<TimeOnly>());
     }
 
+    /// <summary>
+    ///     A duration can express an hour plus minutes in clock notation.
+    /// </summary>
     [Fact]
     public void GetTypedValueOnTimeSpanParsesTheValue()
     {
         Assert.Equal(TimeSpan.FromMinutes(90), "01:30:00".GetTypedValue<TimeSpan>());
     }
 
+    /// <summary>
+    ///     The three unsigned integer targets all accept digit text.
+    /// </summary>
     [Fact]
     public void GetTypedValueOnUnsignedIntegersParsesEachWidth()
     {
@@ -243,6 +330,9 @@ public class GetTypedValueStringExtensionTests
         Assert.Equal((ushort)42, "42".GetTypedValue<ushort>());
     }
 
+    /// <summary>
+    ///     The default comma separator supplies ordered, individually converted list items.
+    /// </summary>
     [Fact]
     public void GetTypedValueOnListOfIntSplitsByDelimiterAndParsesEachElement()
     {
@@ -251,6 +341,9 @@ public class GetTypedValueStringExtensionTests
         Assert.Equal([1, 2, 3], result);
     }
 
+    /// <summary>
+    ///     Array conversion fills the requested element type and retains input order.
+    /// </summary>
     [Fact]
     public void GetTypedValueOnArrayOfIntSplitsByDelimiterAndParsesEachElement()
     {
@@ -259,6 +352,10 @@ public class GetTypedValueStringExtensionTests
         Assert.Equal([1, 2, 3], result);
     }
 
+    /// <summary>
+    ///     The caller can supply a vertical bar to separate items in place of the default
+    ///     comma.
+    /// </summary>
     [Fact]
     public void GetTypedValueOnListHonorsACustomDelimiter()
     {
@@ -284,9 +381,8 @@ public class GetTypedValueStringExtensionTests
     }
 
     /// <summary>
-    ///     Because the non-generic entry point produces a typed dictionary (see above), the generic
-    ///     <c>GetTypedValue&lt;TValue&gt;()</c> cast to <c>TValue</c> succeeds instead of throwing
-    ///     <see cref="InvalidCastException" />.
+    ///     The generic cast depends on the runtime converter returning the requested key and value
+    ///     types. A dictionary of objects cannot satisfy that cast.
     /// </summary>
     [Fact]
     public void GetTypedValueGenericOnDictionaryReturnsATypedDictionary()
@@ -297,18 +393,27 @@ public class GetTypedValueStringExtensionTests
         Assert.Equal(2, result["b"]);
     }
 
+    /// <summary>
+    ///     Missing braces identify invalid dictionary syntax before entries are converted.
+    /// </summary>
     [Fact]
     public void GetTypedValueOnDictionaryThrowsWhenNotBraceDelimited()
     {
         Assert.Throws<ArgumentException>(() => "a:1,b:2".GetTypedValue<Dictionary<string, int>>());
     }
 
+    /// <summary>
+    ///     The null sentinel represents an absent dictionary.
+    /// </summary>
     [Fact]
     public void GetTypedValueOnDictionaryWithNullTokenReturnsNull()
     {
         Assert.Null("null".GetTypedValue<Dictionary<string, int>>());
     }
 
+    /// <summary>
+    ///     Empty braces represent a present dictionary with no entries.
+    /// </summary>
     [Fact]
     public void GetTypedValueOnDictionaryWithEmptyBracesReturnsAnEmptyDictionary()
     {
@@ -365,18 +470,27 @@ public class GetTypedValueStringExtensionTests
         Assert.True(result.Item3);
     }
 
+    /// <summary>
+    ///     The capability check accepts input that can populate the requested integer type.
+    /// </summary>
     [Fact]
     public void CanGetTypedValueReturnsTrueForAParsableValue()
     {
         Assert.True("42".CanGetTypedValue<int>());
     }
 
+    /// <summary>
+    ///     The capability check reports false for malformed integer text.
+    /// </summary>
     [Fact]
     public void CanGetTypedValueReturnsFalseForAnUnparsableValue()
     {
         Assert.False("not-a-number".CanGetTypedValue<int>());
     }
 
+    /// <summary>
+    ///     A successful try conversion exposes the parsed integer along with its success flag.
+    /// </summary>
     [Fact]
     public void TryGetTypedValueReturnsTrueAndTheParsedValueForAParsableInput()
     {
@@ -386,6 +500,9 @@ public class GetTypedValueStringExtensionTests
         Assert.Equal(42, result);
     }
 
+    /// <summary>
+    ///     A failed integer conversion clears the output to its default.
+    /// </summary>
     [Fact]
     public void TryGetTypedValueReturnsFalseAndTheDefaultValueForAnUnparsableInput()
     {
@@ -395,6 +512,9 @@ public class GetTypedValueStringExtensionTests
         Assert.Equal(0, result);
     }
 
+    /// <summary>
+    ///     A failed GUID conversion yields the empty GUID together with the failure flag.
+    /// </summary>
     [Fact]
     public void TryGetTypedValueForAReferenceTypeReturnsFalseAndNullForAnUnparsableInput()
     {

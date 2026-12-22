@@ -24,6 +24,9 @@ public class ToDescriptionEnumExtensionTests
         Second,
     }
 
+    /// <summary>
+    ///     The attribute supplies an external label independently of the declared member name.
+    /// </summary>
     [Fact]
     public void ToDescriptionOnAttributedMemberReturnsTheAttributeValue()
     {
@@ -68,6 +71,10 @@ public class ToDescriptionEnumExtensionTests
         );
     }
 
+    /// <summary>
+    ///     Generic callers get the same attribute value as callers passing the runtime enum
+    ///     type.
+    /// </summary>
     [Fact]
     public void ToDescriptionGenericMatchesNonGenericOverload()
     {
@@ -82,6 +89,10 @@ public class ToDescriptionEnumExtensionTests
         Assert.Equal(nonGeneric, generic);
     }
 
+    /// <summary>
+    ///     An explicit member value selects its own label even when the receiver is a different
+    ///     member.
+    /// </summary>
     [Fact]
     public void ToDescriptionWithExplicitValueConvertsThatValueRatherThanTheInstance()
     {
@@ -93,6 +104,9 @@ public class ToDescriptionEnumExtensionTests
         Assert.Equal("first-value", result);
     }
 
+    /// <summary>
+    ///     The success flag and description both identify a resolved attributed member.
+    /// </summary>
     [Fact]
     public void TryToDescriptionOnValidInstanceReturnsTrueAndSetsDescription()
     {
@@ -105,6 +119,9 @@ public class ToDescriptionEnumExtensionTests
         Assert.Equal("first-value", description);
     }
 
+    /// <summary>
+    ///     A missing enum leaves the description output empty and reports failure.
+    /// </summary>
     [Fact]
     public void TryToDescriptionOnNullEnumReturnsFalse()
     {

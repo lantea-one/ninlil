@@ -30,6 +30,9 @@ public class EnumDescriptionJsonConverterTests
         Converters = { new EnumDescriptionJsonConverter<SampleEnum>() },
     };
 
+    /// <summary>
+    ///     The JSON write path uses the serialized alias defined on the member.
+    /// </summary>
     [Fact]
     public void WriteOnAttributedMemberSerializesTheAttributeValue()
     {
@@ -38,6 +41,9 @@ public class EnumDescriptionJsonConverterTests
         Assert.Equal("\"first-value\"", json);
     }
 
+    /// <summary>
+    ///     The JSON read path accepts an alias from the same attribute that controls writing.
+    /// </summary>
     [Fact]
     public void ReadOnAttributedValueDeserializesToTheAttributedMember()
     {
@@ -46,6 +52,9 @@ public class EnumDescriptionJsonConverterTests
         Assert.Equal(SampleEnum.First, result);
     }
 
+    /// <summary>
+    ///     A member without an alias remains readable under its declared name.
+    /// </summary>
     [Fact]
     public void ReadOnRawMemberNameDeserializesToThatMember()
     {
@@ -76,6 +85,9 @@ public class EnumDescriptionJsonConverterTests
         },
     };
 
+    /// <summary>
+    ///     An invalid value fails with a JSON error that identifies the input and enum type.
+    /// </summary>
     [Fact]
     public void Read_OnAnUnknownName_ThrowsJsonException()
     {
@@ -87,6 +99,9 @@ public class EnumDescriptionJsonConverterTests
         Assert.Contains(nameof(SampleSecondValueEnum), exception.Message);
     }
 
+    /// <summary>
+    ///     An empty JSON string is invalid for the non-nullable enum.
+    /// </summary>
     [Fact]
     public void Read_OnAnEmptyString_ThrowsJsonException()
     {
@@ -95,6 +110,9 @@ public class EnumDescriptionJsonConverterTests
         );
     }
 
+    /// <summary>
+    ///     An alias on a later member resolves to that member when an earlier one has no alias.
+    /// </summary>
     [Fact]
     public void Read_OnTheSecondMembersDescription_ReturnsTheSecondMember()
     {
@@ -107,6 +125,9 @@ public class EnumDescriptionJsonConverterTests
         );
     }
 
+    /// <summary>
+    ///     A JSON null cannot populate a non-nullable enum property.
+    /// </summary>
     [Fact]
     public void Read_OnNullIntoANonNullableProperty_ThrowsJsonException()
     {
@@ -115,6 +136,10 @@ public class EnumDescriptionJsonConverterTests
         );
     }
 
+    /// <summary>
+    ///     A nullable enum property preserves JSON null without substituting the default
+    ///     member.
+    /// </summary>
     [Fact]
     public void Read_OnNullIntoANullableProperty_ReturnsNull()
     {

@@ -17,6 +17,10 @@ namespace Ninlil.Common.Extension.Tests.Object;
 /// </remarks>
 public class CopyObjectExtensionTests
 {
+    /// <summary>
+    ///     Overwrites both writable properties while preserving the supplied destination's
+    ///     identity.
+    /// </summary>
     [Fact]
     public void CopyIntoExistingDestinationCopiesAllWritableProperties()
     {
@@ -30,6 +34,9 @@ public class CopyObjectExtensionTests
         Assert.Equal(5, result.Number);
     }
 
+    /// <summary>
+    ///     Passes the seed to the destination constructor and returns a distinct instance.
+    /// </summary>
     [Fact]
     public void CopyWithConstructorArgumentsCreatesANewPopulatedInstance()
     {
@@ -61,6 +68,9 @@ public class CopyObjectExtensionTests
         Assert.Equal(3, result.Number);
     }
 
+    /// <summary>
+    ///     Uses the parameterless constructor and copies the source values to a distinct instance.
+    /// </summary>
     [Fact]
     public void CopySingleTypeWithConstructorArgumentsCreatesNewInstance()
     {
@@ -73,6 +83,9 @@ public class CopyObjectExtensionTests
         Assert.Equal(2, result.Number);
     }
 
+    /// <summary>
+    ///     Copies writable properties while leaving the fixed get-only value intact.
+    /// </summary>
     [Fact]
     public void CopyDoesNotThrowWhenDestinationHasAReadOnlyProperty()
     {

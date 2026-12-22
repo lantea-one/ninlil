@@ -16,6 +16,10 @@ public class UdpConnectionResetSocketExtensionTests
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
 
+    /// <summary>
+    ///     The Windows listener accepts a later datagram after an unreachable response to its
+    ///     send.
+    /// </summary>
     [Fact]
     public async Task IgnoreIcmpPortUnreachable_AfterASendToAClosedPort_StillReceivesFromAnotherSender()
     {
@@ -33,11 +37,14 @@ public class UdpConnectionResetSocketExtensionTests
         Assert.Equal(3, await ReceiveLengthAsync(listener));
     }
 
+    /// <summary>
+    ///     The control confirms that Windows delivers a connection reset without the socket
+    ///     option.
+    /// </summary>
     [Fact]
     public async Task WithoutTheCall_AfterASendToAClosedPort_TheNextReceiveFailsWithConnectionReset()
     {
-        // The control for the test above: the platform really does report the error, so the
-        // extension's test cannot pass by accident. Windows only.
+        // The control establishes that the same send triggers a connection reset on Windows.
         if (!OperatingSystem.IsWindows())
             return;
 
@@ -54,10 +61,13 @@ public class UdpConnectionResetSocketExtensionTests
         Assert.Equal(SocketError.ConnectionReset, failure.SocketErrorCode);
     }
 
+    /// <summary>
+    ///     Applying the option preserves ordinary UDP receipt on each supported platform.
+    /// </summary>
     [Fact]
     public async Task IgnoreIcmpPortUnreachable_OnAnySystem_LeavesTheSocketReceiving()
     {
-        // Linux and macOS have nothing to turn off; the call must not throw or change a thing.
+        // The option is a no-op where the stack already accepts a subsequent datagram.
         using Socket listener = CreateBoundSocket();
         listener.IgnoreIcmpPortUnreachable();
 
@@ -75,9 +85,8 @@ public class UdpConnectionResetSocketExtensionTests
     }
 
     /// <summary>
-    ///     This method makes <paramref name="listener" /> send to a loopback port that nothing
-    ///     listens on (a socket bound and closed right here, so the OS just handed it out) and
-    ///     waits for the ICMP message to arrive.
+    ///     This helper closes an OS-assigned loopback socket to obtain a destination for an
+    ///     unreachable-port response, then waits for the stack to deliver it to the sender.
     /// </summary>
     private static async Task ProvokeIcmpPortUnreachableAsync(Socket listener)
     {

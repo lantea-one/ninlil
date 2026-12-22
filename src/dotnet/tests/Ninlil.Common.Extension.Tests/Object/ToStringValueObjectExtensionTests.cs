@@ -28,8 +28,12 @@ public class ToStringValueObjectExtensionTests
     /// </summary>
     private class SelfReferencingClass
     {
+        /// <summary>
+        ///     Provides a scalar member that remains visible when formatting the cycle.
+        /// </summary>
         public string Name { get; set; }
 
+        /// <summary>Holds the reference that the test points back to the containing object.</summary>
         public SelfReferencingClass Self { get; set; }
     }
 
@@ -39,8 +43,15 @@ public class ToStringValueObjectExtensionTests
     /// </summary>
     private class IndexedClass
     {
+        /// <summary>
+        ///     Provides the regular property that the formatter can read without arguments.
+        /// </summary>
         public string Name { get; set; }
 
+        /// <summary>
+        ///     Exposes a property that requires an index and must be excluded from reflective
+        ///     formatting.
+        /// </summary>
         public string this[int index] => "item" + index;
     }
 
@@ -49,12 +60,20 @@ public class ToStringValueObjectExtensionTests
     /// </summary>
     private record SampleRecord(string Name, int Number);
 
+    /// <summary>
+    ///     Removes surrounding whitespace from string values before returning their text.
+    /// </summary>
     [Fact]
     public void ToStringValueOnStringTrimsWhitespace()
     {
         Assert.Equal("hello", "  hello  ".ToStringValue());
     }
 
+    /// <summary>
+    ///     Emits the lowercase Boolean literals recognized by the string converter.
+    /// </summary>
+    /// <param name="value">The Boolean to format.</param>
+    /// <param name="expected">The lowercase literal to emit.</param>
     [Theory]
     [InlineData(true, "true")]
     [InlineData(false, "false")]
@@ -63,6 +82,9 @@ public class ToStringValueObjectExtensionTests
         Assert.Equal(expected, value.ToStringValue());
     }
 
+    /// <summary>
+    ///     Uses uppercase hexadecimal and retains the leading zero for values below sixteen.
+    /// </summary>
     [Fact]
     public void ToStringValueOnByteFormatsAsTwoDigitHex()
     {
@@ -71,6 +93,7 @@ public class ToStringValueObjectExtensionTests
         Assert.Equal("0A", value.ToStringValue());
     }
 
+    /// <summary>Uses Base64 for binary buffers instead of joining the individual bytes.</summary>
     [Fact]
     public void ToStringValueOnByteArrayFormatsAsBase64()
     {
@@ -79,12 +102,14 @@ public class ToStringValueObjectExtensionTests
         Assert.Equal(Convert.ToBase64String(value), value.ToStringValue());
     }
 
+    /// <summary>Represents a character as text containing that character alone.</summary>
     [Fact]
     public void ToStringValueOnCharReturnsSingleCharacterString()
     {
         Assert.Equal("x", 'x'.ToStringValue());
     }
 
+    /// <summary>Uses the round-trip date pattern for dates without a clock component.</summary>
     [Fact]
     public void ToStringValueOnDateOnlyUsesRoundTripFormat()
     {
@@ -93,6 +118,9 @@ public class ToStringValueObjectExtensionTests
         Assert.Equal(value.ToString("O"), value.ToStringValue());
     }
 
+    /// <summary>
+    ///     Formats a UTC timestamp with the round-trip pattern that preserves its kind.
+    /// </summary>
     [Fact]
     public void ToStringValueOnDateTimeUsesRoundTripFormat()
     {
@@ -101,6 +129,7 @@ public class ToStringValueObjectExtensionTests
         Assert.Equal(value.ToString("O"), value.ToStringValue());
     }
 
+    /// <summary>Uses the round-trip pattern that includes the timestamp's offset.</summary>
     [Fact]
     public void ToStringValueOnDateTimeOffsetUsesRoundTripFormat()
     {
@@ -109,6 +138,7 @@ public class ToStringValueObjectExtensionTests
         Assert.Equal(value.ToString("O"), value.ToStringValue());
     }
 
+    /// <summary>Keeps GUID text lowercase.</summary>
     [Fact]
     public void ToStringValueOnGuidIsLowercase()
     {
@@ -117,6 +147,9 @@ public class ToStringValueObjectExtensionTests
         Assert.Equal(value.ToString().ToLower(), value.ToStringValue());
     }
 
+    /// <summary>
+    ///     Uses the raw enum name when the member supplies no description attribute.
+    /// </summary>
     [Fact]
     public void ToStringValueOnEnumUsesToDescription()
     {
@@ -139,6 +172,7 @@ public class ToStringValueObjectExtensionTests
         );
     }
 
+    /// <summary>Uses the round-trip pattern for clock values without a date.</summary>
     [Fact]
     public void ToStringValueOnTimeOnlyUsesRoundTripFormat()
     {
@@ -147,6 +181,7 @@ public class ToStringValueObjectExtensionTests
         Assert.Equal(value.ToString("O"), value.ToStringValue());
     }
 
+    /// <summary>Uses the constant duration pattern for a ninety-minute interval.</summary>
     [Fact]
     public void ToStringValueOnTimeSpanUsesConstantFormat()
     {
@@ -155,6 +190,7 @@ public class ToStringValueObjectExtensionTests
         Assert.Equal(value.ToString("c"), value.ToStringValue());
     }
 
+    /// <summary>Preserves the order of string array elements in comma-delimited text.</summary>
     [Fact]
     public void ToStringValueOnReferenceTypeArrayJoinsElementsWithComma()
     {
@@ -163,6 +199,9 @@ public class ToStringValueObjectExtensionTests
         Assert.Equal("a,b,c", value.ToStringValue());
     }
 
+    /// <summary>
+    ///     Applies comma-delimited formatting to a string list as well as to an array.
+    /// </summary>
     [Fact]
     public void ToStringValueOnReferenceTypeListJoinsElementsWithComma()
     {
@@ -222,6 +261,9 @@ public class ToStringValueObjectExtensionTests
         Assert.Equal("{Name:n,Number:7,FixedValue:fixed}", value.ToStringValue());
     }
 
+    /// <summary>
+    ///     Matches the record's synthesized display text instead of listing its properties.
+    /// </summary>
     [Fact]
     public void ToStringValueOnARecord_UsesItsToStringOverride()
     {
@@ -230,6 +272,7 @@ public class ToStringValueObjectExtensionTests
         Assert.Equal(value.ToString(), value.ToStringValue());
     }
 
+    /// <summary>Uses dotted-decimal formatting for the IPv4 address.</summary>
     [Fact]
     public void ToStringValueOnAnIpAddress_UsesItsToStringOverride()
     {
@@ -249,6 +292,9 @@ public class ToStringValueObjectExtensionTests
         Assert.Equal("{Name:n,Self:SelfReferencingClass}", value.ToStringValue());
     }
 
+    /// <summary>
+    ///     Includes the ordinary property in the output without trying to read the indexer.
+    /// </summary>
     [Fact]
     public void ToStringValueOnAClassWithAnIndexer_SkipsTheIndexer()
     {
@@ -257,6 +303,7 @@ public class ToStringValueObjectExtensionTests
         Assert.Equal("{Name:n}", value.ToStringValue());
     }
 
+    /// <summary>Preserves null so callers can distinguish it from an empty string.</summary>
     [Fact]
     public void ToStringValueOnNullReturnsNull()
     {

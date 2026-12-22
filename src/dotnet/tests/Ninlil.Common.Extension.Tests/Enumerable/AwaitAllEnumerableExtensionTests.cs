@@ -17,6 +17,9 @@ public class AwaitAllEnumerableExtensionTests
     private static List<Task<int>> BuildTasks(int count) =>
         [.. System.Linq.Enumerable.Range(1, count).Select(i => Task.FromResult(i))];
 
+    /// <summary>
+    ///     The array retains the task sequence order when collecting results.
+    /// </summary>
     [Fact]
     public async Task AwaitAllReturnsArrayOfAllResultsInOrder()
     {
@@ -25,6 +28,9 @@ public class AwaitAllEnumerableExtensionTests
         Assert.Equal([1, 2, 3], result);
     }
 
+    /// <summary>
+    ///     The array-returning overload produces an empty array when there are no tasks.
+    /// </summary>
     [Fact]
     public async Task AwaitAllOnEmptyCollectionReturnsEmptyArray()
     {
@@ -33,6 +39,9 @@ public class AwaitAllEnumerableExtensionTests
         Assert.Empty(result);
     }
 
+    /// <summary>
+    ///     A token canceled before enumeration still interrupts the wait over completed tasks.
+    /// </summary>
     [Fact]
     public async Task AwaitAllThrowsWhenCancellationAlreadyRequested()
     {
@@ -44,6 +53,9 @@ public class AwaitAllEnumerableExtensionTests
         );
     }
 
+    /// <summary>
+    ///     A fault in one task propagates to the caller instead of yielding partial results.
+    /// </summary>
     [Fact]
     public async Task AwaitAllPropagatesExceptionFromAFailedTask()
     {
@@ -56,6 +68,9 @@ public class AwaitAllEnumerableExtensionTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => tasks.AwaitAll());
     }
 
+    /// <summary>
+    ///     The list preserves the order of the input tasks.
+    /// </summary>
     [Fact]
     public async Task AwaitAllListReturnsListOfAllResultsInOrder()
     {
@@ -64,6 +79,9 @@ public class AwaitAllEnumerableExtensionTests
         Assert.Equal([1, 2, 3], result);
     }
 
+    /// <summary>
+    ///     An empty task collection yields an empty list without a special case in the caller.
+    /// </summary>
     [Fact]
     public async Task AwaitAllListOnEmptyCollectionReturnsEmptyList()
     {
@@ -72,6 +90,9 @@ public class AwaitAllEnumerableExtensionTests
         Assert.Empty(result);
     }
 
+    /// <summary>
+    ///     Enumerating the returned sequence exposes every task result in input order.
+    /// </summary>
     [Fact]
     public async Task AwaitAllEnumerableReturnsEnumerableOfAllResults()
     {
@@ -80,6 +101,9 @@ public class AwaitAllEnumerableExtensionTests
         Assert.Equal([1, 2, 3], result);
     }
 
+    /// <summary>
+    ///     The enumerable result is safe to enumerate when there are no tasks.
+    /// </summary>
     [Fact]
     public async Task AwaitAllEnumerableOnEmptyCollectionReturnsEmptyEnumerable()
     {

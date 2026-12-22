@@ -9,6 +9,9 @@ namespace Ninlil.Common.Extension.Tests.List;
 /// </summary>
 public class ListExtensionTests
 {
+    /// <summary>
+    ///     A null list uses the literal <c>null</c> to distinguish it from an empty list.
+    /// </summary>
     [Fact]
     public void ToConsoleStringOnNullReturnsLiteralNull()
     {
@@ -17,6 +20,9 @@ public class ListExtensionTests
         Assert.Equal("null", instance.ToConsoleString());
     }
 
+    /// <summary>
+    ///     An empty list produces an empty string without delimiters.
+    /// </summary>
     [Fact]
     public void ToConsoleStringOnEmptyListReturnsEmptyBraces()
     {
@@ -25,6 +31,9 @@ public class ListExtensionTests
         Assert.Equal("", instance.ToConsoleString());
     }
 
+    /// <summary>
+    ///     List formatting separates entries with commas and omits wrapping punctuation.
+    /// </summary>
     [Fact]
     public void ToConsoleStringOnPopulatedListJoinsElementsWithComma()
     {

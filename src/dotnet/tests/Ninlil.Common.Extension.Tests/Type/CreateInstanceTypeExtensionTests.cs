@@ -11,6 +11,9 @@ namespace Ninlil.Common.Extension.Tests.Type;
 /// </summary>
 public class CreateInstanceTypeExtensionTests
 {
+    /// <summary>
+    ///     Creates a model through its parameterless constructor with its default property values.
+    /// </summary>
     [Fact]
     public void CreateInstanceOnTypeWithParameterlessConstructorReturnsNewInstance()
     {
@@ -20,6 +23,7 @@ public class CreateInstanceTypeExtensionTests
         Assert.Null(result.Name);
     }
 
+    /// <summary>Produces a boxed default value for an integer.</summary>
     [Fact]
     public void CreateInstanceOnValueTypeReturnsDefaultValue()
     {
@@ -28,6 +32,9 @@ public class CreateInstanceTypeExtensionTests
         Assert.Equal(0, result);
     }
 
+    /// <summary>
+    ///     Returns null when a reference type requires constructor arguments and none are supplied.
+    /// </summary>
     [Fact]
     public void CreateInstanceOnTypeWithoutParameterlessConstructorReturnsNull()
     {
@@ -36,6 +43,7 @@ public class CreateInstanceTypeExtensionTests
         Assert.Null(result);
     }
 
+    /// <summary>Passes the integer seed to the constructor selected by argument type.</summary>
     [Fact]
     public void CreateInstanceWithConstructorArgumentsUsesMatchingConstructor()
     {
@@ -45,6 +53,9 @@ public class CreateInstanceTypeExtensionTests
         Assert.Equal(42, result.Seed);
     }
 
+    /// <summary>
+    ///     Returns a populated type parameter when calling the parameterless constructor.
+    /// </summary>
     [Fact]
     public void CreateInstanceGenericOnTypeWithParameterlessConstructorReturnsTypedInstance()
     {
@@ -53,6 +64,9 @@ public class CreateInstanceTypeExtensionTests
         Assert.NotNull(result);
     }
 
+    /// <summary>
+    ///     Passes the seed through the typed overload for constructors that require arguments.
+    /// </summary>
     [Fact]
     public void CreateInstanceGenericWithConstructorArgumentsReturnsTypedInstance()
     {

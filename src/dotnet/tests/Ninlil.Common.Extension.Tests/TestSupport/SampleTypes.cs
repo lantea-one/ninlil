@@ -113,8 +113,8 @@ public class SampleCallableModel
 
 /// <summary>
 ///     A sample enum whose second member carries an <see cref="EnumMemberAttribute" /> value, so a
-///     result of <see cref="Second" /> proves a real match and a result of <see cref="First" />
-///     exposes a fall back to the zero member. The enum tests across this project share it.
+///     result of <see cref="Second" /> confirms alias resolution. A result of <see cref="First" />
+///     exposes a fallback to the zero member. The enum tests across this project share it.
 /// </summary>
 public enum SampleSecondValueEnum
 {

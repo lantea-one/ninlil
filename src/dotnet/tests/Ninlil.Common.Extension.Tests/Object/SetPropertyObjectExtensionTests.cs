@@ -11,6 +11,9 @@ namespace Ninlil.Common.Extension.Tests.Object;
 /// </summary>
 public class SetPropertyObjectExtensionTests
 {
+    /// <summary>
+    ///     Mutates the supplied model and returns the same instance for fluent calls.
+    /// </summary>
     [Fact]
     public void SetPropertyByNameSetsTheValueAndReturnsTheInstance()
     {
@@ -22,6 +25,7 @@ public class SetPropertyObjectExtensionTests
         Assert.Equal("hello", result.Name);
     }
 
+    /// <summary>Ignores surrounding whitespace when resolving the property name.</summary>
     [Fact]
     public void SetPropertyByNameTrimsTheProvidedPropertyName()
     {
@@ -32,6 +36,7 @@ public class SetPropertyObjectExtensionTests
         Assert.Equal("trimmed-name", instance.Name);
     }
 
+    /// <summary>Reports a null property name as an argument-null error.</summary>
     [Fact]
     public void SetPropertyByNameThrowsForNullPropertyName()
     {
@@ -42,6 +47,7 @@ public class SetPropertyObjectExtensionTests
         Assert.Throws<ArgumentNullException>(() => instance.SetProperty((string)null, "value"));
     }
 
+    /// <summary>Reports an empty property name as an argument error.</summary>
     [Fact]
     public void SetPropertyByNameThrowsForEmptyPropertyName()
     {
@@ -50,6 +56,10 @@ public class SetPropertyObjectExtensionTests
         Assert.Throws<ArgumentException>(() => instance.SetProperty("", "value"));
     }
 
+    /// <summary>
+    ///     Reports a missing property as an argument-null error even when its requested name is
+    ///     nonempty.
+    /// </summary>
     [Fact]
     public void SetPropertyByNameThrowsForUnknownPropertyName()
     {
@@ -58,6 +68,7 @@ public class SetPropertyObjectExtensionTests
         Assert.Throws<ArgumentNullException>(() => instance.SetProperty("DoesNotExist", "value"));
     }
 
+    /// <summary>Rejects a get-only property rather than silently discarding the value.</summary>
     [Fact]
     public void SetPropertyByNameThrowsForReadOnlyProperty()
     {
@@ -68,6 +79,7 @@ public class SetPropertyObjectExtensionTests
         );
     }
 
+    /// <summary>Uses the selected numeric property and returns the mutated instance.</summary>
     [Fact]
     public void SetPropertyBySelectorSetsTheValueAndReturnsTheInstance()
     {

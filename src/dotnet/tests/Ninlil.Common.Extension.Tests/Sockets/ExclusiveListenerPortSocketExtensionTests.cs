@@ -12,6 +12,9 @@ namespace Ninlil.Common.Extension.Tests.Sockets;
 /// </summary>
 public class ExclusiveListenerPortSocketExtensionTests
 {
+    /// <summary>
+    ///     The result tells callers whether the Windows-specific socket option was applied.
+    /// </summary>
     [Fact]
     public void ClaimPortExclusivelyOnWindows_OnEverySystem_ReportsWhetherItClaimedThePort()
     {
@@ -22,6 +25,9 @@ public class ExclusiveListenerPortSocketExtensionTests
         Assert.Equal(OperatingSystem.IsWindows(), claimed);
     }
 
+    /// <summary>
+    ///     The control socket establishes the platform default for the exclusivity setting.
+    /// </summary>
     [Fact]
     public void ClaimPortExclusivelyOnWindows_OnLinuxAndMacOs_LeavesTheSocketUnchanged()
     {
@@ -38,6 +44,9 @@ public class ExclusiveListenerPortSocketExtensionTests
         socket.Bind(new IPEndPoint(IPAddress.Loopback, 0));
     }
 
+    /// <summary>
+    ///     An exclusive wildcard bind blocks a second specific bind and wildcard address reuse.
+    /// </summary>
     [Fact]
     public void ClaimPortExclusivelyOnWindows_OnWindows_RefusesEverySecondBindOfThePort()
     {
