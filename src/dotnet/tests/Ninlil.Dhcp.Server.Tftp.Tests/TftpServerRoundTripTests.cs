@@ -56,6 +56,7 @@ public sealed class TftpServerRoundTripTests : IAsyncLifetime
             Directory.Delete(_rootDirectory, recursive: true);
     }
 
+    /// <summary>A short first block completes the download without a second DATA packet.</summary>
     [Fact]
     public async Task ReadRequest_ForAFileSmallerThanOneBlock_TransfersItInOneBlock()
     {
@@ -67,6 +68,9 @@ public sealed class TftpServerRoundTripTests : IAsyncLifetime
         Assert.Equal(content, received);
     }
 
+    /// <summary>
+    ///     The client reassembles the original bytes while checking consecutive block numbers.
+    /// </summary>
     [Fact]
     public async Task ReadRequest_ForAFileSpanningMultipleBlocks_TransfersEveryBlockInOrder()
     {
@@ -80,6 +84,10 @@ public sealed class TftpServerRoundTripTests : IAsyncLifetime
         Assert.Equal(content, received);
     }
 
+    /// <summary>
+    ///     A full block cannot signal end of file. An empty DATA block terminates a file of exactly one
+    ///     block.
+    /// </summary>
     [Fact]
     public async Task ReadRequest_ForAFileExactlyOneBlockLong_SendsATrailingEmptyFinalBlock()
     {
@@ -94,6 +102,9 @@ public sealed class TftpServerRoundTripTests : IAsyncLifetime
         Assert.Equal(content, received);
     }
 
+    /// <summary>
+    ///     The server reports a missing boot file with the TFTP file-not-found code.
+    /// </summary>
     [Fact]
     public async Task ReadRequest_ForAMissingFile_ReturnsFileNotFound()
     {
@@ -115,6 +126,7 @@ public sealed class TftpServerRoundTripTests : IAsyncLifetime
         Assert.Equal(TftpErrorCodeEnum.FileNotFound, errorCode);
     }
 
+    /// <summary>A read that escapes the root returns an access violation to the client.</summary>
     [Fact]
     public async Task ReadRequest_WithAPathTraversalAttempt_ReturnsAccessViolation()
     {
@@ -149,6 +161,9 @@ public sealed class TftpServerRoundTripTests : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    ///     A leading slash on the wire still selects a file under the configured root.
+    /// </summary>
     [Fact]
     public async Task ReadRequest_WithALeadingSlash_ServesTheFileFromTheRoot()
     {
@@ -160,6 +175,9 @@ public sealed class TftpServerRoundTripTests : IAsyncLifetime
         Assert.Equal(content, received);
     }
 
+    /// <summary>
+    ///     The read-only service responds to a write request with an access violation.
+    /// </summary>
     [Fact]
     public async Task WriteRequest_IsAlwaysRejected()
     {
@@ -190,6 +208,7 @@ public sealed class TftpServerRoundTripTests : IAsyncLifetime
         Assert.Equal(TftpErrorCodeEnum.AccessViolation, errorCode);
     }
 
+    /// <summary>An unsupported transfer mode yields the illegal-operation error.</summary>
     [Fact]
     public async Task ReadRequest_WithANonOctetMode_ReturnsIllegalOperation()
     {

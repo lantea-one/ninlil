@@ -27,6 +27,10 @@ namespace Ninlil.Dhcp.Server.Relay.Tests;
 /// </summary>
 public sealed class Dhcpv4RelayRoundTripTests
 {
+    /// <summary>
+    ///     Checks that the upstream DISCOVER and the unicast OFFER retain the client's transaction
+    ///     across both legs of the exchange.
+    /// </summary>
     [Fact]
     public async Task Discover_IsForwardedUpstream_AndTheUpstreamsOfferIsRelayedBackToTheClient()
     {

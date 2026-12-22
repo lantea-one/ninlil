@@ -42,6 +42,9 @@ public sealed class TftpPathResolverTests : IDisposable
             Directory.Delete(_base, recursive: true);
     }
 
+    /// <summary>
+    ///     A boot path beginning with a slash stays relative to the configured TFTP root.
+    /// </summary>
     [Fact]
     public void TryResolve_WithALeadingSlash_ResolvesInsideTheRoot()
     {
@@ -59,6 +62,9 @@ public sealed class TftpPathResolverTests : IDisposable
         Assert.Equal(Path.Combine(realRoot, "pxelinux.0"), path);
     }
 
+    /// <summary>
+    ///     Backslash-separated client paths reach the same file as slash-separated paths.
+    /// </summary>
     [Theory]
     [InlineData(@"boot\x64\wdsnbp.com")]
     [InlineData(@"\boot\x64\wdsnbp.com")]
@@ -76,6 +82,7 @@ public sealed class TftpPathResolverTests : IDisposable
         Assert.Equal(Path.Combine(realRoot, "boot", "x64", "wdsnbp.com"), path);
     }
 
+    /// <summary>A leading backslash still names a file under the TFTP root.</summary>
     [Fact]
     public void TryResolve_WithALeadingBackslash_ResolvesInsideTheRoot()
     {
@@ -93,6 +100,10 @@ public sealed class TftpPathResolverTests : IDisposable
         Assert.Equal(Path.Combine(realRoot, "pxelinux.0"), path);
     }
 
+    /// <summary>
+    ///     Parent segments separated by backslashes must obey the same root boundary as slash-separated
+    ///     segments.
+    /// </summary>
     [Theory]
     [InlineData(@"..\..\etc\passwd")]
     [InlineData(@"..\outside\secret.txt")]
@@ -108,6 +119,9 @@ public sealed class TftpPathResolverTests : IDisposable
         Assert.False(notFound);
     }
 
+    /// <summary>
+    ///     A parent path that reaches an existing file outside the root is an access violation.
+    /// </summary>
     [Fact]
     public void TryResolve_WithADotDotEscape_IsDenied()
     {
@@ -125,6 +139,9 @@ public sealed class TftpPathResolverTests : IDisposable
         Assert.False(notFound);
     }
 
+    /// <summary>
+    ///     A read requires an existing file. Missing paths and directories both count as missing files.
+    /// </summary>
     [Fact]
     public void TryResolve_ForAMissingFileOrADirectory_IsNotFound()
     {
@@ -136,6 +153,9 @@ public sealed class TftpPathResolverTests : IDisposable
         Assert.True(dir);
     }
 
+    /// <summary>
+    ///     The final file link cannot grant read access to a target outside the root.
+    /// </summary>
     [Fact]
     public void TryResolve_ForAFileLinkOutsideTheRoot_IsDenied()
     {
@@ -147,6 +167,9 @@ public sealed class TftpPathResolverTests : IDisposable
         Assert.False(notFound);
     }
 
+    /// <summary>
+    ///     A directory link cannot redirect a file lookup into an external directory.
+    /// </summary>
     [Fact]
     public void TryResolve_ThroughADirectoryLinkOutsideTheRoot_IsDenied()
     {
@@ -158,6 +181,10 @@ public sealed class TftpPathResolverTests : IDisposable
         Assert.False(notFound);
     }
 
+    /// <summary>
+    ///     The resolver follows intermediate links before deciding whether the final target is inside
+    ///     the root.
+    /// </summary>
     [Fact]
     public void TryResolve_ThroughALinkChainThatEndsOutside_IsDenied()
     {
@@ -170,6 +197,7 @@ public sealed class TftpPathResolverTests : IDisposable
         Assert.False(notFound);
     }
 
+    /// <summary>A cycle in the link chain is an access violation.</summary>
     [Fact]
     public void TryResolve_ForALinkLoop_IsDenied()
     {
@@ -182,6 +210,7 @@ public sealed class TftpPathResolverTests : IDisposable
         Assert.False(notFound);
     }
 
+    /// <summary>Even a finite link chain is refused when it exceeds the 40-link limit.</summary>
     [Fact]
     public void TryResolve_ForAChainOfFortyOneLinks_IsDenied()
     {
@@ -197,6 +226,7 @@ public sealed class TftpPathResolverTests : IDisposable
         Assert.False(notFound);
     }
 
+    /// <summary>A dangling link to an in-root path reports a missing file.</summary>
     [Fact]
     public void TryResolve_ForADanglingLinkInsideTheRoot_IsNotFound()
     {
@@ -208,6 +238,7 @@ public sealed class TftpPathResolverTests : IDisposable
         Assert.True(notFound);
     }
 
+    /// <summary>A permitted link returns the resolved file path under the real root.</summary>
     [Fact]
     public void TryResolve_ForAnInRootLink_ResolvesToTheTarget()
     {
@@ -222,6 +253,10 @@ public sealed class TftpPathResolverTests : IDisposable
         Assert.Equal(Path.Combine(realRoot, "images", "default.cfg"), path);
     }
 
+    /// <summary>
+    ///     The resolver follows both a linked directory and the file link inside it before returning the
+    ///     target.
+    /// </summary>
     [Fact]
     public void TryResolve_ForALinkInsideALinkedInRootDirectory_ResolvesToTheTarget()
     {
@@ -243,6 +278,10 @@ public sealed class TftpPathResolverTests : IDisposable
         Assert.Equal(Path.Combine(realRoot, "images", "default.cfg"), path);
     }
 
+    /// <summary>
+    ///     A configured root that is itself a link establishes the same boundary as its resolved
+    ///     directory.
+    /// </summary>
     [Fact]
     public void TryResolve_WhenTheRootItselfIsALink_Works()
     {
@@ -260,6 +299,9 @@ public sealed class TftpPathResolverTests : IDisposable
         Assert.Equal(Path.Combine(realRoot, "pxelinux.0"), path);
     }
 
+    /// <summary>
+    ///     The UDP client receives an access violation when a read follows a link out of the root.
+    /// </summary>
     [Fact]
     public async Task Server_ForAReadThroughAnEscapingLink_ReturnsAccessViolation()
     {

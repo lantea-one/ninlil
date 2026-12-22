@@ -46,6 +46,10 @@ public sealed class TftpServerProblemSummaryTests : IAsyncLifetime
             Directory.Delete(_rootDirectory, recursive: true);
     }
 
+    /// <summary>
+    ///     A failed socket allocation releases the transfer slot for another read and contributes one
+    ///     failure to the summary.
+    /// </summary>
     [Fact]
     public async Task ReadRequest_WhenTheTransferSocketCannotBeCreated_FreesTheSlotAndIsSummarized()
     {
@@ -76,6 +80,9 @@ public sealed class TftpServerProblemSummaryTests : IAsyncLifetime
         Assert.Contains("1 transfer socket failures", warning);
     }
 
+    /// <summary>
+    ///     Ten unacknowledged transfers produce a single warning with their combined count.
+    /// </summary>
     [Fact]
     public async Task ReadRequests_ThatAreNeverAcknowledged_AreSummarizedInOneWarning()
     {
@@ -117,6 +124,9 @@ public sealed class TftpServerProblemSummaryTests : IAsyncLifetime
         Assert.Contains("10 transfers without an acknowledgment", warning);
     }
 
+    /// <summary>
+    ///     Five refused paths appear in one warning without inflating the missing acknowledgment count.
+    /// </summary>
     [Fact]
     public async Task ReadRequests_ForRefusedPaths_AreSummarizedInOneWarning()
     {
@@ -139,6 +149,9 @@ public sealed class TftpServerProblemSummaryTests : IAsyncLifetime
         Assert.Contains("0 transfers without an acknowledgment", warning);
     }
 
+    /// <summary>
+    ///     A client ERROR ends the transfer quietly and contributes one abort to the next summary.
+    /// </summary>
     [Fact]
     public async Task ReadRequest_AbortedByAClientError_IsSummarizedNotWarnedEach()
     {
@@ -167,6 +180,9 @@ public sealed class TftpServerProblemSummaryTests : IAsyncLifetime
         Assert.Contains("1 aborted by the client", warning);
     }
 
+    /// <summary>
+    ///     Shutdown flushes the outstanding socket failure count before the next reporting interval.
+    /// </summary>
     [Fact]
     public async Task StopAsync_ReportsTheProblemsStillCounted()
     {

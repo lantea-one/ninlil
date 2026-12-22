@@ -12,6 +12,10 @@ namespace Ninlil.Dhcp.Server.Relay.Tests;
 /// </summary>
 public sealed class RelayInterfaceLocatorTests
 {
+    /// <summary>
+    ///     A local loopback address resolves to a named interface with a usable index in either address
+    ///     family.
+    /// </summary>
     [Theory]
     [InlineData("127.0.0.1")]
     [InlineData("::1")]
@@ -31,6 +35,7 @@ public sealed class RelayInterfaceLocatorTests
         Assert.False(string.IsNullOrEmpty(interfaceName));
     }
 
+    /// <summary>A lookup miss clears both the index and the interface name.</summary>
     [Fact]
     public void TryFind_ForAnAddressNoInterfaceOwns_ReturnsFalse()
     {
@@ -45,6 +50,10 @@ public sealed class RelayInterfaceLocatorTests
         Assert.Null(interfaceName);
     }
 
+    /// <summary>
+    ///     An IPv4 address in the loopback prefix selects the same interface as the assigned loopback
+    ///     address.
+    /// </summary>
     [Fact]
     public void TryFind_ForAnAddressInsideAnInterfacesIPv4Prefix_ReturnsThatInterface()
     {

@@ -22,6 +22,10 @@ namespace Ninlil.Dhcp.Server.Relay.Tests;
 /// </summary>
 public sealed class Dhcpv4RelayAgentTests
 {
+    /// <summary>
+    ///     A second relay increments the hop count but leaves the first relay's address in <c>giaddr</c>
+    ///     so replies can find the client link.
+    /// </summary>
     [Fact]
     public async Task ChainedRequest_WithAnAlreadySetGiaddr_PreservesItButStillIncrementsHops()
     {
@@ -72,6 +76,10 @@ public sealed class Dhcpv4RelayAgentTests
         Assert.Equal((byte)2, forwarded.Hops);
     }
 
+    /// <summary>
+    ///     On the first hop the upstream server sees this relay's address and both configured option 82
+    ///     identifiers.
+    /// </summary>
     [Fact]
     public async Task FirstHopRequest_SetsGiaddrToThisRelaysOwnAddress_AndAddsOption82WhenConfigured()
     {
@@ -121,6 +129,10 @@ public sealed class Dhcpv4RelayAgentTests
         Assert.Equal("remote-99", System.Text.Encoding.ASCII.GetString(remoteId));
     }
 
+    /// <summary>
+    ///     A packet arriving at 16 hops still qualifies for forwarding. The upstream socket receives it
+    ///     with the count incremented to 17.
+    /// </summary>
     [Fact]
     public async Task RequestAtTheHopLimit_IsForwardedWithHopsIncremented()
     {
@@ -157,6 +169,10 @@ public sealed class Dhcpv4RelayAgentTests
         Assert.Equal((byte)17, forwarded.Hops);
     }
 
+    /// <summary>
+    ///     A request above the hop limit produces one drop in the relay counters and no upstream
+    ///     datagram.
+    /// </summary>
     [Fact]
     public async Task RequestAboveTheHopLimit_IsDroppedRatherThanForwarded()
     {
@@ -204,6 +220,9 @@ public sealed class Dhcpv4RelayAgentTests
         return request;
     }
 
+    /// <summary>
+    ///     A relay without a destination can accept a DISCOVER without raising an exception.
+    /// </summary>
     [Fact]
     public async Task RequestWithNoUpstreamServersConfigured_IsDroppedRatherThanThrowing()
     {
@@ -230,6 +249,9 @@ public sealed class Dhcpv4RelayAgentTests
         );
     }
 
+    /// <summary>
+    ///     A reply from outside the configured server list must never reach the client socket.
+    /// </summary>
     [Fact]
     public async Task Reply_FromAnAddressThatIsNotAnUpstreamServer_IsNotRelayedToTheClient()
     {
@@ -257,6 +279,9 @@ public sealed class Dhcpv4RelayAgentTests
         );
     }
 
+    /// <summary>
+    ///     The client receives the offered address from a reply sent by a configured server.
+    /// </summary>
     [Fact]
     public async Task Reply_FromAConfiguredUpstreamServer_IsRelayedToTheClient()
     {
@@ -292,6 +317,10 @@ public sealed class Dhcpv4RelayAgentTests
         Assert.Equal(IPAddress.Parse("203.0.113.78"), relayed.YourIpAddress);
     }
 
+    /// <summary>
+    ///     Invalid identifiers disable option 82 without stopping forwarding. Repeated requests generate
+    ///     only one configuration error.
+    /// </summary>
     [Fact]
     public async Task InvalidConfiguredIds_ForwardWithoutOption82AndLogOneError()
     {
@@ -325,6 +354,10 @@ public sealed class Dhcpv4RelayAgentTests
         Assert.Equal(1, logger.ErrorCount);
     }
 
+    /// <summary>
+    ///     A request that claims relay information without a relay address must not reach the upstream
+    ///     server.
+    /// </summary>
     [Fact]
     public async Task ClientRequestWithOption82AndNoGiaddr_IsNotForwarded()
     {
@@ -348,6 +381,9 @@ public sealed class Dhcpv4RelayAgentTests
         );
     }
 
+    /// <summary>
+    ///     The circuit identifier supplied by the first relay survives a second hop.
+    /// </summary>
     [Fact]
     public async Task ChainedRequestWithOption82_IsForwardedUnchanged()
     {
@@ -374,8 +410,10 @@ public sealed class Dhcpv4RelayAgentTests
         Assert.Equal("upstream-relay", System.Text.Encoding.ASCII.GetString(circuitId));
     }
 
-    // RFC 3046 Section 2.1.1: a request with a valid non-zero giaddr is forwarded WITHOUT adding
-    // or replacing relay agent options, even when this relay is configured to add them.
+    /// <summary>
+    ///     RFC 3046 §2.1.1 requires a second relay to preserve the original circuit ID and
+    ///     relay address without adding its own remote ID.
+    /// </summary>
     [Fact]
     public async Task ChainedRequestWithOption82_WhenTheRelayAddsIds_KeepsTheOptionAndGiaddrUnchanged()
     {
@@ -406,6 +444,9 @@ public sealed class Dhcpv4RelayAgentTests
         Assert.False(forwarded.TryGetRelayAgentRemoteId(out _));
     }
 
+    /// <summary>
+    ///     A relay must not claim a circuit on behalf of an earlier hop that omitted option 82.
+    /// </summary>
     [Fact]
     public async Task ChainedRequestWithoutOption82_WhenTheRelayAddsIds_IsForwardedWithoutOne()
     {
@@ -435,8 +476,10 @@ public sealed class Dhcpv4RelayAgentTests
         Assert.False(forwarded.TryGetRelayAgentRemoteId(out _));
     }
 
-    // RFC 3046 Section 2.1.1: a relay configured to add the option discards a packet whose giaddr
-    // spoofs the relay's own address.
+    /// <summary>
+    ///     A relay configured to add option 82 rejects requests that claim its own address
+    ///     in <c>giaddr</c> (RFC 3046 §2.1.1).
+    /// </summary>
     [Fact]
     public async Task RequestWhoseGiaddrIsTheRelaysOwnAddress_WhenTheRelayAddsIds_IsNotForwarded()
     {
@@ -462,8 +505,10 @@ public sealed class Dhcpv4RelayAgentTests
         );
     }
 
-    // The spoof rule applies only to a relay configured to add the option (RFC 3046 Section
-    // 2.1.1), so a relay without IDs keeps forwarding such a request.
+    /// <summary>
+    ///     The address check in RFC 3046 §2.1.1 applies to relays that add option 82. With
+    ///     insertion disabled, the relay forwards the request with <c>giaddr</c> intact.
+    /// </summary>
     [Fact]
     public async Task RequestWhoseGiaddrIsTheRelaysOwnAddress_WhenTheRelayAddsNoIds_IsForwarded()
     {
@@ -490,6 +535,9 @@ public sealed class Dhcpv4RelayAgentTests
         Assert.Equal(relayAddress, forwarded.RelayAgentIpAddress);
     }
 
+    /// <summary>
+    ///     The client observes the local relay address in <c>giaddr</c> as the source of the reply.
+    /// </summary>
     [Fact]
     public async Task Reply_ForAGiaddrOnALocalLink_LeavesFromTheGiaddr()
     {
@@ -523,6 +571,10 @@ public sealed class Dhcpv4RelayAgentTests
         Assert.Equal(relayAddress, received.RemoteEndPoint.Address);
     }
 
+    /// <summary>
+    ///     If the relay address has no local interface, replies still reach the client and the fallback
+    ///     produces one warning.
+    /// </summary>
     [Fact]
     public async Task Reply_ForAGiaddrNoInterfaceOwns_IsStillDeliveredAndOneWarningIsLogged()
     {

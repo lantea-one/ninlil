@@ -36,6 +36,10 @@ public sealed class TftpServerExclusivePortTests : IAsyncLifetime
         return Task.CompletedTask;
     }
 
+    /// <summary>
+    ///     On Windows, a second socket must not share the running server's UDP port even when it
+    ///     requests address reuse.
+    /// </summary>
     [Fact]
     public async Task StartAsync_OnWindows_RefusesEverySecondBindOfThePort()
     {

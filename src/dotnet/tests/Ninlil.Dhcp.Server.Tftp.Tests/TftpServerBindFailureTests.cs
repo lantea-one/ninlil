@@ -37,6 +37,10 @@ public sealed class TftpServerBindFailureTests : IAsyncLifetime
         return Task.CompletedTask;
     }
 
+    /// <summary>
+    ///     An occupied port leaves the hosted listener offline and produces one bind error without
+    ///     failing host startup.
+    /// </summary>
     [Fact]
     public async Task HostedServiceStart_WhenThePortIsTaken_LogsOneErrorAndDoesNotThrow()
     {

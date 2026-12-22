@@ -49,6 +49,10 @@ public sealed class TftpServerTransferCapTests : IAsyncLifetime
             Directory.Delete(_rootDirectory, recursive: true);
     }
 
+    /// <summary>
+    ///     A client that withholds its acknowledgment holds the last global slot until the transfer
+    ///     expires.
+    /// </summary>
     [Fact]
     public async Task ReadRequest_OverTheGlobalCap_IsDroppedUntilASlotFrees()
     {
@@ -77,6 +81,9 @@ public sealed class TftpServerTransferCapTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     A client at its own limit cannot prevent another address from receiving data.
+    /// </summary>
     [Fact]
     public async Task ReadRequest_OverThePerClientCap_IsDroppedWhileOtherClientsAreServed()
     {
@@ -102,6 +109,7 @@ public sealed class TftpServerTransferCapTests : IAsyncLifetime
         Assert.True(await TftpTestClient.ReceivesAnythingAsync(other, TimeSpan.FromSeconds(5)));
     }
 
+    /// <summary>Unrelated datagrams leave the listener able to answer a subsequent read.</summary>
     [Fact]
     public async Task Datagrams_ThatAreNotRequests_StartNoTransferAndLeaveTheServerWorking()
     {
@@ -124,6 +132,9 @@ public sealed class TftpServerTransferCapTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Discarded datagrams leave no active transfers after the valid probe finishes.
+    /// </summary>
     [Fact]
     public async Task Datagrams_ThatAreNotRequests_LeaveNoActiveTransfers()
     {
@@ -156,6 +167,9 @@ public sealed class TftpServerTransferCapTests : IAsyncLifetime
         Assert.Equal(0, _server.ActiveTransferCount);
     }
 
+    /// <summary>
+    ///     The next warning combines the three requests dropped at the transfer limit.
+    /// </summary>
     [Fact]
     public async Task DroppedRequests_AreReportedInOneWarningWithTheCount()
     {
