@@ -99,6 +99,9 @@ public sealed class ClusterConfigSyncSourceTests : IDisposable
     private static string Keys(params Guid[] ids) =>
         string.Join(",", ids.Select(id => id.ToString()).Order());
 
+    /// <summary>
+    ///     Both locally maintained and subscribed list definitions are eligible for backfill.
+    /// </summary>
     [Fact]
     public async Task ReadBackfillAsync_ForFilterLists_YieldsOneEnvelopePerList()
     {
@@ -115,6 +118,10 @@ public sealed class ClusterConfigSyncSourceTests : IDisposable
         Assert.All(envelopes, envelope => Assert.False(envelope.IsDeleted));
     }
 
+    /// <summary>
+    ///     The counting repository observes one entry ID snapshot per local list, during
+    ///     enumeration of that list.
+    /// </summary>
     [Fact]
     public async Task ReadBackfillAsync_ForFilterListEntries_TakesOneIdSnapshotPerLocalList()
     {
@@ -188,6 +195,10 @@ public sealed class ClusterConfigSyncSourceTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Entry backfill includes rows from local lists and omits downloaded rows of subscribed
+    ///     lists.
+    /// </summary>
     [Fact]
     public async Task ReadBackfillAsync_ForFilterListEntries_YieldsOnlyEntriesOfLocalLists()
     {
@@ -211,6 +222,10 @@ public sealed class ClusterConfigSyncSourceTests : IDisposable
         Assert.Equal(Keys(a.Id, b.Id, c.Id), Keys(envelopes));
     }
 
+    /// <summary>
+    ///     Only the global rewrite is sent, leaving local client and group policies out of the
+    ///     backfill.
+    /// </summary>
     [Fact]
     public async Task ReadBackfillAsync_ForRewrites_SkipsClientAndGroupScopedRewrites()
     {
@@ -226,6 +241,10 @@ public sealed class ClusterConfigSyncSourceTests : IDisposable
         Assert.Equal(global.Id.ToString(), envelope.EntityKey);
     }
 
+    /// <summary>
+    ///     Backfill exports the user credential data in the peer format and omits the local
+    ///     encrypted values.
+    /// </summary>
     [Fact]
     public async Task ReadBackfillAsync_ForUsers_SendsDecryptedSecretsAndNoCiphertext()
     {
@@ -250,6 +269,10 @@ public sealed class ClusterConfigSyncSourceTests : IDisposable
         Assert.DoesNotContain(codesCipher, envelope.PayloadJson);
     }
 
+    /// <summary>
+    ///     An unreadable stored credential produces a warning for that user while the next user
+    ///     still gets an envelope.
+    /// </summary>
     [Fact]
     public async Task ReadBackfillAsync_ForAUserWhoseSecretCannotBeDecrypted_SkipsThatUserAndContinues()
     {
@@ -274,6 +297,10 @@ public sealed class ClusterConfigSyncSourceTests : IDisposable
         Assert.Contains(broken.Id.ToString(), message);
     }
 
+    /// <summary>
+    ///     Locally written rows acquire the sending node's ID and rows already applied from
+    ///     elsewhere keep their origin.
+    /// </summary>
     [Fact]
     public async Task ReadBackfillAsync_ForARowWithoutAnOriginatingNode_StampsThisNodesId()
     {
@@ -300,6 +327,10 @@ public sealed class ClusterConfigSyncSourceTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     An ID retained in the initial snapshot is harmless if the row disappears before its
+    ///     envelope is built.
+    /// </summary>
     [Fact]
     public async Task ReadBackfillAsync_ForARowDeletedAfterTheSnapshot_SkipsIt()
     {
@@ -331,6 +362,10 @@ public sealed class ClusterConfigSyncSourceTests : IDisposable
         Assert.False(await enumerator.MoveNextAsync());
     }
 
+    /// <summary>
+    ///     Tombstones become payload-free delete messages stamped with the timing of their
+    ///     respective deletions.
+    /// </summary>
     [Fact]
     public async Task ReadBackfillAsync_ForTombstones_YieldsADeletionEnvelopeWithTheTombstonesTimestamp()
     {
@@ -396,6 +431,10 @@ public sealed class ClusterConfigSyncSourceTests : IDisposable
         Assert.Equal(ClusterConfigBackfillStages.Tombstones, source.BackfillStage);
     }
 
+    /// <summary>
+    ///     Each backfill representation agrees with the live subscriber for the same stored
+    ///     entity.
+    /// </summary>
     [Fact]
     public async Task BuildEnvelope_ForEachEntityType_MatchesTheLiveSubscribersEnvelope()
     {
@@ -518,8 +557,15 @@ public sealed class ClusterConfigSyncSourceTests : IDisposable
     /// </summary>
     private sealed class StubApplier(string entityType) : IClusterConfigSyncApplier
     {
+        /// <summary>
+        ///     The entity type this placeholder registers with the backfill service.
+        /// </summary>
         public string EntityType => entityType;
 
+        /// <summary>
+        ///     Completes without applying anything because the fixture only exercises the outgoing
+        ///     path.
+        /// </summary>
         public Task ApplyAsync(
             ClusterConfigSyncEnvelope envelope,
             CancellationToken stoppingToken

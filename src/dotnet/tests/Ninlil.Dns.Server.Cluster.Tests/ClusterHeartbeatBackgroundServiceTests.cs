@@ -42,6 +42,9 @@ public sealed class ClusterHeartbeatBackgroundServiceTests : IDisposable
     private readonly ServiceProvider _services;
     private readonly ReloadableTlsCertificateProvider _certificateProvider;
 
+    /// <summary>
+    ///     Sets up the heartbeat test host and test doubles for peer state and outbound probes.
+    /// </summary>
     public ClusterHeartbeatBackgroundServiceTests()
     {
         ServiceCollection services = new();
@@ -254,10 +257,19 @@ public sealed class ClusterHeartbeatBackgroundServiceTests : IDisposable
     /// </summary>
     private sealed class FixedOptionsMonitor<TOptions>(TOptions value) : IOptionsMonitor<TOptions>
     {
+        /// <summary>
+        ///     The fixed heartbeat options supplied to the background service.
+        /// </summary>
         public TOptions CurrentValue => value;
 
+        /// <summary>
+        ///     Returns the fixture configuration regardless of the requested options name.
+        /// </summary>
         public TOptions Get(string name) => value;
 
+        /// <summary>
+        ///     The fixture never changes options, so the monitor has no subscription to return.
+        /// </summary>
         public IDisposable OnChange(Action<TOptions, string> listener) => null;
     }
 }

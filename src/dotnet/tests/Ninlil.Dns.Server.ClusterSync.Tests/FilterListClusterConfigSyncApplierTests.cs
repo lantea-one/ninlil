@@ -37,6 +37,9 @@ public sealed class FilterListClusterConfigSyncApplierTests : IDisposable
     private static readonly Guid NodeA = Guid.Parse("aaaaaaaa-0000-0000-0000-000000000000");
     private static readonly Guid NodeB = Guid.Parse("bbbbbbbb-0000-0000-0000-000000000000");
 
+    /// <summary>
+    ///     Creates an isolated SQLite fixture for applying incoming list changes.
+    /// </summary>
     public FilterListClusterConfigSyncApplierTests()
     {
         DbContextOptionsBuilder<NinlilDnsContext> optionsBuilder = new();
@@ -84,6 +87,10 @@ public sealed class FilterListClusterConfigSyncApplierTests : IDisposable
             )
         );
 
+    /// <summary>
+    ///     A new list uses the incoming timestamp as its creation time and preserves the peer
+    ///     origin.
+    /// </summary>
     [Fact]
     public async Task ApplyAsyncCreatesANewLocalListWhenNoneExistsYetForTheEntityKey()
     {
@@ -155,6 +162,10 @@ public sealed class FilterListClusterConfigSyncApplierTests : IDisposable
         Assert.Equal(NodeB, list.OriginatingNodeId);
     }
 
+    /// <summary>
+    ///     A newer incoming update changes the list contents and advances its recorded time and
+    ///     provenance.
+    /// </summary>
     [Fact]
     public async Task ApplyAsyncOverwritesAnExistingListWhenTheIncomingChangeIsNewer()
     {
@@ -195,6 +206,9 @@ public sealed class FilterListClusterConfigSyncApplierTests : IDisposable
         Assert.Equal(NodeB, list.OriginatingNodeId);
     }
 
+    /// <summary>
+    ///     Applying a stale change leaves the local list's name intact.
+    /// </summary>
     [Fact]
     public async Task ApplyAsyncSilentlyDiscardsAStaleIncomingChange()
     {
@@ -233,6 +247,9 @@ public sealed class FilterListClusterConfigSyncApplierTests : IDisposable
         Assert.Equal("AlreadyCurrent", list.Name);
     }
 
+    /// <summary>
+    ///     A newer tombstone removes the local list matching its entity key.
+    /// </summary>
     [Fact]
     public async Task ApplyAsyncDeletesTheLocalListWhenTheIncomingDeletionIsNewer()
     {
@@ -312,6 +329,10 @@ public sealed class FilterListClusterConfigSyncApplierTests : IDisposable
         Assert.Equal("EditedLocallyAfterTheRemoteDeleteHappened", list.Name);
     }
 
+    /// <summary>
+    ///     A deletion for an unknown list is safe to apply and leaves the repository empty for
+    ///     that key.
+    /// </summary>
     [Fact]
     public async Task ApplyAsyncIgnoresADeletionForAnEntityThatDoesNotExistLocally()
     {

@@ -35,6 +35,10 @@ public sealed class RoleClusterConfigSyncApplierTests : IDisposable
 
     private readonly FixedClusterOptionsMonitor _clusterOptions = new(NodeA);
 
+    /// <summary>
+    ///     Builds isolated role and permission storage with a recording access token cache
+    ///     revalidator.
+    /// </summary>
     public RoleClusterConfigSyncApplierTests()
     {
         DbContextOptionsBuilder<NinlilDnsContext> optionsBuilder = new();
@@ -77,6 +81,9 @@ public sealed class RoleClusterConfigSyncApplierTests : IDisposable
             )
         );
 
+    /// <summary>
+    ///     Applying the peer's permission edit invalidates the cached token authorization.
+    /// </summary>
     [Fact]
     public async Task ApplyAsyncFlushesTheAccessTokenCacheSoAPeersPermissionChangeAppliesToIssuedTokens()
     {
@@ -95,6 +102,10 @@ public sealed class RoleClusterConfigSyncApplierTests : IDisposable
         Assert.Equal(1, _revalidator.InvalidateCount);
     }
 
+    /// <summary>
+    ///     A missing role is created with the incoming name and provenance and no local conflict
+    ///     note.
+    /// </summary>
     [Fact]
     public async Task ApplyAsyncCreatesANewLocalRoleWhenNoneExistsYetForTheEntityKey()
     {
@@ -120,6 +131,9 @@ public sealed class RoleClusterConfigSyncApplierTests : IDisposable
         Assert.Null(role.ClusterConflictNote);
     }
 
+    /// <summary>
+    ///     Applying a new permission set removes grants absent from the incoming claims.
+    /// </summary>
     [Fact]
     public async Task ApplyAsyncReplacesPermissionClaimsWithTheIncomingSet()
     {
@@ -204,6 +218,9 @@ public sealed class RoleClusterConfigSyncApplierTests : IDisposable
         Assert.NotNull(local.ClusterConflictNote);
     }
 
+    /// <summary>
+    ///     A newer role deletion removes the local row for its entity key.
+    /// </summary>
     [Fact]
     public async Task ApplyAsyncDeletesTheLocalRoleWhenTheIncomingDeletionIsNewer()
     {

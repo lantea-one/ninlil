@@ -17,6 +17,9 @@ namespace Ninlil.Dns.Server.Cluster.Tests.Backfill;
 /// </summary>
 public sealed class ClusterConfigBackfillRunnerTests
 {
+    /// <summary>
+    ///     Successful delivery of all three envelopes consumes the queued request.
+    /// </summary>
     [Fact]
     public async Task Pass_WhenEveryDeliverySucceeds_RemovesTheRequest()
     {
@@ -32,6 +35,10 @@ public sealed class ClusterConfigBackfillRunnerTests
         Assert.Null(await host.FindRequestAsync(peerId));
     }
 
+    /// <summary>
+    ///     A failed delivery leaves the peer queued with an attempt timestamp, count and failed
+    ///     stage.
+    /// </summary>
     [Fact]
     public async Task Pass_WhenADeliveryFails_KeepsTheRequestAndRecordsTheError()
     {
@@ -53,6 +60,9 @@ public sealed class ClusterConfigBackfillRunnerTests
         Assert.Contains("Stage0", request.LastError);
     }
 
+    /// <summary>
+    ///     A sender exception becomes a stored diagnostic for the same queued peer.
+    /// </summary>
     [Fact]
     public async Task Pass_WhenADeliveryThrows_KeepsTheRequestAndRecordsTheMessage()
     {
@@ -69,6 +79,10 @@ public sealed class ClusterConfigBackfillRunnerTests
         Assert.Contains("connection refused", (await host.FindRequestAsync(peerId)).LastError);
     }
 
+    /// <summary>
+    ///     A successful pass only consumes the request it reads, leaving an intervening request
+    ///     for another pass.
+    /// </summary>
     [Fact]
     public async Task Pass_WhenARequestArrivesDuringThePass_KeepsTheRequest()
     {
@@ -95,6 +109,9 @@ public sealed class ClusterConfigBackfillRunnerTests
         Assert.Null(await host.FindRequestAsync(peerId));
     }
 
+    /// <summary>
+    ///     The recorded delivery order completes dependency stages before starting later stages.
+    /// </summary>
     [Fact]
     public async Task Pass_SendsEachStageBeforeTheNext()
     {
@@ -119,6 +136,10 @@ public sealed class ClusterConfigBackfillRunnerTests
         Assert.Equal(stages.Order(), stages);
     }
 
+    /// <summary>
+    ///     A delayed sender observes the intended maximum concurrency even when more work is
+    ///     available.
+    /// </summary>
     [Fact]
     public async Task Pass_NeverHasMoreThanFourDeliveriesInFlight()
     {
@@ -136,6 +157,9 @@ public sealed class ClusterConfigBackfillRunnerTests
         Assert.Equal(ClusterConfigBackfillRunner.MaxDeliveriesInFlight, sender.MaxInFlight);
     }
 
+    /// <summary>
+    ///     Both peers receive all sixteen envelopes and clear their own request independently.
+    /// </summary>
     [Fact]
     public async Task Pass_ToTwoPeersAtOnce_SendsEachTheFullSet()
     {
@@ -165,6 +189,9 @@ public sealed class ClusterConfigBackfillRunnerTests
         Assert.Null(await host.FindRequestAsync(second));
     }
 
+    /// <summary>
+    ///     A peer with an active pass cannot launch a second concurrent pass.
+    /// </summary>
     [Fact]
     public async Task TryStart_WhileAPassToThatPeerRuns_ReturnsFalse()
     {
@@ -201,6 +228,10 @@ public sealed class ClusterConfigBackfillRunnerTests
             await Task.Delay(20);
     }
 
+    /// <summary>
+    ///     Stopping cancels and drains outstanding sends while leaving the interrupted request
+    ///     eligible for a future run.
+    /// </summary>
     [Fact]
     public async Task StopAsync_WithAPassInFlight_CancelsAndAwaitsItKeepsTheRequestAndRefusesNewPasses()
     {
@@ -229,6 +260,9 @@ public sealed class ClusterConfigBackfillRunnerTests
         Assert.False(runner.TryStart(peerId));
     }
 
+    /// <summary>
+    ///     Stopping an already disposed runner still leaves it closed to new passes.
+    /// </summary>
     [Fact]
     public async Task StopAsync_AfterDisposeAsync_DoesNothingAndRefusesNewPasses()
     {
@@ -247,6 +281,9 @@ public sealed class ClusterConfigBackfillRunnerTests
         Assert.False(runner.TryStart(peerId));
     }
 
+    /// <summary>
+    ///     Concurrent shutdown and disposal complete while keeping the runner closed to new work.
+    /// </summary>
     [Fact]
     public async Task StopAsync_RunningWhileDisposeAsyncRuns_NeverThrows()
     {
@@ -264,6 +301,9 @@ public sealed class ClusterConfigBackfillRunnerTests
         }
     }
 
+    /// <summary>
+    ///     A missing peer row lets the runner discard the request without sending an envelope.
+    /// </summary>
     [Fact]
     public async Task Pass_ForARequestWhosePeerRowIsGone_DeletesTheRequestAndSendsNothing()
     {
@@ -281,6 +321,9 @@ public sealed class ClusterConfigBackfillRunnerTests
         Assert.Null(await host.FindRequestAsync(peerId));
     }
 
+    /// <summary>
+    ///     A joining peer is not queued through the ordinary backfill request path.
+    /// </summary>
     [Fact]
     public async Task RequestBackfillAsync_ForAJoiningPeer_RecordsNothing()
     {

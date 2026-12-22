@@ -15,6 +15,9 @@ public class ClusterTsigRequestSignerTests
         "a-shared-secret-32-bytes-long!!!"
     );
 
+    /// <summary>
+    ///     Signing the same fixture request twice produces identical authentication bytes.
+    /// </summary>
     [Fact]
     public void ComputeMac_WithIdenticalInputs_IsDeterministic()
     {
@@ -36,6 +39,9 @@ public class ClusterTsigRequestSignerTests
         Assert.Equal(macA, macB);
     }
 
+    /// <summary>
+    ///     The request method participates in the signed input.
+    /// </summary>
     [Theory]
     [InlineData("GET")]
     [InlineData("post")]
@@ -63,6 +69,9 @@ public class ClusterTsigRequestSignerTests
             Assert.NotEqual(baseline, varied);
     }
 
+    /// <summary>
+    ///     The request path participates in the signed input.
+    /// </summary>
     [Fact]
     public void ComputeMac_WithADifferentPath_ChangesTheMac()
     {
@@ -84,6 +93,9 @@ public class ClusterTsigRequestSignerTests
         Assert.NotEqual(baseline, varied);
     }
 
+    /// <summary>
+    ///     The request timestamp participates in the signed input.
+    /// </summary>
     [Fact]
     public void ComputeMac_WithADifferentTimestamp_ChangesTheMac()
     {
@@ -105,6 +117,9 @@ public class ClusterTsigRequestSignerTests
         Assert.NotEqual(baseline, varied);
     }
 
+    /// <summary>
+    ///     The request body participates in the signed input.
+    /// </summary>
     [Fact]
     public void ComputeMac_WithADifferentBody_ChangesTheMac()
     {
@@ -126,6 +141,9 @@ public class ClusterTsigRequestSignerTests
         Assert.NotEqual(baseline, varied);
     }
 
+    /// <summary>
+    ///     Changing the key material changes the request authentication bytes.
+    /// </summary>
     [Fact]
     public void ComputeMac_WithADifferentSecret_ChangesTheMac()
     {
@@ -147,6 +165,9 @@ public class ClusterTsigRequestSignerTests
         Assert.NotEqual(baseline, varied);
     }
 
+    /// <summary>
+    ///     Formatting and parsing preserves the key label, timestamp and authentication bytes.
+    /// </summary>
     [Fact]
     public void FormatHeaderValue_ThenTryParseHeaderValue_RoundTrips()
     {
@@ -176,6 +197,9 @@ public class ClusterTsigRequestSignerTests
         Assert.Equal(mac, parsedMac);
     }
 
+    /// <summary>
+    ///     Invalid authentication header fields cause the parser to report failure.
+    /// </summary>
     [Theory]
     [InlineData("")]
     [InlineData("only-one-part")]
@@ -194,11 +218,12 @@ public class ClusterTsigRequestSignerTests
         );
     }
 
+    /// <summary>
+    ///     A three-field header parses into a key name, numeric timestamp and decoded bytes.
+    /// </summary>
     [Fact]
     public void TryParseHeaderValue_WithAColonInTheKeyName_StillParsesCorrectly()
     {
-        // Despite the test name, the key name here has no colon: a key name with a colon would
-        // be split at that colon and fail to parse. This checks the normal three-part shape.
         Assert.True(
             ClusterTsigRequestSigner.TryParseHeaderValue(
                 "cluster-a1b2c3:1700000000:QUJD",

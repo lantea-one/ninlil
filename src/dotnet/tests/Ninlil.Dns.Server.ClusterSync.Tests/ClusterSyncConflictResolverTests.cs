@@ -14,6 +14,10 @@ public class ClusterSyncConflictResolverTests
     private static readonly Guid NodeA = Guid.Parse("aaaaaaaa-0000-0000-0000-000000000000");
     private static readonly Guid NodeB = Guid.Parse("bbbbbbbb-0000-0000-0000-000000000000");
 
+    /// <summary>
+    ///     A strictly later modification time decides the conflict in favor of the incoming
+    ///     update.
+    /// </summary>
     [Fact]
     public void IncomingWinsReturnsTrueWhenTheIncomingTimestampIsStrictlyLater()
     {
@@ -25,6 +29,9 @@ public class ClusterSyncConflictResolverTests
         Assert.True(result);
     }
 
+    /// <summary>
+    ///     An earlier incoming write cannot displace the local state.
+    /// </summary>
     [Fact]
     public void IncomingWinsReturnsFalseWhenTheIncomingTimestampIsStrictlyEarlier()
     {
@@ -64,6 +71,10 @@ public class ClusterSyncConflictResolverTests
         Assert.False(earlierWinsWhenIncoming);
     }
 
+    /// <summary>
+    ///     Equal timestamps converge by the same ordinal comparison even when the local and
+    ///     incoming origins are swapped.
+    /// </summary>
     [Fact]
     public void ExactTimestampTieIsBrokenByComparingNodeIdsOrdinallyWithTheGreaterWinning()
     {
@@ -90,6 +101,10 @@ public class ClusterSyncConflictResolverTests
         Assert.False(incomingFromALosesToLocalFromB);
     }
 
+    /// <summary>
+    ///     An equal timestamp can be resolved in favor of a peer when the local row lacks a
+    ///     recorded origin.
+    /// </summary>
     [Fact]
     public void ExactTimestampTieAgainstNoRecordedLocalOriginAlwaysLetsTheIncomingChangeWin()
     {
@@ -107,6 +122,10 @@ public class ClusterSyncConflictResolverTests
         Assert.True(result);
     }
 
+    /// <summary>
+    ///     Replaying the exact same modification time and source does not cause another state
+    ///     change.
+    /// </summary>
     [Fact]
     public void IdenticalTimestampAndNodeIdIsNotTreatedAsAWin()
     {

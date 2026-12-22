@@ -42,6 +42,10 @@ public sealed class UserClusterConfigSyncApplierTests : IDisposable
 
     private readonly FixedClusterOptionsMonitor _clusterOptions = new(NodeA);
 
+    /// <summary>
+    ///     Creates isolated account storage with fixtures for credential protection, session
+    ///     revocation and cache invalidation.
+    /// </summary>
     public UserClusterConfigSyncApplierTests()
     {
         DbContextOptionsBuilder<NinlilDnsContext> optionsBuilder = new();
@@ -111,6 +115,9 @@ public sealed class UserClusterConfigSyncApplierTests : IDisposable
             )
         );
 
+    /// <summary>
+    ///     Applying an account change invalidates cached access-token authorization.
+    /// </summary>
     [Fact]
     public async Task ApplyAsyncFlushesTheAccessTokenCacheSoAPeersChangeAppliesToIssuedTokens()
     {
@@ -129,6 +136,9 @@ public sealed class UserClusterConfigSyncApplierTests : IDisposable
         Assert.Equal(1, _revalidator.InvalidateCount);
     }
 
+    /// <summary>
+    ///     A changed security stamp revokes the local user's refresh tokens.
+    /// </summary>
     [Fact]
     public async Task ApplyAsyncRevokesTheRefreshTokensOfThisNodeWhenTheSecurityStampChanged()
     {
@@ -162,6 +172,9 @@ public sealed class UserClusterConfigSyncApplierTests : IDisposable
         Assert.Equal([userId], _jwtTokenService.RevokedAllFor);
     }
 
+    /// <summary>
+    ///     An update with the existing stamp leaves locally issued refresh tokens usable.
+    /// </summary>
     [Fact]
     public async Task ApplyAsyncKeepsTheRefreshTokensOfThisNodeWhenTheSecurityStampIsTheSame()
     {
@@ -183,6 +196,10 @@ public sealed class UserClusterConfigSyncApplierTests : IDisposable
         Assert.Empty(_jwtTokenService.RevokedAllFor);
     }
 
+    /// <summary>
+    ///     A new local account preserves the peer's creation time and provenance without recording
+    ///     a conflict.
+    /// </summary>
     [Fact]
     public async Task ApplyAsyncCreatesANewLocalUserWhenNoneExistsYetForTheEntityKey()
     {
@@ -242,6 +259,10 @@ public sealed class UserClusterConfigSyncApplierTests : IDisposable
         Assert.Equal(plainSecret, protector.Unprotect(user.TwoFactorTotpSecretEncrypted));
     }
 
+    /// <summary>
+    ///     Recovery codes received from a peer are stored in a form the receiver's data protector
+    ///     can read.
+    /// </summary>
     [Fact]
     public async Task ApplyAsyncReEncryptsIncomingPlainTextRecoveryCodesWithThisNodesOwnProtector()
     {
@@ -269,6 +290,9 @@ public sealed class UserClusterConfigSyncApplierTests : IDisposable
         Assert.Equal(plainCodes, protector.Unprotect(user.TwoFactorRecoveryCodesEncrypted));
     }
 
+    /// <summary>
+    ///     Role mappings reference only role IDs that exist on the receiving node.
+    /// </summary>
     [Fact]
     public async Task ApplyAsyncAssignsOnlyRolesThatAlreadyExistLocally()
     {
@@ -304,6 +328,10 @@ public sealed class UserClusterConfigSyncApplierTests : IDisposable
         Assert.Equal(existingRoleId, roles[0].Id);
     }
 
+    /// <summary>
+    ///     The incoming set controls direct permissions, including removal of claims omitted by a
+    ///     later update.
+    /// </summary>
     [Fact]
     public async Task ApplyAsyncReplacesDirectPermissionClaimsWithTheIncomingSet()
     {
@@ -344,6 +372,10 @@ public sealed class UserClusterConfigSyncApplierTests : IDisposable
         Assert.Equal("zones:read", claims[0].ClaimValue);
     }
 
+    /// <summary>
+    ///     A newer account update changes the user name and records the peer's timestamp and
+    ///     origin.
+    /// </summary>
     [Fact]
     public async Task ApplyAsyncOverwritesAnExistingUserWhenTheIncomingChangeIsNewer()
     {
@@ -382,6 +414,9 @@ public sealed class UserClusterConfigSyncApplierTests : IDisposable
         Assert.Equal(NodeB, user.OriginatingNodeId);
     }
 
+    /// <summary>
+    ///     A newer user tombstone removes the local account with that entity key.
+    /// </summary>
     [Fact]
     public async Task ApplyAsyncDeletesTheLocalUserWhenTheIncomingDeletionIsNewer()
     {
@@ -572,6 +607,9 @@ public sealed class UserClusterConfigSyncApplierTests : IDisposable
         Assert.NotNull(accountOne.ClusterConflictNote);
     }
 
+    /// <summary>
+    ///     A tombstone for an unknown account completes without creating an account.
+    /// </summary>
     [Fact]
     public async Task ApplyAsyncIgnoresADeletionForAnAccountThatDoesNotExistLocally()
     {

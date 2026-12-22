@@ -39,6 +39,9 @@ public sealed class ClusterJoinServiceBackfillTests : IDisposable
         AdvertisedHost = "node.example",
     };
 
+    /// <summary>
+    ///     Creates the certificate provider that supplies the joining fixture's local TLS identity.
+    /// </summary>
     public ClusterJoinServiceBackfillTests() =>
         _certificateProvider = new ReloadableTlsCertificateProvider(
             new TlsCertificateOptions { SelfSignedCertificateStatePath = _certificateStatePath },
@@ -53,6 +56,9 @@ public sealed class ClusterJoinServiceBackfillTests : IDisposable
         TemporaryFiles.DeleteFile(_certificateStatePath);
     }
 
+    /// <summary>
+    ///     The inviter queues its configuration for a peer after join completion.
+    /// </summary>
     [Fact]
     public async Task HandleJoinCompleteAsync_ForANewPeer_RecordsABackfillRequest()
     {
@@ -66,6 +72,9 @@ public sealed class ClusterJoinServiceBackfillTests : IDisposable
         Assert.Equal(peer.Id, request.ClusterNodeId);
     }
 
+    /// <summary>
+    ///     Replaying a successful callback leaves at most one request for the new peer.
+    /// </summary>
     [Fact]
     public async Task HandleJoinCompleteAsync_ForARepeatedCallback_AddsNoSecondRequest()
     {
@@ -84,6 +93,10 @@ public sealed class ClusterJoinServiceBackfillTests : IDisposable
         Assert.Equal(first.Id, only.Id);
     }
 
+    /// <summary>
+    ///     Completing the join on the receiving side does not enqueue a transfer in the opposite
+    ///     direction.
+    /// </summary>
     [Fact]
     public async Task JoinAsync_OnTheJoiningNode_RecordsNoRequestForTheInviter()
     {
