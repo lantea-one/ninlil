@@ -65,8 +65,11 @@ describe('HostsFilesSettingsComponent', () => {
     const page: HTMLElement = fixture.nativeElement;
     const move = page.querySelector<HTMLButtonElement>('button[aria-label="Move path 2 up"]');
     expect(move).not.toBeNull();
+    expect(fixture.componentInstance.hasUnsavedSettings()).toBeFalse();
     move?.click();
+    expect(fixture.componentInstance.hasUnsavedSettings()).toBeTrue();
     await fixture.componentInstance.save();
+    expect(fixture.componentInstance.hasUnsavedSettings()).toBeFalse();
 
     expect(api.apiHostsFilesSettingsPatch).toHaveBeenCalledOnceWith({
       hostsFilesSettingsPatchRequest: { paths: ['/srv/hosts.d', '/etc/hosts'] },

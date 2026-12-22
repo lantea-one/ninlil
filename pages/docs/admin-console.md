@@ -209,6 +209,10 @@ lease table.
    survives the restart.
 4. If the note asks for a restart, restart Ninlil when it suits you.
 
+If you leave a settings form that tracks changes, the console asks before discarding your
+edits. Cancel to keep editing or leave to discard them. Saving the changes or restoring the
+original values clears the warning. Your browser may also warn you if you reload or close the tab.
+
 In **Home network**, review how Ninlil handles private reverse lookups, bare names and
 private addresses in upstream replies. See [Home network defaults](guides/dns/forwarding-and-recursion.md#home-network-defaults)
 for the lookup order and how to choose exemptions. The page requires `hygienesettings:read`.
@@ -294,7 +298,7 @@ account. The account's tokens carry the account's permissions.
   container image.
 - **The browser warns about the certificate.** The self-signed certificate is the cause. Accept it,
   or install a trusted certificate.
-- **Save is disabled.** Eight settings pages send only what you changed. Edit a field first.
+- **Save is disabled.** On forms that send only changed fields, edit a field first.
 - **A page is missing from the sidebar.** The account lacks the read permission. Ask an
   administrator for the role.
 - **The sign-in page says "Too many sign-in attempts."** The address reached the sign-in limit.

@@ -458,6 +458,7 @@ describe('DhcpSettingsComponent', () => {
 
   it('saveRa() splits the Recursive DNS Server and DNS Search List textareas into arrays', async () => {
     const fixture = await createComponent();
+    expect(fixture.componentInstance.hasUnsavedSettings()).toBeFalse();
     dhcpSettingsApiSpy.apiDhcpSettingsRaPatch.and.returnValue(of({ note: 'Saved.' }));
     fixture.componentInstance.raForm.patchValue({
       recursiveDnsServers: '2001:db8::1\n2001:db8::2',
@@ -503,6 +504,7 @@ describe('DhcpSettingsComponent', () => {
     enterPrefixField(page, '#ra-shared-prefix-0-prefix', advertisedPrefix.prefix);
     fixture.detectChanges();
     page.querySelector<HTMLButtonElement>('#ra-content-save')!.click();
+    expect(fixture.componentInstance.hasUnsavedSettings()).toBeTrue();
     expect(fixture.componentInstance.prefixConfirmationVisible()).toBeTrue();
     expect(dhcpSettingsApiSpy.apiDhcpSettingsRaPatch).not.toHaveBeenCalled();
     fixture.componentInstance.onPrefixConfirmationResolved(true);
@@ -510,6 +512,7 @@ describe('DhcpSettingsComponent', () => {
     expect(dhcpSettingsApiSpy.apiDhcpSettingsRaPatch).toHaveBeenCalledOnceWith({
       body: { prefixes: [advertisedPrefix] },
     });
+    expect(fixture.componentInstance.hasUnsavedSettings()).toBeFalse();
   });
 
   it('shows why a /48 cannot be advertised for SLAAC and prevents saving', async () => {

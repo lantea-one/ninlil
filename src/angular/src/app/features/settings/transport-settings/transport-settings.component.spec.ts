@@ -224,10 +224,12 @@ describe('TransportSettingsComponent', () => {
     const component = fixture.componentInstance;
 
     component.dnsOverTlsForm.patchValue({ pfxPassword: 'a-real-password' });
+    expect(component.hasUnsavedSettings()).toBeTrue();
     await component.saveDnsOverTls();
 
     expect(component.dnsOverTlsForm.controls.pfxPassword.value).toBe('');
     expect(component.dnsOverTlsHasChanges()).toBeFalse();
+    expect(component.hasUnsavedSettings()).toBeFalse();
 
     component.dnsOverTlsForm.patchValue({ port: 8853 });
     await component.saveDnsOverTls();

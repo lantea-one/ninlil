@@ -31,6 +31,7 @@ import {
   splitLines,
   splitListenAddresses,
 } from './transport-settings.model';
+import { trackUnsavedSettings } from '../../../shared/unsaved-settings/track-unsaved-settings';
 import { IfPermissionDirective } from '../../../shared/if-permission/if-permission.directive';
 
 /**
@@ -249,6 +250,16 @@ export class TransportSettingsComponent implements OnInit {
   readonly dnsOverQuicHasChanges = this.dnsOverQuicTracker.hasChanges;
   /** Whether a DNSCrypt field was edited since the card was loaded or saved. */
   readonly dnsCryptHasChanges = this.dnsCryptTracker.hasChanges;
+
+  /** Reports writable settings edits to the navigation and tab-close prompts. */
+  readonly hasUnsavedSettings = trackUnsavedSettings(
+    'transportsettings:write',
+    () =>
+      this.dnsOverTlsHasChanges() ||
+      this.dnsOverHttpsHasChanges() ||
+      this.dnsOverQuicHasChanges() ||
+      this.dnsCryptHasChanges(),
+  );
 
   ngOnInit(): void {
     void this.loadAll();

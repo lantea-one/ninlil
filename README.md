@@ -7002,12 +7002,15 @@ curl -k -s -o /dev/null -w '%{http_code}\n' https://127.0.0.1:18443/api/users -H
 
 #### Behaviour worth knowing
 
-- **Pages send only what you changed, and Save waits for a change.** Eight settings pages compare
-  their form with what they loaded and send only the fields that differ: **ACME / Certificates**,
-  **Cluster**, **DHCP** (core and Router Advertisement content), **Pipeline**, **Query logging**, **Recursive
-  Resolver**, **Single Sign-On**, and the **Transports** cards for DNS-over-TLS, DNS-over-HTTPS,
-  DNS-over-QUIC and DNSCrypt. Their **Save** button stays disabled until something changes, and its
-  tooltip says "No changes to save". The reason: the server picks its note from the fields in
+- **Unsaved settings.** On the pages and cards below that send only changed fields, the console
+  asks before discarding edits when you navigate away, and your browser can warn you before
+  reloading or closing the tab.
+- **Pages that send only what you changed.** These compare your edits with the last values
+  loaded or saved on the page. They include **ACME / Certificates**, **Cluster**, **DHCP**
+  (core and Router Advertisement content), **Home network**, **Hosts Files**, **Pipeline**,
+  **Query logging**, **Recursive Resolver**, **Single Sign-On** and the **Transports** cards
+  for DNS-over-TLS, DNS-over-HTTPS, DNS-over-QUIC and DNSCrypt. Most disable **Save** until
+  a field changes. The server picks its note from the fields in
   the request. Saving only a setting that applies at once says so, but a request that also holds
   a field that needs a restart says a restart is still needed. A list or table field is sent
   whole when any entry changes, because a JSON merge patch replaces a list as one value.
