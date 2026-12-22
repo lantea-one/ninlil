@@ -51,6 +51,7 @@ describe('DhcpScopeFormComponent', () => {
     await TestBed.configureTestingModule({
       imports: [DhcpScopeFormComponent],
       providers: [
+        { provide: DhcpOptionCatalogService, useValue: { apiDhcpOptionCatalogGet: () => of([]) } },
         provideRouter([]),
         { provide: DhcpScopesService, useValue: scopesApiSpy },
         { provide: ZonesService, useValue: zonesApiSpy },
@@ -447,6 +448,7 @@ describe('DhcpScopeFormComponent', () => {
     await TestBed.configureTestingModule({
       imports: [DhcpScopeFormComponent],
       providers: [
+        { provide: DhcpOptionCatalogService, useValue: { apiDhcpOptionCatalogGet: () => of([]) } },
         provideRouter([]),
         { provide: DhcpScopesService, useValue: scopesApiSpy },
         { provide: ZonesService, useValue: zonesApiSpy },

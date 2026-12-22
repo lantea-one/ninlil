@@ -2,7 +2,11 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ClientGroupsService } from '../../../api-client';
+import {
+  BlockedServicesService,
+  ClientGroupsService,
+  SafeSearchService,
+} from '../../../api-client';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { ClientGroupFormComponent } from './client-group-form.component';
 
@@ -36,6 +40,8 @@ describe('ClientGroupFormComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ClientGroupFormComponent],
       providers: [
+        { provide: BlockedServicesService, useValue: { apiBlockedServicesGet: () => of([]) } },
+        { provide: SafeSearchService, useValue: { apiSafeSearchGet: () => of([]) } },
         provideRouter([]),
         { provide: ClientGroupsService, useValue: clientGroupsApiSpy },
         { provide: NotificationService, useValue: notificationSpy },

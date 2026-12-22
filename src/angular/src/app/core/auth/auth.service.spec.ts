@@ -21,10 +21,7 @@ function buildAccessToken(permissions: string[]): string {
 }
 
 /**
- * This type describes the hand-written fake for the generated `AuthApiService`. It uses plain
- * spies instead of `jasmine.SpyObj<AuthApiService>` because the generated methods are overloaded
- * per `observe` value, and `SpyObj` picks the widest overload, which rejects a plain `of({ ... })`
- * body with an `HttpEvent<T>` type error.
+ * These spies stand in for the authentication endpoints that issue, refresh and revoke sessions.
  */
 interface FakeAuthApiService {
   apiAuthLoginPost: jasmine.Spy;

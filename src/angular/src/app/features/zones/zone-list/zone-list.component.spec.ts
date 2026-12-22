@@ -21,9 +21,6 @@ describe('ZoneListComponent', () => {
   let deniedPermissions: string[] = [];
   beforeEach(() => (deniedPermissions = []));
 
-  // A hand-shaped spy type rather than `jasmine.SpyObj<ZonesService>`: the generated methods have
-  // one overload per `observe` value, and `SpyObj` takes the last one, which returns
-  // `Observable<HttpEvent<T>>` instead of the plain body the component uses.
   let zonesApiSpy: {
     apiZonesGet: jasmine.Spy;
     apiZonesIdPatch: jasmine.Spy;

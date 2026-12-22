@@ -3,6 +3,8 @@ import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angul
 import { of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
+  BlockedServicesService,
+  SafeSearchService,
   ClientGroupsService,
   ClientsService,
   DnsClientDeviceIconEnum,
@@ -47,6 +49,8 @@ describe('ClientFormComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ClientFormComponent],
       providers: [
+        { provide: BlockedServicesService, useValue: { apiBlockedServicesGet: () => of([]) } },
+        { provide: SafeSearchService, useValue: { apiSafeSearchGet: () => of([]) } },
         provideRouter([]),
         { provide: ClientsService, useValue: clientsApiSpy },
         { provide: ClientGroupsService, useValue: clientGroupsApiSpy },

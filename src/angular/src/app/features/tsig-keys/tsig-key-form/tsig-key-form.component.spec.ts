@@ -16,8 +16,6 @@ function flushMicrotasks(): Promise<void> {
  * `TsigKeysService` and a stubbed route.
  */
 describe('TsigKeyFormComponent', () => {
-  // A hand-written spy type rather than `jasmine.SpyObj<TsigKeysService>`; the AuthService spec
-  // explains why (overloaded generated methods).
   let tsigKeysApiSpy: {
     apiTsigKeysIdGet: jasmine.Spy;
     apiTsigKeysPost: jasmine.Spy;
