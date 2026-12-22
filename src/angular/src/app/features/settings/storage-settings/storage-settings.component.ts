@@ -28,7 +28,7 @@ import {
   StorageService,
   StorageStatus,
   StorageSwitchScheduled,
-} from '../../../api-client-legacy';
+} from '../../../api-client';
 import { AuthService } from '../../../core/auth/auth.service';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';
@@ -214,7 +214,7 @@ export class StorageSettingsComponent implements OnInit {
     try {
       const result = await firstValueFrom(
         this.storageApi.apiStorageSwitchPost({
-          storageEngineSwitchApiRequest: buildStorageSwitchRequest(value),
+          body: buildStorageSwitchRequest(value),
         }),
       );
       this.scheduled.set(result);

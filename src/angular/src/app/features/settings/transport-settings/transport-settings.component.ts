@@ -18,7 +18,7 @@ import {
   SpinnerComponent,
 } from '@coreui/angular';
 import { Observable, firstValueFrom, map } from 'rxjs';
-import { TransportSettingsService } from '../../../api-client-legacy';
+import { TransportSettingsService } from '../../../api-client';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import {

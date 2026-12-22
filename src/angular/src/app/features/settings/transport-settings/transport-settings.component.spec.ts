@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { TransportSettingsService } from '../../../api-client-legacy';
+import { TransportSettingsService } from '../../../api-client';
 import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { TransportSettingsComponent } from './transport-settings.component';

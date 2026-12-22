@@ -32,7 +32,7 @@ import {
   RecursiveRootHintServerDetail,
   RecursiveSettingsService,
   RecursiveTrustAnchorDetail,
-} from '../../../api-client-legacy';
+} from '../../../api-client';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { IfPermissionDirective } from '../../../shared/if-permission/if-permission.directive';

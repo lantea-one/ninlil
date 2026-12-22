@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { NotificationDeliverySettingsService } from '../../../api-client-legacy';
+import { NotificationDeliverySettingsService } from '../../../api-client';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { NotificationDeliverySettingsComponent } from './notification-delivery-settings.component';
 

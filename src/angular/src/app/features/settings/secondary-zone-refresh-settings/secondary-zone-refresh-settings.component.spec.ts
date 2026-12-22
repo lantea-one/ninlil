@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { SecondaryZoneRefreshSettingsService } from '../../../api-client-legacy';
+import { SecondaryZoneRefreshSettingsService } from '../../../api-client';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { SecondaryZoneRefreshSettingsComponent } from './secondary-zone-refresh-settings.component';
 

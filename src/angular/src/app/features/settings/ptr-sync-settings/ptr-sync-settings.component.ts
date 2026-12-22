@@ -16,7 +16,7 @@ import {
   SpinnerComponent,
 } from '@coreui/angular';
 import { firstValueFrom } from 'rxjs';
-import { PtrSyncSettingsService } from '../../../api-client-legacy';
+import { PtrSyncSettingsService } from '../../../api-client';
 import { ptrIpv6PrefixLengthValidator } from '../../zones/zone.model';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';

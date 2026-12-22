@@ -2,8 +2,11 @@ import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
-import { DnsCacheService } from '../../../api-client';
-import { RecursiveSettingsService } from '../../../api-client-legacy';
+import {
+  DnsCacheService,
+  DnssecAlgorithmEnum,
+  RecursiveSettingsService,
+} from '../../../api-client';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import {
   RecursiveSettingsComponent,
@@ -254,8 +257,17 @@ describe('RecursiveSettingsComponent', () => {
       { name: 'ns.', addresses: ['192.0.2.1', '2001:db8::1'] },
     ]);
     expect(
-      toTrustAnchors([{ keyTag: 1, algorithm: 'ED25519', digestType: 2, digestHex: 'ab cd\nef' }]),
-    ).toEqual([{ keyTag: 1, algorithm: 'ED25519', digestType: 2, digestHex: 'ABCDEF' }]);
+      toTrustAnchors([
+        {
+          keyTag: 1,
+          algorithm: DnssecAlgorithmEnum.Ed25519,
+          digestType: 2,
+          digestHex: 'ab cd\nef',
+        },
+      ]),
+    ).toEqual([
+      { keyTag: 1, algorithm: DnssecAlgorithmEnum.Ed25519, digestType: 2, digestHex: 'ABCDEF' },
+    ]);
   });
 
   it('shows the Insecure domains section with the list in force', async () => {

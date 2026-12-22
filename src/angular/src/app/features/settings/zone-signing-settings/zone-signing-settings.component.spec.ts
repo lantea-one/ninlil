@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { ZoneSigningSettingsService } from '../../../api-client-legacy';
+import { ZoneSigningSettingsService } from '../../../api-client';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { ZoneSigningSettingsComponent } from './zone-signing-settings.component';
 

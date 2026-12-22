@@ -1,4 +1,4 @@
-import { StorageEngineEnum } from '../../../api-client-legacy';
+import { StorageEngineEnum } from '../../../api-client';
 import { buildStorageSwitchRequest, StorageSettingsFormValue } from './storage-settings.model';
 
 function baseFormValue(

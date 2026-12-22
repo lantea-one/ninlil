@@ -23,7 +23,7 @@ import {
   SelfUpdateService,
   SelfUpdateSettingsService,
   SelfUpdateStatusDetail,
-} from '../../../api-client-legacy';
+} from '../../../api-client';
 import { AuthService } from '../../../core/auth/auth.service';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';

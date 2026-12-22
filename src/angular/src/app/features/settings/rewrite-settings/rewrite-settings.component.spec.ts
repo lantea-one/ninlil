@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { RewriteSettingsService } from '../../../api-client-legacy';
+import { RewriteSettingsService } from '../../../api-client';
 import { ClusterSyncInfoComponent } from '../../../shared/cluster-sync-info/cluster-sync-info.component';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { RewriteSettingsComponent } from './rewrite-settings.component';

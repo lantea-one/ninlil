@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { ZoneTransferSettingsService } from '../../../api-client-legacy';
+import { ZoneTransferSettingsService } from '../../../api-client';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { ZoneTransferSettingsComponent } from './zone-transfer-settings.component';
 

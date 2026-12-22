@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
-import { StorageEngineEnum, StorageService, StorageStatus } from '../../../api-client-legacy';
+import { StorageEngineEnum, StorageService, StorageStatus } from '../../../api-client';
 import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { StorageSettingsComponent } from './storage-settings.component';
@@ -170,7 +170,7 @@ describe('StorageSettingsComponent', () => {
     await fixture.componentInstance.switchEngine();
 
     expect(apiSpy.apiStorageSwitchPost).toHaveBeenCalledWith({
-      storageEngineSwitchApiRequest: {
+      body: {
         targetEngine: StorageEngineEnum.PostgreSql,
         postgreSql: {
           host: 'db.example.internal',

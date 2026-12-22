@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
-import { SafeSearchService } from '../../../api-client-legacy';
+import { SafeSearchService } from '../../../api-client';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { SafeSearchComponent } from './safe-search.component';
 
