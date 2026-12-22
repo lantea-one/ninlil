@@ -5,59 +5,59 @@ import { decodeDhcpOptionValue, encodeDhcpOptionValue } from './dhcp-option-valu
 describe('dhcp-option-value.util', () => {
   describe('IPv4Address', () => {
     it('round-trips a plain address', () => {
-      const hex = encodeDhcpOptionValue(DhcpOptionValueTypeEnum.Ipv4Address, '192.168.1.1');
+      const hex = encodeDhcpOptionValue(DhcpOptionValueTypeEnum.IPv4Address, '192.168.1.1');
       expect(hex).toBe('C0A80101');
-      expect(decodeDhcpOptionValue(DhcpOptionValueTypeEnum.Ipv4Address, hex)).toBe('192.168.1.1');
+      expect(decodeDhcpOptionValue(DhcpOptionValueTypeEnum.IPv4Address, hex)).toBe('192.168.1.1');
     });
 
     it('rejects an out-of-range octet', () => {
       expect(() =>
-        encodeDhcpOptionValue(DhcpOptionValueTypeEnum.Ipv4Address, '192.168.1.999'),
+        encodeDhcpOptionValue(DhcpOptionValueTypeEnum.IPv4Address, '192.168.1.999'),
       ).toThrow();
     });
 
     it('rejects a stored value whose byte length is wrong', () => {
-      expect(() => decodeDhcpOptionValue(DhcpOptionValueTypeEnum.Ipv4Address, 'C0A801')).toThrow();
+      expect(() => decodeDhcpOptionValue(DhcpOptionValueTypeEnum.IPv4Address, 'C0A801')).toThrow();
     });
   });
 
   describe('IPv4AddressList', () => {
     it('round-trips several addresses, one per line', () => {
       const hex = encodeDhcpOptionValue(
-        DhcpOptionValueTypeEnum.Ipv4AddressList,
+        DhcpOptionValueTypeEnum.IPv4AddressList,
         '192.168.1.1\n192.168.1.2',
       );
       expect(hex).toBe('C0A80101C0A80102');
-      expect(decodeDhcpOptionValue(DhcpOptionValueTypeEnum.Ipv4AddressList, hex)).toBe(
+      expect(decodeDhcpOptionValue(DhcpOptionValueTypeEnum.IPv4AddressList, hex)).toBe(
         '192.168.1.1\n192.168.1.2',
       );
     });
 
     it('rejects an empty list', () => {
-      expect(() => encodeDhcpOptionValue(DhcpOptionValueTypeEnum.Ipv4AddressList, '')).toThrow();
+      expect(() => encodeDhcpOptionValue(DhcpOptionValueTypeEnum.IPv4AddressList, '')).toThrow();
     });
   });
 
   describe('IPv6Address', () => {
     it('round-trips a compressed address', () => {
-      const hex = encodeDhcpOptionValue(DhcpOptionValueTypeEnum.Ipv6Address, '2001:db8::1');
+      const hex = encodeDhcpOptionValue(DhcpOptionValueTypeEnum.IPv6Address, '2001:db8::1');
       expect(hex).toBe('20010DB8000000000000000000000001');
-      expect(decodeDhcpOptionValue(DhcpOptionValueTypeEnum.Ipv6Address, hex)).toBe(
+      expect(decodeDhcpOptionValue(DhcpOptionValueTypeEnum.IPv6Address, hex)).toBe(
         '2001:db8:0:0:0:0:0:1',
       );
     });
 
     it('rejects a malformed address', () => {
       expect(() =>
-        encodeDhcpOptionValue(DhcpOptionValueTypeEnum.Ipv6Address, '2001::db8::1'),
+        encodeDhcpOptionValue(DhcpOptionValueTypeEnum.IPv6Address, '2001::db8::1'),
       ).toThrow();
     });
   });
 
   describe('IPv6AddressList', () => {
     it('round-trips two addresses', () => {
-      const hex = encodeDhcpOptionValue(DhcpOptionValueTypeEnum.Ipv6AddressList, '::1\n::2');
-      const decoded = decodeDhcpOptionValue(DhcpOptionValueTypeEnum.Ipv6AddressList, hex);
+      const hex = encodeDhcpOptionValue(DhcpOptionValueTypeEnum.IPv6AddressList, '::1\n::2');
+      const decoded = decodeDhcpOptionValue(DhcpOptionValueTypeEnum.IPv6AddressList, hex);
       expect(decoded.split('\n')).toEqual(['0:0:0:0:0:0:0:1', '0:0:0:0:0:0:0:2']);
     });
   });

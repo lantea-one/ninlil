@@ -139,7 +139,7 @@ export class DnssecKeyRolloverDialogComponent {
         this.dnssecKeysApi.apiZonesZoneIdDnssecKeysIdRollPost({
           zoneId: this.zoneId(),
           id: target.id,
-          dnssecKeyRolloverRequest: {
+          body: {
             ...(algorithm ? { algorithm } : {}),
             keySizeBits: this.showKeySize() ? keySizeBits : 0,
           },

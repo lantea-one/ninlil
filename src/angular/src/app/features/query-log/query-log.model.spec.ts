@@ -1,3 +1,4 @@
+import { InternetProtocolVersionEnum } from '../../api-client';
 import {
   EMPTY_QUERY_LOG_FILTERS,
   buildQueryLogSearchParams,
@@ -61,7 +62,7 @@ describe('buildQueryLogSearchParams', () => {
       {
         ...EMPTY_QUERY_LOG_FILTERS,
         clientIdentifier: ' 00:01:00:01:2c:aa ',
-        clientProtocolVersion: 'IPv6',
+        clientProtocolVersion: InternetProtocolVersionEnum.IPv6,
       },
       0,
       25,
@@ -75,7 +76,11 @@ describe('buildQueryLogSearchParams', () => {
 /** This test covers naming a client identity a MAC or a DUID by protocol. */
 describe('clientIdentifierKind', () => {
   it('calls a DHCPv4 identity a MAC and a DHCPv6 one a DUID', () => {
-    expect(clientIdentifierKind({ clientProtocolVersion: 'IPv4' })).toBe('MAC');
-    expect(clientIdentifierKind({ clientProtocolVersion: 'IPv6' })).toBe('DUID');
+    expect(clientIdentifierKind({ clientProtocolVersion: InternetProtocolVersionEnum.IPv4 })).toBe(
+      'MAC',
+    );
+    expect(clientIdentifierKind({ clientProtocolVersion: InternetProtocolVersionEnum.IPv6 })).toBe(
+      'DUID',
+    );
   });
 });

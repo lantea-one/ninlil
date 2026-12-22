@@ -115,7 +115,7 @@ export class UserListComponent {
       await firstValueFrom(
         this.usersApi.apiUsersIdPut({
           id: user.id,
-          updateUserRequest: {
+          body: {
             displayName: user.displayName ?? '',
             email: user.email ?? '',
             isDisabled: !user.isDisabled,

@@ -2,7 +2,14 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ClientGroupsService, ClientsService } from '../../../api-client';
+import {
+  BlockedServicesService,
+  SafeSearchService,
+  ClientGroupsService,
+  ClientsService,
+  DnsClientDeviceIconEnum,
+  InternetProtocolVersionEnum,
+} from '../../../api-client';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { ClientFormComponent } from './client-form.component';
 
@@ -42,6 +49,8 @@ describe('ClientFormComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ClientFormComponent],
       providers: [
+        { provide: BlockedServicesService, useValue: { apiBlockedServicesGet: () => of([]) } },
+        { provide: SafeSearchService, useValue: { apiSafeSearchGet: () => of([]) } },
         provideRouter([]),
         { provide: ClientsService, useValue: clientsApiSpy },
         { provide: ClientGroupsService, useValue: clientGroupsApiSpy },
@@ -113,13 +122,13 @@ describe('ClientFormComponent', () => {
     });
     fixture.componentInstance.form.patchValue({
       clientIdentifier: 'AA:BB:CC:DD:EE:FF',
-      protocolVersion: 'IPv4',
+      protocolVersion: InternetProtocolVersionEnum.IPv4,
     });
 
     await fixture.componentInstance.save();
 
     expect(clientsApiSpy.apiClientsPost).toHaveBeenCalledWith({
-      clientCreateRequest: {
+      body: {
         clientIdentifier: 'AA:BB:CC:DD:EE:FF',
         protocolVersion: 'IPv4',
         displayName: null,
@@ -154,7 +163,7 @@ describe('ClientFormComponent', () => {
 
     expect(clientsApiSpy.apiClientsIdPut).toHaveBeenCalledWith({
       id: 'client-1',
-      clientWriteRequest: {
+      body: {
         displayName: 'Renamed TV',
         clientGroupId: null,
         isDisabled: false,
@@ -180,7 +189,7 @@ describe('ClientFormComponent', () => {
     });
     fixture.componentInstance.form.patchValue({
       clientIdentifier: 'AA:BB:CC:DD:EE:FF',
-      protocolVersion: 'IPv4',
+      protocolVersion: InternetProtocolVersionEnum.IPv4,
     });
 
     await fixture.componentInstance.save();
@@ -219,8 +228,12 @@ describe('ClientFormComponent', () => {
     expect(element.querySelector('[data-testid="client-vendor"]')?.textContent).toContain(
       'Raspberry Pi Foundation',
     );
-    expect(fixture.componentInstance.suggestedDeviceIconKey()).toBe('SingleBoardComputer');
-    expect(fixture.componentInstance.form.controls.deviceIconKey.value).toBe('Television');
+    expect(fixture.componentInstance.suggestedDeviceIconKey()).toBe(
+      DnsClientDeviceIconEnum.SingleBoardComputer,
+    );
+    expect(fixture.componentInstance.form.controls.deviceIconKey.value).toBe(
+      DnsClientDeviceIconEnum.Television,
+    );
     expect(fixture.componentInstance.form.controls.isFavorite.value).toBeTrue();
     expect(
       element.querySelector('[data-icon-key="Television"]')?.getAttribute('aria-checked'),
@@ -253,7 +266,7 @@ describe('ClientFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(clientsApiSpy.apiClientsPost).toHaveBeenCalledWith({
-      clientCreateRequest: jasmine.objectContaining({
+      body: jasmine.objectContaining({
         deviceIconKey: 'Laptop',
         isFavorite: true,
       }),

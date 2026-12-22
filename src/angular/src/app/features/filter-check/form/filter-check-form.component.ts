@@ -100,7 +100,7 @@ export class FilterCheckFormComponent {
       const result = await firstValueFrom(
         this.api
           .apiFilterCheckPost({
-            filterCheckRequest: {
+            body: {
               domain,
               clientAddress: input.clientAddress.trim() || undefined,
               clientId: input.clientId.trim() || undefined,

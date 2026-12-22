@@ -105,7 +105,7 @@ describe('RoleFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(rolesApiSpy.apiRolesPost).toHaveBeenCalledWith({
-      createRoleRequest: { name: 'dns-operator', description: 'Manages zones.' },
+      body: { name: 'dns-operator', description: 'Manages zones.' },
     });
     expect(navigateSpy).toHaveBeenCalledWith(['/roles']);
   });
@@ -123,7 +123,7 @@ describe('RoleFormComponent', () => {
 
     expect(rolesApiSpy.apiRolesIdPut).toHaveBeenCalledWith({
       id: 'role-1',
-      updateRoleRequest: { description: 'new description' },
+      body: { description: 'new description' },
     });
     expect(navigateSpy).toHaveBeenCalledWith(['/roles']);
   });
@@ -143,7 +143,7 @@ describe('RoleFormComponent', () => {
 
     expect(rolesApiSpy.apiRolesIdPermissionsPost).toHaveBeenCalledWith({
       id: 'role-1',
-      rolePermissionRequest: { permission: 'zones:read' },
+      body: { permission: 'zones:read' },
     });
     expect(fixture.componentInstance.grantedPermissions()).toEqual(['zones:read']);
     expect(notificationSpy.success).toHaveBeenCalled();
@@ -165,7 +165,7 @@ describe('RoleFormComponent', () => {
 
     expect(rolesApiSpy.apiRolesIdPermissionsDelete).toHaveBeenCalledWith({
       id: 'role-1',
-      rolePermissionRequest: { permission: 'zones:read' },
+      body: { permission: 'zones:read' },
     });
     expect(fixture.componentInstance.grantedPermissions()).toEqual([]);
   });

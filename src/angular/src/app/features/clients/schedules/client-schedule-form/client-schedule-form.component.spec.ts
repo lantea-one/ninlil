@@ -86,7 +86,7 @@ describe('ClientScheduleFormComponent', () => {
     expect(schedulesApiSpy.apiClientsClientIdSchedulesPost).toHaveBeenCalledWith(
       jasmine.objectContaining({
         clientId: 'client-1',
-        clientScheduleWriteRequest: jasmine.objectContaining({
+        body: jasmine.objectContaining({
           daysOfWeek: 'Sunday, Monday, Thursday',
           startTime: '21:00',
           endTime: '07:00',

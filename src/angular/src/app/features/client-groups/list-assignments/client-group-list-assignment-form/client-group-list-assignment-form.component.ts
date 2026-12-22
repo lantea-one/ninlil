@@ -92,7 +92,7 @@ export class ClientGroupListAssignmentFormComponent implements OnInit {
       await firstValueFrom(
         this.listAssignmentsApi.apiClientGroupsGroupIdListAssignmentsPost({
           groupId: this.groupId,
-          clientGroupListAssignmentWriteRequest: this.form.getRawValue(),
+          body: this.form.getRawValue(),
         }),
       );
       this.notification.success('Filter list assigned.');

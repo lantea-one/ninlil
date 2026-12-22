@@ -65,7 +65,7 @@ describe('EditNodeDialogComponent', () => {
 
     expect(clusterApiSpy.apiClusterNodesIdPatch).toHaveBeenCalledWith({
       id: 'node-1',
-      clusterNodeWriteRequest: { name: 'ninlil-office', comments: 'renamed' },
+      body: { name: 'ninlil-office', comments: 'renamed' },
     });
     expect(notificationSpy.success).toHaveBeenCalledWith('Saved changes to ninlil-office.');
     expect(visibleChangeSpy).toHaveBeenCalledWith(false);
@@ -81,7 +81,7 @@ describe('EditNodeDialogComponent', () => {
 
     expect(clusterApiSpy.apiClusterNodesIdPatch).toHaveBeenCalledWith({
       id: 'node-1',
-      clusterNodeWriteRequest: { name: 'ninlil-basement', comments: null },
+      body: { name: 'ninlil-basement', comments: null },
     });
   });
 

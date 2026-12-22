@@ -7,7 +7,7 @@ import {
 
 /** Selects protocols with a local engine or relay. */
 export function enabledProtocols(summary: DhcpStatisticsSummary): InternetProtocolVersionEnum[] {
-  return [InternetProtocolVersionEnum.Ipv4, InternetProtocolVersionEnum.Ipv6].filter(
+  return [InternetProtocolVersionEnum.IPv4, InternetProtocolVersionEnum.IPv6].filter(
     (protocol) => dhcpMode(summary, protocol) !== DhcpStatisticsMode.Off,
   );
 }
@@ -23,7 +23,7 @@ export function dhcpMode(
   protocol: InternetProtocolVersionEnum,
 ): DhcpStatisticsMode {
   return (
-    (protocol === InternetProtocolVersionEnum.Ipv4 ? summary.dhcpv4Mode : summary.dhcpv6Mode) ??
+    (protocol === InternetProtocolVersionEnum.IPv4 ? summary.dhcpv4Mode : summary.dhcpv6Mode) ??
     DhcpStatisticsMode.Off
   );
 }

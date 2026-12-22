@@ -90,7 +90,7 @@ export class ClientListAssignmentFormComponent implements OnInit {
       await firstValueFrom(
         this.listAssignmentsApi.apiClientsClientIdListAssignmentsPost({
           clientId: this.clientId,
-          clientListAssignmentWriteRequest: this.form.getRawValue(),
+          body: this.form.getRawValue(),
         }),
       );
       this.notification.success('Filter list assigned.');

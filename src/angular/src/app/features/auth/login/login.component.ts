@@ -256,7 +256,7 @@ export class LoginComponent implements OnInit {
     try {
       await firstValueFrom(
         this.authApi.apiAuthLoginTwoFactorEmailCodePost({
-          twoFactorEmailCodeRequest: { mfaToken: this.mfaToken },
+          body: { mfaToken: this.mfaToken },
         }),
       );
       this.emailCodeState.set('sent');

@@ -72,7 +72,7 @@ describe('HostsFilesSettingsComponent', () => {
     expect(fixture.componentInstance.hasUnsavedSettings()).toBeFalse();
 
     expect(api.apiHostsFilesSettingsPatch).toHaveBeenCalledOnceWith({
-      hostsFilesSettingsPatchRequest: { paths: ['/srv/hosts.d', '/etc/hosts'] },
+      body: { paths: ['/srv/hosts.d', '/etc/hosts'] },
     });
     expect(api.apiHostsFilesSettingsStatusGet).toHaveBeenCalledTimes(2);
     expect(notification.success).toHaveBeenCalledWith('Changes reload automatically.');
@@ -85,7 +85,7 @@ describe('HostsFilesSettingsComponent', () => {
     component.removePath(0);
     await component.save();
     expect(api.apiHostsFilesSettingsPatch).toHaveBeenCalledOnceWith({
-      hostsFilesSettingsPatchRequest: { paths: [] },
+      body: { paths: [] },
     });
   });
 

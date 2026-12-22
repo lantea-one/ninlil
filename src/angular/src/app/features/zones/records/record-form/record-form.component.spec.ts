@@ -263,7 +263,7 @@ describe('RecordFormComponent', () => {
 
     expect(recordsApiSpy.apiZonesZoneIdRecordsPost).toHaveBeenCalledWith({
       zoneId: 'zone-1',
-      recordWriteRequest: jasmine.objectContaining({
+      body: jasmine.objectContaining({
         name: 'www.example.com',
         type: DnsResourceRecordTypeEnum.A,
         timeToLiveSeconds: 600,
@@ -295,7 +295,7 @@ describe('RecordFormComponent', () => {
 
     const names = recordsApiSpy.apiZonesZoneIdRecordsPost.calls
       .allArgs()
-      .map((args) => args[0].recordWriteRequest.name);
+      .map((args) => args[0].body.name);
     expect(names).toEqual(['www.example.com', 'www.example.com']);
   });
 

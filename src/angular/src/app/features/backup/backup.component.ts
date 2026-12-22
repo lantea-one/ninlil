@@ -231,7 +231,7 @@ export class BackupComponent {
     this.restoringBackup.set(true);
     try {
       const summary = await firstValueFrom(
-        this.backupApi.apiBackupRestorePost({ archive: file, passphrase }),
+        this.backupApi.apiBackupRestorePost({ body: { archive: file, passphrase } }),
       );
 
       this.lastRestoreSummary.set(summary ?? null);

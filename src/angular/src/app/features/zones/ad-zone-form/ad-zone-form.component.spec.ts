@@ -50,7 +50,7 @@ describe('AdZoneFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(post).toHaveBeenCalledOnceWith({
-      activeDirectoryZoneTemplateRequest: { domain: 'corp.example', realm: 'CORP.EXAMPLE' },
+      body: { domain: 'corp.example', realm: 'CORP.EXAMPLE' },
     });
     expect(navigate).toHaveBeenCalledOnceWith(['/zones', 'new-domain', 'records']);
   });
@@ -68,7 +68,7 @@ describe('AdZoneFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(post).toHaveBeenCalledOnceWith({
-      activeDirectoryZoneTemplateRequest: {
+      body: {
         domain: 'corp.example',
         realm: 'CORP.EXAMPLE',
         addLocatorRecords: true,
@@ -91,7 +91,7 @@ describe('AdZoneFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(post).toHaveBeenCalledOnceWith({
-      activeDirectoryZoneTemplateRequest: { domain: 'corp.example', realm: 'CORP.EXAMPLE' },
+      body: { domain: 'corp.example', realm: 'CORP.EXAMPLE' },
     });
   });
 

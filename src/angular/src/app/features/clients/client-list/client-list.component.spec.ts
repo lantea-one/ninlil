@@ -9,6 +9,7 @@ import {
   ClientsService,
   DnsClientDeviceIconEnum,
   DnsClientOriginEnum,
+  InternetProtocolVersionEnum,
 } from '../../../api-client';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { ClientListComponent } from './client-list.component';
@@ -26,14 +27,14 @@ const DUAL_STACK_CLIENT: ClientDetail = {
     {
       id: 'address-6',
       clientIdentifier: '00:03:00:01:b8:27:eb:12:34:56',
-      protocolVersion: 'IPv6',
+      protocolVersion: InternetProtocolVersionEnum.IPv6,
       address: '2001:db8::42',
       macAddress: 'b8:27:eb:12:34:56',
     },
     {
       id: 'address-4',
       clientIdentifier: 'b8:27:eb:12:34:56',
-      protocolVersion: 'IPv4',
+      protocolVersion: InternetProtocolVersionEnum.IPv4,
       address: '192.0.2.42',
       macAddress: 'b8:27:eb:12:34:56',
     },
@@ -65,7 +66,7 @@ const UNNAMED_CLIENT: ClientDetail = {
     {
       id: 'address-2',
       clientIdentifier: '02:11:22:33:44:55',
-      protocolVersion: 'IPv4',
+      protocolVersion: InternetProtocolVersionEnum.IPv4,
       address: null,
       macAddress: '02:11:22:33:44:55',
       isRandomizedMacAddress: true,
@@ -231,7 +232,10 @@ describe('ClientListComponent', () => {
     const fixture = await createComponent();
     const row = fixture.componentInstance.rows()[0];
 
-    expect(row.addresses.map((address) => address.protocolVersion)).toEqual(['IPv4', 'IPv6']);
+    expect(row.addresses.map((address) => address.protocolVersion)).toEqual([
+      InternetProtocolVersionEnum.IPv4,
+      InternetProtocolVersionEnum.IPv6,
+    ]);
     const items = query(fixture, 'address-item');
     expect(items.length).toBe(3);
     expect(items[0].textContent).toContain('192.0.2.42');

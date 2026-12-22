@@ -57,7 +57,7 @@ describe('FilterCheckFormComponent', () => {
     fixture.detectChanges();
 
     expect(post).toHaveBeenCalledOnceWith({
-      filterCheckRequest: {
+      body: {
         domain: 'ads.example.test.',
         clientAddress: '192.0.2.17',
         clientId: 'kitchen',

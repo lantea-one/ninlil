@@ -211,7 +211,7 @@ export class RecordFormComponent implements OnInit {
           this.recordsApi.apiZonesZoneIdRecordsIdPut({
             zoneId: this.zoneId,
             id: this.recordId,
-            recordWriteRequest: request,
+            body: request,
           }),
         );
         this.notification.success('Record saved.');
@@ -219,7 +219,7 @@ export class RecordFormComponent implements OnInit {
         await firstValueFrom(
           this.recordsApi.apiZonesZoneIdRecordsPost({
             zoneId: this.zoneId,
-            recordWriteRequest: request,
+            body: request,
           }),
         );
         this.notification.success('Record created.');

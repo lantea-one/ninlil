@@ -97,7 +97,7 @@ export class EditNodeDialogComponent {
       await firstValueFrom(
         this.clusterApi.apiClusterNodesIdPatch({
           id: target.id,
-          clusterNodeWriteRequest: {
+          body: {
             name: value.name,
             comments: value.comments || null,
           },

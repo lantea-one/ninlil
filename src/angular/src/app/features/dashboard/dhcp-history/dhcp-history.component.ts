@@ -36,7 +36,7 @@ export class DhcpHistoryComponent {
   private readonly history = inject(TrafficHistoryService);
   protected readonly theme = inject(ChartThemeService);
   private readonly preference = signal<InternetProtocolVersionEnum>(
-    InternetProtocolVersionEnum.Ipv4,
+    InternetProtocolVersionEnum.IPv4,
   );
 
   protected readonly scopePage = computed(() =>

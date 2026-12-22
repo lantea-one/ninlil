@@ -124,7 +124,7 @@ describe('CloudProviderCredentialFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(credentialsApiSpy.apiCloudProviderCredentialsPost).toHaveBeenCalledWith({
-      cloudProviderCredentialCreateRequest: jasmine.objectContaining({
+      body: jasmine.objectContaining({
         name: 'prod-cloudflare',
         providerType: CloudDnsProviderTypeEnum.Cloudflare,
         credentials: { ApiToken: 'cf-token-value' },
@@ -216,7 +216,7 @@ describe('CloudProviderCredentialFormComponent', () => {
 
     expect(credentialsApiSpy.apiCloudProviderCredentialsIdPut).toHaveBeenCalledWith({
       id: 'cred-1',
-      cloudProviderCredentialWriteRequest: jasmine.objectContaining({
+      body: jasmine.objectContaining({
         credentials: { ApiToken: 'brand-new-token' },
       }),
     });

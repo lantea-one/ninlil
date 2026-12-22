@@ -11,7 +11,7 @@ name: 'Ninlil Pipeline'
 ## build kinds a pre-release or release.
 ##
 ## Every build and test step runs in a throwaway container of one of the toolchains in
-## docker/ci.Dockerfile (.NET SDK; Node.js with Java and Chromium; makepkg; shellcheck and
+## docker/ci.Dockerfile (.NET SDK; Node.js with Chromium; makepkg; shellcheck and
 ## actionlint; nFPM; MkDocs), through .forgejo/scripts/in-container.sh, with only the checkout mounted;
 ## the toolchain images are tagged ninlil-builder-<toolchain>:<Dockerfile hash>. The Linux jobs run on the amd64
 ## runner 'asgard-ci' only, which needs just Docker (with buildx), git, curl, and jq, for the version,
@@ -730,7 +730,7 @@ jobs:
   ## 1.5 GB amd64 SQL Server image and start four database containers on every push, and they
   ## test the storage layer, not the Windows behaviour this job is for.
   ##
-  ## The admin console is built on the runner itself (Node.js, npm and Java are installed there),
+  ## The admin console is built on the runner itself with Node.js and npm,
   ## because the web host's SpaFallbackTests need it in wwwroot/ and no job hands one to another.
   ## The steps use Windows PowerShell 5.1, always installed, like windows-smoke. They set
   ## ErrorActionPreference to Continue, because 5.1 turns any stderr line of a native program

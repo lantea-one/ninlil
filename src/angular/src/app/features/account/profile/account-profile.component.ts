@@ -205,10 +205,7 @@ export class AccountProfileComponent {
 
     try {
       const response = await firstValueFrom(
-        this.usersApi.apiUsersMeEmailPost(
-          { changeEmailRequest: { newEmail, currentPassword } },
-          'response',
-        ),
+        this.usersApi.apiUsersMeEmailPost$Response({ body: { newEmail, currentPassword } }),
       );
       this.changeEmailForm.reset({ newEmail: '', currentPassword: '' });
       if (response.status === 202) {
@@ -245,7 +242,7 @@ export class AccountProfileComponent {
     try {
       await firstValueFrom(
         this.usersApi.apiUsersMeChangePasswordPost({
-          changePasswordRequest: { currentPassword, newPassword },
+          body: { currentPassword, newPassword },
         }),
       );
       this.changePasswordForm.reset({

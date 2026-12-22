@@ -183,9 +183,7 @@ export class HostsFilesSettingsComponent implements OnInit {
     this.saving.set(true);
     this.errorMessage.set(null);
     try {
-      const result = await firstValueFrom(
-        this.api.apiHostsFilesSettingsPatch({ hostsFilesSettingsPatchRequest: patch }),
-      );
+      const result = await firstValueFrom(this.api.apiHostsFilesSettingsPatch({ body: patch }));
       this.baseline.set(settings);
       this.notification.success(result.note ?? 'Hosts file settings saved.');
       await this.refreshStatus();

@@ -374,7 +374,7 @@
                     variant="outline"
                     type="button"
                     [disabled]="savingFilter()"
-                    (click)="saveFilterEntry(entry, 'Allow')"
+                    (click)="saveFilterEntry(entry, DnsFilterListActionEnum.Allow)"
                   >
                     Allow
                   </button>
@@ -385,7 +385,7 @@
                     variant="outline"
                     type="button"
                     [disabled]="savingFilter()"
-                    (click)="saveFilterEntry(entry, 'Block')"
+                    (click)="saveFilterEntry(entry, DnsFilterListActionEnum.Block)"
                   >
                     Block
                   </button>

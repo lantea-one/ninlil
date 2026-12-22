@@ -90,7 +90,7 @@ describe('ClientGroupScheduleFormComponent', () => {
     expect(schedulesApiSpy.apiClientGroupsGroupIdSchedulesPost).toHaveBeenCalledWith(
       jasmine.objectContaining({
         groupId: 'group-1',
-        clientGroupScheduleWriteRequest: jasmine.objectContaining({
+        body: jasmine.objectContaining({
           daysOfWeek: 'Sunday, Monday, Tuesday, Wednesday, Thursday, Friday, Saturday',
           timeZoneId: 'Europe/London',
         }),

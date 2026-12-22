@@ -94,7 +94,7 @@ export class FilteringPauseComponent implements OnInit {
       void this.change(
         () =>
           this.api.apiFilteringSettingsPausePost({
-            filteringPauseRequest: { durationMinutes: minutes },
+            body: { durationMinutes: minutes },
           }),
         'Could not pause filter lists.',
       );

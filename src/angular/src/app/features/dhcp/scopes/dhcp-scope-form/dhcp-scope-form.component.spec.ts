@@ -5,11 +5,13 @@ import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angul
 import { of, throwError } from 'rxjs';
 import {
   DhcpOptionCatalogService,
+  DhcpOptionValueSourceEnum,
   DhcpOptionValueTypeEnum,
   DhcpScopeCustomOptionsService,
   DhcpScopeKindEnum,
   DhcpScopesService,
   InternetProtocolVersionEnum,
+  ZoneTypeEnum,
   ZonesService,
 } from '../../../../api-client';
 import { NotificationService } from '../../../../shared/notification/notification.service';
@@ -49,6 +51,7 @@ describe('DhcpScopeFormComponent', () => {
     await TestBed.configureTestingModule({
       imports: [DhcpScopeFormComponent],
       providers: [
+        { provide: DhcpOptionCatalogService, useValue: { apiDhcpOptionCatalogGet: () => of([]) } },
         provideRouter([]),
         { provide: DhcpScopesService, useValue: scopesApiSpy },
         { provide: ZonesService, useValue: zonesApiSpy },
@@ -113,7 +116,7 @@ describe('DhcpScopeFormComponent', () => {
 
     expect(scopesApiSpy.apiDhcpScopesPost).toHaveBeenCalledWith(
       jasmine.objectContaining({
-        dhcpScopeWriteRequest: jasmine.objectContaining({
+        body: jasmine.objectContaining({
           excludedRanges: ['192.168.1.101', '192.168.1.120-192.168.1.125'],
           knownClientsOnly: true,
         }),
@@ -204,7 +207,7 @@ describe('DhcpScopeFormComponent', () => {
     expect(scopesApiSpy.apiDhcpScopesIdPut).toHaveBeenCalledWith(
       jasmine.objectContaining({
         id: 'scope-1',
-        dhcpScopeWriteRequest: jasmine.objectContaining({
+        body: jasmine.objectContaining({
           excludedRanges: ['192.168.1.190', '192.168.1.193-192.168.1.195'],
           knownClientsOnly: true,
           hostNameConflictPolicy: 'AppendSuffix',
@@ -252,7 +255,7 @@ describe('DhcpScopeFormComponent', () => {
 
     expect(scopesApiSpy.apiDhcpScopesPost).toHaveBeenCalledWith(
       jasmine.objectContaining({
-        dhcpScopeWriteRequest: jasmine.objectContaining({
+        body: jasmine.objectContaining({
           bootFileName: 'pxelinux.0',
           nextServerAddress: '192.168.1.10',
         }),
@@ -275,7 +278,7 @@ describe('DhcpScopeFormComponent', () => {
 
     expect(scopesApiSpy.apiDhcpScopesPost).toHaveBeenCalledWith(
       jasmine.objectContaining({
-        dhcpScopeWriteRequest: jasmine.objectContaining({ dnsZoneId: 'zone-1' }),
+        body: jasmine.objectContaining({ dnsZoneId: 'zone-1' }),
       }),
     );
   });
@@ -284,7 +287,7 @@ describe('DhcpScopeFormComponent', () => {
     const fixture = await createComponent(null);
     scopesApiSpy.apiDhcpScopesPost.and.returnValue(of({ id: 'scope-1' }));
     fixture.componentInstance.eligibleZones.set([
-      { id: 'zone-1', name: 'example.test', type: 'Primary' },
+      { id: 'zone-1', name: 'example.test', type: ZoneTypeEnum.Primary },
     ]);
     fixture.componentInstance.form.patchValue({
       name: 'lan',
@@ -312,7 +315,7 @@ describe('DhcpScopeFormComponent', () => {
     await fixture.componentInstance.save();
     expect(scopesApiSpy.apiDhcpScopesPost).toHaveBeenCalledWith(
       jasmine.objectContaining({
-        dhcpScopeWriteRequest: jasmine.objectContaining({
+        body: jasmine.objectContaining({
           dnsZoneId: 'zone-1',
           hostNameConflictPolicy: 'AppendSuffix',
         }),
@@ -336,7 +339,7 @@ describe('DhcpScopeFormComponent', () => {
     const fixture = await createComponent(null);
 
     fixture.componentInstance.form.controls.protocolVersion.setValue(
-      InternetProtocolVersionEnum.Ipv6,
+      InternetProtocolVersionEnum.IPv6,
     );
     expect(fixture.componentInstance.showKindField()).toBeTrue();
     expect(fixture.componentInstance.showDelegatedPrefixLengthField()).toBeFalse();
@@ -352,14 +355,14 @@ describe('DhcpScopeFormComponent', () => {
     const fixture = await createComponent(null);
 
     fixture.componentInstance.form.patchValue({
-      protocolVersion: InternetProtocolVersionEnum.Ipv6,
+      protocolVersion: InternetProtocolVersionEnum.IPv6,
       kind: DhcpScopeKindEnum.PrefixDelegation,
       delegatedPrefixLength: 64,
     });
     expect(fixture.componentInstance.form.controls.delegatedPrefixLength.value).toBe(64);
 
     fixture.componentInstance.form.controls.protocolVersion.setValue(
-      InternetProtocolVersionEnum.Ipv4,
+      InternetProtocolVersionEnum.IPv4,
     );
 
     expect(fixture.componentInstance.form.controls.kind.value).toBe('AddressAssignment');
@@ -376,7 +379,7 @@ describe('DhcpScopeFormComponent', () => {
     component.form.patchValue({ gatewayAddresses: '192.168.1.1' });
     expect(component.showGatewayField()).toBeTrue();
 
-    component.form.controls.protocolVersion.setValue(InternetProtocolVersionEnum.Ipv6);
+    component.form.controls.protocolVersion.setValue(InternetProtocolVersionEnum.IPv6);
     fixture.detectChanges();
 
     expect(component.showGatewayField()).toBeFalse();
@@ -390,7 +393,7 @@ describe('DhcpScopeFormComponent', () => {
 
     fixture.componentInstance.form.patchValue({
       name: 'prefixes',
-      protocolVersion: InternetProtocolVersionEnum.Ipv6,
+      protocolVersion: InternetProtocolVersionEnum.IPv6,
       kind: DhcpScopeKindEnum.PrefixDelegation,
       delegatedPrefixLength: 60,
       rangeStartAddress: '2001:db8::',
@@ -408,7 +411,7 @@ describe('DhcpScopeFormComponent', () => {
 
     expect(scopesApiSpy.apiDhcpScopesPost).toHaveBeenCalledWith(
       jasmine.objectContaining({
-        dhcpScopeWriteRequest: jasmine.objectContaining({
+        body: jasmine.objectContaining({
           kind: 'PrefixDelegation',
           delegatedPrefixLength: 60,
           excludedRanges: [],
@@ -445,9 +448,17 @@ describe('DhcpScopeFormComponent', () => {
     await TestBed.configureTestingModule({
       imports: [DhcpScopeFormComponent],
       providers: [
+        { provide: DhcpOptionCatalogService, useValue: { apiDhcpOptionCatalogGet: () => of([]) } },
         provideRouter([]),
         { provide: DhcpScopesService, useValue: scopesApiSpy },
         { provide: ZonesService, useValue: zonesApiSpy },
+        {
+          provide: DhcpScopeCustomOptionsService,
+          useValue: {
+            apiDhcpScopesScopeIdCustomOptionsGet: () =>
+              of({ items: [], skip: 0, take: 500, totalCount: 0 }),
+          },
+        },
         { provide: NotificationService, useValue: notificationSpy },
         {
           provide: ActivatedRoute,
@@ -461,6 +472,7 @@ describe('DhcpScopeFormComponent', () => {
     await flushMicrotasks();
     fixture.detectChanges();
 
+    expect(fixture.componentInstance.errorMessage()).toBeNull();
     expect(fixture.componentInstance.showKindField()).toBeTrue();
     expect(fixture.componentInstance.showDelegatedPrefixLengthField()).toBeTrue();
     expect(fixture.componentInstance.form.controls.kind.value).toBe('PrefixDelegation');
@@ -480,7 +492,7 @@ describe('DhcpScopeFormComponent', () => {
       code: 6,
       name: 'Domain Name Server',
       description: 'DNS servers available to the client.',
-      valueType: DhcpOptionValueTypeEnum.Ipv4AddressList,
+      valueType: DhcpOptionValueTypeEnum.IPv4AddressList,
       isServerAddressEligible: true,
     };
 
@@ -607,7 +619,7 @@ describe('DhcpScopeFormComponent', () => {
 
       expect(fixture.componentInstance.options.at(0).controls.optionTag.value).toBe(6);
       expect(fixture.componentInstance.optionRowViewState()[0]).toEqual({
-        valueType: DhcpOptionValueTypeEnum.Ipv4AddressList,
+        valueType: DhcpOptionValueTypeEnum.IPv4AddressList,
         isServerAddressEligible: true,
       });
     });
@@ -631,7 +643,7 @@ describe('DhcpScopeFormComponent', () => {
       expect(customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsPost).toHaveBeenCalledWith(
         jasmine.objectContaining({
           scopeId: 'scope-1',
-          dhcpScopeCustomOptionWriteRequest: jasmine.objectContaining({
+          body: jasmine.objectContaining({
             optionTag: 6,
             valueHex: 'C0A80101',
             valueSource: 'Custom',
@@ -652,13 +664,15 @@ describe('DhcpScopeFormComponent', () => {
       fixture.componentInstance.addOptionRow();
       fixture.componentInstance.options.at(0).controls.catalogSelection.setValue('6');
       fixture.componentInstance.onOptionCatalogSelectionChange(0);
-      fixture.componentInstance.options.at(0).controls.valueSource.setValue('ServerAddress');
+      fixture.componentInstance.options
+        .at(0)
+        .controls.valueSource.setValue(DhcpOptionValueSourceEnum.ServerAddress);
 
       await fixture.componentInstance.save();
 
       expect(customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsPost).toHaveBeenCalledWith(
         jasmine.objectContaining({
-          dhcpScopeCustomOptionWriteRequest: jasmine.objectContaining({
+          body: jasmine.objectContaining({
             optionTag: 6,
             valueHex: '',
             valueSource: 'ServerAddress',
@@ -699,7 +713,7 @@ describe('DhcpScopeFormComponent', () => {
       expect(tagControl.valid).toBeTrue();
 
       fixture.componentInstance.form.controls.protocolVersion.setValue(
-        InternetProtocolVersionEnum.Ipv6,
+        InternetProtocolVersionEnum.IPv6,
       );
       tagControl.setValue(255);
       expect(tagControl.valid).toBeTrue();
@@ -739,7 +753,7 @@ describe('DhcpScopeFormComponent', () => {
       expect(errorText()).toBeNull();
       expect(hasLengthHint()).toBeFalse();
 
-      component.form.controls.protocolVersion.setValue(InternetProtocolVersionEnum.Ipv6);
+      component.form.controls.protocolVersion.setValue(InternetProtocolVersionEnum.IPv6);
       refresh();
       tag.setValue(2);
       refresh();
@@ -761,7 +775,7 @@ describe('DhcpScopeFormComponent', () => {
       expect(component.optionHint(150)).toContain('RFC 5859');
       expect(component.optionHint(6)).toBeNull();
 
-      component.form.controls.protocolVersion.setValue(InternetProtocolVersionEnum.Ipv6);
+      component.form.controls.protocolVersion.setValue(InternetProtocolVersionEnum.IPv6);
       expect(component.optionHint(66)).toBeNull();
     });
 
@@ -793,7 +807,7 @@ describe('DhcpScopeFormComponent', () => {
               code: 3,
               name: 'Router',
               description: '',
-              valueType: DhcpOptionValueTypeEnum.Ipv4AddressList,
+              valueType: DhcpOptionValueTypeEnum.IPv4AddressList,
               isServerAddressEligible: true,
             },
           ]),
@@ -823,7 +837,7 @@ describe('DhcpScopeFormComponent', () => {
       expect(customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsIdPut).toHaveBeenCalledWith(
         jasmine.objectContaining({
           id: 'odd',
-          dhcpScopeCustomOptionWriteRequest: jasmine.objectContaining({
+          body: jasmine.objectContaining({
             optionTag: 3,
             valueHex: '0102',
           }),
@@ -900,7 +914,7 @@ describe('DhcpScopeFormComponent', () => {
 
       const posts = customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsPost;
       expect(posts).toHaveBeenCalledTimes(3);
-      expect(posts.calls.argsFor(2)[0].dhcpScopeCustomOptionWriteRequest.optionTag).toBe(201);
+      expect(posts.calls.argsFor(2)[0].body.optionTag).toBe(201);
       expect(customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsIdPut).toHaveBeenCalledTimes(1);
       expect(customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsIdPut).toHaveBeenCalledWith(
         jasmine.objectContaining({ scopeId: 'scope-9', id: 'option-a' }),

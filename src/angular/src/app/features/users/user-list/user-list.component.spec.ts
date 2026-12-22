@@ -92,7 +92,7 @@ describe('UserListComponent', () => {
 
     expect(usersApiSpy.apiUsersIdPut).toHaveBeenCalledWith({
       id: 'user-1',
-      updateUserRequest: { displayName: 'J Smith', email: 'jsmith@example.com', isDisabled: true },
+      body: { displayName: 'J Smith', email: 'jsmith@example.com', isDisabled: true },
     });
     expect(usersApiSpy.apiUsersGet).toHaveBeenCalledTimes(2);
     expect(notificationSpy.success).toHaveBeenCalled();

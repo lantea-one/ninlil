@@ -223,8 +223,10 @@ describe('BackupComponent', () => {
     await restorePromise;
 
     expect(backupApiSpy.apiBackupRestorePost).toHaveBeenCalledWith({
-      archive: archiveFile,
-      passphrase: 'a-strong-test-passphrase',
+      body: {
+        archive: archiveFile,
+        passphrase: 'a-strong-test-passphrase',
+      },
     });
     expect(component.lastRestoreSummary()?.totalEntitiesImported).toBe(3);
     expect(component.restoredEntityCounts()).toEqual([
@@ -253,8 +255,10 @@ describe('BackupComponent', () => {
     await restorePromise;
 
     expect(backupApiSpy.apiBackupRestorePost).toHaveBeenCalledWith({
-      archive: archiveFile,
-      passphrase: '',
+      body: {
+        archive: archiveFile,
+        passphrase: '',
+      },
     });
     expect(component.lastRestoreSummary()?.totalEntitiesImported).toBe(1);
   });

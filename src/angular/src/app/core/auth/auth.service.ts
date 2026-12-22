@@ -76,7 +76,7 @@ export class AuthService {
   async login(userName: string, password: string, rememberMe = false): Promise<LoginOutcome> {
     const response = await firstValueFrom(
       this.authApi.apiAuthLoginPost({
-        loginRequest: {
+        body: {
           userName,
           password,
           rememberMe,
@@ -105,7 +105,7 @@ export class AuthService {
   ): Promise<void> {
     const response = await firstValueFrom(
       this.authApi.apiAuthLoginTwoFactorPost({
-        twoFactorLoginRequest: {
+        body: {
           mfaToken,
           code,
           provider,
@@ -137,9 +137,7 @@ export class AuthService {
       try {
         for (let attempt = 0; attempt < 2; attempt++) {
           try {
-            const result = await firstValueFrom(
-              this.authApi.apiAuthRefreshPost({ refreshRequest: {} }),
-            );
+            const result = await firstValueFrom(this.authApi.apiAuthRefreshPost({ body: {} }));
             this.applyAccessToken(result.accessToken ?? null);
             return true;
           } catch (error) {
@@ -179,7 +177,7 @@ export class AuthService {
     this.clearSession();
 
     try {
-      await firstValueFrom(this.authApi.apiAuthLogoutPost({ refreshRequest: {} }));
+      await firstValueFrom(this.authApi.apiAuthLogoutPost({ body: {} }));
     } catch {
       // Best effort: the session is already cleared locally.
     }
@@ -220,7 +218,7 @@ export class AuthService {
   async resetPassword(userId: string, token: string, newPassword: string): Promise<void> {
     await firstValueFrom(
       this.authApi.apiAuthResetPasswordPost({
-        confirmPasswordResetRequest: { userId, token, newPassword },
+        body: { userId, token, newPassword },
       }),
     );
   }
@@ -235,7 +233,7 @@ export class AuthService {
   async confirmEmailChange(userId: string, email: string, token: string): Promise<void> {
     await firstValueFrom(
       this.authApi.apiAuthConfirmEmailChangePost({
-        confirmEmailChangeRequest: { userId, email, token },
+        body: { userId, email, token },
       }),
     );
   }
@@ -248,7 +246,7 @@ export class AuthService {
    */
   async forgotPassword(email: string): Promise<string> {
     const result = await firstValueFrom(
-      this.authApi.apiAuthForgotPasswordPost({ forgotPasswordRequest: { email } }),
+      this.authApi.apiAuthForgotPasswordPost({ body: { email } }),
     );
     return result.message ?? '';
   }

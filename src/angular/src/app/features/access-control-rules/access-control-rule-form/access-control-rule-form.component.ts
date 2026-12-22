@@ -106,14 +106,14 @@ export class AccessControlRuleFormComponent implements OnInit {
         await firstValueFrom(
           this.accessControlRulesApi.apiAccessControlRulesIdPut({
             id: this.ruleId,
-            dnsAccessControlRuleWriteRequest: request,
+            body: request,
           }),
         );
         this.notification.success('Rule saved.');
       } else {
         await firstValueFrom(
           this.accessControlRulesApi.apiAccessControlRulesPost({
-            dnsAccessControlRuleWriteRequest: request,
+            body: request,
           }),
         );
         this.notification.success('Rule created.');

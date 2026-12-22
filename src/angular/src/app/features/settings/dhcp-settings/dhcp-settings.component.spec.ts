@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
-import { DhcpSettingsService } from '../../../api-client';
+import { DhcpSettingsService, RaRoutePreferenceEnum } from '../../../api-client';
 import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { DhcpSettingsComponent } from './dhcp-settings.component';
@@ -644,7 +644,7 @@ describe('DhcpSettingsComponent', () => {
     expect(fixture.componentInstance.routes.at(0).value).toEqual({
       prefix: '2001:db8:5::',
       prefixLength: 64,
-      preference: 'High',
+      preference: RaRoutePreferenceEnum.High,
       routeLifetime: '00:30:00',
     });
   });
@@ -659,7 +659,7 @@ describe('DhcpSettingsComponent', () => {
     expect(fixture.componentInstance.routes.at(0).value).toEqual({
       prefix: '',
       prefixLength: 64,
-      preference: 'Medium',
+      preference: RaRoutePreferenceEnum.Medium,
       routeLifetime: '00:30:00',
     });
 
@@ -675,7 +675,7 @@ describe('DhcpSettingsComponent', () => {
     fixture.componentInstance.routes.at(0).patchValue({
       prefix: '2001:db8:6::',
       prefixLength: 48,
-      preference: 'Low',
+      preference: RaRoutePreferenceEnum.Low,
       routeLifetime: '01:00:00',
     });
 

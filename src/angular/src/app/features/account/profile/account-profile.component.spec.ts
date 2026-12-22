@@ -22,7 +22,7 @@ describe('AccountProfileComponent', () => {
     apiUsersMeGet: jasmine.Spy;
     apiUsersMePatch: jasmine.Spy;
     apiUsersMeChangePasswordPost: jasmine.Spy;
-    apiUsersMeEmailPost: jasmine.Spy;
+    apiUsersMeEmailPost$Response: jasmine.Spy;
   };
   let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
   let authServiceSpy: { endSessionAfterSecurityChange: jasmine.Spy };
@@ -41,7 +41,7 @@ describe('AccountProfileComponent', () => {
       'apiUsersMeGet',
       'apiUsersMePatch',
       'apiUsersMeChangePasswordPost',
-      'apiUsersMeEmailPost',
+      'apiUsersMeEmailPost$Response',
     ]);
     notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
     authServiceSpy = jasmine.createSpyObj('AuthService', ['endSessionAfterSecurityChange']);
@@ -183,7 +183,7 @@ describe('AccountProfileComponent', () => {
 
   it('changeEmail() posts the new address and the current password', async () => {
     const fixture = await createComponent();
-    usersApiSpy.apiUsersMeEmailPost.and.returnValue(
+    usersApiSpy.apiUsersMeEmailPost$Response.and.returnValue(
       of(new HttpResponse({ status: 202, body: { confirmationSent: true } })),
     );
     fixture.componentInstance.changeEmailForm.setValue({
@@ -193,17 +193,14 @@ describe('AccountProfileComponent', () => {
 
     await fixture.componentInstance.changeEmail();
 
-    expect(usersApiSpy.apiUsersMeEmailPost).toHaveBeenCalledWith(
-      {
-        changeEmailRequest: { newEmail: 'new@example.com', currentPassword: 'Old-Password-1234!' },
-      },
-      'response',
-    );
+    expect(usersApiSpy.apiUsersMeEmailPost$Response).toHaveBeenCalledWith({
+      body: { newEmail: 'new@example.com', currentPassword: 'Old-Password-1234!' },
+    });
   });
 
   it('changeEmail() on a 202 asks the user to check the inbox and keeps the session', async () => {
     const fixture = await createComponent();
-    usersApiSpy.apiUsersMeEmailPost.and.returnValue(
+    usersApiSpy.apiUsersMeEmailPost$Response.and.returnValue(
       of(new HttpResponse({ status: 202, body: { confirmationSent: true } })),
     );
     fixture.componentInstance.changeEmailForm.setValue({
@@ -223,7 +220,7 @@ describe('AccountProfileComponent', () => {
 
   it('changeEmail() on a 200 signs out with a message and opens the login page', async () => {
     const fixture = await createComponent();
-    usersApiSpy.apiUsersMeEmailPost.and.returnValue(
+    usersApiSpy.apiUsersMeEmailPost$Response.and.returnValue(
       of(new HttpResponse({ status: 200, body: { ...initialProfile, email: 'new@example.com' } })),
     );
     fixture.componentInstance.changeEmailForm.setValue({
@@ -241,7 +238,7 @@ describe('AccountProfileComponent', () => {
 
   it('changeEmail() shows the problem detail of a 400 and stays signed in', async () => {
     const fixture = await createComponent();
-    usersApiSpy.apiUsersMeEmailPost.and.returnValue(
+    usersApiSpy.apiUsersMeEmailPost$Response.and.returnValue(
       throwError(
         () => new HttpErrorResponse({ status: 400, error: { detail: 'The password is wrong.' } }),
       ),
@@ -266,7 +263,7 @@ describe('AccountProfileComponent', () => {
 
     await fixture.componentInstance.changeEmail();
 
-    expect(usersApiSpy.apiUsersMeEmailPost).not.toHaveBeenCalled();
+    expect(usersApiSpy.apiUsersMeEmailPost$Response).not.toHaveBeenCalled();
   });
 
   it('says a link will be sent when the server requires confirmation, and that the change is immediate otherwise', async () => {
@@ -302,7 +299,7 @@ describe('AccountProfileComponent', () => {
     await fixture.componentInstance.changePassword();
 
     expect(usersApiSpy.apiUsersMeChangePasswordPost).toHaveBeenCalledWith({
-      changePasswordRequest: {
+      body: {
         currentPassword: 'Old-Password-1234!',
         newPassword: 'New-Password-5678!',
       },

@@ -115,7 +115,7 @@ export class TsigKeyFormComponent implements OnInit {
         await firstValueFrom(
           this.tsigKeysApi.apiTsigKeysIdPut({
             id: this.keyId,
-            tsigKeyWriteRequest: {
+            body: {
               name: value.name,
               algorithmName: value.algorithmName,
               isDisabled: value.isDisabled,
@@ -128,7 +128,7 @@ export class TsigKeyFormComponent implements OnInit {
       } else {
         const created = await firstValueFrom(
           this.tsigKeysApi.apiTsigKeysPost({
-            tsigKeyCreateRequest: {
+            body: {
               name: value.name,
               algorithmName: value.algorithmName,
               secret: value.secret.trim().length > 0 ? value.secret : null,

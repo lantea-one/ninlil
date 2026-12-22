@@ -6,8 +6,7 @@
 # every release carries. The unit, sysusers entry and environment file come from
 # src/archlinux/common in the checkout.
 #
-# Build needs: the .NET 10 SDK, Node.js with npm, and a Java runtime (the admin console build
-# regenerates its API client with openapi-generator-cli). Downloads go to caches under $srcdir.
+# The build needs the .NET 10 SDK and Node.js with npm. Downloads go to caches under $srcdir.
 
 pkgname=ninlil-git-next
 pkgver=2026.09.24.19.develop.c0ba18f
@@ -17,7 +16,7 @@ arch=('x86_64' 'aarch64')
 url='https://git.lantea.one/lantea-one/ninlil'
 license=('MIT')
 depends=('glibc' 'gcc-libs' 'icu' 'openssl')
-makedepends=('git' 'dotnet-sdk>=10' 'nodejs' 'npm' 'java-runtime')
+makedepends=('git' 'dotnet-sdk>=10' 'nodejs' 'npm')
 optdepends=('msquic>=2.4.20: DNS-over-QUIC transport (older releases abort on some peers)'
             'krb5: GSS-TSIG secure dynamic updates')
 provides=('ninlil')

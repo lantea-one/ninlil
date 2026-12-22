@@ -43,7 +43,8 @@ compute their `pkgver` at build time, so rebuilding picks up new commits without
   `develop` build: the commit's UTC date, its position among that day's commits, and its hash
   (`2026.09.24.3.develop.a1b2c3d`).
 
-They need `dotnet-sdk`, `nodejs`, `npm`, and a Java runtime to build. After changing either one,
+Both need `dotnet-sdk`, `nodejs` and `npm`. The stable package also needs a Java runtime
+when its selected release uses the Java generator. After changing either one,
 regenerate its `.SRCINFO` with `makepkg --printsrcinfo > .SRCINFO`.
 
 ## After installing any of them

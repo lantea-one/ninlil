@@ -123,7 +123,7 @@ export class ClientGroupNetworkFormComponent implements OnInit {
           this.networksApi.apiClientGroupsGroupIdNetworksIdPut({
             groupId: this.groupId,
             id: this.networkId,
-            clientGroupNetworkWriteRequest: request,
+            body: request,
           }),
         );
         this.notification.success('Network saved.');
@@ -131,7 +131,7 @@ export class ClientGroupNetworkFormComponent implements OnInit {
         await firstValueFrom(
           this.networksApi.apiClientGroupsGroupIdNetworksPost({
             groupId: this.groupId,
-            clientGroupNetworkWriteRequest: request,
+            body: request,
           }),
         );
         this.notification.success('Network added.');

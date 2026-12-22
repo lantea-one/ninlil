@@ -1,4 +1,4 @@
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { extractErrorMessage } from './http-error.util';
 
 /**
@@ -10,6 +10,36 @@ describe('extractErrorMessage', () => {
   it('returns a bare JSON string body verbatim (Conflict("...")/BadRequest("..."))', () => {
     const error = new HttpErrorResponse({ error: 'A zone named foo already exists.', status: 409 });
     expect(extractErrorMessage(error)).toBe('A zone named foo already exists.');
+  });
+
+  it('reads validation failures when a request expects an empty success response as text', () => {
+    const error = new HttpErrorResponse({
+      error: JSON.stringify({ detail: 'Validation failed.', errors: { Password: ['Too short.'] } }),
+      headers: new HttpHeaders({ 'Content-Type': 'application/problem+json; charset=utf-8' }),
+      status: 400,
+    });
+    expect(extractErrorMessage(error)).toBe('Too short.');
+  });
+
+  it('reads a JSON detail sent as text without interpreting an ordinary text response', () => {
+    const text = JSON.stringify({ detail: 'That name is in use.' });
+    const response = (type: string) =>
+      new HttpErrorResponse({
+        error: text,
+        headers: new HttpHeaders({ 'Content-Type': type }),
+        status: 409,
+      });
+    expect(extractErrorMessage(response('application/json'))).toBe('That name is in use.');
+    expect(extractErrorMessage(response('text/plain'))).toBe(text);
+  });
+
+  it('keeps a server message intact when the response claims JSON but contains plain text', () => {
+    const error = new HttpErrorResponse({
+      error: 'Server unavailable.',
+      headers: new HttpHeaders({ 'Content-Type': 'application/problem+json' }),
+      status: 503,
+    });
+    expect(extractErrorMessage(error)).toBe('Server unavailable.');
   });
 
   it('joins a field-keyed errors dictionary (a ValidationException carrying multiple failures)', () => {

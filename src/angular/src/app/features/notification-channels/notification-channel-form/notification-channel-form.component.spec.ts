@@ -157,7 +157,7 @@ describe('NotificationChannelFormComponent', () => {
     await component.save();
 
     expect(channelsApiSpy.apiNotificationChannelsPost).toHaveBeenCalledWith({
-      notificationChannelCreateRequest: jasmine.objectContaining({
+      body: jasmine.objectContaining({
         eventTypeNames: ['DhcpLeaseChanged', 'FutureEvent'],
       }),
     });
@@ -186,9 +186,7 @@ describe('NotificationChannelFormComponent', () => {
     expect(fixture.nativeElement.querySelector('#notification-email-recipients')).not.toBeNull();
     await component.save();
 
-    const request =
-      channelsApiSpy.apiNotificationChannelsPost.calls.mostRecent().args[0]
-        .notificationChannelCreateRequest;
+    const request = channelsApiSpy.apiNotificationChannelsPost.calls.mostRecent().args[0].body;
     expect(request).toEqual(
       jasmine.objectContaining({
         kind: 'Email',
@@ -311,7 +309,7 @@ describe('NotificationChannelFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(channelsApiSpy.apiNotificationChannelsPost).toHaveBeenCalledWith({
-      notificationChannelCreateRequest: jasmine.objectContaining({
+      body: jasmine.objectContaining({
         name: 'alert-zone-changes',
         authMode: WebhookAuthModeEnum.Bearer,
         authCredentials: { BearerToken: 'plaintext-token' },

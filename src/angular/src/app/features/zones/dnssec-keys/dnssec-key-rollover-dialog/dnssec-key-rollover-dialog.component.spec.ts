@@ -53,7 +53,7 @@ describe('DnssecKeyRolloverDialogComponent', () => {
     expect(apiSpy.apiZonesZoneIdDnssecKeysIdRollPost).toHaveBeenCalledWith({
       zoneId: 'zone-1',
       id: 'key-1',
-      dnssecKeyRolloverRequest: { keySizeBits: 0 },
+      body: { keySizeBits: 0 },
     });
   });
 
@@ -76,7 +76,7 @@ describe('DnssecKeyRolloverDialogComponent', () => {
     expect(apiSpy.apiZonesZoneIdDnssecKeysIdRollPost).toHaveBeenCalledWith({
       zoneId: 'zone-1',
       id: 'key-1',
-      dnssecKeyRolloverRequest: { algorithm: DnssecAlgorithmEnum.Ed25519, keySizeBits: 0 },
+      body: { algorithm: DnssecAlgorithmEnum.Ed25519, keySizeBits: 0 },
     });
   });
 
@@ -127,7 +127,7 @@ describe('DnssecKeyRolloverDialogComponent', () => {
 
     expect(apiSpy.apiZonesZoneIdDnssecKeysIdRollPost.calls.mostRecent().args[0]).toEqual(
       jasmine.objectContaining({
-        dnssecKeyRolloverRequest: { algorithm: DnssecAlgorithmEnum.Rsasha256, keySizeBits: 4096 },
+        body: { algorithm: DnssecAlgorithmEnum.Rsasha256, keySizeBits: 4096 },
       }),
     );
   });

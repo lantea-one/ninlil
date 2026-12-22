@@ -124,7 +124,7 @@ export class AccountSecurityComponent {
     try {
       await firstValueFrom(
         this.twoFactorApi.apiAuthTwoFactorAuthenticatorEnablePost({
-          twoFactorCodeRequest: { code: this.enableForm.getRawValue().code },
+          body: { code: this.enableForm.getRawValue().code },
         }),
       );
       this.pendingSetup.set(null);
@@ -149,7 +149,7 @@ export class AccountSecurityComponent {
     try {
       await firstValueFrom(
         this.twoFactorApi.apiAuthTwoFactorDisablePost({
-          twoFactorCodeRequest: { code: this.disableForm.getRawValue().code },
+          body: { code: this.disableForm.getRawValue().code },
         }),
       );
       this.disableForm.reset();

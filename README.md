@@ -678,7 +678,6 @@ You need these tools. Check each with the command in the last column; the first 
 |---|---|---|---|
 | [.NET 10 SDK](https://dotnet.microsoft.com/download) | Builds and runs everything under `src/dotnet/` | Version pinned by [`global.json`](./global.json) | `dotnet --version` |
 | [Node.js](https://nodejs.org/) + npm | Builds the Angular admin console | Only needed to build the admin console; the DNS/DHCP engines and REST API build without it | `node --version` |
-| A Java runtime (JRE/JDK) | `@openapitools/openapi-generator-cli` (used to regenerate the Angular app's typed API client from the backend's own OpenAPI spec) wraps the Java-based OpenAPI Generator tool | Only needed when the Angular build runs | `java -version` |
 
 You do **not** need PostgreSQL, MySQL, SQL Server, or MongoDB to get started — the default storage
 engine is SQLite, and the database file is created and migrated automatically on first run.
@@ -7574,7 +7573,7 @@ pre-release versions (`2026.9.24.3-develop-a1b2c3d`) that are removed after 24 h
 The workflows live in [`.forgejo/workflows/`](./.forgejo/workflows/) and select the `asgard-ci`
 runner label for Linux jobs. The runner needs Docker with buildx (and binfmt emulation for the arm64
 builds), `git`, `curl`, and `jq`. Every build and test step runs in a throwaway container of one of
-the toolchains in [`docker/ci.Dockerfile`](./docker/ci.Dockerfile) (.NET SDK; Node.js with Java and
+the toolchains in [`docker/ci.Dockerfile`](./docker/ci.Dockerfile) (.NET SDK; Node.js with
 Chromium; `makepkg`; shellcheck and actionlint; nFPM) with just the checkout mounted, through
 [`.forgejo/scripts/in-container.sh`](./.forgejo/scripts/in-container.sh). The toolchain images are
 tagged `ninlil-builder-<toolchain>:<hash of that file>` and rebuilt from it by every job, so they

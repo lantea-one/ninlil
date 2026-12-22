@@ -214,7 +214,7 @@ export class StorageSettingsComponent implements OnInit {
     try {
       const result = await firstValueFrom(
         this.storageApi.apiStorageSwitchPost({
-          storageEngineSwitchApiRequest: buildStorageSwitchRequest(value),
+          body: buildStorageSwitchRequest(value),
         }),
       );
       this.scheduled.set(result);

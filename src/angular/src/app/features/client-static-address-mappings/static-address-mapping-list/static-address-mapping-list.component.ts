@@ -100,7 +100,7 @@ export class StaticAddressMappingListComponent {
       await firstValueFrom(
         this.mappingsApi.apiClientStaticAddressMappingsIdPut({
           id: mapping.id,
-          dnsClientStaticAddressMappingWriteRequest: {
+          body: {
             cidr: mapping.cidr,
             clientIdentifier: mapping.clientIdentifier,
             protocolVersion: mapping.protocolVersion,

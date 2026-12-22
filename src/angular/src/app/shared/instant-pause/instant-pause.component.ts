@@ -90,13 +90,13 @@ export class InstantPauseComponent implements OnInit {
         ? await firstValueFrom(
             this.clientsApi.apiClientsIdPausePost({
               id: this.clientId,
-              instantPauseRequest: { durationMinutes },
+              body: { durationMinutes },
             }),
           )
         : await firstValueFrom(
             this.clientGroupsApi.apiClientGroupsIdPausePost({
               id: this.clientGroupId ?? '',
-              instantPauseRequest: { durationMinutes },
+              body: { durationMinutes },
             }),
           );
 

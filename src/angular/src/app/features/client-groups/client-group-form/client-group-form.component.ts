@@ -101,14 +101,12 @@ export class ClientGroupFormComponent implements OnInit {
         await firstValueFrom(
           this.clientGroupsApi.apiClientGroupsIdPut({
             id: this.groupId,
-            clientGroupWriteRequest: request,
+            body: request,
           }),
         );
         this.notification.success('Client group saved.');
       } else {
-        await firstValueFrom(
-          this.clientGroupsApi.apiClientGroupsPost({ clientGroupWriteRequest: request }),
-        );
+        await firstValueFrom(this.clientGroupsApi.apiClientGroupsPost({ body: request }));
         this.notification.success('Client group created.');
       }
 

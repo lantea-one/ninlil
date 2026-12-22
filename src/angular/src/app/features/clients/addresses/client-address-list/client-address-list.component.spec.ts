@@ -6,6 +6,7 @@ import {
   ClientAddressDetail,
   ClientAddressesService,
   ClientsService,
+  InternetProtocolVersionEnum,
 } from '../../../../api-client';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { NotificationService } from '../../../../shared/notification/notification.service';
@@ -19,7 +20,7 @@ const IPV4_ADDRESS: ClientAddressDetail = {
   id: 'address-4',
   clientId: 'client-1',
   clientIdentifier: 'b8:27:eb:12:34:56',
-  protocolVersion: 'IPv4',
+  protocolVersion: InternetProtocolVersionEnum.IPv4,
   address: '192.0.2.42',
   firstSeenUtc: '2026-09-10T09:00:00Z',
   // A getter, not a value computed when this file loads: Karma loads every spec file first and
@@ -39,7 +40,7 @@ const IPV6_ADDRESS: ClientAddressDetail = {
   id: 'address-6',
   clientId: 'client-1',
   clientIdentifier: '00:03:00:01:b8:27:eb:12:34:56',
-  protocolVersion: 'IPv6',
+  protocolVersion: InternetProtocolVersionEnum.IPv6,
   address: null,
   firstSeenUtc: '2026-09-11T09:00:00Z',
   lastSeenUtc: null,
@@ -128,14 +129,14 @@ describe('ClientAddressListComponent', () => {
     const component = fixture.componentInstance;
     component.form.setValue({
       clientIdentifier: '  00:03:00:01:aa:bb:cc:dd:ee:ff  ',
-      protocolVersion: 'IPv6',
+      protocolVersion: InternetProtocolVersionEnum.IPv6,
     });
 
     await component.addAddress();
 
     expect(addressesApiSpy.apiClientsClientIdAddressesPost).toHaveBeenCalledWith({
       clientId: 'client-1',
-      clientAddressWriteRequest: {
+      body: {
         clientIdentifier: '00:03:00:01:aa:bb:cc:dd:ee:ff',
         protocolVersion: 'IPv6',
       },

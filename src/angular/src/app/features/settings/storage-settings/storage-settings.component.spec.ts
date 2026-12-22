@@ -170,7 +170,7 @@ describe('StorageSettingsComponent', () => {
     await fixture.componentInstance.switchEngine();
 
     expect(apiSpy.apiStorageSwitchPost).toHaveBeenCalledWith({
-      storageEngineSwitchApiRequest: {
+      body: {
         targetEngine: StorageEngineEnum.PostgreSql,
         postgreSql: {
           host: 'db.example.internal',

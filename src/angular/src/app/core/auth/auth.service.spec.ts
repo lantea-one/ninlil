@@ -21,10 +21,7 @@ function buildAccessToken(permissions: string[]): string {
 }
 
 /**
- * This type describes the hand-written fake for the generated `AuthApiService`. It uses plain
- * spies instead of `jasmine.SpyObj<AuthApiService>` because the generated methods are overloaded
- * per `observe` value, and `SpyObj` picks the widest overload, which rejects a plain `of({ ... })`
- * body with an `HttpEvent<T>` type error.
+ * These spies stand in for the authentication endpoints that issue, refresh and revoke sessions.
  */
 interface FakeAuthApiService {
   apiAuthLoginPost: jasmine.Spy;
@@ -78,7 +75,7 @@ describe('AuthService', () => {
 
     // Every sign-in asks for cookie delivery, so the refresh token never reaches page script.
     expect(authApiSpy.apiAuthLoginPost).toHaveBeenCalledWith({
-      loginRequest: {
+      body: {
         userName: 'someone',
         password: 'password',
         rememberMe: false,
@@ -123,7 +120,7 @@ describe('AuthService', () => {
 
     expect(service.isAuthenticated()).toBeTrue();
     expect(authApiSpy.apiAuthLoginTwoFactorPost).toHaveBeenCalledWith({
-      twoFactorLoginRequest: {
+      body: {
         mfaToken: 'pending-mfa-token',
         code: '123456',
         provider: 'Authenticator',
@@ -144,13 +141,10 @@ describe('AuthService', () => {
     await service.login('someone', 'password', true);
     await service.completeTwoFactorLogin('pending-mfa-token', '123456', 'Authenticator');
 
-    expect(authApiSpy.apiAuthLoginPost.calls.mostRecent().args[0].loginRequest.rememberMe).toBe(
+    expect(authApiSpy.apiAuthLoginPost.calls.mostRecent().args[0].body.rememberMe).toBe(true);
+    expect(authApiSpy.apiAuthLoginTwoFactorPost.calls.mostRecent().args[0].body.rememberMe).toBe(
       true,
     );
-    expect(
-      authApiSpy.apiAuthLoginTwoFactorPost.calls.mostRecent().args[0].twoFactorLoginRequest
-        .rememberMe,
-    ).toBe(true);
   });
 
   it('completes sign-in once a recovery code is redeemed', async () => {
@@ -168,7 +162,7 @@ describe('AuthService', () => {
 
     expect(service.isAuthenticated()).toBeTrue();
     expect(authApiSpy.apiAuthLoginTwoFactorPost).toHaveBeenCalledWith({
-      twoFactorLoginRequest: {
+      body: {
         mfaToken: 'pending-mfa-token',
         code: 'ABCD1234',
         provider: 'RecoveryCode',
@@ -225,7 +219,7 @@ describe('AuthService', () => {
     const refreshed = await service.refresh();
 
     expect(refreshed).toBeTrue();
-    expect(authApiSpy.apiAuthRefreshPost).toHaveBeenCalledWith({ refreshRequest: {} });
+    expect(authApiSpy.apiAuthRefreshPost).toHaveBeenCalledWith({ body: {} });
     expect(service.hasPermission('zones:write')).toBeTrue();
   });
 
@@ -308,7 +302,7 @@ describe('AuthService', () => {
     await service.logout();
 
     expect(service.isAuthenticated()).toBeFalse();
-    expect(authApiSpy.apiAuthLogoutPost).toHaveBeenCalledWith({ refreshRequest: {} });
+    expect(authApiSpy.apiAuthLogoutPost).toHaveBeenCalledWith({ body: {} });
   });
 
   it('logout() still clears the session locally even when the revoke call itself fails', async () => {
@@ -327,7 +321,7 @@ describe('AuthService', () => {
     await service.endSessionAfterSecurityChange('Your password was changed.');
 
     expect(service.isAuthenticated()).toBeFalse();
-    expect(authApiSpy.apiAuthLogoutPost).toHaveBeenCalledWith({ refreshRequest: {} });
+    expect(authApiSpy.apiAuthLogoutPost).toHaveBeenCalledWith({ body: {} });
     expect(service.takeSignInNotice()).toBe('Your password was changed.');
     expect(service.takeSignInNotice()).toBeNull();
   });

@@ -141,6 +141,9 @@ export class QueryLogListComponent {
     'answerCount',
   ];
 
+  /** The query log offers both list actions for each domain. */
+  protected readonly DnsFilterListActionEnum = DnsFilterListActionEnum;
+
   /** Gives each API answer source a concise badge and filter label. */
   private readonly sourceLabels: Record<DnsAnswerSourceEnum, string> = {
     Server: 'Server',
@@ -207,7 +210,7 @@ export class QueryLogListComponent {
     try {
       const result = await firstValueFrom(
         this.filterListEntriesApi.apiFilterListsCustomEntriesPost({
-          customFilterEntryRequest: { domain: entry.queriedName, action },
+          body: { domain: entry.queriedName, action },
         }),
       );
       const listName = result.listName ?? (action === 'Block' ? 'Custom block' : 'Custom allow');

@@ -113,7 +113,7 @@ describe('AccountSecurityComponent', () => {
     await fixture.componentInstance.confirmAuthenticatorSetup();
 
     expect(twoFactorApiSpy.apiAuthTwoFactorAuthenticatorEnablePost).toHaveBeenCalledWith({
-      twoFactorCodeRequest: { code: '123456' },
+      body: { code: '123456' },
     });
     expect(fixture.componentInstance.pendingSetup()).toBeNull();
     // The server ended every session of the account, this one included.
@@ -146,7 +146,7 @@ describe('AccountSecurityComponent', () => {
     await fixture.componentInstance.disable();
 
     expect(twoFactorApiSpy.apiAuthTwoFactorDisablePost).toHaveBeenCalledWith({
-      twoFactorCodeRequest: { code: '123456' },
+      body: { code: '123456' },
     });
     expect(authServiceSpy.endSessionAfterSecurityChange).toHaveBeenCalledWith(
       jasmine.stringContaining('Two-factor authentication is off'),

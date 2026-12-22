@@ -185,7 +185,7 @@ export class CloudProviderCredentialFormComponent implements OnInit {
           await firstValueFrom(
             this.credentialsApi.apiCloudProviderCredentialsIdPut({
               id: this.credentialId,
-              cloudProviderCredentialWriteRequest: {
+              body: {
                 name: value.name,
                 providerType: value.providerType,
                 credentials,
@@ -217,7 +217,7 @@ export class CloudProviderCredentialFormComponent implements OnInit {
 
         const created = await firstValueFrom(
           this.credentialsApi.apiCloudProviderCredentialsPost({
-            cloudProviderCredentialCreateRequest: {
+            body: {
               name: value.name,
               providerType: value.providerType,
               credentials,

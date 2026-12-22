@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/ng-openapi-gen/ng-openapi-gen-schema.json",
+  "input": "openapi/swagger.json",
+  "output": "src/app/api-client",
+  "promises": false,
+  "services": true,
+  "indexFile": true,
+  "enumStyle": "pascal",
+  "skipJsonSuffix": true
+}

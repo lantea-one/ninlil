@@ -123,7 +123,7 @@ export class ClientAddressListComponent {
   /** The add form: the identifier and the protocol (IPv4 MAC or IPv6 DUID) it belongs to. */
   readonly form = this.formBuilder.group({
     clientIdentifier: ['', [Validators.required, clientIdentifierValidator()]],
-    protocolVersion: [InternetProtocolVersionEnum.Ipv4 as InternetProtocolVersionEnum],
+    protocolVersion: [InternetProtocolVersionEnum.IPv4 as InternetProtocolVersionEnum],
   });
 
   constructor() {
@@ -149,7 +149,7 @@ export class ClientAddressListComponent {
       await firstValueFrom(
         this.addressesApi.apiClientsClientIdAddressesPost({
           clientId: this.clientId,
-          clientAddressWriteRequest: {
+          body: {
             clientIdentifier: clientIdentifier.trim(),
             protocolVersion,
           },

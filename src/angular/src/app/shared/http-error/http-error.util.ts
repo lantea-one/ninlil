@@ -14,7 +14,7 @@ import { HttpErrorResponse } from '@angular/common/http';
  *    come first because the matching `detail` is only a generic summary.
  * 2. The `detail` field.
  * 3. The `title` field, when `detail` is empty.
- * 4. A plain string body, which `HttpClient` has already parsed from JSON. Kept as a fallback.
+ * 4. A nonempty text message.
  * 5. No usable body: a fixed message for status 0 (server unreachable), 404 and 409, otherwise
  *    `fallback` with the status code.
  *
@@ -23,7 +23,20 @@ import { HttpErrorResponse } from '@angular/common/http';
 export function extractErrorMessage(error: unknown, fallback = 'Something went wrong.'): string {
   if (!(error instanceof HttpErrorResponse)) return fallback;
 
-  const body: unknown = error.error;
+  // Requests with no success payload use responseType 'text'. Angular also delivers
+  // their validation failures as text, even when the server sends ProblemDetails.
+  let body: unknown = error.error;
+  const mediaType = error.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase();
+  if (
+    typeof body === 'string' &&
+    (mediaType === 'application/json' || mediaType?.endsWith('+json'))
+  ) {
+    try {
+      body = JSON.parse(body);
+    } catch {
+      // Keep a plain server message when the declared content type is wrong.
+    }
+  }
 
   if (body && typeof body === 'object') {
     const problem = body as { detail?: string; title?: string; errors?: Record<string, string[]> };

@@ -82,7 +82,7 @@ describe('AccessControlRuleListComponent', () => {
 
     expect(apiSpy.apiAccessControlRulesIdPut).toHaveBeenCalledWith({
       id: 'rule-1',
-      dnsAccessControlRuleWriteRequest: {
+      body: {
         name: 'Trusted LAN',
         cidr: '192.168.1.0/24',
         capabilities: ['RecursionAccess'],

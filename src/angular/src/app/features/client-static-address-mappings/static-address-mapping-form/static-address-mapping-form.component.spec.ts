@@ -2,7 +2,10 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
-import { DnsClientStaticAddressMappingsService } from '../../../api-client';
+import {
+  DnsClientStaticAddressMappingsService,
+  InternetProtocolVersionEnum,
+} from '../../../api-client';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { StaticAddressMappingFormComponent } from './static-address-mapping-form.component';
 
@@ -94,13 +97,13 @@ describe('StaticAddressMappingFormComponent', () => {
     fixture.componentInstance.form.patchValue({
       cidr: '10.99.0.0/24',
       clientIdentifier: '11:22:33:44:55:66',
-      protocolVersion: 'IPv4',
+      protocolVersion: InternetProtocolVersionEnum.IPv4,
     });
 
     await fixture.componentInstance.save();
 
     expect(apiSpy.apiClientStaticAddressMappingsPost).toHaveBeenCalledWith({
-      dnsClientStaticAddressMappingWriteRequest: {
+      body: {
         cidr: '10.99.0.0/24',
         clientIdentifier: '11:22:33:44:55:66',
         protocolVersion: 'IPv4',
@@ -130,7 +133,7 @@ describe('StaticAddressMappingFormComponent', () => {
 
     expect(apiSpy.apiClientStaticAddressMappingsIdPut).toHaveBeenCalledWith({
       id: 'mapping-1',
-      dnsClientStaticAddressMappingWriteRequest: {
+      body: {
         cidr: '10.99.0.42/32',
         clientIdentifier: 'aa:bb:cc:dd:ee:ff',
         protocolVersion: 'IPv4',

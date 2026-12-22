@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { UsersService } from '../../../api-client';
+import { AdminPasswordResetMode, UsersService } from '../../../api-client';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import {
   ResetPasswordDialogComponent,
@@ -54,7 +54,7 @@ describe('ResetPasswordDialogComponent', () => {
 
     expect(usersApiSpy.apiUsersIdResetPasswordPost).toHaveBeenCalledWith({
       id: 'user-1',
-      adminResetPasswordRequest: { mode: 'AutoGenerate' },
+      body: { mode: 'AutoGenerate' },
     });
     expect(visibleChangeSpy).toHaveBeenCalledWith(false);
     expect(fixture.componentInstance.revealDialogVisible()).toBeTrue();
@@ -65,7 +65,7 @@ describe('ResetPasswordDialogComponent', () => {
 
   it('submit() with the EmailLink mode shows a success notification and emits completed', async () => {
     await createWith();
-    fixture.componentInstance.modeForm.controls.mode.setValue('EmailLink');
+    fixture.componentInstance.modeForm.controls.mode.setValue(AdminPasswordResetMode.EmailLink);
     usersApiSpy.apiUsersIdResetPasswordPost.and.returnValue(
       of({ mode: 'EmailLink', generatedPassword: null }),
     );
@@ -76,7 +76,7 @@ describe('ResetPasswordDialogComponent', () => {
 
     expect(usersApiSpy.apiUsersIdResetPasswordPost).toHaveBeenCalledWith({
       id: 'user-1',
-      adminResetPasswordRequest: { mode: 'EmailLink' },
+      body: { mode: 'EmailLink' },
     });
     expect(notificationSpy.success).toHaveBeenCalledWith(
       'Password reset link sent to jsmith@example.com.',
@@ -87,7 +87,7 @@ describe('ResetPasswordDialogComponent', () => {
 
   it('submit() shows a clear error message on failure -- e.g. SMTP not configured -- and stays open', async () => {
     await createWith();
-    fixture.componentInstance.modeForm.controls.mode.setValue('EmailLink');
+    fixture.componentInstance.modeForm.controls.mode.setValue(AdminPasswordResetMode.EmailLink);
     usersApiSpy.apiUsersIdResetPasswordPost.and.returnValue(
       throwError(
         () => new HttpErrorResponse({ status: 400, error: { detail: 'SMTP is not configured.' } }),

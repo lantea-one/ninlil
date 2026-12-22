@@ -136,7 +136,7 @@ export class DnssecKeyFormComponent implements OnInit {
           this.dnssecKeysApi.apiZonesZoneIdDnssecKeysIdPut({
             zoneId: this.zoneId,
             id: this.keyId,
-            dnssecKeyWriteRequest: {
+            body: {
               isRetired: value.isRetired,
               comments: value.comments.trim().length > 0 ? value.comments : null,
             },
@@ -147,7 +147,7 @@ export class DnssecKeyFormComponent implements OnInit {
         await firstValueFrom(
           this.dnssecKeysApi.apiZonesZoneIdDnssecKeysPost({
             zoneId: this.zoneId,
-            dnssecKeyCreateRequest: {
+            body: {
               role: value.role,
               algorithm: value.algorithm,
               keySizeBits: this.showKeySize() ? value.keySizeBits : 0,

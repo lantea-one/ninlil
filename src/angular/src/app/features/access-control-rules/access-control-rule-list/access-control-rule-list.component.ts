@@ -96,7 +96,7 @@ export class AccessControlRuleListComponent {
       await firstValueFrom(
         this.accessControlRulesApi.apiAccessControlRulesIdPut({
           id: rule.id,
-          dnsAccessControlRuleWriteRequest: {
+          body: {
             name: rule.name,
             cidr: rule.cidr,
             capabilities: rule.capabilities,

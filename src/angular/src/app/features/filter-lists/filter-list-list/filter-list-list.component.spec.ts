@@ -21,8 +21,6 @@ function flushMicrotasks(): Promise<void> {
  * `FilterListsService` and `NotificationService`.
  */
 describe('FilterListListComponent', () => {
-  // A hand-written spy type rather than `jasmine.SpyObj<FilterListsService>`; the AuthService
-  // spec explains why (overloaded generated methods).
   let filterListsApiSpy: {
     apiFilterListsGet: jasmine.Spy;
     apiFilterListsIdPatch: jasmine.Spy;

@@ -154,7 +154,7 @@ describe('ClusterComponent', () => {
     await fixture.componentInstance.join();
 
     expect(clusterApiSpy.apiClusterNodesJoinPost).toHaveBeenCalledWith({
-      clusterJoinRequest: {
+      body: {
         inviteCode: 'ninlil-cluster-invite-1.xyz',
         displayName: 'ninlil-basement',
       },

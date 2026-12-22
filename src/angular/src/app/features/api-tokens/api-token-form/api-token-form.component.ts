@@ -87,7 +87,7 @@ export class ApiTokenFormComponent {
     try {
       const created = await firstValueFrom(
         this.apiTokensApi.apiApiTokensPost({
-          createApiTokenRequest: {
+          body: {
             name: value.name,
             oneTime: value.oneTime,
             expiresAtUtc:

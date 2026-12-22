@@ -137,7 +137,7 @@ describe('DashboardComponent', () => {
     fixture.detectChanges();
 
     expect(filteringApiFake.apiFilteringSettingsPausePost).toHaveBeenCalledWith({
-      filteringPauseRequest: { durationMinutes: 15 },
+      body: { durationMinutes: 15 },
     });
     const countdown: HTMLElement | null = fixture.nativeElement.querySelector('[role="timer"]');
     expect(countdown?.textContent).toContain('15:00');

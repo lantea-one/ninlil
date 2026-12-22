@@ -6,8 +6,8 @@ import { extractErrorMessage } from '../../shared/http-error/http-error.util';
 /**
  * This service downloads a backup archive from `POST /api/backup` with a plain
  * {@link HttpClient} call instead of the generated `BackupService.apiBackupPost`. The OpenAPI
- * document declares no response schema for that endpoint, so the generated method expects JSON
- * and would fail to parse the binary body; this call asks for a `blob`. `authInterceptor` still
+ * document declares no response schema for that endpoint, so the generated method requests text.
+ * This call requests a `blob` to preserve the archive bytes. `authInterceptor` still
  * adds the Bearer token, as it does for every request.
  */
 @Injectable({ providedIn: 'root' })

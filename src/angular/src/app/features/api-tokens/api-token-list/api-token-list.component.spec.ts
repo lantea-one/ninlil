@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { ApiTokensService } from '../../../api-client';
+import { ApiTokenTypeEnum, ApiTokensService } from '../../../api-client';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { ApiTokenListComponent } from './api-token-list.component';
 
@@ -86,7 +86,7 @@ describe('ApiTokenListComponent', () => {
     expect(
       fixture.componentInstance.status({
         ...fixture.componentInstance.tokens()[0],
-        type: 'OneTime',
+        type: ApiTokenTypeEnum.OneTime,
         consumedAtUtc: '2026-02-01T00:00:00Z',
       }),
     ).toBe('Consumed');

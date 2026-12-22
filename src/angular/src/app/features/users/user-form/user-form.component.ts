@@ -132,7 +132,7 @@ export class UserFormComponent implements OnInit {
         await firstValueFrom(
           this.usersApi.apiUsersIdPut({
             id: this.userId,
-            updateUserRequest: {
+            body: {
               displayName: value.displayName,
               email: value.email,
               isDisabled: value.isDisabled,
@@ -143,7 +143,7 @@ export class UserFormComponent implements OnInit {
       } else {
         await firstValueFrom(
           this.usersApi.apiUsersPost({
-            createUserRequest: {
+            body: {
               userName: value.userName,
               password: value.password,
               email: value.email,
@@ -187,7 +187,7 @@ export class UserFormComponent implements OnInit {
         await firstValueFrom(
           this.usersApi.apiUsersIdRolesPost({
             id: this.userId,
-            userRoleAssignmentRequest: { roleName },
+            body: { roleName },
           }),
         );
       } else {
@@ -223,14 +223,14 @@ export class UserFormComponent implements OnInit {
         await firstValueFrom(
           this.usersApi.apiUsersIdPermissionsPost({
             id: this.userId,
-            userPermissionRequest: { permission: event.permission },
+            body: { permission: event.permission },
           }),
         );
       } else {
         await firstValueFrom(
           this.usersApi.apiUsersIdPermissionsDelete({
             id: this.userId,
-            userPermissionRequest: { permission: event.permission },
+            body: { permission: event.permission },
           }),
         );
       }

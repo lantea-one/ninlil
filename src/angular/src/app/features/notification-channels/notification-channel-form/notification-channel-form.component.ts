@@ -348,8 +348,9 @@ export class NotificationChannelFormComponent implements OnInit {
       } else {
         const created = await firstValueFrom(
           this.channelsApi.apiNotificationChannelsPost({
-            notificationChannelCreateRequest: {
+            body: {
               ...body,
+              authCredentials: body.authCredentials ?? undefined,
               kind: this.selectedKind(),
               ...(email
                 ? {}

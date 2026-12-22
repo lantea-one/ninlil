@@ -8,7 +8,6 @@ Check each tool with the command in the last column. The first must print a `10.
 |---|---|---|
 | [.NET 10 SDK](https://dotnet.microsoft.com/download) (the version in `global.json`) | Builds and runs everything under `src/dotnet/` | `dotnet --version` |
 | [Node.js](https://nodejs.org/) and npm | Builds the Angular admin console. Without them the DNS and DHCP engines and the REST API still build | `node --version` |
-| A Java runtime | The OpenAPI generator that builds the console's API client is a Java tool. Needed only when the console builds | `java -version` |
 
 You need no database server. The default storage engine is SQLite, and Ninlil creates and migrates
 the file on first run.

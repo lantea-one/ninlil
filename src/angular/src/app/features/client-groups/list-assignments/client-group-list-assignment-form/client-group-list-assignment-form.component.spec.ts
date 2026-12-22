@@ -114,7 +114,7 @@ describe('ClientGroupListAssignmentFormComponent', () => {
 
     expect(listAssignmentsApiSpy.apiClientGroupsGroupIdListAssignmentsPost).toHaveBeenCalledWith({
       groupId: 'group-1',
-      clientGroupListAssignmentWriteRequest: { listId: 'list-2' },
+      body: { listId: 'list-2' },
     });
     expect(navigateSpy).toHaveBeenCalledWith(['/client-groups', 'group-1', 'list-assignments']);
   });

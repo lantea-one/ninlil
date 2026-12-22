@@ -538,15 +538,11 @@ export class ZoneFormComponent implements OnInit {
 
     try {
       if (this.isEditMode && this.zoneId) {
-        await firstValueFrom(
-          this.zonesApi.apiZonesIdPut({ id: this.zoneId, zoneWriteRequest: request }),
-        );
+        await firstValueFrom(this.zonesApi.apiZonesIdPut({ id: this.zoneId, body: request }));
         this.notification.success('Zone saved.');
         await this.router.navigate(['/zones']);
       } else {
-        const created = await firstValueFrom(
-          this.zonesApi.apiZonesPost({ zoneWriteRequest: request }),
-        );
+        const created = await firstValueFrom(this.zonesApi.apiZonesPost({ body: request }));
         this.notification.success('Zone created. Add its own SOA record to finish setting it up.');
         await this.router.navigate(['/zones', created.id, 'records']);
       }
@@ -675,7 +671,7 @@ export class ZoneFormComponent implements OnInit {
       await firstValueFrom(
         this.zonesApi.apiZonesIdCatalogMembershipPost({
           id: this.zoneId,
-          zoneCatalogMembershipRequest: { catalogZoneId },
+          body: { catalogZoneId },
         }),
       );
       this.memberOfCatalogZoneId.set(catalogZoneId);

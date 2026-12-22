@@ -56,7 +56,7 @@ describe('ZoneFileImportDialogComponent', () => {
     fixture.detectChanges();
     expect(zones.apiZonesIdImportPost).toHaveBeenCalledOnceWith({
       id: 'zone-1',
-      zoneFileImportRequest: {
+      body: {
         text,
         origin: undefined,
         mode: ZoneFileImportMode.Replace,
@@ -75,7 +75,7 @@ describe('ZoneFileImportDialogComponent', () => {
     await component.submit(false);
     expect(zones.apiZonesIdImportPost.calls.mostRecent().args[0]).toEqual({
       id: 'zone-1',
-      zoneFileImportRequest: {
+      body: {
         text,
         origin: undefined,
         mode: ZoneFileImportMode.Replace,
@@ -105,7 +105,7 @@ describe('ZoneFileImportDialogComponent', () => {
     component.setOrigin('example.test.');
     await component.submit(true);
     expect(zones.apiZonesImportPost).toHaveBeenCalledOnceWith({
-      zoneFileImportRequest: {
+      body: {
         text,
         origin: 'example.test.',
         mode: ZoneFileImportMode.Merge,

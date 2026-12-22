@@ -117,7 +117,7 @@ export class AdZoneFormComponent {
     try {
       const created = await firstValueFrom(
         this.templatesApi.apiZonesTemplatesActiveDirectoryPost({
-          activeDirectoryZoneTemplateRequest: request,
+          body: request,
         }),
       );
       this.notification.success('Active Directory zones created.');

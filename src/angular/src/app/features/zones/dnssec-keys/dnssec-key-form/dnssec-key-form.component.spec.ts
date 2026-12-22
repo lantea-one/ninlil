@@ -125,7 +125,7 @@ describe('DnssecKeyFormComponent', () => {
 
     expect(dnssecKeysApiSpy.apiZonesZoneIdDnssecKeysPost).toHaveBeenCalledWith({
       zoneId: 'zone-1',
-      dnssecKeyCreateRequest: jasmine.objectContaining({
+      body: jasmine.objectContaining({
         role: DnssecKeyRoleEnum.Ksk,
         algorithm: DnssecAlgorithmEnum.Ecdsap256Sha256,
         keySizeBits: 0,
@@ -147,7 +147,7 @@ describe('DnssecKeyFormComponent', () => {
 
     expect(dnssecKeysApiSpy.apiZonesZoneIdDnssecKeysPost).toHaveBeenCalledWith({
       zoneId: 'zone-1',
-      dnssecKeyCreateRequest: jasmine.objectContaining({ keySizeBits: 4096 }),
+      body: jasmine.objectContaining({ keySizeBits: 4096 }),
     });
   });
 
@@ -187,7 +187,7 @@ describe('DnssecKeyFormComponent', () => {
     expect(dnssecKeysApiSpy.apiZonesZoneIdDnssecKeysIdPut).toHaveBeenCalledWith({
       zoneId: 'zone-1',
       id: 'key-1',
-      dnssecKeyWriteRequest: { isRetired: true, comments: 'superseded' },
+      body: { isRetired: true, comments: 'superseded' },
     });
     expect(navigateSpy).toHaveBeenCalledWith(['/zones', 'zone-1', 'dnssec-keys']);
   });

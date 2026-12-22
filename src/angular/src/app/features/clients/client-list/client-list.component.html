@@ -188,12 +188,12 @@
                 <c-badge
                   class="protocol-badge"
                   [color]="
-                    address.protocolVersion === InternetProtocolVersionEnum.Ipv6
+                    address.protocolVersion === InternetProtocolVersionEnum.IPv6
                       ? 'primary'
                       : 'dark'
                   "
                   >{{
-                    address.protocolVersion === InternetProtocolVersionEnum.Ipv6 ? 'v6' : 'v4'
+                    address.protocolVersion === InternetProtocolVersionEnum.IPv6 ? 'v6' : 'v4'
                   }}</c-badge
                 >
                 <span class="address-ip">{{ address.address || '—' }}</span>

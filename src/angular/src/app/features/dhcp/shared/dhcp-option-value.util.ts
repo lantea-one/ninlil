@@ -222,19 +222,19 @@ export function encodeDhcpOptionValue(
   const trimmed = rawValue.trim();
 
   switch (valueType) {
-    case DhcpOptionValueTypeEnum.Ipv4Address:
+    case DhcpOptionValueTypeEnum.IPv4Address:
       return bytesToHex(parseIpv4(trimmed));
 
-    case DhcpOptionValueTypeEnum.Ipv4AddressList: {
+    case DhcpOptionValueTypeEnum.IPv4AddressList: {
       const addresses = splitLines(rawValue);
       if (addresses.length === 0) throw new Error('At least one address is required.');
       return addresses.map((address) => bytesToHex(parseIpv4(address))).join('');
     }
 
-    case DhcpOptionValueTypeEnum.Ipv6Address:
+    case DhcpOptionValueTypeEnum.IPv6Address:
       return bytesToHex(parseIpv6(trimmed));
 
-    case DhcpOptionValueTypeEnum.Ipv6AddressList: {
+    case DhcpOptionValueTypeEnum.IPv6AddressList: {
       const addresses = splitLines(rawValue);
       if (addresses.length === 0) throw new Error('At least one address is required.');
       return addresses.map((address) => bytesToHex(parseIpv6(address))).join('');
@@ -279,7 +279,7 @@ export function encodeDhcpOptionValue(
 /**
  * This function decodes a stored `ValueHex` into the display value for `valueType`. It throws,
  * rather than returning a wrong value, when the bytes do not fit the type (e.g. not 4 bytes for
- * {@link DhcpOptionValueTypeEnum.Ipv4Address}); the caller then shows the row as raw hex.
+ * {@link DhcpOptionValueTypeEnum.IPv4Address}); the caller then shows the row as raw hex.
  */
 export function decodeDhcpOptionValue(
   valueType: DhcpOptionValueTypeEnum | null,
@@ -288,11 +288,11 @@ export function decodeDhcpOptionValue(
   const bytes = hexToBytes(valueHex);
 
   switch (valueType) {
-    case DhcpOptionValueTypeEnum.Ipv4Address:
+    case DhcpOptionValueTypeEnum.IPv4Address:
       if (bytes.length !== 4) throw new Error('Expected exactly 4 bytes for an IPv4 address.');
       return formatIpv4(bytes);
 
-    case DhcpOptionValueTypeEnum.Ipv4AddressList: {
+    case DhcpOptionValueTypeEnum.IPv4AddressList: {
       if (bytes.length === 0 || bytes.length % 4 !== 0) {
         throw new Error('Expected a non-empty, 4-byte-aligned IPv4 address list.');
       }
@@ -301,11 +301,11 @@ export function decodeDhcpOptionValue(
       return addresses.join('\n');
     }
 
-    case DhcpOptionValueTypeEnum.Ipv6Address:
+    case DhcpOptionValueTypeEnum.IPv6Address:
       if (bytes.length !== 16) throw new Error('Expected exactly 16 bytes for an IPv6 address.');
       return formatIpv6(bytes);
 
-    case DhcpOptionValueTypeEnum.Ipv6AddressList: {
+    case DhcpOptionValueTypeEnum.IPv6AddressList: {
       if (bytes.length === 0 || bytes.length % 16 !== 0) {
         throw new Error('Expected a non-empty, 16-byte-aligned IPv6 address list.');
       }

@@ -2,7 +2,12 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { DhcpLeaseDetail, DhcpLeasesService, DhcpScopesService } from '../../../../api-client';
+import {
+  DhcpLeaseDetail,
+  DhcpLeasesService,
+  DhcpScopesService,
+  LeaseStateEnum,
+} from '../../../../api-client';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 import { DhcpLeaseListComponent } from './dhcp-lease-list.component';
@@ -294,7 +299,7 @@ describe('DhcpLeaseListComponent', () => {
     await releasePromise;
 
     expect(leasesApiSpy.apiDhcpLeasesIdReleasePost).toHaveBeenCalledWith({ id: 'lease-1' });
-    expect(fixture.componentInstance.leases()[0].state).toBe('Released');
+    expect(fixture.componentInstance.leases()[0].state).toBe(LeaseStateEnum.Released);
     expect(notificationSpy.success).toHaveBeenCalled();
   });
 

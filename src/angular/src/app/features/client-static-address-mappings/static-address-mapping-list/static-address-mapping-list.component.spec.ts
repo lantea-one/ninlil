@@ -82,7 +82,7 @@ describe('StaticAddressMappingListComponent', () => {
 
     expect(apiSpy.apiClientStaticAddressMappingsIdPut).toHaveBeenCalledWith({
       id: 'mapping-1',
-      dnsClientStaticAddressMappingWriteRequest: {
+      body: {
         cidr: '10.99.0.42/32',
         clientIdentifier: 'aa:bb:cc:dd:ee:ff',
         protocolVersion: 'IPv4',

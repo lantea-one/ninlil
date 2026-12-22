@@ -177,7 +177,7 @@ export class ForwarderFormComponent implements OnInit {
       await firstValueFrom(
         this.forwardersApi.apiForwardersIdPut({
           id: this.forwarderId,
-          forwarderWriteRequest: request,
+          body: request,
         }),
       );
       this.notification.success('Forwarder saved.');
@@ -231,9 +231,7 @@ export class ForwarderFormComponent implements OnInit {
       };
 
       try {
-        await firstValueFrom(
-          this.forwardersApi.apiForwardersPost({ forwarderWriteRequest: request }),
-        );
+        await firstValueFrom(this.forwardersApi.apiForwardersPost({ body: request }));
         succeeded.push(line);
       } catch (error) {
         failed.push({

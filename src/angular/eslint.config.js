@@ -11,10 +11,7 @@ const prettierConfig = require('eslint-config-prettier');
 
 module.exports = tseslint.config(
   {
-    // Generated code -- the OpenAPI-generator-produced API client, and every build/coverage
-    // output directory -- is never hand-edited and never linted; regenerating it (`npm run
-    // generate:api`) always overwrites whatever is here, so a lint finding against it would be
-    // both unfixable in place and immediately reintroduced by the next codegen run.
+    // Regeneration and builds replace these files, so lint the sources that produce them.
     ignores: ['dist/**', 'coverage/**', 'src/app/api-client/**', '.angular/**'],
   },
   {

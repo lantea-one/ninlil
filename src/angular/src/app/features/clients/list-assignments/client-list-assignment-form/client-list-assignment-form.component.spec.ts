@@ -114,7 +114,7 @@ describe('ClientListAssignmentFormComponent', () => {
 
     expect(listAssignmentsApiSpy.apiClientsClientIdListAssignmentsPost).toHaveBeenCalledWith({
       clientId: 'client-1',
-      clientListAssignmentWriteRequest: { listId: 'list-2' },
+      body: { listId: 'list-2' },
     });
     expect(navigateSpy).toHaveBeenCalledWith(['/clients', 'client-1', 'list-assignments']);
   });

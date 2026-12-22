@@ -97,7 +97,7 @@ describe('ForwarderFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(forwardersApiSpy.apiForwardersPost).toHaveBeenCalledWith({
-      forwarderWriteRequest: jasmine.objectContaining({
+      body: jasmine.objectContaining({
         name: 'cloudflare',
         definitionString: '203.0.113.5',
       }),
@@ -116,7 +116,7 @@ describe('ForwarderFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(forwardersApiSpy.apiForwardersPost).toHaveBeenCalledWith({
-      forwarderWriteRequest: jasmine.objectContaining({
+      body: jasmine.objectContaining({
         name: 'Cloudflare (Plain)',
         definitionString: '1.1.1.1',
       }),
@@ -156,13 +156,13 @@ describe('ForwarderFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(forwardersApiSpy.apiForwardersPost).toHaveBeenCalledTimes(3);
-    expect(forwardersApiSpy.apiForwardersPost.calls.argsFor(0)[0].forwarderWriteRequest).toEqual(
+    expect(forwardersApiSpy.apiForwardersPost.calls.argsFor(0)[0].body).toEqual(
       jasmine.objectContaining({ name: 'Cloudflare (Plain)', definitionString: '1.1.1.1' }),
     );
-    expect(forwardersApiSpy.apiForwardersPost.calls.argsFor(1)[0].forwarderWriteRequest).toEqual(
+    expect(forwardersApiSpy.apiForwardersPost.calls.argsFor(1)[0].body).toEqual(
       jasmine.objectContaining({ name: 'custom 2', definitionString: '203.0.113.5' }),
     );
-    expect(forwardersApiSpy.apiForwardersPost.calls.argsFor(2)[0].forwarderWriteRequest).toEqual(
+    expect(forwardersApiSpy.apiForwardersPost.calls.argsFor(2)[0].body).toEqual(
       jasmine.objectContaining({ name: 'custom 3', definitionString: '203.0.113.6' }),
     );
     expect(navigateSpy).toHaveBeenCalledWith(['/forwarders']);
@@ -171,8 +171,8 @@ describe('ForwarderFormComponent', () => {
   it('save() in create mode with multiple lines reports a partial failure clearly and keeps only the failed lines for retry', async () => {
     const fixture = await createComponent(null, () => {
       forwardersApiSpy.apiForwardersPost.and.callFake(
-        (args: { forwarderWriteRequest: { definitionString: string } }) =>
-          args.forwarderWriteRequest.definitionString === '203.0.113.5'
+        (args: { body: { definitionString: string } }) =>
+          args.body.definitionString === '203.0.113.5'
             ? throwError(
                 () =>
                   new HttpErrorResponse({
@@ -213,7 +213,7 @@ describe('ForwarderFormComponent', () => {
 
     expect(forwardersApiSpy.apiForwardersIdPut).toHaveBeenCalledWith({
       id: 'forwarder-1',
-      forwarderWriteRequest: jasmine.objectContaining({ name: 'cloudflare' }),
+      body: jasmine.objectContaining({ name: 'cloudflare' }),
     });
     expect(navigateSpy).toHaveBeenCalledWith(['/forwarders']);
   });
@@ -253,8 +253,8 @@ describe('ForwarderFormComponent', () => {
     let failSecond = true;
     const fixture = await createComponent(null, () => {
       forwardersApiSpy.apiForwardersPost.and.callFake(
-        (args: { forwarderWriteRequest: { definitionString: string } }) =>
-          args.forwarderWriteRequest.definitionString === '203.0.113.2' && failSecond
+        (args: { body: { definitionString: string } }) =>
+          args.body.definitionString === '203.0.113.2' && failSecond
             ? throwError(() => new HttpErrorResponse({ status: 500, error: 'boom' }))
             : of({ id: 'created' }),
       );
@@ -272,7 +272,7 @@ describe('ForwarderFormComponent', () => {
 
     expect(forwardersApiSpy.apiForwardersPost).toHaveBeenCalledTimes(1);
     expect(forwardersApiSpy.apiForwardersPost).toHaveBeenCalledWith({
-      forwarderWriteRequest: jasmine.objectContaining({
+      body: jasmine.objectContaining({
         name: 'custom 2',
         definitionString: '203.0.113.2',
       }),
@@ -282,8 +282,8 @@ describe('ForwarderFormComponent', () => {
   it('save() gives a line added before a retry the next unused number', async () => {
     const fixture = await createComponent(null, () => {
       forwardersApiSpy.apiForwardersPost.and.callFake(
-        (args: { forwarderWriteRequest: { definitionString: string } }) =>
-          args.forwarderWriteRequest.definitionString === '203.0.113.2'
+        (args: { body: { definitionString: string } }) =>
+          args.body.definitionString === '203.0.113.2'
             ? throwError(() => new HttpErrorResponse({ status: 500, error: 'boom' }))
             : of({ id: 'created' }),
       );
@@ -300,10 +300,7 @@ describe('ForwarderFormComponent', () => {
 
     const names = forwardersApiSpy.apiForwardersPost.calls
       .allArgs()
-      .map(
-        (args: unknown[]) =>
-          (args[0] as { forwarderWriteRequest: { name: string } }).forwarderWriteRequest.name,
-      );
+      .map((args: unknown[]) => (args[0] as { body: { name: string } }).body.name);
     expect(names).toEqual(['custom 2', 'custom 3']);
   });
 });

@@ -206,11 +206,11 @@ export class DhcpTagRuleFormComponent implements OnInit {
   readonly ruleProtocol = computed(
     () =>
       this.scopes().find((scope) => scope.id === this.selectedScopeId())?.protocolVersion ??
-      InternetProtocolVersionEnum.Ipv4,
+      InternetProtocolVersionEnum.IPv4,
   );
 
   /** Whether the rule is a DHCPv6 rule. */
-  readonly isDhcpv6Rule = computed(() => this.ruleProtocol() === InternetProtocolVersionEnum.Ipv6);
+  readonly isDhcpv6Rule = computed(() => this.ruleProtocol() === InternetProtocolVersionEnum.IPv6);
 
   /** The catalog entries of the rule's protocol, the options the dropdown offers. */
   readonly candidateCatalog = computed(() =>
@@ -274,7 +274,7 @@ export class DhcpTagRuleFormComponent implements OnInit {
     const cleared: string[] = [];
     const controls = this.form.controls;
 
-    if (protocol === InternetProtocolVersionEnum.Ipv6) {
+    if (protocol === InternetProtocolVersionEnum.IPv6) {
       if (controls.relayAgentCircuitIdHex.value !== '') {
         controls.relayAgentCircuitIdHex.setValue('');
         cleared.push('Relay Agent Circuit ID');
@@ -293,7 +293,7 @@ export class DhcpTagRuleFormComponent implements OnInit {
     this.clearedCriteriaHint.set(
       cleared.length === 0
         ? null
-        : `${cleared.join(' and ')} cleared: the ${protocol === InternetProtocolVersionEnum.Ipv6 ? 'DHCPv6' : 'DHCPv4'} rule cannot match on it.`,
+        : `${cleared.join(' and ')} cleared: the ${protocol === InternetProtocolVersionEnum.IPv6 ? 'DHCPv6' : 'DHCPv4'} rule cannot match on it.`,
     );
 
     for (const row of this.options.controls) {
@@ -418,12 +418,12 @@ export class DhcpTagRuleFormComponent implements OnInit {
         await firstValueFrom(
           this.tagRulesApi.apiDhcpTagRulesIdPut({
             id: tagRuleId,
-            dhcpTagRuleWriteRequest: request,
+            body: request,
           }),
         );
       } else {
         const created = await firstValueFrom(
-          this.tagRulesApi.apiDhcpTagRulesPost({ dhcpTagRuleWriteRequest: request }),
+          this.tagRulesApi.apiDhcpTagRulesPost({ body: request }),
         );
         tagRuleId = created.id!;
         // Remember the id before the options are saved: if one fails, a retry must PUT this rule.
@@ -475,22 +475,22 @@ export class DhcpTagRuleFormComponent implements OnInit {
       const [ipv4Entries, ipv6Entries] = await Promise.all([
         firstValueFrom(
           this.optionCatalogApi.apiDhcpOptionCatalogGet({
-            protocolVersion: InternetProtocolVersionEnum.Ipv4,
+            protocolVersion: InternetProtocolVersionEnum.IPv4,
           }),
         ),
         firstValueFrom(
           this.optionCatalogApi.apiDhcpOptionCatalogGet({
-            protocolVersion: InternetProtocolVersionEnum.Ipv6,
+            protocolVersion: InternetProtocolVersionEnum.IPv6,
           }),
         ),
       ]);
 
       this.combinedCatalog.set([
         ...ipv4Entries.map((entry) =>
-          this.toCombinedEntry(InternetProtocolVersionEnum.Ipv4, entry),
+          this.toCombinedEntry(InternetProtocolVersionEnum.IPv4, entry),
         ),
         ...ipv6Entries.map((entry) =>
-          this.toCombinedEntry(InternetProtocolVersionEnum.Ipv6, entry),
+          this.toCombinedEntry(InternetProtocolVersionEnum.IPv6, entry),
         ),
       ]);
     } catch {
@@ -673,7 +673,7 @@ export class DhcpTagRuleFormComponent implements OnInit {
           this.tagRuleOptionsApi.apiDhcpTagRulesTagRuleIdOptionsIdPut({
             tagRuleId,
             id: write.id!,
-            dhcpTagRuleOptionWriteRequest: write.request,
+            body: write.request,
           }),
         );
       } catch (error) {
@@ -686,7 +686,7 @@ export class DhcpTagRuleFormComponent implements OnInit {
         const created = await firstValueFrom(
           this.tagRuleOptionsApi.apiDhcpTagRulesTagRuleIdOptionsPost({
             tagRuleId,
-            dhcpTagRuleOptionWriteRequest: write.request,
+            body: write.request,
           }),
         );
         if (created.id) {

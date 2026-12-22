@@ -169,7 +169,7 @@ export class ClientGroupScheduleFormComponent implements OnInit {
           this.schedulesApi.apiClientGroupsGroupIdSchedulesIdPut({
             groupId: this.groupId,
             id: this.scheduleId,
-            clientGroupScheduleWriteRequest: request,
+            body: request,
           }),
         );
         this.notification.success('Schedule saved.');
@@ -177,7 +177,7 @@ export class ClientGroupScheduleFormComponent implements OnInit {
         await firstValueFrom(
           this.schedulesApi.apiClientGroupsGroupIdSchedulesPost({
             groupId: this.groupId,
-            clientGroupScheduleWriteRequest: request,
+            body: request,
           }),
         );
         this.notification.success('Schedule added.');

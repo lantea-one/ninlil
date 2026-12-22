@@ -373,7 +373,7 @@ describe('LoginComponent', () => {
     await fixture.componentInstance.sendEmailCode();
 
     expect(authApiSpy.apiAuthLoginTwoFactorEmailCodePost).toHaveBeenCalledWith({
-      twoFactorEmailCodeRequest: { mfaToken: 'pending-token' },
+      body: { mfaToken: 'pending-token' },
     });
     expect(fixture.componentInstance.emailCodeState()).toBe('sent');
   });

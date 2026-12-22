@@ -18,8 +18,6 @@ function flushMicrotasks(): Promise<void> {
  * `AuthService.hasPermission` that grants every permission.
  */
 describe('TsigKeyListComponent', () => {
-  // A hand-written spy type rather than `jasmine.SpyObj<TsigKeysService>`; the AuthService spec
-  // explains why (overloaded generated methods).
   let tsigKeysApiSpy: {
     apiTsigKeysGet: jasmine.Spy;
     apiTsigKeysIdPatch: jasmine.Spy;

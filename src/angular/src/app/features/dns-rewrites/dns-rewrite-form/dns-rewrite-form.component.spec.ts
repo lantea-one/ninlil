@@ -92,7 +92,7 @@ describe('DnsRewriteFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(rewritesApiSpy.apiDnsRewritesPost).toHaveBeenCalledWith({
-      dnsRewriteWriteRequest: jasmine.objectContaining({
+      body: jasmine.objectContaining({
         domain: 'host.example.com',
         target: '203.0.113.5',
       }),
@@ -112,7 +112,7 @@ describe('DnsRewriteFormComponent', () => {
 
     expect(rewritesApiSpy.apiDnsRewritesIdPut).toHaveBeenCalledWith({
       id: 'rewrite-1',
-      dnsRewriteWriteRequest: jasmine.objectContaining({ domain: 'host.example.com' }),
+      body: jasmine.objectContaining({ domain: 'host.example.com' }),
     });
     expect(navigateSpy).toHaveBeenCalledWith(['/dns-rewrites']);
   });

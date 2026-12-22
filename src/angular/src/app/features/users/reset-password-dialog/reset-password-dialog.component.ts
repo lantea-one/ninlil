@@ -86,7 +86,7 @@ export class ResetPasswordDialogComponent {
   readonly errorMessage = signal<string | null>(null);
 
   readonly modeForm = this.formBuilder.group({
-    mode: this.formBuilder.control<AdminPasswordResetMode>('AutoGenerate'),
+    mode: this.formBuilder.control<AdminPasswordResetMode>(AdminPasswordResetMode.AutoGenerate),
   });
 
   /** Whether the reveal-once dialog is shown for a generated password. */
@@ -95,8 +95,8 @@ export class ResetPasswordDialogComponent {
   /** The generated password, shown once. */
   readonly revealDialogData = signal<RevealSecretDialogData | null>(null);
 
-  readonly modeAutoGenerate: AdminPasswordResetMode = 'AutoGenerate';
-  readonly modeEmailLink: AdminPasswordResetMode = 'EmailLink';
+  readonly modeAutoGenerate: AdminPasswordResetMode = AdminPasswordResetMode.AutoGenerate;
+  readonly modeEmailLink: AdminPasswordResetMode = AdminPasswordResetMode.EmailLink;
 
   /** This method resets the password with the chosen mode, then shows the password or reports the e-mail. */
   async submit(): Promise<void> {
@@ -110,7 +110,7 @@ export class ResetPasswordDialogComponent {
       const result = await firstValueFrom(
         this.usersApi.apiUsersIdResetPasswordPost({
           id: target.id,
-          adminResetPasswordRequest: { mode: this.modeForm.getRawValue().mode },
+          body: { mode: this.modeForm.getRawValue().mode },
         }),
       );
 

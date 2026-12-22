@@ -16,8 +16,6 @@ function flushMicrotasks(): Promise<void> {
  * `TsigKeysService` and a stubbed route.
  */
 describe('TsigKeyFormComponent', () => {
-  // A hand-written spy type rather than `jasmine.SpyObj<TsigKeysService>`; the AuthService spec
-  // explains why (overloaded generated methods).
   let tsigKeysApiSpy: {
     apiTsigKeysIdGet: jasmine.Spy;
     apiTsigKeysPost: jasmine.Spy;
@@ -106,7 +104,7 @@ describe('TsigKeyFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(tsigKeysApiSpy.apiTsigKeysPost).toHaveBeenCalledWith({
-      tsigKeyCreateRequest: jasmine.objectContaining({ name: 'secondary1', secret: null }),
+      body: jasmine.objectContaining({ name: 'secondary1', secret: null }),
     });
     expect(fixture.componentInstance.revealDialogVisible()).toBeTrue();
     expect(fixture.componentInstance.revealDialogData()).toEqual(
@@ -146,7 +144,7 @@ describe('TsigKeyFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(tsigKeysApiSpy.apiTsigKeysPost).toHaveBeenCalledWith({
-      tsigKeyCreateRequest: jasmine.objectContaining({ secret: 'Y2FsbGVyLXN1cHBsaWVk' }),
+      body: jasmine.objectContaining({ secret: 'Y2FsbGVyLXN1cHBsaWVk' }),
     });
   });
 
@@ -163,7 +161,7 @@ describe('TsigKeyFormComponent', () => {
 
     expect(tsigKeysApiSpy.apiTsigKeysIdPut).toHaveBeenCalledWith({
       id: 'key-1',
-      tsigKeyWriteRequest: {
+      body: {
         name: 'secondary1',
         algorithmName: 'hmac-sha256',
         isDisabled: true,

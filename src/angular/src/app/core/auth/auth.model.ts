@@ -1,6 +1,6 @@
 /**
  * This file holds the shapes the app's auth layer passes around internally. They are not wire
- * types; those (`LoginRequest`, `LoginResponse`, ...) are generated under `../../api-client/model`.
+ * types; those (`LoginRequest`, `LoginResponse`, ...) are generated under `../../api-client/models`.
  */
 
 /**
