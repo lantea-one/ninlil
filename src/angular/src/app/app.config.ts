@@ -8,7 +8,6 @@ import { provideAnimationsAsync } from '@angular/platform-browser/animations/asy
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { provideApiConfiguration } from './api-client';
-import { provideApi } from './api-client-legacy';
 import { authInterceptor } from './core/auth/auth.interceptor';
 import { AuthService } from './core/auth/auth.service';
 import { BrandingService } from './core/branding/branding.service';
@@ -26,9 +25,8 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes),
     provideAnimationsAsync(),
     provideHttpClient(withInterceptors([authInterceptor])),
-    // Both clients send requests to the origin serving the console.
+    // Use the origin serving the console for all API requests.
     provideApiConfiguration(''),
-    provideApi(''),
     provideCoreUiIcons(),
     // Restore the session from the refresh cookie first (see AuthService.restoreSession), then
     // load the user's appearance preference and the site title. Both need the restored session,

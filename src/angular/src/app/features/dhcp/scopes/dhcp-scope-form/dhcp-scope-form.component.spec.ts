@@ -452,6 +452,13 @@ describe('DhcpScopeFormComponent', () => {
         provideRouter([]),
         { provide: DhcpScopesService, useValue: scopesApiSpy },
         { provide: ZonesService, useValue: zonesApiSpy },
+        {
+          provide: DhcpScopeCustomOptionsService,
+          useValue: {
+            apiDhcpScopesScopeIdCustomOptionsGet: () =>
+              of({ items: [], skip: 0, take: 500, totalCount: 0 }),
+          },
+        },
         { provide: NotificationService, useValue: notificationSpy },
         {
           provide: ActivatedRoute,
@@ -465,6 +472,7 @@ describe('DhcpScopeFormComponent', () => {
     await flushMicrotasks();
     fixture.detectChanges();
 
+    expect(fixture.componentInstance.errorMessage()).toBeNull();
     expect(fixture.componentInstance.showKindField()).toBeTrue();
     expect(fixture.componentInstance.showDelegatedPrefixLengthField()).toBeTrue();
     expect(fixture.componentInstance.form.controls.kind.value).toBe('PrefixDelegation');

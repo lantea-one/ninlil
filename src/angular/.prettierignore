@@ -3,7 +3,6 @@
 dist/
 coverage/
 src/app/api-client/
-src/app/api-client-legacy/
 openapi/swagger.json
 .angular/
 package-lock.json

@@ -58,6 +58,12 @@ outside Forgejo.
 
 ### Removed
 
+**Building the admin console from source no longer requires Java.** Node.js and npm
+generate the TypeScript client from the committed OpenAPI snapshot. The development
+Arch package also drops its Java build dependency.
+[Build and run from source](./README.md#build-and-run-from-source)
+([#202](https://git.lantea.one/lantea-one/ninlil/issues/202)).
+
 **The notification channels API replaces `/api/webhooks` without an alias.** Update callers to
 `/api/notification-channels` and use `/{id}/deliveries` for history. Read the created ID from
 `channel.id`. The console moves from `/webhooks` to `/notification-channels`.
