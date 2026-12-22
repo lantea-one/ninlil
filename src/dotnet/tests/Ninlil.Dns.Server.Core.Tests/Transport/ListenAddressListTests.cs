@@ -10,6 +10,9 @@ namespace Ninlil.Dns.Server.Core.Tests.Transport;
 /// </summary>
 public class ListenAddressListTests
 {
+    /// <summary>
+    ///     Absent or blank configuration yields no explicit address tokens.
+    /// </summary>
     [Theory]
     [InlineData(null)]
     [InlineData("")]
@@ -18,6 +21,10 @@ public class ListenAddressListTests
     public void Split_OfNothing_IsEmpty(string configured) =>
         Assert.Empty(ListenAddressList.Split(configured));
 
+    /// <summary>
+    ///     Separators from both list-style and pasted address configuration preserve the intended
+    ///     address order.
+    /// </summary>
     [Fact]
     public void Split_AcceptsCommasSemicolonsAndWhitespace()
     {
@@ -28,6 +35,9 @@ public class ListenAddressListTests
         Assert.Equal(["127.0.0.1", "::1", "192.168.1.1", "fd00::1", "0.0.0.0"], entries);
     }
 
+    /// <summary>
+    ///     IPv4 and IPv6 literal text is converted to the corresponding address value.
+    /// </summary>
     [Theory]
     [InlineData("127.0.0.1", "127.0.0.1")]
     [InlineData("0.0.0.0", "0.0.0.0")]
@@ -43,6 +53,10 @@ public class ListenAddressListTests
         Assert.Equal(IPAddress.Parse(expected), address);
     }
 
+    /// <summary>
+    ///     Input beyond plain address syntax is rejected instead of being interpreted as an
+    ///     address plus metadata.
+    /// </summary>
     [Theory]
     [InlineData("")]
     [InlineData("eth0")]
@@ -60,6 +74,9 @@ public class ListenAddressListTests
     public void TryParseAddress_RefusesAnythingButAPlainLiteral(string entry) =>
         Assert.False(ListenAddressList.TryParseAddress(entry, out _));
 
+    /// <summary>
+    ///     The validator returns canonical addresses once each without an error.
+    /// </summary>
     [Fact]
     public void TryValidate_NormalizesAndDropsDuplicates()
     {
@@ -75,6 +92,9 @@ public class ListenAddressListTests
         Assert.Equal([IPAddress.Loopback, IPAddress.IPv6Loopback], addresses);
     }
 
+    /// <summary>
+    ///     An empty configured list is the valid representation of binding all interfaces.
+    /// </summary>
     [Fact]
     public void TryValidate_EmptyList_IsValidAndMeansEveryAddress()
     {
@@ -82,6 +102,10 @@ public class ListenAddressListTests
         Assert.Empty(addresses);
     }
 
+    /// <summary>
+    ///     The IPv4 and IPv6 wildcard addresses can coexist because they represent different
+    ///     families.
+    /// </summary>
     [Fact]
     public void TryValidate_BothWildcards_AreAllowedTogether()
     {
@@ -91,6 +115,10 @@ public class ListenAddressListTests
         Assert.Equal([IPAddress.Any, IPAddress.IPv6Any], addresses);
     }
 
+    /// <summary>
+    ///     Validation refuses the list and identifies the malformed entry without returning
+    ///     partial addresses.
+    /// </summary>
     [Fact]
     public void TryValidate_MalformedEntry_NamesTheEntry()
     {
@@ -107,6 +135,10 @@ public class ListenAddressListTests
         Assert.Contains("not a valid IP address", error);
     }
 
+    /// <summary>
+    ///     A specific address and its own family wildcard are rejected as redundant, with both
+    ///     identified.
+    /// </summary>
     [Theory]
     [InlineData("0.0.0.0", "192.168.1.1")]
     [InlineData("::", "fd00::1")]
@@ -121,10 +153,17 @@ public class ListenAddressListTests
         Assert.Contains($"'{wildcard}'", error);
     }
 
+    /// <summary>
+    ///     A wildcard does not make an explicit address from the other family redundant.
+    /// </summary>
     [Fact]
     public void TryValidate_WildcardOfTheOtherFamily_DoesNotCoverAnAddress() =>
         Assert.True(ListenAddressList.TryValidate(["0.0.0.0", "::1"], out _, out _));
 
+    /// <summary>
+    ///     No configured entries enable the all-interfaces default without recording any explicit
+    ///     endpoint.
+    /// </summary>
     [Fact]
     public void Resolve_NothingConfigured_ListensEverywhere()
     {
@@ -135,6 +174,9 @@ public class ListenAddressListTests
         Assert.Empty(resolution.InvalidEntries);
     }
 
+    /// <summary>
+    ///     Runtime resolution retains valid addresses while reporting tokens it cannot use.
+    /// </summary>
     [Fact]
     public void Resolve_SkipsInvalidEntriesAndKeepsTheRest()
     {
@@ -147,6 +189,10 @@ public class ListenAddressListTests
         Assert.Equal(["eth0"], resolution.InvalidEntries);
     }
 
+    /// <summary>
+    ///     Explicit but invalid configuration keeps listening disabled instead of widening the
+    ///     bind.
+    /// </summary>
     [Fact]
     public void Resolve_OnlyInvalidEntries_ListensNowhereRatherThanEverywhere()
     {
@@ -159,6 +205,10 @@ public class ListenAddressListTests
         Assert.Equal(["eth0", "wan0"], resolution.InvalidEntries);
     }
 
+    /// <summary>
+    ///     Resolution records the covered item and keeps only the wildcard and the other family's
+    ///     specific address.
+    /// </summary>
     [Fact]
     public void Resolve_DropsAnAddressItsWildcardAlreadyCovers()
     {
@@ -169,6 +219,9 @@ public class ListenAddressListTests
         Assert.Empty(resolution.InvalidEntries);
     }
 
+    /// <summary>
+    ///     The persisted comma-separated format round-trips both loopback literals.
+    /// </summary>
     [Fact]
     public void Join_WritesTheCommaSeparatedFormResolveReadsBack()
     {

@@ -19,8 +19,14 @@ public sealed class DnsQueryDispatcherOpcodeTests
     /// </summary>
     private sealed class RecordingResolver : IDnsQueryResolver
     {
+        /// <summary>
+        ///     Counts resolution attempts used to prove an opcode was or was not dispatched.
+        /// </summary>
         public int CallCount { get; private set; }
 
+        /// <summary>
+        ///     Records resolution and supplies the fixture response for supported requests.
+        /// </summary>
         public ValueTask<DnsQueryResolution> TryResolveAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default
@@ -46,6 +52,10 @@ public sealed class DnsQueryDispatcherOpcodeTests
     /// </summary>
     private sealed class NoOpEventPublisher : IDnsServerEventPublisher
     {
+        /// <summary>
+        ///     Discards domain events because the tests inspect resolver calls and response
+        ///     messages.
+        /// </summary>
         public void Publish(IDnsServerEvent domainEvent) { }
     }
 
@@ -93,6 +103,10 @@ public sealed class DnsQueryDispatcherOpcodeTests
         Assert.Equal(0, resolver.CallCount);
     }
 
+    /// <summary>
+    ///     Unsupported requests keep the ID, question and opcode in a NotImplemented response
+    ///     without invoking resolution.
+    /// </summary>
     [Theory]
     [InlineData(DnsOpcodeEnum.InverseQuery)]
     [InlineData(DnsOpcodeEnum.Status)]
@@ -114,6 +128,9 @@ public sealed class DnsQueryDispatcherOpcodeTests
         Assert.Equal(0, resolver.CallCount);
     }
 
+    /// <summary>
+    ///     An accepted opcode invokes the fixture resolver and returns its success response.
+    /// </summary>
     [Theory]
     [InlineData(DnsOpcodeEnum.Query)]
     [InlineData(DnsOpcodeEnum.Notify)]
@@ -131,6 +148,10 @@ public sealed class DnsQueryDispatcherOpcodeTests
         Assert.Equal(1, resolver.CallCount);
     }
 
+    /// <summary>
+    ///     An empty inverse query gets a format error without passing a missing question to the
+    ///     resolver.
+    /// </summary>
     [Fact]
     public async Task DispatchAsync_ForAnInverseQueryWithNoQuestion_AnswersFormatError()
     {

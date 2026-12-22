@@ -17,6 +17,9 @@ public class ListenSocketSetTests
 {
     private static readonly TimeSpan NoReplyWindow = TimeSpan.FromMilliseconds(300);
 
+    /// <summary>
+    ///     The default bind uses one dual-mode IPv6 socket on an OS-assigned port.
+    /// </summary>
     [Fact]
     public void NoAddressesConfigured_BindsOneDualStackSocketAsBefore()
     {
@@ -44,6 +47,10 @@ public class ListenSocketSetTests
         }
     }
 
+    /// <summary>
+    ///     A loopback-only UDP bind sees the local probe and ignores datagrams sent to another
+    ///     interface.
+    /// </summary>
     [Fact]
     public void UdpBoundToLoopbackOnly_ReceivesThereButNotOnAnotherLocalAddress()
     {
@@ -79,6 +86,10 @@ public class ListenSocketSetTests
         }
     }
 
+    /// <summary>
+    ///     The TCP listener accepts the bound address but does not accept another address on the
+    ///     same port.
+    /// </summary>
     [Fact]
     public async Task TcpBoundToLoopbackOnly_AcceptsThereButRefusesAnotherLocalAddress()
     {
@@ -111,6 +122,10 @@ public class ListenSocketSetTests
         }
     }
 
+    /// <summary>
+    ///     The independent IPv4 and IPv6 wildcard sockets share a port without an IPv6 dual-mode
+    ///     overlap.
+    /// </summary>
     [Fact]
     public void BothWildcards_BindSideBySideOnTheSamePort()
     {
@@ -147,6 +162,10 @@ public class ListenSocketSetTests
         }
     }
 
+    /// <summary>
+    ///     An invalid token and a nonlocal address are reported while the valid loopback listener
+    ///     stays available.
+    /// </summary>
     [Fact]
     public void AnUnbindableAndAMalformedAddress_AreLoggedAndReportedWhileTheRestServe()
     {
@@ -190,6 +209,10 @@ public class ListenSocketSetTests
         }
     }
 
+    /// <summary>
+    ///     When a wildcard port is occupied, the fixture verifies that any fallback sockets avoid
+    ///     the contested address.
+    /// </summary>
     [Theory]
     [InlineData(ProtocolType.Udp)]
     [InlineData(ProtocolType.Tcp)]
@@ -267,6 +290,10 @@ public class ListenSocketSetTests
         }
     }
 
+    /// <summary>
+    ///     With no usable bind target, the result contains a reported failure and logs that
+    ///     nothing listens.
+    /// </summary>
     [Fact]
     public void NoUsableAddress_BindsNothingAndSaysSo()
     {
@@ -284,6 +311,9 @@ public class ListenSocketSetTests
         Assert.Contains(logger.Errors, message => message.Contains("not listening anywhere"));
     }
 
+    /// <summary>
+    ///     A specific bind redundant with the wildcard is skipped and identified by a warning.
+    /// </summary>
     [Fact]
     public void AnAddressCoveredByItsWildcard_IsNotBoundTwice()
     {
@@ -311,6 +341,10 @@ public class ListenSocketSetTests
         }
     }
 
+    /// <summary>
+    ///     The socket still receives another sender's datagram after sending to an unavailable
+    ///     destination.
+    /// </summary>
     [Fact]
     public async Task UdpSocket_AfterASendToAClosedPort_StillReceivesFromAnotherSender()
     {
@@ -361,6 +395,10 @@ public class ListenSocketSetTests
         }
     }
 
+    /// <summary>
+    ///     The set reports the assigned port after a port-zero bind, while an empty set keeps the
+    ///     zero sentinel.
+    /// </summary>
     [Fact]
     public void BoundPort_AfterBindingPortZero_IsThePortTheSocketGot()
     {
@@ -387,6 +425,10 @@ public class ListenSocketSetTests
         }
     }
 
+    /// <summary>
+    ///     Endpoint resolution uses the default wildcard and otherwise retains valid literals
+    ///     while recording invalid entries.
+    /// </summary>
     [Fact]
     public void ResolveEndpoints_FollowsTheSameRules()
     {
@@ -414,6 +456,10 @@ public class ListenSocketSetTests
         Assert.Equal(["bogus (not an IP address)"], failures);
     }
 
+    /// <summary>
+    ///     Wildcard and loopback endpoints are valid local bind targets while a synthetic
+    ///     unassigned address is not.
+    /// </summary>
     [Fact]
     public void IsAssignedToThisHost_KnowsLoopbackFromAnUnassignedAddress()
     {

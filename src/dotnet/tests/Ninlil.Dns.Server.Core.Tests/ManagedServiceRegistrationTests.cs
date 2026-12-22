@@ -21,15 +21,28 @@ public sealed class ManagedServiceRegistrationTests
     /// </summary>
     private sealed class FakeHostedService : IHostedService
     {
+        /// <summary>
+        ///     Counts calls that reach the wrapped service's start method.
+        /// </summary>
         public int StartCount { get; private set; }
+
+        /// <summary>
+        ///     Counts calls that reach the wrapped service's stop method.
+        /// </summary>
         public int StopCount { get; private set; }
 
+        /// <summary>
+        ///     Records each forwarded start without launching a background worker.
+        /// </summary>
         public Task StartAsync(CancellationToken cancellationToken)
         {
             StartCount++;
             return Task.CompletedTask;
         }
 
+        /// <summary>
+        ///     Records each forwarded stop so the tests can distinguish it from a no-op.
+        /// </summary>
         public Task StopAsync(CancellationToken cancellationToken)
         {
             StopCount++;
@@ -37,6 +50,9 @@ public sealed class ManagedServiceRegistrationTests
         }
     }
 
+    /// <summary>
+    ///     The default state treats an unstarted wrapped service as stopped.
+    /// </summary>
     [Fact]
     public void AFreshRegistrationWithNoIsAlreadyRunningArgument_ReportsNotRunning()
     {
@@ -49,6 +65,9 @@ public sealed class ManagedServiceRegistrationTests
         Assert.False(registration.IsRunning);
     }
 
+    /// <summary>
+    ///     Registration can reflect that its service already runs before it is wrapped.
+    /// </summary>
     [Fact]
     public void ARegistrationConstructedWithIsAlreadyRunningTrue_ReportsRunningImmediately()
     {
@@ -64,6 +83,10 @@ public sealed class ManagedServiceRegistrationTests
         Assert.True(registration.IsRunning);
     }
 
+    /// <summary>
+    ///     Stopping an already-running service reaches its stop method and changes the recorded
+    ///     state.
+    /// </summary>
     [Fact]
     public async Task StopAsync_OnAnAlreadyRunningRegistration_ForwardsToTheWrappedServiceAndFlipsIsRunning()
     {
@@ -81,6 +104,9 @@ public sealed class ManagedServiceRegistrationTests
         Assert.False(registration.IsRunning);
     }
 
+    /// <summary>
+    ///     Starting a stopped service reaches its start method and restores its running state.
+    /// </summary>
     [Fact]
     public async Task StartAsync_AfterStop_ForwardsToTheWrappedServiceAndFlipsIsRunningBack()
     {
@@ -99,6 +125,10 @@ public sealed class ManagedServiceRegistrationTests
         Assert.True(registration.IsRunning);
     }
 
+    /// <summary>
+    ///     The supplied probe controls the reported state even when the initial bookkeeping
+    ///     disagrees.
+    /// </summary>
     [Fact]
     public void ARicherIsRunningProbe_OverridesTheBookkeepingFallbackRegardlessOfIsAlreadyRunning()
     {
@@ -131,9 +161,20 @@ public sealed class ManagedServiceRegistrationTests
         private int executions;
         private int maxConcurrent;
 
+        /// <summary>
+        ///     Counts entries into the worker loop across starts and restarts.
+        /// </summary>
         public int Executions => Volatile.Read(ref executions);
+
+        /// <summary>
+        ///     Tracks the largest number of simultaneous loops observed by the fixture.
+        /// </summary>
         public int MaxConcurrent => Volatile.Read(ref maxConcurrent);
 
+        /// <summary>
+        ///     Keeps each loop running until cancellation so a redundant start would appear in its
+        ///     counters.
+        /// </summary>
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             Interlocked.Increment(ref executions);
@@ -155,6 +196,9 @@ public sealed class ManagedServiceRegistrationTests
         }
     }
 
+    /// <summary>
+    ///     Starting a running service leaves the first worker loop as the only execution.
+    /// </summary>
     [Fact]
     public async Task StartAsync_OnAServiceThatIsRunning_DoesNotStartItAgain()
     {
@@ -175,6 +219,9 @@ public sealed class ManagedServiceRegistrationTests
         await registration.StopAsync(CancellationToken.None);
     }
 
+    /// <summary>
+    ///     Concurrent callers share one start and cannot launch overlapping worker loops.
+    /// </summary>
     [Fact]
     public async Task StartAsync_CalledConcurrently_StartsTheServiceOnce()
     {
@@ -197,6 +244,9 @@ public sealed class ManagedServiceRegistrationTests
         await registration.StopAsync(CancellationToken.None);
     }
 
+    /// <summary>
+    ///     A stop followed by a start adds one execution while keeping the loops disjoint.
+    /// </summary>
     [Fact]
     public async Task StartAsync_AfterStop_StartsTheServiceAgainWithoutTwoLoopsAtOnce()
     {
@@ -224,6 +274,10 @@ public sealed class ManagedServiceRegistrationTests
         await registration.StopAsync(CancellationToken.None);
     }
 
+    /// <summary>
+    ///     A probe reporting failure triggers a replacement loop without leaving the previous
+    ///     instance running.
+    /// </summary>
     [Fact]
     public async Task StartAsync_OnAStartedServiceWhoseProbeSaysDown_StopsThenStartsIt()
     {

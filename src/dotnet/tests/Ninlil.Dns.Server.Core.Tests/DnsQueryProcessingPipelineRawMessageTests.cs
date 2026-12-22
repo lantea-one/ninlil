@@ -27,8 +27,14 @@ public sealed class DnsQueryProcessingPipelineRawMessageTests
     /// </summary>
     private sealed class CapturingResolver : IDnsQueryResolver
     {
+        /// <summary>
+        ///     The dispatched context retained for inspection of the raw packet.
+        /// </summary>
         public DnsQueryContext Context { get; private set; }
 
+        /// <summary>
+        ///     Records the context so the test can inspect the buffer ownership after dispatch.
+        /// </summary>
         public ValueTask<DnsQueryResolution> TryResolveAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default
@@ -55,10 +61,19 @@ public sealed class DnsQueryProcessingPipelineRawMessageTests
     /// </summary>
     private sealed class CapturingSignatureService : IDnsTransactionSignatureService
     {
+        /// <summary>
+        ///     The original wire bytes the signature verifier receives for the request.
+        /// </summary>
         public byte[] RawMessage { get; private set; }
 
+        /// <summary>
+        ///     The byte offset in the request where the verifier finds the parsed TSIG record.
+        /// </summary>
         public int TsigRecordStartOffset { get; private set; }
 
+        /// <summary>
+        ///     Captures the exact request bytes and TSIG offset forwarded by the pipeline.
+        /// </summary>
         public ValueTask<DnsTransactionSignature> VerifyAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default
@@ -76,12 +91,19 @@ public sealed class DnsQueryProcessingPipelineRawMessageTests
             );
         }
 
+        /// <summary>
+        ///     Leaves the response unchanged because this fixture only measures the verify call's
+        ///     inputs.
+        /// </summary>
         public ValueTask<DnsMessage> SignAsync(
             DnsMessage response,
             DnsTransactionSignature signature,
             CancellationToken stoppingToken = default
         ) => ValueTask.FromResult(response);
 
+        /// <summary>
+        ///     Reports no signature overhead because the fixture never appends a signature.
+        /// </summary>
         public int GetSignatureLength(DnsTransactionSignature signature) => 0;
     }
 
@@ -90,6 +112,9 @@ public sealed class DnsQueryProcessingPipelineRawMessageTests
     /// </summary>
     private sealed class NoOpEventPublisher : IDnsServerEventPublisher
     {
+        /// <summary>
+        ///     Ignores domain events to isolate buffer and signature input assertions.
+        /// </summary>
         public void Publish(IDnsServerEvent domainEvent) { }
     }
 
@@ -160,6 +185,10 @@ public sealed class DnsQueryProcessingPipelineRawMessageTests
         await pipeline.DisposeAsync();
     }
 
+    /// <summary>
+    ///     An entire byte array can reach the query context by reference without an intermediate
+    ///     copy.
+    /// </summary>
     [Fact]
     public async Task RawMessage_OfAWholeArrayRequest_IsThatArray()
     {
@@ -171,6 +200,9 @@ public sealed class DnsQueryProcessingPipelineRawMessageTests
         Assert.Same(request, resolver.Context.RawMessage);
     }
 
+    /// <summary>
+    ///     A framed input contributes only the supplied portion of its larger array.
+    /// </summary>
     [Fact]
     public async Task RawMessage_OfASliceOfALargerArray_IsACopyOfTheSlice()
     {
@@ -185,6 +217,9 @@ public sealed class DnsQueryProcessingPipelineRawMessageTests
         Assert.Equal(message, resolver.Context.RawMessage);
     }
 
+    /// <summary>
+    ///     A short view starting at array offset zero still excludes unused trailing bytes.
+    /// </summary>
     [Fact]
     public async Task RawMessage_OfAShortPrefixOfAnArray_IsACopyOfThePrefix()
     {
@@ -199,6 +234,9 @@ public sealed class DnsQueryProcessingPipelineRawMessageTests
         Assert.Equal(message, resolver.Context.RawMessage);
     }
 
+    /// <summary>
+    ///     The signature service gets the received wire buffer and the offset of its TSIG record.
+    /// </summary>
     [Fact]
     public async Task TsigVerification_SeesTheBytesAsReceivedAndTheRecordOffset()
     {

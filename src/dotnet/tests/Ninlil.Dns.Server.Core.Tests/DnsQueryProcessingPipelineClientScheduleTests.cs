@@ -24,11 +24,21 @@ public sealed class DnsQueryProcessingPipelineClientScheduleTests
 {
     private static readonly IPAddress RemoteAddress = IPAddress.Parse("203.0.113.90");
 
+    /// <summary>
+    ///     Returns a supplied answer and counts resolver use so the fixture can observe schedule
+    ///     short-circuiting.
+    /// </summary>
     private sealed class AlwaysAnswerResolver(Func<DnsQueryContext, DnsMessage> buildAnswer)
         : IDnsQueryResolver
     {
+        /// <summary>
+        ///     Counts the queries that reach resolver dispatch.
+        /// </summary>
         public int CallCount { get; private set; }
 
+        /// <summary>
+        ///     Builds the fixture answer for this query and records the dispatch.
+        /// </summary>
         public ValueTask<DnsQueryResolution> TryResolveAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default
@@ -39,8 +49,14 @@ public sealed class DnsQueryProcessingPipelineClientScheduleTests
         }
     }
 
+    /// <summary>
+    ///     Discards pipeline events in tests that only inspect the DNS response.
+    /// </summary>
     private sealed class NoOpEventPublisher : IDnsServerEventPublisher
     {
+        /// <summary>
+        ///     Ignores the event so no subscribers are needed for the fixture.
+        /// </summary>
         public void Publish(IDnsServerEvent domainEvent) { }
     }
 
@@ -52,8 +68,14 @@ public sealed class DnsQueryProcessingPipelineClientScheduleTests
     /// </summary>
     private sealed class CapturingEventPublisher : IDnsServerEventPublisher
     {
+        /// <summary>
+        ///     Contains the answered events used by assertions about blocked responses.
+        /// </summary>
         public List<DnsQueryAnsweredEvent> AnsweredEvents { get; } = [];
 
+        /// <summary>
+        ///     Collects answered events while ignoring other pipeline notifications.
+        /// </summary>
         public void Publish(IDnsServerEvent domainEvent)
         {
             if (domainEvent is DnsQueryAnsweredEvent answered)
@@ -67,6 +89,9 @@ public sealed class DnsQueryProcessingPipelineClientScheduleTests
     private sealed class FixedDecisionScheduleEngine(DnsClientScheduleDecision decision)
         : IDnsClientScheduleEngine
     {
+        /// <summary>
+        ///     Supplies the fixed schedule decision instead of consulting persisted schedules.
+        /// </summary>
         public ValueTask<DnsClientScheduleDecision> EvaluateAsync(
             IPAddress remoteAddress,
             DateTimeOffset nowUtc,
@@ -89,12 +114,18 @@ public sealed class DnsQueryProcessingPipelineClientScheduleTests
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException();
 
+        /// <summary>
+        ///     Supplies the fixture decision for client filtering without a filter repository.
+        /// </summary>
         public ValueTask<DnsFilterDecision> EvaluateClientAsync(
             IPAddress remoteAddress,
             CancellationToken stoppingToken = default,
             string clientId = null
         ) => ValueTask.FromResult(DnsFilterDecision.Allowed);
 
+        /// <summary>
+        ///     Supplies the fixture decision for domain filtering without a filter repository.
+        /// </summary>
         public ValueTask<DnsFilterDecision> EvaluateDomainAsync(
             DnsName queriedName,
             IPAddress remoteAddress,
@@ -102,6 +133,9 @@ public sealed class DnsQueryProcessingPipelineClientScheduleTests
             string clientId = null
         ) => ValueTask.FromResult(DnsFilterDecision.Allowed);
 
+        /// <summary>
+        ///     Supplies the fixture decision for answer filtering without a filter repository.
+        /// </summary>
         public ValueTask<DnsFilterDecision> EvaluateResponseAsync(
             DnsMessage response,
             IPAddress remoteAddress,
@@ -109,6 +143,10 @@ public sealed class DnsQueryProcessingPipelineClientScheduleTests
             string clientId = null
         ) => ValueTask.FromResult(DnsFilterDecision.Allowed);
 
+        /// <summary>
+        ///     Builds the synthetic denial used to verify how the schedule integrates with
+        ///     filtering.
+        /// </summary>
         public DnsMessage BuildDeniedResponse(DnsMessage request) =>
             new()
             {
@@ -197,6 +235,10 @@ public sealed class DnsQueryProcessingPipelineClientScheduleTests
         return ValueTask.CompletedTask;
     }
 
+    /// <summary>
+    ///     Without a schedule engine, a query still reaches ordinary resolution and returns its
+    ///     answer.
+    /// </summary>
     [Fact]
     public async Task ScheduleEngineAbsent_BehavesExactlyAsBeforeThisFeatureExisted()
     {
@@ -226,6 +268,9 @@ public sealed class DnsQueryProcessingPipelineClientScheduleTests
         await pipeline.DisposeAsync();
     }
 
+    /// <summary>
+    ///     A schedule decision allowing the request preserves normal resolver dispatch.
+    /// </summary>
     [Fact]
     public async Task ScheduleEngineAllows_ResolverIsStillReached()
     {
@@ -256,6 +301,10 @@ public sealed class DnsQueryProcessingPipelineClientScheduleTests
         await pipeline.DisposeAsync();
     }
 
+    /// <summary>
+    ///     Without a filter engine to customize the denial, a blocked query receives an NXDOMAIN
+    ///     without invoking the resolver.
+    /// </summary>
     [Fact]
     public async Task ScheduleEngineBlocks_WithNoFilterEngineAvailable_AnswersPlainNxDomainWithoutReachingTheResolver()
     {

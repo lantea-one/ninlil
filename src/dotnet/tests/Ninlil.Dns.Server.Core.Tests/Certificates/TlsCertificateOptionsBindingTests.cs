@@ -13,6 +13,9 @@ namespace Ninlil.Dns.Server.Core.Tests.Certificates;
 /// </summary>
 public sealed class TlsCertificateOptionsBindingTests
 {
+    /// <summary>
+    ///     Binding explicit SAN values preserves their order and leaves out extra defaults.
+    /// </summary>
     [Theory]
     [InlineData("localhost", "dns.example.test")]
     [InlineData("dns.example.test")]
@@ -34,6 +37,9 @@ public sealed class TlsCertificateOptionsBindingTests
         Assert.Equal(saved, options.EffectiveSelfSignedSubjectAlternativeNames);
     }
 
+    /// <summary>
+    ///     Without a saved SAN list the effective subject names consist of localhost.
+    /// </summary>
     [Fact]
     public void EffectiveSelfSignedSubjectAlternativeNames_WithNothingSaved_IsLocalhost()
     {

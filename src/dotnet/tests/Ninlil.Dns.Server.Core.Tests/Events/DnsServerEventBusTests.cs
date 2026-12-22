@@ -83,6 +83,10 @@ public class DnsServerEventBusTests
         );
     }
 
+    /// <summary>
+    ///     One publish delivers once to the local lease subscriber and once to the broker
+    ///     transport.
+    /// </summary>
     [Fact]
     public async Task Publish_WithABrokerTransport_DeliversLocallyExactlyOnce()
     {
@@ -101,6 +105,10 @@ public class DnsServerEventBusTests
         Assert.Single(bus.Transport.PublishedExceptMarker);
     }
 
+    /// <summary>
+    ///     An echoed broker envelope from this instance is ignored rather than reentering either
+    ///     subscriber path.
+    /// </summary>
     [Fact]
     public async Task Publish_WhenTheBrokerEchoesTheOwnEnvelope_StillDeliversExactlyOnce()
     {
@@ -121,6 +129,9 @@ public class DnsServerEventBusTests
         Assert.Empty(bus.Remote.Zones);
     }
 
+    /// <summary>
+    ///     Settings notifications are delivered through the in-process control queue only.
+    /// </summary>
     [Fact]
     public async Task Publish_OfSettingsChanged_IsDeliveredLocallyAndNeverSentToTheBroker()
     {
@@ -135,6 +146,10 @@ public class DnsServerEventBusTests
         Assert.Empty(bus.Transport.PublishedExceptMarker);
     }
 
+    /// <summary>
+    ///     A broker envelope stamped by a different instance reaches remote-aware subscribers and
+    ///     skips local-only handlers.
+    /// </summary>
     [Fact]
     public async Task ReceiveFromBroker_OfAnotherInstancesEvent_ReachesOnlyRemoteAwareSubscribers()
     {
@@ -151,6 +166,9 @@ public class DnsServerEventBusTests
         Assert.Empty(bus.Local.Zones);
     }
 
+    /// <summary>
+    ///     An unstamped envelope is also delivered through remote-aware handlers.
+    /// </summary>
     [Fact]
     public async Task ReceiveFromBroker_OfAnEnvelopeWithNoOrigin_CountsAsRemote()
     {
@@ -167,6 +185,10 @@ public class DnsServerEventBusTests
         Assert.Empty(bus.Local.Zones);
     }
 
+    /// <summary>
+    ///     Unknown event names and broker-delivered settings events never reach either
+    ///     subscription path.
+    /// </summary>
     [Fact]
     public async Task ReceiveFromBroker_OfSettingsOrUnknownNames_CallsNobody()
     {
@@ -233,6 +255,10 @@ public class DnsServerEventBusTests
         Assert.Empty(bus.Local.Settings);
     }
 
+    /// <summary>
+    ///     A failing zone subscriber is identified in diagnostics and cannot stop the following
+    ///     subscriber.
+    /// </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -336,6 +362,10 @@ public class DnsServerEventBusTests
         Assert.Empty(bus.Local.Settings);
     }
 
+    /// <summary>
+    ///     Overflow discards excess query events while delivering the zone change and reporting
+    ///     the count.
+    /// </summary>
     [Fact]
     public async Task Publish_WhenTheQueryQueueOverflows_KeepsControlEventsAndWarnsOnceWithTheCount()
     {
@@ -378,28 +408,63 @@ public class DnsServerEventBusTests
         Assert.Contains("3 query events", warning);
     }
 
+    /// <summary>
+    ///     Records in-process delivery by event type and uses a query marker to observe queue
+    ///     drainage.
+    /// </summary>
     private sealed class LocalSubscriber
         : IDnsServerEventSubscriber<DnsZoneChangedEvent>,
             IDnsServerEventSubscriber<DhcpLeaseChangedEvent>,
             IDnsServerEventSubscriber<ClusterConfigSettingsChangedEvent>,
             IDnsServerEventSubscriber<DnsQueryAnsweredEvent>
     {
+        /// <summary>
+        ///     The synthetic queried name that marks the end of a drain operation.
+        /// </summary>
         public const string MarkerName = "drain-marker.test";
         private TaskCompletionSource _marker = new();
 
+        /// <summary>
+        ///     The zone changes delivered through the local subscription.
+        /// </summary>
         public List<DnsZoneChangedEvent> Zones { get; } = [];
+
+        /// <summary>
+        ///     The lease changes delivered through the local subscription.
+        /// </summary>
         public List<DhcpLeaseChangedEvent> Leases { get; } = [];
+
+        /// <summary>
+        ///     The settings changes delivered through the local control subscription.
+        /// </summary>
         public List<ClusterConfigSettingsChangedEvent> Settings { get; } = [];
+
+        /// <summary>
+        ///     The query outcomes seen by the local subscriber, excluding drain markers.
+        /// </summary>
         public List<DnsQueryAnsweredEvent> Queries { get; } = [];
 
+        /// <summary>
+        ///     Records a zone notification for the local-delivery assertions.
+        /// </summary>
         public ValueTask HandleAsync(DnsZoneChangedEvent e, CancellationToken t) => Add(Zones, e);
 
+        /// <summary>
+        ///     Records a lease notification for duplicate-delivery assertions.
+        /// </summary>
         public ValueTask HandleAsync(DhcpLeaseChangedEvent e, CancellationToken t) =>
             Add(Leases, e);
 
+        /// <summary>
+        ///     Records an in-process settings notification.
+        /// </summary>
         public ValueTask HandleAsync(ClusterConfigSettingsChangedEvent e, CancellationToken t) =>
             Add(Settings, e);
 
+        /// <summary>
+        ///     Records an ordinary query outcome or signals that the drain marker has reached the
+        ///     subscriber.
+        /// </summary>
         public ValueTask HandleAsync(DnsQueryAnsweredEvent e, CancellationToken t)
         {
             if (e.QueriedName == MarkerName)
@@ -411,8 +476,14 @@ public class DnsServerEventBusTests
             return Add(Queries, e);
         }
 
+        /// <summary>
+        ///     Installs a new completion source before the fixture publishes a drain marker.
+        /// </summary>
         public void ArmMarker() => _marker = new TaskCompletionSource();
 
+        /// <summary>
+        ///     Completes when the current drain marker reaches the local subscriber.
+        /// </summary>
         public Task MarkerSeen => _marker.Task;
 
         private static ValueTask Add<T>(List<T> list, T item)
@@ -423,14 +494,27 @@ public class DnsServerEventBusTests
         }
     }
 
+    /// <summary>
+    ///     Captures broker-derived events for comparison against the local-only subscriber.
+    /// </summary>
     private sealed class RemoteSubscriber
         : IDnsServerRemoteEventSubscriber,
             IDnsServerEventSubscriber<DnsZoneChangedEvent>,
             IDnsServerEventSubscriber<ClusterConfigSettingsChangedEvent>
     {
+        /// <summary>
+        ///     Zone notifications received by the remote-aware subscription.
+        /// </summary>
         public List<DnsZoneChangedEvent> Zones { get; } = [];
+
+        /// <summary>
+        ///     Settings notifications received by the remote-aware subscription.
+        /// </summary>
         public List<ClusterConfigSettingsChangedEvent> Settings { get; } = [];
 
+        /// <summary>
+        ///     Records a remote-aware zone notification under the fixture lock.
+        /// </summary>
         public ValueTask HandleAsync(DnsZoneChangedEvent e, CancellationToken t)
         {
             lock (Zones)
@@ -438,6 +522,10 @@ public class DnsServerEventBusTests
             return ValueTask.CompletedTask;
         }
 
+        /// <summary>
+        ///     Records a settings notification if the remote subscription path attempts to deliver
+        ///     one.
+        /// </summary>
         public ValueTask HandleAsync(ClusterConfigSettingsChangedEvent e, CancellationToken t)
         {
             lock (Settings)
@@ -446,9 +534,16 @@ public class DnsServerEventBusTests
         }
     }
 
+    /// <summary>
+    ///     Models a zone subscriber that can fail before returning or after an asynchronous
+    ///     boundary.
+    /// </summary>
     private sealed class ThrowingZoneSubscriber(bool asyncFailure)
         : IDnsServerEventSubscriber<DnsZoneChangedEvent>
     {
+        /// <summary>
+        ///     Raises the selected kind of failure so the test can verify that dispatch continues.
+        /// </summary>
         public async ValueTask HandleAsync(DnsZoneChangedEvent e, CancellationToken t)
         {
             if (!asyncFailure)
@@ -459,15 +554,29 @@ public class DnsServerEventBusTests
         }
     }
 
+    /// <summary>
+    ///     Acts as an in-memory broker that can feed outgoing envelopes back into the receive
+    ///     path.
+    /// </summary>
     private sealed class FakeTransport : IDnsServerEventBrokerTransport
     {
         private readonly TaskCompletionSource<
             Func<DnsServerEventEnvelope, CancellationToken, Task>
         > _callback = new();
 
+        /// <summary>
+        ///     Contains every outgoing envelope recorded by the transport.
+        /// </summary>
         public List<DnsServerEventEnvelope> Published { get; } = [];
+
+        /// <summary>
+        ///     Reports connectivity so event delivery exercises the ordinary broker path.
+        /// </summary>
         public bool IsConnected => true;
 
+        /// <summary>
+        ///     Returns a copy of the captured output with queue-drain markers excluded.
+        /// </summary>
         public DnsServerEventEnvelope[] PublishedExceptMarker
         {
             get
@@ -477,6 +586,9 @@ public class DnsServerEventBusTests
             }
         }
 
+        /// <summary>
+        ///     Captures an outgoing envelope without contacting an external broker.
+        /// </summary>
         public Task PublishAsync(DnsServerEventEnvelope envelope, CancellationToken stoppingToken)
         {
             lock (Published)
@@ -484,6 +596,9 @@ public class DnsServerEventBusTests
             return Task.CompletedTask;
         }
 
+        /// <summary>
+        ///     Registers the callback used by the fixture to inject incoming envelopes.
+        /// </summary>
         public async Task StartConsumingAsync(
             Func<DnsServerEventEnvelope, CancellationToken, Task> onEnvelopeReceived,
             CancellationToken stoppingToken
@@ -498,9 +613,16 @@ public class DnsServerEventBusTests
             catch (OperationCanceledException) { }
         }
 
+        /// <summary>
+        ///     Delivers an envelope to the registered broker callback.
+        /// </summary>
         public async Task PushAsync(DnsServerEventEnvelope envelope) =>
             await (await _callback.Task.WaitAsync(Wait))(envelope, CancellationToken.None);
 
+        /// <summary>
+        ///     Feeds a copy of the recorded outgoing envelopes back to this instance's receive
+        ///     path.
+        /// </summary>
         public async Task EchoAsync()
         {
             DnsServerEventEnvelope[] copy;
@@ -532,6 +654,9 @@ public class DnsServerEventBusTests
             throw new TimeoutException("The broker transport did not receive the drain marker.");
         }
 
+        /// <summary>
+        ///     Waits for enough outgoing envelopes to support the delivery assertion.
+        /// </summary>
         public async Task WaitForPublishedAsync(int count)
         {
             DateTime deadline = DateTime.UtcNow + Wait;
@@ -548,9 +673,16 @@ public class DnsServerEventBusTests
             throw new TimeoutException("The broker transport did not receive the envelope.");
         }
 
+        /// <summary>
+        ///     Completes immediately because the transport holds no external resources.
+        /// </summary>
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
+    /// <summary>
+    ///     Hosts the bus services and both subscriber paths long enough to assert asynchronous
+    ///     delivery.
+    /// </summary>
     private sealed class Bus : IAsyncDisposable
     {
         private readonly ServiceProvider _provider;
@@ -564,16 +696,42 @@ public class DnsServerEventBusTests
             _broker = broker;
         }
 
+        /// <summary>
+        ///     Resolves the publisher that tests call to drive local events.
+        /// </summary>
         public DnsServerEventPublisher Publisher =>
             _provider.GetRequiredService<DnsServerEventPublisher>();
+
+        /// <summary>
+        ///     Resolves the subscriber that observes in-process deliveries.
+        /// </summary>
         public LocalSubscriber Local => _provider.GetRequiredService<LocalSubscriber>();
+
+        /// <summary>
+        ///     Resolves the subscriber that can receive broker events.
+        /// </summary>
         public RemoteSubscriber Remote => _provider.GetRequiredService<RemoteSubscriber>();
+
+        /// <summary>
+        ///     Exposes the in-memory broker used to record or inject envelopes.
+        /// </summary>
         public FakeTransport Transport => _provider.GetRequiredService<FakeTransport>();
+
+        /// <summary>
+        ///     Exposes subscriber faults and other diagnostics recorded by the dispatcher.
+        /// </summary>
         public CapturingLogger<DnsServerEventDispatcher> DispatcherLogger =>
             _provider.GetRequiredService<CapturingLogger<DnsServerEventDispatcher>>();
+
+        /// <summary>
+        ///     Exposes queue overflow diagnostics from the publisher.
+        /// </summary>
         public CapturingLogger<DnsServerEventPublisher> PublisherLogger =>
             _provider.GetRequiredService<CapturingLogger<DnsServerEventPublisher>>();
 
+        /// <summary>
+        ///     Builds the service provider and starts the services selected for the test topology.
+        /// </summary>
         public static async Task<Bus> StartAsync(
             bool broker,
             int capacity = 100,
@@ -660,6 +818,10 @@ public class DnsServerEventBusTests
             return bus;
         }
 
+        /// <summary>
+        ///     Starts dispatch separately so overflow tests can queue events before they are
+        ///     drained.
+        /// </summary>
         public Task StartDispatcherAsync() =>
             StartServiceAsync(_provider.GetRequiredService<DnsServerEventDispatcher>());
 
@@ -718,6 +880,9 @@ public class DnsServerEventBusTests
             }
         }
 
+        /// <summary>
+        ///     Stops and disposes the bus services before disposing the service provider.
+        /// </summary>
         public async ValueTask DisposeAsync()
         {
             foreach (IHostedService service in _services)

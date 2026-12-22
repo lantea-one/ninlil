@@ -20,6 +20,10 @@ public class BrokerEventPublishTests
 {
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(20);
 
+    /// <summary>
+    ///     Publishing stays within the caller's time budget even though the transport blocks
+    ///     synchronously on its own thread.
+    /// </summary>
     [Fact]
     public async Task Publish_WhenTheTransportBlocksSynchronously_ReturnsAtOnce()
     {
@@ -42,6 +46,10 @@ public class BrokerEventPublishTests
         );
     }
 
+    /// <summary>
+    ///     Four hundred concurrent callers produce serialized transport calls with every envelope
+    ///     stamped by the publisher instance.
+    /// </summary>
     [Fact]
     public async Task Publish_FromManyThreads_SendsOneEnvelopeAtATimeStampedWithTheInstanceId()
     {
@@ -69,6 +77,10 @@ public class BrokerEventPublishTests
         );
     }
 
+    /// <summary>
+    ///     A failing broker records one warning for the repeated failures while the publish API
+    ///     remains usable.
+    /// </summary>
     [Fact]
     public async Task Publish_WhenTheTransportAlwaysThrows_NeverThrowsAndWarnsOnce()
     {
@@ -91,6 +103,10 @@ public class BrokerEventPublishTests
         Assert.Single(warnings);
     }
 
+    /// <summary>
+    ///     Overflow bounds broker deliveries without losing local delivery and reports how many
+    ///     broker events were skipped.
+    /// </summary>
     [Fact]
     public async Task Publish_WhenTheBrokerQueueOverflows_KeepsLocalDeliveryAndWarnsWithTheCount()
     {
@@ -122,6 +138,10 @@ public class BrokerEventPublishTests
 
     private static DnsCacheEvictedEvent NewEvent() => new(DateTimeOffset.UtcNow, "test", 1);
 
+    /// <summary>
+    ///     Simulates transport delay, gating and failure while measuring calls made by the
+    ///     asynchronous publisher.
+    /// </summary>
     private sealed class FakeTransport : IDnsServerEventBrokerTransport
     {
         private readonly List<DnsServerEventEnvelope> _envelopes = [];
@@ -129,12 +149,34 @@ public class BrokerEventPublishTests
         private int _concurrency;
         private int _maxConcurrency;
 
+        /// <summary>
+        ///     The duration to block inside a transport call before it returns.
+        /// </summary>
         public TimeSpan BlockFor { get; init; }
+
+        /// <summary>
+        ///     An optional failure the transport raises instead of accepting an envelope.
+        /// </summary>
         public Exception Failure { get; init; }
+
+        /// <summary>
+        ///     Keeps a publish attempt pending until the test permits it to finish.
+        /// </summary>
         public Task Gate { get; init; }
+
+        /// <summary>
+        ///     Reports a connected transport so the publisher exercises its normal delivery path.
+        /// </summary>
         public bool IsConnected => true;
+
+        /// <summary>
+        ///     The largest number of transport publishes in flight at once.
+        /// </summary>
         public int MaxConcurrency => Volatile.Read(ref _maxConcurrency);
 
+        /// <summary>
+        ///     Counts envelopes accepted by the transport fixture.
+        /// </summary>
         public int Count
         {
             get
@@ -144,6 +186,10 @@ public class BrokerEventPublishTests
             }
         }
 
+        /// <summary>
+        ///     Returns a copy of the delivered envelopes for assertions after concurrent
+        ///     publication.
+        /// </summary>
         public DnsServerEventEnvelope[] Envelopes
         {
             get
@@ -153,6 +199,10 @@ public class BrokerEventPublishTests
             }
         }
 
+        /// <summary>
+        ///     Records entry into the transport and applies any configured blocking or failure
+        ///     before collecting the envelope.
+        /// </summary>
         public Task PublishAsync(DnsServerEventEnvelope envelope, CancellationToken stoppingToken)
         {
             int now = Interlocked.Increment(ref _concurrency);
@@ -186,13 +236,24 @@ public class BrokerEventPublishTests
             }
         }
 
+        /// <summary>
+        ///     Completes without a consumer because these tests exercise outgoing publication
+        ///     only.
+        /// </summary>
         public Task StartConsumingAsync(
             Func<DnsServerEventEnvelope, CancellationToken, Task> onEnvelopeReceived,
             CancellationToken stoppingToken
         ) => Task.CompletedTask;
 
+        /// <summary>
+        ///     Waits for the first transport invocation so the fixture can fill or inspect the
+        ///     broker queue.
+        /// </summary>
         public Task WaitForEntryAsync() => _entered.Task.WaitAsync(Wait);
 
+        /// <summary>
+        ///     Waits within the fixture timeout for the expected number of accepted envelopes.
+        /// </summary>
         public async Task WaitForCountAsync(int count)
         {
             DateTime deadline = DateTime.UtcNow + Wait;
@@ -206,17 +267,39 @@ public class BrokerEventPublishTests
             }
         }
 
+        /// <summary>
+        ///     Completes immediately because the fake transport holds no external connection.
+        /// </summary>
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
+    /// <summary>
+    ///     Hosts the publication pump and event publisher with a bounded queue and captured
+    ///     diagnostics.
+    /// </summary>
     private sealed class Harness : IAsyncDisposable
     {
         private BrokerEventPublishService _service;
 
+        /// <summary>
+        ///     The publisher exposed to test calls that simulate event-producing threads.
+        /// </summary>
         public DnsServerEventPublisher Publisher { get; private set; }
+
+        /// <summary>
+        ///     Captures transport warnings emitted by the publication worker.
+        /// </summary>
         public CapturingLogger<BrokerEventPublishService> PumpLogger { get; } = new();
+
+        /// <summary>
+        ///     Captures diagnostics emitted when event publication cannot enqueue broker work.
+        /// </summary>
         public CapturingLogger<DnsServerEventPublisher> PublisherLogger { get; } = new();
 
+        /// <summary>
+        ///     Creates the pump and publisher with the requested queue capacity and starts
+        ///     background delivery.
+        /// </summary>
         public static async Task<Harness> StartAsync(FakeTransport transport, int capacity = 100)
         {
             IOptions<DnsServerEventPublisherOptions> options = Options.Create(
@@ -240,6 +323,10 @@ public class BrokerEventPublishTests
             return harness;
         }
 
+        /// <summary>
+        ///     Stops and disposes the publication service so no blocked callback outlives the
+        ///     test.
+        /// </summary>
         public async ValueTask DisposeAsync()
         {
             await _service.StopAsync(CancellationToken.None);

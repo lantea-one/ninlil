@@ -38,6 +38,10 @@ public class DnsServerEventTypeRegistryTests
         Assert.Null(lease.IpAddress);
     }
 
+    /// <summary>
+    ///     Comparing reflection results against the registry catches both missing and unexpected
+    ///     event types.
+    /// </summary>
     [Fact]
     public void RegisteredTypes_CoverEveryConcreteEventType()
     {
@@ -52,6 +56,9 @@ public class DnsServerEventTypeRegistryTests
         Assert.Equal(AllEventTypes().Count(), DnsServerEventTypeRegistry.RegisteredTypes.Count);
     }
 
+    /// <summary>
+    ///     Every registered event has a unique name that resolves back to the same type.
+    /// </summary>
     [Fact]
     public void GetType_OfEveryName_RoundTripsAndNamesAreUnique()
     {
@@ -67,6 +74,9 @@ public class DnsServerEventTypeRegistryTests
         Assert.Equal(names.Count, names.Distinct(StringComparer.Ordinal).Count());
     }
 
+    /// <summary>
+    ///     Representative existing broker names continue to resolve to their original event types.
+    /// </summary>
     [Theory]
     [InlineData("DnsQueryReceived", typeof(DnsQueryReceivedEvent))]
     [InlineData("DnsQueryAnswered", typeof(DnsQueryAnsweredEvent))]
@@ -85,6 +95,9 @@ public class DnsServerEventTypeRegistryTests
     public void GetType_OfAnExistingName_IsUnchanged(string name, Type expected) =>
         Assert.Equal(expected, DnsServerEventTypeRegistry.GetType(name));
 
+    /// <summary>
+    ///     Settings changes are process-local and never get a broker delivery flag.
+    /// </summary>
     [Fact]
     public void ClusterConfigSettingsChanged_NeverCrossesTheBroker() =>
         Assert.False(
@@ -93,6 +106,9 @@ public class DnsServerEventTypeRegistryTests
                 .HasFlag(DnsServerEventDeliveryFlags.CrossesBroker)
         );
 
+    /// <summary>
+    ///     Only query receive and query answer notifications may be dropped under queue pressure.
+    /// </summary>
     [Fact]
     public void OnlyTheTwoQueryEvents_AreLossy()
     {
@@ -111,6 +127,9 @@ public class DnsServerEventTypeRegistryTests
         Assert.Equal([nameof(DnsQueryAnsweredEvent), nameof(DnsQueryReceivedEvent)], lossy);
     }
 
+    /// <summary>
+    ///     An arbitrary type has no event delivery flags when it is absent from the registry.
+    /// </summary>
     [Fact]
     public void GetDeliveryFlags_OfAnUnknownType_IsNone() =>
         Assert.Equal(

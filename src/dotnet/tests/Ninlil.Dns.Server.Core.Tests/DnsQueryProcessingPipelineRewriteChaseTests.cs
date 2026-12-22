@@ -35,6 +35,9 @@ public sealed class DnsQueryProcessingPipelineRewriteChaseTests
     /// </summary>
     private sealed class CnameRewriteEngine : IDnsRewriteEngine
     {
+        /// <summary>
+        ///     Supplies the synthetic CNAME rewrite for the fixture to follow.
+        /// </summary>
         public ValueTask<DnsMessage> TryBuildResponseAsync(
             DnsMessage request,
             IPAddress remoteAddress = null,
@@ -77,8 +80,15 @@ public sealed class DnsQueryProcessingPipelineRewriteChaseTests
     private sealed class RecordingResolver(Func<DnsQueryContext, DnsQueryResolution> answer)
         : IDnsQueryResolver
     {
+        /// <summary>
+        ///     Contains the contexts of the target lookups the resolver receives.
+        /// </summary>
         public List<DnsQueryContext> Seen { get; } = [];
 
+        /// <summary>
+        ///     Records the internal lookup context and returns the configured outcome for the
+        ///     target.
+        /// </summary>
         public ValueTask<DnsQueryResolution> TryResolveAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default
@@ -105,12 +115,19 @@ public sealed class DnsQueryProcessingPipelineRewriteChaseTests
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException();
 
+        /// <summary>
+        ///     Allows the client through so the test can exercise filtering on the merged answer.
+        /// </summary>
         public ValueTask<DnsFilterDecision> EvaluateClientAsync(
             IPAddress remoteAddress,
             CancellationToken stoppingToken = default,
             string clientId = null
         ) => ValueTask.FromResult(DnsFilterDecision.Allowed);
 
+        /// <summary>
+        ///     Allows the looked-up name through so the fixture can decide whether to block the
+        ///     response.
+        /// </summary>
         public ValueTask<DnsFilterDecision> EvaluateDomainAsync(
             DnsName queriedName,
             IPAddress remoteAddress,
@@ -118,6 +135,9 @@ public sealed class DnsQueryProcessingPipelineRewriteChaseTests
             string clientId = null
         ) => ValueTask.FromResult(DnsFilterDecision.Allowed);
 
+        /// <summary>
+        ///     Applies the configured verdict to the assembled answer.
+        /// </summary>
         public ValueTask<DnsFilterDecision> EvaluateResponseAsync(
             DnsMessage response,
             IPAddress remoteAddress,
@@ -130,6 +150,9 @@ public sealed class DnsQueryProcessingPipelineRewriteChaseTests
                     : DnsFilterDecision.Allowed
             );
 
+        /// <summary>
+        ///     Produces an NXDOMAIN replacement when the response filter refuses the CNAME chain.
+        /// </summary>
         public DnsMessage BuildDeniedResponse(DnsMessage request) =>
             new()
             {
@@ -229,6 +252,9 @@ public sealed class DnsQueryProcessingPipelineRewriteChaseTests
         return reply;
     }
 
+    /// <summary>
+    ///     An A query receives both the local alias and an address from the target lookup.
+    /// </summary>
     [Fact]
     public async Task AQuery_ForACnameRewrite_AnswersTheCnameAndTheTargetsAddress()
     {
@@ -254,6 +280,10 @@ public sealed class DnsQueryProcessingPipelineRewriteChaseTests
         Assert.Equal(AliasName, reply.Questions[0].Name);
     }
 
+    /// <summary>
+    ///     An AAAA question preserves its requested record family when the pipeline resolves the
+    ///     alias target.
+    /// </summary>
     [Fact]
     public async Task AaaaQuery_ForACnameRewrite_AnswersTheCnameAndTheTargetsAddress()
     {
@@ -271,6 +301,10 @@ public sealed class DnsQueryProcessingPipelineRewriteChaseTests
         );
     }
 
+    /// <summary>
+    ///     An authoritative negative target result preserves both the alias and the SOA in the
+    ///     NXDOMAIN response.
+    /// </summary>
     [Fact]
     public async Task AQuery_WhenTheTargetDoesNotExist_AnswersNxDomainWithTheCnameAndTheSoa()
     {
@@ -319,6 +353,10 @@ public sealed class DnsQueryProcessingPipelineRewriteChaseTests
         Assert.Equal(DnsResourceRecordTypeEnum.Soa, reply.AuthorityRecords[0].Type);
     }
 
+    /// <summary>
+    ///     An unhandled target lookup leaves the synthesized alias usable without claiming
+    ///     recursion availability.
+    /// </summary>
     [Fact]
     public async Task AQuery_WhenNoResolverClaimsTheTarget_AnswersTheCnameAloneWithRaClear()
     {
@@ -336,6 +374,10 @@ public sealed class DnsQueryProcessingPipelineRewriteChaseTests
         Assert.False(reply.RecursionAvailable);
     }
 
+    /// <summary>
+    ///     A SERVFAIL target result still returns the local alias and leaves recursion
+    ///     availability clear.
+    /// </summary>
     [Fact]
     public async Task AQuery_WhenTheTargetLookupFailsWithServfail_AnswersTheCnameAloneWithRaClear()
     {
@@ -363,6 +405,10 @@ public sealed class DnsQueryProcessingPipelineRewriteChaseTests
         Assert.False(reply.RecursionAvailable);
     }
 
+    /// <summary>
+    ///     A CNAME question needs only the alias itself, so the pipeline skips the target
+    ///     resolver.
+    /// </summary>
     [Fact]
     public async Task CnameQuery_ForACnameRewrite_AnswersTheCnameAloneAndAsksNoResolver()
     {
@@ -379,6 +425,10 @@ public sealed class DnsQueryProcessingPipelineRewriteChaseTests
         Assert.Empty(resolver.Seen);
     }
 
+    /// <summary>
+    ///     The chase uses the target question and inherited request flags without recording the
+    ///     target as a second client query.
+    /// </summary>
     [Fact]
     public async Task TheLookup_IsInternalCarriesTheTargetAndTheClientsFlags_AndIsLoggedOnce()
     {
@@ -404,6 +454,9 @@ public sealed class DnsQueryProcessingPipelineRewriteChaseTests
         Assert.Equal(2, answered.AnswerCount);
     }
 
+    /// <summary>
+    ///     An answer filter can replace the assembled alias and target records with a denial.
+    /// </summary>
     [Fact]
     public async Task AQuery_WhenTheFilterBlocksTheMergedAnswer_AnswersTheDenial()
     {

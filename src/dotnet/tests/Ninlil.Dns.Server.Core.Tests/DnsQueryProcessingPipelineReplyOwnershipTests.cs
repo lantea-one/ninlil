@@ -31,6 +31,10 @@ public sealed class DnsQueryProcessingPipelineReplyOwnershipTests
     /// </summary>
     private sealed class SharedMessageResolver(DnsMessage shared) : IDnsQueryResolver
     {
+        /// <summary>
+        ///     Supplies the shared response instance to both queries so accidental mutations
+        ///     propagate observably.
+        /// </summary>
         public ValueTask<DnsQueryResolution> TryResolveAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default
@@ -52,12 +56,18 @@ public sealed class DnsQueryProcessingPipelineReplyOwnershipTests
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException();
 
+        /// <summary>
+        ///     Lets the query proceed to the domain-side denial used by the fixture.
+        /// </summary>
         public ValueTask<DnsFilterDecision> EvaluateClientAsync(
             IPAddress remoteAddress,
             CancellationToken stoppingToken = default,
             string clientId = null
         ) => ValueTask.FromResult(DnsFilterDecision.Allowed);
 
+        /// <summary>
+        ///     Provides the domain verdict that makes the pipeline synthesize a response.
+        /// </summary>
         public ValueTask<DnsFilterDecision> EvaluateDomainAsync(
             DnsName queriedName,
             IPAddress remoteAddress,
@@ -70,6 +80,10 @@ public sealed class DnsQueryProcessingPipelineReplyOwnershipTests
                     : DnsFilterDecision.Allowed
             );
 
+        /// <summary>
+        ///     Provides a neutral response verdict because the test denial is decided from the
+        ///     question.
+        /// </summary>
         public ValueTask<DnsFilterDecision> EvaluateResponseAsync(
             DnsMessage response,
             IPAddress remoteAddress,
@@ -77,6 +91,10 @@ public sealed class DnsQueryProcessingPipelineReplyOwnershipTests
             string clientId = null
         ) => ValueTask.FromResult(DnsFilterDecision.Allowed);
 
+        /// <summary>
+        ///     Creates the negative response that the pipeline must finish without mutating the
+        ///     query.
+        /// </summary>
         public DnsMessage BuildDeniedResponse(DnsMessage request) =>
             new()
             {
@@ -95,6 +113,9 @@ public sealed class DnsQueryProcessingPipelineReplyOwnershipTests
     /// </summary>
     private sealed class AnsweringRewriteEngine : IDnsRewriteEngine
     {
+        /// <summary>
+        ///     Returns a synthesized rewrite reply so the pipeline's EDNS handling can be checked.
+        /// </summary>
         public ValueTask<DnsMessage> TryBuildResponseAsync(
             DnsMessage request,
             IPAddress remoteAddress = null,
@@ -119,6 +140,9 @@ public sealed class DnsQueryProcessingPipelineReplyOwnershipTests
     /// </summary>
     private sealed class NoOpEventPublisher : IDnsServerEventPublisher
     {
+        /// <summary>
+        ///     Ignores events because the tests compare response bytes from the pipeline.
+        /// </summary>
         public void Publish(IDnsServerEvent domainEvent) { }
     }
 
@@ -233,6 +257,10 @@ public sealed class DnsQueryProcessingPipelineReplyOwnershipTests
         return replies;
     }
 
+    /// <summary>
+    ///     Truncating the first response does not remove answers from the instance reused for the
+    ///     next request.
+    /// </summary>
     [Fact]
     public async Task Truncation_OfASharedResolverReply_LeavesTheSharedMessageIntact()
     {
@@ -253,6 +281,10 @@ public sealed class DnsQueryProcessingPipelineReplyOwnershipTests
         Assert.False(shared.IsTruncated);
     }
 
+    /// <summary>
+    ///     A client-specific cookie adds response metadata without altering the reused resolver
+    ///     result.
+    /// </summary>
     [Fact]
     public async Task CookieStep_OnASharedResolverReply_DoesNotChangeTheSharedMessage()
     {
@@ -287,6 +319,10 @@ public sealed class DnsQueryProcessingPipelineReplyOwnershipTests
         Assert.Null(shared.Edns);
     }
 
+    /// <summary>
+    ///     A denial generated without a resolver answer echoes EDNS and retains the request's DO
+    ///     flag.
+    /// </summary>
     [Fact]
     public async Task FilterDenial_ForAnEdnsRequest_CarriesAnOptRecordThatKeepsDo()
     {
@@ -302,6 +338,10 @@ public sealed class DnsQueryProcessingPipelineReplyOwnershipTests
         Assert.True(replies[0].Edns.DnssecOk);
     }
 
+    /// <summary>
+    ///     An EDNS query gets an OPT record even when the rewrite produces the complete answer
+    ///     before resolution.
+    /// </summary>
     [Fact]
     public async Task RewriteAnswer_ForAnEdnsRequest_CarriesAnOptRecord()
     {
@@ -316,6 +356,9 @@ public sealed class DnsQueryProcessingPipelineReplyOwnershipTests
         Assert.False(replies[0].Edns.DnssecOk);
     }
 
+    /// <summary>
+    ///     A synthesized denial to a non-EDNS request has no OPT record.
+    /// </summary>
     [Fact]
     public async Task FilterDenial_ForARequestWithoutEdns_CarriesNoOptRecord()
     {
@@ -329,6 +372,10 @@ public sealed class DnsQueryProcessingPipelineReplyOwnershipTests
         Assert.Null(replies[0].Edns);
     }
 
+    /// <summary>
+    ///     Existing EDNS information from the resolver is retained instead of being replaced by
+    ///     request defaults.
+    /// </summary>
     [Fact]
     public async Task ResolverReply_WithItsOwnOptRecord_KeepsIt()
     {

@@ -13,6 +13,10 @@ public sealed class RefreshingSnapshotMonotonicClockTests
 {
     private static readonly TimeSpan Ttl = TimeSpan.FromSeconds(30);
 
+    /// <summary>
+    ///     Advancing elapsed time alone schedules a refresh even though wall-clock time is
+    ///     unchanged.
+    /// </summary>
     [Fact]
     public async Task GetAsync_WhenOnlyTheTimestampAdvancesPastTheTimeToLive_StartsARefresh()
     {
@@ -36,6 +40,9 @@ public sealed class RefreshingSnapshotMonotonicClockTests
         Assert.Equal("v2", await snapshot.GetAsync());
     }
 
+    /// <summary>
+    ///     An elapsed time below the configured lifetime keeps readers on the existing generation.
+    /// </summary>
     [Fact]
     public async Task GetAsync_WhenTheTimestampAdvancesLessThanTheTimeToLive_StartsNoRefresh()
     {

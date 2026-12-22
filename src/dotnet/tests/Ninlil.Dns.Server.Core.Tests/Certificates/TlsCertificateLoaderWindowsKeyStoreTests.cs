@@ -22,6 +22,9 @@ public sealed class TlsCertificateLoaderWindowsKeyStoreTests : IDisposable
 
     private readonly List<string> _sources = [];
 
+    /// <summary>
+    ///     Cleans up the test certificate store entries and temporary certificate source.
+    /// </summary>
     public void Dispose()
     {
         if (OperatingSystem.IsWindows())

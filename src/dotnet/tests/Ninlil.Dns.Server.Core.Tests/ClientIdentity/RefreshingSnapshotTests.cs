@@ -24,6 +24,10 @@ public sealed class RefreshingSnapshotTests
 
     private readonly RefreshingSnapshot<string> _snapshot;
 
+    /// <summary>
+    ///     Creates a snapshot with a controlled clock and a loader whose invocations the tests can
+    ///     count.
+    /// </summary>
     public RefreshingSnapshotTests()
     {
         _loader = _ => Task.FromResult("v1");
@@ -41,6 +45,9 @@ public sealed class RefreshingSnapshotTests
         );
     }
 
+    /// <summary>
+    ///     All reads within one lifetime reuse the first snapshot generation.
+    /// </summary>
     [Fact]
     public async Task GetAsync_ManyReadsWithinTheTimeToLive_LoadOnce()
     {
@@ -52,6 +59,10 @@ public sealed class RefreshingSnapshotTests
         Assert.Equal(1, _loads);
     }
 
+    /// <summary>
+    ///     While a gated refresh is pending, stale readers keep receiving the old snapshot without
+    ///     launching duplicate work.
+    /// </summary>
     [Fact]
     public async Task GetAsync_WhenTheValueIsStale_ServesTheOldValueWhileOneBackgroundRefreshRuns()
     {
@@ -79,6 +90,9 @@ public sealed class RefreshingSnapshotTests
         Assert.Equal(2, _loads);
     }
 
+    /// <summary>
+    ///     An invalidation signal permits a refresh even before elapsed time would trigger one.
+    /// </summary>
     [Fact]
     public async Task Invalidate_ReloadsWithoutWaitingForTheTimeToLive()
     {
@@ -91,6 +105,10 @@ public sealed class RefreshingSnapshotTests
         Assert.Equal("v2", await _snapshot.GetAsync());
     }
 
+    /// <summary>
+    ///     A refresh request during an active load schedules a subsequent generation to account
+    ///     for a late write.
+    /// </summary>
     [Fact]
     public async Task RefreshAsync_WhileALoadIsRunning_LoadsAgainSoALateChangeIsSeen()
     {
@@ -114,6 +132,10 @@ public sealed class RefreshingSnapshotTests
         Assert.Equal(3, _loads);
     }
 
+    /// <summary>
+    ///     A loader exception during explicit refresh leaves the last successfully loaded value in
+    ///     service.
+    /// </summary>
     [Fact]
     public async Task RefreshAsync_WhenTheLoaderThrows_KeepsTheLastGoodValueAndDoesNotThrow()
     {
@@ -125,6 +147,10 @@ public sealed class RefreshingSnapshotTests
         Assert.Equal("v1", await _snapshot.GetAsync());
     }
 
+    /// <summary>
+    ///     A failed update suppresses repeated background attempts until the next lifetime
+    ///     elapses.
+    /// </summary>
     [Fact]
     public async Task GetAsync_AfterAFailedRefresh_RetriesOnlyAfterTheNextTimeToLive()
     {
@@ -148,6 +174,10 @@ public sealed class RefreshingSnapshotTests
         Assert.Equal("v2", await _snapshot.GetAsync());
     }
 
+    /// <summary>
+    ///     A failing initial loader returns the fallback and does not start another load on the
+    ///     next read.
+    /// </summary>
     [Fact]
     public async Task GetAsync_WhenTheFirstLoadFails_UsesTheEmptyValueInsteadOfThrowing()
     {
@@ -158,6 +188,10 @@ public sealed class RefreshingSnapshotTests
         Assert.Equal(1, _loads);
     }
 
+    /// <summary>
+    ///     A loader failure publishes an error-level diagnostic while retaining normal cache
+    ///     behavior.
+    /// </summary>
     [Fact]
     public async Task RefreshAsync_WhenTheLoaderThrows_LogsAnError()
     {
@@ -181,13 +215,25 @@ public sealed class RefreshingSnapshotTests
     /// </summary>
     private sealed class CapturingLogger : ILogger
     {
+        /// <summary>
+        ///     The severity levels captured for assertions about refresh failures.
+        /// </summary>
         public List<LogLevel> Levels { get; } = [];
 
+        /// <summary>
+        ///     Returns an inert scope because these tests inspect severity alone.
+        /// </summary>
         public IDisposable BeginScope<TState>(TState state)
             where TState : notnull => NullScope.Instance;
 
+        /// <summary>
+        ///     Allows the logger to capture diagnostic entries at any severity.
+        /// </summary>
         public bool IsEnabled(LogLevel logLevel) => true;
 
+        /// <summary>
+        ///     Records the severity without formatting text that the fixture does not use.
+        /// </summary>
         public void Log<TState>(
             LogLevel logLevel,
             EventId eventId,
@@ -196,10 +242,20 @@ public sealed class RefreshingSnapshotTests
             Func<TState, Exception, string> formatter
         ) => Levels.Add(logLevel);
 
+        /// <summary>
+        ///     An inert logging scope that lets the fixture implement scope creation without extra
+        ///     state.
+        /// </summary>
         private sealed class NullScope : IDisposable
         {
+            /// <summary>
+            ///     The shared scope returned for every logger scope request.
+            /// </summary>
             public static readonly NullScope Instance = new();
 
+            /// <summary>
+            ///     Scope disposal has no effect because the fixture stores no scoped state.
+            /// </summary>
             public void Dispose() { }
         }
     }

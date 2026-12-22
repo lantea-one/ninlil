@@ -16,9 +16,16 @@ public sealed class EntityChangeSuppressionTests
 
     private readonly List<Type> _received = [];
 
+    /// <summary>
+    ///     Subscribes a recording handler so each case can compare the delivered entity types.
+    /// </summary>
     public EntityChangeSuppressionTests() =>
         _notifier.Subscribe([], types => _received.AddRange(types));
 
+    /// <summary>
+    ///     A notification for the suppressed type is dropped inside the scope and a later one is
+    ///     delivered.
+    /// </summary>
     [Fact]
     public void NotifyChanged_ForASuppressedType_RaisesNothingUntilTheScopeIsDisposed()
     {
@@ -32,6 +39,9 @@ public sealed class EntityChangeSuppressionTests
         Assert.Equal([typeof(string)], _received);
     }
 
+    /// <summary>
+    ///     The suppression filter leaves notifications for unrelated entity types enabled.
+    /// </summary>
     [Fact]
     public void NotifyChanged_ForSuppressedAndOtherTypes_DeliversOnlyTheOthers()
     {
@@ -41,6 +51,9 @@ public sealed class EntityChangeSuppressionTests
         Assert.Equal([typeof(int)], _received);
     }
 
+    /// <summary>
+    ///     Exiting the inner scope restores the outer filter rather than clearing both filters.
+    /// </summary>
     [Fact]
     public void Begin_NestedScopes_RestoreTheOuterSetOnDispose()
     {
@@ -58,6 +71,9 @@ public sealed class EntityChangeSuppressionTests
         Assert.Equal([typeof(int)], _received);
     }
 
+    /// <summary>
+    ///     The suppression scope remains active after an asynchronous continuation.
+    /// </summary>
     [Fact]
     public async Task NotifyChanged_AfterAnAwaitInsideTheScope_IsStillSuppressed()
     {
@@ -70,6 +86,10 @@ public sealed class EntityChangeSuppressionTests
         Assert.Empty(_received);
     }
 
+    /// <summary>
+    ///     An asynchronous flow started outside the scope retains its original notification
+    ///     behavior.
+    /// </summary>
     [Fact]
     public async Task NotifyChanged_OnAFlowStartedBeforeTheScope_IsNotSuppressed()
     {

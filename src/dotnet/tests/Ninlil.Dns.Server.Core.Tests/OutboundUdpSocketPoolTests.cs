@@ -21,6 +21,9 @@ public class OutboundUdpSocketPoolTests
 
     private static int LocalPortOf(Socket socket) => ((IPEndPoint)socket.LocalEndPoint).Port;
 
+    /// <summary>
+    ///     Default options use separate sockets for simultaneous outbound leases.
+    /// </summary>
     [Fact]
     public async Task DefaultOptions_TwoRents_GiveTwoDifferentSockets()
     {
@@ -33,6 +36,10 @@ public class OutboundUdpSocketPoolTests
         Assert.NotSame(first.Socket, second.Socket);
     }
 
+    /// <summary>
+    ///     With pooling disabled, returning the first lease disposes its socket and the next rent
+    ///     opens another.
+    /// </summary>
     [Fact]
     public async Task DisablingThePoolHandsBackAFreshSocketEveryTime()
     {
@@ -51,6 +58,9 @@ public class OutboundUdpSocketPoolTests
         Assert.Throws<ObjectDisposedException>(() => firstSocket.LocalEndPoint);
     }
 
+    /// <summary>
+    ///     A healthy returned socket remains available for a later lease.
+    /// </summary>
     [Fact]
     public async Task ARentedThenHealthilyReturnedSocketIsReusedByALaterRent()
     {
@@ -67,6 +77,9 @@ public class OutboundUdpSocketPoolTests
         Assert.Same(firstSocket, second.Socket);
     }
 
+    /// <summary>
+    ///     An unhealthy return disposes the socket so a later query cannot reuse it.
+    /// </summary>
     [Fact]
     public async Task MarkUnhealthyMeansTheSocketIsDisposedRatherThanReused()
     {
@@ -85,6 +98,9 @@ public class OutboundUdpSocketPoolTests
         Assert.Throws<ObjectDisposedException>(() => firstSocket.LocalEndPoint);
     }
 
+    /// <summary>
+    ///     Socket leases already have an assigned local port when handed to a caller.
+    /// </summary>
     [Fact]
     public async Task RentedSocketsAreBoundAndReadyToSendFrom()
     {
@@ -97,6 +113,9 @@ public class OutboundUdpSocketPoolTests
         Assert.True(LocalPortOf(lease.Socket) > 0);
     }
 
+    /// <summary>
+    ///     A configured exclusion prevents selection of the observed source port.
+    /// </summary>
     [Fact]
     public async Task ExcludedSourcePortsAreActuallyAvoided()
     {
@@ -175,6 +194,10 @@ public class OutboundUdpSocketPoolTests
         return null;
     }
 
+    /// <summary>
+    ///     A pooled socket suppresses the Windows connection-reset indication so a subsequent
+    ///     receive can continue.
+    /// </summary>
     [Fact]
     public async Task APooledSocket_AfterASendToAClosedPort_DoesNotFailTheNextReceive()
     {
@@ -189,6 +212,10 @@ public class OutboundUdpSocketPoolTests
         Assert.Null(await ReceiveAfterSendingToAClosedPortAsync(lease.Socket));
     }
 
+    /// <summary>
+    ///     The one-off Windows socket reports a connection reset as the control for the pooled
+    ///     behavior.
+    /// </summary>
     [Fact]
     public async Task AOneOffSocket_AfterASendToAClosedPort_FailsTheReceiveAtOnceOnWindows()
     {

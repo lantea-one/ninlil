@@ -27,9 +27,16 @@ public sealed class DnsQueryProcessingPipelineHotReloadTests
 {
     private static readonly IPAddress RemoteAddress = IPAddress.Parse("203.0.113.77");
 
+    /// <summary>
+    ///     Answers through a supplied function so the test can control the serialized response
+    ///     size.
+    /// </summary>
     private sealed class AlwaysAnswerResolver(Func<DnsQueryContext, DnsMessage> buildAnswer)
         : IDnsQueryResolver
     {
+        /// <summary>
+        ///     Builds the configured synthetic answer from the current request context.
+        /// </summary>
         public ValueTask<DnsQueryResolution> TryResolveAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default
@@ -42,9 +49,20 @@ public sealed class DnsQueryProcessingPipelineHotReloadTests
     /// </summary>
     private sealed class GatedResolver : IDnsQueryResolver
     {
+        /// <summary>
+        ///     Controls when the gated resolver lets blocked queries finish.
+        /// </summary>
         public readonly SemaphoreSlim Gate = new(0);
+
+        /// <summary>
+        ///     Counts resolution attempts so the test can observe queue progress.
+        /// </summary>
         public int CallCount;
 
+        /// <summary>
+        ///     Waits for a permit so the queue capacity can be tested while a query holds the
+        ///     execution slot.
+        /// </summary>
         public async ValueTask<DnsQueryResolution> TryResolveAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default
@@ -65,8 +83,14 @@ public sealed class DnsQueryProcessingPipelineHotReloadTests
         }
     }
 
+    /// <summary>
+    ///     Discards domain events so the fixture can focus on the request and options lifecycle.
+    /// </summary>
     private sealed class NoOpEventPublisher : IDnsServerEventPublisher
     {
+        /// <summary>
+        ///     Ignores events from the hosted pipeline.
+        /// </summary>
         public void Publish(IDnsServerEvent domainEvent) { }
     }
 
@@ -123,6 +147,10 @@ public sealed class DnsQueryProcessingPipelineHotReloadTests
         return ValueTask.CompletedTask;
     }
 
+    /// <summary>
+    ///     The next request observes the updated amplification cap without restarting the
+    ///     pipeline.
+    /// </summary>
     [Fact]
     public async Task AWriteThroughPresetConfigurationFileApplier_ChangesTheAmplificationCapTheVeryNextQueryUses_WithNoRestart()
     {
@@ -245,6 +273,10 @@ public sealed class DnsQueryProcessingPipelineHotReloadTests
         }
     }
 
+    /// <summary>
+    ///     Writing a new capacity leaves the existing bounded channel full until a restart
+    ///     recreates it.
+    /// </summary>
     [Fact]
     public async Task AWriteThroughPresetConfigurationFileApplier_OnlyChangesChannelCapacityAfterARestart_NeverLive()
     {

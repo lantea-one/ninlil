@@ -21,6 +21,10 @@ namespace Ninlil.Dns.Server.Core.Tests.Transport;
 /// </summary>
 public class ListenSocketSetWindowsFallbackTests
 {
+    /// <summary>
+    ///     When wildcard binding conflicts on Windows, available local addresses still bind on the
+    ///     requested port.
+    /// </summary>
     [Fact]
     public void Bind_OnWindows_WhenAForeignSocketHoldsTheWildcard_BindsEachLocalAddressInstead()
     {
@@ -90,6 +94,10 @@ public class ListenSocketSetWindowsFallbackTests
         }
     }
 
+    /// <summary>
+    ///     Without a bind conflict, Windows keeps one wildcard socket and emits no fallback
+    ///     diagnostics.
+    /// </summary>
     [Fact]
     public void Bind_OnWindows_WhenNothingHoldsThePort_StaysOneWildcardSocket()
     {

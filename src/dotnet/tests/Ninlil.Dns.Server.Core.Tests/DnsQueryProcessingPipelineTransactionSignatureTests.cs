@@ -35,16 +35,34 @@ public sealed class DnsQueryProcessingPipelineTransactionSignatureTests
         int signatureLength = 0
     ) : IDnsTransactionSignatureService
     {
+        /// <summary>
+        ///     Counts verification calls caused by incoming signed requests.
+        /// </summary>
         public int VerifyCount { get; private set; }
 
+        /// <summary>
+        ///     Counts invocations of the response-signing hook.
+        /// </summary>
         public int SignCount { get; private set; }
 
+        /// <summary>
+        ///     Captures the DNS message at the signing boundary for assertions about error codes.
+        /// </summary>
         public DnsMessage SignedInput { get; private set; }
 
+        /// <summary>
+        ///     Shows whether the response was already truncated when signing began.
+        /// </summary>
         public bool InputWasTruncated { get; private set; }
 
+        /// <summary>
+        ///     Shows whether cookie negotiation had attached its option before signing.
+        /// </summary>
         public bool InputHadCookie { get; private set; }
 
+        /// <summary>
+        ///     Records that verification ran and supplies the fixture's authentication result.
+        /// </summary>
         public ValueTask<DnsTransactionSignature> VerifyAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default
@@ -61,6 +79,9 @@ public sealed class DnsQueryProcessingPipelineTransactionSignatureTests
             );
         }
 
+        /// <summary>
+        ///     Captures the final unsigned response shape before adding the fixture TSIG record.
+        /// </summary>
         public ValueTask<DnsMessage> SignAsync(
             DnsMessage response,
             DnsTransactionSignature signature,
@@ -100,15 +121,31 @@ public sealed class DnsQueryProcessingPipelineTransactionSignatureTests
             return ValueTask.FromResult(copy);
         }
 
+        /// <summary>
+        ///     Supplies the wire-size allowance the pipeline should reserve for the signature.
+        /// </summary>
         public int GetSignatureLength(DnsTransactionSignature signature) => signatureLength;
     }
 
+    /// <summary>
+    ///     Counts resolver calls and exposes the transaction signature visible during resolution.
+    /// </summary>
     private sealed class CountingResolver(int answerCount) : IDnsQueryResolver
     {
+        /// <summary>
+        ///     Shows whether the request passed signature verification and reached dispatch.
+        /// </summary>
         public int CallCount { get; private set; }
 
+        /// <summary>
+        ///     Stores the signature metadata received through the query context.
+        /// </summary>
         public DnsTransactionSignature SeenSignature { get; private set; }
 
+        /// <summary>
+        ///     Builds a synthetic response with the configured number of addresses and records the
+        ///     context signature.
+        /// </summary>
         public ValueTask<DnsQueryResolution> TryResolveAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default
@@ -140,8 +177,14 @@ public sealed class DnsQueryProcessingPipelineTransactionSignatureTests
         }
     }
 
+    /// <summary>
+    ///     Discards domain events to keep tests focused on ordering at the signature hooks.
+    /// </summary>
     private sealed class NoOpEventPublisher : IDnsServerEventPublisher
     {
+        /// <summary>
+        ///     Ignores the domain event without scheduling a subscriber.
+        /// </summary>
         public void Publish(IDnsServerEvent domainEvent) { }
     }
 
@@ -212,6 +255,10 @@ public sealed class DnsQueryProcessingPipelineTransactionSignatureTests
         return DnsMessageReader.Read(bytes, out _);
     }
 
+    /// <summary>
+    ///     Signing observes the cookie option already attached to the answer and runs once per
+    ///     verified request.
+    /// </summary>
     [Fact]
     public async Task VerifiedRequest_IsSignedAfterTheCookieOptionIsAdded()
     {
@@ -241,6 +288,10 @@ public sealed class DnsQueryProcessingPipelineTransactionSignatureTests
         Assert.True(resolver.SeenSignature is { IsVerified: true });
     }
 
+    /// <summary>
+    ///     A verification failure bypasses the resolver while still passing the NotAuthoritative
+    ///     response to the signing hook.
+    /// </summary>
     [Fact]
     public async Task FailedSignature_SkipsDispatchAndStillSignsTheErrorReply()
     {
@@ -261,6 +312,9 @@ public sealed class DnsQueryProcessingPipelineTransactionSignatureTests
         Assert.NotNull(response.Tsig);
     }
 
+    /// <summary>
+    ///     A malformed authentication field is mapped to FormatError at the signing boundary.
+    /// </summary>
     [Fact]
     public async Task FailedSignatureWithAMalformedMac_IsAnsweredFormatError()
     {
@@ -272,6 +326,10 @@ public sealed class DnsQueryProcessingPipelineTransactionSignatureTests
         Assert.Equal(DnsResponseCodeEnum.FormatError, service.SignedInput.ResponseCode);
     }
 
+    /// <summary>
+    ///     The reserved signature bytes make the datagram exceed its budget, so truncation happens
+    ///     before signing.
+    /// </summary>
     [Fact]
     public async Task UdpAnswerThatFitsOnlyWithoutTheTsigRecord_IsTruncatedThenSigned()
     {
@@ -288,6 +346,9 @@ public sealed class DnsQueryProcessingPipelineTransactionSignatureTests
         Assert.NotNull(response.Tsig);
     }
 
+    /// <summary>
+    ///     If the datagram fits with its signature, all 25 answers reach the response.
+    /// </summary>
     [Fact]
     public async Task UdpAnswerThatFitsWithTheTsigRecord_IsNotTruncated()
     {
@@ -301,6 +362,9 @@ public sealed class DnsQueryProcessingPipelineTransactionSignatureTests
         Assert.NotNull(response.Tsig);
     }
 
+    /// <summary>
+    ///     An unsigned query does not call the signature hooks and produces no signature record.
+    /// </summary>
     [Fact]
     public async Task UnsignedRequest_NeverReachesTheServiceAndIsNotSigned()
     {

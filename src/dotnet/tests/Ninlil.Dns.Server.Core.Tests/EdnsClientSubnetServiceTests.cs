@@ -39,6 +39,9 @@ public class EdnsClientSubnetServiceTests
                 : new DnsEdnsOptions(0, 1232, false, [clientSubnetOption]),
         };
 
+    /// <summary>
+    ///     Disabling client subnet forwarding leaves the outgoing message without an ECS option.
+    /// </summary>
     [Fact]
     public void BuildOutboundOptionReturnsNullWhenDisabled()
     {
@@ -51,6 +54,9 @@ public class EdnsClientSubnetServiceTests
         Assert.Null(option);
     }
 
+    /// <summary>
+    ///     The configured override becomes the masked network advertised upstream.
+    /// </summary>
     [Fact]
     public void BuildOutboundOptionUsesTheOverrideAddressWhenConfigured()
     {
@@ -66,6 +72,10 @@ public class EdnsClientSubnetServiceTests
         Assert.Equal(IPAddress.Parse("198.51.100.0"), data.Address);
     }
 
+    /// <summary>
+    ///     An incoming ECS option takes precedence over the transport address when no override is
+    ///     configured.
+    /// </summary>
     [Fact]
     public void BuildOutboundOptionUsesAClientSuppliedOptionOverTheRealAddress()
     {
@@ -90,6 +100,9 @@ public class EdnsClientSubnetServiceTests
         Assert.Equal(IPAddress.Parse("192.0.0.0"), data.Address);
     }
 
+    /// <summary>
+    ///     A downstream prefix is shortened when it exceeds the configured limit.
+    /// </summary>
     [Theory]
     [InlineData("192.0.2.200", 32, "192.0.2.0", 24)]
     [InlineData("192.0.2.200", 16, "192.0.0.0", 16)]
@@ -126,6 +139,9 @@ public class EdnsClientSubnetServiceTests
         Assert.Equal(IPAddress.Parse(expectedAddress), data.Address);
     }
 
+    /// <summary>
+    ///     A client option with nonzero scope is ignored in favor of the masked transport address.
+    /// </summary>
     [Fact]
     public void BuildOutboundOption_ClientOptionWithNonZeroScope_IsIgnored()
     {
@@ -148,6 +164,10 @@ public class EdnsClientSubnetServiceTests
         Assert.Equal(IPAddress.Parse("203.0.113.0"), data.Address);
     }
 
+    /// <summary>
+    ///     The configured override takes precedence even if the downstream message already carries
+    ///     an ECS option.
+    /// </summary>
     [Fact]
     public void BuildOutboundOption_OverrideAddress_StillWinsOverAClientOption()
     {
@@ -169,6 +189,9 @@ public class EdnsClientSubnetServiceTests
         Assert.Equal(IPAddress.Parse("198.51.100.0"), data.Address);
     }
 
+    /// <summary>
+    ///     If no supplied subnet or override applies, the service masks the connection address.
+    /// </summary>
     [Fact]
     public void BuildOutboundOptionSynthesizesFromTheRealDownstreamAddressAsALastResort()
     {
@@ -184,6 +207,9 @@ public class EdnsClientSubnetServiceTests
         Assert.Equal(IPAddress.Parse("203.0.113.0"), data.Address);
     }
 
+    /// <summary>
+    ///     Without a candidate address, the service sends no outbound client subnet option.
+    /// </summary>
     [Fact]
     public void BuildOutboundOptionReturnsNullWhenNoDownstreamAddressIsKnownAndNothingElseApplies()
     {
@@ -196,6 +222,9 @@ public class EdnsClientSubnetServiceTests
         Assert.Null(option);
     }
 
+    /// <summary>
+    ///     An absent downstream option reports failure and leaves the decoded value null.
+    /// </summary>
     [Fact]
     public void TryExtractFromDownstreamRequestReturnsFalseWhenNoEcsOptionIsPresent()
     {
@@ -212,6 +241,9 @@ public class EdnsClientSubnetServiceTests
         Assert.Null(data);
     }
 
+    /// <summary>
+    ///     Attaching ECS creates a new request without modifying the original's EDNS state.
+    /// </summary>
     [Fact]
     public void AttachToRequestClonesRatherThanMutatingTheOriginal()
     {
@@ -232,6 +264,9 @@ public class EdnsClientSubnetServiceTests
         );
     }
 
+    /// <summary>
+    ///     The attached subnet replaces the existing ECS value, leaving a single option.
+    /// </summary>
     [Fact]
     public void AttachToRequestReplacesRatherThanDuplicatesAnExistingEcsOption()
     {
