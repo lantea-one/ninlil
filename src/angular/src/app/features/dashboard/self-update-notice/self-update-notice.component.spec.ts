@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -14,21 +15,21 @@ function flushMicrotasks(): Promise<void> {
  * without `selfupdate:read`. TestBed with spy-backed `SelfUpdateService` and `AuthService`.
  */
 describe('SelfUpdateNoticeComponent', () => {
-  let apiSpy: { apiSelfUpdateGet: jasmine.Spy };
-  let authSpy: { hasPermission: jasmine.Spy };
+  let apiSpy: { apiSelfUpdateGet: Mock };
+  let authSpy: { hasPermission: Mock };
 
   async function createComponent(
     hasPermission: boolean,
     statusResponse?: unknown,
     canOpenSettings = true,
   ) {
-    apiSpy = jasmine.createSpyObj('SelfUpdateService', ['apiSelfUpdateGet']);
-    authSpy = jasmine.createSpyObj('AuthService', ['hasPermission']);
-    authSpy.hasPermission.and.callFake(
+    apiSpy = { apiSelfUpdateGet: vi.fn() };
+    authSpy = { hasPermission: vi.fn() };
+    authSpy.hasPermission.mockImplementation(
       (permission: string) =>
         hasPermission && (permission !== 'selfupdatesettings:read' || canOpenSettings),
     );
-    apiSpy.apiSelfUpdateGet.and.returnValue(
+    apiSpy.apiSelfUpdateGet.mockReturnValue(
       of(
         statusResponse ?? {
           configured: false,
@@ -58,7 +59,7 @@ describe('SelfUpdateNoticeComponent', () => {
   it('stays hidden when no update is available', async () => {
     const fixture = await createComponent(true);
 
-    expect(fixture.componentInstance.updateAvailable()).toBeFalse();
+    expect(fixture.componentInstance.updateAvailable()).toBe(false);
   });
 
   it('shows the notice when a newer version is available', async () => {
@@ -69,7 +70,7 @@ describe('SelfUpdateNoticeComponent', () => {
       updateAvailable: true,
     });
 
-    expect(fixture.componentInstance.updateAvailable()).toBeTrue();
+    expect(fixture.componentInstance.updateAvailable()).toBe(true);
     expect(fixture.componentInstance.latestKnownVersion()).toBe('2.0.0.0');
     expect(fixture.nativeElement.textContent).toContain('2.0.0.0');
   });

@@ -46,7 +46,7 @@ describe('BackupDownloadService', () => {
     });
     request.flush(errorBody, { status: 400, statusText: 'Bad Request' });
 
-    await expectAsync(resultPromise).toBeRejectedWithError('Passphrase too short.');
+    await expect(resultPromise).rejects.toThrow(/^Passphrase too short\.$/);
   });
 
   it('falls back to the raw blob text when the error body is not JSON', async () => {
@@ -56,7 +56,7 @@ describe('BackupDownloadService', () => {
     const errorBody = new Blob(['A plain-text failure message.'], { type: 'text/plain' });
     request.flush(errorBody, { status: 500, statusText: 'Internal Server Error' });
 
-    await expectAsync(resultPromise).toBeRejectedWithError('A plain-text failure message.');
+    await expect(resultPromise).rejects.toThrow(/^A plain-text failure message\.$/);
   });
 
   it('falls back to a generic message for a network failure with no body at all', async () => {
@@ -65,8 +65,8 @@ describe('BackupDownloadService', () => {
     const request = httpMock.expectOne('/api/backup');
     request.error(new ProgressEvent('error'), { status: 0, statusText: 'Unknown Error' });
 
-    await expectAsync(resultPromise).toBeRejectedWithError(
-      'Could not reach the server. Check your connection and try again.',
+    await expect(resultPromise).rejects.toThrow(
+      /^Could not reach the server\. Check your connection and try again\.$/,
     );
   });
 

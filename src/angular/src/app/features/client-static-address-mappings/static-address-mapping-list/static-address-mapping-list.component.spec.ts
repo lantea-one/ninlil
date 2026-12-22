@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -16,21 +17,21 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('StaticAddressMappingListComponent', () => {
   let apiSpy: {
-    apiClientStaticAddressMappingsGet: jasmine.Spy;
-    apiClientStaticAddressMappingsIdPut: jasmine.Spy;
-    apiClientStaticAddressMappingsIdDelete: jasmine.Spy;
+    apiClientStaticAddressMappingsGet: Mock;
+    apiClientStaticAddressMappingsIdPut: Mock;
+    apiClientStaticAddressMappingsIdDelete: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent() {
-    apiSpy = jasmine.createSpyObj('DnsClientStaticAddressMappingsService', [
-      'apiClientStaticAddressMappingsGet',
-      'apiClientStaticAddressMappingsIdPut',
-      'apiClientStaticAddressMappingsIdDelete',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    apiSpy = {
+      apiClientStaticAddressMappingsGet: vi.fn(),
+      apiClientStaticAddressMappingsIdPut: vi.fn(),
+      apiClientStaticAddressMappingsIdDelete: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    apiSpy.apiClientStaticAddressMappingsGet.and.returnValue(
+    apiSpy.apiClientStaticAddressMappingsGet.mockReturnValue(
       of({
         items: [
           {
@@ -76,7 +77,7 @@ describe('StaticAddressMappingListComponent', () => {
 
   it('toggleDisabled() sends a full PUT preserving every other field, then reloads the page', async () => {
     const fixture = await createComponent();
-    apiSpy.apiClientStaticAddressMappingsIdPut.and.returnValue(of(undefined));
+    apiSpy.apiClientStaticAddressMappingsIdPut.mockReturnValue(of(undefined));
 
     await fixture.componentInstance.toggleDisabled(fixture.componentInstance.mappings()[0]);
 
@@ -95,7 +96,7 @@ describe('StaticAddressMappingListComponent', () => {
 
   it('deleteMapping() deletes and reloads the page once the confirmation dialog is accepted', async () => {
     const fixture = await createComponent();
-    apiSpy.apiClientStaticAddressMappingsIdDelete.and.returnValue(of(undefined));
+    apiSpy.apiClientStaticAddressMappingsIdDelete.mockReturnValue(of(undefined));
 
     const deletePromise = fixture.componentInstance.deleteMapping(
       fixture.componentInstance.mappings()[0],
@@ -123,7 +124,7 @@ describe('StaticAddressMappingListComponent', () => {
 
   it('shows an error notification when delete fails', async () => {
     const fixture = await createComponent();
-    apiSpy.apiClientStaticAddressMappingsIdDelete.and.returnValue(
+    apiSpy.apiClientStaticAddressMappingsIdDelete.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 409, error: 'in use' })),
     );
 

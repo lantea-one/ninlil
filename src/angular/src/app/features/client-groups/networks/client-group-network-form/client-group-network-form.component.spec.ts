@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -16,20 +17,20 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('ClientGroupNetworkFormComponent', () => {
   let networksApiSpy: {
-    apiClientGroupsGroupIdNetworksIdGet: jasmine.Spy;
-    apiClientGroupsGroupIdNetworksPost: jasmine.Spy;
-    apiClientGroupsGroupIdNetworksIdPut: jasmine.Spy;
+    apiClientGroupsGroupIdNetworksIdGet: Mock;
+    apiClientGroupsGroupIdNetworksPost: Mock;
+    apiClientGroupsGroupIdNetworksIdPut: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
-  let navigateSpy: jasmine.Spy;
+  let notificationSpy: { success: Mock; error: Mock };
+  let navigateSpy: Mock;
 
   async function createComponent(networkId: string | null, configureApis?: () => void) {
-    networksApiSpy = jasmine.createSpyObj('ClientGroupNetworksService', [
-      'apiClientGroupsGroupIdNetworksIdGet',
-      'apiClientGroupsGroupIdNetworksPost',
-      'apiClientGroupsGroupIdNetworksIdPut',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    networksApiSpy = {
+      apiClientGroupsGroupIdNetworksIdGet: vi.fn(),
+      apiClientGroupsGroupIdNetworksPost: vi.fn(),
+      apiClientGroupsGroupIdNetworksIdPut: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
     configureApis?.();
 
@@ -53,7 +54,7 @@ describe('ClientGroupNetworkFormComponent', () => {
       ],
     }).compileComponents();
 
-    navigateSpy = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     const fixture = TestBed.createComponent(ClientGroupNetworkFormComponent);
     fixture.detectChanges();
@@ -64,7 +65,7 @@ describe('ClientGroupNetworkFormComponent', () => {
 
   it('edit mode: loads the existing network', async () => {
     const fixture = await createComponent('network-1', () => {
-      networksApiSpy.apiClientGroupsGroupIdNetworksIdGet.and.returnValue(
+      networksApiSpy.apiClientGroupsGroupIdNetworksIdGet.mockReturnValue(
         of({ id: 'network-1', cidr: '192.168.1.0/24' }),
       );
     });
@@ -74,7 +75,7 @@ describe('ClientGroupNetworkFormComponent', () => {
 
   it('save() in create mode POSTs the built request and navigates back to the network list', async () => {
     const fixture = await createComponent(null, () => {
-      networksApiSpy.apiClientGroupsGroupIdNetworksPost.and.returnValue(of({ id: 'network-1' }));
+      networksApiSpy.apiClientGroupsGroupIdNetworksPost.mockReturnValue(of({ id: 'network-1' }));
     });
     fixture.componentInstance.form.patchValue({ cidr: '10.0.0.0/8' });
 
@@ -89,10 +90,10 @@ describe('ClientGroupNetworkFormComponent', () => {
 
   it('save() in edit mode PUTs the built request', async () => {
     const fixture = await createComponent('network-1', () => {
-      networksApiSpy.apiClientGroupsGroupIdNetworksIdGet.and.returnValue(
+      networksApiSpy.apiClientGroupsGroupIdNetworksIdGet.mockReturnValue(
         of({ id: 'network-1', cidr: '10.0.0.0/8' }),
       );
-      networksApiSpy.apiClientGroupsGroupIdNetworksIdPut.and.returnValue(of(undefined));
+      networksApiSpy.apiClientGroupsGroupIdNetworksIdPut.mockReturnValue(of(undefined));
     });
 
     await fixture.componentInstance.save();
@@ -116,7 +117,7 @@ describe('ClientGroupNetworkFormComponent', () => {
 
   it('edit mode: a ClientID row selects the ClientID match kind, not CIDR', async () => {
     const fixture = await createComponent('network-1', () => {
-      networksApiSpy.apiClientGroupsGroupIdNetworksIdGet.and.returnValue(
+      networksApiSpy.apiClientGroupsGroupIdNetworksIdGet.mockReturnValue(
         of({ id: 'network-1', clientId: 'laptop-1' }),
       );
     });
@@ -127,7 +128,7 @@ describe('ClientGroupNetworkFormComponent', () => {
 
   it('save() in create mode with the ClientID match kind sends only clientId, not cidr', async () => {
     const fixture = await createComponent(null, () => {
-      networksApiSpy.apiClientGroupsGroupIdNetworksPost.and.returnValue(of({ id: 'network-1' }));
+      networksApiSpy.apiClientGroupsGroupIdNetworksPost.mockReturnValue(of({ id: 'network-1' }));
     });
     fixture.componentInstance.form.controls.matchKind.setValue('clientId');
     fixture.componentInstance.form.controls.clientId.setValue('laptop-1');
@@ -147,6 +148,6 @@ describe('ClientGroupNetworkFormComponent', () => {
     fixture.componentInstance.form.controls.matchKind.setValue('clientId');
 
     expect(fixture.componentInstance.form.controls.cidr.value).toBe('');
-    expect(fixture.componentInstance.form.controls.cidr.hasError('required')).toBeFalse();
+    expect(fixture.componentInstance.form.controls.cidr.hasError('required')).toBe(false);
   });
 });

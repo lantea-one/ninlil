@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -19,27 +20,27 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('ClusterComponent', () => {
   let clusterApiSpy: {
-    apiClusterNodesGet: jasmine.Spy;
-    apiClusterNodesIdDelete: jasmine.Spy;
-    apiClusterNodesIdPatch: jasmine.Spy;
-    apiClusterNodesInvitePost: jasmine.Spy;
-    apiClusterNodesJoinPost: jasmine.Spy;
-    apiClusterNodesStatsGet: jasmine.Spy;
+    apiClusterNodesGet: Mock;
+    apiClusterNodesIdDelete: Mock;
+    apiClusterNodesIdPatch: Mock;
+    apiClusterNodesInvitePost: Mock;
+    apiClusterNodesJoinPost: Mock;
+    apiClusterNodesStatsGet: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent() {
-    clusterApiSpy = jasmine.createSpyObj('ClusterService', [
-      'apiClusterNodesGet',
-      'apiClusterNodesIdDelete',
-      'apiClusterNodesIdPatch',
-      'apiClusterNodesInvitePost',
-      'apiClusterNodesJoinPost',
-      'apiClusterNodesStatsGet',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    clusterApiSpy = {
+      apiClusterNodesGet: vi.fn(),
+      apiClusterNodesIdDelete: vi.fn(),
+      apiClusterNodesIdPatch: vi.fn(),
+      apiClusterNodesInvitePost: vi.fn(),
+      apiClusterNodesJoinPost: vi.fn(),
+      apiClusterNodesStatsGet: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    clusterApiSpy.apiClusterNodesGet.and.returnValue(
+    clusterApiSpy.apiClusterNodesGet.mockReturnValue(
       of({
         items: [
           {
@@ -61,7 +62,7 @@ describe('ClusterComponent', () => {
         totalCount: 1,
       }),
     );
-    clusterApiSpy.apiClusterNodesStatsGet.and.returnValue(
+    clusterApiSpy.apiClusterNodesStatsGet.mockReturnValue(
       of([
         {
           clusterNodeRegistryId: null,
@@ -106,7 +107,7 @@ describe('ClusterComponent', () => {
     expect(clusterApiSpy.apiClusterNodesGet).toHaveBeenCalledWith({ skip: 0, take: 25 });
     expect(fixture.componentInstance.nodes().length).toBe(1);
     expect(fixture.componentInstance.totalCount()).toBe(1);
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('onPageChange() requests the correctly offset skip/take, per the chosen page size', async () => {
@@ -119,13 +120,13 @@ describe('ClusterComponent', () => {
 
   it('createInvite() reveals the newly created invite code exactly once', async () => {
     const fixture = await createComponent();
-    clusterApiSpy.apiClusterNodesInvitePost.and.returnValue(
+    clusterApiSpy.apiClusterNodesInvitePost.mockReturnValue(
       of({ inviteCode: 'ninlil-cluster-invite-1.abc', expiresAtUtc: '2026-09-04T15:00:00Z' }),
     );
 
     await fixture.componentInstance.createInvite();
 
-    expect(fixture.componentInstance.revealDialogVisible()).toBeTrue();
+    expect(fixture.componentInstance.revealDialogVisible()).toBe(true);
     expect(fixture.componentInstance.revealDialogData()?.secrets[0].value).toBe(
       'ninlil-cluster-invite-1.abc',
     );
@@ -133,19 +134,19 @@ describe('ClusterComponent', () => {
 
   it('createInvite() shows an error notification when it fails', async () => {
     const fixture = await createComponent();
-    clusterApiSpy.apiClusterNodesInvitePost.and.returnValue(
+    clusterApiSpy.apiClusterNodesInvitePost.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 400, error: 'clustering is not enabled' })),
     );
 
     await fixture.componentInstance.createInvite();
 
     expect(notificationSpy.error).toHaveBeenCalledWith('clustering is not enabled');
-    expect(fixture.componentInstance.revealDialogVisible()).toBeFalse();
+    expect(fixture.componentInstance.revealDialogVisible()).toBe(false);
   });
 
   it('join() consumes the invite code, resets the form, and reloads the page', async () => {
     const fixture = await createComponent();
-    clusterApiSpy.apiClusterNodesJoinPost.and.returnValue(of({ id: 'node-2' }));
+    clusterApiSpy.apiClusterNodesJoinPost.mockReturnValue(of({ id: 'node-2' }));
 
     fixture.componentInstance.joinForm.patchValue({
       inviteCode: 'ninlil-cluster-invite-1.xyz',
@@ -186,7 +187,7 @@ describe('ClusterComponent', () => {
 
   it('removeNode() removes and reloads the page once the confirmation dialog is accepted', async () => {
     const fixture = await createComponent();
-    clusterApiSpy.apiClusterNodesIdDelete.and.returnValue(of(undefined));
+    clusterApiSpy.apiClusterNodesIdDelete.mockReturnValue(of(undefined));
 
     const removePromise = fixture.componentInstance.removeNode(
       fixture.componentInstance.nodes()[0],
@@ -204,7 +205,7 @@ describe('ClusterComponent', () => {
 
     fixture.componentInstance.editNode(fixture.componentInstance.nodes()[0]);
 
-    expect(fixture.componentInstance.editDialogVisible()).toBeTrue();
+    expect(fixture.componentInstance.editDialogVisible()).toBe(true);
     expect(fixture.componentInstance.editTarget()?.id).toBe('node-1');
   });
 
@@ -221,13 +222,13 @@ describe('ClusterComponent', () => {
 
     expect(clusterApiSpy.apiClusterNodesStatsGet).toHaveBeenCalled();
     expect(fixture.componentInstance.statsRows().length).toBe(2);
-    expect(fixture.componentInstance.statsRows()[1].reachable).toBeFalse();
-    expect(fixture.componentInstance.statsLoading()).toBeFalse();
+    expect(fixture.componentInstance.statsRows()[1].reachable).toBe(false);
+    expect(fixture.componentInstance.statsLoading()).toBe(false);
   });
 
   it('loadStats() shows an inline error without disturbing the peer list on failure', async () => {
     const fixture = await createComponent();
-    clusterApiSpy.apiClusterNodesStatsGet.and.returnValue(
+    clusterApiSpy.apiClusterNodesStatsGet.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 500, error: 'stats unavailable' })),
     );
 
@@ -247,7 +248,7 @@ describe('ClusterComponent', () => {
   it('copies the full thumbprint and marks that row as copied', async () => {
     const fixture = await createComponent();
     const component = fixture.componentInstance;
-    const copySpy = spyOn(TestBed.inject(Clipboard), 'copy').and.returnValue(true);
+    const copySpy = vi.spyOn(TestBed.inject(Clipboard), 'copy').mockReturnValue(true);
 
     component.copyThumbprint(component.nodes()[0]);
 

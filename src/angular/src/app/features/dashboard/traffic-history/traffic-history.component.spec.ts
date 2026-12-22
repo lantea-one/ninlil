@@ -1,3 +1,4 @@
+import type { Mocked } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { By } from '@angular/platform-browser';
@@ -11,26 +12,37 @@ import { TrafficHistoryComponent } from './traffic-history.component';
 /** Verifies dashboard filters, chart datasets and the colors sent to Chart.js. */
 describe('TrafficHistoryComponent', () => {
   const mode = signal<'light' | 'dark'>('light');
-  let api: jasmine.SpyObj<StatisticsService>;
+  let api: Mocked<
+    Pick<
+      StatisticsService,
+      | 'apiStatisticsNodesGet'
+      | 'apiStatisticsSummaryGet'
+      | 'apiStatisticsTimeseriesGet'
+      | 'apiStatisticsTopGet'
+      | 'apiStatisticsMixGet'
+      | 'apiStatisticsDhcpSummaryGet'
+      | 'apiStatisticsUpstreamsGet'
+    >
+  >;
   let fixture: ComponentFixture<TrafficHistoryComponent>;
 
   /** Opens the history panel with a controlled statistics response. */
   async function open(nodes: StatisticsNode[], permitted = true, upstreams = false) {
     mode.set('light');
-    api = jasmine.createSpyObj('StatisticsService', [
-      'apiStatisticsNodesGet',
-      'apiStatisticsSummaryGet',
-      'apiStatisticsTimeseriesGet',
-      'apiStatisticsTopGet',
-      'apiStatisticsMixGet',
-      'apiStatisticsDhcpSummaryGet',
-      'apiStatisticsUpstreamsGet',
-    ]);
-    api.apiStatisticsNodesGet.and.returnValue(of(nodes));
-    api.apiStatisticsTopGet.and.returnValue(of([]));
-    api.apiStatisticsMixGet.and.returnValue(of({}));
-    api.apiStatisticsDhcpSummaryGet.and.returnValue(of({}));
-    api.apiStatisticsUpstreamsGet.and.returnValue(
+    api = {
+      apiStatisticsNodesGet: vi.fn(),
+      apiStatisticsSummaryGet: vi.fn(),
+      apiStatisticsTimeseriesGet: vi.fn(),
+      apiStatisticsTopGet: vi.fn(),
+      apiStatisticsMixGet: vi.fn(),
+      apiStatisticsDhcpSummaryGet: vi.fn(),
+      apiStatisticsUpstreamsGet: vi.fn(),
+    };
+    api.apiStatisticsNodesGet.mockReturnValue(of(nodes));
+    api.apiStatisticsTopGet.mockReturnValue(of([]));
+    api.apiStatisticsMixGet.mockReturnValue(of({}));
+    api.apiStatisticsDhcpSummaryGet.mockReturnValue(of({}));
+    api.apiStatisticsUpstreamsGet.mockReturnValue(
       of(
         upstreams
           ? [
@@ -40,16 +52,16 @@ describe('TrafficHistoryComponent', () => {
           : [],
       ),
     );
-    api.apiStatisticsSummaryGet.and.returnValue(of({ totalQueries: 4, blockedQueries: 1 }));
-    api.apiStatisticsTimeseriesGet.and.returnValue(
+    api.apiStatisticsSummaryGet.mockReturnValue(of({ totalQueries: 4, blockedQueries: 1 }));
+    api.apiStatisticsTimeseriesGet.mockReturnValue(
       of([{ bucketStartUtc: new Date().toISOString(), total: 10, blocked: 3, cached: 4 }]),
     );
     const actualGetStyle = window.getComputedStyle.bind(window);
-    spyOn(window, 'getComputedStyle').and.callFake((element, pseudoElement) => {
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudoElement) => {
       const style = actualGetStyle(element, pseudoElement);
       if (element !== document.documentElement) return style;
       const actualPropertyValue = style.getPropertyValue.bind(style);
-      spyOn(style, 'getPropertyValue').and.callFake((name) =>
+      vi.spyOn(style, 'getPropertyValue').mockImplementation((name) =>
         name === '--cui-body-color'
           ? mode() === 'light'
             ? '#222222'
@@ -94,10 +106,10 @@ describe('TrafficHistoryComponent', () => {
     node.dispatchEvent(new Event('change'));
     await fixture.whenStable();
     expect(api.apiStatisticsSummaryGet).toHaveBeenCalledWith(
-      jasmine.objectContaining({ nodeId: 'two' }),
+      expect.objectContaining({ nodeId: 'two' }),
     );
     expect(api.apiStatisticsTimeseriesGet).toHaveBeenCalledWith(
-      jasmine.objectContaining({ nodeId: 'two' }),
+      expect.objectContaining({ nodeId: 'two' }),
     );
   });
 
@@ -105,7 +117,7 @@ describe('TrafficHistoryComponent', () => {
     await open([]);
     const chart = fixture.debugElement.query(By.directive(ChartjsComponent))
       .componentInstance as ChartjsComponent;
-    const request = api.apiStatisticsTimeseriesGet.calls.mostRecent().args[0];
+    const request = api.apiStatisticsTimeseriesGet.mock.lastCall![0];
     const min = Math.floor(Date.parse(request.fromUtc) / 60_000) * 60_000;
     expect(chart.optionsInput()?.scales?.['x']?.min).toBe(min);
     expect(chart.optionsInput()?.interaction?.mode).toBe('index');

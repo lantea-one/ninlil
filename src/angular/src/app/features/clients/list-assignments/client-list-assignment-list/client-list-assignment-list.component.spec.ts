@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -26,23 +27,23 @@ describe('ClientListAssignmentListComponent', () => {
   beforeEach(() => (deniedPermissions = []));
 
   let listAssignmentsApiSpy: {
-    apiClientsClientIdListAssignmentsGet: jasmine.Spy;
-    apiClientsClientIdListAssignmentsIdDelete: jasmine.Spy;
+    apiClientsClientIdListAssignmentsGet: Mock;
+    apiClientsClientIdListAssignmentsIdDelete: Mock;
   };
-  let clientsApiSpy: { apiClientsIdGet: jasmine.Spy };
-  let filterListsApiSpy: { apiFilterListsGet: jasmine.Spy };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let clientsApiSpy: { apiClientsIdGet: Mock };
+  let filterListsApiSpy: { apiFilterListsGet: Mock };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent() {
-    listAssignmentsApiSpy = jasmine.createSpyObj('ClientListAssignmentsService', [
-      'apiClientsClientIdListAssignmentsGet',
-      'apiClientsClientIdListAssignmentsIdDelete',
-    ]);
-    clientsApiSpy = jasmine.createSpyObj('ClientsService', ['apiClientsIdGet']);
-    filterListsApiSpy = jasmine.createSpyObj('FilterListsService', ['apiFilterListsGet']);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    listAssignmentsApiSpy = {
+      apiClientsClientIdListAssignmentsGet: vi.fn(),
+      apiClientsClientIdListAssignmentsIdDelete: vi.fn(),
+    };
+    clientsApiSpy = { apiClientsIdGet: vi.fn() };
+    filterListsApiSpy = { apiFilterListsGet: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    clientsApiSpy.apiClientsIdGet.and.returnValue(
+    clientsApiSpy.apiClientsIdGet.mockReturnValue(
       of({
         id: 'client-1',
         addresses: [
@@ -51,10 +52,10 @@ describe('ClientListAssignmentListComponent', () => {
         displayName: 'Living Room TV',
       }),
     );
-    filterListsApiSpy.apiFilterListsGet.and.returnValue(
+    filterListsApiSpy.apiFilterListsGet.mockReturnValue(
       of({ items: [{ id: 'list-1', name: 'threat-intel' }], skip: 0, take: 500, totalCount: 1 }),
     );
-    listAssignmentsApiSpy.apiClientsClientIdListAssignmentsGet.and.returnValue(
+    listAssignmentsApiSpy.apiClientsClientIdListAssignmentsGet.mockReturnValue(
       of({
         items: [{ id: 'assignment-1', clientId: 'client-1', listId: 'list-1' }],
         skip: 0,
@@ -78,7 +79,7 @@ describe('ClientListAssignmentListComponent', () => {
       ],
     }).compileComponents();
 
-    spyOn(TestBed.inject(AuthService), 'hasPermission').and.callFake(
+    vi.spyOn(TestBed.inject(AuthService), 'hasPermission').mockImplementation(
       (permission: string) => !deniedPermissions.includes(permission),
     );
     const fixture = TestBed.createComponent(ClientListAssignmentListComponent);
@@ -109,7 +110,7 @@ describe('ClientListAssignmentListComponent', () => {
 
   it('deleteAssignment() removes and reloads once confirmed', async () => {
     const fixture = await createComponent();
-    listAssignmentsApiSpy.apiClientsClientIdListAssignmentsIdDelete.and.returnValue(of(undefined));
+    listAssignmentsApiSpy.apiClientsClientIdListAssignmentsIdDelete.mockReturnValue(of(undefined));
 
     const deletePromise = fixture.componentInstance.deleteAssignment(
       fixture.componentInstance.rows()[0],

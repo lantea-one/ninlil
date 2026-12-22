@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -12,8 +13,8 @@ import { EditNodeDialogComponent } from './edit-node-dialog.component';
  */
 describe('EditNodeDialogComponent', () => {
   let fixture: ComponentFixture<EditNodeDialogComponent>;
-  let clusterApiSpy: { apiClusterNodesIdPatch: jasmine.Spy };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let clusterApiSpy: { apiClusterNodesIdPatch: Mock };
+  let notificationSpy: { success: Mock; error: Mock };
 
   const node: ClusterNodeDetail = {
     id: 'node-1',
@@ -25,8 +26,8 @@ describe('EditNodeDialogComponent', () => {
     visible = true,
     target: ClusterNodeDetail | null = node,
   ): Promise<void> {
-    clusterApiSpy = jasmine.createSpyObj('ClusterService', ['apiClusterNodesIdPatch']);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    clusterApiSpy = { apiClusterNodesIdPatch: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
     await TestBed.configureTestingModule({
       imports: [EditNodeDialogComponent],
@@ -53,9 +54,9 @@ describe('EditNodeDialogComponent', () => {
 
   it('submit() patches the peer, notifies, closes, and emits saved', async () => {
     await createWith();
-    clusterApiSpy.apiClusterNodesIdPatch.and.returnValue(of({}));
-    const visibleChangeSpy = jasmine.createSpy('visibleChange');
-    const savedSpy = jasmine.createSpy('saved');
+    clusterApiSpy.apiClusterNodesIdPatch.mockReturnValue(of({}));
+    const visibleChangeSpy = vi.fn();
+    const savedSpy = vi.fn();
     fixture.componentInstance.visibleChange.subscribe(visibleChangeSpy);
     fixture.componentInstance.saved.subscribe(savedSpy);
 
@@ -74,7 +75,7 @@ describe('EditNodeDialogComponent', () => {
 
   it('submit() sends null comments when the notes field is cleared', async () => {
     await createWith();
-    clusterApiSpy.apiClusterNodesIdPatch.and.returnValue(of({}));
+    clusterApiSpy.apiClusterNodesIdPatch.mockReturnValue(of({}));
 
     fixture.componentInstance.editForm.controls.comments.setValue('');
     await fixture.componentInstance.submit();
@@ -87,7 +88,7 @@ describe('EditNodeDialogComponent', () => {
 
   it('submit() shows a clear error message on failure and stays open', async () => {
     await createWith();
-    clusterApiSpy.apiClusterNodesIdPatch.and.returnValue(
+    clusterApiSpy.apiClusterNodesIdPatch.mockReturnValue(
       throwError(
         () => new HttpErrorResponse({ status: 409, error: { detail: 'Name already in use.' } }),
       ),
@@ -96,7 +97,7 @@ describe('EditNodeDialogComponent', () => {
     await fixture.componentInstance.submit();
 
     expect(fixture.componentInstance.errorMessage()).toBe('Name already in use.');
-    expect(fixture.componentInstance.submitting()).toBeFalse();
+    expect(fixture.componentInstance.submitting()).toBe(false);
   });
 
   it('submit() does nothing while already submitting, with no node, or with an invalid form', async () => {
@@ -119,7 +120,7 @@ describe('EditNodeDialogComponent', () => {
   it('onModalVisibleChange(false) clears the error and emits visibleChange(false)', async () => {
     await createWith();
     fixture.componentInstance.errorMessage.set('some error');
-    const visibleChangeSpy = jasmine.createSpy('visibleChange');
+    const visibleChangeSpy = vi.fn();
     fixture.componentInstance.visibleChange.subscribe(visibleChangeSpy);
 
     fixture.componentInstance.onModalVisibleChange(false);

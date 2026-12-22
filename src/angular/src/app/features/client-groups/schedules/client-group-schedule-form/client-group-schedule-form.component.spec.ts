@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -16,20 +17,20 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('ClientGroupScheduleFormComponent', () => {
   let schedulesApiSpy: {
-    apiClientGroupsGroupIdSchedulesPost: jasmine.Spy;
-    apiClientGroupsGroupIdSchedulesIdPut: jasmine.Spy;
-    apiClientGroupsGroupIdSchedulesIdGet: jasmine.Spy;
+    apiClientGroupsGroupIdSchedulesPost: Mock;
+    apiClientGroupsGroupIdSchedulesIdPut: Mock;
+    apiClientGroupsGroupIdSchedulesIdGet: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
-  let navigateSpy: jasmine.Spy;
+  let notificationSpy: { success: Mock; error: Mock };
+  let navigateSpy: Mock;
 
   async function createComponent(scheduleId: string | null, configureApis?: () => void) {
-    schedulesApiSpy = jasmine.createSpyObj('ClientGroupSchedulesService', [
-      'apiClientGroupsGroupIdSchedulesPost',
-      'apiClientGroupsGroupIdSchedulesIdPut',
-      'apiClientGroupsGroupIdSchedulesIdGet',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    schedulesApiSpy = {
+      apiClientGroupsGroupIdSchedulesPost: vi.fn(),
+      apiClientGroupsGroupIdSchedulesIdPut: vi.fn(),
+      apiClientGroupsGroupIdSchedulesIdGet: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
     configureApis?.();
 
@@ -53,7 +54,7 @@ describe('ClientGroupScheduleFormComponent', () => {
       ],
     }).compileComponents();
 
-    navigateSpy = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     const fixture = TestBed.createComponent(ClientGroupScheduleFormComponent);
     fixture.detectChanges();
@@ -64,12 +65,12 @@ describe('ClientGroupScheduleFormComponent', () => {
 
   it('is in create mode with no scheduleId route param', async () => {
     const fixture = await createComponent(null);
-    expect(fixture.componentInstance.isEditMode).toBeFalse();
+    expect(fixture.componentInstance.isEditMode).toBe(false);
   });
 
   it('posts a new schedule built from every checked day and navigates back to the list', async () => {
     const fixture = await createComponent(null, () => {
-      schedulesApiSpy.apiClientGroupsGroupIdSchedulesPost.and.returnValue(of({ id: 'schedule-1' }));
+      schedulesApiSpy.apiClientGroupsGroupIdSchedulesPost.mockReturnValue(of({ id: 'schedule-1' }));
     });
 
     fixture.componentInstance.form.patchValue({
@@ -88,9 +89,9 @@ describe('ClientGroupScheduleFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(schedulesApiSpy.apiClientGroupsGroupIdSchedulesPost).toHaveBeenCalledWith(
-      jasmine.objectContaining({
+      expect.objectContaining({
         groupId: 'group-1',
-        body: jasmine.objectContaining({
+        body: expect.objectContaining({
           daysOfWeek: 'Sunday, Monday, Tuesday, Wednesday, Thursday, Friday, Saturday',
           timeZoneId: 'Europe/London',
         }),
@@ -113,7 +114,7 @@ describe('ClientGroupScheduleFormComponent', () => {
 
   it('loads an existing "All days" schedule in edit mode, checking every box, and PUTs on save', async () => {
     const fixture = await createComponent('schedule-1', () => {
-      schedulesApiSpy.apiClientGroupsGroupIdSchedulesIdGet.and.returnValue(
+      schedulesApiSpy.apiClientGroupsGroupIdSchedulesIdGet.mockReturnValue(
         of({
           id: 'schedule-1',
           clientGroupId: 'group-1',
@@ -125,17 +126,17 @@ describe('ClientGroupScheduleFormComponent', () => {
           comments: null,
         }),
       );
-      schedulesApiSpy.apiClientGroupsGroupIdSchedulesIdPut.and.returnValue(of(undefined));
+      schedulesApiSpy.apiClientGroupsGroupIdSchedulesIdPut.mockReturnValue(of(undefined));
     });
 
-    expect(fixture.componentInstance.form.controls.sunday.value).toBeTrue();
-    expect(fixture.componentInstance.form.controls.saturday.value).toBeTrue();
+    expect(fixture.componentInstance.form.controls.sunday.value).toBe(true);
+    expect(fixture.componentInstance.form.controls.saturday.value).toBe(true);
     expect(fixture.componentInstance.form.controls.startTime.value).toBe('22:00');
 
     await fixture.componentInstance.save();
 
     expect(schedulesApiSpy.apiClientGroupsGroupIdSchedulesIdPut).toHaveBeenCalledWith(
-      jasmine.objectContaining({ groupId: 'group-1', id: 'schedule-1' }),
+      expect.objectContaining({ groupId: 'group-1', id: 'schedule-1' }),
     );
     expect(notificationSpy.success).toHaveBeenCalled();
   });
@@ -165,7 +166,7 @@ describe('ClientGroupScheduleFormComponent', () => {
 
   it('keeps a stored time zone the browser does not list as a selectable option', async () => {
     const fixture = await createComponent('schedule-1', () => {
-      schedulesApiSpy.apiClientGroupsGroupIdSchedulesIdGet.and.returnValue(
+      schedulesApiSpy.apiClientGroupsGroupIdSchedulesIdGet.mockReturnValue(
         of({
           id: 'schedule-1',
           clientGroupId: 'group-1',

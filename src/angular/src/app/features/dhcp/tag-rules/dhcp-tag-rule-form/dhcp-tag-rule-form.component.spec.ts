@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { ChangeDetectorRef } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
@@ -45,52 +46,50 @@ const RULE_GET = {
  */
 describe('DhcpTagRuleFormComponent', () => {
   let tagRulesApiSpy: {
-    apiDhcpTagRulesPost: jasmine.Spy;
-    apiDhcpTagRulesIdPut: jasmine.Spy;
-    apiDhcpTagRulesIdGet: jasmine.Spy;
+    apiDhcpTagRulesPost: Mock;
+    apiDhcpTagRulesIdPut: Mock;
+    apiDhcpTagRulesIdGet: Mock;
   };
-  let scopesApiSpy: { apiDhcpScopesGet: jasmine.Spy };
-  let optionCatalogApiSpy: { apiDhcpOptionCatalogGet: jasmine.Spy };
+  let scopesApiSpy: { apiDhcpScopesGet: Mock };
+  let optionCatalogApiSpy: { apiDhcpOptionCatalogGet: Mock };
   let tagRuleOptionsApiSpy: {
-    apiDhcpTagRulesTagRuleIdOptionsGet: jasmine.Spy;
-    apiDhcpTagRulesTagRuleIdOptionsPost: jasmine.Spy;
-    apiDhcpTagRulesTagRuleIdOptionsIdPut: jasmine.Spy;
-    apiDhcpTagRulesTagRuleIdOptionsIdDelete: jasmine.Spy;
+    apiDhcpTagRulesTagRuleIdOptionsGet: Mock;
+    apiDhcpTagRulesTagRuleIdOptionsPost: Mock;
+    apiDhcpTagRulesTagRuleIdOptionsIdPut: Mock;
+    apiDhcpTagRulesTagRuleIdOptionsIdDelete: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
-  let navigateSpy: jasmine.Spy;
+  let notificationSpy: { success: Mock; error: Mock };
+  let navigateSpy: Mock;
 
   async function createComponent(tagRuleId: string | null, configureApis?: () => void) {
-    tagRulesApiSpy = jasmine.createSpyObj('DhcpTagRulesService', [
-      'apiDhcpTagRulesPost',
-      'apiDhcpTagRulesIdPut',
-      'apiDhcpTagRulesIdGet',
-    ]);
-    scopesApiSpy = jasmine.createSpyObj('DhcpScopesService', ['apiDhcpScopesGet']);
-    scopesApiSpy.apiDhcpScopesGet.and.returnValue(
+    tagRulesApiSpy = {
+      apiDhcpTagRulesPost: vi.fn(),
+      apiDhcpTagRulesIdPut: vi.fn(),
+      apiDhcpTagRulesIdGet: vi.fn(),
+    };
+    scopesApiSpy = { apiDhcpScopesGet: vi.fn() };
+    scopesApiSpy.apiDhcpScopesGet.mockReturnValue(
       of({ items: [{ id: 'scope-1', name: 'lan' }], skip: 0, take: 200, totalCount: 1 }),
     );
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    optionCatalogApiSpy = jasmine.createSpyObj('DhcpOptionCatalogService', [
-      'apiDhcpOptionCatalogGet',
-    ]);
-    optionCatalogApiSpy.apiDhcpOptionCatalogGet.and.returnValue(of([]));
+    optionCatalogApiSpy = { apiDhcpOptionCatalogGet: vi.fn() };
+    optionCatalogApiSpy.apiDhcpOptionCatalogGet.mockReturnValue(of([]));
 
-    tagRuleOptionsApiSpy = jasmine.createSpyObj('DhcpTagRuleOptionsService', [
-      'apiDhcpTagRulesTagRuleIdOptionsGet',
-      'apiDhcpTagRulesTagRuleIdOptionsPost',
-      'apiDhcpTagRulesTagRuleIdOptionsIdPut',
-      'apiDhcpTagRulesTagRuleIdOptionsIdDelete',
-    ]);
-    tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsGet.and.returnValue(
+    tagRuleOptionsApiSpy = {
+      apiDhcpTagRulesTagRuleIdOptionsGet: vi.fn(),
+      apiDhcpTagRulesTagRuleIdOptionsPost: vi.fn(),
+      apiDhcpTagRulesTagRuleIdOptionsIdPut: vi.fn(),
+      apiDhcpTagRulesTagRuleIdOptionsIdDelete: vi.fn(),
+    };
+    tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsGet.mockReturnValue(
       of({ items: [], skip: 0, take: 500, totalCount: 0 }),
     );
-    tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsPost.and.returnValue(
+    tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsPost.mockReturnValue(
       of({ id: 'option-1' }),
     );
-    tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsIdPut.and.returnValue(of(undefined));
-    tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsIdDelete.and.returnValue(of(undefined));
+    tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsIdPut.mockReturnValue(of(undefined));
+    tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsIdDelete.mockReturnValue(of(undefined));
 
     configureApis?.();
 
@@ -112,7 +111,7 @@ describe('DhcpTagRuleFormComponent', () => {
       ],
     }).compileComponents();
 
-    navigateSpy = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     const fixture = TestBed.createComponent(DhcpTagRuleFormComponent);
     fixture.detectChanges();
@@ -123,13 +122,13 @@ describe('DhcpTagRuleFormComponent', () => {
 
   it('is in create mode with no tagRuleId route param and loads the scope dropdown', async () => {
     const fixture = await createComponent(null);
-    expect(fixture.componentInstance.isEditMode()).toBeFalse();
+    expect(fixture.componentInstance.isEditMode()).toBe(false);
     expect(fixture.componentInstance.scopes().length).toBe(1);
   });
 
   it('posts a new rule with the real string match-mode values and navigates away', async () => {
     const fixture = await createComponent(null, () => {
-      tagRulesApiSpy.apiDhcpTagRulesPost.and.returnValue(of({ id: 'rule-1' }));
+      tagRulesApiSpy.apiDhcpTagRulesPost.mockReturnValue(of({ id: 'rule-1' }));
     });
 
     fixture.componentInstance.form.patchValue({
@@ -141,8 +140,8 @@ describe('DhcpTagRuleFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(tagRulesApiSpy.apiDhcpTagRulesPost).toHaveBeenCalledWith(
-      jasmine.objectContaining({
-        body: jasmine.objectContaining({
+      expect.objectContaining({
+        body: expect.objectContaining({
           name: 'pxe',
           vendorClassIdentifierMatchMode: 'Prefix',
           scopeId: null,
@@ -155,7 +154,7 @@ describe('DhcpTagRuleFormComponent', () => {
 
   it('loads an existing rule in edit mode and PUTs on save', async () => {
     const fixture = await createComponent('rule-1', () => {
-      tagRulesApiSpy.apiDhcpTagRulesIdGet.and.returnValue(
+      tagRulesApiSpy.apiDhcpTagRulesIdGet.mockReturnValue(
         of({
           id: 'rule-1',
           name: 'pxe',
@@ -173,7 +172,7 @@ describe('DhcpTagRuleFormComponent', () => {
           comments: null,
         }),
       );
-      tagRulesApiSpy.apiDhcpTagRulesIdPut.and.returnValue(of(undefined));
+      tagRulesApiSpy.apiDhcpTagRulesIdPut.mockReturnValue(of(undefined));
     });
 
     expect(fixture.componentInstance.form.controls.name.value).toBe('pxe');
@@ -182,14 +181,14 @@ describe('DhcpTagRuleFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(tagRulesApiSpy.apiDhcpTagRulesIdPut).toHaveBeenCalledWith(
-      jasmine.objectContaining({ id: 'rule-1' }),
+      expect.objectContaining({ id: 'rule-1' }),
     );
     expect(notificationSpy.success).toHaveBeenCalled();
   });
 
   it('round-trips the DHCPv6-specific match fields (vendor class enterprise number, relay interface ID)', async () => {
     const fixture = await createComponent('rule-6', () => {
-      tagRulesApiSpy.apiDhcpTagRulesIdGet.and.returnValue(
+      tagRulesApiSpy.apiDhcpTagRulesIdGet.mockReturnValue(
         of({
           id: 'rule-6',
           name: 'dhcpv6-clients',
@@ -207,7 +206,7 @@ describe('DhcpTagRuleFormComponent', () => {
           comments: null,
         }),
       );
-      tagRulesApiSpy.apiDhcpTagRulesIdPut.and.returnValue(of(undefined));
+      tagRulesApiSpy.apiDhcpTagRulesIdPut.mockReturnValue(of(undefined));
     });
 
     expect(fixture.componentInstance.form.controls.vendorClassEnterpriseNumber.value).toBe(32473);
@@ -216,9 +215,9 @@ describe('DhcpTagRuleFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(tagRulesApiSpy.apiDhcpTagRulesIdPut).toHaveBeenCalledWith(
-      jasmine.objectContaining({
+      expect.objectContaining({
         id: 'rule-6',
-        body: jasmine.objectContaining({
+        body: expect.objectContaining({
           vendorClassEnterpriseNumber: 32473,
           relayAgentRemoteIdHex: '00007ED9AABB',
           relayInterfaceIdHex: '65746830',
@@ -233,7 +232,7 @@ describe('DhcpTagRuleFormComponent', () => {
 
     async function createWithScopes() {
       return createComponent(null, () => {
-        scopesApiSpy.apiDhcpScopesGet.and.returnValue(
+        scopesApiSpy.apiDhcpScopesGet.mockReturnValue(
           of({
             items: [
               { id: 'scope-4', name: 'lan4', protocolVersion: 'IPv4' },
@@ -244,7 +243,7 @@ describe('DhcpTagRuleFormComponent', () => {
             totalCount: 2,
           }),
         );
-        optionCatalogApiSpy.apiDhcpOptionCatalogGet.and.callFake(
+        optionCatalogApiSpy.apiDhcpOptionCatalogGet.mockImplementation(
           (params: { protocolVersion: string }) =>
             of(params.protocolVersion === 'IPv4' ? [v4Entry] : [v6Entry]),
         );
@@ -268,16 +267,16 @@ describe('DhcpTagRuleFormComponent', () => {
       const page = () => fixture.nativeElement as HTMLElement;
       const has = (id: string) => page().querySelector(`#${id}`) !== null;
 
-      expect(has('dhcp-tag-rule-circuit-id')).toBeTrue();
-      expect(has('dhcp-tag-rule-interface-id')).toBeFalse();
-      expect(has('dhcp-tag-rule-vc-enterprise')).toBeFalse();
+      expect(has('dhcp-tag-rule-circuit-id')).toBe(true);
+      expect(has('dhcp-tag-rule-interface-id')).toBe(false);
+      expect(has('dhcp-tag-rule-vc-enterprise')).toBe(false);
 
       fixture.componentInstance.form.controls.scopeId.setValue('scope-6');
       fixture.detectChanges();
 
-      expect(has('dhcp-tag-rule-circuit-id')).toBeFalse();
-      expect(has('dhcp-tag-rule-interface-id')).toBeTrue();
-      expect(has('dhcp-tag-rule-vc-enterprise')).toBeTrue();
+      expect(has('dhcp-tag-rule-circuit-id')).toBe(false);
+      expect(has('dhcp-tag-rule-interface-id')).toBe(true);
+      expect(has('dhcp-tag-rule-vc-enterprise')).toBe(true);
     });
 
     it('clears the criteria the new protocol cannot evaluate and says so', async () => {
@@ -308,14 +307,14 @@ describe('DhcpTagRuleFormComponent', () => {
       const tag = component.options.at(0).controls.optionTag;
 
       tag.setValue(2);
-      expect(tag.valid).toBeTrue();
+      expect(tag.valid).toBe(true);
       tag.setValue(53);
-      expect(tag.hasError('reservedTag')).toBeTrue();
+      expect(tag.hasError('reservedTag')).toBe(true);
 
       component.form.controls.scopeId.setValue('scope-6');
-      expect(tag.valid).toBeTrue();
+      expect(tag.valid).toBe(true);
       tag.setValue(2);
-      expect(tag.hasError('reservedTag')).toBeTrue();
+      expect(tag.hasError('reservedTag')).toBe(true);
     });
 
     it('says why a custom tag is refused, per protocol, and shows the DHCPv6 value length hint on DHCPv6 custom rows only', async () => {
@@ -344,7 +343,7 @@ describe('DhcpTagRuleFormComponent', () => {
       tag.setValue(66);
       refresh();
       expect(errorText()).toBeNull();
-      expect(hasLengthHint()).toBeFalse();
+      expect(hasLengthHint()).toBe(false);
 
       component.form.controls.scopeId.setValue('scope-6');
       refresh();
@@ -357,7 +356,7 @@ describe('DhcpTagRuleFormComponent', () => {
       tag.setValue(200);
       refresh();
       expect(errorText()).toBeNull();
-      expect(hasLengthHint()).toBeTrue();
+      expect(hasLengthHint()).toBe(true);
     });
 
     it('turns a typed row of the other protocol into a custom row that keeps its bytes', async () => {
@@ -387,7 +386,7 @@ describe('DhcpTagRuleFormComponent', () => {
 
     it('merges both protocols’ catalogs, each labeled with its own protocol', async () => {
       const fixture = await createComponent(null, () => {
-        optionCatalogApiSpy.apiDhcpOptionCatalogGet.and.callFake(
+        optionCatalogApiSpy.apiDhcpOptionCatalogGet.mockImplementation(
           (params: { protocolVersion: string }) =>
             of(params.protocolVersion === 'IPv4' ? [dnsServerCatalogEntry] : []),
         );
@@ -412,7 +411,7 @@ describe('DhcpTagRuleFormComponent', () => {
 
     it('picking a merged catalog entry syncs optionTag and resolves the value type/server-address eligibility', async () => {
       const fixture = await createComponent(null, () => {
-        optionCatalogApiSpy.apiDhcpOptionCatalogGet.and.callFake(
+        optionCatalogApiSpy.apiDhcpOptionCatalogGet.mockImplementation(
           (params: { protocolVersion: string }) =>
             of(params.protocolVersion === 'IPv4' ? [dnsServerCatalogEntry] : []),
         );
@@ -431,11 +430,11 @@ describe('DhcpTagRuleFormComponent', () => {
 
     it('encodes a typed value and posts it as a new contributed option on save', async () => {
       const fixture = await createComponent(null, () => {
-        optionCatalogApiSpy.apiDhcpOptionCatalogGet.and.callFake(
+        optionCatalogApiSpy.apiDhcpOptionCatalogGet.mockImplementation(
           (params: { protocolVersion: string }) =>
             of(params.protocolVersion === 'IPv4' ? [dnsServerCatalogEntry] : []),
         );
-        tagRulesApiSpy.apiDhcpTagRulesPost.and.returnValue(of({ id: 'rule-1' }));
+        tagRulesApiSpy.apiDhcpTagRulesPost.mockReturnValue(of({ id: 'rule-1' }));
       });
 
       fixture.componentInstance.form.patchValue({ name: 'pxe' });
@@ -447,9 +446,9 @@ describe('DhcpTagRuleFormComponent', () => {
       await fixture.componentInstance.save();
 
       expect(tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsPost).toHaveBeenCalledWith(
-        jasmine.objectContaining({
+        expect.objectContaining({
           tagRuleId: 'rule-1',
-          body: jasmine.objectContaining({
+          body: expect.objectContaining({
             optionTag: 6,
             valueHex: 'C0A80101',
             valueSource: 'Custom',
@@ -460,11 +459,11 @@ describe('DhcpTagRuleFormComponent', () => {
 
     it('posts ServerAddress as the value source with a blank value', async () => {
       const fixture = await createComponent(null, () => {
-        optionCatalogApiSpy.apiDhcpOptionCatalogGet.and.callFake(
+        optionCatalogApiSpy.apiDhcpOptionCatalogGet.mockImplementation(
           (params: { protocolVersion: string }) =>
             of(params.protocolVersion === 'IPv4' ? [dnsServerCatalogEntry] : []),
         );
-        tagRulesApiSpy.apiDhcpTagRulesPost.and.returnValue(of({ id: 'rule-1' }));
+        tagRulesApiSpy.apiDhcpTagRulesPost.mockReturnValue(of({ id: 'rule-1' }));
       });
 
       fixture.componentInstance.form.patchValue({ name: 'pxe' });
@@ -478,8 +477,8 @@ describe('DhcpTagRuleFormComponent', () => {
       await fixture.componentInstance.save();
 
       expect(tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsPost).toHaveBeenCalledWith(
-        jasmine.objectContaining({
-          body: jasmine.objectContaining({
+        expect.objectContaining({
+          body: expect.objectContaining({
             optionTag: 6,
             valueHex: '',
             valueSource: 'ServerAddress',
@@ -490,7 +489,7 @@ describe('DhcpTagRuleFormComponent', () => {
 
     it('blocks save and surfaces a row-identifying message when a value fails to encode', async () => {
       const fixture = await createComponent(null, () => {
-        optionCatalogApiSpy.apiDhcpOptionCatalogGet.and.callFake(
+        optionCatalogApiSpy.apiDhcpOptionCatalogGet.mockImplementation(
           (params: { protocolVersion: string }) =>
             of(params.protocolVersion === 'IPv4' ? [dnsServerCatalogEntry] : []),
         );
@@ -528,7 +527,7 @@ describe('DhcpTagRuleFormComponent', () => {
       };
 
       const fixture = await createComponent('rule-1', () => {
-        scopesApiSpy.apiDhcpScopesGet.and.returnValue(
+        scopesApiSpy.apiDhcpScopesGet.mockReturnValue(
           of({
             items: [{ id: 'scope-6', name: 'lan6', protocolVersion: 'IPv6' }],
             skip: 0,
@@ -536,11 +535,11 @@ describe('DhcpTagRuleFormComponent', () => {
             totalCount: 1,
           }),
         );
-        optionCatalogApiSpy.apiDhcpOptionCatalogGet.and.callFake(
+        optionCatalogApiSpy.apiDhcpOptionCatalogGet.mockImplementation(
           (params: { protocolVersion: string }) =>
             of(params.protocolVersion === 'IPv4' ? [ipv4DefaultTtl] : [ipv6DnsServer]),
         );
-        tagRulesApiSpy.apiDhcpTagRulesIdGet.and.returnValue(
+        tagRulesApiSpy.apiDhcpTagRulesIdGet.mockReturnValue(
           of({
             id: 'rule-1',
             name: 'pxe',
@@ -558,7 +557,7 @@ describe('DhcpTagRuleFormComponent', () => {
             comments: null,
           }),
         );
-        tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsGet.and.returnValue(
+        tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsGet.mockReturnValue(
           of({
             items: [
               {
@@ -596,10 +595,10 @@ describe('DhcpTagRuleFormComponent', () => {
 
       for (const tag of [0, 255, 52, 53, 82]) {
         tagControl.setValue(tag);
-        expect(tagControl.invalid).toBeTrue();
+        expect(tagControl.invalid).toBe(true);
       }
       tagControl.setValue(67);
-      expect(tagControl.valid).toBeTrue();
+      expect(tagControl.valid).toBe(true);
     });
 
     it('blocks save with a row-identifying message when a value is over 255 bytes', async () => {
@@ -620,7 +619,7 @@ describe('DhcpTagRuleFormComponent', () => {
     it('shows a stored value that no catalog type decodes as a custom raw-hex row and saves it unchanged', async () => {
       // Option 3 (Router) is an address list; two bytes cannot decode as one.
       const fixture = await createComponent('rule-1', () => {
-        optionCatalogApiSpy.apiDhcpOptionCatalogGet.and.callFake(
+        optionCatalogApiSpy.apiDhcpOptionCatalogGet.mockImplementation(
           (params: { protocolVersion: string }) =>
             of(
               params.protocolVersion === 'IPv4'
@@ -636,9 +635,9 @@ describe('DhcpTagRuleFormComponent', () => {
                 : [],
             ),
         );
-        tagRulesApiSpy.apiDhcpTagRulesIdGet.and.returnValue(of(RULE_GET));
-        tagRulesApiSpy.apiDhcpTagRulesIdPut.and.returnValue(of(undefined));
-        tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsGet.and.returnValue(
+        tagRulesApiSpy.apiDhcpTagRulesIdGet.mockReturnValue(of(RULE_GET));
+        tagRulesApiSpy.apiDhcpTagRulesIdPut.mockReturnValue(of(undefined));
+        tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsGet.mockReturnValue(
           of({
             items: [{ id: 'odd', tagRuleId: 'rule-1', optionTag: 3, valueHex: '0102' }],
             skip: 0,
@@ -657,9 +656,9 @@ describe('DhcpTagRuleFormComponent', () => {
 
       expect(fixture.componentInstance.errorMessage()).toBeNull();
       expect(tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsIdPut).toHaveBeenCalledWith(
-        jasmine.objectContaining({
+        expect.objectContaining({
           id: 'odd',
-          body: jasmine.objectContaining({
+          body: expect.objectContaining({
             optionTag: 3,
             valueHex: '0102',
           }),
@@ -685,12 +684,13 @@ describe('DhcpTagRuleFormComponent', () => {
 
     it('says the rule was saved when an option fails, stays on the page, and edits that rule on retry', async () => {
       const fixture = await createComponent(null, () => {
-        tagRulesApiSpy.apiDhcpTagRulesPost.and.returnValue(of({ id: 'rule-9' }));
-        tagRulesApiSpy.apiDhcpTagRulesIdPut.and.returnValue(of(undefined));
-        tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsPost.and.returnValues(
-          throwError(() => new HttpErrorResponse({ status: 400, error: { detail: 'Refused.' } })),
-          of({ id: 'option-9' }),
-        );
+        tagRulesApiSpy.apiDhcpTagRulesPost.mockReturnValue(of({ id: 'rule-9' }));
+        tagRulesApiSpy.apiDhcpTagRulesIdPut.mockReturnValue(of(undefined));
+        tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsPost
+          .mockReturnValueOnce(
+            throwError(() => new HttpErrorResponse({ status: 400, error: { detail: 'Refused.' } })),
+          )
+          .mockReturnValueOnce(of({ id: 'option-9' }));
       });
       fixture.componentInstance.form.patchValue({ name: 'pxe' });
       fixture.componentInstance.addOptionRow();
@@ -708,20 +708,21 @@ describe('DhcpTagRuleFormComponent', () => {
 
       expect(tagRulesApiSpy.apiDhcpTagRulesPost).toHaveBeenCalledTimes(1);
       expect(tagRulesApiSpy.apiDhcpTagRulesIdPut).toHaveBeenCalledWith(
-        jasmine.objectContaining({ id: 'rule-9' }),
+        expect.objectContaining({ id: 'rule-9' }),
       );
       expect(navigateSpy).toHaveBeenCalledWith(['/dhcp-tag-rules']);
     });
 
     it('keeps the id of an option that was created, so the retry updates it and posts only the failed row', async () => {
       const fixture = await createComponent(null, () => {
-        tagRulesApiSpy.apiDhcpTagRulesPost.and.returnValue(of({ id: 'rule-9' }));
-        tagRulesApiSpy.apiDhcpTagRulesIdPut.and.returnValue(of(undefined));
-        tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsPost.and.returnValues(
-          of({ id: 'option-a' }),
-          throwError(() => new HttpErrorResponse({ status: 400, error: { detail: 'Refused.' } })),
-          of({ id: 'option-b' }),
-        );
+        tagRulesApiSpy.apiDhcpTagRulesPost.mockReturnValue(of({ id: 'rule-9' }));
+        tagRulesApiSpy.apiDhcpTagRulesIdPut.mockReturnValue(of(undefined));
+        tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsPost
+          .mockReturnValueOnce(of({ id: 'option-a' }))
+          .mockReturnValueOnce(
+            throwError(() => new HttpErrorResponse({ status: 400, error: { detail: 'Refused.' } })),
+          )
+          .mockReturnValueOnce(of({ id: 'option-b' }));
       });
       fixture.componentInstance.form.patchValue({ name: 'pxe' });
       for (const [index, tag] of [200, 201].entries()) {
@@ -737,9 +738,9 @@ describe('DhcpTagRuleFormComponent', () => {
 
       const posts = tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsPost;
       expect(posts).toHaveBeenCalledTimes(3);
-      expect(posts.calls.argsFor(2)[0].body.optionTag).toBe(201);
+      expect(posts.mock.calls[2][0].body.optionTag).toBe(201);
       expect(tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsIdPut).toHaveBeenCalledWith(
-        jasmine.objectContaining({ tagRuleId: 'rule-9', id: 'option-a' }),
+        expect.objectContaining({ tagRuleId: 'rule-9', id: 'option-a' }),
       );
       expect(navigateSpy).toHaveBeenCalledWith(['/dhcp-tag-rules']);
     });
@@ -747,9 +748,9 @@ describe('DhcpTagRuleFormComponent', () => {
     it('deletes a removed row before it creates a new row with the same tag', async () => {
       const calls: string[] = [];
       const fixture = await createComponent('rule-1', () => {
-        tagRulesApiSpy.apiDhcpTagRulesIdGet.and.returnValue(of(RULE_GET));
-        tagRulesApiSpy.apiDhcpTagRulesIdPut.and.returnValue(of(undefined));
-        tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsGet.and.returnValue(
+        tagRulesApiSpy.apiDhcpTagRulesIdGet.mockReturnValue(of(RULE_GET));
+        tagRulesApiSpy.apiDhcpTagRulesIdPut.mockReturnValue(of(undefined));
+        tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsGet.mockReturnValue(
           of({
             items: [{ id: 'old', tagRuleId: 'rule-1', optionTag: 6, valueHex: 'C0A80101' }],
             skip: 0,
@@ -757,11 +758,11 @@ describe('DhcpTagRuleFormComponent', () => {
             totalCount: 1,
           }),
         );
-        tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsIdDelete.and.callFake(() => {
+        tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsIdDelete.mockImplementation(() => {
           calls.push('delete');
           return of(undefined);
         });
-        tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsPost.and.callFake(() => {
+        tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsPost.mockImplementation(() => {
           calls.push('post');
           return of({ id: 'new' });
         });
@@ -779,7 +780,7 @@ describe('DhcpTagRuleFormComponent', () => {
 
     it('reconciles an edited existing option as a PUT and a removed one as a DELETE', async () => {
       const fixture = await createComponent('rule-1', () => {
-        tagRulesApiSpy.apiDhcpTagRulesIdGet.and.returnValue(
+        tagRulesApiSpy.apiDhcpTagRulesIdGet.mockReturnValue(
           of({
             id: 'rule-1',
             name: 'pxe',
@@ -797,8 +798,8 @@ describe('DhcpTagRuleFormComponent', () => {
             comments: null,
           }),
         );
-        tagRulesApiSpy.apiDhcpTagRulesIdPut.and.returnValue(of(undefined));
-        tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsGet.and.returnValue(
+        tagRulesApiSpy.apiDhcpTagRulesIdPut.mockReturnValue(of(undefined));
+        tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsGet.mockReturnValue(
           of({
             items: [
               { id: 'kept', tagRuleId: 'rule-1', optionTag: 66, valueHex: '414243' },
@@ -818,10 +819,10 @@ describe('DhcpTagRuleFormComponent', () => {
       await fixture.componentInstance.save();
 
       expect(tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsIdPut).toHaveBeenCalledWith(
-        jasmine.objectContaining({ tagRuleId: 'rule-1', id: 'kept' }),
+        expect.objectContaining({ tagRuleId: 'rule-1', id: 'kept' }),
       );
       expect(tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsIdDelete).toHaveBeenCalledWith(
-        jasmine.objectContaining({ tagRuleId: 'rule-1', id: 'removed' }),
+        expect.objectContaining({ tagRuleId: 'rule-1', id: 'removed' }),
       );
       expect(tagRuleOptionsApiSpy.apiDhcpTagRulesTagRuleIdOptionsPost).not.toHaveBeenCalled();
     });

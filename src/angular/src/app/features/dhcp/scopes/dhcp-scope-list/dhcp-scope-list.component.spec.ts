@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -17,23 +18,23 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('DhcpScopeListComponent', () => {
   let scopesApiSpy: {
-    apiDhcpScopesGet: jasmine.Spy;
-    apiDhcpScopesIdPatch: jasmine.Spy;
-    apiDhcpScopesIdDelete: jasmine.Spy;
-    apiDhcpScopesIdStatisticsGet: jasmine.Spy;
+    apiDhcpScopesGet: Mock;
+    apiDhcpScopesIdPatch: Mock;
+    apiDhcpScopesIdDelete: Mock;
+    apiDhcpScopesIdStatisticsGet: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent() {
-    scopesApiSpy = jasmine.createSpyObj('DhcpScopesService', [
-      'apiDhcpScopesGet',
-      'apiDhcpScopesIdPatch',
-      'apiDhcpScopesIdDelete',
-      'apiDhcpScopesIdStatisticsGet',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    scopesApiSpy = {
+      apiDhcpScopesGet: vi.fn(),
+      apiDhcpScopesIdPatch: vi.fn(),
+      apiDhcpScopesIdDelete: vi.fn(),
+      apiDhcpScopesIdStatisticsGet: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    scopesApiSpy.apiDhcpScopesGet.and.returnValue(
+    scopesApiSpy.apiDhcpScopesGet.mockReturnValue(
       of({
         items: [
           {
@@ -52,7 +53,7 @@ describe('DhcpScopeListComponent', () => {
         totalCount: 1,
       }),
     );
-    scopesApiSpy.apiDhcpScopesIdStatisticsGet.and.returnValue(
+    scopesApiSpy.apiDhcpScopesIdStatisticsGet.mockReturnValue(
       of({
         scopeId: 'scope-1',
         scopeName: 'lan',
@@ -98,7 +99,7 @@ describe('DhcpScopeListComponent', () => {
 
   it('toggleDisabled() sends a single-field merge patch, then reloads the page', async () => {
     const fixture = await createComponent();
-    scopesApiSpy.apiDhcpScopesIdPatch.and.returnValue(of(undefined));
+    scopesApiSpy.apiDhcpScopesIdPatch.mockReturnValue(of(undefined));
 
     await fixture.componentInstance.toggleDisabled(fixture.componentInstance.scopes()[0]);
 
@@ -111,7 +112,7 @@ describe('DhcpScopeListComponent', () => {
 
   it('deleteScope() deletes and reloads the page once the confirmation dialog is accepted', async () => {
     const fixture = await createComponent();
-    scopesApiSpy.apiDhcpScopesIdDelete.and.returnValue(of(undefined));
+    scopesApiSpy.apiDhcpScopesIdDelete.mockReturnValue(of(undefined));
 
     const deletePromise = fixture.componentInstance.deleteScope(
       fixture.componentInstance.scopes()[0],
@@ -137,7 +138,7 @@ describe('DhcpScopeListComponent', () => {
 
   it('shows an error notification when delete fails', async () => {
     const fixture = await createComponent();
-    scopesApiSpy.apiDhcpScopesIdDelete.and.returnValue(
+    scopesApiSpy.apiDhcpScopesIdDelete.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 409, error: 'in use' })),
     );
 
@@ -226,14 +227,14 @@ describe('DhcpScopeListComponent', () => {
   });
 
   it('a failed per-scope statistics fetch leaves that row blank rather than failing the whole list', async () => {
-    scopesApiSpy = jasmine.createSpyObj('DhcpScopesService', [
-      'apiDhcpScopesGet',
-      'apiDhcpScopesIdPatch',
-      'apiDhcpScopesIdDelete',
-      'apiDhcpScopesIdStatisticsGet',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
-    scopesApiSpy.apiDhcpScopesGet.and.returnValue(
+    scopesApiSpy = {
+      apiDhcpScopesGet: vi.fn(),
+      apiDhcpScopesIdPatch: vi.fn(),
+      apiDhcpScopesIdDelete: vi.fn(),
+      apiDhcpScopesIdStatisticsGet: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
+    scopesApiSpy.apiDhcpScopesGet.mockReturnValue(
       of({
         items: [{ id: 'scope-1', name: 'lan', protocolVersion: 'IPv4', isDisabled: false }],
         skip: 0,
@@ -241,7 +242,7 @@ describe('DhcpScopeListComponent', () => {
         totalCount: 1,
       }),
     );
-    scopesApiSpy.apiDhcpScopesIdStatisticsGet.and.returnValue(
+    scopesApiSpy.apiDhcpScopesIdStatisticsGet.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 500 })),
     );
 

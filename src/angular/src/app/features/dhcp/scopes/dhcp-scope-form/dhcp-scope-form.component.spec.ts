@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { ChangeDetectorRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -28,25 +29,29 @@ function flushMicrotasks(): Promise<void> {
  * scope, option, catalog and zone APIs and a stubbed route.
  */
 describe('DhcpScopeFormComponent', () => {
+  function createScopesApi() {
+    return {
+      apiDhcpScopesGet: vi.fn(),
+      apiDhcpScopesIdGet: vi.fn(),
+      apiDhcpScopesPost: vi.fn(),
+      apiDhcpScopesIdPut: vi.fn(),
+    };
+  }
+
   let scopesApiSpy: {
-    apiDhcpScopesGet: jasmine.Spy;
-    apiDhcpScopesIdGet: jasmine.Spy;
-    apiDhcpScopesPost: jasmine.Spy;
-    apiDhcpScopesIdPut: jasmine.Spy;
+    apiDhcpScopesGet: Mock;
+    apiDhcpScopesIdGet: Mock;
+    apiDhcpScopesPost: Mock;
+    apiDhcpScopesIdPut: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
-  let zonesApiSpy: { apiZonesGet: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
+  let zonesApiSpy: { apiZonesGet: Mock };
 
   async function createComponent(scopeId: string | null) {
-    scopesApiSpy = jasmine.createSpyObj('DhcpScopesService', [
-      'apiDhcpScopesGet',
-      'apiDhcpScopesIdGet',
-      'apiDhcpScopesPost',
-      'apiDhcpScopesIdPut',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
-    zonesApiSpy = jasmine.createSpyObj('ZonesService', ['apiZonesGet']);
-    zonesApiSpy.apiZonesGet.and.returnValue(of({ items: [], skip: 0, take: 500, totalCount: 0 }));
+    scopesApiSpy = createScopesApi();
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
+    zonesApiSpy = { apiZonesGet: vi.fn() };
+    zonesApiSpy.apiZonesGet.mockReturnValue(of({ items: [], skip: 0, take: 500, totalCount: 0 }));
 
     await TestBed.configureTestingModule({
       imports: [DhcpScopeFormComponent],
@@ -74,12 +79,12 @@ describe('DhcpScopeFormComponent', () => {
 
   it('is in create mode with no scopeId route param', async () => {
     const fixture = await createComponent(null);
-    expect(fixture.componentInstance.isEditMode()).toBeFalse();
+    expect(fixture.componentInstance.isEditMode()).toBe(false);
   });
 
   it('posts a new scope and navigates away on save', async () => {
     const fixture = await createComponent(null);
-    scopesApiSpy.apiDhcpScopesPost.and.returnValue(of({ id: 'scope-1' }));
+    scopesApiSpy.apiDhcpScopesPost.mockReturnValue(of({ id: 'scope-1' }));
 
     fixture.componentInstance.form.patchValue({
       name: 'lan',
@@ -95,7 +100,7 @@ describe('DhcpScopeFormComponent', () => {
 
   it('saves trimmed exclusion entries and the known-clients-only setting', async () => {
     const fixture = await createComponent(null);
-    scopesApiSpy.apiDhcpScopesPost.and.returnValue(of({ id: 'scope-1' }));
+    scopesApiSpy.apiDhcpScopesPost.mockReturnValue(of({ id: 'scope-1' }));
     fixture.componentInstance.form.patchValue({
       name: 'lan',
       rangeStartAddress: '192.168.1.100',
@@ -105,8 +110,8 @@ describe('DhcpScopeFormComponent', () => {
     const exclusions = page.querySelector<HTMLTextAreaElement>('#dhcp-scope-excluded-ranges');
     const knownOnly = page.querySelector<HTMLInputElement>('#dhcp-scope-known-clients-only');
 
-    expect(exclusions).withContext('The form offers an exclusion list').not.toBeNull();
-    expect(knownOnly).withContext('The form offers a known-clients-only switch').not.toBeNull();
+    expect(exclusions, 'The form offers an exclusion list').not.toBeNull();
+    expect(knownOnly, 'The form offers a known-clients-only switch').not.toBeNull();
     if (!exclusions || !knownOnly) return;
     exclusions.value = ' 192.168.1.101\n\n192.168.1.120-192.168.1.125 ';
     exclusions.dispatchEvent(new Event('input', { bubbles: true }));
@@ -115,8 +120,8 @@ describe('DhcpScopeFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(scopesApiSpy.apiDhcpScopesPost).toHaveBeenCalledWith(
-      jasmine.objectContaining({
-        body: jasmine.objectContaining({
+      expect.objectContaining({
+        body: expect.objectContaining({
           excludedRanges: ['192.168.1.101', '192.168.1.120-192.168.1.125'],
           knownClientsOnly: true,
         }),
@@ -125,11 +130,8 @@ describe('DhcpScopeFormComponent', () => {
   });
 
   it('loads an existing scope in edit mode and PUTs on save', async () => {
-    scopesApiSpy = jasmine.createSpyObj('DhcpScopesService', [
-      'apiDhcpScopesIdGet',
-      'apiDhcpScopesIdPut',
-    ]);
-    scopesApiSpy.apiDhcpScopesIdGet.and.returnValue(
+    scopesApiSpy = createScopesApi();
+    scopesApiSpy.apiDhcpScopesIdGet.mockReturnValue(
       of({
         id: 'scope-1',
         name: 'lan',
@@ -149,10 +151,10 @@ describe('DhcpScopeFormComponent', () => {
         hostNameConflictPolicy: 'AppendSuffix',
       }),
     );
-    scopesApiSpy.apiDhcpScopesIdPut.and.returnValue(of(undefined));
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
-    zonesApiSpy = jasmine.createSpyObj('ZonesService', ['apiZonesGet']);
-    zonesApiSpy.apiZonesGet.and.returnValue(
+    scopesApiSpy.apiDhcpScopesIdPut.mockReturnValue(of(undefined));
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
+    zonesApiSpy = { apiZonesGet: vi.fn() };
+    zonesApiSpy.apiZonesGet.mockReturnValue(
       of({
         items: [{ id: 'zone-1', name: 'example.test', type: 'Primary' }],
         skip: 0,
@@ -188,14 +190,14 @@ describe('DhcpScopeFormComponent', () => {
     await flushMicrotasks();
     fixture.detectChanges();
 
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
     expect(fixture.componentInstance.errorMessage()).toBeNull();
-    expect(fixture.componentInstance.isEditMode()).toBeTrue();
+    expect(fixture.componentInstance.isEditMode()).toBe(true);
     expect(fixture.componentInstance.form.controls.name.value).toBe('lan');
     expect(fixture.componentInstance.form.controls.excludedRanges.value).toBe(
       '192.168.1.190\n192.168.1.193-192.168.1.195',
     );
-    expect(fixture.componentInstance.form.controls.knownClientsOnly.value).toBeTrue();
+    expect(fixture.componentInstance.form.controls.knownClientsOnly.value).toBe(true);
 
     const page = fixture.nativeElement as HTMLElement;
     expect(
@@ -205,9 +207,9 @@ describe('DhcpScopeFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(scopesApiSpy.apiDhcpScopesIdPut).toHaveBeenCalledWith(
-      jasmine.objectContaining({
+      expect.objectContaining({
         id: 'scope-1',
-        body: jasmine.objectContaining({
+        body: expect.objectContaining({
           excludedRanges: ['192.168.1.190', '192.168.1.193-192.168.1.195'],
           knownClientsOnly: true,
           hostNameConflictPolicy: 'AppendSuffix',
@@ -219,7 +221,7 @@ describe('DhcpScopeFormComponent', () => {
 
   it('narrows its own DNS zone dropdown to Primary/CloudPrimary zones only', async () => {
     const fixture = await createComponent(null);
-    zonesApiSpy.apiZonesGet.and.returnValue(
+    zonesApiSpy.apiZonesGet.mockReturnValue(
       of({
         items: [
           { id: 'zone-primary', name: 'primary.example.com', type: 'Primary' },
@@ -241,7 +243,7 @@ describe('DhcpScopeFormComponent', () => {
 
   it('includes bootFileName/nextServerAddress in the write request, or null when left unset', async () => {
     const fixture = await createComponent(null);
-    scopesApiSpy.apiDhcpScopesPost.and.returnValue(of({ id: 'scope-1' }));
+    scopesApiSpy.apiDhcpScopesPost.mockReturnValue(of({ id: 'scope-1' }));
 
     fixture.componentInstance.form.patchValue({
       name: 'lan',
@@ -254,8 +256,8 @@ describe('DhcpScopeFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(scopesApiSpy.apiDhcpScopesPost).toHaveBeenCalledWith(
-      jasmine.objectContaining({
-        body: jasmine.objectContaining({
+      expect.objectContaining({
+        body: expect.objectContaining({
           bootFileName: 'pxelinux.0',
           nextServerAddress: '192.168.1.10',
         }),
@@ -265,7 +267,7 @@ describe('DhcpScopeFormComponent', () => {
 
   it('includes dnsZoneId in the write request, or null when left unset', async () => {
     const fixture = await createComponent(null);
-    scopesApiSpy.apiDhcpScopesPost.and.returnValue(of({ id: 'scope-1' }));
+    scopesApiSpy.apiDhcpScopesPost.mockReturnValue(of({ id: 'scope-1' }));
 
     fixture.componentInstance.form.patchValue({
       name: 'lan',
@@ -277,15 +279,15 @@ describe('DhcpScopeFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(scopesApiSpy.apiDhcpScopesPost).toHaveBeenCalledWith(
-      jasmine.objectContaining({
-        body: jasmine.objectContaining({ dnsZoneId: 'zone-1' }),
+      expect.objectContaining({
+        body: expect.objectContaining({ dnsZoneId: 'zone-1' }),
       }),
     );
   });
 
   it('shows the conflict policy only while a DNS zone is selected and saves AppendSuffix', async () => {
     const fixture = await createComponent(null);
-    scopesApiSpy.apiDhcpScopesPost.and.returnValue(of({ id: 'scope-1' }));
+    scopesApiSpy.apiDhcpScopesPost.mockReturnValue(of({ id: 'scope-1' }));
     fixture.componentInstance.eligibleZones.set([
       { id: 'zone-1', name: 'example.test', type: ZoneTypeEnum.Primary },
     ]);
@@ -314,8 +316,8 @@ describe('DhcpScopeFormComponent', () => {
 
     await fixture.componentInstance.save();
     expect(scopesApiSpy.apiDhcpScopesPost).toHaveBeenCalledWith(
-      jasmine.objectContaining({
-        body: jasmine.objectContaining({
+      expect.objectContaining({
+        body: expect.objectContaining({
           dnsZoneId: 'zone-1',
           hostNameConflictPolicy: 'AppendSuffix',
         }),
@@ -331,7 +333,7 @@ describe('DhcpScopeFormComponent', () => {
   it('defaults to AddressAssignment and hides the Kind field for an IPv4 scope', async () => {
     const fixture = await createComponent(null);
 
-    expect(fixture.componentInstance.showKindField()).toBeFalse();
+    expect(fixture.componentInstance.showKindField()).toBe(false);
     expect(fixture.componentInstance.form.controls.kind.value).toBe('AddressAssignment');
   });
 
@@ -341,14 +343,14 @@ describe('DhcpScopeFormComponent', () => {
     fixture.componentInstance.form.controls.protocolVersion.setValue(
       InternetProtocolVersionEnum.IPv6,
     );
-    expect(fixture.componentInstance.showKindField()).toBeTrue();
-    expect(fixture.componentInstance.showDelegatedPrefixLengthField()).toBeFalse();
+    expect(fixture.componentInstance.showKindField()).toBe(true);
+    expect(fixture.componentInstance.showDelegatedPrefixLengthField()).toBe(false);
 
     fixture.componentInstance.form.controls.kind.setValue(DhcpScopeKindEnum.PrefixDelegation);
-    expect(fixture.componentInstance.showDelegatedPrefixLengthField()).toBeTrue();
-    expect(
-      fixture.componentInstance.form.controls.delegatedPrefixLength.hasError('required'),
-    ).toBeTrue();
+    expect(fixture.componentInstance.showDelegatedPrefixLengthField()).toBe(true);
+    expect(fixture.componentInstance.form.controls.delegatedPrefixLength.hasError('required')).toBe(
+      true,
+    );
   });
 
   it('resets Kind back to AddressAssignment, and clears the delegated prefix length, once protocol switches away from IPv6', async () => {
@@ -367,7 +369,7 @@ describe('DhcpScopeFormComponent', () => {
 
     expect(fixture.componentInstance.form.controls.kind.value).toBe('AddressAssignment');
     expect(fixture.componentInstance.form.controls.delegatedPrefixLength.value).toBeNull();
-    expect(fixture.componentInstance.showKindField()).toBeFalse();
+    expect(fixture.componentInstance.showKindField()).toBe(false);
   });
 
   it('hides the gateway field for an IPv6 scope and clears what was typed', async () => {
@@ -377,19 +379,19 @@ describe('DhcpScopeFormComponent', () => {
       (fixture.nativeElement as HTMLElement).querySelector('#dhcp-scope-gateways');
 
     component.form.patchValue({ gatewayAddresses: '192.168.1.1' });
-    expect(component.showGatewayField()).toBeTrue();
+    expect(component.showGatewayField()).toBe(true);
 
     component.form.controls.protocolVersion.setValue(InternetProtocolVersionEnum.IPv6);
     fixture.detectChanges();
 
-    expect(component.showGatewayField()).toBeFalse();
+    expect(component.showGatewayField()).toBe(false);
     expect(gatewayField()).toBeNull();
     expect(component.form.controls.gatewayAddresses.value).toBe('');
   });
 
   it('includes kind/delegatedPrefixLength in the write request for a Prefix Delegation scope', async () => {
     const fixture = await createComponent(null);
-    scopesApiSpy.apiDhcpScopesPost.and.returnValue(of({ id: 'scope-1' }));
+    scopesApiSpy.apiDhcpScopesPost.mockReturnValue(of({ id: 'scope-1' }));
 
     fixture.componentInstance.form.patchValue({
       name: 'prefixes',
@@ -410,8 +412,8 @@ describe('DhcpScopeFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(scopesApiSpy.apiDhcpScopesPost).toHaveBeenCalledWith(
-      jasmine.objectContaining({
-        body: jasmine.objectContaining({
+      expect.objectContaining({
+        body: expect.objectContaining({
           kind: 'PrefixDelegation',
           delegatedPrefixLength: 60,
           excludedRanges: [],
@@ -422,8 +424,8 @@ describe('DhcpScopeFormComponent', () => {
   });
 
   it('loads an existing Prefix Delegation scope with its own kind/delegatedPrefixLength intact', async () => {
-    scopesApiSpy = jasmine.createSpyObj('DhcpScopesService', ['apiDhcpScopesIdGet']);
-    scopesApiSpy.apiDhcpScopesIdGet.and.returnValue(
+    scopesApiSpy = createScopesApi();
+    scopesApiSpy.apiDhcpScopesIdGet.mockReturnValue(
       of({
         id: 'scope-1',
         name: 'prefixes',
@@ -441,9 +443,9 @@ describe('DhcpScopeFormComponent', () => {
         delegatedPrefixLength: 60,
       }),
     );
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
-    zonesApiSpy = jasmine.createSpyObj('ZonesService', ['apiZonesGet']);
-    zonesApiSpy.apiZonesGet.and.returnValue(of({ items: [], skip: 0, take: 500, totalCount: 0 }));
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
+    zonesApiSpy = { apiZonesGet: vi.fn() };
+    zonesApiSpy.apiZonesGet.mockReturnValue(of({ items: [], skip: 0, take: 500, totalCount: 0 }));
 
     await TestBed.configureTestingModule({
       imports: [DhcpScopeFormComponent],
@@ -473,19 +475,19 @@ describe('DhcpScopeFormComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.componentInstance.errorMessage()).toBeNull();
-    expect(fixture.componentInstance.showKindField()).toBeTrue();
-    expect(fixture.componentInstance.showDelegatedPrefixLengthField()).toBeTrue();
+    expect(fixture.componentInstance.showKindField()).toBe(true);
+    expect(fixture.componentInstance.showDelegatedPrefixLengthField()).toBe(true);
     expect(fixture.componentInstance.form.controls.kind.value).toBe('PrefixDelegation');
     expect(fixture.componentInstance.form.controls.delegatedPrefixLength.value).toBe(60);
   });
 
   describe('custom options table', () => {
-    let optionCatalogApiSpy: { apiDhcpOptionCatalogGet: jasmine.Spy };
+    let optionCatalogApiSpy: { apiDhcpOptionCatalogGet: Mock };
     let customOptionsApiSpy: {
-      apiDhcpScopesScopeIdCustomOptionsGet: jasmine.Spy;
-      apiDhcpScopesScopeIdCustomOptionsPost: jasmine.Spy;
-      apiDhcpScopesScopeIdCustomOptionsIdPut: jasmine.Spy;
-      apiDhcpScopesScopeIdCustomOptionsIdDelete: jasmine.Spy;
+      apiDhcpScopesScopeIdCustomOptionsGet: Mock;
+      apiDhcpScopesScopeIdCustomOptionsPost: Mock;
+      apiDhcpScopesScopeIdCustomOptionsIdPut: Mock;
+      apiDhcpScopesScopeIdCustomOptionsIdDelete: Mock;
     };
 
     const dnsServerCatalogEntry = {
@@ -513,7 +515,7 @@ describe('DhcpScopeFormComponent', () => {
     };
 
     /** The router's `navigate`, spied so the specs can assert that a failed save stays on the page. */
-    let navigateSpy: jasmine.Spy;
+    let navigateSpy: Mock;
 
     /** A 400 problem response, as the option endpoints answer a refused value. */
     function badRequest(detail: string): HttpErrorResponse {
@@ -533,35 +535,28 @@ describe('DhcpScopeFormComponent', () => {
       scopeId: string | null,
       configureApis?: () => void,
     ) {
-      scopesApiSpy = jasmine.createSpyObj('DhcpScopesService', [
-        'apiDhcpScopesGet',
-        'apiDhcpScopesIdGet',
-        'apiDhcpScopesPost',
-        'apiDhcpScopesIdPut',
-      ]);
-      notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
-      zonesApiSpy = jasmine.createSpyObj('ZonesService', ['apiZonesGet']);
-      zonesApiSpy.apiZonesGet.and.returnValue(of({ items: [], skip: 0, take: 500, totalCount: 0 }));
+      scopesApiSpy = createScopesApi();
+      notificationSpy = { success: vi.fn(), error: vi.fn() };
+      zonesApiSpy = { apiZonesGet: vi.fn() };
+      zonesApiSpy.apiZonesGet.mockReturnValue(of({ items: [], skip: 0, take: 500, totalCount: 0 }));
 
-      optionCatalogApiSpy = jasmine.createSpyObj('DhcpOptionCatalogService', [
-        'apiDhcpOptionCatalogGet',
-      ]);
-      optionCatalogApiSpy.apiDhcpOptionCatalogGet.and.returnValue(of([dnsServerCatalogEntry]));
+      optionCatalogApiSpy = { apiDhcpOptionCatalogGet: vi.fn() };
+      optionCatalogApiSpy.apiDhcpOptionCatalogGet.mockReturnValue(of([dnsServerCatalogEntry]));
 
-      customOptionsApiSpy = jasmine.createSpyObj('DhcpScopeCustomOptionsService', [
-        'apiDhcpScopesScopeIdCustomOptionsGet',
-        'apiDhcpScopesScopeIdCustomOptionsPost',
-        'apiDhcpScopesScopeIdCustomOptionsIdPut',
-        'apiDhcpScopesScopeIdCustomOptionsIdDelete',
-      ]);
-      customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsGet.and.returnValue(
+      customOptionsApiSpy = {
+        apiDhcpScopesScopeIdCustomOptionsGet: vi.fn(),
+        apiDhcpScopesScopeIdCustomOptionsPost: vi.fn(),
+        apiDhcpScopesScopeIdCustomOptionsIdPut: vi.fn(),
+        apiDhcpScopesScopeIdCustomOptionsIdDelete: vi.fn(),
+      };
+      customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsGet.mockReturnValue(
         of({ items: [], skip: 0, take: 500, totalCount: 0 }),
       );
-      customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsPost.and.returnValue(
+      customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsPost.mockReturnValue(
         of({ id: 'option-1' }),
       );
-      customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsIdPut.and.returnValue(of(undefined));
-      customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsIdDelete.and.returnValue(of(undefined));
+      customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsIdPut.mockReturnValue(of(undefined));
+      customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsIdDelete.mockReturnValue(of(undefined));
 
       configureApis?.();
 
@@ -583,7 +578,7 @@ describe('DhcpScopeFormComponent', () => {
         ],
       }).compileComponents();
 
-      navigateSpy = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+      navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
       const fixture = TestBed.createComponent(DhcpScopeFormComponent);
       fixture.detectChanges();
@@ -626,7 +621,7 @@ describe('DhcpScopeFormComponent', () => {
 
     it('encodes a typed value and posts it as a new custom option on save', async () => {
       const fixture = await createComponentWithOptionsApis(null);
-      scopesApiSpy.apiDhcpScopesPost.and.returnValue(of({ id: 'scope-1' }));
+      scopesApiSpy.apiDhcpScopesPost.mockReturnValue(of({ id: 'scope-1' }));
 
       fixture.componentInstance.form.patchValue({
         name: 'lan',
@@ -641,9 +636,9 @@ describe('DhcpScopeFormComponent', () => {
       await fixture.componentInstance.save();
 
       expect(customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsPost).toHaveBeenCalledWith(
-        jasmine.objectContaining({
+        expect.objectContaining({
           scopeId: 'scope-1',
-          body: jasmine.objectContaining({
+          body: expect.objectContaining({
             optionTag: 6,
             valueHex: 'C0A80101',
             valueSource: 'Custom',
@@ -654,7 +649,7 @@ describe('DhcpScopeFormComponent', () => {
 
     it('posts ServerAddress as the value source with a blank value, ignoring whatever is typed', async () => {
       const fixture = await createComponentWithOptionsApis(null);
-      scopesApiSpy.apiDhcpScopesPost.and.returnValue(of({ id: 'scope-1' }));
+      scopesApiSpy.apiDhcpScopesPost.mockReturnValue(of({ id: 'scope-1' }));
 
       fixture.componentInstance.form.patchValue({
         name: 'lan',
@@ -671,8 +666,8 @@ describe('DhcpScopeFormComponent', () => {
       await fixture.componentInstance.save();
 
       expect(customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsPost).toHaveBeenCalledWith(
-        jasmine.objectContaining({
-          body: jasmine.objectContaining({
+        expect.objectContaining({
+          body: expect.objectContaining({
             optionTag: 6,
             valueHex: '',
             valueSource: 'ServerAddress',
@@ -707,22 +702,22 @@ describe('DhcpScopeFormComponent', () => {
 
       for (const tag of [0, 255, 52, 53, 82]) {
         tagControl.setValue(tag);
-        expect(tagControl.invalid).toBeTrue();
+        expect(tagControl.invalid).toBe(true);
       }
       tagControl.setValue(66);
-      expect(tagControl.valid).toBeTrue();
+      expect(tagControl.valid).toBe(true);
 
       fixture.componentInstance.form.controls.protocolVersion.setValue(
         InternetProtocolVersionEnum.IPv6,
       );
       tagControl.setValue(255);
-      expect(tagControl.valid).toBeTrue();
+      expect(tagControl.valid).toBe(true);
       for (const code of [0, 256, 2, 25, 39]) {
         tagControl.setValue(code);
-        expect(tagControl.invalid).toBeTrue();
+        expect(tagControl.invalid).toBe(true);
       }
       tagControl.setValue(53);
-      expect(tagControl.valid).toBeTrue();
+      expect(tagControl.valid).toBe(true);
     });
 
     it('says why a custom tag is refused, per protocol, and shows the DHCPv6 value length hint on DHCPv6 custom rows only', async () => {
@@ -751,7 +746,7 @@ describe('DhcpScopeFormComponent', () => {
       tag.setValue(66);
       refresh();
       expect(errorText()).toBeNull();
-      expect(hasLengthHint()).toBeFalse();
+      expect(hasLengthHint()).toBe(false);
 
       component.form.controls.protocolVersion.setValue(InternetProtocolVersionEnum.IPv6);
       refresh();
@@ -764,7 +759,7 @@ describe('DhcpScopeFormComponent', () => {
       tag.setValue(200);
       refresh();
       expect(errorText()).toBeNull();
-      expect(hasLengthHint()).toBeTrue();
+      expect(hasLengthHint()).toBe(true);
     });
 
     it('shows the hints for options 66 and 150 on an IPv4 scope only', async () => {
@@ -801,7 +796,7 @@ describe('DhcpScopeFormComponent', () => {
     it('shows a stored value that does not fit its catalog type as a custom raw-hex row and saves it unchanged', async () => {
       // Option 3 (Router) is an address list; two bytes cannot decode as one.
       const fixture = await createComponentWithOptionsApis('scope-1', () => {
-        optionCatalogApiSpy.apiDhcpOptionCatalogGet.and.returnValue(
+        optionCatalogApiSpy.apiDhcpOptionCatalogGet.mockReturnValue(
           of([
             {
               code: 3,
@@ -812,9 +807,9 @@ describe('DhcpScopeFormComponent', () => {
             },
           ]),
         );
-        scopesApiSpy.apiDhcpScopesIdGet.and.returnValue(of(loadedScope));
-        scopesApiSpy.apiDhcpScopesIdPut.and.returnValue(of(undefined));
-        customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsGet.and.returnValue(
+        scopesApiSpy.apiDhcpScopesIdGet.mockReturnValue(of(loadedScope));
+        scopesApiSpy.apiDhcpScopesIdPut.mockReturnValue(of(undefined));
+        customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsGet.mockReturnValue(
           of({
             items: [
               { id: 'odd', scopeId: 'scope-1', optionTag: 3, valueHex: '0102', isDisabled: false },
@@ -835,9 +830,9 @@ describe('DhcpScopeFormComponent', () => {
 
       expect(fixture.componentInstance.errorMessage()).toBeNull();
       expect(customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsIdPut).toHaveBeenCalledWith(
-        jasmine.objectContaining({
+        expect.objectContaining({
           id: 'odd',
-          body: jasmine.objectContaining({
+          body: expect.objectContaining({
             optionTag: 3,
             valueHex: '0102',
           }),
@@ -863,12 +858,11 @@ describe('DhcpScopeFormComponent', () => {
 
     it('says the scope was saved when an option fails, stays on the page, and edits that scope on retry', async () => {
       const fixture = await createComponentWithOptionsApis(null);
-      scopesApiSpy.apiDhcpScopesPost.and.returnValue(of({ id: 'scope-9' }));
-      scopesApiSpy.apiDhcpScopesIdPut.and.returnValue(of(undefined));
-      customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsPost.and.returnValues(
-        throwError(() => badRequest('Value refused.')),
-        of({ id: 'option-9' }),
-      );
+      scopesApiSpy.apiDhcpScopesPost.mockReturnValue(of({ id: 'scope-9' }));
+      scopesApiSpy.apiDhcpScopesIdPut.mockReturnValue(of(undefined));
+      customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsPost
+        .mockReturnValueOnce(throwError(() => badRequest('Value refused.')))
+        .mockReturnValueOnce(of({ id: 'option-9' }));
       fillNewScope(fixture);
       fixture.componentInstance.addOptionRow();
       fixture.componentInstance.options.at(0).controls.optionTag.setValue(200);
@@ -880,26 +874,25 @@ describe('DhcpScopeFormComponent', () => {
       expect(fixture.componentInstance.errorMessage()).toContain('option row 1 (tag 200)');
       expect(fixture.componentInstance.errorMessage()).toContain('Value refused.');
       expect(navigateSpy).not.toHaveBeenCalled();
-      expect(fixture.componentInstance.isEditMode()).toBeTrue();
+      expect(fixture.componentInstance.isEditMode()).toBe(true);
 
       await fixture.componentInstance.save();
 
       expect(scopesApiSpy.apiDhcpScopesPost).toHaveBeenCalledTimes(1);
       expect(scopesApiSpy.apiDhcpScopesIdPut).toHaveBeenCalledWith(
-        jasmine.objectContaining({ id: 'scope-9' }),
+        expect.objectContaining({ id: 'scope-9' }),
       );
       expect(navigateSpy).toHaveBeenCalledWith(['/dhcp-scopes']);
     });
 
     it('keeps the id of an option that was created, so the retry updates it and posts only the failed row', async () => {
       const fixture = await createComponentWithOptionsApis(null);
-      scopesApiSpy.apiDhcpScopesPost.and.returnValue(of({ id: 'scope-9' }));
-      scopesApiSpy.apiDhcpScopesIdPut.and.returnValue(of(undefined));
-      customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsPost.and.returnValues(
-        of({ id: 'option-a' }),
-        throwError(() => badRequest('Second refused.')),
-        of({ id: 'option-b' }),
-      );
+      scopesApiSpy.apiDhcpScopesPost.mockReturnValue(of({ id: 'scope-9' }));
+      scopesApiSpy.apiDhcpScopesIdPut.mockReturnValue(of(undefined));
+      customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsPost
+        .mockReturnValueOnce(of({ id: 'option-a' }))
+        .mockReturnValueOnce(throwError(() => badRequest('Second refused.')))
+        .mockReturnValueOnce(of({ id: 'option-b' }));
       fillNewScope(fixture);
       for (const [index, tag] of [200, 201].entries()) {
         fixture.componentInstance.addOptionRow();
@@ -914,10 +907,10 @@ describe('DhcpScopeFormComponent', () => {
 
       const posts = customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsPost;
       expect(posts).toHaveBeenCalledTimes(3);
-      expect(posts.calls.argsFor(2)[0].body.optionTag).toBe(201);
+      expect(posts.mock.calls[2][0].body.optionTag).toBe(201);
       expect(customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsIdPut).toHaveBeenCalledTimes(1);
       expect(customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsIdPut).toHaveBeenCalledWith(
-        jasmine.objectContaining({ scopeId: 'scope-9', id: 'option-a' }),
+        expect.objectContaining({ scopeId: 'scope-9', id: 'option-a' }),
       );
       expect(navigateSpy).toHaveBeenCalledWith(['/dhcp-scopes']);
     });
@@ -925,9 +918,9 @@ describe('DhcpScopeFormComponent', () => {
     it('deletes a removed row before it creates a new row with the same tag', async () => {
       const calls: string[] = [];
       const fixture = await createComponentWithOptionsApis('scope-1', () => {
-        scopesApiSpy.apiDhcpScopesIdGet.and.returnValue(of(loadedScope));
-        scopesApiSpy.apiDhcpScopesIdPut.and.returnValue(of(undefined));
-        customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsGet.and.returnValue(
+        scopesApiSpy.apiDhcpScopesIdGet.mockReturnValue(of(loadedScope));
+        scopesApiSpy.apiDhcpScopesIdPut.mockReturnValue(of(undefined));
+        customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsGet.mockReturnValue(
           of({
             items: [
               {
@@ -943,11 +936,11 @@ describe('DhcpScopeFormComponent', () => {
             totalCount: 1,
           }),
         );
-        customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsIdDelete.and.callFake(() => {
+        customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsIdDelete.mockImplementation(() => {
           calls.push('delete');
           return of(undefined);
         });
-        customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsPost.and.callFake(() => {
+        customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsPost.mockImplementation(() => {
           calls.push('post');
           return of({ id: 'new' });
         });
@@ -964,13 +957,13 @@ describe('DhcpScopeFormComponent', () => {
     });
 
     it('reconciles an edited existing option as a PUT and a removed one as a DELETE', async () => {
-      customOptionsApiSpy = jasmine.createSpyObj('DhcpScopeCustomOptionsService', [
-        'apiDhcpScopesScopeIdCustomOptionsGet',
-        'apiDhcpScopesScopeIdCustomOptionsPost',
-        'apiDhcpScopesScopeIdCustomOptionsIdPut',
-        'apiDhcpScopesScopeIdCustomOptionsIdDelete',
-      ]);
-      customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsGet.and.returnValue(
+      customOptionsApiSpy = {
+        apiDhcpScopesScopeIdCustomOptionsGet: vi.fn(),
+        apiDhcpScopesScopeIdCustomOptionsPost: vi.fn(),
+        apiDhcpScopesScopeIdCustomOptionsIdPut: vi.fn(),
+        apiDhcpScopesScopeIdCustomOptionsIdDelete: vi.fn(),
+      };
+      customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsGet.mockReturnValue(
         of({
           items: [
             {
@@ -993,17 +986,14 @@ describe('DhcpScopeFormComponent', () => {
           totalCount: 2,
         }),
       );
-      customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsIdPut.and.returnValue(of(undefined));
-      customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsIdDelete.and.returnValue(of(undefined));
-      customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsPost.and.returnValue(
+      customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsIdPut.mockReturnValue(of(undefined));
+      customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsIdDelete.mockReturnValue(of(undefined));
+      customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsPost.mockReturnValue(
         of({ id: 'unused' }),
       );
 
-      scopesApiSpy = jasmine.createSpyObj('DhcpScopesService', [
-        'apiDhcpScopesIdGet',
-        'apiDhcpScopesIdPut',
-      ]);
-      scopesApiSpy.apiDhcpScopesIdGet.and.returnValue(
+      scopesApiSpy = createScopesApi();
+      scopesApiSpy.apiDhcpScopesIdGet.mockReturnValue(
         of({
           id: 'scope-1',
           name: 'lan',
@@ -1019,14 +1009,12 @@ describe('DhcpScopeFormComponent', () => {
           comments: null,
         }),
       );
-      scopesApiSpy.apiDhcpScopesIdPut.and.returnValue(of(undefined));
-      notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
-      zonesApiSpy = jasmine.createSpyObj('ZonesService', ['apiZonesGet']);
-      zonesApiSpy.apiZonesGet.and.returnValue(of({ items: [], skip: 0, take: 500, totalCount: 0 }));
-      optionCatalogApiSpy = jasmine.createSpyObj('DhcpOptionCatalogService', [
-        'apiDhcpOptionCatalogGet',
-      ]);
-      optionCatalogApiSpy.apiDhcpOptionCatalogGet.and.returnValue(of([]));
+      scopesApiSpy.apiDhcpScopesIdPut.mockReturnValue(of(undefined));
+      notificationSpy = { success: vi.fn(), error: vi.fn() };
+      zonesApiSpy = { apiZonesGet: vi.fn() };
+      zonesApiSpy.apiZonesGet.mockReturnValue(of({ items: [], skip: 0, take: 500, totalCount: 0 }));
+      optionCatalogApiSpy = { apiDhcpOptionCatalogGet: vi.fn() };
+      optionCatalogApiSpy.apiDhcpOptionCatalogGet.mockReturnValue(of([]));
 
       await TestBed.configureTestingModule({
         imports: [DhcpScopeFormComponent],
@@ -1057,10 +1045,10 @@ describe('DhcpScopeFormComponent', () => {
       await fixture.componentInstance.save();
 
       expect(customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsIdPut).toHaveBeenCalledWith(
-        jasmine.objectContaining({ scopeId: 'scope-1', id: 'kept' }),
+        expect.objectContaining({ scopeId: 'scope-1', id: 'kept' }),
       );
       expect(customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsIdDelete).toHaveBeenCalledWith(
-        jasmine.objectContaining({ scopeId: 'scope-1', id: 'removed' }),
+        expect.objectContaining({ scopeId: 'scope-1', id: 'removed' }),
       );
       expect(customOptionsApiSpy.apiDhcpScopesScopeIdCustomOptionsPost).not.toHaveBeenCalled();
     });

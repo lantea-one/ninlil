@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -17,21 +18,21 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('ClientGroupListComponent', () => {
   let clientGroupsApiSpy: {
-    apiClientGroupsGet: jasmine.Spy;
-    apiClientGroupsIdPatch: jasmine.Spy;
-    apiClientGroupsIdDelete: jasmine.Spy;
+    apiClientGroupsGet: Mock;
+    apiClientGroupsIdPatch: Mock;
+    apiClientGroupsIdDelete: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent() {
-    clientGroupsApiSpy = jasmine.createSpyObj('ClientGroupsService', [
-      'apiClientGroupsGet',
-      'apiClientGroupsIdPatch',
-      'apiClientGroupsIdDelete',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    clientGroupsApiSpy = {
+      apiClientGroupsGet: vi.fn(),
+      apiClientGroupsIdPatch: vi.fn(),
+      apiClientGroupsIdDelete: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    clientGroupsApiSpy.apiClientGroupsGet.and.returnValue(
+    clientGroupsApiSpy.apiClientGroupsGet.mockReturnValue(
       of({
         items: [{ id: 'group-1', name: 'lan', isDefault: false, isDisabled: false }],
         skip: 0,
@@ -65,7 +66,7 @@ describe('ClientGroupListComponent', () => {
 
   it('toggleDisabled() sends a single-field merge patch, then reloads the page', async () => {
     const fixture = await createComponent();
-    clientGroupsApiSpy.apiClientGroupsIdPatch.and.returnValue(of(undefined));
+    clientGroupsApiSpy.apiClientGroupsIdPatch.mockReturnValue(of(undefined));
 
     await fixture.componentInstance.toggleDisabled(fixture.componentInstance.groups()[0]);
 
@@ -84,7 +85,7 @@ describe('ClientGroupListComponent', () => {
 
     await fixture.componentInstance.makeDefault(fixture.componentInstance.groups()[0]);
 
-    expect(fixture.componentInstance.confirmDialogVisible()).toBeFalse();
+    expect(fixture.componentInstance.confirmDialogVisible()).toBe(false);
   });
 
   it('makeDefault() does nothing when the confirmation dialog is dismissed', async () => {
@@ -101,7 +102,7 @@ describe('ClientGroupListComponent', () => {
 
   it('makeDefault() sends an isDefault merge patch once confirmed', async () => {
     const fixture = await createComponent();
-    clientGroupsApiSpy.apiClientGroupsIdPatch.and.returnValue(of(undefined));
+    clientGroupsApiSpy.apiClientGroupsIdPatch.mockReturnValue(of(undefined));
 
     const makeDefaultPromise = fixture.componentInstance.makeDefault(
       fixture.componentInstance.groups()[0],
@@ -118,7 +119,7 @@ describe('ClientGroupListComponent', () => {
 
   it('deleteGroup() deletes and reloads the page once the confirmation dialog is accepted', async () => {
     const fixture = await createComponent();
-    clientGroupsApiSpy.apiClientGroupsIdDelete.and.returnValue(of(undefined));
+    clientGroupsApiSpy.apiClientGroupsIdDelete.mockReturnValue(of(undefined));
 
     const deletePromise = fixture.componentInstance.deleteGroup(
       fixture.componentInstance.groups()[0],
@@ -132,7 +133,7 @@ describe('ClientGroupListComponent', () => {
 
   it('shows an error notification when delete fails', async () => {
     const fixture = await createComponent();
-    clientGroupsApiSpy.apiClientGroupsIdDelete.and.returnValue(
+    clientGroupsApiSpy.apiClientGroupsIdDelete.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 409, error: 'in use' })),
     );
 

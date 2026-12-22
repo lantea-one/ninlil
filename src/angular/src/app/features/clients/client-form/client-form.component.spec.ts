@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -24,23 +25,19 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('ClientFormComponent', () => {
   let clientsApiSpy: {
-    apiClientsIdGet: jasmine.Spy;
-    apiClientsPost: jasmine.Spy;
-    apiClientsIdPut: jasmine.Spy;
+    apiClientsIdGet: Mock;
+    apiClientsPost: Mock;
+    apiClientsIdPut: Mock;
   };
-  let clientGroupsApiSpy: { apiClientGroupsGet: jasmine.Spy };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
-  let navigateSpy: jasmine.Spy;
+  let clientGroupsApiSpy: { apiClientGroupsGet: Mock };
+  let notificationSpy: { success: Mock; error: Mock };
+  let navigateSpy: Mock;
 
   async function createComponent(clientId: string | null, configureApis?: () => void) {
-    clientsApiSpy = jasmine.createSpyObj('ClientsService', [
-      'apiClientsIdGet',
-      'apiClientsPost',
-      'apiClientsIdPut',
-    ]);
-    clientGroupsApiSpy = jasmine.createSpyObj('ClientGroupsService', ['apiClientGroupsGet']);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
-    clientGroupsApiSpy.apiClientGroupsGet.and.returnValue(
+    clientsApiSpy = { apiClientsIdGet: vi.fn(), apiClientsPost: vi.fn(), apiClientsIdPut: vi.fn() };
+    clientGroupsApiSpy = { apiClientGroupsGet: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
+    clientGroupsApiSpy.apiClientGroupsGet.mockReturnValue(
       of({ items: [{ id: 'group-1', name: 'Trusted LAN' }], skip: 0, take: 500, totalCount: 1 }),
     );
 
@@ -62,7 +59,7 @@ describe('ClientFormComponent', () => {
       ],
     }).compileComponents();
 
-    navigateSpy = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     const fixture = TestBed.createComponent(ClientFormComponent);
     fixture.detectChanges();
@@ -74,15 +71,15 @@ describe('ClientFormComponent', () => {
   it('create mode: does not load any client, and leaves identity fields editable', async () => {
     const fixture = await createComponent(null);
 
-    expect(fixture.componentInstance.isEditMode).toBeFalse();
+    expect(fixture.componentInstance.isEditMode).toBe(false);
     expect(clientsApiSpy.apiClientsIdGet).not.toHaveBeenCalled();
-    expect(fixture.componentInstance.form.controls.clientIdentifier.disabled).toBeFalse();
-    expect(fixture.componentInstance.form.controls.protocolVersion.disabled).toBeFalse();
+    expect(fixture.componentInstance.form.controls.clientIdentifier.disabled).toBe(false);
+    expect(fixture.componentInstance.form.controls.protocolVersion.disabled).toBe(false);
   });
 
   it('edit mode: loads the existing client, populates every field, and locks its identity fields', async () => {
     const fixture = await createComponent('client-1', () => {
-      clientsApiSpy.apiClientsIdGet.and.returnValue(
+      clientsApiSpy.apiClientsIdGet.mockReturnValue(
         of({
           id: 'client-1',
           addresses: [
@@ -100,13 +97,13 @@ describe('ClientFormComponent', () => {
     );
     expect(fixture.componentInstance.form.controls.displayName.value).toBe('Living Room TV');
     expect(fixture.componentInstance.form.controls.clientGroupId.value).toBe('group-1');
-    expect(fixture.componentInstance.form.controls.clientIdentifier.disabled).toBeTrue();
-    expect(fixture.componentInstance.form.controls.protocolVersion.disabled).toBeTrue();
+    expect(fixture.componentInstance.form.controls.clientIdentifier.disabled).toBe(true);
+    expect(fixture.componentInstance.form.controls.protocolVersion.disabled).toBe(true);
   });
 
   it('shows the original discovery source after a device is acknowledged', async () => {
     const fixture = await createComponent('client-1', () => {
-      clientsApiSpy.apiClientsIdGet.and.returnValue(
+      clientsApiSpy.apiClientsIdGet.mockReturnValue(
         of({ id: 'client-1', origin: 'Discovered', isAcknowledged: true }),
       );
     });
@@ -118,7 +115,7 @@ describe('ClientFormComponent', () => {
 
   it('save() in create mode POSTs the built request and navigates back to the list', async () => {
     const fixture = await createComponent(null, () => {
-      clientsApiSpy.apiClientsPost.and.returnValue(of({ id: 'new-client' }));
+      clientsApiSpy.apiClientsPost.mockReturnValue(of({ id: 'new-client' }));
     });
     fixture.componentInstance.form.patchValue({
       clientIdentifier: 'AA:BB:CC:DD:EE:FF',
@@ -144,7 +141,7 @@ describe('ClientFormComponent', () => {
 
   it('save() in edit mode PUTs only the editable fields, never the identity', async () => {
     const fixture = await createComponent('client-1', () => {
-      clientsApiSpy.apiClientsIdGet.and.returnValue(
+      clientsApiSpy.apiClientsIdGet.mockReturnValue(
         of({
           id: 'client-1',
           addresses: [
@@ -155,7 +152,7 @@ describe('ClientFormComponent', () => {
           isDisabled: false,
         }),
       );
-      clientsApiSpy.apiClientsIdPut.and.returnValue(of(undefined));
+      clientsApiSpy.apiClientsIdPut.mockReturnValue(of(undefined));
     });
     fixture.componentInstance.form.patchValue({ displayName: 'Renamed TV' });
 
@@ -177,7 +174,7 @@ describe('ClientFormComponent', () => {
 
   it('shows an error message and does not navigate when saving fails', async () => {
     const fixture = await createComponent(null, () => {
-      clientsApiSpy.apiClientsPost.and.returnValue(
+      clientsApiSpy.apiClientsPost.mockReturnValue(
         throwError(
           () =>
             new HttpErrorResponse({
@@ -210,7 +207,7 @@ describe('ClientFormComponent', () => {
   });
   it('edit mode: shows the read-time vendor and hands the icon suggestion to the picker', async () => {
     const fixture = await createComponent('client-1', () => {
-      clientsApiSpy.apiClientsIdGet.and.returnValue(
+      clientsApiSpy.apiClientsIdGet.mockReturnValue(
         of({
           id: 'client-1',
           addresses: [
@@ -234,7 +231,7 @@ describe('ClientFormComponent', () => {
     expect(fixture.componentInstance.form.controls.deviceIconKey.value).toBe(
       DnsClientDeviceIconEnum.Television,
     );
-    expect(fixture.componentInstance.form.controls.isFavorite.value).toBeTrue();
+    expect(fixture.componentInstance.form.controls.isFavorite.value).toBe(true);
     expect(
       element.querySelector('[data-icon-key="Television"]')?.getAttribute('aria-checked'),
     ).toBe('true');
@@ -243,7 +240,7 @@ describe('ClientFormComponent', () => {
 
   it('edit mode: reports a randomized MAC distinctly rather than as an unknown vendor', async () => {
     const fixture = await createComponent('client-1', () => {
-      clientsApiSpy.apiClientsIdGet.and.returnValue(
+      clientsApiSpy.apiClientsIdGet.mockReturnValue(
         of({ id: 'client-1', addresses: [], vendor: null, isRandomizedMacAddress: true }),
       );
     });
@@ -255,7 +252,7 @@ describe('ClientFormComponent', () => {
 
   it('save() sends a picked icon and the favorite star', async () => {
     const fixture = await createComponent(null, () => {
-      clientsApiSpy.apiClientsPost.and.returnValue(of({ id: 'client-new' }));
+      clientsApiSpy.apiClientsPost.mockReturnValue(of({ id: 'client-new' }));
     });
     const element: HTMLElement = fixture.nativeElement;
     fixture.componentInstance.form.patchValue({ clientIdentifier: 'b8:27:eb:12:34:56' });
@@ -266,7 +263,7 @@ describe('ClientFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(clientsApiSpy.apiClientsPost).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({
+      body: expect.objectContaining({
         deviceIconKey: 'Laptop',
         isFavorite: true,
       }),
@@ -278,8 +275,8 @@ describe('ClientFormComponent', () => {
     const form = fixture.componentInstance.form;
     form.patchValue({ clientIdentifier: 'aabbc' });
 
-    expect(form.controls.clientIdentifier.hasError('clientIdentifier')).toBeTrue();
-    expect(form.invalid).toBeTrue();
+    expect(form.controls.clientIdentifier.hasError('clientIdentifier')).toBe(true);
+    expect(form.invalid).toBe(true);
     await fixture.componentInstance.save();
     expect(clientsApiSpy.apiClientsPost).not.toHaveBeenCalled();
 
@@ -290,7 +287,7 @@ describe('ClientFormComponent', () => {
       'aabbccddeeff',
     ]) {
       form.patchValue({ clientIdentifier: value });
-      expect(form.controls.clientIdentifier.valid).withContext(value).toBeTrue();
+      expect(form.controls.clientIdentifier.valid, value).toBe(true);
     }
   });
 });

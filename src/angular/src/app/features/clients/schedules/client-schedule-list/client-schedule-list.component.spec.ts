@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -15,21 +16,21 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('ClientScheduleListComponent', () => {
   let schedulesApiSpy: {
-    apiClientsClientIdSchedulesGet: jasmine.Spy;
-    apiClientsClientIdSchedulesIdDelete: jasmine.Spy;
+    apiClientsClientIdSchedulesGet: Mock;
+    apiClientsClientIdSchedulesIdDelete: Mock;
   };
-  let clientsApiSpy: { apiClientsIdGet: jasmine.Spy };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let clientsApiSpy: { apiClientsIdGet: Mock };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent() {
-    schedulesApiSpy = jasmine.createSpyObj('ClientSchedulesService', [
-      'apiClientsClientIdSchedulesGet',
-      'apiClientsClientIdSchedulesIdDelete',
-    ]);
-    clientsApiSpy = jasmine.createSpyObj('ClientsService', ['apiClientsIdGet']);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    schedulesApiSpy = {
+      apiClientsClientIdSchedulesGet: vi.fn(),
+      apiClientsClientIdSchedulesIdDelete: vi.fn(),
+    };
+    clientsApiSpy = { apiClientsIdGet: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    clientsApiSpy.apiClientsIdGet.and.returnValue(
+    clientsApiSpy.apiClientsIdGet.mockReturnValue(
       of({
         id: 'client-1',
         addresses: [
@@ -38,7 +39,7 @@ describe('ClientScheduleListComponent', () => {
         displayName: 'Living Room TV',
       }),
     );
-    schedulesApiSpy.apiClientsClientIdSchedulesGet.and.returnValue(
+    schedulesApiSpy.apiClientsClientIdSchedulesGet.mockReturnValue(
       of({
         items: [
           {
@@ -92,7 +93,7 @@ describe('ClientScheduleListComponent', () => {
 
   it('deleteSchedule() removes and reloads once confirmed', async () => {
     const fixture = await createComponent();
-    schedulesApiSpy.apiClientsClientIdSchedulesIdDelete.and.returnValue(of(undefined));
+    schedulesApiSpy.apiClientsClientIdSchedulesIdDelete.mockReturnValue(of(undefined));
 
     const deletePromise = fixture.componentInstance.deleteSchedule(
       fixture.componentInstance.schedules()[0],

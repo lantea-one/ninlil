@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { By } from '@angular/platform-browser';
@@ -14,17 +15,14 @@ import { TrafficBreakdownComponent } from './traffic-breakdown.component';
 /** Checks drill-down from a plotted row and the fallback when no domains were recorded. */
 describe('TrafficBreakdownComponent', () => {
   let fixture: ComponentFixture<TrafficBreakdownComponent>;
-  let navigate: jasmine.Spy;
+  let navigate: Mock;
 
   beforeEach(async () => {
-    const api = jasmine.createSpyObj<StatisticsService>('StatisticsService', [
-      'apiStatisticsTopGet',
-      'apiStatisticsMixGet',
-    ]);
-    api.apiStatisticsTopGet.and.callFake(({ kind }) =>
+    const api = { apiStatisticsTopGet: vi.fn(), apiStatisticsMixGet: vi.fn() };
+    api.apiStatisticsTopGet.mockImplementation(({ kind }) =>
       of(kind === DnsStatisticsTopKind.BlockedDomain ? [{ key: 'example.com', count: 4 }] : []),
     );
-    api.apiStatisticsMixGet.and.returnValue(of({}));
+    api.apiStatisticsMixGet.mockReturnValue(of({}));
     TestBed.configureTestingModule({
       imports: [TrafficBreakdownComponent],
       providers: [
@@ -41,7 +39,7 @@ describe('TrafficBreakdownComponent', () => {
         },
       ],
     });
-    navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     fixture = TestBed.createComponent(TrafficBreakdownComponent);
     await fixture.whenStable();
   });

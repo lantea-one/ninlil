@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
@@ -44,27 +45,25 @@ const BLOCKED_ENTRY = {
  * with spy-backed `QueryLogService`, `AuthService` and `NotificationService`.
  */
 describe('QueryLogListComponent', () => {
-  let apiSpy: { apiQueryLogGet: jasmine.Spy; apiQueryLogDelete: jasmine.Spy };
-  let customEntryPost: jasmine.Spy;
-  let authServiceSpy: { hasPermission: jasmine.Spy };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let apiSpy: { apiQueryLogGet: Mock; apiQueryLogDelete: Mock };
+  let customEntryPost: Mock;
+  let authServiceSpy: { hasPermission: Mock };
+  let notificationSpy: { success: Mock; error: Mock };
 
   /** Sets up the log with a fake API and the query parameters of the route opening it. */
   async function createComponent(
     configureApis?: () => void,
     queryParams: Record<string, string> = {},
   ) {
-    apiSpy = jasmine.createSpyObj('QueryLogService', ['apiQueryLogGet', 'apiQueryLogDelete']);
-    customEntryPost = jasmine
-      .createSpy('apiFilterListsCustomEntriesPost')
-      .and.returnValue(of({ listName: 'Custom block' }));
-    authServiceSpy = jasmine.createSpyObj('AuthService', ['hasPermission']);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    apiSpy = { apiQueryLogGet: vi.fn(), apiQueryLogDelete: vi.fn() };
+    customEntryPost = vi.fn().mockReturnValue(of({ listName: 'Custom block' }));
+    authServiceSpy = { hasPermission: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    apiSpy.apiQueryLogGet.and.returnValue(
+    apiSpy.apiQueryLogGet.mockReturnValue(
       of({ items: [SAMPLE_ENTRY], skip: 0, take: 25, totalCount: 1 }),
     );
-    authServiceSpy.hasPermission.and.returnValue(true);
+    authServiceSpy.hasPermission.mockReturnValue(true);
     configureApis?.();
 
     await TestBed.configureTestingModule({
@@ -103,7 +102,7 @@ describe('QueryLogListComponent', () => {
     expect(action).toBeDefined();
     action?.click();
     await flushMicrotasks();
-    expect(customEntryPost).toHaveBeenCalledOnceWith({
+    expect(customEntryPost).toHaveBeenCalledExactlyOnceWith({
       body: { domain: SAMPLE_ENTRY.queriedName, action: 'Block' },
     });
     expect(notificationSpy.success).toHaveBeenCalledWith('Rule saved in Custom block.');
@@ -111,7 +110,7 @@ describe('QueryLogListComponent', () => {
 
   it('opens Test with the recorded name and shows a warning when the allow list is disabled', async () => {
     const fixture = await createComponent(() => {
-      customEntryPost.and.returnValue(of({ listName: 'Custom allow', isDisabled: true }));
+      customEntryPost.mockReturnValue(of({ listName: 'Custom allow', isDisabled: true }));
     });
     const page: HTMLElement = fixture.nativeElement;
     page.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')?.click();
@@ -126,7 +125,7 @@ describe('QueryLogListComponent', () => {
       ?.click();
     await flushMicrotasks();
     fixture.detectChanges();
-    expect(customEntryPost).toHaveBeenCalledOnceWith({
+    expect(customEntryPost).toHaveBeenCalledExactlyOnceWith({
       body: { domain: SAMPLE_ENTRY.queriedName, action: 'Allow' },
     });
     expect(notificationSpy.success).toHaveBeenCalledWith('Rule saved in Custom allow.');
@@ -137,7 +136,7 @@ describe('QueryLogListComponent', () => {
 
   it('hides filter actions without filterlists:write, even with permission to test domains', async () => {
     const fixture = await createComponent(() => {
-      authServiceSpy.hasPermission.and.callFake(
+      authServiceSpy.hasPermission.mockImplementation(
         (permission: string) => permission !== 'filterlists:write',
       );
     });
@@ -149,7 +148,7 @@ describe('QueryLogListComponent', () => {
 
   it('allows list writers to save rules and hides the Test link without read access', async () => {
     const fixture = await createComponent(() => {
-      authServiceSpy.hasPermission.and.callFake(
+      authServiceSpy.hasPermission.mockImplementation(
         (permission: string) => permission !== 'filterlists:read',
       );
     });
@@ -164,7 +163,7 @@ describe('QueryLogListComponent', () => {
 
   it('hides filter actions when the log has no recorded domain', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiQueryLogGet.and.returnValue(
+      apiSpy.apiQueryLogGet.mockReturnValue(
         of({ items: [{ ...SAMPLE_ENTRY, queriedName: null }], totalCount: 1 }),
       );
     });
@@ -180,7 +179,7 @@ describe('QueryLogListComponent', () => {
     expect(apiSpy.apiQueryLogGet).toHaveBeenCalledWith({ skip: 0, take: 25 });
     expect(fixture.componentInstance.entries().length).toBe(1);
     expect(fixture.componentInstance.totalCount()).toBe(1);
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('scrolls the table sideways inside its card on a narrow screen', async () => {
@@ -194,10 +193,10 @@ describe('QueryLogListComponent', () => {
 
   it('shows a blocked badge and reveals the matched list and rule when the row is expanded', async () => {
     const fixture = await createComponent(() => {
-      authServiceSpy.hasPermission.and.callFake(
+      authServiceSpy.hasPermission.mockImplementation(
         (permission: string) => permission === 'querylog:read',
       );
-      apiSpy.apiQueryLogGet.and.returnValue(of({ items: [BLOCKED_ENTRY], totalCount: 1 }));
+      apiSpy.apiQueryLogGet.mockReturnValue(of({ items: [BLOCKED_ENTRY], totalCount: 1 }));
     });
     const page: HTMLElement = fixture.nativeElement;
     const status = page.querySelector('td.cdk-column-answerSource c-badge');
@@ -230,7 +229,7 @@ describe('QueryLogListComponent', () => {
 
   it('shows an UPDATE badge and sends the selected opcode as a server filter', async () => {
     const fixture = await createComponent(() =>
-      apiSpy.apiQueryLogGet.and.returnValue(
+      apiSpy.apiQueryLogGet.mockReturnValue(
         of({
           items: [
             { ...SAMPLE_ENTRY, opcode: 'Update', queriedType: 'SOA' },
@@ -244,7 +243,7 @@ describe('QueryLogListComponent', () => {
     const opcode = page.querySelector<HTMLSelectElement>('#query-log-opcode');
     const badges = Array.from(page.querySelectorAll<HTMLElement>('td c-badge'));
     expect(badges.filter((badge) => badge.textContent?.trim() === 'UPDATE').length).toBe(1);
-    expect(badges.some((badge) => badge.textContent?.trim() === 'QUERY')).toBeFalse();
+    expect(badges.some((badge) => badge.textContent?.trim() === 'QUERY')).toBe(false);
     expect(opcode).not.toBeNull();
     if (!opcode) return;
 
@@ -264,7 +263,7 @@ describe('QueryLogListComponent', () => {
       opcode: 'QUERY',
     });
 
-    expect(apiSpy.apiQueryLogGet).toHaveBeenCalledOnceWith({
+    expect(apiSpy.apiQueryLogGet).toHaveBeenCalledExactlyOnceWith({
       skip: 0,
       take: 25,
       domain: 'example.com',
@@ -287,7 +286,7 @@ describe('QueryLogListComponent', () => {
 
   it('can filter by the matched list from a row without loading the filter list resource', async () => {
     const fixture = await createComponent(() =>
-      apiSpy.apiQueryLogGet.and.returnValue(of({ items: [BLOCKED_ENTRY], totalCount: 1 })),
+      apiSpy.apiQueryLogGet.mockReturnValue(of({ items: [BLOCKED_ENTRY], totalCount: 1 })),
     );
     const page: HTMLElement = fixture.nativeElement;
     page.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')?.click();
@@ -309,7 +308,7 @@ describe('QueryLogListComponent', () => {
     const summary = '<b>first record</b>\nsecond record';
     const fixture = await createComponent(
       () =>
-        apiSpy.apiQueryLogGet.and.returnValue(
+        apiSpy.apiQueryLogGet.mockReturnValue(
           of({
             items: [
               {
@@ -346,16 +345,16 @@ describe('QueryLogListComponent', () => {
 
   it('hides the clear-log action when the session lacks querylog:write', async () => {
     const fixture = await createComponent(() =>
-      authServiceSpy.hasPermission.and.returnValue(false),
+      authServiceSpy.hasPermission.mockReturnValue(false),
     );
 
-    expect(fixture.componentInstance.canClear).toBeFalse();
+    expect(fixture.componentInstance.canClear).toBe(false);
   });
 
   it('shows the clear-log action when the session holds querylog:write', async () => {
     const fixture = await createComponent();
 
-    expect(fixture.componentInstance.canClear).toBeTrue();
+    expect(fixture.componentInstance.canClear).toBe(true);
   });
 
   it('search() re-issues the search from the first page using the current filter values', async () => {
@@ -393,7 +392,7 @@ describe('QueryLogListComponent', () => {
 
   it('shows an error message when the search fails', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiQueryLogGet.and.returnValue(
+      apiSpy.apiQueryLogGet.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 400, error: 'bad filter' })),
       );
     });
@@ -413,7 +412,7 @@ describe('QueryLogListComponent', () => {
 
   it('clearLog() deletes every entry and re-searches after confirmation', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiQueryLogDelete.and.returnValue(of({ deletedCount: 7 }));
+      apiSpy.apiQueryLogDelete.mockReturnValue(of({ deletedCount: 7 }));
     });
 
     const clearPromise = fixture.componentInstance.clearLog();
@@ -427,7 +426,7 @@ describe('QueryLogListComponent', () => {
 
   it('clearLog() shows an error notification when the delete fails', async () => {
     const fixture = await createComponent(() => {
-      apiSpy.apiQueryLogDelete.and.returnValue(
+      apiSpy.apiQueryLogDelete.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 403, error: 'forbidden' })),
       );
     });
@@ -437,12 +436,12 @@ describe('QueryLogListComponent', () => {
     await clearPromise;
 
     expect(notificationSpy.error).toHaveBeenCalledWith('forbidden');
-    expect(fixture.componentInstance.clearing()).toBeFalse();
+    expect(fixture.componentInstance.clearing()).toBe(false);
   });
 
   it('labels a row with the MAC or DUID its client was resolved to', async () => {
     const fixture = await createComponent(() =>
-      apiSpy.apiQueryLogGet.and.returnValue(
+      apiSpy.apiQueryLogGet.mockReturnValue(
         of({
           items: [
             {
@@ -474,7 +473,7 @@ describe('QueryLogListComponent', () => {
 
   it('clicking a client ID filters the log to that client', async () => {
     const fixture = await createComponent();
-    apiSpy.apiQueryLogGet.calls.reset();
+    apiSpy.apiQueryLogGet.mockClear();
 
     await fixture.componentInstance.filterByClientIdentifier({
       ...SAMPLE_ENTRY,

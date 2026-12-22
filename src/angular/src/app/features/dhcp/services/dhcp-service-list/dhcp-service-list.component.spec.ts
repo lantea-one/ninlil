@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { DhcpServiceControlService, DhcpServiceKindEnum } from '../../../../api-client';
@@ -16,12 +17,12 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('DhcpServiceListComponent', () => {
   let dhcpServicesApiSpy: {
-    apiDhcpServicesGet: jasmine.Spy;
-    apiDhcpServicesKindStartPost: jasmine.Spy;
-    apiDhcpServicesKindStopPost: jasmine.Spy;
+    apiDhcpServicesGet: Mock;
+    apiDhcpServicesKindStartPost: Mock;
+    apiDhcpServicesKindStopPost: Mock;
   };
-  let authServiceSpy: { hasPermission: jasmine.Spy };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let authServiceSpy: { hasPermission: Mock };
+  let notificationSpy: { success: Mock; error: Mock };
 
   const sampleServices = [
     { kind: DhcpServiceKindEnum.Dhcpv4, enabled: true, isRunning: true },
@@ -31,16 +32,16 @@ describe('DhcpServiceListComponent', () => {
   ];
 
   async function createComponent(canManage = true, loadShouldFail = false) {
-    dhcpServicesApiSpy = jasmine.createSpyObj('DhcpServiceControlService', [
-      'apiDhcpServicesGet',
-      'apiDhcpServicesKindStartPost',
-      'apiDhcpServicesKindStopPost',
-    ]);
-    authServiceSpy = jasmine.createSpyObj('AuthService', ['hasPermission']);
-    authServiceSpy.hasPermission.and.returnValue(canManage);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    dhcpServicesApiSpy = {
+      apiDhcpServicesGet: vi.fn(),
+      apiDhcpServicesKindStartPost: vi.fn(),
+      apiDhcpServicesKindStopPost: vi.fn(),
+    };
+    authServiceSpy = { hasPermission: vi.fn() };
+    authServiceSpy.hasPermission.mockReturnValue(canManage);
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    dhcpServicesApiSpy.apiDhcpServicesGet.and.returnValue(
+    dhcpServicesApiSpy.apiDhcpServicesGet.mockReturnValue(
       loadShouldFail ? throwError(() => new Error('boom')) : of(sampleServices),
     );
 
@@ -65,7 +66,7 @@ describe('DhcpServiceListComponent', () => {
 
     expect(dhcpServicesApiSpy.apiDhcpServicesGet).toHaveBeenCalled();
     expect(fixture.componentInstance.services().length).toBe(4);
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('checks dhcpservices:manage via AuthService.hasPermission to decide whether lifecycle buttons render', async () => {
@@ -82,7 +83,7 @@ describe('DhcpServiceListComponent', () => {
 
   it('invoke("stop", ...) opens a confirmation naming the real DHCPv4 lease-traffic risk before calling the API', async () => {
     const fixture = await createComponent();
-    dhcpServicesApiSpy.apiDhcpServicesKindStopPost.and.returnValue(
+    dhcpServicesApiSpy.apiDhcpServicesKindStopPost.mockReturnValue(
       of({ kind: DhcpServiceKindEnum.Dhcpv4, enabled: true, isRunning: false }),
     );
 
@@ -111,7 +112,7 @@ describe('DhcpServiceListComponent', () => {
 
   it('invoke("start", ...) calls the start endpoint and replaces the service status in place', async () => {
     const fixture = await createComponent();
-    dhcpServicesApiSpy.apiDhcpServicesKindStartPost.and.returnValue(
+    dhcpServicesApiSpy.apiDhcpServicesKindStartPost.mockReturnValue(
       of({ kind: DhcpServiceKindEnum.Dhcpv6, enabled: false, isRunning: true }),
     );
 
@@ -125,12 +126,12 @@ describe('DhcpServiceListComponent', () => {
     const updated = fixture.componentInstance
       .services()
       .find((service) => service.kind === DhcpServiceKindEnum.Dhcpv6);
-    expect(updated?.isRunning).toBeTrue();
+    expect(updated?.isRunning).toBe(true);
   });
 
   it('invoke("stop", ...) reports an error via NotificationService when the call fails', async () => {
     const fixture = await createComponent();
-    dhcpServicesApiSpy.apiDhcpServicesKindStopPost.and.returnValue(
+    dhcpServicesApiSpy.apiDhcpServicesKindStopPost.mockReturnValue(
       throwError(() => new Error('boom')),
     );
 
