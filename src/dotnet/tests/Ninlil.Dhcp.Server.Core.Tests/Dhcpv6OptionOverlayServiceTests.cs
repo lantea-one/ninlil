@@ -34,6 +34,9 @@ public sealed class Dhcpv6OptionOverlayServiceTests : IAsyncLifetime
     /// <inheritdoc />
     public async Task DisposeAsync() => await _host.DisposeAsync();
 
+    /// <summary>
+    ///     A matching vendor data class adds the rule's configured option to the advertisement.
+    /// </summary>
     [Fact]
     public async Task Solicit_MatchingVendorClassDataRule_AppliesRuleOptions()
     {
@@ -66,6 +69,10 @@ public sealed class Dhcpv6OptionOverlayServiceTests : IAsyncLifetime
         Assert.True(advertise.TryGetRawOption(67, out _));
     }
 
+    /// <summary>
+    ///     A different vendor data class cannot add the rule's option and still receives an
+    ///     advertisement.
+    /// </summary>
     [Fact]
     public async Task Solicit_NonMatchingVendorClassDataRule_DoesNotApplyRuleOptions()
     {
@@ -98,6 +105,10 @@ public sealed class Dhcpv6OptionOverlayServiceTests : IAsyncLifetime
         Assert.False(advertise.TryGetRawOption(67, out _));
     }
 
+    /// <summary>
+    ///     A rule can match vendor metadata by enterprise number without requiring the opaque
+    ///     class payload.
+    /// </summary>
     [Fact]
     public async Task Solicit_MatchingVendorClassEnterpriseNumberOnlyRule_AppliesRuleOptions()
     {
@@ -131,6 +142,9 @@ public sealed class Dhcpv6OptionOverlayServiceTests : IAsyncLifetime
         Assert.True(advertise.TryGetRawOption(67, out _));
     }
 
+    /// <summary>
+    ///     Matching opaque class data is insufficient when the vendor enterprise number differs.
+    /// </summary>
     [Fact]
     public async Task Solicit_WrongVendorClassEnterpriseNumber_DoesNotApplyRuleOptions()
     {
@@ -162,6 +176,9 @@ public sealed class Dhcpv6OptionOverlayServiceTests : IAsyncLifetime
         Assert.False(advertise.TryGetRawOption(67, out _));
     }
 
+    /// <summary>
+    ///     The DNS option supplied by a rule resolves to the server's own address.
+    /// </summary>
     [Fact]
     public async Task Solicit_WithServerAddressTagRuleOption_DeliversThisServersOwnAddress()
     {
@@ -198,6 +215,9 @@ public sealed class Dhcpv6OptionOverlayServiceTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     A matching user class applies the rule's vendor-specific option to the advertisement.
+    /// </summary>
     [Fact]
     public async Task Solicit_MatchingUserClassRule_AppliesRuleOptions()
     {
@@ -229,6 +249,9 @@ public sealed class Dhcpv6OptionOverlayServiceTests : IAsyncLifetime
         Assert.True(advertise.TryGetRawOption(43, out _));
     }
 
+    /// <summary>
+    ///     A matching relay Interface-ID applies the option in the encapsulated advertisement.
+    /// </summary>
     [Fact]
     public async Task Solicit_RelayedWithMatchingInterfaceId_AppliesRuleOptions()
     {
@@ -267,6 +290,9 @@ public sealed class Dhcpv6OptionOverlayServiceTests : IAsyncLifetime
         Assert.True(advertise.TryGetRawOption(200, out _));
     }
 
+    /// <summary>
+    ///     A different Interface-ID omits the rule's option from the encapsulated advertisement.
+    /// </summary>
     [Fact]
     public async Task Solicit_RelayedWithNonMatchingInterfaceId_DoesNotApplyRuleOptions()
     {
@@ -304,6 +330,9 @@ public sealed class Dhcpv6OptionOverlayServiceTests : IAsyncLifetime
         Assert.False(advertise.TryGetRawOption(200, out _));
     }
 
+    /// <summary>
+    ///     A direct request lacks the Interface-ID metadata needed to apply the rule.
+    /// </summary>
     [Fact]
     public async Task Solicit_NotRelayed_DoesNotMatchAnInterfaceIdRule()
     {
@@ -334,6 +363,9 @@ public sealed class Dhcpv6OptionOverlayServiceTests : IAsyncLifetime
         Assert.False(advertise.TryGetRawOption(200, out _));
     }
 
+    /// <summary>
+    ///     Matching relay Remote-ID metadata adds the option to the encapsulated advertisement.
+    /// </summary>
     [Fact]
     public async Task Solicit_RelayedWithMatchingRemoteId_AppliesRuleOptions()
     {
@@ -373,6 +405,9 @@ public sealed class Dhcpv6OptionOverlayServiceTests : IAsyncLifetime
         Assert.True(advertise.TryGetRawOption(201, out _));
     }
 
+    /// <summary>
+    ///     The higher-priority scope rule supplies the value when two matches set the same code.
+    /// </summary>
     [Fact]
     public async Task Solicit_TwoMatchingScopeRulesSameTag_HigherPriorityWins()
     {
@@ -411,6 +446,9 @@ public sealed class Dhcpv6OptionOverlayServiceTests : IAsyncLifetime
         Assert.Equal(0x02, Assert.Single(value));
     }
 
+    /// <summary>
+    ///     A global rule without matching criteria contributes no option to the advertisement.
+    /// </summary>
     [Fact]
     public async Task Solicit_GlobalRuleWithNoCriteria_IsNotAppliedToADhcpv6Reply()
     {
@@ -441,6 +479,10 @@ public sealed class Dhcpv6OptionOverlayServiceTests : IAsyncLifetime
         Assert.False(advertise.TryGetRawOption(214, out _));
     }
 
+    /// <summary>
+    ///     A rule attached to the selected scope can contribute an option without additional
+    ///     match criteria.
+    /// </summary>
     [Fact]
     public async Task Solicit_ScopeRuleWithNoCriteria_IsApplied()
     {
@@ -470,6 +512,9 @@ public sealed class Dhcpv6OptionOverlayServiceTests : IAsyncLifetime
         Assert.True(advertise.TryGetRawOption(212, out _));
     }
 
+    /// <summary>
+    ///     A DHCPv4 circuit-ID selector cannot match DHCPv6 relay context.
+    /// </summary>
     [Fact]
     public async Task Solicit_ScopeRuleWithOnlyACircuitId_NeverMatches()
     {
@@ -502,6 +547,9 @@ public sealed class Dhcpv6OptionOverlayServiceTests : IAsyncLifetime
         Assert.False(advertise.TryGetRawOption(213, out _));
     }
 
+    /// <summary>
+    ///     Disabling a scope rule suppresses its option even when the client matches.
+    /// </summary>
     [Fact]
     public async Task Solicit_DisabledRule_NeverMatches()
     {
@@ -532,6 +580,10 @@ public sealed class Dhcpv6OptionOverlayServiceTests : IAsyncLifetime
         Assert.False(advertise.TryGetRawOption(211, out _));
     }
 
+    /// <summary>
+    ///     Invalid stored options are skipped independently so a valid option remains and the
+    ///     reply still encodes.
+    /// </summary>
     [Fact]
     public async Task Solicit_WithStoredRuleOptionsBreakingTheRules_SkipsThemAndStillEncodes()
     {
@@ -571,6 +623,10 @@ public sealed class Dhcpv6OptionOverlayServiceTests : IAsyncLifetime
         Assert.NotEmpty(Dhcpv6MessageWriter.Write(advertise));
     }
 
+    /// <summary>
+    ///     Plain text is rejected for the domain search list wire option and the warning
+    ///     identifies the stored rule.
+    /// </summary>
     [Fact]
     public async Task Solicit_WithTagRuleDomainSearchListHoldingText_SkipsItWithOneWarning()
     {
@@ -603,6 +659,9 @@ public sealed class Dhcpv6OptionOverlayServiceTests : IAsyncLifetime
         Assert.Single(_host.Logs.Warnings, warning => warning.Contains(rule.Id.ToString()));
     }
 
+    /// <summary>
+    ///     A wire-format search list decodes to the expected domain in the advertisement.
+    /// </summary>
     [Fact]
     public async Task Solicit_WithTagRuleDomainSearchListInWireForm_DeliversIt()
     {
@@ -634,6 +693,10 @@ public sealed class Dhcpv6OptionOverlayServiceTests : IAsyncLifetime
         Assert.Equal("example.com", Assert.Single(domains));
     }
 
+    /// <summary>
+    ///     A rule attempting to set option 2 cannot replace the server identifier and produces
+    ///     one warning.
+    /// </summary>
     [Fact]
     public async Task Solicit_WithTagRuleServerIdentifier_KeepsTheEnginesOwnServerIdentifier()
     {
@@ -667,6 +730,10 @@ public sealed class Dhcpv6OptionOverlayServiceTests : IAsyncLifetime
         Assert.Single(_host.Logs.Warnings, warning => warning.Contains(rule.Id.ToString()));
     }
 
+    /// <summary>
+    ///     The stateful address advertisement includes the scope's information refresh interval
+    ///     as wire bytes.
+    /// </summary>
     [Fact]
     public async Task Solicit_WithScopeCustomOption_AdvertiseCarriesIt()
     {
@@ -686,6 +753,9 @@ public sealed class Dhcpv6OptionOverlayServiceTests : IAsyncLifetime
         Assert.Equal(Convert.FromHexString("00000E10"), value);
     }
 
+    /// <summary>
+    ///     The stateless information reply carries the same configured refresh interval.
+    /// </summary>
     [Fact]
     public async Task InformationRequest_WithScopeCustomOption_ReplyCarriesIt()
     {
@@ -715,6 +785,9 @@ public sealed class Dhcpv6OptionOverlayServiceTests : IAsyncLifetime
         Assert.Equal(Convert.FromHexString("00000E10"), value);
     }
 
+    /// <summary>
+    ///     A custom DNS option replaces the scope DNS list with the configured IPv6 address.
+    /// </summary>
     [Fact]
     public async Task Solicit_WithCustomOptionForDnsServers_ReplacesTheScopesDnsServers()
     {
@@ -739,6 +812,9 @@ public sealed class Dhcpv6OptionOverlayServiceTests : IAsyncLifetime
         Assert.Equal(IPAddress.Parse("2001:db8:c3::99"), Assert.Single(dnsServers));
     }
 
+    /// <summary>
+    ///     A disabled scope option cannot supply an information refresh interval.
+    /// </summary>
     [Fact]
     public async Task Solicit_WithDisabledCustomOption_DoesNotSendIt()
     {
@@ -755,6 +831,10 @@ public sealed class Dhcpv6OptionOverlayServiceTests : IAsyncLifetime
         Assert.False(advertise.TryGetRawOption(32, out _));
     }
 
+    /// <summary>
+    ///     A matching tag rule takes precedence over the scope's custom refresh interval for the
+    ///     same code.
+    /// </summary>
     [Fact]
     public async Task Solicit_WithTagRuleAndCustomOptionForTheSameCode_TheTagRuleWins()
     {
@@ -777,6 +857,10 @@ public sealed class Dhcpv6OptionOverlayServiceTests : IAsyncLifetime
         Assert.Equal(Convert.FromHexString("00001C20"), value);
     }
 
+    /// <summary>
+    ///     An option 2 override from scope storage cannot replace the server identity and
+    ///     produces one warning.
+    /// </summary>
     [Fact]
     public async Task Solicit_WithStoredCustomOptionForTheServerIdentifier_KeepsTheEnginesOwn()
     {
@@ -801,6 +885,10 @@ public sealed class Dhcpv6OptionOverlayServiceTests : IAsyncLifetime
         Assert.Single(_host.Logs.Warnings, warning => warning.Contains(row.Id.ToString()));
     }
 
+    /// <summary>
+    ///     A stored IPv4 DNS address does not prevent an advertisement carrying the valid IPv6
+    ///     server.
+    /// </summary>
     [Fact]
     public async Task Solicit_WithAnIPv4DnsServerStoredOnTheScope_StillRepliesWithTheIPv6Ones()
     {

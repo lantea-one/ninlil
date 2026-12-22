@@ -404,6 +404,9 @@ public sealed class Dhcpv6EngineTestHost : IAsyncDisposable
     private sealed class RecordingEventPublisher(List<IDnsServerEvent> events)
         : IDnsServerEventPublisher
     {
+        /// <summary>
+        ///     Records the event for assertions on the DHCPv6 engine's notifications.
+        /// </summary>
         public void Publish(IDnsServerEvent domainEvent) => events.Add(domainEvent);
     }
 }

@@ -10,6 +10,13 @@ namespace Ninlil.Dhcp.Server.Core.Tests;
 /// </summary>
 public sealed class Dhcpv6NetworkHelperTests
 {
+    /// <summary>
+    ///     A prefix is aligned only when all bits beyond the supplied length are clear,
+    ///     including at partial-byte boundaries.
+    /// </summary>
+    /// <param name="prefix">The IPv6 address offered as the prefix base.</param>
+    /// <param name="prefixLength">The number of bits that belong to the prefix.</param>
+    /// <param name="expected">Whether the address marks an aligned block.</param>
     [Theory]
     [InlineData("2001:db8:0:1::", 56, false)]
     [InlineData("2001:db8:0:100::", 56, true)]
@@ -26,6 +33,15 @@ public sealed class Dhcpv6NetworkHelperTests
             Dhcpv6NetworkHelper.IsAlignedPrefix(IPAddress.Parse(prefix), prefixLength)
         );
 
+    /// <summary>
+    ///     Overlap is symmetric for nested prefixes and distinguishes disjoint ranges at equal
+    ///     or unequal lengths.
+    /// </summary>
+    /// <param name="first">The first prefix base address.</param>
+    /// <param name="firstLength">The first prefix length in bits.</param>
+    /// <param name="second">The second prefix base address.</param>
+    /// <param name="secondLength">The second prefix length in bits.</param>
+    /// <param name="expected">Whether both ranges contain at least one address in common.</param>
     [Theory]
     [InlineData("2001:db8::", 52, "2001:db8:0:100::", 56, true)] // nested
     [InlineData("2001:db8:0:100::", 56, "2001:db8::", 52, true)] // nested, other order

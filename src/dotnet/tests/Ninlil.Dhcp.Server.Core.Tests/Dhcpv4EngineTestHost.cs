@@ -382,6 +382,9 @@ public sealed class Dhcpv4EngineTestHost : IAsyncDisposable
     private sealed class RecordingEventPublisher(List<IDnsServerEvent> events)
         : IDnsServerEventPublisher
     {
+        /// <summary>
+        ///     Records the event for later assertions on what the DHCPv4 engine publishes.
+        /// </summary>
         public void Publish(IDnsServerEvent domainEvent) => events.Add(domainEvent);
     }
 }

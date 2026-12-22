@@ -30,6 +30,9 @@ public sealed class DhcpOptionDeliveryFamilyTests : IAsyncLifetime
     /// <inheritdoc />
     public async Task DisposeAsync() => await _host.DisposeAsync();
 
+    /// <summary>
+    ///     A DHCPv4 reply retains the IPv4 router and DNS server from mixed-family scope lists.
+    /// </summary>
     [Fact]
     public async Task Discover_WithIPv6EntriesInTheStoredLists_OffersTheIPv4EntriesOnly()
     {
@@ -54,6 +57,10 @@ public sealed class DhcpOptionDeliveryFamilyTests : IAsyncLifetime
         Assert.Equal(IPAddress.Parse("192.0.2.53"), Assert.Single(dnsServers));
     }
 
+    /// <summary>
+    ///     Lists with no IPv4 entries omit both options while allocation still produces an
+    ///     offer.
+    /// </summary>
     [Fact]
     public async Task Discover_WithOnlyIPv6EntriesInTheStoredLists_StillOffersAnAddressWithoutThoseOptions()
     {

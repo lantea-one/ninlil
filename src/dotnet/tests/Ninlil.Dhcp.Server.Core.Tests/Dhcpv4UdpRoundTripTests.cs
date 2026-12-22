@@ -61,6 +61,10 @@ public sealed class Dhcpv4UdpRoundTripTests : IAsyncLifetime
         await _host.DisposeAsync();
     }
 
+    /// <summary>
+    ///     Loopback datagrams complete allocation and prove that releasing the active binding
+    ///     makes its address available again.
+    /// </summary>
     [Fact]
     public async Task FullDoraExchange_ThenDeclineAndRelease_AllWorkOverARealSocket()
     {
@@ -128,6 +132,10 @@ public sealed class Dhcpv4UdpRoundTripTests : IAsyncLifetime
         await AssertNoReplyArrivesAsync(client);
     }
 
+    /// <summary>
+    ///     The DNS option read from the reply datagram contains this listener's server address
+    ///     after substitution.
+    /// </summary>
     [Fact]
     public async Task Discover_WithServerAddressCustomOption_DeliversThisServersOwnAddressOverARealSocket()
     {

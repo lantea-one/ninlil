@@ -46,6 +46,10 @@ public sealed class DhcpScopeRenameRaceTests : IAsyncLifetime
         await _v6Host.DisposeAsync();
     }
 
+    /// <summary>
+    ///     A rename committed after the lease lookup supplies the display name of the newly
+    ///     offered IPv4 lease.
+    /// </summary>
     [Fact]
     public async Task OfferV4_WhenTheScopeIsRenamedDuringTheRequest_StoresTheNewNameOnTheRow()
     {
@@ -78,6 +82,10 @@ public sealed class DhcpScopeRenameRaceTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Confirmation of an existing offer preserves the renamed scope's current display copy
+    ///     on the tracked row.
+    /// </summary>
     [Fact]
     public async Task ConfirmV4_WhenTheScopeIsRenamedDuringTheRequest_DoesNotWriteTheOldNameCopyBack()
     {
@@ -129,6 +137,10 @@ public sealed class DhcpScopeRenameRaceTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     A new IPv6 offer written after the intercepted lookup carries the name from the
+    ///     committed scope.
+    /// </summary>
     [Fact]
     public async Task OfferV6_WhenTheScopeIsRenamedDuringTheRequest_StoresTheNewNameOnTheRow()
     {
@@ -337,6 +349,10 @@ public sealed class DhcpScopeRenameRaceTests : IAsyncLifetime
     /// <summary>This class is a publisher that drops every event.</summary>
     private sealed class NullPublisher : IDnsServerEventPublisher
     {
+        /// <summary>
+        ///     Discards events so the test can inspect lease persistence independently of
+        ///     subscribers.
+        /// </summary>
         public void Publish(IDnsServerEvent domainEvent) { }
     }
 }

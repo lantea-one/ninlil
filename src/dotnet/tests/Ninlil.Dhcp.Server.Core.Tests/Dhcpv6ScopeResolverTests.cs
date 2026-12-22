@@ -33,6 +33,10 @@ public sealed class Dhcpv6ScopeResolverTests : IAsyncLifetime
     /// <inheritdoc />
     public async Task DisposeAsync() => await _host.DisposeAsync();
 
+    /// <summary>
+    ///     With no lease or reservation, the scope containing the relay link address serves the
+    ///     request.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_RelayLinkAddressWithinOneOfSeveralScopesSubnet_ResolvesThatScope()
     {
@@ -60,6 +64,9 @@ public sealed class Dhcpv6ScopeResolverTests : IAsyncLifetime
         Assert.NotEqual(scopeA.Id, resolved.Id);
     }
 
+    /// <summary>
+    ///     A relay link outside every configured subnet prevents address-scope selection.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_RelayLinkAddressMatchingNoScope_WithSeveralScopesConfigured_ResolvesNothing()
     {
@@ -85,6 +92,9 @@ public sealed class Dhcpv6ScopeResolverTests : IAsyncLifetime
         Assert.Null(resolved);
     }
 
+    /// <summary>
+    ///     The relay link address outranks a reservation in a different address scope.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_RelayedAddressRequestWithAReservationElsewhere_ResolvesTheLinkAddressScope()
     {
@@ -114,6 +124,10 @@ public sealed class Dhcpv6ScopeResolverTests : IAsyncLifetime
         Assert.Equal(otherScope.Id, resolved?.Id);
     }
 
+    /// <summary>
+    ///     A binding on another subnet does not override the relay link address for address
+    ///     allocation.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_RelayedAddressRequestWithALeaseInAnotherScope_ResolvesTheLinkAddressScope()
     {
@@ -140,6 +154,10 @@ public sealed class Dhcpv6ScopeResolverTests : IAsyncLifetime
         Assert.Equal(scopeB.Id, resolved?.Id);
     }
 
+    /// <summary>
+    ///     An unspecified relay link supplies no subnet hint, so the existing lease determines
+    ///     the scope.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_UnspecifiedLinkAddress_FallsBackToTheLeaseRow()
     {
@@ -163,6 +181,10 @@ public sealed class Dhcpv6ScopeResolverTests : IAsyncLifetime
         Assert.Equal(scopeA.Id, resolved?.Id);
     }
 
+    /// <summary>
+    ///     A lone prefix pool can serve a relayed router on a different link from the delegated
+    ///     range.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_PrefixDelegationWithALinkAddressOutsideTheOnlyScope_ResolvesThatScope()
     {
@@ -187,6 +209,10 @@ public sealed class Dhcpv6ScopeResolverTests : IAsyncLifetime
         Assert.Equal(pdScope.Id, resolved?.Id);
     }
 
+    /// <summary>
+    ///     A nonmatching relay link prevents address allocation even with a single configured
+    ///     scope.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_RelayedAddressRequestWithOneScopeAndAnotherLink_ResolvesNothing()
     {

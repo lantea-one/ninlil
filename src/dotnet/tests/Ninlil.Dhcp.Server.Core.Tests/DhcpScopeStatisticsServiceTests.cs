@@ -75,6 +75,10 @@ public sealed class DhcpScopeStatisticsServiceTests : IAsyncLifetime
         Assert.Equal(result.TotalSlots, result.AvailableSlots);
     }
 
+    /// <summary>
+    ///     Availability subtracts occupied slots and reservations while ignoring an overdue row
+    ///     that still shows as active.
+    /// </summary>
     [Fact]
     public async Task ComputeAsync_ForAnIPv4AddressAssignmentScope_ComputesGenuineFigures()
     {
@@ -157,6 +161,10 @@ public sealed class DhcpScopeStatisticsServiceTests : IAsyncLifetime
         Assert.Equal(new BigInteger(8), populated.AvailableSlots);
     }
 
+    /// <summary>
+    ///     The narrowed pool reports zero free slots. A reservation outside the range still
+    ///     appears in the reservation count.
+    /// </summary>
     [Fact]
     public async Task ComputeAsync_ForAnOverCommittedScope_NeverReportsNegativeAvailability()
     {
@@ -210,6 +218,10 @@ public sealed class DhcpScopeStatisticsServiceTests : IAsyncLifetime
         Assert.Equal(BigInteger.Zero, statistics.AvailableSlots);
     }
 
+    /// <summary>
+    ///     A full 64-bit host range can report 2^64 available addresses without an unsigned
+    ///     overflow.
+    /// </summary>
     [Fact]
     public async Task ComputeAsync_ForAnIPv6AddressAssignmentScope_UsesBigIntegerArithmetic()
     {
@@ -231,6 +243,9 @@ public sealed class DhcpScopeStatisticsServiceTests : IAsyncLifetime
         Assert.Equal(0, statistics.ReservedCount);
     }
 
+    /// <summary>
+    ///     Granting one delegated prefix consumes one of the four aligned blocks.
+    /// </summary>
     [Fact]
     public async Task ComputeAsync_ForAPrefixDelegationScope_CountsBlockAlignedPrefixes()
     {

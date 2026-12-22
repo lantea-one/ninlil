@@ -33,6 +33,10 @@ public sealed class Dhcpv6RequestHandlerTests : IAsyncLifetime
     /// <inheritdoc />
     public async Task DisposeAsync() => await _host.DisposeAsync();
 
+    /// <summary>
+    ///     An initial advertisement includes the first available address and persists its
+    ///     binding as Offered.
+    /// </summary>
     [Fact]
     public async Task Solicit_WithFreeAddressPool_AdvertisesFirstAvailableAddressAndStandardOptions()
     {
@@ -79,6 +83,10 @@ public sealed class Dhcpv6RequestHandlerTests : IAsyncLifetime
         Assert.Equal(LeaseStateEnum.Offered, lease.State);
     }
 
+    /// <summary>
+    ///     An exhausted address pool still answers with both identifiers and NoAddrsAvail in the
+    ///     IA_NA, without writing a lease.
+    /// </summary>
     [Fact]
     public async Task Solicit_WhenPoolExhausted_AdvertisesNoAddrsAvailWithBothIdentifiers()
     {
@@ -124,6 +132,10 @@ public sealed class Dhcpv6RequestHandlerTests : IAsyncLifetime
         Assert.Null(await _host.FindLeaseAsync(scope.Name, FormatDuid(clientDuid)));
     }
 
+    /// <summary>
+    ///     Exhaustion of delegated prefixes sends NoPrefixAvail while retaining both server and
+    ///     client identifiers.
+    /// </summary>
     [Fact]
     public async Task Solicit_WhenPrefixPoolExhausted_AdvertisesNoPrefixAvail()
     {
@@ -174,6 +186,10 @@ public sealed class Dhcpv6RequestHandlerTests : IAsyncLifetime
         Assert.NotNull(scope);
     }
 
+    /// <summary>
+    ///     A combined request can advertise a delegated prefix while reporting NoAddrsAvail for
+    ///     its address association.
+    /// </summary>
     [Fact]
     public async Task Solicit_WithExhaustedAddressesButAFreePrefix_AdvertisesThePrefixAndTheNaStatus()
     {
@@ -220,6 +236,10 @@ public sealed class Dhcpv6RequestHandlerTests : IAsyncLifetime
         Assert.Single(Assert.Single(pds).Prefixes);
     }
 
+    /// <summary>
+    ///     With no applicable scope, the unserved request increments the receive and no-reply
+    ///     counters.
+    /// </summary>
     [Fact]
     public async Task Solicit_OnALinkWithNoScope_GetsNoReply()
     {
@@ -240,6 +260,10 @@ public sealed class Dhcpv6RequestHandlerTests : IAsyncLifetime
         Assert.Equal(1, snapshot.V6NoReply);
     }
 
+    /// <summary>
+    ///     Rapid Commit on an exhausted scope returns a Reply with the request's Rapid Commit
+    ///     option and a per-association failure.
+    /// </summary>
     [Fact]
     public async Task Solicit_WithRapidCommitOnAnExhaustedScope_RepliesWithNoAddrsAvailAndRapidCommit()
     {
@@ -288,6 +312,9 @@ public sealed class Dhcpv6RequestHandlerTests : IAsyncLifetime
         Assert.Null(await rapidHost.FindLeaseAsync(scope.Name, FormatDuid(clientDuid)));
     }
 
+    /// <summary>
+    ///     A reserved address is advertised in place of the dynamic pool's next address.
+    /// </summary>
     [Fact]
     public async Task Solicit_ForClientWithReservation_AlwaysOffersReservedAddress()
     {
@@ -318,6 +345,9 @@ public sealed class Dhcpv6RequestHandlerTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     A successful Rapid Commit returns Reply and stores the address as Active immediately.
+    /// </summary>
     [Fact]
     public async Task Solicit_WithRapidCommitAllowed_CommitsDirectlyWithAReply()
     {
@@ -346,6 +376,10 @@ public sealed class Dhcpv6RequestHandlerTests : IAsyncLifetime
         Assert.NotNull(lease.LeaseObtainedAtUtc);
     }
 
+    /// <summary>
+    ///     A REQUEST selecting the advertised server confirms the offered address as an active
+    ///     lease.
+    /// </summary>
     [Fact]
     public async Task Solicit_ThenRequest_ConfirmsActiveLeaseAgainstTheSameServer()
     {
@@ -390,6 +424,10 @@ public sealed class Dhcpv6RequestHandlerTests : IAsyncLifetime
         Assert.NotNull(lease.LeaseObtainedAtUtc);
     }
 
+    /// <summary>
+    ///     Both stages deliver the scope's information refresh interval and the second stage
+    ///     still activates the lease.
+    /// </summary>
     [Fact]
     public async Task SolicitAndRequest_WithScopeCustomOption_BothRepliesCarryItAndTheLeaseStillWorks()
     {
@@ -449,6 +487,9 @@ public sealed class Dhcpv6RequestHandlerTests : IAsyncLifetime
         Assert.Equal(LeaseStateEnum.Active, lease.State);
     }
 
+    /// <summary>
+    ///     A REQUEST addressed to a different server identity is discarded without a reply.
+    /// </summary>
     [Fact]
     public async Task Request_ForADifferentServerIdentifier_ReturnsNoReply()
     {
@@ -476,6 +517,10 @@ public sealed class Dhcpv6RequestHandlerTests : IAsyncLifetime
         Assert.Null(reply);
     }
 
+    /// <summary>
+    ///     Renewing an installed binding returns Reply and preserves its active state with an
+    ///     expiry at least as late.
+    /// </summary>
     [Fact]
     public async Task Renew_ExtendsTheAlreadyActiveLease()
     {
@@ -512,6 +557,9 @@ public sealed class Dhcpv6RequestHandlerTests : IAsyncLifetime
         Assert.True(renewed.LeaseExpiresAtUtc >= originalExpiry);
     }
 
+    /// <summary>
+    ///     A REBIND can keep an existing binding without a server identifier in the request.
+    /// </summary>
     [Fact]
     public async Task Rebind_SucceedsWithNoServerIdentifierAtAll()
     {
@@ -546,7 +594,9 @@ public sealed class Dhcpv6RequestHandlerTests : IAsyncLifetime
         );
     }
 
-    // RFC 9915 Section 16.7: a server discards a Rebind that includes a Server Identifier option.
+    /// <summary>
+    ///     The server discards a REBIND carrying a server identifier (RFC 9915 §16.7).
+    /// </summary>
     [Fact]
     public async Task Rebind_WithAServerIdentifier_GetsNoReply()
     {
@@ -575,7 +625,9 @@ public sealed class Dhcpv6RequestHandlerTests : IAsyncLifetime
         Assert.Null(reply);
     }
 
-    // RFC 9915 Section 16.2: a server discards a Solicit that includes a Server Identifier option.
+    /// <summary>
+    ///     The server discards a SOLICIT carrying a server identifier (RFC 9915 §16.2).
+    /// </summary>
     [Fact]
     public async Task Solicit_WithAServerIdentifier_GetsNoReply()
     {
@@ -601,7 +653,9 @@ public sealed class Dhcpv6RequestHandlerTests : IAsyncLifetime
         Assert.Null(reply);
     }
 
-    // RFC 9915 Section 16.5: a server discards a Confirm that includes a Server Identifier option.
+    /// <summary>
+    ///     The server discards a CONFIRM carrying a server identifier (RFC 9915 §16.5).
+    /// </summary>
     [Fact]
     public async Task Confirm_WithAServerIdentifier_GetsNoReply()
     {
@@ -634,6 +688,10 @@ public sealed class Dhcpv6RequestHandlerTests : IAsyncLifetime
 
     // RFC 9915 Section 16.12: an Information-request naming another server is discarded; one
     // naming this server, or none, is answered.
+    /// <summary>
+    ///     The server ignores stateless configuration queries addressed to a different server
+    ///     identity.
+    /// </summary>
     [Fact]
     public async Task InformationRequest_WithAnotherServersIdentifier_GetsNoReply()
     {
@@ -664,6 +722,10 @@ public sealed class Dhcpv6RequestHandlerTests : IAsyncLifetime
         Assert.Null(reply);
     }
 
+    /// <summary>
+    ///     An INFORMATION-REQUEST can explicitly select this server and still receives a
+    ///     stateless Reply.
+    /// </summary>
     [Fact]
     public async Task InformationRequest_WithThisServersIdentifier_IsAnswered()
     {
@@ -685,6 +747,10 @@ public sealed class Dhcpv6RequestHandlerTests : IAsyncLifetime
     }
 
     // RFC 9915 Section 16.12: an Information-request that includes an IA option is discarded.
+    /// <summary>
+    ///     An INFORMATION-REQUEST carrying an identity association is discarded because it
+    ///     cannot request a binding.
+    /// </summary>
     [Fact]
     public async Task InformationRequest_WithAnIdentityAssociation_GetsNoReply()
     {
@@ -704,6 +770,10 @@ public sealed class Dhcpv6RequestHandlerTests : IAsyncLifetime
         Assert.Null(reply);
     }
 
+    /// <summary>
+    ///     Release returns Success and makes the address available for allocation to another
+    ///     client.
+    /// </summary>
     [Fact]
     public async Task Release_FreesTheAddressImmediatelyAndAlwaysReplies()
     {
@@ -753,6 +823,10 @@ public sealed class Dhcpv6RequestHandlerTests : IAsyncLifetime
         Assert.NotNull(advertise);
     }
 
+    /// <summary>
+    ///     An exhausted scope answers the declining client with NoAddrsAvail while its only
+    ///     address is quarantined.
+    /// </summary>
     [Fact]
     public async Task Decline_QuarantinesTheAddressUntilTheWindowElapses()
     {
@@ -800,6 +874,9 @@ public sealed class Dhcpv6RequestHandlerTests : IAsyncLifetime
         Assert.Equal(Dhcpv6StatusCodeEnum.NoAddressesAvailable, NaStatus(secondAdvertise));
     }
 
+    /// <summary>
+    ///     A foreign DECLINE returns NoBinding and leaves the active owner's expiry unchanged.
+    /// </summary>
     [Fact]
     public async Task Decline_OfAnotherClientsAddress_RepliesNoBindingAndChangesNothing()
     {
@@ -825,6 +902,11 @@ public sealed class Dhcpv6RequestHandlerTests : IAsyncLifetime
         Assert.Null(await _host.FindLeaseAsync(scope.Name, FormatDuid(otherDuid)));
     }
 
+    /// <summary>
+    ///     Both associations receive a status in request order. Only the association owned by
+    ///     the declining client is quarantined.
+    /// </summary>
+    /// <param name="ownAddressInSecondIa">Whether the owned address is listed in the second association.</param>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -891,6 +973,10 @@ public sealed class Dhcpv6RequestHandlerTests : IAsyncLifetime
         Assert.Equal(LeaseStateEnum.Active, untouched.State);
     }
 
+    /// <summary>
+    ///     A free address cannot be declined into quarantine and remains available to a
+    ///     subsequent client.
+    /// </summary>
     [Fact]
     public async Task Decline_OfAFreeAddress_RepliesNoBindingAndCreatesNoRow()
     {
@@ -921,6 +1007,10 @@ public sealed class Dhcpv6RequestHandlerTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     A DECLINE must address this server to alter the owner's active lease or receive a
+    ///     reply.
+    /// </summary>
     [Fact]
     public async Task Decline_WithAWrongOrMissingServerIdentifier_GetsNoReplyAndChangesNothing()
     {
@@ -951,6 +1041,10 @@ public sealed class Dhcpv6RequestHandlerTests : IAsyncLifetime
         Assert.Equal(LeaseStateEnum.Active, after.State);
     }
 
+    /// <summary>
+    ///     A successful owner decline leaves an expired quarantine row with a future deadline
+    ///     and removes the original owner binding.
+    /// </summary>
     [Fact]
     public async Task Decline_FromTheOwner_RepliesSuccessAndQuarantines()
     {
@@ -977,6 +1071,10 @@ public sealed class Dhcpv6RequestHandlerTests : IAsyncLifetime
         Assert.True(after.LeaseExpiresAtUtc > DateTimeOffset.UtcNow);
     }
 
+    /// <summary>
+    ///     A RELEASE sent with another server identifier produces no reply and preserves the
+    ///     active lease.
+    /// </summary>
     [Fact]
     public async Task Release_WithAWrongServerIdentifier_GetsNoReplyAndLeavesTheLeaseUnchanged()
     {
@@ -1003,6 +1101,9 @@ public sealed class Dhcpv6RequestHandlerTests : IAsyncLifetime
         Assert.Equal(LeaseStateEnum.Active, after.State);
     }
 
+    /// <summary>
+    ///     The positive on-link CONFIRM reply omits an explicit status option.
+    /// </summary>
     [Fact]
     public async Task Confirm_ForAnOnLinkAddress_RepliesWithNoStatusCode()
     {
@@ -1029,6 +1130,9 @@ public sealed class Dhcpv6RequestHandlerTests : IAsyncLifetime
         Assert.False(reply.TryGetStatusCode(out Dhcpv6StatusCodeEnum _, out string _));
     }
 
+    /// <summary>
+    ///     A requested address outside the scope's link results in a NotOnLink status.
+    /// </summary>
     [Fact]
     public async Task Confirm_ForAnOffLinkAddress_RepliesWithNotOnLink()
     {
@@ -1060,6 +1164,10 @@ public sealed class Dhcpv6RequestHandlerTests : IAsyncLifetime
         Assert.Equal(Dhcpv6StatusCodeEnum.NotOnLink, statusCode);
     }
 
+    /// <summary>
+    ///     The stateless Reply advertises the configured IPv6 DNS server without an address
+    ///     association.
+    /// </summary>
     [Fact]
     public async Task InformationRequest_RespondsWithDnsServersButNoIdentityAssociation()
     {
@@ -1089,6 +1197,10 @@ public sealed class Dhcpv6RequestHandlerTests : IAsyncLifetime
         Assert.False(reply.TryGetIdentityAssociationsForNonTemporaryAddresses(out _));
     }
 
+    /// <summary>
+    ///     The first offered delegated prefix has the configured length in both the packet and
+    ///     persisted row.
+    /// </summary>
     [Fact]
     public async Task Solicit_ForPrefixDelegation_AdvertisesADelegatedPrefix()
     {
@@ -1126,6 +1238,10 @@ public sealed class Dhcpv6RequestHandlerTests : IAsyncLifetime
         Assert.Equal(60, lease.PrefixLength);
     }
 
+    /// <summary>
+    ///     Selecting the advertised prefix returns that block and persists it as active with the
+    ///     same length.
+    /// </summary>
     [Fact]
     public async Task Solicit_ThenRequest_ForPrefixDelegation_CommitsTheDelegatedPrefix()
     {

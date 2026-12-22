@@ -65,6 +65,10 @@ public sealed class Dhcpv6AllocationIntegrityTests : IAsyncLifetime
         Assert.Equal(excluded, AddressOf(await SolicitAsync(Duid(4))));
     }
 
+    /// <summary>
+    ///     A decline produces a quarantine and prevents the owner from reclaiming the declined
+    ///     address even when another address is available.
+    /// </summary>
     [Fact]
     public async Task Decline_KeepsTheAddressQuarantinedForEveryClientAndRefusesTheDecliner()
     {
@@ -118,6 +122,10 @@ public sealed class Dhcpv6AllocationIntegrityTests : IAsyncLifetime
         Assert.Equal(Dhcpv6StatusCodeEnum.NoBinding, NaStatus(reply));
     }
 
+    /// <summary>
+    ///     Moving a binding to another client's stale slot removes the stale row and persists an
+    ///     Offered lease for the address.
+    /// </summary>
     [Fact]
     public async Task Solicit_ForAClientWhoseRowIsMovingOntoAnotherClientsStaleRow_Advertises()
     {
@@ -159,6 +167,10 @@ public sealed class Dhcpv6AllocationIntegrityTests : IAsyncLifetime
         Assert.Equal(LeaseStateEnum.Offered, b.State);
     }
 
+    /// <summary>
+    ///     A reservation added after the first grant becomes the address the engine advertises
+    ///     and commits on REQUEST.
+    /// </summary>
     [Fact]
     public async Task Solicit_ForAClientWithALeaseAndANewReservation_AdvertisesAndGrantsTheReservation()
     {
@@ -184,6 +196,10 @@ public sealed class Dhcpv6AllocationIntegrityTests : IAsyncLifetime
         Assert.Equal(LeaseStateEnum.Active, lease.State);
     }
 
+    /// <summary>
+    ///     When another client owns a reservation for the current address, the engine advertises
+    ///     and commits a different address.
+    /// </summary>
     [Fact]
     public async Task Solicit_ForAClientWhoseAddressWasReservedForAnotherClient_AdvertisesAnotherAddress()
     {
@@ -206,6 +222,10 @@ public sealed class Dhcpv6AllocationIntegrityTests : IAsyncLifetime
         Assert.Equal(offer, AddressOf(reply));
     }
 
+    /// <summary>
+    ///     A legacy quarantine is moved off the client's row so it remains blocked while the
+    ///     client receives another address.
+    /// </summary>
     [Fact]
     public async Task Solicit_WithAQuarantineStoredOnTheClientsOwnRow_MovesItAndAdvertisesAnotherAddress()
     {
@@ -231,6 +251,10 @@ public sealed class Dhcpv6AllocationIntegrityTests : IAsyncLifetime
         Assert.True(quarantine.LeaseExpiresAtUtc > DateTimeOffset.UtcNow);
     }
 
+    /// <summary>
+    ///     An expired binding can reuse its prior address when the client returns and the
+    ///     address is free.
+    /// </summary>
     [Fact]
     public async Task Solicit_ForAClientWhoseLeaseExpiredNaturally_AdvertisesItsPreviousAddress()
     {
@@ -253,6 +277,10 @@ public sealed class Dhcpv6AllocationIntegrityTests : IAsyncLifetime
         Assert.Equal(IPAddress.Parse("2001:db8:6::70"), offer);
     }
 
+    /// <summary>
+    ///     A stale delegated prefix is reclaimed without a uniqueness conflict when the client
+    ///     needs its next available block.
+    /// </summary>
     [Fact]
     public async Task Solicit_ForPrefixDelegationWhoseNextFreePrefixIsAnotherClientsStaleRow_Advertises()
     {
@@ -313,6 +341,9 @@ public sealed class Dhcpv6AllocationIntegrityTests : IAsyncLifetime
         Assert.Equal(LeaseStateEnum.Offered, own.State);
     }
 
+    /// <summary>
+    ///     A misaligned prefix hint falls back to the pool's first correctly aligned block.
+    /// </summary>
     [Fact]
     public async Task Solicit_ForPrefixDelegationWithAMisalignedHint_AdvertisesAnAlignedPrefix()
     {
@@ -333,6 +364,10 @@ public sealed class Dhcpv6AllocationIntegrityTests : IAsyncLifetime
         Assert.Equal(56, granted.PrefixLength);
     }
 
+    /// <summary>
+    ///     An aligned hint of the configured length can select a block beyond the first free
+    ///     one.
+    /// </summary>
     [Fact]
     public async Task Solicit_ForPrefixDelegationWithAnAlignedHint_AdvertisesTheHint()
     {
@@ -352,6 +387,10 @@ public sealed class Dhcpv6AllocationIntegrityTests : IAsyncLifetime
         Assert.Equal(IPAddress.Parse("2001:db8:0:100::"), granted.Prefix);
     }
 
+    /// <summary>
+    ///     An otherwise valid hint at a different length falls back to the scope's delegated
+    ///     length.
+    /// </summary>
     [Fact]
     public async Task Solicit_ForPrefixDelegationWithAHintOfAnotherLength_IgnoresTheHint()
     {
@@ -372,6 +411,10 @@ public sealed class Dhcpv6AllocationIntegrityTests : IAsyncLifetime
         Assert.Equal(56, granted.PrefixLength);
     }
 
+    /// <summary>
+    ///     Allocation skips an entire shorter blocking prefix, including every longer block
+    ///     nested inside it.
+    /// </summary>
     [Fact]
     public async Task Solicit_ForPrefixDelegationWithABlockingShorterPrefixRow_SkipsEveryPrefixInsideIt()
     {
@@ -397,6 +440,9 @@ public sealed class Dhcpv6AllocationIntegrityTests : IAsyncLifetime
         Assert.Equal(IPAddress.Parse("2001:db8:0:1000::"), granted.Prefix);
     }
 
+    /// <summary>
+    ///     A misaligned REQUEST returns NoBinding without persisting an invalid prefix.
+    /// </summary>
     [Fact]
     public async Task Request_ForAMisalignedPrefix_RepliesNoBindingAndCreatesNoRow()
     {
@@ -419,6 +465,10 @@ public sealed class Dhcpv6AllocationIntegrityTests : IAsyncLifetime
         Assert.Null(await _host.FindLeaseAsync(scope.Name, FormatDuid(Duid(25))));
     }
 
+    /// <summary>
+    ///     A REQUEST inside another client's shorter binding returns NoBinding without taking
+    ///     any part of its range.
+    /// </summary>
     [Fact]
     public async Task Request_ForAPrefixInsideAnotherClientsBlockingRow_RepliesNoBinding()
     {

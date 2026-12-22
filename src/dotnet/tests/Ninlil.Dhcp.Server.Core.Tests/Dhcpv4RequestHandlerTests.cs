@@ -34,6 +34,10 @@ public sealed class Dhcpv4RequestHandlerTests : IAsyncLifetime
     /// <inheritdoc />
     public async Task DisposeAsync() => await _host.DisposeAsync();
 
+    /// <summary>
+    ///     The initial offer includes the scope options and persists the first free address as
+    ///     Offered.
+    /// </summary>
     [Fact]
     public async Task Discover_WithFreePool_OffersFirstAvailableAddressAndStandardOptions()
     {
@@ -81,6 +85,9 @@ public sealed class Dhcpv4RequestHandlerTests : IAsyncLifetime
         Assert.Equal("192.0.2.10", lease.IpAddress);
     }
 
+    /// <summary>
+    ///     A second client cannot obtain an offer when the scope's only slot is occupied.
+    /// </summary>
     [Fact]
     public async Task Discover_WhenPoolExhausted_ReturnsNoOffer()
     {
@@ -101,6 +108,9 @@ public sealed class Dhcpv4RequestHandlerTests : IAsyncLifetime
         Assert.Null(offer);
     }
 
+    /// <summary>
+    ///     The reserved address wins over the first available dynamic slot.
+    /// </summary>
     [Fact]
     public async Task Discover_ForClientWithReservation_AlwaysOffersReservedAddress()
     {
@@ -154,6 +164,9 @@ public sealed class Dhcpv4RequestHandlerTests : IAsyncLifetime
         Assert.Equal(IPAddress.Parse("192.0.2.98"), offer.YourIpAddress);
     }
 
+    /// <summary>
+    ///     Selecting the offer activates its lease row and negotiates the requested lifetime.
+    /// </summary>
     [Fact]
     public async Task Discover_ThenRequestSelecting_ConfirmsActiveLeaseWithNegotiatedLeaseTime()
     {
@@ -206,6 +219,9 @@ public sealed class Dhcpv4RequestHandlerTests : IAsyncLifetime
         Assert.True(lease.LeaseExpiresAtUtc > DateTimeOffset.UtcNow);
     }
 
+    /// <summary>
+    ///     The acknowledged lease time is capped at the scope's two-hour maximum.
+    /// </summary>
     [Fact]
     public async Task Request_ClampsLeaseTimeRequestedBeyondScopeMaximum()
     {
@@ -244,6 +260,9 @@ public sealed class Dhcpv4RequestHandlerTests : IAsyncLifetime
         Assert.Equal(TimeSpan.FromHours(2), leaseTime);
     }
 
+    /// <summary>
+    ///     A selecting request addressed to another server is discarded without a reply.
+    /// </summary>
     [Fact]
     public async Task RequestSelecting_ForDifferentServerIdentifier_ReturnsNoReply()
     {
@@ -264,6 +283,9 @@ public sealed class Dhcpv4RequestHandlerTests : IAsyncLifetime
         Assert.Null(reply);
     }
 
+    /// <summary>
+    ///     An INIT-REBOOT request cannot claim an address with a different active owner.
+    /// </summary>
     [Fact]
     public async Task RequestInitReboot_ForAnAddressAlreadyHeldByAnotherClient_ReturnsNak()
     {
@@ -344,6 +366,10 @@ public sealed class Dhcpv4RequestHandlerTests : IAsyncLifetime
         Assert.Equal(expectedBroadcastFlag, reply.BroadcastFlagSet);
     }
 
+    /// <summary>
+    ///     Release produces no reply and immediately makes the same address available to another
+    ///     client.
+    /// </summary>
     [Fact]
     public async Task Release_FreesTheAddressForAnotherClientImmediately()
     {
@@ -379,6 +405,10 @@ public sealed class Dhcpv4RequestHandlerTests : IAsyncLifetime
         Assert.Equal(IPAddress.Parse(active.IpAddress), offer.YourIpAddress);
     }
 
+    /// <summary>
+    ///     The only address in the pool remains unavailable to DISCOVER during the decline
+    ///     window.
+    /// </summary>
     [Fact]
     public async Task Decline_QuarantinesTheAddressForEveryClientUntilTheWindowElapses()
     {
@@ -420,6 +450,9 @@ public sealed class Dhcpv4RequestHandlerTests : IAsyncLifetime
         Assert.Null(secondOffer);
     }
 
+    /// <summary>
+    ///     A foreign decline leaves the active owner able to obtain an ACK.
+    /// </summary>
     [Fact]
     public async Task Decline_FromAnotherClient_LeavesTheOwnersLeaseAlone()
     {
@@ -459,6 +492,10 @@ public sealed class Dhcpv4RequestHandlerTests : IAsyncLifetime
         Assert.Equal(Dhcpv4MessageTypeEnum.Ack, type);
     }
 
+    /// <summary>
+    ///     Declining an unowned address creates no lease and leaves that address available to
+    ///     another client.
+    /// </summary>
     [Fact]
     public async Task Decline_OfAFreeAddress_CreatesNoRowAndTheAddressStaysAvailable()
     {
@@ -489,6 +526,10 @@ public sealed class Dhcpv4RequestHandlerTests : IAsyncLifetime
         Assert.Equal(IPAddress.Parse("192.0.2.120"), offer.YourIpAddress);
     }
 
+    /// <summary>
+    ///     A decline addressed to another server preserves both state and expiry of the active
+    ///     binding.
+    /// </summary>
     [Fact]
     public async Task Decline_NamingAnotherServer_IsIgnored()
     {
@@ -512,6 +553,10 @@ public sealed class Dhcpv4RequestHandlerTests : IAsyncLifetime
         Assert.Equal(active.LeaseExpiresAtUtc, after.LeaseExpiresAtUtc);
     }
 
+    /// <summary>
+    ///     An owner decline without a server identifier still replaces the lease with a
+    ///     quarantine carrying a future deadline.
+    /// </summary>
     [Fact]
     public async Task Decline_FromTheOwnerWithoutAServerIdentifier_StillQuarantines()
     {
@@ -537,6 +582,9 @@ public sealed class Dhcpv4RequestHandlerTests : IAsyncLifetime
         Assert.True(after.LeaseExpiresAtUtc > DateTimeOffset.UtcNow);
     }
 
+    /// <summary>
+    ///     A release addressed to another server leaves the binding active.
+    /// </summary>
     [Fact]
     public async Task Release_NamingAnotherServer_LeavesTheLeaseUnchanged()
     {
@@ -558,6 +606,10 @@ public sealed class Dhcpv4RequestHandlerTests : IAsyncLifetime
         Assert.Equal(LeaseStateEnum.Active, after.State);
     }
 
+    /// <summary>
+    ///     INFORM returns an ACK with router configuration and leaves the offered address and
+    ///     lease-time option unset.
+    /// </summary>
     [Fact]
     public async Task Inform_RespondsWithOptionsButNoAddressOrLeaseTime()
     {

@@ -19,6 +19,10 @@ namespace Ninlil.Dhcp.Server.Core.Tests;
 /// </summary>
 public sealed class DhcpListenerBoundPortTests
 {
+    /// <summary>
+    ///     A second IPv4 wildcard bind proves that BoundPort names the live socket. Stopping the
+    ///     listener clears the property.
+    /// </summary>
     [Fact]
     public async Task Dhcpv4BoundPort_WithServerPortZero_IsTheBoundPortAndIsZeroAgainAfterAStop()
     {
@@ -55,6 +59,10 @@ public sealed class DhcpListenerBoundPortTests
         Assert.Equal(0, listener.BoundPort);
     }
 
+    /// <summary>
+    ///     A second IPv6 wildcard bind proves that BoundPort names the live socket. Stopping the
+    ///     listener clears the property.
+    /// </summary>
     [Fact]
     public async Task Dhcpv6BoundPort_WithServerPortZero_IsTheBoundPortAndIsZeroAgainAfterAStop()
     {

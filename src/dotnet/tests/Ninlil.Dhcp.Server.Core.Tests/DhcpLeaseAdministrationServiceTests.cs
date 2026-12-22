@@ -34,6 +34,10 @@ public sealed class DhcpLeaseAdministrationServiceTests : IAsyncLifetime
     /// <inheritdoc />
     public async Task DisposeAsync() => await _host.DisposeAsync();
 
+    /// <summary>
+    ///     Force release publishes the released lease details and lets a second client obtain
+    ///     the only address in the pool.
+    /// </summary>
     [Fact]
     public async Task ForceReleaseAsync_ForARealActiveLease_FreesTheAddressForReallocation()
     {
@@ -109,6 +113,10 @@ public sealed class DhcpLeaseAdministrationServiceTests : IAsyncLifetime
         Assert.Equal(IPAddress.Parse("192.0.2.200"), offerAfterRelease.YourIpAddress);
     }
 
+    /// <summary>
+    ///     An unknown lease returns no result. Repeating the release of a released row emits no
+    ///     duplicate events.
+    /// </summary>
     [Fact]
     public async Task ForceReleaseAsync_ForAnAlreadyReleasedLease_IsIdempotentAndPublishesNoEvent()
     {

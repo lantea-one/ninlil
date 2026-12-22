@@ -31,6 +31,9 @@ public sealed class Dhcpv4LeaseChangedEventPublishingTests : IAsyncLifetime
     /// <inheritdoc />
     public async Task DisposeAsync() => await _host.DisposeAsync();
 
+    /// <summary>
+    ///     An offer alone emits no lease-change notification for subscribers.
+    /// </summary>
     [Fact]
     public async Task Discover_PublishesNoEvent()
     {
@@ -44,6 +47,10 @@ public sealed class Dhcpv4LeaseChangedEventPublishingTests : IAsyncLifetime
         Assert.Empty(_host.PublishedEvents);
     }
 
+    /// <summary>
+    ///     Acknowledging an offer emits one grant carrying the persisted lease identity, address
+    ///     and hostname.
+    /// </summary>
     [Fact]
     public async Task RequestConfirmingAnOffer_PublishesGranted()
     {
@@ -83,6 +90,10 @@ public sealed class Dhcpv4LeaseChangedEventPublishingTests : IAsyncLifetime
         Assert.Equal(lease.ProtocolVersion, published.ProtocolVersion);
     }
 
+    /// <summary>
+    ///     A client release produces one Released notification after the prior grant is cleared
+    ///     from the capture.
+    /// </summary>
     [Fact]
     public async Task Release_PublishesReleased()
     {
@@ -122,6 +133,10 @@ public sealed class Dhcpv4LeaseChangedEventPublishingTests : IAsyncLifetime
         Assert.Equal(DhcpLeaseChangeKindEnum.Released, published.ChangeKind);
     }
 
+    /// <summary>
+    ///     A client decline produces an Expired notification so subscribers can treat the
+    ///     address as inactive.
+    /// </summary>
     [Fact]
     public async Task Decline_PublishesExpired()
     {
