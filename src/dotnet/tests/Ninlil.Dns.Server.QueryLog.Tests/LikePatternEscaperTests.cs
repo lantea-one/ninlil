@@ -11,6 +11,7 @@ namespace Ninlil.Dns.Server.QueryLog.Tests;
 /// </summary>
 public sealed class LikePatternEscaperTests
 {
+    /// <summary>Escapes special LIKE pattern characters using a backslash.</summary>
     [Theory]
     [InlineData("example", "example")]
     [InlineData("_dmarc", "\\_dmarc")]
@@ -22,10 +23,14 @@ public sealed class LikePatternEscaperTests
     public void Escape_SpecialCharacters_AreEscapedWithABackslash(string term, string expected) =>
         Assert.Equal(expected, LikePatternEscaper.Escape(term));
 
+    /// <summary>Escapes the search term before adding substring wildcards.</summary>
     [Fact]
     public void Contains_Term_IsWrappedInWildcardsAfterEscaping() =>
         Assert.Equal("%a\\_b%", LikePatternEscaper.Contains("a_b"));
 
+    /// <summary>
+    ///     Checks that the SQL LIKE escape marker consists of exactly one backslash.
+    /// </summary>
     [Fact]
     public void EscapeCharacter_IsASingleBackslash() =>
         Assert.Equal("\\", LikePatternEscaper.EscapeCharacter);

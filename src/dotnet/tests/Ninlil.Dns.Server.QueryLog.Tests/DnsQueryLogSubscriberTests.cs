@@ -27,6 +27,7 @@ public sealed class DnsQueryLogSubscriberTests : IAsyncLifetime
     private readonly DnsQueryLogQueue _queue = new();
     private DnsQueryLogWriterService _writer;
 
+    /// <summary>Builds the subscriber test fixture and starts its backing store.</summary>
     public async Task InitializeAsync()
     {
         await _testHost.InitializeAsync();
@@ -43,6 +44,7 @@ public sealed class DnsQueryLogSubscriberTests : IAsyncLifetime
         await _writer.StartAsync(CancellationToken.None);
     }
 
+    /// <summary>Releases the backing store and fixture services.</summary>
     public async Task DisposeAsync()
     {
         await _writer.StopAsync(CancellationToken.None);
@@ -88,6 +90,9 @@ public sealed class DnsQueryLogSubscriberTests : IAsyncLifetime
             .ListAsync();
     }
 
+    /// <summary>
+    ///     Checks that an answered event creates a persistent row with the corresponding query details.
+    /// </summary>
     [Fact]
     public async Task HandleAsync_WhenEnabled_PersistsAMatchingEntry()
     {
@@ -212,6 +217,7 @@ public sealed class DnsQueryLogSubscriberTests : IAsyncLifetime
         Assert.Equal(domainEvent.BlockListName, entry.BlockListName);
     }
 
+    /// <summary>Checks that a disabled query log produces no persistent entries.</summary>
     [Fact]
     public async Task HandleAsync_WhenDisabled_PersistsNothingAtAll()
     {
@@ -237,6 +243,9 @@ public sealed class DnsQueryLogSubscriberTests : IAsyncLifetime
         Assert.Empty(entries);
     }
 
+    /// <summary>
+    ///     Checks that a query without a remote peer persists a null client address.
+    /// </summary>
     [Fact]
     public async Task HandleAsync_WithNoRemoteAddress_PersistsANullClientAddress()
     {

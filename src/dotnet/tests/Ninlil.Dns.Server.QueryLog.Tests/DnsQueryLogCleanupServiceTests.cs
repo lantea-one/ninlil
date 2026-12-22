@@ -19,8 +19,10 @@ public sealed class DnsQueryLogCleanupServiceTests : IAsyncLifetime
 {
     private readonly QueryLogTestHost _testHost = new();
 
+    /// <summary>Starts the fixture database used to check retention sweeps.</summary>
     public Task InitializeAsync() => _testHost.InitializeAsync();
 
+    /// <summary>Disposes the fixture database after the test.</summary>
     public Task DisposeAsync() => _testHost.DisposeAsync().AsTask();
 
     private async Task SeedAsync(int count, DateTimeOffset startingAtUtc)
@@ -59,6 +61,7 @@ public sealed class DnsQueryLogCleanupServiceTests : IAsyncLifetime
             NullLogger<DnsQueryLogCleanupService>.Instance
         );
 
+    /// <summary>Checks that the sweep removes rows older than the configured age cutoff.</summary>
     [Fact]
     public async Task SweepAsync_RemovesEntriesOlderThanTheRetentionPeriod()
     {
@@ -111,6 +114,9 @@ public sealed class DnsQueryLogCleanupServiceTests : IAsyncLifetime
         Assert.Equal(3, remaining);
     }
 
+    /// <summary>
+    ///     Checks that the sweep prunes the oldest rows when the log exceeds its count limit.
+    /// </summary>
     [Fact]
     public async Task SweepAsync_RemovesEntriesBeyondTheMaximumRetainedCount()
     {
@@ -132,6 +138,7 @@ public sealed class DnsQueryLogCleanupServiceTests : IAsyncLifetime
         Assert.Equal(2, remaining);
     }
 
+    /// <summary>Checks that disabling both age and count limits leaves the log intact.</summary>
     [Fact]
     public async Task SweepAsync_WithBothBoundsDisabled_DeletesNothing()
     {
@@ -153,6 +160,9 @@ public sealed class DnsQueryLogCleanupServiceTests : IAsyncLifetime
         Assert.Equal(3, remaining);
     }
 
+    /// <summary>
+    ///     Checks that existing rows remain subject to retention when writing new entries is disabled.
+    /// </summary>
     [Fact]
     public async Task SweepAsync_RunsRegardlessOfWhetherLoggingItselfIsEnabled()
     {

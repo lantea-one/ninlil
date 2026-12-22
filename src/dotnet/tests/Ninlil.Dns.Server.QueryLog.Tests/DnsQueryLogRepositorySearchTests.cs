@@ -17,8 +17,10 @@ public sealed class DnsQueryLogRepositorySearchTests : IAsyncLifetime
 {
     private readonly QueryLogTestHost _testHost = new();
 
+    /// <summary>Starts the fixture database for repository search and retention checks.</summary>
     public Task InitializeAsync() => _testHost.InitializeAsync();
 
+    /// <summary>Disposes the fixture database after the test.</summary>
     public Task DisposeAsync() => _testHost.DisposeAsync().AsTask();
 
     /// <summary>
@@ -93,6 +95,9 @@ public sealed class DnsQueryLogRepositorySearchTests : IAsyncLifetime
             AnswerCount = responseCode == DnsResponseCodeEnum.NoError ? 1 : 0,
         };
 
+    /// <summary>
+    ///     Checks that an unfiltered search sorts every entry from newest to oldest.
+    /// </summary>
     [Fact]
     public async Task SearchAsync_WithNoCriteria_ReturnsEveryEntryNewestFirst()
     {
@@ -113,6 +118,7 @@ public sealed class DnsQueryLogRepositorySearchTests : IAsyncLifetime
         Assert.Equal("www.example.com", results[3].QueriedName);
     }
 
+    /// <summary>Checks that filtering by source address excludes other clients' rows.</summary>
     [Fact]
     public async Task SearchAsync_FilteredByClientAddress_ReturnsOnlyThatClientsEntries()
     {
@@ -132,6 +138,9 @@ public sealed class DnsQueryLogRepositorySearchTests : IAsyncLifetime
         Assert.All(results, entry => Assert.Equal("203.0.113.20", entry.ClientAddress));
     }
 
+    /// <summary>
+    ///     Checks that wildcard characters in a search term match their literal forms.
+    /// </summary>
     [Fact]
     public async Task SearchAsync_DomainTermWithWildcardCharacters_MatchesThemLiterally()
     {
@@ -188,6 +197,7 @@ public sealed class DnsQueryLogRepositorySearchTests : IAsyncLifetime
         }
     }
 
+    /// <summary>Checks that domain containment ignores letter casing.</summary>
     [Fact]
     public async Task SearchAsync_FilteredByDomainSubstring_MatchesCaseInsensitively()
     {
@@ -207,6 +217,7 @@ public sealed class DnsQueryLogRepositorySearchTests : IAsyncLifetime
         Assert.DoesNotContain(results, entry => entry.QueriedName == "other.test");
     }
 
+    /// <summary>Checks that a query-type filter excludes all other record types.</summary>
     [Fact]
     public async Task SearchAsync_FilteredByQueriedType_ReturnsOnlyThatType()
     {
@@ -226,6 +237,9 @@ public sealed class DnsQueryLogRepositorySearchTests : IAsyncLifetime
         Assert.Equal("mail.example.com", results[0].QueriedName);
     }
 
+    /// <summary>
+    ///     Checks that a response-code filter excludes rows with other response outcomes.
+    /// </summary>
     [Fact]
     public async Task SearchAsync_FilteredByResponseCode_ReturnsOnlyThatCode()
     {
@@ -245,6 +259,7 @@ public sealed class DnsQueryLogRepositorySearchTests : IAsyncLifetime
         Assert.Equal(DnsResponseCodeEnum.NxDomain, results[0].ResponseCode);
     }
 
+    /// <summary>Checks that the timestamp window excludes entries outside its bounds.</summary>
     [Fact]
     public async Task SearchAsync_FilteredByDateRange_ExcludesEntriesOutsideIt()
     {
@@ -342,6 +357,7 @@ public sealed class DnsQueryLogRepositorySearchTests : IAsyncLifetime
         Assert.Equal(entryForClientA.Id, onlyResult.Id);
     }
 
+    /// <summary>Checks that counting and searching apply the same combined criteria.</summary>
     [Fact]
     public async Task CountAsync_MatchesTheSameFilterSearchAsyncApplies()
     {
@@ -363,6 +379,9 @@ public sealed class DnsQueryLogRepositorySearchTests : IAsyncLifetime
         Assert.Equal(results.Count, count);
     }
 
+    /// <summary>
+    ///     Checks that the latest-first search honors the requested page offset and size.
+    /// </summary>
     [Fact]
     public async Task SearchAsync_Paginated_RespectsSkipAndTake()
     {
@@ -388,6 +407,9 @@ public sealed class DnsQueryLogRepositorySearchTests : IAsyncLifetime
         Assert.DoesNotContain(secondPage, entry => firstPage.Any(first => first.Id == entry.Id));
     }
 
+    /// <summary>
+    ///     Checks that age-based pruning removes entries strictly before the cutoff.
+    /// </summary>
     [Fact]
     public async Task DeleteOlderThanAsync_RemovesOnlyEntriesBeforeTheCutoff()
     {
@@ -406,6 +428,9 @@ public sealed class DnsQueryLogRepositorySearchTests : IAsyncLifetime
         Assert.Equal(2, remaining);
     }
 
+    /// <summary>
+    ///     Checks that count-based pruning preserves the newest rows up to the limit.
+    /// </summary>
     [Fact]
     public async Task DeleteExcessAsync_KeepsOnlyTheNewestEntries()
     {
@@ -427,6 +452,7 @@ public sealed class DnsQueryLogRepositorySearchTests : IAsyncLifetime
         Assert.Equal("other.test", remaining[0].QueriedName);
     }
 
+    /// <summary>Checks that count-based pruning leaves a log below its cap unchanged.</summary>
     [Fact]
     public async Task DeleteExcessAsync_WithFewerEntriesThanTheCapDeletesNothing()
     {
@@ -441,6 +467,7 @@ public sealed class DnsQueryLogRepositorySearchTests : IAsyncLifetime
         Assert.Equal(0, deleted);
     }
 
+    /// <summary>Checks that clearing the repository removes all persisted rows.</summary>
     [Fact]
     public async Task ClearAsync_RemovesEveryEntry()
     {

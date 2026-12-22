@@ -22,8 +22,10 @@ public sealed class DnsQueryLogWriterServiceTests : IAsyncLifetime
 {
     private readonly QueryLogTestHost _testHost = new();
 
+    /// <summary>Starts the backing database used to inspect saved writer batches.</summary>
     public Task InitializeAsync() => _testHost.InitializeAsync();
 
+    /// <summary>Disposes the writer fixture and its backing database.</summary>
     public Task DisposeAsync() => _testHost.DisposeAsync().AsTask();
 
     private static DnsQueryLogEntryEntity NewEntry() =>
@@ -77,6 +79,7 @@ public sealed class DnsQueryLogWriterServiceTests : IAsyncLifetime
             await Task.Delay(20);
     }
 
+    /// <summary>Checks that 1200 queued rows are saved in three persistence batches.</summary>
     [Fact]
     public async Task ExecuteAsync_With1200QueuedEntries_SavesThemInThreeBatches()
     {
@@ -99,6 +102,9 @@ public sealed class DnsQueryLogWriterServiceTests : IAsyncLifetime
         Assert.Equal(0, queue.DroppedCount);
     }
 
+    /// <summary>
+    ///     Checks that an overflowing queue immediately rejects and counts the dropped entry.
+    /// </summary>
     [Fact]
     public async Task TryEnqueue_WhenTheQueueIsFull_DropsAndCountsWithoutBlocking()
     {
@@ -132,6 +138,7 @@ public sealed class DnsQueryLogWriterServiceTests : IAsyncLifetime
         Assert.Equal(101, queue.DroppedCount);
     }
 
+    /// <summary>Checks that stopping the writer drains pending entries to storage.</summary>
     [Fact]
     public async Task StopAsync_SavesTheEntriesStillQueued()
     {
@@ -155,6 +162,9 @@ public sealed class DnsQueryLogWriterServiceTests : IAsyncLifetime
         Assert.True(scopeFactory.SaveChangesCount >= 2);
     }
 
+    /// <summary>
+    ///     Checks that stopping can persist entries even when the background loop has never started.
+    /// </summary>
     [Fact]
     public async Task StopAsync_WhenTheLoopNeverRan_StillSavesTheEntriesStillQueued()
     {
@@ -179,6 +189,9 @@ public sealed class DnsQueryLogWriterServiceTests : IAsyncLifetime
         Assert.Equal(2, scopeFactory.SaveChangesCount);
     }
 
+    /// <summary>
+    ///     Checks that shutdown after normal writer activity persists each queued row exactly once.
+    /// </summary>
     [Fact]
     public async Task StopAsync_WhenTheLoopRan_SavesEveryEntryExactlyOnce()
     {
