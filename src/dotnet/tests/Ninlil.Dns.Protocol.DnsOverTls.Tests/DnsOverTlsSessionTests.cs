@@ -554,7 +554,7 @@ public sealed class DnsOverTlsSessionTests
         private DnsOverTlsListener _listener;
 
         /// <summary>Identifies the loopback port where the fixture serves DNS over TLS.</summary>
-        public int Port { get; private set; }
+        public int Port => _listener.BoundPort;
 
         /// <summary>
         ///     Starts a loopback pipeline and listener with the requested transfer service and
@@ -566,11 +566,6 @@ public sealed class DnsOverTlsSessionTests
         )
         {
             Host host = new();
-            using (TcpListener probe = new(IPAddress.Loopback, 0))
-            {
-                probe.Start();
-                host.Port = ((IPEndPoint)probe.LocalEndpoint).Port;
-            }
 
             host._pipeline = new DnsQueryProcessingPipeline(
                 new DnsQueryDispatcher([new EchoResolver()], new NoOpEventPublisher()),
@@ -594,7 +589,8 @@ public sealed class DnsOverTlsSessionTests
                     new DnsOverTlsOptions
                     {
                         Enable = true,
-                        Port = host.Port,
+                        Port = 0,
+                        ListenAddresses = "127.0.0.1",
                         IdleTimeout = IdleTimeout,
                         MaxConcurrentConnections = maxConnections,
                     }
@@ -607,6 +603,8 @@ public sealed class DnsOverTlsSessionTests
             for (int attempt = 0; attempt < 500 && !host._listener.IsListening; attempt++)
                 await Task.Delay(10);
 
+            Assert.True(host._listener.IsListening);
+            Assert.InRange(host.Port, 1, 65535);
             return host;
         }
 

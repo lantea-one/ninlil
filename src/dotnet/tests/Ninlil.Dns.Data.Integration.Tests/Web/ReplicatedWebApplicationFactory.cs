@@ -1,5 +1,3 @@
-using System.Net;
-using System.Net.Sockets;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -52,12 +50,15 @@ public sealed class ReplicatedWebApplicationFactory : WebApplicationFactory<Prog
             ["NINLIL_JWT_SIGNING_KEY"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64)),
             ["NINLIL_IDENTITY_BOOTSTRAP_ADMINISTRATOR_USER_NAME"] = AdminUserName,
             ["NINLIL_IDENTITY_BOOTSTRAP_ADMINISTRATOR_PASSWORD"] = AdminPassword,
-            ["NINLIL_DNS_SERVER_PROTOCOL_PLAIN_PORT"] = FreePort().ToString(),
+
+            // Requests go through TestServer. No client needs to know the listener ports,
+            // so the OS can assign each one at bind time.
+            ["NINLIL_DNS_SERVER_PROTOCOL_PLAIN_PORT"] = "0",
 
             // Loopback is all the test needs; the machine may run other services on its interfaces.
             ["NINLIL_DNS_SERVER_PROTOCOL_PLAIN_LISTEN_ADDRESSES"] = "127.0.0.1",
-            ["NINLIL_DNS_SERVER_WEB_HTTP_PORT"] = FreePort().ToString(),
-            ["NINLIL_DNS_SERVER_WEB_HTTPS_PORT"] = FreePort().ToString(),
+            ["NINLIL_DNS_SERVER_WEB_HTTP_PORT"] = "0",
+            ["NINLIL_DNS_SERVER_WEB_HTTPS_PORT"] = "0",
             ["NINLIL_DNS_SERVER_RUNTIME_SETTINGS_CONFIGURATION_FILE_PATH"] =
                 runtimeConfigurationFilePath,
 
@@ -102,12 +103,5 @@ public sealed class ReplicatedWebApplicationFactory : WebApplicationFactory<Prog
             {
                 // A leftover temporary file is harmless.
             }
-    }
-
-    private static int FreePort()
-    {
-        using TcpListener listener = new(IPAddress.Loopback, 0);
-        listener.Start();
-        return ((IPEndPoint)listener.LocalEndpoint).Port;
     }
 }

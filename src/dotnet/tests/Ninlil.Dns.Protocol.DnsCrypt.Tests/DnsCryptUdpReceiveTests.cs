@@ -162,7 +162,7 @@ public sealed class DnsCryptUdpReceiveTests
         /// <summary>
         ///     Provides the loopback port for the test client.
         /// </summary>
-        public int Port { get; private init; }
+        public int Port => Listener.BoundPort;
 
         /// <summary>
         ///     Exposes the UDP service so shutdown tests can stop it and inspect listening state.
@@ -187,7 +187,7 @@ public sealed class DnsCryptUdpReceiveTests
         /// </summary>
         public static async Task<Host> StartAsync(ILogger<DnsCryptUdpListener> logger = null)
         {
-            Host host = new() { Port = FreeUdpPort() };
+            Host host = new();
 
             if (
                 !DnssecAlgorithmRegistry.TryGetAlgorithm(
@@ -222,7 +222,7 @@ public sealed class DnsCryptUdpReceiveTests
                     new DnsCryptOptions
                     {
                         Enable = true,
-                        Port = host.Port,
+                        Port = 0,
                         ListenAddresses = "127.0.0.1",
                         ProviderName = "example.test",
                     }
@@ -237,6 +237,7 @@ public sealed class DnsCryptUdpReceiveTests
                 await Task.Delay(10);
 
             Assert.True(host.Listener.IsListening);
+            Assert.InRange(host.Port, 1, 65535);
             return host;
         }
 
@@ -249,17 +250,6 @@ public sealed class DnsCryptUdpReceiveTests
             await Listener.StopAsync(CancellationToken.None);
             await _pipeline.StopAsync(CancellationToken.None);
             await _pipeline.DisposeAsync();
-        }
-
-        private static int FreeUdpPort()
-        {
-            using Socket probe = new(
-                AddressFamily.InterNetwork,
-                SocketType.Dgram,
-                ProtocolType.Udp
-            );
-            probe.Bind(new IPEndPoint(IPAddress.Loopback, 0));
-            return ((IPEndPoint)probe.LocalEndPoint).Port;
         }
     }
 
