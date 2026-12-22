@@ -18,6 +18,10 @@ namespace Ninlil.Dns.Protocol.DnsCrypt.Tests;
 public sealed class DnsCryptListenerTests(DnsCryptListenerTestFixture fixture)
     : IClassFixture<DnsCryptListenerTestFixture>
 {
+    /// <summary>
+    ///     Checks that discovery returns two verifiable certificates corresponding to the supported
+    ///     cipher variants.
+    /// </summary>
     [Fact]
     public async Task CertificateDiscovery_PublishesValidSignedCertificatesForBothCiphers()
     {
@@ -73,6 +77,10 @@ public sealed class DnsCryptListenerTests(DnsCryptListenerTestFixture fixture)
         );
     }
 
+    /// <summary>
+    ///     Checks that the UDP response echoes the client nonce and transaction ID and contains the
+    ///     resolver's expected address.
+    /// </summary>
     [Theory]
     [InlineData(DnsCryptEsVersion.XChaCha20Poly1305)]
     [InlineData(DnsCryptEsVersion.XSalsa20Poly1305)]
@@ -106,6 +114,10 @@ public sealed class DnsCryptListenerTests(DnsCryptListenerTestFixture fixture)
         Assert.Equal(EchoResolver.AnswerAddress, response.Answers[0].Data);
     }
 
+    /// <summary>
+    ///     Checks that a framed TCP exchange preserves the query's transaction ID and returns the
+    ///     resolver's expected address.
+    /// </summary>
     [Theory]
     [InlineData(DnsCryptEsVersion.XChaCha20Poly1305)]
     [InlineData(DnsCryptEsVersion.XSalsa20Poly1305)]
@@ -138,6 +150,10 @@ public sealed class DnsCryptListenerTests(DnsCryptListenerTestFixture fixture)
         Assert.Equal(EchoResolver.AnswerAddress, response.Answers[0].Data);
     }
 
+    /// <summary>
+    ///     Checks that the UDP listener retains the query ID but omits the oversized answer in a
+    ///     truncated reply within the packet budget.
+    /// </summary>
     [Fact]
     public async Task Udp_ASmallQueryWithALargeAnswerGetsAnEncryptedTruncatedReplyNoLargerThanTheQuery()
     {
@@ -175,6 +191,10 @@ public sealed class DnsCryptListenerTests(DnsCryptListenerTestFixture fixture)
         Assert.Empty(response.Answers);
     }
 
+    /// <summary>
+    ///     Checks that enough query padding permits all fifty records in a UDP reply without
+    ///     exceeding the query length.
+    /// </summary>
     [Fact]
     public async Task Udp_ALargePaddedQueryGetsTheFullAnswer()
     {
@@ -214,6 +234,10 @@ public sealed class DnsCryptListenerTests(DnsCryptListenerTestFixture fixture)
         Assert.Equal(50, response.Answers.Count);
     }
 
+    /// <summary>
+    ///     Checks that TCP delivers the full large answer even when its response packet exceeds the
+    ///     request length.
+    /// </summary>
     [Fact]
     public async Task Tcp_ALargeAnswerIsNotLimitedToTheQuerySize()
     {
@@ -246,6 +270,10 @@ public sealed class DnsCryptListenerTests(DnsCryptListenerTestFixture fixture)
         Assert.Equal(150, response.Answers.Count);
     }
 
+    /// <summary>
+    ///     Checks that the first reply arrives and the connection ends without carrying a second
+    ///     response.
+    /// </summary>
     [Fact]
     public async Task Tcp_ClosesTheConnectionAfterTheAnswerAndDoesNotAnswerASecondQuery()
     {
@@ -278,6 +306,9 @@ public sealed class DnsCryptListenerTests(DnsCryptListenerTestFixture fixture)
         await AssertConnectionClosedAsync(stream);
     }
 
+    /// <summary>
+    ///     Checks that the certificate records arrive before the TCP connection closes.
+    /// </summary>
     [Fact]
     public async Task Tcp_ClosesTheConnectionAfterACertificateDiscoveryAnswer()
     {
@@ -303,6 +334,10 @@ public sealed class DnsCryptListenerTests(DnsCryptListenerTestFixture fixture)
         await AssertConnectionClosedAsync(stream);
     }
 
+    /// <summary>
+    ///     Checks that silent requests leave an answered slot available for a following valid query
+    ///     on the same connection.
+    /// </summary>
     [Fact]
     public async Task Tcp_PacketsThatAreNotAnsweredDoNotUseUpTheConnectionsQuerySlots()
     {
@@ -337,6 +372,10 @@ public sealed class DnsCryptListenerTests(DnsCryptListenerTestFixture fixture)
         Assert.Equal(5, response.Id);
     }
 
+    /// <summary>
+    ///     Checks that the listener stays silent when the query does not select a known
+    ///     certificate.
+    /// </summary>
     [Fact]
     public async Task UnrecognizedClientMagic_ProducesNoResponse()
     {
@@ -351,6 +390,9 @@ public sealed class DnsCryptListenerTests(DnsCryptListenerTestFixture fixture)
         await AssertNoResponseAsync(bogusPacket);
     }
 
+    /// <summary>
+    ///     Checks that a message that fails authentication yields no response.
+    /// </summary>
     [Fact]
     public async Task TamperedCiphertext_ProducesNoResponse()
     {

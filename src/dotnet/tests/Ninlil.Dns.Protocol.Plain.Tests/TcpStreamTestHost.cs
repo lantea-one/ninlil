@@ -30,6 +30,9 @@ internal sealed class TcpStreamTestHost : IAsyncDisposable
     private DnsQueryProcessingPipeline _pipeline;
     private TcpDnsListener _tcp;
 
+    /// <summary>
+    ///     Provides the TCP port assigned by the operating system for the test client.
+    /// </summary>
     public int Port { get; private set; }
 
     /// <summary>
@@ -124,6 +127,9 @@ internal sealed class TcpStreamTestHost : IAsyncDisposable
     /// </summary>
     public Task WaitForSlowQueryAsync() => _slowArrived.WaitAsync(TimeSpan.FromSeconds(30));
 
+    /// <summary>
+    ///     Releases any gated work as it stops the listener and pipeline.
+    /// </summary>
     public async ValueTask DisposeAsync()
     {
         Gate.TrySetResult();
@@ -133,14 +139,10 @@ internal sealed class TcpStreamTestHost : IAsyncDisposable
     }
 
     /// <summary>
-    ///     This constant is how many times a test with a sub-second idle timeout tries a fresh
-    ///     connection before it fails. The idle timer starts at accept, so on a starved machine
-    ///     the query can arrive after it and the listener closes the connection unanswered; the
-    ///     retry tolerates exactly that. Under extreme load (32 busy processes on 16 cores) about
-    ///     one attempt in ten lost that race, so four attempts fail falsely about once in ten
-    ///     thousand runs, and far less on an ordinary machine. The limit of the retry: a listener
-    ///     that closed some but not all first connections would pass, so the tests also assert
-    ///     everything after the first reply.
+    ///     Bounds retries for tests with sub-second idle timeouts. The deadline starts when the
+    ///     server accepts a connection, so a delayed client can miss it before sending its first
+    ///     query. The tests retry only if the connection ends before its first reply. They assert
+    ///     the rest of the exchange on the connection that delivers that reply.
     /// </summary>
     public const int MaxFreshConnectionAttempts = 4;
 
@@ -190,8 +192,16 @@ internal sealed class TcpStreamTestHost : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    ///     Implements the test resolver for short replies, gated queries, and replies large enough
+    ///     to pressure the TCP writer.
+    /// </summary>
     private sealed class HostResolver(TcpStreamTestHost host) : IDnsQueryResolver
     {
+        /// <summary>
+        ///     Echoes the request ID and question, with an optional gate or a large answer list
+        ///     determined by the query name.
+        /// </summary>
         public async ValueTask<DnsQueryResolution> TryResolveAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default
@@ -248,8 +258,15 @@ internal sealed class TcpStreamTestHost : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    ///     Keeps event publication out of TCP exchanges so timing assertions depend on socket and
+    ///     resolver behavior.
+    /// </summary>
     private sealed class NoOpEventPublisher : IDnsServerEventPublisher
     {
+        /// <summary>
+        ///     Discards events emitted by the test pipeline.
+        /// </summary>
         public void Publish(IDnsServerEvent domainEvent) { }
     }
 }

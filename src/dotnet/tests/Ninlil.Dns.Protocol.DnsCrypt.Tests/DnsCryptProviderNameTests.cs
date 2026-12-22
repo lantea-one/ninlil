@@ -24,6 +24,10 @@ namespace Ninlil.Dns.Protocol.DnsCrypt.Tests;
 /// </summary>
 public sealed class DnsCryptProviderNameTests
 {
+    /// <summary>
+    ///     Checks that configuration with or without the certificate prefix names the same
+    ///     discovery record.
+    /// </summary>
     [Theory]
     [InlineData("resolver.example", "2.dnscrypt-cert.resolver.example.")]
     [InlineData("2.dnscrypt-cert.resolver.example.", "2.dnscrypt-cert.resolver.example.")]
@@ -42,6 +46,9 @@ public sealed class DnsCryptProviderNameTests
         Assert.Equal(DnsName.Parse(expected), name);
     }
 
+    /// <summary>
+    ///     Checks that blank or malformed provider names leave discovery without a parsed name.
+    /// </summary>
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
@@ -60,6 +67,10 @@ public sealed class DnsCryptProviderNameTests
         Assert.Null(name);
     }
 
+    /// <summary>
+    ///     Checks that the complete discovery name must fit DNS length limits even when the
+    ///     unprefixed name fits.
+    /// </summary>
     [Fact]
     public void TryBuildProviderCertificateName_WhenThePrefixMakesTheNameTooLong_ReturnsFalse()
     {
@@ -77,6 +88,9 @@ public sealed class DnsCryptProviderNameTests
         );
     }
 
+    /// <summary>
+    ///     Checks that valid configuration yields the TXT owner name used by discovery.
+    /// </summary>
     [Fact]
     public void TryBuildProviderCertificateName_ForAValidName_ReturnsTheDiscoveryName()
     {
@@ -89,12 +103,20 @@ public sealed class DnsCryptProviderNameTests
         Assert.Equal(DnsName.Parse("2.dnscrypt-cert.resolver.example"), name);
     }
 
+    /// <summary>
+    ///     Pins the default port so default listener configuration stays consistent with the
+    ///     documented endpoint.
+    /// </summary>
     [Fact]
     public void Options_Port_DefaultsTo5443()
     {
         Assert.Equal(5443, new DnsCryptOptions().Port);
     }
 
+    /// <summary>
+    ///     Checks that a name configured with its prefix serves both certificate records at the
+    ///     expected TXT owner.
+    /// </summary>
     [Fact]
     public async Task Udp_AProviderNameWithThePrefix_AnswersDiscoveryForThatName()
     {
@@ -124,6 +146,10 @@ public sealed class DnsCryptProviderNameTests
         );
     }
 
+    /// <summary>
+    ///     Checks that invalid provider configuration logs a single error per transport, leaves the
+    ///     sockets unbound, and does not fault the service tasks.
+    /// </summary>
     [Fact]
     public async Task Listeners_AnUnparseableProviderName_LogAnErrorDoNotBindAndDoNotFault()
     {

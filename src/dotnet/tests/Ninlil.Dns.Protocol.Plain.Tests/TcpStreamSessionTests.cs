@@ -19,6 +19,10 @@ public sealed class TcpStreamSessionTests
 {
     private static readonly TimeSpan NegativeWindow = TimeSpan.FromMilliseconds(300);
 
+    /// <summary>
+    ///     Checks that a pipelined client occupies exactly sixteen resolver slots before release,
+    ///     another client can proceed, and all twenty replies arrive.
+    /// </summary>
     [Fact]
     public async Task AClientThatPipelinesTwentyQueriesAndReadsNone_HasAtMostSixteenInFlight()
     {
@@ -60,6 +64,10 @@ public sealed class TcpStreamSessionTests
         Assert.Equal(20, answered.Count);
     }
 
+    /// <summary>
+    ///     Checks that a blocked TCP response reaches the write deadline while a separate
+    ///     connection can still exchange queries.
+    /// </summary>
     [Fact]
     public async Task AClientThatStopsReading_IsClosedAtTheWriteDeadline_WhileOthersAreAnswered()
     {

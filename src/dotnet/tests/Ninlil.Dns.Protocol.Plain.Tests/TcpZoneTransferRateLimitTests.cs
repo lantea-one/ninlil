@@ -17,6 +17,10 @@ namespace Ninlil.Dns.Protocol.Plain.Tests;
 /// </summary>
 public sealed class TcpZoneTransferRateLimitTests
 {
+    /// <summary>
+    ///     Checks that a rejected AXFR closes the client connection before the transfer service can
+    ///     run.
+    /// </summary>
     [Fact]
     public async Task ARateLimitedAxfr_ClosesTheConnectionWithoutAReplyOrCallingTheTransferService()
     {
@@ -38,6 +42,10 @@ public sealed class TcpZoneTransferRateLimitTests
         Assert.Equal(0, service.Calls);
     }
 
+    /// <summary>
+    ///     Checks that an admitted AXFR reaches the transfer service once, sends its frame, and
+    ///     closes the connection.
+    /// </summary>
     [Fact]
     public async Task AnAxfrThePermissiveLimiterAllows_IsServedAndTheConnectionCloses()
     {
@@ -60,13 +68,23 @@ public sealed class TcpZoneTransferRateLimitTests
         Assert.Equal(1, service.Calls);
     }
 
+    /// <summary>
+    ///     Isolates per-client denial so the AXFR test can check that dispatch never occurs.
+    /// </summary>
     private sealed class DenyingLimiter : IDnsRateLimiter
     {
+        /// <summary>
+        ///     Denies every acquisition, independent of the source address.
+        /// </summary>
         public ValueTask<bool> TryAcquireAsync(
             IPAddress remoteAddress,
             CancellationToken stoppingToken = default
         ) => ValueTask.FromResult(false);
 
+        /// <summary>
+        ///     Returns an allowed subnet decision so only the per-client gate can explain
+        ///     rejection.
+        /// </summary>
         public ValueTask<DnsSubnetRateLimitDecisionEnum> CheckSubnetLimitAsync(
             IPAddress remoteAddress,
             bool isUdp,
@@ -74,13 +92,22 @@ public sealed class TcpZoneTransferRateLimitTests
         ) => ValueTask.FromResult(DnsSubnetRateLimitDecisionEnum.Allow);
     }
 
+    /// <summary>
+    ///     Removes both limiter decisions from the success-path transfer fixture.
+    /// </summary>
     private sealed class AllowingLimiter : IDnsRateLimiter
     {
+        /// <summary>
+        ///     Grants every acquisition so the transfer can reach the fake service.
+        /// </summary>
         public ValueTask<bool> TryAcquireAsync(
             IPAddress remoteAddress,
             CancellationToken stoppingToken = default
         ) => ValueTask.FromResult(true);
 
+        /// <summary>
+        ///     Allows the subnet for either transport so the fixture admits the request.
+        /// </summary>
         public ValueTask<DnsSubnetRateLimitDecisionEnum> CheckSubnetLimitAsync(
             IPAddress remoteAddress,
             bool isUdp,
@@ -95,8 +122,14 @@ public sealed class TcpZoneTransferRateLimitTests
     {
         private int _calls;
 
+        /// <summary>
+        ///     Reports how often a transfer reaches the service.
+        /// </summary>
         public int Calls => Volatile.Read(ref _calls);
 
+        /// <summary>
+        ///     Records dispatch and returns a single response frame for the AXFR client.
+        /// </summary>
         public async IAsyncEnumerable<DnsMessage> CreateAxfrResponseAsync(
             DnsQueryContext context,
             [EnumeratorCancellation] CancellationToken stoppingToken = default
@@ -112,6 +145,9 @@ public sealed class TcpZoneTransferRateLimitTests
             };
         }
 
+        /// <summary>
+        ///     Uses the same counting response for the incremental transfer entry point.
+        /// </summary>
         public IAsyncEnumerable<DnsMessage> CreateIxfrResponseAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default

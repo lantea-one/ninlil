@@ -19,6 +19,10 @@ namespace Ninlil.Dns.Protocol.Plain.Tests;
 /// </summary>
 public sealed class TcpZoneTransferCloseTests
 {
+    /// <summary>
+    ///     Checks that sending another query during an active AXFR does not cause the last transfer
+    ///     frame to be lost on close.
+    /// </summary>
     [Fact]
     public async Task AnAxfrClosedWithAnUnreadClientMessage_StillDeliversItsLastMessage()
     {
@@ -63,8 +67,14 @@ public sealed class TcpZoneTransferCloseTests
     /// </summary>
     private sealed class GatedTransferService : IZoneTransferService
     {
+        /// <summary>
+        ///     Lets the test hold the final frame until it has sent another query to the server.
+        /// </summary>
         public TaskCompletionSource ReleaseLastMessage { get; set; }
 
+        /// <summary>
+        ///     Produces a first frame immediately and waits for the test to permit the last frame.
+        /// </summary>
         public async IAsyncEnumerable<DnsMessage> CreateAxfrResponseAsync(
             DnsQueryContext context,
             [EnumeratorCancellation] CancellationToken stoppingToken = default
@@ -75,6 +85,10 @@ public sealed class TcpZoneTransferCloseTests
             yield return Message(2);
         }
 
+        /// <summary>
+        ///     Uses the same gated frame sequence when the interface requests an incremental
+        ///     transfer.
+        /// </summary>
         public IAsyncEnumerable<DnsMessage> CreateIxfrResponseAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default

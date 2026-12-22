@@ -20,6 +20,10 @@ namespace Ninlil.Dns.Protocol.Plain.Tests;
 /// </summary>
 public sealed class TcpZoneTransferDurationTests
 {
+    /// <summary>
+    ///     Checks that an active AXFR produces all three frames and closes normally even after its
+    ///     idle timeout elapses.
+    /// </summary>
     [Fact]
     public async Task AnAxfrThatOutlivesTheIdleTimeout_Completes()
     {
@@ -89,11 +93,21 @@ public sealed class TcpZoneTransferDurationTests
     /// </summary>
     private sealed class SlowTransferService : IZoneTransferService
     {
+        /// <summary>
+        ///     Lets the test keep the transfer open past the ordinary connection idle deadline.
+        /// </summary>
         public TaskCompletionSource ReleaseSecondMessage { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+        /// <summary>
+        ///     Records whether cancellation interrupts the gated transfer before it can finish.
+        /// </summary>
         public bool WasCancelled { get; private set; }
 
+        /// <summary>
+        ///     Yields the first frame, waits for release, then emits the final two frames if still
+        ///     active.
+        /// </summary>
         public async IAsyncEnumerable<DnsMessage> CreateAxfrResponseAsync(
             DnsQueryContext context,
             [EnumeratorCancellation] CancellationToken stoppingToken = default
@@ -115,6 +129,9 @@ public sealed class TcpZoneTransferDurationTests
             yield return Message(3);
         }
 
+        /// <summary>
+        ///     Uses the same timed frame sequence for the incremental transfer entry point.
+        /// </summary>
         public IAsyncEnumerable<DnsMessage> CreateIxfrResponseAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default

@@ -25,6 +25,10 @@ namespace Ninlil.Dns.Protocol.DnsCrypt.Tests;
 /// </summary>
 public sealed class DnsCryptListenAddressTests
 {
+    /// <summary>
+    ///     Checks that both transports report a clean loopback bind and TCP connections cannot
+    ///     reach another bindable local address.
+    /// </summary>
     [Fact]
     public async Task LoopbackOnly_TcpIsReachableThereButNotOnAnotherLocalAddress()
     {
@@ -47,6 +51,10 @@ public sealed class DnsCryptListenAddressTests
         Assert.False(await CanConnectAsync(other, running.Port));
     }
 
+    /// <summary>
+    ///     Checks that both transports log the unassigned address and still bind, with TCP
+    ///     reachable on both usable addresses.
+    /// </summary>
     [Fact]
     public async Task ABadAddress_IsLoggedAndReported_WhileTheOthersKeepListening()
     {
@@ -100,8 +108,14 @@ public sealed class DnsCryptListenAddressTests
     /// </summary>
     private sealed class CapturingLoggerFactory
     {
+        /// <summary>
+        ///     Collects UDP diagnostics for assertions on partial bind failure.
+        /// </summary>
         public CapturingLogger<DnsCryptUdpListener> UdpLogger { get; } = new();
 
+        /// <summary>
+        ///     Collects TCP diagnostics for assertions on partial bind failure.
+        /// </summary>
         public CapturingLogger<DnsCryptTcpListener> TcpLogger { get; } = new();
     }
 
@@ -117,10 +131,19 @@ public sealed class DnsCryptListenAddressTests
     {
         private DnsQueryProcessingPipeline _pipeline;
 
+        /// <summary>
+        ///     Exposes UDP listening state and per-address failures.
+        /// </summary>
         public DnsCryptUdpListener Udp { get; private set; }
 
+        /// <summary>
+        ///     Exposes TCP listening state and per-address failures.
+        /// </summary>
         public DnsCryptTcpListener Tcp { get; private set; }
 
+        /// <summary>
+        ///     Provides the common port for testing each configured address.
+        /// </summary>
         public int Port { get; private set; }
 
         /// <summary>
@@ -136,6 +159,9 @@ public sealed class DnsCryptListenAddressTests
         ///     another port.
         /// </param>
         /// <param name="loggers">Where the listeners log to; nowhere when omitted.</param>
+        /// <summary>
+        ///     Tries at most five port assignments to bind the pair with only the expected failures.
+        /// </summary>
         public static async Task<RunningListeners> StartAsync(
             string listenAddresses,
             int expectedFailedAddresses,
@@ -247,6 +273,9 @@ public sealed class DnsCryptListenAddressTests
             return running;
         }
 
+        /// <summary>
+        ///     Stops both transports and shuts down their shared pipeline.
+        /// </summary>
         public async ValueTask DisposeAsync()
         {
             if (Udp is not null)

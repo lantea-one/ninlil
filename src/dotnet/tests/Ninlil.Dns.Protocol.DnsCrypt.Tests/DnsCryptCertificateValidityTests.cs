@@ -68,24 +68,36 @@ public sealed class DnsCryptCertificateValidityTests
         throw new InvalidOperationException("The clock second changed on every attempt.");
     }
 
+    /// <summary>
+    ///     Includes the certificate through the final second of its validity interval.
+    /// </summary>
     [Fact]
     public void TryBuildResponse_ACertificateWhoseTsEndIsTheCurrentSecond_IsPublished()
     {
         Assert.Equal(1, PublishedCount(-60, 0));
     }
 
+    /// <summary>
+    ///     Omits an expired certificate even when the clock is only one second beyond its end time.
+    /// </summary>
     [Fact]
     public void TryBuildResponse_ACertificateWhoseTsEndWasThePreviousSecond_IsNotPublished()
     {
         Assert.Equal(0, PublishedCount(-60, -1));
     }
 
+    /// <summary>
+    ///     Includes a certificate as soon as its first valid second begins.
+    /// </summary>
     [Fact]
     public void TryBuildResponse_ACertificateWhoseTsStartIsTheCurrentSecond_IsPublished()
     {
         Assert.Equal(1, PublishedCount(0, 60));
     }
 
+    /// <summary>
+    ///     Keeps a future certificate out of discovery until its validity interval begins.
+    /// </summary>
     [Fact]
     public void TryBuildResponse_ACertificateWhoseTsStartIsTheNextSecond_IsNotPublished()
     {

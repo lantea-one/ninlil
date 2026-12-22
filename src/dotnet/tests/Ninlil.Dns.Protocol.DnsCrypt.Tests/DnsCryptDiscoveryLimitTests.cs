@@ -25,6 +25,10 @@ namespace Ninlil.Dns.Protocol.DnsCrypt.Tests;
 /// </summary>
 public sealed class DnsCryptDiscoveryLimitTests
 {
+    /// <summary>
+    ///     Checks that UDP discovery uses the per-client limiter and sends no datagram when it
+    ///     denies acquisition.
+    /// </summary>
     [Fact]
     public async Task Udp_ADeniedDiscoveryQueryGetsNoReply()
     {
@@ -42,6 +46,10 @@ public sealed class DnsCryptDiscoveryLimitTests
         Assert.Equal(1, limiter.AcquireCount);
     }
 
+    /// <summary>
+    ///     Checks that the listener passes UDP context into the subnet check and drops traffic
+    ///     denied by that policy.
+    /// </summary>
     [Fact]
     public async Task Udp_ADiscoveryQueryInADroppedSubnetGetsNoReply()
     {
@@ -59,6 +67,10 @@ public sealed class DnsCryptDiscoveryLimitTests
         Assert.True(limiter.LastSubnetCheckWasUdp);
     }
 
+    /// <summary>
+    ///     Checks that a subnet decision requiring TCP yields a correlated truncated reply without
+    ///     certificate records.
+    /// </summary>
     [Fact]
     public async Task Udp_ASubnetThatShouldRetryOverTcpGetsATruncatedReply()
     {
@@ -78,6 +90,10 @@ public sealed class DnsCryptDiscoveryLimitTests
         Assert.Empty(reply.Answers);
     }
 
+    /// <summary>
+    ///     Checks that an admitted UDP request receives the certificate set and is charged exactly
+    ///     one acquisition.
+    /// </summary>
     [Fact]
     public async Task Udp_AnAllowedDiscoveryQueryGetsTheCertificates()
     {
@@ -97,6 +113,10 @@ public sealed class DnsCryptDiscoveryLimitTests
         Assert.Equal(1, limiter.AcquireCount);
     }
 
+    /// <summary>
+    ///     Checks that an oversized discovery response returns a truncated reply with no answers
+    ///     and a packet no larger than the query.
+    /// </summary>
     [Fact]
     public async Task Udp_ADiscoveryReplyOverTheSizeCeilingIsTruncatedAndNoLargerThanTheQuery()
     {
@@ -126,6 +146,10 @@ public sealed class DnsCryptDiscoveryLimitTests
         Assert.Empty(reply.Answers);
     }
 
+    /// <summary>
+    ///     Checks that the per-client limiter denies TCP discovery before the listener writes a
+    ///     response.
+    /// </summary>
     [Fact]
     public async Task Tcp_ADeniedDiscoveryQueryGetsNoReply()
     {
@@ -147,6 +171,10 @@ public sealed class DnsCryptDiscoveryLimitTests
         Assert.Equal(1, limiter.AcquireCount);
     }
 
+    /// <summary>
+    ///     Checks that TCP discovery retains its full certificate set when the datagram size
+    ///     ceiling would truncate it.
+    /// </summary>
     [Fact]
     public async Task Tcp_ADiscoveryReplyIsNotLimitedToTheSizeCeiling()
     {
@@ -296,10 +324,20 @@ public sealed class DnsCryptDiscoveryLimitTests
         /// </summary>
         public Task SubnetChecked => _subnetChecked.Task;
 
+        /// <summary>
+        ///     Counts the acquisitions performed by the listener.
+        /// </summary>
         public int AcquireCount => Volatile.Read(ref _acquireCount);
 
+        /// <summary>
+        ///     Records the transport flag the listener supplies to subnet policy.
+        /// </summary>
         public bool LastSubnetCheckWasUdp { get; private set; }
 
+        /// <summary>
+        ///     Records the acquisition and returns the configured verdict so the socket test can
+        ///     distinguish rate limiting from a lost request.
+        /// </summary>
         public ValueTask<bool> TryAcquireAsync(
             IPAddress remoteAddress,
             CancellationToken stoppingToken = default
@@ -310,6 +348,10 @@ public sealed class DnsCryptDiscoveryLimitTests
             return ValueTask.FromResult(allow);
         }
 
+        /// <summary>
+        ///     Captures the transport decision input and signals that the listener consulted subnet
+        ///     policy.
+        /// </summary>
         public ValueTask<DnsSubnetRateLimitDecisionEnum> CheckSubnetLimitAsync(
             IPAddress remoteAddress,
             bool isUdp,
@@ -332,8 +374,15 @@ public sealed class DnsCryptDiscoveryLimitTests
         private DnsCryptUdpListener _udp;
         private DnsCryptTcpListener _tcp;
 
+        /// <summary>
+        ///     Provides the port shared by the UDP and TCP listeners.
+        /// </summary>
         public int Port { get; private set; }
 
+        /// <summary>
+        ///     Starts both transports with the same in-memory certificate store and a
+        ///     caller-supplied limiter.
+        /// </summary>
         public static async Task<RunningListeners> StartAsync(
             IDnsRateLimiter limiter,
             DnsQueryProcessingPipelineOptions pipelineOptions = null
@@ -413,6 +462,9 @@ public sealed class DnsCryptDiscoveryLimitTests
             return running;
         }
 
+        /// <summary>
+        ///     Stops both listeners before shutting down the processing pipeline.
+        /// </summary>
         public async ValueTask DisposeAsync()
         {
             if (_udp is not null)

@@ -25,6 +25,10 @@ public sealed class PlainListenAddressTests
     private static readonly IPAddress ExpectedAnswer = IPAddress.Parse("192.0.2.53");
     private static readonly TimeSpan NoAnswerWindow = TimeSpan.FromMilliseconds(500);
 
+    /// <summary>
+    ///     Checks that empty address configuration serves IPv4 and available IPv6 loopback over
+    ///     both transports without bind errors.
+    /// </summary>
     [Fact]
     public async Task NoListenAddresses_AnswersOnEveryAddressAsBefore()
     {
@@ -43,6 +47,10 @@ public sealed class PlainListenAddressTests
         Assert.Empty(listeners.Tcp.FailedListenAddresses);
     }
 
+    /// <summary>
+    ///     Checks that a competing wildcard bind leaves both services unbound with
+    ///     transport-specific errors and without faulted tasks.
+    /// </summary>
     [Fact]
     public async Task NoListenAddresses_WhenThePortIsTaken_LogsAnErrorReportsNotListeningAndKeepsRunning()
     {
@@ -131,6 +139,10 @@ public sealed class PlainListenAddressTests
         );
     }
 
+    /// <summary>
+    ///     Checks that UDP and TCP answer on configured loopback only, even when another local
+    ///     address can bind.
+    /// </summary>
     [Fact]
     public async Task LoopbackOnly_AnswersThereButNotOnAnotherLocalAddress()
     {
@@ -150,6 +162,10 @@ public sealed class PlainListenAddressTests
         Assert.Null(await QueryTcpAsync(other, listeners.Port));
     }
 
+    /// <summary>
+    ///     Checks that both transports answer on each explicitly configured address using the
+    ///     shared port.
+    /// </summary>
     [Fact]
     public async Task TwoExplicitAddresses_BothAnswer()
     {
@@ -168,6 +184,10 @@ public sealed class PlainListenAddressTests
         Assert.NotNull(await QueryTcpAsync(other, listeners.Port));
     }
 
+    /// <summary>
+    ///     Checks that separate IPv4 and IPv6 wildcards serve both families without reporting any
+    ///     address collision.
+    /// </summary>
     [Fact]
     public async Task BothWildcards_AnswerIPv4AndIPv6WithoutColliding()
     {
@@ -184,6 +204,10 @@ public sealed class PlainListenAddressTests
         Assert.NotNull(await QueryTcpAsync(IPAddress.IPv6Loopback, listeners.Port));
     }
 
+    /// <summary>
+    ///     Checks that one unassigned address and one invalid address are reported while loopback
+    ///     still answers on both transports.
+    /// </summary>
     [Fact]
     public async Task ABadAddress_IsLoggedAndReported_WhileTheOthersKeepAnswering()
     {
@@ -209,6 +233,10 @@ public sealed class PlainListenAddressTests
         Assert.Contains(listeners.TcpLogger.Errors, message => message.Contains("'eth0'"));
     }
 
+    /// <summary>
+    ///     Checks that all-invalid address configuration leaves both services down and their
+    ///     execution tasks complete normally.
+    /// </summary>
     [Fact]
     public async Task OnlyUnusableAddresses_StaysDownWithoutThrowing()
     {
@@ -319,14 +347,29 @@ public sealed class PlainListenAddressTests
     {
         private DnsQueryProcessingPipeline _pipeline;
 
+        /// <summary>
+        ///     Provides the common port used to send both kinds of DNS query.
+        /// </summary>
         public int Port { get; private init; }
 
+        /// <summary>
+        ///     Exposes the UDP service for bind outcomes and failed-address details.
+        /// </summary>
         public UdpDnsListener Udp { get; private set; }
 
+        /// <summary>
+        ///     Exposes the TCP service for bind outcomes and failed-address details.
+        /// </summary>
         public TcpDnsListener Tcp { get; private set; }
 
+        /// <summary>
+        ///     Records UDP bind diagnostics so assertions can inspect the failing port and address.
+        /// </summary>
         public CapturingLogger<UdpDnsListener> UdpLogger { get; } = new();
 
+        /// <summary>
+        ///     Records TCP bind diagnostics so assertions can inspect the failing port and address.
+        /// </summary>
         public CapturingLogger<TcpDnsListener> TcpLogger { get; } = new();
 
         /// <summary>
@@ -416,6 +459,9 @@ public sealed class PlainListenAddressTests
             return running;
         }
 
+        /// <summary>
+        ///     Stops both listeners before stopping the DNS pipeline they use.
+        /// </summary>
         public async ValueTask DisposeAsync()
         {
             await Tcp.StopAsync(CancellationToken.None);
@@ -431,6 +477,10 @@ public sealed class PlainListenAddressTests
     /// </summary>
     private sealed class AlwaysAnswerAResolver(IPAddress answer) : IDnsQueryResolver
     {
+        /// <summary>
+        ///     Returns a known DNS answer so an addressing test can distinguish an operating
+        ///     listener from a failed bind.
+        /// </summary>
         public ValueTask<DnsQueryResolution> TryResolveAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default
@@ -464,6 +514,10 @@ public sealed class PlainListenAddressTests
     /// <summary>This publisher discards every event.</summary>
     private sealed class NoOpEventPublisher : IDnsServerEventPublisher
     {
+        /// <summary>
+        ///     Discards pipeline events because these tests inspect socket outcomes and listener
+        ///     logs.
+        /// </summary>
         public void Publish(IDnsServerEvent domainEvent) { }
     }
 }
