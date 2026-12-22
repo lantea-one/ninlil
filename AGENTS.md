@@ -62,8 +62,7 @@ dotnet run --project src/dotnet/src/Ninlil.Web           # SQLite by default, cr
 ```
 
 - Building `Ninlil.Web` normally also builds the Angular workspace (MSBuild target
-  `NinlilBuildAngularAdminSpa`) and copies it into `wwwroot/`. That needs Node.js, npm and a Java
-  runtime (the OpenAPI generator is a Java tool). Without npm on `PATH` it only warns.
+  `NinlilBuildAngularAdminSpa`) and copies it into `wwwroot/`. That needs Node.js and npm. Without npm on `PATH` it only warns.
 - `-p:NinlilSkipAngularBuild=true` skips that target. Use it for backend-only work, and always when
   the API changes: the Angular build fails while the snapshot and the API disagree, so build with
   the flag first, then regenerate the snapshot and the client (below).

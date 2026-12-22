@@ -9,8 +9,7 @@
 #
 #   dotnet  The .NET SDK, plus libmsquic from Microsoft's Ubuntu 24.04 repository for the
 #           DNS-over-QUIC tests, and zip for the Windows release archive.
-#   node    Node.js 24 with a Java runtime (`npm run build` regenerates the typed API client with
-#           openapi-generator-cli, a Java tool) and Chromium for the Karma suite.
+#   node    Node.js 24 for client generation and the Angular build, plus Chromium for Karma.
 #   smoke   The Node.js toolchain with the .NET SDK for the browser harness and its SQLite host.
 #   arch    makepkg, for the ninlil packages. Arch Linux publishes amd64 images only, so
 #           in-container.sh runs this one as linux/amd64 everywhere.
@@ -63,7 +62,7 @@ RUN apt-get update \
 FROM ${NODE_IMAGE} AS node
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends default-jre-headless chromium \
+    && apt-get install -y --no-install-recommends chromium \
     && rm -rf /var/lib/apt/lists/*
 
 # Karma's Chrome launcher finds the browser through CHROME_BIN.

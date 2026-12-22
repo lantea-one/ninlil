@@ -10,7 +10,6 @@ pkgbase = ninlil-git-next
 	makedepends = dotnet-sdk>=10
 	makedepends = nodejs
 	makedepends = npm
-	makedepends = java-runtime
 	depends = glibc
 	depends = gcc-libs
 	depends = icu

@@ -4,8 +4,7 @@
 # embeds it (the single-file binaries).
 #
 # `npm run build` first regenerates the typed API client from the committed openapi/swagger.json
-# snapshot (the "prebuild" script runs openapi-generator-cli), so a Java runtime must be installed
-# too. The pipeline runs this script in the node toolchain container, which has both:
+# snapshot using ng-openapi-gen. The pipeline runs this script in the node toolchain container.
 #   .forgejo/scripts/in-container.sh node .forgejo/scripts/build-admin-console.sh
 #
 # Usage: build-admin-console.sh (no arguments)

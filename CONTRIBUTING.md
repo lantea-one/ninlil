@@ -63,7 +63,6 @@ values differ).
 | git | Everything | `git --version` | `git version 2.56.0` |
 | .NET SDK | Build and test the backend | `dotnet --version` | `10.0.113` |
 | Node.js and npm | Build and test the admin console | `node --version` and `npm --version` | `v24.22.1` and `12.2.1` |
-| A Java runtime | The OpenAPI generator that writes the console's API client | `java -version` | a version banner such as `openjdk version "27.0.1.0.3"` |
 | Chromium | The console's unit tests and the smoke harness | `chromium --version` | `Chromium 156.0.8078.79` |
 | Docker (optional) | Database tests, the lint container | `docker --version` | `Docker version 29.9.2` |
 
@@ -73,8 +72,7 @@ Version rules:
   band (`rollForward` is `latestFeature`).
 - The pipeline builds the console with Node.js 24 (`NODE_IMAGE` in
   [`docker/ci.Dockerfile`](./docker/ci.Dockerfile)), so use Node.js 24.
-- The pipeline's Java runtime is Debian's `default-jre-headless`, and its Chromium is Debian's
-  `chromium` (the same file). Any current Java runtime and Chromium work.
+- The pipeline uses Debian Chromium for browser tests.
 - The console tests find Chromium through the `CHROME_BIN` variable. Set it when the tests cannot
   find the browser:
 
@@ -118,7 +116,7 @@ Docker is only needed for tests marked `RequiresDocker` and for the lint contain
    ```
 
 3. Build the backend. The flag skips the Angular build that `Ninlil.Web` otherwise runs, which
-   needs npm and a Java runtime and fails while the OpenAPI snapshot and the controllers disagree:
+   needs npm and fails while the OpenAPI snapshot and the controllers disagree:
 
    ```bash
    dotnet build Ninlil.slnx -p:NinlilSkipAngularBuild=true
