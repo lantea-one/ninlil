@@ -4329,19 +4329,33 @@ for configuration variables.
     ```
 
     In the console: **Presets & Settings**, **DHCP**, the **Router Advertisement Content** card.
-13. Add the prefix that devices build their addresses from. The API and the console cannot set
-    prefixes: add them to `appsettings.json` (see [Configuration](#configuration)), next to any
-    `Ra` settings the previous step saved. Ninlil reads the change at once:
+13. In **Router Advertisement Content**, choose **Add prefix** under **Shared advertised prefixes**.
+    Enter the network address and prefix length, then check the on-link and autonomous flags
+    and both lifetimes. Choose **Save**, review the networks and choose **Apply prefix changes**.
+    A wrong prefix can break IPv6 addressing for every device on the link. This example lets
+    devices build addresses in `fd00:50::/64` using the default flags and lifetimes.
 
-    ```json
-    {
-      "DhcpServer": {
-        "Ra": {
-          "Prefixes": [ { "Prefix": "fd00:50::", "PrefixLength": 64 } ]
-        }
-      }
-    }
+    ```bash
+    curl -k -X PATCH https://127.0.0.1:18443/api/dhcp-settings/ra -H 'Authorization: Bearer <token>' -H 'Content-Type: application/json' -d '{"prefixes":[{"prefix":"fd00:50::","prefixLength":64,"onLink":true,"autonomous":true,"validLifetime":"30.00:00:00","preferredLifetime":"7.00:00:00"}]}'
     ```
+
+    Use an IPv6 network address with all host bits clear. Each network can appear only once
+    per list. Link-local and multicast addresses are invalid. Autonomous addressing (SLAAC)
+    requires a /64. The preferred lifetime cannot exceed the valid lifetime. The API rejects
+    an invalid list with HTTP 400 and names the field. Ninlil skips invalid prefix entries in
+    the configuration file when building advertisements. If you edit that file by hand,
+    use the exact key names `DhcpServer`, `Ra`, `Prefixes` and `InterfaceOverrides` so later
+    API writes replace the same keys.
+
+    The shared list syncs to cluster peers. For a link that needs different prefixes, add an
+    interface override by name and select **Use a separate prefix list on this interface**.
+    Interface overrides stay on this node. An empty separate list advertises no prefixes on
+    that interface. Clear the checkbox to inherit the shared list again.
+
+    Each supplied array replaces the entire list. Omit `prefixes` at the top level to leave
+    the shared list alone, or send `[]` to clear it. Within an `interfaceOverrides` entry,
+    missing or null `prefixes` means inheritance and `[]` means no prefixes. After the file
+    reloads, the next advertisement uses the new settings without a restart.
 
 14. Start the service and save the switch with the `ra-protocol` section:
 
@@ -4551,13 +4565,13 @@ for configuration variables.
 - **Which settings need a restart.** All DHCP, relay, TFTP and RA transport settings, and all
   `Core` settings except the sweep interval, are read once at start. The `PATCH` answers say so,
   and `GET` shows the value that runs until the restart. These apply without a restart: the
-  Router Advertisement content (including `Prefixes` in `appsettings.json`) from the next
+  Router Advertisement content (including shared and per-interface prefixes) from the next
   advertisement, and the sweep interval from the next sweep. The start and stop calls of the
   **DHCP Services** page change the running state without saving anything.
 - **A scope is removed with its settings, not its history.** Deleting a scope deletes its
   reservations and custom options. Its leases stay as records, and nothing renews them. A tag
   rule that names the scope stays and never matches.
-- **A cluster does not copy DHCP data** (see [Clustering, events and notifications](#clustering-events-and-notifications)).
+- **DHCP scopes and leases stay on their node** (see [Clustering, events and notifications](#clustering-events-and-notifications)).
   Each Ninlil instance that serves DHCP needs separate scopes, and two instances must not serve the
   same range. On MongoDB, do not point two instances at one database (see
   [Storage](#storage)).
@@ -4617,8 +4631,8 @@ for configuration variables.
   the switches, ports, server identity, hold and quarantine times, sweep interval, Rapid Commit,
   relay and RA settings.
 - The list-valued settings have no variable: the relay's upstream addresses, the RA prefixes,
-  DNS server addresses, search domains, routes and interface overrides. Save the ones the API
-  carries with `PATCH /api/dhcp-settings/...`, and set the RA prefixes in `appsettings.json`.
+  DNS server addresses, search domains, routes and interface overrides. Save RA prefixes and overrides
+  on the **Router Advertisement Content** card or with `PATCH /api/dhcp-settings/ra`.
 - In the console: **DHCP Services**, **DHCP Scopes**, **DHCP Tag Rules**, **DHCP Leases**, and
   **Presets & Settings**, **DHCP**.
 
@@ -4950,12 +4964,12 @@ knowing](#behaviour-worth-knowing-12)). The backfill covers these items, and no 
 | Filter lists and their entries | Includes the setting that makes a [blocked service apply to every client](#filtering-rewrites-and-parental-controls). The assignment of a list to a client or group stays on its node. A backfill sends every list and the entries of local lists only: a node fetches the entries of a subscribed list from its source itself. |
 | Access control rules and forwarders | |
 | Global rewrites | A rewrite scoped to a client or group stays on its node. |
-| Five settings sections | Event broker, Rate limiting, DNS Cookies, Reverse proxy and the DNS Rewrites settings page. Turning on a Safe Search rewrite also turns the rewrite engine on for every node. A backfill sends the values in the inviting node's runtime configuration file, for each section that was saved on it at least once. |
+| Settings | Event broker, Rate limiting, DNS Cookies, Reverse proxy, DNS Rewrites and the shared Router Advertisement prefix list. The shared list syncs independently of other RA fields. Interface overrides stay local to each node. Turning on a Safe Search rewrite also turns the rewrite engine on for every node. A backfill sends the values in the inviting node's runtime configuration file, for each section that was saved on it at least once. |
 | Deletions | A backfill also sends the records of deleted users, roles, lists, rules, rewrites and forwarders, so a deletion is not undone on the joining node. |
 
 **What a cluster does not copy:** zones and records (use zone transfers or catalog zones, see
 [Secondary zones and transfers](#secondary-zones-and-transfers)), refresh tokens and API tokens,
-notification channels, DHCP data, clients and client groups, rewrites scoped to a client or group,
+notification channels, DHCP scopes and leases, clients and client groups, rewrites scoped to a client or group,
 the entries of subscribed filter lists, TLS certificates and the JWT signing key. A backfill does
 not copy them either.
 
@@ -5061,7 +5075,7 @@ not copy them either.
    heartbeat that reaches node B (30 seconds by default), node A sends every item in the
    [table above](#clustering-events-and-notifications) to node B and to node B only. A large set of
    local filter list entries takes longer, because each item is one request. Zones, records and
-   DHCP data are not copied. Follow it in node A's log (see [Behaviour worth
+   DHCP scopes and leases are not copied. Follow it in node A's log (see [Behaviour worth
    knowing](#behaviour-worth-knowing-12)).
 6. Delete node B's own bootstrap administrator account and its `Administrators` role. Do this
    after the backfill has finished, and only when node B holds no data you want to keep (the
@@ -5447,7 +5461,7 @@ Each command below runs on node A unless it says otherwise.
     the peer refuses is not sent again. The dependency order keeps this rare.
   - An account whose two-factor secret the inviter cannot decrypt (its key ring changed) is
     skipped with a warning, so the peer never receives it without two-factor sign-in.
-  - Zones, records, DHCP data, the entries of subscribed lists and rewrites scoped to a client or
+  - Zones, records, DHCP scopes and leases, the entries of subscribed lists and rewrites scoped to a client or
     group are not copied.
   - The time a pass takes grows with the number of items, because each item is one request. Ninlil
     gives no figure.
@@ -6990,7 +7004,7 @@ curl -k -s -o /dev/null -w '%{http_code}\n' https://127.0.0.1:18443/api/users -H
 
 - **Pages send only what you changed, and Save waits for a change.** Eight settings pages compare
   their form with what they loaded and send only the fields that differ: **ACME / Certificates**,
-  **Cluster**, **DHCP** (the core card only), **Pipeline**, **Query logging**, **Recursive
+  **Cluster**, **DHCP** (core and Router Advertisement content), **Pipeline**, **Query logging**, **Recursive
   Resolver**, **Single Sign-On**, and the **Transports** cards for DNS-over-TLS, DNS-over-HTTPS,
   DNS-over-QUIC and DNSCrypt. Their **Save** button stays disabled until something changes, and its
   tooltip says "No changes to save". The reason: the server picks its note from the fields in
@@ -7000,7 +7014,7 @@ curl -k -s -o /dev/null -w '%{http_code}\n' https://127.0.0.1:18443/api/users -H
 - **The other settings pages send the whole section.** This includes the pages whose settings a
   cluster copies (**Event broker**, **Rate limiting**, **DNS Cookies**, **Reverse proxy**,
   **DNS Rewrites**) and the cards whose note is fixed (the DHCP protocol, relay, TFTP and Router
-  Advertisement cards, and the Plain DNS transport card). Their **Save** button is always on. A
+  Advertisement protocol cards, and the Plain DNS transport card). Their **Save** button is always on. A
   secret field you leave blank (the reverse-proxy shared secret, for example) is left out of the
   request, so the stored secret stays.
 - **The Storage page shows what the server reports.** It lists the environment variables for a
