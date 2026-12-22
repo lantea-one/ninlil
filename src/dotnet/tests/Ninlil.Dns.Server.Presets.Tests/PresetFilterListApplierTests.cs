@@ -10,14 +10,34 @@ namespace Ninlil.Dns.Server.Presets.Tests;
 /// </summary>
 public class PresetFilterListApplierTests
 {
+    /// <summary>
+    ///     Connects the subscription applier to in-memory lists, groups and assignments for
+    ///     persistence assertions.
+    /// </summary>
     private sealed class Fixture
     {
+        /// <summary>Stores default and other client groups available during assignment.</summary>
         public readonly InMemoryDnsClientGroupRepository ClientGroups = new();
+
+        /// <summary>Stores filter lists created or reused by the applier.</summary>
         public readonly InMemoryDnsFilterListRepository FilterLists = new();
+
+        /// <summary>
+        ///     Stores the links between the default group and configured subscription lists.
+        /// </summary>
         public readonly InMemoryDnsClientGroupListAssignmentRepository Assignments = new();
+
+        /// <summary>Records save requests made by the applier.</summary>
         public readonly InMemoryUnitOfWork UnitOfWork = new();
+
+        /// <summary>
+        ///     Exposes the applier that reads and changes the fixture's three stores.
+        /// </summary>
         public readonly PresetFilterListApplier Applier;
 
+        /// <summary>
+        ///     Wires the subscription applier to the fixture's shared stores and save counter.
+        /// </summary>
         public Fixture() =>
             Applier = new PresetFilterListApplier(
                 ClientGroups,
@@ -27,6 +47,7 @@ public class PresetFilterListApplierTests
             );
     }
 
+    /// <summary>Makes no storage changes for a definition with no subscription entries.</summary>
     [Fact]
     public async Task ApplyingAPresetWithNoSubscriptionsDoesNothingAtAll()
     {
@@ -39,6 +60,9 @@ public class PresetFilterListApplierTests
         Assert.Equal(0, fixture.UnitOfWork.SaveChangesCallCount);
     }
 
+    /// <summary>
+    ///     Creates a default group, its Protective list and their link in one save.
+    /// </summary>
     [Fact]
     public async Task ApplyingProtectiveCreatesADefaultGroupOneListAndOneAssignment()
     {
@@ -59,6 +83,7 @@ public class PresetFilterListApplierTests
         Assert.Equal(1, fixture.UnitOfWork.SaveChangesCallCount);
     }
 
+    /// <summary>Assigns both Family lists to the same default group.</summary>
     [Fact]
     public async Task ApplyingFamilyCreatesBothListsAssignedToTheSameDefaultGroup()
     {
@@ -75,6 +100,9 @@ public class PresetFilterListApplierTests
         );
     }
 
+    /// <summary>
+    ///     Reuses existing group, list and assignment rows when a preset is applied twice.
+    /// </summary>
     [Fact]
     public async Task ApplyingTheSamePresetTwiceDoesNotDuplicateAnything()
     {
@@ -88,6 +116,7 @@ public class PresetFilterListApplierTests
         Assert.Single(fixture.Assignments.Items);
     }
 
+    /// <summary>Attaches the subscription to the existing default group's identifier.</summary>
     [Fact]
     public async Task ApplyingProtectiveReusesAnAlreadyExistingDefaultGroup()
     {
@@ -108,6 +137,9 @@ public class PresetFilterListApplierTests
         Assert.Equal(existingDefault.Id, assignment.ClientGroupId);
     }
 
+    /// <summary>
+    ///     Restores the preset subscription URL on the same list row after a local change.
+    /// </summary>
     [Fact]
     public async Task ReapplyingProtectiveAfterItsSubscriptionUrlWouldChangeUpdatesInPlace()
     {

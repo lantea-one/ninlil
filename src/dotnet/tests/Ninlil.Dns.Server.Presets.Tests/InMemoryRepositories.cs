@@ -12,13 +12,22 @@ namespace Ninlil.Dns.Server.Presets.Tests;
 /// </summary>
 public sealed class InMemoryDnsFilterListRepository : IDnsFilterListRepository
 {
+    /// <summary>
+    ///     Holds the filter list rows that tests can seed, mutate and inspect directly.
+    /// </summary>
     public readonly List<DnsFilterListEntity> Items = [];
 
+    /// <summary>
+    ///     Returns the matching fixture row by identifier, or null if it is absent.
+    /// </summary>
     public Task<DnsFilterListEntity> GetByIdAsync(
         Guid id,
         CancellationToken stoppingToken = default
     ) => Task.FromResult(Items.FirstOrDefault(item => item.Id == id));
 
+    /// <summary>
+    ///     Copies the fixture rows into a list and applies the optional predicate in memory.
+    /// </summary>
     public Task<IReadOnlyList<DnsFilterListEntity>> ListAsync(
         Expression<Func<DnsFilterListEntity, bool>> predicate = null,
         CancellationToken stoppingToken = default
@@ -27,21 +36,28 @@ public sealed class InMemoryDnsFilterListRepository : IDnsFilterListRepository
             predicate is null ? [.. Items] : [.. Items.Where(predicate.Compile())]
         );
 
+    /// <summary>Adds the row to the fixture store immediately.</summary>
     public Task AddAsync(DnsFilterListEntity entity, CancellationToken stoppingToken = default)
     {
         Items.Add(entity);
         return Task.CompletedTask;
     }
 
+    /// <summary>
+    ///     Leaves the list unchanged because callers already mutate the stored reference.
+    /// </summary>
     public void Update(DnsFilterListEntity entity) { }
 
+    /// <summary>Removes the fixture row by reference from the in-memory store.</summary>
     public void Remove(DnsFilterListEntity entity) => Items.Remove(entity);
 
+    /// <summary>Finds the first stored row with the exact name, or null when absent.</summary>
     public Task<DnsFilterListEntity> FindByNameAsync(
         string name,
         CancellationToken stoppingToken = default
     ) => Task.FromResult(Items.FirstOrDefault(item => item.Name == name));
 
+    /// <summary>Pages the stored rows in ordinal name order.</summary>
     public Task<IReadOnlyList<DnsFilterListEntity>> SearchAsync(
         int skip,
         int take,
@@ -51,6 +67,7 @@ public sealed class InMemoryDnsFilterListRepository : IDnsFilterListRepository
             .. Items.OrderBy(item => item.Name, StringComparer.Ordinal).Skip(skip).Take(take),
         ]);
 
+    /// <summary>Returns the complete fixture row count without pagination.</summary>
     public Task<int> CountAsync(CancellationToken stoppingToken = default) =>
         Task.FromResult(Items.Count);
 }
@@ -60,13 +77,22 @@ public sealed class InMemoryDnsFilterListRepository : IDnsFilterListRepository
 /// </summary>
 public sealed class InMemoryDnsClientGroupRepository : IDnsClientGroupRepository
 {
+    /// <summary>
+    ///     Holds the client groups that tests can seed, mutate and inspect directly.
+    /// </summary>
     public readonly List<DnsClientGroupEntity> Items = [];
 
+    /// <summary>
+    ///     Returns the matching fixture row by identifier, or null if it is absent.
+    /// </summary>
     public Task<DnsClientGroupEntity> GetByIdAsync(
         Guid id,
         CancellationToken stoppingToken = default
     ) => Task.FromResult(Items.FirstOrDefault(item => item.Id == id));
 
+    /// <summary>
+    ///     Copies the fixture rows into a list and applies the optional predicate in memory.
+    /// </summary>
     public Task<IReadOnlyList<DnsClientGroupEntity>> ListAsync(
         Expression<Func<DnsClientGroupEntity, bool>> predicate = null,
         CancellationToken stoppingToken = default
@@ -75,24 +101,32 @@ public sealed class InMemoryDnsClientGroupRepository : IDnsClientGroupRepository
             predicate is null ? [.. Items] : [.. Items.Where(predicate.Compile())]
         );
 
+    /// <summary>Adds the row to the fixture store immediately.</summary>
     public Task AddAsync(DnsClientGroupEntity entity, CancellationToken stoppingToken = default)
     {
         Items.Add(entity);
         return Task.CompletedTask;
     }
 
+    /// <summary>
+    ///     Leaves the list unchanged because callers already mutate the stored reference.
+    /// </summary>
     public void Update(DnsClientGroupEntity entity) { }
 
+    /// <summary>Removes the fixture row by reference from the in-memory store.</summary>
     public void Remove(DnsClientGroupEntity entity) => Items.Remove(entity);
 
+    /// <summary>Finds the first stored row with the exact name, or null when absent.</summary>
     public Task<DnsClientGroupEntity> FindByNameAsync(
         string name,
         CancellationToken stoppingToken = default
     ) => Task.FromResult(Items.FirstOrDefault(item => item.Name == name));
 
+    /// <summary>Returns the first row marked as the default group.</summary>
     public Task<DnsClientGroupEntity> GetDefaultAsync(CancellationToken stoppingToken = default) =>
         Task.FromResult(Items.FirstOrDefault(item => item.IsDefault));
 
+    /// <summary>Pages the stored rows in ordinal name order.</summary>
     public Task<IReadOnlyList<DnsClientGroupEntity>> SearchAsync(
         int skip,
         int take,
@@ -102,6 +136,7 @@ public sealed class InMemoryDnsClientGroupRepository : IDnsClientGroupRepository
             .. Items.OrderBy(item => item.Name, StringComparer.Ordinal).Skip(skip).Take(take),
         ]);
 
+    /// <summary>Returns the complete fixture row count without pagination.</summary>
     public Task<int> CountAsync(CancellationToken stoppingToken = default) =>
         Task.FromResult(Items.Count);
 }
@@ -113,13 +148,23 @@ public sealed class InMemoryDnsClientGroupRepository : IDnsClientGroupRepository
 public sealed class InMemoryDnsClientGroupListAssignmentRepository
     : IDnsClientGroupListAssignmentRepository
 {
+    /// <summary>
+    ///     Holds the group filter list assignments that tests can seed, mutate and inspect
+    ///     directly.
+    /// </summary>
     public readonly List<DnsClientGroupListAssignmentEntity> Items = [];
 
+    /// <summary>
+    ///     Returns the matching fixture row by identifier, or null if it is absent.
+    /// </summary>
     public Task<DnsClientGroupListAssignmentEntity> GetByIdAsync(
         Guid id,
         CancellationToken stoppingToken = default
     ) => Task.FromResult(Items.FirstOrDefault(item => item.Id == id));
 
+    /// <summary>
+    ///     Copies the fixture rows into a list and applies the optional predicate in memory.
+    /// </summary>
     public Task<IReadOnlyList<DnsClientGroupListAssignmentEntity>> ListAsync(
         Expression<Func<DnsClientGroupListAssignmentEntity, bool>> predicate = null,
         CancellationToken stoppingToken = default
@@ -128,6 +173,7 @@ public sealed class InMemoryDnsClientGroupListAssignmentRepository
             predicate is null ? [.. Items] : [.. Items.Where(predicate.Compile())]
         );
 
+    /// <summary>Adds the row to the fixture store immediately.</summary>
     public Task AddAsync(
         DnsClientGroupListAssignmentEntity entity,
         CancellationToken stoppingToken = default
@@ -137,10 +183,15 @@ public sealed class InMemoryDnsClientGroupListAssignmentRepository
         return Task.CompletedTask;
     }
 
+    /// <summary>
+    ///     Leaves the list unchanged because callers already mutate the stored reference.
+    /// </summary>
     public void Update(DnsClientGroupListAssignmentEntity entity) { }
 
+    /// <summary>Removes the fixture row by reference from the in-memory store.</summary>
     public void Remove(DnsClientGroupListAssignmentEntity entity) => Items.Remove(entity);
 
+    /// <summary>Returns the filter list assignments for the specified group.</summary>
     public Task<IReadOnlyList<DnsClientGroupListAssignmentEntity>> ListByGroupIdAsync(
         Guid clientGroupId,
         CancellationToken stoppingToken = default
@@ -149,6 +200,7 @@ public sealed class InMemoryDnsClientGroupListAssignmentRepository
             .. Items.Where(item => item.ClientGroupId == clientGroupId),
         ]);
 
+    /// <summary>Applies pagination to the ordered assignments for one group.</summary>
     public Task<IReadOnlyList<DnsClientGroupListAssignmentEntity>> SearchByGroupIdAsync(
         Guid clientGroupId,
         int skip,
@@ -163,6 +215,7 @@ public sealed class InMemoryDnsClientGroupListAssignmentRepository
                 .Take(take),
         ]);
 
+    /// <summary>Counts all stored assignments linked to the specified group.</summary>
     public Task<int> CountByGroupIdAsync(
         Guid clientGroupId,
         CancellationToken stoppingToken = default
@@ -175,8 +228,12 @@ public sealed class InMemoryDnsClientGroupListAssignmentRepository
 /// </summary>
 public sealed class InMemoryUnitOfWork : IUnitOfWork
 {
+    /// <summary>Records how often the applier requests a commit.</summary>
     public int SaveChangesCallCount { get; private set; }
 
+    /// <summary>
+    ///     Increments the commit counter because fixture rows already reflect each write.
+    /// </summary>
     public Task<int> SaveChangesAsync(CancellationToken stoppingToken = default)
     {
         SaveChangesCallCount++;

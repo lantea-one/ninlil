@@ -13,6 +13,9 @@ namespace Ninlil.Dns.Server.Rewrites.Tests;
 /// </summary>
 public sealed class InMemoryDnsClientRepository : IDnsClientRepository
 {
+    /// <summary>
+    ///     Stores the client records that the fixture links to identifiers through <see cref="Addresses" />.
+    /// </summary>
     public readonly List<DnsClientEntity> Items = [];
 
     /// <summary>
@@ -26,9 +29,15 @@ public sealed class InMemoryDnsClientRepository : IDnsClientRepository
         Guid ClientId
     )> Addresses = [];
 
+    /// <summary>
+    ///     Returns the matching fixture row by identifier, or null if it is absent.
+    /// </summary>
     public Task<DnsClientEntity> GetByIdAsync(Guid id, CancellationToken stoppingToken = default) =>
         Task.FromResult(Items.FirstOrDefault(item => item.Id == id));
 
+    /// <summary>
+    ///     Copies the fixture rows into a list and applies the optional predicate in memory.
+    /// </summary>
     public Task<IReadOnlyList<DnsClientEntity>> ListAsync(
         Expression<Func<DnsClientEntity, bool>> predicate = null,
         CancellationToken stoppingToken = default
@@ -37,16 +46,24 @@ public sealed class InMemoryDnsClientRepository : IDnsClientRepository
             predicate is null ? [.. Items] : [.. Items.Where(predicate.Compile())]
         );
 
+    /// <summary>Adds the row to the fixture store immediately.</summary>
     public Task AddAsync(DnsClientEntity entity, CancellationToken stoppingToken = default)
     {
         Items.Add(entity);
         return Task.CompletedTask;
     }
 
+    /// <summary>
+    ///     Leaves the list unchanged because callers already mutate the stored reference.
+    /// </summary>
     public void Update(DnsClientEntity entity) { }
 
+    /// <summary>Removes the fixture row by reference from the in-memory store.</summary>
     public void Remove(DnsClientEntity entity) => Items.Remove(entity);
 
+    /// <summary>
+    ///     Resolves the identifier and protocol through the fixture address map to a client row.
+    /// </summary>
     public Task<DnsClientEntity> GetByClientIdentifierAsync(
         string clientIdentifier,
         InternetProtocolVersionEnum protocolVersion,
@@ -68,6 +85,9 @@ public sealed class InMemoryDnsClientRepository : IDnsClientRepository
 
     // Only the client-level filters are honored here; presence filters and last-seen ordering
     // are covered by the repository tests.
+    /// <summary>
+    ///     Applies the supported client filters and pages the rows in creation order.
+    /// </summary>
     public Task<IReadOnlyList<DnsClientEntity>> SearchAsync(
         DnsClientSearchCriteria criteria,
         int skip,
@@ -82,6 +102,7 @@ public sealed class InMemoryDnsClientRepository : IDnsClientRepository
                 .Take(take),
         ]);
 
+    /// <summary>Counts rows matching the same client filters as the paged query.</summary>
     public Task<int> CountAsync(
         DnsClientSearchCriteria criteria,
         CancellationToken stoppingToken = default

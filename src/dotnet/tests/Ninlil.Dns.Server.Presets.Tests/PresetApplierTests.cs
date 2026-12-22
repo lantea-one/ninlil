@@ -15,8 +15,15 @@ public sealed class PresetApplierTests : IDisposable
 
     private string ConfigPath => Path.Combine(_tempDirectory, "appsettings.json");
 
+    /// <summary>
+    ///     Removes the test's private configuration directory after the assertions.
+    /// </summary>
     public void Dispose() => Directory.Delete(_tempDirectory, recursive: true);
 
+    /// <summary>
+    ///     Checks that applying Family updates configuration and creates both subscriptions and
+    ///     their group assignments together.
+    /// </summary>
     [Fact]
     public async Task ApplyingFamilyWritesConfigurationAndCreatesTheFilterListsInOneCall()
     {
