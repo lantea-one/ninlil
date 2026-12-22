@@ -303,6 +303,10 @@ public sealed class ValkeyChangeRelayTests
     {
         private volatile bool isConnected = true;
 
+        /// <summary>
+        ///     The relay and the test driver share one proxy so the test can deliver messages to the
+        ///     subscriptions the relay creates.
+        /// </summary>
         public FakeConnection()
         {
             Subscriber = DispatchProxy.Create<ISubscriber, FakeSubscriber>();

@@ -25,6 +25,9 @@ public sealed class NinlilEnvironmentVariableNamingTests
         Assert.Equal("NINLIL_DNS_SERVER_WEB_HTTP_PORT", result);
     }
 
+    /// <summary>
+    ///     A variable name includes the words from every section and the final setting.
+    /// </summary>
     [Theory]
     [InlineData("Storage:Engine", "NINLIL_STORAGE_ENGINE")]
     [InlineData("Cluster:NodeId", "NINLIL_CLUSTER_NODE_ID")]
@@ -47,6 +50,10 @@ public sealed class NinlilEnvironmentVariableNamingTests
         );
     }
 
+    /// <summary>
+    ///     Storage engine names stay intact while ordinary settings such as ReadReplica still split into
+    ///     words.
+    /// </summary>
     [Theory]
     [InlineData(
         "Storage:PostgreSql:TargetSessionAttributes",
@@ -73,6 +80,7 @@ public sealed class NinlilEnvironmentVariableNamingTests
         );
     }
 
+    /// <summary>An IP version suffix becomes one token, including its digit.</summary>
     [Theory]
     [InlineData(
         "DnsServer:ClientSubnet:SourcePrefixLengthIPv4",
@@ -97,6 +105,7 @@ public sealed class NinlilEnvironmentVariableNamingTests
         );
     }
 
+    /// <summary>Section boundaries use the same single separator as word boundaries.</summary>
     [Fact]
     public void ToEnvironmentVariableName_NeverContainsADoubleUnderscore()
     {

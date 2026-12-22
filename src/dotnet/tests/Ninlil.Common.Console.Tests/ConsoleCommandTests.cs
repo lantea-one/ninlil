@@ -500,8 +500,8 @@ public class ConsoleCommandTests
     }
 
     /// <summary>
-    ///     Verifies that empty and blank first arguments no longer throw (they are positional values)
-    ///     and that a model with only optional arguments runs.
+    ///     Checks that the parser accepts an empty or whitespace-only first positional argument
+    ///     and invokes the delegate for a model with only optional arguments.
     /// </summary>
     [Theory]
     [InlineData("")]

@@ -318,7 +318,7 @@ public class ConsoleLoggerTests
 
         logger.Flush();
 
-        // The queued message is now written and the oldest, so it is the one dropped.
+        // Flushing makes the oldest message eligible for trimming.
         Assert.True(queued.Written);
         Assert.Single(logger.Messages);
         Assert.Equal("b", logger.Messages[0].Message);
