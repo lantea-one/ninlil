@@ -36,6 +36,10 @@ public sealed class RecordDataValidatorTests
         Assert.Null(RecordEntityCodec.ToWireRecord(stored, name));
     }
 
+    /// <summary>
+    ///     Serializes valid address data with the canonical property casing and preserves its
+    ///     value.
+    /// </summary>
     [Fact]
     public void EncodeDataOrThrow_WithDataMatchingItsDeclaredType_ReturnsCanonicalPascalCaseJson()
     {
@@ -47,6 +51,7 @@ public sealed class RecordDataValidatorTests
         Assert.Contains("203.0.113.5", dataJson, StringComparison.Ordinal);
     }
 
+    /// <summary>Reports the offending required field for missing or unparsable values.</summary>
     [Theory]
     [InlineData(DnsResourceRecordTypeEnum.A, """{"address":"not-an-ip"}""", "address")]
     [InlineData(DnsResourceRecordTypeEnum.A, """{"addr":"203.0.113.5"}""", "address")]
@@ -72,6 +77,7 @@ public sealed class RecordDataValidatorTests
         Assert.Contains($"'{field}'", exception.Message, StringComparison.Ordinal);
     }
 
+    /// <summary>Treats absent record data as a validation error for the data field.</summary>
     [Fact]
     public void EncodeDataOrThrow_WithNoDataAtAll_ThrowsValidationException()
     {
@@ -102,6 +108,9 @@ public sealed class RecordDataValidatorTests
         );
     }
 
+    /// <summary>
+    ///     Identifies the declared record type in the validation error for malformed JSON.
+    /// </summary>
     [Fact]
     public void EncodeDataFromJsonOrThrow_WithMalformedJson_ThrowsValidationExceptionNamingTheType()
     {
@@ -119,6 +128,7 @@ public sealed class RecordDataValidatorTests
         );
     }
 
+    /// <summary>Rejects JSON null as absent record content.</summary>
     [Fact]
     public void EncodeDataFromJsonOrThrow_WithTheJsonNullLiteral_ThrowsValidationException()
     {
@@ -133,6 +143,9 @@ public sealed class RecordDataValidatorTests
         );
     }
 
+    /// <summary>
+    ///     Accepts canonical JSON and preserves the target domain through validation.
+    /// </summary>
     [Fact]
     public void EncodeDataFromJsonOrThrow_WithAlreadyCanonicalPascalCaseJson_RoundTripsCorrectly()
     {
@@ -144,6 +157,9 @@ public sealed class RecordDataValidatorTests
         Assert.Contains("target.example.com", dataJson, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    ///     Refuses a record whose DNS name cannot be parsed before accepting it for persistence.
+    /// </summary>
     [Theory]
     [InlineData("""{"target":"a..b."}""")]
     [InlineData(
@@ -172,6 +188,9 @@ public sealed class RecordDataValidatorTests
         )
         + "]}";
 
+    /// <summary>
+    ///     Reports the first APL item when it stores a redundant trailing zero octet.
+    /// </summary>
     [Fact]
     public void EncodeDataFromJsonOrThrow_WithAnAplPartThatEndsInAZeroOctet_NamesTheItem()
     {
@@ -186,6 +205,9 @@ public sealed class RecordDataValidatorTests
         Assert.Contains("APL item 1", exception.Message, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    ///     Accepts already canonical address bytes and retains the item list in storage JSON.
+    /// </summary>
     [Fact]
     public void EncodeDataFromJsonOrThrow_WithACanonicalAplPart_IsAccepted()
     {
@@ -198,6 +220,9 @@ public sealed class RecordDataValidatorTests
         Assert.Contains("\"Items\"", dataJson, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    ///     Allows a zero-length address part for a prefix that has no significant address octets.
+    /// </summary>
     [Fact]
     public void EncodeDataFromJsonOrThrow_WithAnEmptyAplPart_IsAccepted()
     {
@@ -208,6 +233,7 @@ public sealed class RecordDataValidatorTests
         );
     }
 
+    /// <summary>Reports the APL item when IPv6 address bytes exceed the family width.</summary>
     [Fact]
     public void EncodeDataFromJsonOrThrow_WithAnIpv6AplPartLongerThanSixteenOctets_IsRefused()
     {
@@ -224,6 +250,9 @@ public sealed class RecordDataValidatorTests
         Assert.Contains("APL item 1", exception.Message, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    ///     Rejects an IPv4 APL prefix that has more bits than the address family allows.
+    /// </summary>
     [Fact]
     public void EncodeDataFromJsonOrThrow_WithAnIpv4AplPrefixLongerThanThirtyTwoBits_IsRefused()
     {
@@ -235,6 +264,9 @@ public sealed class RecordDataValidatorTests
         );
     }
 
+    /// <summary>
+    ///     Leaves unrecognized APL families outside the IPv4 and IPv6 validation rules.
+    /// </summary>
     [Fact]
     public void EncodeDataFromJsonOrThrow_WithAnAplItemOfAnotherFamily_PassesUnchecked()
     {
@@ -245,6 +277,7 @@ public sealed class RecordDataValidatorTests
         );
     }
 
+    /// <summary>Reports the second item's position when only that APL entry is invalid.</summary>
     [Fact]
     public void EncodeDataFromJsonOrThrow_WithABadSecondAplItem_NamesItemTwo()
     {

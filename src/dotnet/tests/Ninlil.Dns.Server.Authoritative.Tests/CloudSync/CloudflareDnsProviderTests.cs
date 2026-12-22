@@ -23,6 +23,9 @@ public sealed class CloudflareDnsProviderTests : IAsyncLifetime
     private HttpClient _httpClient;
     private readonly List<object> _createRequests = [];
 
+    /// <summary>
+    ///     Starts the fake Cloudflare endpoint and captures record create requests for assertions.
+    /// </summary>
     public async Task InitializeAsync()
     {
         WebApplicationBuilder builder = WebApplication.CreateBuilder();
@@ -118,6 +121,7 @@ public sealed class CloudflareDnsProviderTests : IAsyncLifetime
         _httpClient = new HttpClient { BaseAddress = new Uri(_fakeServer.Urls.First()) };
     }
 
+    /// <summary>Closes the client and fake service after the provider calls finish.</summary>
     public async Task DisposeAsync()
     {
         _httpClient.Dispose();
@@ -127,6 +131,10 @@ public sealed class CloudflareDnsProviderTests : IAsyncLifetime
 
     private static Dictionary<string, string> Credentials => new() { ["ApiToken"] = "fake-token" };
 
+    /// <summary>
+    ///     Filters out unsupported types while retaining the fixture's supported Cloudflare
+    ///     records.
+    /// </summary>
     [Fact]
     public async Task ListRecordsReturnsOnlySupportedRecordTypes()
     {
@@ -144,6 +152,10 @@ public sealed class CloudflareDnsProviderTests : IAsyncLifetime
         Assert.DoesNotContain(records, r => r.Record.Type == DnsResourceRecordTypeEnum.Ptr);
     }
 
+    /// <summary>
+    ///     Decodes the nested SRV fields into the DNS record model and keeps the provider record
+    ///     identifier.
+    /// </summary>
     [Fact]
     public async Task ListRecordsParsesTheSrvDataObject()
     {
@@ -168,6 +180,7 @@ public sealed class CloudflareDnsProviderTests : IAsyncLifetime
         Assert.Equal("sipserver.example.com", target);
     }
 
+    /// <summary>Reads the nested CAA flags, tag and value from the provider response.</summary>
     [Fact]
     public async Task ListRecordsParsesTheCaaDataObject()
     {
@@ -192,6 +205,9 @@ public sealed class CloudflareDnsProviderTests : IAsyncLifetime
         Assert.Equal("letsencrypt.org", value);
     }
 
+    /// <summary>
+    ///     Writes priority, weight, port and target into the provider's nested SRV object.
+    /// </summary>
     [Fact]
     public async Task CreateRecordForSrvSendsTheDataObject()
     {
@@ -215,6 +231,9 @@ public sealed class CloudflareDnsProviderTests : IAsyncLifetime
         Assert.Equal("sipserver.example.com", data.GetProperty("target").GetString());
     }
 
+    /// <summary>
+    ///     Sets the CAA critical flag in the nested data object and preserves the tag and value.
+    /// </summary>
     [Fact]
     public async Task CreateRecordForCaaSendsTheDataObjectWithTheCriticalFlagBitSet()
     {
@@ -236,6 +255,10 @@ public sealed class CloudflareDnsProviderTests : IAsyncLifetime
         Assert.Equal("letsencrypt.org", data.GetProperty("value").GetString());
     }
 
+    /// <summary>
+    ///     Checks the outgoing record's owner, type, content and TTL in the captured provider
+    ///     request.
+    /// </summary>
     [Fact]
     public async Task CreateRecordSendsTheExpectedFields()
     {
@@ -252,6 +275,7 @@ public sealed class CloudflareDnsProviderTests : IAsyncLifetime
         Assert.Single(_createRequests);
     }
 
+    /// <summary>Accepts a successful delete response from the fake provider.</summary>
     [Fact]
     public async Task DeleteRecordCompletesSuccessfully()
     {
@@ -272,6 +296,9 @@ public sealed class CloudflareDnsProviderTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Refuses a request when the configured credential lacks its required token.
+    /// </summary>
     [Fact]
     public async Task MissingApiTokenThrows()
     {

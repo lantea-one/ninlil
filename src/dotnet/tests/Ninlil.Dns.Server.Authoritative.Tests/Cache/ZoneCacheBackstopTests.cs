@@ -180,6 +180,10 @@ public sealed class ZoneCacheBackstopTests : IAsyncLifetime
         Assert.True(_backstop.CompletedPassCount > before, "The pass did not run.");
     }
 
+    /// <summary>
+    ///     Finds a committed record from another instance on the backstop pass even without a local
+    ///     change signal.
+    /// </summary>
     [Fact]
     public async Task Pass_AfterAnotherInstanceAddedARecord_AnswersTheRecord()
     {
@@ -196,6 +200,7 @@ public sealed class ZoneCacheBackstopTests : IAsyncLifetime
         Assert.Single(_zoneCache.FindZone(added).GetRecords(added));
     }
 
+    /// <summary>Preserves an unchanged snapshot object and avoids rerunning its signer.</summary>
     [Fact]
     public async Task Pass_ForAnUnchangedSignedZone_DoesNotSignItAgain()
     {
@@ -211,6 +216,9 @@ public sealed class ZoneCacheBackstopTests : IAsyncLifetime
         Assert.Same(before, _zoneCache.FindZone(DnsName.Parse("one.same.example")));
     }
 
+    /// <summary>
+    ///     Confirms a change forces one new signing pass for the affected zone alone.
+    /// </summary>
     [Fact]
     public async Task Pass_ForOneChangedZone_SignsOnlyThatZoneAgain()
     {
@@ -226,6 +234,10 @@ public sealed class ZoneCacheBackstopTests : IAsyncLifetime
         Assert.Equal(movingId, _signing.LastZoneId);
     }
 
+    /// <summary>
+    ///     Keeps the existing snapshot and suppresses repeated signing attempts for the same
+    ///     unencodable input.
+    /// </summary>
     [Fact]
     public async Task Pass_ForAZoneWithAnUnwritableRecord_LeavesItAloneOnEveryPass()
     {
@@ -242,6 +254,7 @@ public sealed class ZoneCacheBackstopTests : IAsyncLifetime
         Assert.Same(before, _zoneCache.FindZone(DnsName.Parse("one.bad.example")));
     }
 
+    /// <summary>Evicts a deleted zone from authoritative lookup and the signed cache.</summary>
     [Fact]
     public async Task Pass_AfterAnotherInstanceDeletedTheZone_RemovesIt()
     {
@@ -295,6 +308,9 @@ public sealed class ZoneCacheBackstopTests : IAsyncLifetime
         Assert.Equal(initialEvents, _publisher.Published.Count);
     }
 
+    /// <summary>
+    ///     Refreshes the cache and signer without rebroadcasting a zone-change event.
+    /// </summary>
     [Fact]
     public async Task Pass_ThatReloadsAZone_PublishesNoZoneChangedEvent()
     {

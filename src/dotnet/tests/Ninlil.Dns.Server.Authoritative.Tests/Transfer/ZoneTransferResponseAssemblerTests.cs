@@ -44,6 +44,9 @@ public class ZoneTransferResponseAssemblerTests
     private static DnsResourceRecord Garbage() =>
         new(Zone, DnsResourceRecordTypeEnum.Soa, DnsClassEnum.Internet, 3600, [1, 2, 3]);
 
+    /// <summary>
+    ///     Completes from a single frame and discards the closing SOA from the full zone result.
+    /// </summary>
     [Fact]
     public void AddMessage_AFullAnswerInOneMessage_CompletesWithoutTheClosingSoa()
     {
@@ -66,6 +69,9 @@ public class ZoneTransferResponseAssemblerTests
         Assert.Equal(DnsResourceRecordTypeEnum.Soa, result.FullRecordSet[0].Type);
     }
 
+    /// <summary>
+    ///     Keeps the assembler open until the final SOA even when data spans several messages.
+    /// </summary>
     [Fact]
     public void AddMessage_AFullAnswerOverSeveralMessages_CompletesOnlyAtTheClosingSoa()
     {
@@ -81,6 +87,10 @@ public class ZoneTransferResponseAssemblerTests
         Assert.Equal(3, assembler.BuildResult().FullRecordSet.Count);
     }
 
+    /// <summary>
+    ///     Recognizes matching SOA bookends and returns one record for a zone containing only its
+    ///     apex SOA.
+    /// </summary>
     [Fact]
     public void AddMessage_ASoaOnlyZoneAxfr_CompletesWithTheLeadingSoaAlone()
     {
@@ -92,6 +102,7 @@ public class ZoneTransferResponseAssemblerTests
         Assert.Single(assembler.BuildResult().FullRecordSet);
     }
 
+    /// <summary>Reports a missing opening SOA and leaves the transfer incomplete.</summary>
     [Fact]
     public void AddMessage_AnAnswerNotStartingWithAnSoa_Fails()
     {
@@ -103,6 +114,7 @@ public class ZoneTransferResponseAssemblerTests
         Assert.False(assembler.IsComplete);
     }
 
+    /// <summary>Cannot start a transfer when the initial SOA's record data is invalid.</summary>
     [Fact]
     public void AddMessage_ALeadingSoaThatDoesNotDecode_Fails()
     {
@@ -113,6 +125,10 @@ public class ZoneTransferResponseAssemblerTests
         Assert.Contains("could not be decoded", failure);
     }
 
+    /// <summary>
+    ///     Completes incremental negotiation without changes when the primary reports the requested
+    ///     serial.
+    /// </summary>
     [Fact]
     public void AddMessage_ASingleSoaEqualToTheRequestedSerial_IsAlreadyCurrent()
     {
@@ -126,6 +142,9 @@ public class ZoneTransferResponseAssemblerTests
         Assert.Equal(10u, result.FinalSerial);
     }
 
+    /// <summary>
+    ///     Treats an older primary serial as providing no new version for the current secondary.
+    /// </summary>
     [Fact]
     public void AddMessage_ASingleSoaOlderThanTheRequestedSerial_IsAlreadyCurrent()
     {
@@ -137,6 +156,10 @@ public class ZoneTransferResponseAssemblerTests
         Assert.True(assembler.BuildResult().IsAlreadyCurrent);
     }
 
+    /// <summary>
+    ///     Keeps reading after a newer SOA because additional records are required for a complete
+    ///     transfer.
+    /// </summary>
     [Fact]
     public void AddMessage_ASingleSoaNewerThanTheRequestedSerial_KeepsReading()
     {
@@ -148,6 +171,10 @@ public class ZoneTransferResponseAssemblerTests
         Assert.False(assembler.BuildResult().Succeeded);
     }
 
+    /// <summary>
+    ///     Recognizes a full zone response if the record after the newer opening SOA is ordinary
+    ///     zone data.
+    /// </summary>
     [Fact]
     public void AddMessage_ANewerSingleSoaFollowedByARecordMessage_ContinuesAsAFullAnswer()
     {
@@ -160,6 +187,7 @@ public class ZoneTransferResponseAssemblerTests
         Assert.Equal(2, assembler.BuildResult().FullRecordSet.Count);
     }
 
+    /// <summary>Requires a closing SOA before building the result of an AXFR.</summary>
     [Fact]
     public void AddMessage_ASingleSoaForAnAxfr_DoesNotCompleteAndDoesNotBuildAResult()
     {
@@ -171,6 +199,10 @@ public class ZoneTransferResponseAssemblerTests
         Assert.False(assembler.BuildResult().Succeeded);
     }
 
+    /// <summary>
+    ///     Separates the incremental change sequences and assigns their final serial without
+    ///     returning the bookend as a change.
+    /// </summary>
     [Fact]
     public void AddMessage_AnIncrementalAnswer_YieldsItsStepsWithoutTheClosingSoa()
     {
@@ -204,6 +236,10 @@ public class ZoneTransferResponseAssemblerTests
         Assert.Single(result.DiffSteps[1].Added);
     }
 
+    /// <summary>
+    ///     Keeps a deletion-only step open through its own SOA and uses the terminal SOA to
+    ///     complete the stream.
+    /// </summary>
     [Fact]
     public void AddMessage_AnIncrementalStepThatOnlyRemoves_EndsAtTheClosingSoaNotTheStepSoa()
     {
@@ -226,6 +262,9 @@ public class ZoneTransferResponseAssemblerTests
         Assert.Empty(step.Added);
     }
 
+    /// <summary>
+    ///     Preserves the new SOA in the assembled step so applying it can update the zone's serial.
+    /// </summary>
     [Fact]
     public void AddMessage_AnIncrementalStep_KeepsTheStepsNewSoaRecord()
     {
@@ -248,6 +287,10 @@ public class ZoneTransferResponseAssemblerTests
         Assert.Equal(newSoa, step.NewSoa);
     }
 
+    /// <summary>
+    ///     Continues assembling an incremental response across frame boundaries until the ending
+    ///     SOA arrives.
+    /// </summary>
     [Fact]
     public void AddMessage_AnIncrementalAnswerOverSeveralMessages_CompletesAtTheLastOne()
     {
@@ -264,6 +307,9 @@ public class ZoneTransferResponseAssemblerTests
         Assert.Single(assembler.BuildResult().DiffSteps);
     }
 
+    /// <summary>
+    ///     Reports an unexpected incremental sequence when the request was for a full transfer.
+    /// </summary>
     [Fact]
     public void AddMessage_AnIncrementalAnswerToAnAxfr_Fails()
     {
@@ -274,6 +320,9 @@ public class ZoneTransferResponseAssemblerTests
         Assert.Contains("incremental", failure);
     }
 
+    /// <summary>
+    ///     Rejects a closing SOA with a different serial and leaves the stream incomplete.
+    /// </summary>
     [Fact]
     public void AddMessage_AFullAnswerWhoseClosingSoaHasAnotherSerial_Fails()
     {
@@ -285,6 +334,10 @@ public class ZoneTransferResponseAssemblerTests
         Assert.False(assembler.IsComplete);
     }
 
+    /// <summary>
+    ///     Treats additional records after a terminal SOA as invalid even within the current
+    ///     message.
+    /// </summary>
     [Fact]
     public void AddMessage_RecordsAfterTheClosingSoaInTheSameMessage_Fail()
     {
@@ -300,6 +353,7 @@ public class ZoneTransferResponseAssemblerTests
         Assert.Contains("after its closing SOA", failure);
     }
 
+    /// <summary>Rejects another message once the transfer is already marked complete.</summary>
     [Fact]
     public void AddMessage_ANextMessageAfterCompletion_Fails()
     {
@@ -311,6 +365,7 @@ public class ZoneTransferResponseAssemblerTests
         Assert.Contains("after its closing SOA", failure);
     }
 
+    /// <summary>Refuses a purported closing SOA when its data cannot be decoded.</summary>
     [Fact]
     public void AddMessage_AClosingSoaThatDoesNotDecode_Fails()
     {
@@ -325,6 +380,9 @@ public class ZoneTransferResponseAssemblerTests
         Assert.Contains("could not be decoded", failure);
     }
 
+    /// <summary>
+    ///     Keeps partially assembled records from being reported as a successful result.
+    /// </summary>
     [Fact]
     public void BuildResult_BeforeCompletion_IsAFailure()
     {

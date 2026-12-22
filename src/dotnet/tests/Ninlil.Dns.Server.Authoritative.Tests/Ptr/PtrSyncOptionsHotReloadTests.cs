@@ -42,6 +42,10 @@ public sealed class PtrSyncOptionsHotReloadTests : IAsyncLifetime
     /// </summary>
     private sealed class NoOpEventPublisher : IDnsServerEventPublisher
     {
+        /// <summary>
+        ///     Accepts events without dispatch because this fixture checks the repository writes
+        ///     directly.
+        /// </summary>
         public void Publish(IDnsServerEvent domainEvent) { }
     }
 
@@ -66,6 +70,10 @@ public sealed class PtrSyncOptionsHotReloadTests : IAsyncLifetime
     private IRecordRepository _recordRepository;
     private IUnitOfWork _unitOfWork;
 
+    /// <summary>
+    ///     Builds a reloadable configuration and initializes the repository host for live PTR
+    ///     option checks.
+    /// </summary>
     public async Task InitializeAsync()
     {
         HostApplicationBuilder builder = Host.CreateApplicationBuilder();
@@ -94,6 +102,7 @@ public sealed class PtrSyncOptionsHotReloadTests : IAsyncLifetime
         _unitOfWork = _host.Services.GetRequiredService<IUnitOfWork>();
     }
 
+    /// <summary>Disposes the host and removes its database and configuration files.</summary>
     public Task DisposeAsync()
     {
         _host.Dispose();
@@ -106,6 +115,10 @@ public sealed class PtrSyncOptionsHotReloadTests : IAsyncLifetime
         return Task.CompletedTask;
     }
 
+    /// <summary>
+    ///     Uses the same PTR service before and after a saved default change and observes the new
+    ///     reverse zone only once enabled.
+    /// </summary>
     [Fact]
     public async Task AWriteThroughPresetConfigurationFileApplier_MakesTheSameServiceInstanceStartSyncingWithNoRestart()
     {

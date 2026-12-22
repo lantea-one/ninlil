@@ -17,8 +17,10 @@ public sealed class DnssecKeyRepositorySearchTests : IAsyncLifetime
 {
     private readonly RepositorySearchTestHost _testHost = new();
 
+    /// <summary>Starts the repository fixture with an isolated SQLite database.</summary>
     public Task InitializeAsync() => _testHost.InitializeAsync();
 
+    /// <summary>Disposes the repository fixture and removes its temporary store.</summary>
     public Task DisposeAsync() => _testHost.DisposeAsync().AsTask();
 
     /// <summary>
@@ -84,6 +86,10 @@ public sealed class DnssecKeyRepositorySearchTests : IAsyncLifetime
         return targetZoneId;
     }
 
+    /// <summary>
+    ///     Uses the parent identifier to restrict the result and sorts by key role and then
+    ///     creation time.
+    /// </summary>
     [Fact]
     public async Task SearchByZoneIdAsync_ReturnsOnlyTheTargetZonesKeys_OrderedByRoleThenCreatedAt()
     {
@@ -115,6 +121,10 @@ public sealed class DnssecKeyRepositorySearchTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Checks that consecutive pages contain their expected ordered slices without sharing
+    ///     rows.
+    /// </summary>
     [Fact]
     public async Task SearchByZoneIdAsync_Paginated_ReturnsTheCorrectSliceForEachPage()
     {
@@ -140,6 +150,9 @@ public sealed class DnssecKeyRepositorySearchTests : IAsyncLifetime
         Assert.DoesNotContain(thirdPage, key => firstPage.Any(first => first.Id == key.Id));
     }
 
+    /// <summary>
+    ///     Checks the total number of matching seeded rows independently of page size.
+    /// </summary>
     [Fact]
     public async Task CountByZoneIdAsync_ReflectsOnlyTheTargetZonesKeyCount()
     {
@@ -154,6 +167,9 @@ public sealed class DnssecKeyRepositorySearchTests : IAsyncLifetime
         Assert.Equal(5, count);
     }
 
+    /// <summary>
+    ///     Returns no rows when the requested offset falls beyond the seeded result set.
+    /// </summary>
     [Fact]
     public async Task SearchByZoneIdAsync_WithSkipBeyondTheEnd_ReturnsAnEmptyPage()
     {

@@ -36,6 +36,9 @@ public sealed class DynamicUpdateQueryResolverTests : IAsyncLifetime
     private AuthoritativeZoneCache _zoneCache;
     private DynamicUpdateQueryResolver _resolver;
 
+    /// <summary>
+    ///     Prepares cached authoritative zones with different update policies in an isolated store.
+    /// </summary>
     public async Task InitializeAsync()
     {
         HostApplicationBuilder builder = Host.CreateApplicationBuilder();
@@ -77,6 +80,7 @@ public sealed class DynamicUpdateQueryResolverTests : IAsyncLifetime
         );
     }
 
+    /// <summary>Stops the zone cache and releases the test host and database.</summary>
     public async Task DisposeAsync()
     {
         await _zoneCache.StopAsync(CancellationToken.None);
@@ -108,6 +112,7 @@ public sealed class DynamicUpdateQueryResolverTests : IAsyncLifetime
         return resolution.Response.ResponseCode;
     }
 
+    /// <summary>Requires the update message to select exactly one zone.</summary>
     [Fact]
     public async Task TryResolve_WithTwoZoneSectionEntries_ReturnsFormatError()
     {
@@ -117,12 +122,16 @@ public sealed class DynamicUpdateQueryResolverTests : IAsyncLifetime
         );
     }
 
+    /// <summary>Reports a format error when the update omits its zone question.</summary>
     [Fact]
     public async Task TryResolve_WithNoZoneSectionEntry_ReturnsFormatError()
     {
         Assert.Equal(DnsResponseCodeEnum.FormatError, await ResolveAsync());
     }
 
+    /// <summary>
+    ///     Reports that the server is not authoritative when the selected zone is absent.
+    /// </summary>
     [Fact]
     public async Task TryResolve_ForAZoneThisServerDoesNotHost_ReturnsNotAuth()
     {
@@ -132,6 +141,7 @@ public sealed class DynamicUpdateQueryResolverTests : IAsyncLifetime
         );
     }
 
+    /// <summary>Requires the zone question to name the hosted apex exactly.</summary>
     [Fact]
     public async Task TryResolve_ForANameBelowTheApex_ReturnsNotAuth()
     {
@@ -141,6 +151,7 @@ public sealed class DynamicUpdateQueryResolverTests : IAsyncLifetime
         );
     }
 
+    /// <summary>Refuses authority for updates to a zone class other than Internet.</summary>
     [Theory]
     [InlineData(DnsClassEnum.Chaos)]
     [InlineData(DnsClassEnum.Hesiod)]
@@ -163,6 +174,7 @@ public sealed class DynamicUpdateQueryResolverTests : IAsyncLifetime
         );
     }
 
+    /// <summary>Requires the zone question to use the SOA record type.</summary>
     [Fact]
     public async Task TryResolve_ForAZoneSectionThatIsNotAnSoa_ReturnsFormatError()
     {
@@ -179,12 +191,16 @@ public sealed class DynamicUpdateQueryResolverTests : IAsyncLifetime
         );
     }
 
+    /// <summary>Enforces the zone's dynamic-update option.</summary>
     [Fact]
     public async Task TryResolve_ForAZoneWithUpdatesDisabled_ReturnsRefused()
     {
         Assert.Equal(DnsResponseCodeEnum.Refused, await ResolveAsync(Soa(DisabledZone)));
     }
 
+    /// <summary>
+    ///     Requires authenticated update context even when the zone permits updates.
+    /// </summary>
     [Fact]
     public async Task TryResolve_ForAnEnabledZoneWithoutAVerifiedSignature_ReturnsRefused()
     {

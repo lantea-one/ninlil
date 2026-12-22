@@ -49,6 +49,7 @@ public sealed class DynamicUpdateProcessorTests
 
     // ---- Prerequisites (§3.2) ----
 
+    /// <summary>Verifies prerequisite owners must belong to the target zone.</summary>
     [Fact]
     public void CheckPrerequisites_ForAnOwnerOutsideTheZone_ReturnsNotZone()
     {
@@ -61,6 +62,9 @@ public sealed class DynamicUpdateProcessorTests
         Assert.Equal(DnsResponseCodeEnum.NotZone, result);
     }
 
+    /// <summary>
+    ///     Requires a zero TTL on prerequisite records before checking their conditions.
+    /// </summary>
     [Fact]
     public void CheckPrerequisites_WithANonZeroTtl_ReturnsFormatError()
     {
@@ -73,6 +77,7 @@ public sealed class DynamicUpdateProcessorTests
         Assert.Equal(DnsResponseCodeEnum.FormatError, result);
     }
 
+    /// <summary>Requires empty prerequisite data for the class ANY form.</summary>
     [Fact]
     public void CheckPrerequisites_ForClassAnyWithRdata_ReturnsFormatError()
     {
@@ -85,6 +90,7 @@ public sealed class DynamicUpdateProcessorTests
         Assert.Equal(DnsResponseCodeEnum.FormatError, result);
     }
 
+    /// <summary>Rejects a prerequisite class that has no dynamic-update meaning.</summary>
     [Fact]
     public void CheckPrerequisites_ForClassChaos_ReturnsFormatError()
     {
@@ -97,6 +103,9 @@ public sealed class DynamicUpdateProcessorTests
         Assert.Equal(DnsResponseCodeEnum.FormatError, result);
     }
 
+    /// <summary>
+    ///     Checks the shape of every prerequisite before returning a failed prerequisite condition.
+    /// </summary>
     [Fact]
     public void CheckPrerequisites_ForAMalformedPrerequisiteAfterAFailingOne_ReturnsFormatError()
     {
@@ -113,6 +122,9 @@ public sealed class DynamicUpdateProcessorTests
         Assert.Equal(DnsResponseCodeEnum.FormatError, result);
     }
 
+    /// <summary>
+    ///     Reports NXDOMAIN when a prerequisite requires an owner that the zone lacks.
+    /// </summary>
     [Fact]
     public void CheckPrerequisites_ForANameThatDoesNotExist_ReturnsNxDomain()
     {
@@ -125,6 +137,9 @@ public sealed class DynamicUpdateProcessorTests
         Assert.Equal(DnsResponseCodeEnum.NxDomain, result);
     }
 
+    /// <summary>
+    ///     Recognizes the requested RRset values when they exactly match the stored set.
+    /// </summary>
     [Fact]
     public void CheckPrerequisites_ForAnExistingRrsetAndExactValues_ReturnsNoError()
     {
@@ -145,12 +160,16 @@ public sealed class DynamicUpdateProcessorTests
     private static DnsResponseCodeEnum Prescan(params DnsResourceRecord[] updates) =>
         DynamicUpdateProcessor.PrescanUpdateSection(updates, DnsClassEnum.Internet, Apex);
 
+    /// <summary>Rejects updates whose owners lie outside the requested zone.</summary>
     [Fact]
     public void PrescanUpdateSection_ForAnOwnerOutsideTheZone_ReturnsNotZone()
     {
         Assert.Equal(DnsResponseCodeEnum.NotZone, Prescan(A("host.other.test.", 1)));
     }
 
+    /// <summary>
+    ///     Enforces a DNS label boundary when determining whether an owner belongs to the zone.
+    /// </summary>
     [Fact]
     public void PrescanUpdateSection_ForAnOwnerWhoseNameEndsLikeTheApexButIsAnotherZone_ReturnsNotZone()
     {
@@ -158,6 +177,10 @@ public sealed class DynamicUpdateProcessorTests
         Assert.Equal(DnsResponseCodeEnum.NotZone, Prescan(A("notexample.", 1)));
     }
 
+    /// <summary>
+    ///     Refuses an addition whose type selects all records instead of naming a concrete record
+    ///     type.
+    /// </summary>
     [Fact]
     public void PrescanUpdateSection_ForAnAddOfTypeAny_ReturnsFormatError()
     {
@@ -175,6 +198,7 @@ public sealed class DynamicUpdateProcessorTests
         );
     }
 
+    /// <summary>Requires a zero TTL for a class ANY deletion.</summary>
     [Fact]
     public void PrescanUpdateSection_ForAClassAnyDeleteWithTtl_ReturnsFormatError()
     {
@@ -184,6 +208,9 @@ public sealed class DynamicUpdateProcessorTests
         );
     }
 
+    /// <summary>
+    ///     Requires a concrete record type when deleting a specific value with class NONE.
+    /// </summary>
     [Fact]
     public void PrescanUpdateSection_ForAClassNoneDeleteOfTypeAny_ReturnsFormatError()
     {
@@ -193,6 +220,7 @@ public sealed class DynamicUpdateProcessorTests
         );
     }
 
+    /// <summary>Excludes meta types from each tested update operation.</summary>
     [Theory]
     [InlineData(251)]
     [InlineData(252)]
@@ -216,6 +244,9 @@ public sealed class DynamicUpdateProcessorTests
         );
     }
 
+    /// <summary>
+    ///     Supports deleting every RRset at an owner with the required class ANY form.
+    /// </summary>
     [Fact]
     public void PrescanUpdateSection_ForAClassAnyDeleteOfAllRrsetsAtAName_ReturnsNoError()
     {
@@ -225,6 +256,9 @@ public sealed class DynamicUpdateProcessorTests
         );
     }
 
+    /// <summary>
+    ///     Refuses a record whose class cannot represent any supported update operation.
+    /// </summary>
     [Fact]
     public void PrescanUpdateSection_ForAnUnknownClass_ReturnsFormatError()
     {
@@ -238,6 +272,10 @@ public sealed class DynamicUpdateProcessorTests
 
     // ---- Apply (§3.4.2) ----
 
+    /// <summary>
+    ///     Leaves existing address data intact when an update tries to add a CNAME at the same
+    ///     owner.
+    /// </summary>
     [Fact]
     public void ComputeDiff_AddingACnameAtANameWithAnA_IsIgnored()
     {
@@ -250,6 +288,9 @@ public sealed class DynamicUpdateProcessorTests
         Assert.Empty(remove);
     }
 
+    /// <summary>
+    ///     Keeps the existing CNAME as the sole data when an address addition would conflict.
+    /// </summary>
     [Fact]
     public void ComputeDiff_AddingAnAAtACnameName_IsIgnored()
     {
@@ -262,6 +303,9 @@ public sealed class DynamicUpdateProcessorTests
         Assert.Empty(remove);
     }
 
+    /// <summary>
+    ///     Replaces the old alias with the newly supplied target at the same owner.
+    /// </summary>
     [Fact]
     public void ComputeDiff_AddingASecondCname_ReplacesTheFirst()
     {
@@ -276,6 +320,9 @@ public sealed class DynamicUpdateProcessorTests
         Assert.Contains("first", removed.DataJson);
     }
 
+    /// <summary>
+    ///     Updates the TTL of matching address data without creating a second independent record.
+    /// </summary>
     [Fact]
     public void ComputeDiff_AddingTheSameAWithANewTtl_LeavesOneRecordWithTheNewTtl()
     {
@@ -297,6 +344,9 @@ public sealed class DynamicUpdateProcessorTests
         Assert.Equal(300u, Assert.Single(add).TimeToLiveSeconds);
     }
 
+    /// <summary>
+    ///     Keeps one address entry with the final TTL when the same record occurs twice.
+    /// </summary>
     [Fact]
     public void ComputeDiff_AddingTheSameATwiceInOneUpdate_YieldsOneRecordWithTheLastTtl()
     {
@@ -309,6 +359,7 @@ public sealed class DynamicUpdateProcessorTests
         Assert.Equal(300u, Assert.Single(add).TimeToLiveSeconds);
     }
 
+    /// <summary>Creates no additions or removals for an identical address and TTL.</summary>
     [Fact]
     public void ComputeDiff_AddingTheSameAWithTheSameTtl_ChangesNothing()
     {
@@ -321,6 +372,7 @@ public sealed class DynamicUpdateProcessorTests
         Assert.Empty(remove);
     }
 
+    /// <summary>Protects apex NS data from a class ANY NS RRset delete.</summary>
     [Fact]
     public void ComputeDiff_ClassAnyTypeNsAtTheApex_KeepsTheApexNs()
     {
@@ -334,6 +386,7 @@ public sealed class DynamicUpdateProcessorTests
         Assert.Empty(remove);
     }
 
+    /// <summary>Protects the final apex name server from a value-specific delete.</summary>
     [Fact]
     public void ComputeDiff_ClassNoneDeletingTheLastApexNs_KeepsIt()
     {
@@ -354,6 +407,7 @@ public sealed class DynamicUpdateProcessorTests
         Assert.Empty(remove);
     }
 
+    /// <summary>Allows deletion of a single apex server when another remains.</summary>
     [Fact]
     public void ComputeDiff_ClassNoneDeletingOneOfTwoApexNs_RemovesIt()
     {
@@ -375,6 +429,9 @@ public sealed class DynamicUpdateProcessorTests
         Assert.Contains("ns1", Assert.Single(remove).DataJson);
     }
 
+    /// <summary>
+    ///     Retains the apex name servers while removing ordinary data during an owner-wide delete.
+    /// </summary>
     [Fact]
     public void ComputeDiff_ClassAnyTypeAnyAtTheApex_KeepsNsButRemovesOtherData()
     {

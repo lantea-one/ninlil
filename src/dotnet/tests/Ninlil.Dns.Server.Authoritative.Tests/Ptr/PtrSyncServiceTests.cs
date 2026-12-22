@@ -38,6 +38,10 @@ public sealed class PtrSyncServiceTests : IAsyncLifetime
     private IRecordRepository _recordRepository;
     private IUnitOfWork _unitOfWork;
 
+    /// <summary>
+    ///     Constructs the PTR reconciliation host and seeds the fixture's storage in a dedicated
+    ///     scope.
+    /// </summary>
     public async Task InitializeAsync()
     {
         _host = BuildHost();
@@ -70,6 +74,7 @@ public sealed class PtrSyncServiceTests : IAsyncLifetime
         return builder.Build();
     }
 
+    /// <summary>Releases the test host and removes its private database.</summary>
     public Task DisposeAsync()
     {
         _host.Dispose();
@@ -186,6 +191,9 @@ public sealed class PtrSyncServiceTests : IAsyncLifetime
         return recordId;
     }
 
+    /// <summary>
+    ///     Creates a missing primary reverse zone and inserts its managed PTR record.
+    /// </summary>
     [Fact]
     public async Task ReconcileAutoCreatesTheReverseZoneAndAddsTheMatchingPtrRecord()
     {
@@ -224,6 +232,9 @@ public sealed class PtrSyncServiceTests : IAsyncLifetime
         Assert.Single(soaRecords);
     }
 
+    /// <summary>
+    ///     Adds the managed PTR to the existing primary reverse zone without replacing the zone.
+    /// </summary>
     [Fact]
     public async Task ReconcileReusesAnAlreadyExistingLocalPrimaryReverseZoneRatherThanDuplicatingIt()
     {
@@ -257,6 +268,10 @@ public sealed class PtrSyncServiceTests : IAsyncLifetime
         Assert.Single(ptrRecords);
     }
 
+    /// <summary>
+    ///     Avoids writing a generated record into a reverse zone type that cannot be updated
+    ///     locally.
+    /// </summary>
     [Theory]
     [InlineData(ZoneTypeEnum.Secondary)]
     [InlineData(ZoneTypeEnum.Stub)]
@@ -296,6 +311,10 @@ public sealed class PtrSyncServiceTests : IAsyncLifetime
         Assert.Empty(recordsInThatZone);
     }
 
+    /// <summary>
+    ///     Moves the managed PTR from the old owner to the new owner when the forward address
+    ///     changes.
+    /// </summary>
     [Fact]
     public async Task UpdatingTheAddressRemovesTheOldPtrAndAddsTheNewOne()
     {
@@ -350,6 +369,7 @@ public sealed class PtrSyncServiceTests : IAsyncLifetime
         Assert.Single(newOwnerRecords);
     }
 
+    /// <summary>Removes the managed PTR when its matching forward record is deleted.</summary>
     [Fact]
     public async Task DeletingTheARecordRemovesTheMatchingPtrRecord()
     {
@@ -389,6 +409,9 @@ public sealed class PtrSyncServiceTests : IAsyncLifetime
         Assert.Empty(ptrRecordsAfterDelete);
     }
 
+    /// <summary>
+    ///     Preserves a manually added PTR whose provenance does not mark it as managed.
+    /// </summary>
     [Fact]
     public async Task ReconcileNeverTouchesAnOperatorAddedPtrRecordWithNoProvenanceMarker()
     {
@@ -450,6 +473,10 @@ public sealed class PtrSyncServiceTests : IAsyncLifetime
         Assert.Single(managedRecords);
     }
 
+    /// <summary>
+    ///     Leaves the reverse zone absent when the forward zone type is ineligible despite its
+    ///     per-zone setting.
+    /// </summary>
     [Theory]
     [InlineData(ZoneTypeEnum.Secondary)]
     [InlineData(ZoneTypeEnum.CloudSecondary)]
@@ -481,6 +508,10 @@ public sealed class PtrSyncServiceTests : IAsyncLifetime
         Assert.Null(await _zoneRepository.FindByNameAsync("in-addr.arpa"));
     }
 
+    /// <summary>
+    ///     Requires either an explicit PTR setting or an enabled global default before
+    ///     provisioning.
+    /// </summary>
     [Fact]
     public async Task ReconcileDoesNothingWhenAutoManagePtrRecordsIsUnsetAndTheGlobalDefaultIsOff()
     {
@@ -494,6 +525,7 @@ public sealed class PtrSyncServiceTests : IAsyncLifetime
         Assert.Null(await _zoneRepository.FindByNameAsync("2.0.192.in-addr.arpa"));
     }
 
+    /// <summary>Keeps disabled forward addresses from creating reverse zones.</summary>
     [Fact]
     public async Task ReconcileSkipsADisabledARecordEntirely()
     {
@@ -514,6 +546,9 @@ public sealed class PtrSyncServiceTests : IAsyncLifetime
         Assert.Null(await _zoneRepository.FindByNameAsync("2.0.192.in-addr.arpa"));
     }
 
+    /// <summary>
+    ///     Creates the classless PTR and its parent delegation CNAME and reports both additions.
+    /// </summary>
     [Fact]
     public async Task ReconcileForAClasslessZoneCreatesBothThePtrRecordAndTheDelegationCname()
     {
@@ -571,6 +606,9 @@ public sealed class PtrSyncServiceTests : IAsyncLifetime
         Assert.Equal("5.0/25.2.0.192.in-addr.arpa.", cnameData.Target.ToString());
     }
 
+    /// <summary>
+    ///     Removes both managed classless records when the corresponding forward record is gone.
+    /// </summary>
     [Fact]
     public async Task RemovingTheARecordOfAClasslessZoneRemovesBothThePtrAndTheDelegationCname()
     {
@@ -631,6 +669,7 @@ public sealed class PtrSyncServiceTests : IAsyncLifetime
         );
     }
 
+    /// <summary>Keeps an existing delegation parent and adds the CNAME to that zone.</summary>
     [Fact]
     public async Task ReconcileReusesAnAlreadyExistingParentZoneForTheDelegationCname()
     {
@@ -670,6 +709,9 @@ public sealed class PtrSyncServiceTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Explains the skip for an ineligible forward zone and reports no record mutations.
+    /// </summary>
     [Fact]
     public async Task ReconcileForAnIneligibleForwardZoneTypeReportsSkippedWithAReason()
     {
@@ -694,6 +736,7 @@ public sealed class PtrSyncServiceTests : IAsyncLifetime
         Assert.Equal(0, result.RecordsRemoved);
     }
 
+    /// <summary>Reports a disabled zone as skipped with a reason.</summary>
     [Fact]
     public async Task ReconcileForADisabledZoneReportsSkippedWithAReason()
     {
@@ -708,6 +751,7 @@ public sealed class PtrSyncServiceTests : IAsyncLifetime
         Assert.NotNull(result.SkipReason);
     }
 
+    /// <summary>Reports a missing zone as skipped with a reason.</summary>
     [Fact]
     public async Task ReconcileForAMissingZoneReportsSkippedWithAReason()
     {
@@ -717,6 +761,9 @@ public sealed class PtrSyncServiceTests : IAsyncLifetime
         Assert.NotNull(result.SkipReason);
     }
 
+    /// <summary>
+    ///     Returns a successful zero-change result when reconciliation already agrees with storage.
+    /// </summary>
     [Fact]
     public async Task ReconcileWithNothingToChangeReportsNotSkippedWithZeroCounts()
     {
@@ -1027,6 +1074,9 @@ public sealed class PtrSyncServiceTests : IAsyncLifetime
         Assert.Single(ptrs, record => record.ManagedByFeature == null);
     }
 
+    /// <summary>
+    ///     Admits Primary and Cloud Primary zones and excludes the other supported zone types.
+    /// </summary>
     [Fact]
     public void IsEligibleZoneTypeMatchesExactlyPrimaryAndCloudPrimary()
     {
@@ -1072,6 +1122,10 @@ public sealed class PtrSyncServiceTests : IAsyncLifetime
         IServiceScopeFactory scopeFactory
     ) : IZoneUpdateService
     {
+        /// <summary>
+        ///     Uses a separate scope to remove the armed records before forwarding the edit, so the
+        ///     writer encounters the lost removal race.
+        /// </summary>
         public async Task ApplyChangesAsync(
             Guid zoneId,
             IReadOnlyList<RecordEntity> recordsToAdd,
@@ -1104,12 +1158,14 @@ public sealed class PtrSyncServiceTests : IAsyncLifetime
             );
         }
 
+        /// <summary>Passes initial zone record creation to the underlying writer.</summary>
         public Task BootstrapZoneAsync(
             Guid zoneId,
             IReadOnlyList<RecordEntity> records,
             CancellationToken stoppingToken = default
         ) => inner.BootstrapZoneAsync(zoneId, records, stoppingToken);
 
+        /// <summary>Passes a single record edit to the underlying writer.</summary>
         public Task ApplyRecordEditAsync(
             Guid zoneId,
             Guid recordId,
@@ -1117,6 +1173,7 @@ public sealed class PtrSyncServiceTests : IAsyncLifetime
             CancellationToken stoppingToken = default
         ) => inner.ApplyRecordEditAsync(zoneId, recordId, applyEdit, stoppingToken);
 
+        /// <summary>Delegates DNSSEC serial changes to the underlying writer.</summary>
         public Task BumpSerialForDnssecResignAsync(
             Guid zoneId,
             CancellationToken stoppingToken = default
@@ -1131,6 +1188,7 @@ public sealed class PtrSyncServiceTests : IAsyncLifetime
     /// </summary>
     private sealed class NoOpEventPublisher : IDnsServerEventPublisher
     {
+        /// <summary>Accepts change events without publishing them outside the fixture.</summary>
         public void Publish(IDnsServerEvent domainEvent) { }
     }
 }

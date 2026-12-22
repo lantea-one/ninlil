@@ -59,6 +59,10 @@ public sealed class SecondaryZoneDnssecTransferCacheTests : IAsyncLifetime
     private Guid _zoneId;
     private string _keyName;
 
+    /// <summary>
+    ///     Starts primary and secondary fixtures with a shared transfer key so the secondary can
+    ///     load signed data.
+    /// </summary>
     public async Task InitializeAsync()
     {
         _zoneId = Guid.NewGuid();
@@ -76,6 +80,7 @@ public sealed class SecondaryZoneDnssecTransferCacheTests : IAsyncLifetime
         await _primaryHost.StartAsync();
     }
 
+    /// <summary>Stops both transfer hosts and releases their associated resources.</summary>
     public async Task DisposeAsync()
     {
         await _primaryHost.StopAsync();

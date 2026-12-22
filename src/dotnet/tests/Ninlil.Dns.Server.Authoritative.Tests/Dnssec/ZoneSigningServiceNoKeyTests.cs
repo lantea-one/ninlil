@@ -41,6 +41,10 @@ public sealed class ZoneSigningServiceNoKeyTests
             await keyManagement.RetireKeyAsync(key.Id);
     }
 
+    /// <summary>
+    ///     Publishes unsigned data after the last key is removed while keeping the zone present in
+    ///     the cache.
+    /// </summary>
     [Fact]
     public async Task Reload_AfterEveryKeyIsRemoved_ServesTheZoneUnsignedAndKeepsItListed()
     {
@@ -61,6 +65,7 @@ public sealed class ZoneSigningServiceNoKeyTests
         Assert.Contains(zoneId, cache.CachedZoneIds);
     }
 
+    /// <summary>Returns no signed snapshot when the zone has no key material.</summary>
     [Fact]
     public async Task SignZoneAsync_WithNoKeyAtAll_ReturnsNull()
     {
@@ -79,6 +84,7 @@ public sealed class ZoneSigningServiceNoKeyTests
         Assert.Null(await signingService.SignZoneAsync(zoneId));
     }
 
+    /// <summary>Rebuilds the unsigned zone as signed after a key becomes available.</summary>
     [Fact]
     public async Task Reload_AfterAKeyIsAddedToAZoneWithNoKey_ServesTheZoneSigned()
     {

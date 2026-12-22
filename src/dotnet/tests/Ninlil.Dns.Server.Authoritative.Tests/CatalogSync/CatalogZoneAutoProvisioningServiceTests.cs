@@ -39,6 +39,9 @@ public sealed class CatalogZoneAutoProvisioningServiceTests : IAsyncLifetime
     private RecordingEventPublisher _eventPublisher;
     private RecordingRefreshTrigger _refreshTrigger;
 
+    /// <summary>
+    ///     Builds the catalog provisioning host and prepares a private SQLite store.
+    /// </summary>
     public async Task InitializeAsync()
     {
         HostApplicationBuilder builder = Host.CreateApplicationBuilder();
@@ -59,6 +62,7 @@ public sealed class CatalogZoneAutoProvisioningServiceTests : IAsyncLifetime
         _refreshTrigger = new RecordingRefreshTrigger();
     }
 
+    /// <summary>Disposes the catalog test host and its temporary database.</summary>
     public Task DisposeAsync()
     {
         _host.Dispose();
@@ -181,6 +185,10 @@ public sealed class CatalogZoneAutoProvisioningServiceTests : IAsyncLifetime
         await _unitOfWork.SaveChangesAsync();
     }
 
+    /// <summary>
+    ///     Creates a secondary linked to the catalog for a previously unprovisioned member and
+    ///     requests its refresh.
+    /// </summary>
     [Fact]
     public async Task ReconcileProvisionsARealSecondaryZoneForEachNewlyListedMember()
     {
@@ -204,6 +212,10 @@ public sealed class CatalogZoneAutoProvisioningServiceTests : IAsyncLifetime
         Assert.Contains(provisioned.Id, _refreshTrigger.RequestedZoneIds);
     }
 
+    /// <summary>
+    ///     Removes the provisioned secondary when the catalog drops its member record and publishes
+    ///     the change.
+    /// </summary>
     [Fact]
     public async Task ReconcileDeprovisionsAZoneTheCatalogNoLongerLists()
     {
@@ -233,6 +245,10 @@ public sealed class CatalogZoneAutoProvisioningServiceTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Leaves an operator's pre-existing primary untouched when a catalog member has the same
+    ///     name.
+    /// </summary>
     [Fact]
     public async Task ReconcileNeverOverwritesAPreexistingUnrelatedZoneWithTheSameName()
     {
@@ -265,6 +281,9 @@ public sealed class CatalogZoneAutoProvisioningServiceTests : IAsyncLifetime
         Assert.Null(onlyZone.MemberOfCatalogZoneId);
     }
 
+    /// <summary>
+    ///     Performs no provisioning or refresh request when the input is not a secondary catalog.
+    /// </summary>
     [Fact]
     public async Task ReconcileIsANoOpForAZoneThatIsNotItselfASecondaryCatalog()
     {
@@ -286,6 +305,9 @@ public sealed class CatalogZoneAutoProvisioningServiceTests : IAsyncLifetime
         Assert.Empty(_eventPublisher.Published);
     }
 
+    /// <summary>
+    ///     Keeps the first provisioned member without duplicating it or requesting another refresh.
+    /// </summary>
     [Fact]
     public async Task ReconcileRunningTwiceWithNoChangeDoesNothingTheSecondTime()
     {
@@ -314,8 +336,14 @@ public sealed class CatalogZoneAutoProvisioningServiceTests : IAsyncLifetime
     /// </summary>
     private sealed class RecordingRefreshTrigger : ISecondaryZoneRefreshTrigger
     {
+        /// <summary>
+        ///     Records the zone identifiers for which reconciliation requests immediate refresh.
+        /// </summary>
         public List<Guid> RequestedZoneIds { get; } = [];
 
+        /// <summary>
+        ///     Adds the requested zone identifier without kicking off a background refresh.
+        /// </summary>
         public void RequestImmediateRefresh(Guid zoneId) => RequestedZoneIds.Add(zoneId);
     }
 }

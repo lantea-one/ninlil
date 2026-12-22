@@ -18,8 +18,10 @@ public sealed class DnsRewriteRepositorySearchTests : IAsyncLifetime
 {
     private readonly RepositorySearchTestHost _testHost = new();
 
+    /// <summary>Starts the repository fixture with an isolated SQLite database.</summary>
     public Task InitializeAsync() => _testHost.InitializeAsync();
 
+    /// <summary>Disposes the repository fixture and removes its temporary store.</summary>
     public Task DisposeAsync() => _testHost.DisposeAsync().AsTask();
 
     /// <summary>
@@ -60,6 +62,10 @@ public sealed class DnsRewriteRepositorySearchTests : IAsyncLifetime
         await unitOfWork.SaveChangesAsync();
     }
 
+    /// <summary>
+    ///     Uses domain with creation time as the tie breaker to order the result independently of
+    ///     insert order.
+    /// </summary>
     [Fact]
     public async Task SearchAsync_ReturnsEveryRewriteOrderedByDomainThenCreatedAt()
     {
@@ -88,6 +94,10 @@ public sealed class DnsRewriteRepositorySearchTests : IAsyncLifetime
         Assert.True(results[1].CreatedAtUtc < results[2].CreatedAtUtc);
     }
 
+    /// <summary>
+    ///     Checks that consecutive pages contain their expected ordered slices without sharing
+    ///     rows.
+    /// </summary>
     [Fact]
     public async Task SearchAsync_Paginated_ReturnsTheCorrectSliceForEachPage()
     {
@@ -105,6 +115,9 @@ public sealed class DnsRewriteRepositorySearchTests : IAsyncLifetime
         Assert.DoesNotContain(thirdPage, rewrite => firstPage.Any(first => first.Id == rewrite.Id));
     }
 
+    /// <summary>
+    ///     Checks the total number of matching seeded rows independently of page size.
+    /// </summary>
     [Fact]
     public async Task CountAsync_ReflectsTheFullRewriteCountRegardlessOfPageSize()
     {
@@ -121,6 +134,9 @@ public sealed class DnsRewriteRepositorySearchTests : IAsyncLifetime
         Assert.Equal(2, onePage.Count);
     }
 
+    /// <summary>
+    ///     Returns no rows when the requested offset falls beyond the seeded result set.
+    /// </summary>
     [Fact]
     public async Task SearchAsync_WithSkipBeyondTheEnd_ReturnsAnEmptyPage()
     {

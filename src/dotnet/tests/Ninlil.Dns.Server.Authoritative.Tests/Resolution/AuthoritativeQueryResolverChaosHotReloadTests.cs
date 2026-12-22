@@ -26,6 +26,10 @@ namespace Ninlil.Dns.Server.Authoritative.Tests.Resolution;
 /// </summary>
 public sealed class AuthoritativeQueryResolverChaosHotReloadTests
 {
+    /// <summary>
+    ///     Shows the existing resolver begins handling CHAOS version queries once the live switch
+    ///     is enabled.
+    /// </summary>
     [Fact]
     public async Task AWriteThroughPresetConfigurationFileApplier_MakesTheSameResolverInstanceAnswerChaosQueries_WithNoRestart()
     {

@@ -23,8 +23,15 @@ public class TlsZoneTransferClientTests
 {
     private static readonly DnsName Zone = DnsName.Parse("example.test.");
 
+    /// <summary>
+    ///     Supplies the TSIG dependency for an unsigned transfer fixture and fails if the test
+    ///     invokes a signed path.
+    /// </summary>
     private sealed class NoOpTsigService : ITsigService
     {
+        /// <summary>
+        ///     Fails if an unsigned test unexpectedly asks the fixture to sign a request.
+        /// </summary>
         public Task<DnsMessage> SignAsync(
             DnsMessage message,
             string keyName,
@@ -32,6 +39,7 @@ public class TlsZoneTransferClientTests
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException("Not exercised -- this test uses no TSIG key.");
 
+        /// <summary>Fails if the test uses the authenticated error-response path.</summary>
         public Task<DnsMessage> SignErrorResponseAsync(
             DnsMessage response,
             DnsTsigOptions requestTsig,
@@ -39,6 +47,7 @@ public class TlsZoneTransferClientTests
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException("Not exercised -- this test uses no TSIG key.");
 
+        /// <summary>Fails if the fixture is asked to verify an incoming signed request.</summary>
         public Task<TsigVerificationResult> VerifyAsync(
             byte[] rawMessage,
             int tsigRecordStartOffset,
@@ -46,6 +55,9 @@ public class TlsZoneTransferClientTests
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException("Not exercised -- this test uses no TSIG key.");
 
+        /// <summary>
+        ///     Fails if the fixture is asked to sign the opening transfer response.
+        /// </summary>
         public Task<DnsMessage> SignResponseAsync(
             DnsMessage message,
             string keyName,
@@ -54,6 +66,9 @@ public class TlsZoneTransferClientTests
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException("Not exercised -- this test uses no TSIG key.");
 
+        /// <summary>
+        ///     Fails if the fixture is asked to sign a later frame in an authenticated transfer.
+        /// </summary>
         public Task<DnsMessage> SignContinuationAsync(
             DnsMessage message,
             string keyName,
@@ -62,6 +77,9 @@ public class TlsZoneTransferClientTests
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException("Not exercised -- this test uses no TSIG key.");
 
+        /// <summary>
+        ///     Fails if verification of an authenticated opening response becomes necessary.
+        /// </summary>
         public Task<TsigVerificationResult> VerifyResponseAsync(
             byte[] rawMessage,
             int tsigRecordStartOffset,
@@ -71,6 +89,7 @@ public class TlsZoneTransferClientTests
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException("Not exercised -- this test uses no TSIG key.");
 
+        /// <summary>Fails if verification of a signed continuation becomes necessary.</summary>
         public Task<TsigVerificationResult> VerifyContinuationAsync(
             byte[] rawMessage,
             int tsigRecordStartOffset,
@@ -159,6 +178,10 @@ public class TlsZoneTransferClientTests
         Assert.Equal(0, plainPort.Available);
     }
 
+    /// <summary>
+    ///     Exercises serial lookup and zone transfer over the configured TLS endpoint and confirms
+    ///     the plain DNS endpoint receives no request.
+    /// </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

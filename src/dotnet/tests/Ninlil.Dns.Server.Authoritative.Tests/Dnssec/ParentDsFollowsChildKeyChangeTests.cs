@@ -194,6 +194,10 @@ public sealed class ParentDsFollowsChildKeyChangeTests
         Assert.Equal(serial, await ReadSerialAsync(host, parentId));
     }
 
+    /// <summary>
+    ///     Checks that adding a child KSK updates the parent's signed DS set while retaining the
+    ///     existing entry.
+    /// </summary>
     [Fact]
     public async Task CreatingAKskInTheChild_AddsItsDsToTheSignedParent()
     {
@@ -211,6 +215,10 @@ public sealed class ParentDsFollowsChildKeyChangeTests
         AssertDsRrsetIsSigned(cache.GetSignedData(parentId));
     }
 
+    /// <summary>
+    ///     Rebuilds the parent snapshot after removing one child key and keeps the DS for the
+    ///     remaining key.
+    /// </summary>
     [Fact]
     public async Task RemovingAKskFromTheChild_RemovesItsDsFromTheSignedParent()
     {
@@ -235,6 +243,7 @@ public sealed class ParentDsFollowsChildKeyChangeTests
         AssertDsRrsetIsSigned(cache.GetSignedData(parentId));
     }
 
+    /// <summary>Removes the last generated DS when the child has no remaining KSK.</summary>
     [Fact]
     public async Task RemovingTheLastKskFromTheChild_LeavesTheSignedParentWithoutADs()
     {
@@ -254,6 +263,7 @@ public sealed class ParentDsFollowsChildKeyChangeTests
         await WaitForDsKeyTagsAsync(host, parentId, list => list.Count == 0);
     }
 
+    /// <summary>Evicts the generated DS from the parent when the child stops signing.</summary>
     [Fact]
     public async Task UnsigningTheChild_RemovesItsDsFromTheSignedParent()
     {
@@ -338,6 +348,10 @@ public sealed class ParentDsFollowsChildKeyChangeTests
         Assert.True(await ReadSerialAsync(host, parentId) > before);
     }
 
+    /// <summary>
+    ///     Refreshes the parent delegation after removal of the signed child and drops the
+    ///     generated DS.
+    /// </summary>
     [Fact]
     public async Task DeletingTheSignedChild_RemovesItsDsFromTheSignedParent()
     {

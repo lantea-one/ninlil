@@ -26,6 +26,9 @@ public sealed class ClusterPeerAddressResolverTests : IAsyncLifetime
     private IClusterNodeRepository _clusterNodeRepository;
     private IUnitOfWork _unitOfWork;
 
+    /// <summary>
+    ///     Starts the resolver fixture with a private cluster peer repository backed by SQLite.
+    /// </summary>
     public async Task InitializeAsync()
     {
         HostApplicationBuilder builder = Host.CreateApplicationBuilder();
@@ -42,6 +45,7 @@ public sealed class ClusterPeerAddressResolverTests : IAsyncLifetime
         _unitOfWork = _host.Services.GetRequiredService<IUnitOfWork>();
     }
 
+    /// <summary>Disposes the fixture host and removes its temporary database.</summary>
     public Task DisposeAsync()
     {
         _host.Dispose();
@@ -76,6 +80,7 @@ public sealed class ClusterPeerAddressResolverTests : IAsyncLifetime
         await _unitOfWork.SaveChangesAsync();
     }
 
+    /// <summary>Returns no notification targets when the peer store is empty.</summary>
     [Fact]
     public async Task ReturnsAnEmptyListWhenNoPeersAreRegisteredAtAll()
     {
@@ -84,6 +89,7 @@ public sealed class ClusterPeerAddressResolverTests : IAsyncLifetime
         Assert.Empty(addresses);
     }
 
+    /// <summary>Uses an IP literal as the notification address without a DNS lookup.</summary>
     [Fact]
     public async Task ResolvesAnIpLiteralHostDirectly()
     {
@@ -94,6 +100,7 @@ public sealed class ClusterPeerAddressResolverTests : IAsyncLifetime
         Assert.Equal(["203.0.113.7"], addresses);
     }
 
+    /// <summary>Keeps an unhealthy peer from becoming a notification target.</summary>
     [Theory]
     [InlineData(ClusterNodeStatusEnum.Joining)]
     [InlineData(ClusterNodeStatusEnum.Unreachable)]
@@ -106,6 +113,10 @@ public sealed class ClusterPeerAddressResolverTests : IAsyncLifetime
         Assert.Empty(addresses);
     }
 
+    /// <summary>
+    ///     Includes the healthy peer addresses and excludes the unhealthy peer from the same
+    ///     inventory.
+    /// </summary>
     [Fact]
     public async Task ReturnsEveryHealthyPeerAndSkipsUnhealthyOnesInTheSameCall()
     {

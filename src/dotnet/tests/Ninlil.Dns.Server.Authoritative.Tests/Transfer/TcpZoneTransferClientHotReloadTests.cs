@@ -25,8 +25,16 @@ namespace Ninlil.Dns.Server.Authoritative.Tests.Transfer;
 /// </summary>
 public sealed class TcpZoneTransferClientHotReloadTests
 {
+    /// <summary>
+    ///     Provides the hot-reload fixture's TSIG dependency without engaging signature
+    ///     verification.
+    /// </summary>
     private sealed class NoOpTsigService : ITsigService
     {
+        /// <summary>
+        ///     Passes the query through unchanged because the fixture checks endpoint selection
+        ///     only.
+        /// </summary>
         public Task<DnsMessage> SignAsync(
             DnsMessage message,
             string keyName,
@@ -34,6 +42,7 @@ public sealed class TcpZoneTransferClientHotReloadTests
             CancellationToken stoppingToken = default
         ) => Task.FromResult(message);
 
+        /// <summary>Fails if the test uses the authenticated error-response path.</summary>
         public Task<DnsMessage> SignErrorResponseAsync(
             DnsMessage response,
             DnsTsigOptions requestTsig,
@@ -41,6 +50,7 @@ public sealed class TcpZoneTransferClientHotReloadTests
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException();
 
+        /// <summary>Fails if the fixture is asked to verify an incoming signed request.</summary>
         public Task<TsigVerificationResult> VerifyAsync(
             byte[] rawMessage,
             int tsigRecordStartOffset,
@@ -48,6 +58,9 @@ public sealed class TcpZoneTransferClientHotReloadTests
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException();
 
+        /// <summary>
+        ///     Fails if the fixture is asked to sign the opening transfer response.
+        /// </summary>
         public Task<DnsMessage> SignResponseAsync(
             DnsMessage message,
             string keyName,
@@ -56,6 +69,9 @@ public sealed class TcpZoneTransferClientHotReloadTests
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException();
 
+        /// <summary>
+        ///     Fails if the fixture is asked to sign a later frame in an authenticated transfer.
+        /// </summary>
         public Task<DnsMessage> SignContinuationAsync(
             DnsMessage message,
             string keyName,
@@ -64,6 +80,9 @@ public sealed class TcpZoneTransferClientHotReloadTests
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException();
 
+        /// <summary>
+        ///     Fails if verification of an authenticated opening response becomes necessary.
+        /// </summary>
         public Task<TsigVerificationResult> VerifyResponseAsync(
             byte[] rawMessage,
             int tsigRecordStartOffset,
@@ -73,6 +92,7 @@ public sealed class TcpZoneTransferClientHotReloadTests
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException();
 
+        /// <summary>Fails if verification of a signed continuation becomes necessary.</summary>
         public Task<TsigVerificationResult> VerifyContinuationAsync(
             byte[] rawMessage,
             int tsigRecordStartOffset,
@@ -84,6 +104,10 @@ public sealed class TcpZoneTransferClientHotReloadTests
         ) => throw new NotSupportedException();
     }
 
+    /// <summary>
+    ///     Checks that the same client receives the second primary's serial after the live port
+    ///     change.
+    /// </summary>
     [Fact]
     public async Task AWriteThroughPresetConfigurationFileApplier_ChangesWhichPortTheVeryNextSoaQueryTargets_WithNoRestart()
     {

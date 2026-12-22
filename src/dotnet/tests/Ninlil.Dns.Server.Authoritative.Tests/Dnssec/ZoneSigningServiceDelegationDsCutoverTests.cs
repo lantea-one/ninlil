@@ -44,6 +44,9 @@ public sealed class ZoneSigningServiceDelegationDsCutoverTests : IAsyncLifetime
     private DnssecKeyEntity _firstChildKsk;
     private DnssecKeyEntity _secondChildKsk;
 
+    /// <summary>
+    ///     Creates a hosted parent and child with separate key sets for DS transition assertions.
+    /// </summary>
     public async Task InitializeAsync()
     {
         HostApplicationBuilder builder = Host.CreateApplicationBuilder();
@@ -212,6 +215,7 @@ public sealed class ZoneSigningServiceDelegationDsCutoverTests : IAsyncLifetime
         await unitOfWork.SaveChangesAsync();
     }
 
+    /// <summary>Stops the fixture host and removes its store.</summary>
     public async Task DisposeAsync()
     {
         await _host.StopAsync();
@@ -220,6 +224,10 @@ public sealed class ZoneSigningServiceDelegationDsCutoverTests : IAsyncLifetime
         TemporaryFiles.DeleteSqliteDatabase(_databasePath);
     }
 
+    /// <summary>
+    ///     Checks that the parent's generated DS identifies the active child key at each cutover
+    ///     phase.
+    /// </summary>
     [Fact]
     public async Task TheParentsGeneratedDsFollowsWhicheverChildKskIsCurrentlyActive()
     {

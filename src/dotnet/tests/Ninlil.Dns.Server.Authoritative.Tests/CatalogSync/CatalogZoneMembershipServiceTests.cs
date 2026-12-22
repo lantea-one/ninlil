@@ -36,6 +36,10 @@ public sealed class CatalogZoneMembershipServiceTests : IAsyncLifetime
     private IClusterNodeRepository _clusterNodeRepository;
     private IUnitOfWork _unitOfWork;
 
+    /// <summary>
+    ///     Builds the membership services and creates a private database for zone and record
+    ///     writes.
+    /// </summary>
     public async Task InitializeAsync()
     {
         HostApplicationBuilder builder = Host.CreateApplicationBuilder();
@@ -57,6 +61,7 @@ public sealed class CatalogZoneMembershipServiceTests : IAsyncLifetime
         _unitOfWork = _host.Services.GetRequiredService<IUnitOfWork>();
     }
 
+    /// <summary>Disposes the service host and removes the fixture's database files.</summary>
     public Task DisposeAsync()
     {
         _host.Dispose();
@@ -197,6 +202,10 @@ public sealed class CatalogZoneMembershipServiceTests : IAsyncLifetime
         await _unitOfWork.SaveChangesAsync();
     }
 
+    /// <summary>
+    ///     Checks the catalog version TXT and member PTR records carry the expected ownership and
+    ///     content after joining.
+    /// </summary>
     [Fact]
     public async Task JoinWritesTheVersionRecordAndTheMemberPtrRecordIntoTheCatalogZone()
     {
@@ -233,6 +242,7 @@ public sealed class CatalogZoneMembershipServiceTests : IAsyncLifetime
         Assert.Equal(catalogZoneId, updatedMemberZone.MemberOfCatalogZoneId);
     }
 
+    /// <summary>Reuses the existing catalog version marker when a second zone joins.</summary>
     [Fact]
     public async Task JoinDoesNotDuplicateTheVersionRecordForASecondMember()
     {
@@ -251,6 +261,10 @@ public sealed class CatalogZoneMembershipServiceTests : IAsyncLifetime
         Assert.Single(versionRecords);
     }
 
+    /// <summary>
+    ///     Adds each healthy peer's address to both notification lists while retaining configured
+    ///     addresses.
+    /// </summary>
     [Fact]
     public async Task JoinMergesEveryHealthyPeerAddressIntoBothTheCatalogAndTheMemberZonesNotifyAddresses()
     {
@@ -276,6 +290,10 @@ public sealed class CatalogZoneMembershipServiceTests : IAsyncLifetime
         Assert.Contains("203.0.113.6", memberZone.NotifyAddresses);
     }
 
+    /// <summary>
+    ///     Leaves the catalog records unchanged when a current member requests the same membership
+    ///     again.
+    /// </summary>
     [Fact]
     public async Task JoinIsIdempotentForAZoneAlreadyAMemberOfTheSameCatalog()
     {
@@ -293,6 +311,9 @@ public sealed class CatalogZoneMembershipServiceTests : IAsyncLifetime
         Assert.Equal(3, catalogRecords.Count);
     }
 
+    /// <summary>
+    ///     Keeps a zone attached to one catalog by refusing a conflicting membership request.
+    /// </summary>
     [Fact]
     public async Task JoinRejectsAZoneAlreadyBelongingToADifferentCatalog()
     {
@@ -313,6 +334,7 @@ public sealed class CatalogZoneMembershipServiceTests : IAsyncLifetime
         );
     }
 
+    /// <summary>Rejects membership for a zone whose type the catalog cannot provision.</summary>
     [Theory]
     [InlineData(ZoneTypeEnum.Secondary)]
     [InlineData(ZoneTypeEnum.CloudSecondary)]
@@ -328,6 +350,7 @@ public sealed class CatalogZoneMembershipServiceTests : IAsyncLifetime
         );
     }
 
+    /// <summary>Rejects a target that does not implement the catalog role.</summary>
     [Fact]
     public async Task JoinRejectsACatalogTargetThatIsNotActuallyACatalogZone()
     {
@@ -342,6 +365,7 @@ public sealed class CatalogZoneMembershipServiceTests : IAsyncLifetime
         );
     }
 
+    /// <summary>Requires an SOA before allowing writes to the catalog.</summary>
     [Fact]
     public async Task JoinRejectsACatalogZoneWithNoSoaRecordYet()
     {
@@ -364,6 +388,10 @@ public sealed class CatalogZoneMembershipServiceTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Deletes the member PTR and clears the zone link while preserving the catalog version
+    ///     marker.
+    /// </summary>
     [Fact]
     public async Task LeaveRemovesTheMemberPtrRecordAndClearsTheFieldOnTheMemberZone()
     {
@@ -394,6 +422,7 @@ public sealed class CatalogZoneMembershipServiceTests : IAsyncLifetime
         Assert.Single(versionRecords);
     }
 
+    /// <summary>Leaves a zone unchanged when there is no catalog membership to remove.</summary>
     [Fact]
     public async Task LeaveIsANoOpForAZoneThatIsNotCurrentlyAMemberOfAnything()
     {
@@ -405,6 +434,9 @@ public sealed class CatalogZoneMembershipServiceTests : IAsyncLifetime
         Assert.Null(memberZone.MemberOfCatalogZoneId);
     }
 
+    /// <summary>
+    ///     Returns current member names in alphabetical order for consistent presentation.
+    /// </summary>
     [Fact]
     public async Task ListMembersReturnsEveryCurrentMemberAlphabetically()
     {
@@ -420,6 +452,7 @@ public sealed class CatalogZoneMembershipServiceTests : IAsyncLifetime
         Assert.Equal(["aaa.example.com", "zzz.example.com"], members);
     }
 
+    /// <summary>Requires the queried zone to be a catalog before enumerating members.</summary>
     [Fact]
     public async Task ListMembersRejectsAZoneThatIsNotACatalogZoneAtAll()
     {

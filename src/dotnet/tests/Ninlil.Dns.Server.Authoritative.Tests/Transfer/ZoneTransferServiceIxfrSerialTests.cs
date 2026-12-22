@@ -18,6 +18,10 @@ public class ZoneTransferServiceIxfrSerialTests(TsigTransferFixture fixture)
 {
     private readonly TsigTransferHost _host = fixture.Host;
 
+    /// <summary>
+    ///     Uses wrap-aware serial ordering to send the full zone when the primary serial is ahead
+    ///     across the boundary.
+    /// </summary>
     [Fact]
     public async Task CreateIxfrResponseAsync_AClientAtTheTopOfTheSerialSpace_GetsAFullAnswer()
     {
@@ -27,6 +31,9 @@ public class ZoneTransferServiceIxfrSerialTests(TsigTransferFixture fixture)
         AssertFullAnswer(records);
     }
 
+    /// <summary>
+    ///     Keeps the ahead secondary current by replying with only the primary's present SOA.
+    /// </summary>
     [Fact]
     public async Task CreateIxfrResponseAsync_AClientAheadOfTheZone_GetsTheCurrentSoaAlone()
     {
@@ -35,6 +42,9 @@ public class ZoneTransferServiceIxfrSerialTests(TsigTransferFixture fixture)
         Assert.Equal(DnsResourceRecordTypeEnum.Soa, Assert.Single(records).Type);
     }
 
+    /// <summary>
+    ///     Returns only the present SOA when the requesting secondary's serial exactly matches it.
+    /// </summary>
     [Fact]
     public async Task CreateIxfrResponseAsync_AClientAtTheSameSerial_GetsTheCurrentSoaAlone()
     {
@@ -43,6 +53,9 @@ public class ZoneTransferServiceIxfrSerialTests(TsigTransferFixture fixture)
         Assert.Equal(DnsResourceRecordTypeEnum.Soa, Assert.Single(records).Type);
     }
 
+    /// <summary>
+    ///     Returns only the present SOA when serial ordering is undefined under RFC 1982.
+    /// </summary>
     [Fact]
     public async Task CreateIxfrResponseAsync_AClientExactlyTwoToTheThirtyFirstAway_GetsTheCurrentSoaAlone()
     {
@@ -52,6 +65,10 @@ public class ZoneTransferServiceIxfrSerialTests(TsigTransferFixture fixture)
         Assert.Equal(DnsResourceRecordTypeEnum.Soa, Assert.Single(records).Type);
     }
 
+    /// <summary>
+    ///     Requires a full response when the available incremental journal chain crosses the serial
+    ///     wrap.
+    /// </summary>
     [Fact]
     public async Task CreateIxfrResponseAsync_AJournalChainAcrossTheWrap_FallsBackToAFullAnswer()
     {

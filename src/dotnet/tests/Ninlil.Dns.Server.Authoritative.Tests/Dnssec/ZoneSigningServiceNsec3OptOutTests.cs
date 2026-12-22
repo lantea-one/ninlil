@@ -40,6 +40,9 @@ public sealed class ZoneSigningServiceNsec3OptOutTests : IAsyncLifetime
     private IHost _host;
     private Guid _zoneId;
 
+    /// <summary>
+    ///     Prepares a private database and zone-signing host for denial-chain checks.
+    /// </summary>
     public async Task InitializeAsync()
     {
         HostApplicationBuilder builder = Host.CreateApplicationBuilder();
@@ -157,6 +160,7 @@ public sealed class ZoneSigningServiceNsec3OptOutTests : IAsyncLifetime
         );
     }
 
+    /// <summary>Stops the zone-signing host and disposes its test store.</summary>
     public async Task DisposeAsync()
     {
         await _host.StopAsync();
@@ -165,6 +169,10 @@ public sealed class ZoneSigningServiceNsec3OptOutTests : IAsyncLifetime
         TemporaryFiles.DeleteSqliteDatabase(_databasePath);
     }
 
+    /// <summary>
+    ///     Checks the omitted insecure delegation and verifies that Opt-Out is set throughout the
+    ///     NSEC3 chain.
+    /// </summary>
     [Fact]
     public async Task AZoneWithARealInsecureDelegationSetsOptOutOnEveryNsec3Record()
     {
@@ -287,6 +295,9 @@ public sealed class ZoneSigningServiceNsec3OptOutTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Keeps Opt-Out clear when the signed zone has no insecure delegations to omit.
+    /// </summary>
     [Fact]
     public async Task AZoneWithNoInsecureDelegationLeavesOptOutClearOnEveryNsec3Record()
     {

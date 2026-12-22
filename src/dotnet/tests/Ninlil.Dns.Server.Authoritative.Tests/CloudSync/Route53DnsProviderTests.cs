@@ -58,6 +58,10 @@ public sealed class Route53DnsProviderTests : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    ///     Starts a fake Route 53 API and seeds representative resource record sets for XML
+    ///     parsing.
+    /// </summary>
     public async Task InitializeAsync()
     {
         await _fake.StartAsync();
@@ -91,6 +95,7 @@ public sealed class Route53DnsProviderTests : IAsyncLifetime
         );
     }
 
+    /// <summary>Stops the fake Route 53 endpoint after each case.</summary>
     public async Task DisposeAsync() => await _fake.DisposeAsync();
 
     private Dictionary<string, string> Credentials =>
@@ -115,6 +120,10 @@ public sealed class Route53DnsProviderTests : IAsyncLifetime
         uint ttl = 300
     ) => CloudDnsRecordMapper.ToWireRecord(type, name, content, ttl);
 
+    /// <summary>
+    ///     Decodes the XML record sets and retains the provider identity that combines owner and
+    ///     type.
+    /// </summary>
     [Fact]
     public async Task ListRecordsParsesTheFakeXmlResponse()
     {
@@ -133,6 +142,9 @@ public sealed class Route53DnsProviderTests : IAsyncLifetime
         Assert.Equal("www.example.com.|A", aRecord.ProviderRecordId);
     }
 
+    /// <summary>
+    ///     Splits the provider's SRV value into priority, weight, port and absolute target.
+    /// </summary>
     [Fact]
     public async Task ListRecordsParsesTheSpaceSeparatedSrvValue()
     {
@@ -157,6 +169,9 @@ public sealed class Route53DnsProviderTests : IAsyncLifetime
         Assert.Equal("sipserver.example.com", target);
     }
 
+    /// <summary>
+    ///     Decodes the numeric CAA flags, tag and quoted value found in a single provider value.
+    /// </summary>
     [Fact]
     public async Task ListRecordsParsesTheQuotedCaaValue()
     {
@@ -181,6 +196,7 @@ public sealed class Route53DnsProviderTests : IAsyncLifetime
         Assert.Equal("letsencrypt.org", value);
     }
 
+    /// <summary>Packs the SRV fields into the provider's single space-separated value.</summary>
     [Fact]
     public async Task CreateRecordForSrvBuildsTheSpaceSeparatedValue()
     {
@@ -200,6 +216,9 @@ public sealed class Route53DnsProviderTests : IAsyncLifetime
         Assert.Contains("10 5 5060 sipserver.example.com.", LastChangeRequestBody);
     }
 
+    /// <summary>
+    ///     Writes the CAA critical flag, tag and quoted value into the change request.
+    /// </summary>
     [Fact]
     public async Task CreateRecordForCaaBuildsTheQuotedValueWithTheCriticalFlagBitSet()
     {
@@ -218,6 +237,9 @@ public sealed class Route53DnsProviderTests : IAsyncLifetime
         Assert.Contains("128 issue \"letsencrypt.org\"", LastChangeRequestBody);
     }
 
+    /// <summary>
+    ///     Writes MX preference and exchange together in one provider value string.
+    /// </summary>
     [Fact]
     public async Task CreateRecordForMxPacksPriorityIntoTheSingleValueString()
     {
@@ -236,6 +258,7 @@ public sealed class Route53DnsProviderTests : IAsyncLifetime
         Assert.Contains("10 mail.example.com.", LastChangeRequestBody);
     }
 
+    /// <summary>Preserves spaces in TXT text by quoting the complete provider value.</summary>
     [Fact]
     public async Task CreateRecordForTxtWrapsTheValueInDoubleQuotes()
     {
@@ -252,6 +275,7 @@ public sealed class Route53DnsProviderTests : IAsyncLifetime
         Assert.Contains("\"hello world\"", LastChangeRequestBody);
     }
 
+    /// <summary>Asserts the change request uses the provider's delete action.</summary>
     [Fact]
     public async Task DeleteRecordSendsADeleteChangeAction()
     {

@@ -24,8 +24,15 @@ public class StubZoneNsPullerTests
     /// </summary>
     private const int PortSearchLimit = 2000;
 
+    /// <summary>
+    ///     Supplies the TSIG dependency for an unsigned transfer fixture and fails if the test
+    ///     invokes a signed path.
+    /// </summary>
     private sealed class NoOpTsigService : ITsigService
     {
+        /// <summary>
+        ///     Fails if an unsigned test unexpectedly asks the fixture to sign a request.
+        /// </summary>
         public Task<DnsMessage> SignAsync(
             DnsMessage message,
             string keyName,
@@ -33,6 +40,7 @@ public class StubZoneNsPullerTests
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException("Not exercised -- every test here uses no TSIG key.");
 
+        /// <summary>Fails if the test uses the authenticated error-response path.</summary>
         public Task<DnsMessage> SignErrorResponseAsync(
             DnsMessage response,
             DnsTsigOptions requestTsig,
@@ -40,6 +48,7 @@ public class StubZoneNsPullerTests
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException("Not exercised -- every test here uses no TSIG key.");
 
+        /// <summary>Fails if the fixture is asked to verify an incoming signed request.</summary>
         public Task<TsigVerificationResult> VerifyAsync(
             byte[] rawMessage,
             int tsigRecordStartOffset,
@@ -47,6 +56,9 @@ public class StubZoneNsPullerTests
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException("Not exercised -- every test here uses no TSIG key.");
 
+        /// <summary>
+        ///     Fails if the fixture is asked to sign the opening transfer response.
+        /// </summary>
         public Task<DnsMessage> SignResponseAsync(
             DnsMessage message,
             string keyName,
@@ -55,6 +67,9 @@ public class StubZoneNsPullerTests
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException("Not exercised -- every test here uses no TSIG key.");
 
+        /// <summary>
+        ///     Fails if the fixture is asked to sign a later frame in an authenticated transfer.
+        /// </summary>
         public Task<DnsMessage> SignContinuationAsync(
             DnsMessage message,
             string keyName,
@@ -63,6 +78,9 @@ public class StubZoneNsPullerTests
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException("Not exercised -- every test here uses no TSIG key.");
 
+        /// <summary>
+        ///     Fails if verification of an authenticated opening response becomes necessary.
+        /// </summary>
         public Task<TsigVerificationResult> VerifyResponseAsync(
             byte[] rawMessage,
             int tsigRecordStartOffset,
@@ -72,6 +90,7 @@ public class StubZoneNsPullerTests
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException("Not exercised -- every test here uses no TSIG key.");
 
+        /// <summary>Fails if verification of a signed continuation becomes necessary.</summary>
         public Task<TsigVerificationResult> VerifyContinuationAsync(
             byte[] rawMessage,
             int tsigRecordStartOffset,
@@ -149,6 +168,10 @@ public class StubZoneNsPullerTests
         return Task.FromResult(port);
     }
 
+    /// <summary>
+    ///     Collects the authority name server records and their glue from a successful UDP
+    ///     response.
+    /// </summary>
     [Fact]
     public async Task PullNsRecordsAsync_AnUnsignedUdpResponse_ReturnsTheNsAndGlueRecords()
     {
@@ -194,6 +217,10 @@ public class StubZoneNsPullerTests
         Assert.Single(result.Records, record => record.Type == DnsResourceRecordTypeEnum.A);
     }
 
+    /// <summary>
+    ///     Retries over TCP after a truncated UDP response and returns the complete name server
+    ///     result.
+    /// </summary>
     [Fact]
     public async Task PullNsRecordsAsync_ATruncatedUdpResponse_FallsBackToTcpAndSucceeds()
     {
@@ -281,6 +308,10 @@ public class StubZoneNsPullerTests
         Assert.Equal(DnsResourceRecordTypeEnum.NS, result.Records[0].Type);
     }
 
+    /// <summary>
+    ///     Reports the TCP fallback failure when the truncated reply cannot be retried on a
+    ///     listener.
+    /// </summary>
     [Fact]
     public async Task PullNsRecordsAsync_ATruncatedUdpResponseWithNoTcpListener_ReturnsFailure()
     {
@@ -314,6 +345,9 @@ public class StubZoneNsPullerTests
         Assert.Contains("TCP", result.FailureReason);
     }
 
+    /// <summary>
+    ///     Rejects an NS reply whose message identifier differs from the query identifier.
+    /// </summary>
     [Fact]
     public async Task PullNsRecordsAsync_AMismatchedResponseIdentifier_ReturnsFailure()
     {
@@ -349,6 +383,7 @@ public class StubZoneNsPullerTests
         Assert.Contains("identifier", result.FailureReason);
     }
 
+    /// <summary>Keeps a refused result from being interpreted as usable stub zone data.</summary>
     [Fact]
     public async Task PullNsRecordsAsync_ANonSuccessResponseCode_ReturnsFailure()
     {
@@ -381,6 +416,9 @@ public class StubZoneNsPullerTests
         Assert.Contains("Refused", result.FailureReason);
     }
 
+    /// <summary>
+    ///     Reports a failed pull when the test cannot contact any configured primary.
+    /// </summary>
     [Fact]
     public async Task PullNsRecordsAsync_NoPrimaryReachable_ReturnsFailure()
     {

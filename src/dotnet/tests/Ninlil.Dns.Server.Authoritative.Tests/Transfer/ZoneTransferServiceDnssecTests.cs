@@ -44,6 +44,10 @@ public sealed class ZoneTransferServiceDnssecTests : IAsyncLifetime
     private Guid _zoneId;
     private string _keyName;
 
+    /// <summary>
+    ///     Seeds a signed zone and starts the fixture host that serves it through the transfer
+    ///     service.
+    /// </summary>
     public async Task InitializeAsync()
     {
         HostApplicationBuilder builder = Host.CreateApplicationBuilder();
@@ -175,6 +179,7 @@ public sealed class ZoneTransferServiceDnssecTests : IAsyncLifetime
         await _host.StartAsync();
     }
 
+    /// <summary>Stops the host and removes the fixture's zone store.</summary>
     public async Task DisposeAsync()
     {
         await _host.StopAsync();
@@ -221,6 +226,9 @@ public sealed class ZoneTransferServiceDnssecTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Checks that an AXFR contains both ordinary records and their DNSSEC data.
+    /// </summary>
     [Fact]
     public async Task AxfrIncludesTheZonesSignedContent()
     {
@@ -254,6 +262,9 @@ public sealed class ZoneTransferServiceDnssecTests : IAsyncLifetime
         Assert.Contains(allRecords, record => record.Type == DnsResourceRecordTypeEnum.Nsec);
     }
 
+    /// <summary>
+    ///     Offers the full signed record set for IXFR so the secondary receives its signatures.
+    /// </summary>
     [Fact]
     public async Task IxfrForASignedZoneAlwaysServesAFullTransferIncludingSignedContent()
     {

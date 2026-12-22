@@ -149,6 +149,10 @@ public sealed class ZoneSigningServiceExternalDsTests
     private static TestZoneSigning SigningFor(bool useNsec3) =>
         useNsec3 ? TestZoneSigning.Nsec3() : TestZoneSigning.Nsec;
 
+    /// <summary>
+    ///     Serves the stored DS at the external cut and signs it with an original TTL matching the
+    ///     DS.
+    /// </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -185,6 +189,10 @@ public sealed class ZoneSigningServiceExternalDsTests
         }
     }
 
+    /// <summary>
+    ///     Attaches the existing DS and its signature to the referral without a contradictory proof
+    ///     of absence.
+    /// </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -224,6 +232,9 @@ public sealed class ZoneSigningServiceExternalDsTests
         }
     }
 
+    /// <summary>
+    ///     Advertises DS in the type bitmap only for the delegation that has a stored DS.
+    /// </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -248,6 +259,7 @@ public sealed class ZoneSigningServiceExternalDsTests
         }
     }
 
+    /// <summary>Sets Opt-Out on each NSEC3 record when the chain omits an insecure cut.</summary>
     [Fact]
     public async Task SignZone_Nsec3WithAnInsecureDelegation_SetsOptOutOnEveryRecord()
     {
@@ -271,6 +283,7 @@ public sealed class ZoneSigningServiceExternalDsTests
         }
     }
 
+    /// <summary>Keeps Opt-Out clear when every delegation already has a DS.</summary>
     [Fact]
     public async Task SignZone_Nsec3WhenEveryDelegationHasADs_LeavesOptOutClear()
     {
@@ -295,6 +308,9 @@ public sealed class ZoneSigningServiceExternalDsTests
         }
     }
 
+    /// <summary>
+    ///     Keeps distinct stored and generated DS values for the same hosted delegation.
+    /// </summary>
     [Fact]
     public async Task SignZone_HostedSignedChildWithAStoredDs_PublishesBothOnce()
     {
@@ -324,6 +340,9 @@ public sealed class ZoneSigningServiceExternalDsTests
         }
     }
 
+    /// <summary>
+    ///     Publishes a duplicate stored DS record only once in the signed snapshot.
+    /// </summary>
     [Fact]
     public async Task SignZone_TheSameStoredDsEnteredTwice_IsPublishedOnce()
     {
@@ -338,6 +357,9 @@ public sealed class ZoneSigningServiceExternalDsTests
         }
     }
 
+    /// <summary>
+    ///     Serves the operator's DS at an unsigned parent without requiring generated signing data.
+    /// </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -360,6 +382,9 @@ public sealed class ZoneSigningServiceExternalDsTests
         }
     }
 
+    /// <summary>
+    ///     Returns an empty successful response when an unsigned parent has no DS for the child.
+    /// </summary>
     [Fact]
     public async Task DsQuery_AtAnUnsignedParentWithoutAStoredDs_IsNoData()
     {
@@ -376,6 +401,9 @@ public sealed class ZoneSigningServiceExternalDsTests
         }
     }
 
+    /// <summary>
+    ///     Checks that generated DS data uses the same TTL as its signature's original TTL.
+    /// </summary>
     [Fact]
     public async Task SignZone_GeneratedDsForAHostedChild_HasASignatureOfTheDsTtl()
     {
@@ -428,6 +456,9 @@ public sealed class ZoneSigningServiceExternalDsTests
         }
     }
 
+    /// <summary>
+    ///     Checks the signed parent transfer includes the stored DS without duplicate data records.
+    /// </summary>
     [Fact]
     public async Task Axfr_OfASignedParentWithAStoredDs_SendsEveryRecordOnce()
     {
@@ -451,6 +482,10 @@ public sealed class ZoneSigningServiceExternalDsTests
         }
     }
 
+    /// <summary>
+    ///     Checks that a signed transfer from the secondary preserves the record set without
+    ///     duplicating it.
+    /// </summary>
     [Fact]
     public async Task Axfr_OfASignedSecondary_SendsEveryRecordOnce()
     {
@@ -475,6 +510,10 @@ public sealed class ZoneSigningServiceExternalDsTests
         );
     }
 
+    /// <summary>
+    ///     Keeps the full-transfer framing and record uniqueness when a secondary answers IXFR with
+    ///     the full zone.
+    /// </summary>
     [Fact]
     public async Task Ixfr_FullAnswerOfASignedSecondary_SendsEveryRecordOnce()
     {

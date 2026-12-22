@@ -16,8 +16,10 @@ public sealed class CloudDnsProviderCredentialRepositorySearchTests : IAsyncLife
 {
     private readonly RepositorySearchTestHost _testHost = new();
 
+    /// <summary>Starts the repository fixture with an isolated SQLite database.</summary>
     public Task InitializeAsync() => _testHost.InitializeAsync();
 
+    /// <summary>Disposes the repository fixture and removes its temporary store.</summary>
     public Task DisposeAsync() => _testHost.DisposeAsync().AsTask();
 
     /// <summary>
@@ -57,6 +59,7 @@ public sealed class CloudDnsProviderCredentialRepositorySearchTests : IAsyncLife
         await unitOfWork.SaveChangesAsync();
     }
 
+    /// <summary>Uses name to order the result independently of insert order.</summary>
     [Fact]
     public async Task SearchAsync_ReturnsEveryCredentialSetOrderedByNameRegardlessOfSeedOrder()
     {
@@ -78,6 +81,10 @@ public sealed class CloudDnsProviderCredentialRepositorySearchTests : IAsyncLife
         );
     }
 
+    /// <summary>
+    ///     Checks that consecutive pages contain their expected ordered slices without sharing
+    ///     rows.
+    /// </summary>
     [Fact]
     public async Task SearchAsync_Paginated_ReturnsTheCorrectSliceForEachPage()
     {
@@ -104,6 +111,9 @@ public sealed class CloudDnsProviderCredentialRepositorySearchTests : IAsyncLife
         );
     }
 
+    /// <summary>
+    ///     Checks the total number of matching seeded rows independently of page size.
+    /// </summary>
     [Fact]
     public async Task CountAsync_ReflectsTheFullCredentialCountRegardlessOfPageSize()
     {
@@ -123,6 +133,9 @@ public sealed class CloudDnsProviderCredentialRepositorySearchTests : IAsyncLife
         Assert.Equal(2, onePage.Count);
     }
 
+    /// <summary>
+    ///     Returns no rows when the requested offset falls beyond the seeded result set.
+    /// </summary>
     [Fact]
     public async Task SearchAsync_WithSkipBeyondTheEnd_ReturnsAnEmptyPage()
     {

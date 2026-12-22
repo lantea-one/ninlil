@@ -87,6 +87,10 @@ public sealed class NotifyQueryResolverDualStackTests : IAsyncLifetime
         return Task.CompletedTask;
     }
 
+    /// <summary>
+    ///     Recognizes the primary's IPv4 address in a dual-stack socket's mapped form and queues
+    ///     the zone refresh.
+    /// </summary>
     [Fact]
     public async Task ANotifyFromTheConfiguredPrimaryInMappedFormIsAcknowledged()
     {
@@ -100,6 +104,10 @@ public sealed class NotifyQueryResolverDualStackTests : IAsyncLifetime
         Assert.Null(context.Outcome.Upstream);
     }
 
+    /// <summary>
+    ///     Refuses a mapped notification source that does not match the configured primary and
+    ///     queues nothing.
+    /// </summary>
     [Fact]
     public async Task ANotifyFromAnotherAddressInMappedFormIsRefused()
     {
@@ -112,6 +120,9 @@ public sealed class NotifyQueryResolverDualStackTests : IAsyncLifetime
         Assert.Empty(_trigger.RequestedZoneIds);
     }
 
+    /// <summary>
+    ///     Keeps notifications from the plain IPv4 form eligible for acknowledgment.
+    /// </summary>
     [Fact]
     public async Task ANotifyFromTheConfiguredPrimaryInPlainFormIsStillAcknowledged()
     {
@@ -150,8 +161,10 @@ public sealed class NotifyQueryResolverDualStackTests : IAsyncLifetime
     /// <summary>This trigger records the zones a refresh was requested for.</summary>
     private sealed class RecordingRefreshTrigger : ISecondaryZoneRefreshTrigger
     {
+        /// <summary>Records refresh requests for checking the resolver's decision.</summary>
         public List<Guid> RequestedZoneIds { get; } = [];
 
+        /// <summary>Captures the requested zone without running a transfer.</summary>
         public void RequestImmediateRefresh(Guid zoneId) => RequestedZoneIds.Add(zoneId);
     }
 }

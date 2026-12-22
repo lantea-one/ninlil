@@ -33,6 +33,10 @@ public sealed class ZoneUpdateServiceRecordEditTests : IAsyncLifetime
     private Guid _soaRecordId;
     private readonly List<DnsZoneChangedEvent> _publishedEvents = [];
 
+    /// <summary>
+    ///     Creates a private SQLite database and registers services for transactional record-edit
+    ///     assertions.
+    /// </summary>
     public async Task InitializeAsync()
     {
         HostApplicationBuilder builder = Host.CreateApplicationBuilder();
@@ -50,6 +54,7 @@ public sealed class ZoneUpdateServiceRecordEditTests : IAsyncLifetime
         await SeedAsync(scope.ServiceProvider);
     }
 
+    /// <summary>Disposes the edit fixture and removes its database files.</summary>
     public Task DisposeAsync()
     {
         _host.Dispose();
@@ -59,6 +64,10 @@ public sealed class ZoneUpdateServiceRecordEditTests : IAsyncLifetime
         return Task.CompletedTask;
     }
 
+    /// <summary>
+    ///     Keeps the edited row's identifier while persisting changed data and incrementing the
+    ///     zone serial.
+    /// </summary>
     [Fact]
     public async Task ApplyRecordEditAsync_KeepsTheRecordsOwnIdAndBumpsTheSoaSerial()
     {
@@ -123,6 +132,7 @@ public sealed class ZoneUpdateServiceRecordEditTests : IAsyncLifetime
         Assert.Equal(_zoneId, _publishedEvents[0].ZoneId);
     }
 
+    /// <summary>Refuses an edit when storage does not contain the record identifier.</summary>
     [Fact]
     public async Task ApplyRecordEditAsync_ThrowsWhenTheRecordDoesNotExist()
     {
@@ -366,6 +376,9 @@ public sealed class ZoneUpdateServiceRecordEditTests : IAsyncLifetime
     private sealed class CapturingEventPublisher(List<DnsZoneChangedEvent> events)
         : IDnsServerEventPublisher
     {
+        /// <summary>
+        ///     Records the zone change notification while ignoring unrelated events.
+        /// </summary>
         public void Publish(IDnsServerEvent domainEvent)
         {
             if (domainEvent is DnsZoneChangedEvent zoneChangedEvent)

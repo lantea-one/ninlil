@@ -42,6 +42,10 @@ public class SignedTransferClientTests(TsigTransferFixture fixture)
         private readonly UdpClient _udp;
         private readonly CancellationTokenSource _cts = new(TimeSpan.FromSeconds(20));
 
+        /// <summary>
+        ///     Starts the fake primary with the protocol handlers supplied by each signed-transfer
+        ///     case.
+        /// </summary>
         public FakePrimary(
             Func<DnsMessage, byte[], int, Task<List<DnsMessage>>> tcpHandler,
             Func<DnsMessage, byte[], int, Task<DnsMessage>> udpHandler
@@ -71,6 +75,7 @@ public class SignedTransferClientTests(TsigTransferFixture fixture)
             _ = Task.Run(() => TcpLoopAsync(tcpHandler));
         }
 
+        /// <summary>Exposes the selected loopback port used by the test clients.</summary>
         public int Port { get; }
 
         private async Task UdpLoopAsync(Func<DnsMessage, byte[], int, Task<DnsMessage>> handler)
@@ -124,6 +129,7 @@ public class SignedTransferClientTests(TsigTransferFixture fixture)
                 when (exception is OperationCanceledException or ObjectDisposedException) { }
         }
 
+        /// <summary>Cancels the fake primary and releases its TCP and UDP listeners.</summary>
         public void Dispose()
         {
             _cts.Cancel();
@@ -194,6 +200,9 @@ public class SignedTransferClientTests(TsigTransferFixture fixture)
         );
 
     // The ways a fake primary can sign an answer to a signed query.
+    /// <summary>
+    ///     Selects the response authentication behavior for the fake primary's query handlers.
+    /// </summary>
     public enum SigningMode
     {
         Correct,
@@ -223,6 +232,10 @@ public class SignedTransferClientTests(TsigTransferFixture fixture)
             ),
         };
 
+    /// <summary>
+    ///     Accepts the signed AXFR from the live transfer service and reconstructs its six content
+    ///     records.
+    /// </summary>
     [Fact]
     public async Task PullAsync_AThreeMessageAxfrFromTheRealService_Succeeds()
     {
@@ -240,6 +253,10 @@ public class SignedTransferClientTests(TsigTransferFixture fixture)
         Assert.Equal(6, result.FullRecordSet.Count);
     }
 
+    /// <summary>
+    ///     Checks that the pull rejects a response signed by a different enabled key than the
+    ///     configured peer key.
+    /// </summary>
     [Fact]
     public async Task PullAsync_AResponseSignedWithAnotherEnabledKey_FailsWithBadKey()
     {
@@ -267,6 +284,7 @@ public class SignedTransferClientTests(TsigTransferFixture fixture)
         Assert.Contains(nameof(DnsResponseCodeEnum.BadKey), result.FailureReason);
     }
 
+    /// <summary>Surfaces the primary's TSIG failure result to the pull caller.</summary>
     [Fact]
     public async Task PullAsync_APrimaryThatRejectsTheSignature_NamesTheTsigError()
     {
@@ -418,6 +436,9 @@ public class SignedTransferClientTests(TsigTransferFixture fixture)
         }
     }
 
+    /// <summary>
+    ///     Accepts a serial only when the reply authenticates against the original SOA query.
+    /// </summary>
     [Theory]
     [InlineData(SigningMode.Correct, true)]
     [InlineData(SigningMode.Unsigned, false)]
@@ -442,6 +463,9 @@ public class SignedTransferClientTests(TsigTransferFixture fixture)
         Assert.Equal(accepted ? 42u : null, serial);
     }
 
+    /// <summary>
+    ///     Checks that the configured key must authenticate the reply to the stub NS query.
+    /// </summary>
     [Theory]
     [InlineData(SigningMode.Correct, true)]
     [InlineData(SigningMode.Unsigned, false)]
@@ -482,6 +506,7 @@ public class SignedTransferClientTests(TsigTransferFixture fixture)
         Assert.Equal(accepted, result.Succeeded);
     }
 
+    /// <summary>Allows unsigned NS data for a primary with no key configured.</summary>
     [Fact]
     public async Task PullNsRecordsAsync_WithoutAKey_AcceptsAnUnsignedAnswerUnverified()
     {

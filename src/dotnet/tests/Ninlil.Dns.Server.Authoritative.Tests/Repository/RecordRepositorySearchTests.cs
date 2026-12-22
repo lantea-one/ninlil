@@ -19,8 +19,10 @@ public sealed class RecordRepositorySearchTests : IAsyncLifetime
     private Guid _zoneId;
     private Guid _otherZoneId;
 
+    /// <summary>Starts the repository fixture with an isolated SQLite database.</summary>
     public Task InitializeAsync() => _testHost.InitializeAsync();
 
+    /// <summary>Disposes the repository fixture and removes its temporary store.</summary>
     public Task DisposeAsync() => _testHost.DisposeAsync().AsTask();
 
     /// <summary>
@@ -90,6 +92,7 @@ public sealed class RecordRepositorySearchTests : IAsyncLifetime
             DataJson = """{"Address":"192.0.2.1"}""",
         };
 
+    /// <summary>Uses the parent identifier to restrict the result and sorts by name.</summary>
     [Fact]
     public async Task SearchByZoneIdAsync_ReturnsOnlyThatZonesRecordsOrderedByName()
     {
@@ -119,6 +122,10 @@ public sealed class RecordRepositorySearchTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Checks that consecutive pages contain their expected ordered slices without sharing
+    ///     rows.
+    /// </summary>
     [Fact]
     public async Task SearchByZoneIdAsync_Paginated_ReturnsTheCorrectSliceForEachPage()
     {
@@ -150,6 +157,9 @@ public sealed class RecordRepositorySearchTests : IAsyncLifetime
         Assert.DoesNotContain(secondPage, record => firstPage.Any(first => first.Id == record.Id));
     }
 
+    /// <summary>
+    ///     Checks the total number of matching seeded rows independently of page size.
+    /// </summary>
     [Fact]
     public async Task CountByZoneIdAsync_CountsOnlyThatZonesRecords()
     {

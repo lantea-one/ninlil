@@ -55,6 +55,10 @@ public sealed class SecondaryZoneRefreshOptionsHotReloadTests
         ) => Task.FromResult(ZoneTransferPullResult.Failure("The primary is unreachable."));
     }
 
+    /// <summary>
+    ///     Changes the retry deadline for a zone without an SOA after a live options write and
+    ///     verifies the polling interval remains configured.
+    /// </summary>
     [Fact]
     public async Task AWriteOfDefaultRetryInterval_ChangesTheNextCheckOfAZoneWithNoSoa_WithNoRestart()
     {

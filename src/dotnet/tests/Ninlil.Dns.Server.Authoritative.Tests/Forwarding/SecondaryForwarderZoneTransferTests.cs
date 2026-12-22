@@ -57,6 +57,9 @@ public sealed class SecondaryForwarderZoneTransferTests : IAsyncLifetime
     private Guid _primaryZoneId;
     private Guid _secondaryZoneId;
 
+    /// <summary>
+    ///     Starts the primary on an OS-assigned TCP port and prepares a secondary transfer fixture.
+    /// </summary>
     public async Task InitializeAsync()
     {
         byte[] rawTsigSecret = new byte[32];
@@ -82,6 +85,7 @@ public sealed class SecondaryForwarderZoneTransferTests : IAsyncLifetime
         await _secondaryHost.StartAsync();
     }
 
+    /// <summary>Stops both fixture hosts and releases their temporary stores.</summary>
     public async Task DisposeAsync()
     {
         if (_secondaryHost is not null)
@@ -100,6 +104,9 @@ public sealed class SecondaryForwarderZoneTransferTests : IAsyncLifetime
         TemporaryFiles.DeleteSqliteDatabase(_secondaryDatabasePath);
     }
 
+    /// <summary>
+    ///     Transfers a synthetic SOA and one TXT record for each configured forwarder address.
+    /// </summary>
     [Fact]
     public async Task ThePrimarysOwnForwarderZoneGetsARealSynthenticSoaAndOneTxtRecordPerAddress()
     {
@@ -125,6 +132,10 @@ public sealed class SecondaryForwarderZoneTransferTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Reconstructs the secondary's address list from transferred records without changing its
+    ///     order.
+    /// </summary>
     [Fact]
     public async Task TheSecondaryForwarderZonePullsAndDecodesTheExactConfiguredAddressListInOrder()
     {
@@ -148,6 +159,10 @@ public sealed class SecondaryForwarderZoneTransferTests : IAsyncLifetime
         Assert.Equal(ConfiguredForwarderAddresses, secondaryZone.ForwarderAddresses);
     }
 
+    /// <summary>
+    ///     Keeps ordinary and apex TXT queries outside authoritative handling while serving the
+    ///     synthetic apex SOA.
+    /// </summary>
     [Fact]
     public async Task AuthoritativeQueryResolverOnlyEverAnswersTheApexSoaForAForwarderZone()
     {

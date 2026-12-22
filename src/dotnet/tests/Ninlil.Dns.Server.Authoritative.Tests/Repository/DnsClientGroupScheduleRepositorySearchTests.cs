@@ -16,8 +16,10 @@ public sealed class DnsClientGroupScheduleRepositorySearchTests : IAsyncLifetime
 {
     private readonly RepositorySearchTestHost _testHost = new();
 
+    /// <summary>Starts the repository fixture with an isolated SQLite database.</summary>
     public Task InitializeAsync() => _testHost.InitializeAsync();
 
+    /// <summary>Disposes the repository fixture and removes its temporary store.</summary>
     public Task DisposeAsync() => _testHost.DisposeAsync().AsTask();
 
     private async Task<Guid> SeedGroupAsync(IServiceProvider services)
@@ -66,6 +68,7 @@ public sealed class DnsClientGroupScheduleRepositorySearchTests : IAsyncLifetime
         return groupId;
     }
 
+    /// <summary>Checks that the two pages contain distinct schedules in creation order.</summary>
     [Fact]
     public async Task SearchByClientGroupIdAsync_Paginated_ReturnsTheCorrectSliceInCreationOrder()
     {
@@ -90,6 +93,9 @@ public sealed class DnsClientGroupScheduleRepositorySearchTests : IAsyncLifetime
         Assert.True(firstPage[1].CreatedAtUtc < secondPage[0].CreatedAtUtc);
     }
 
+    /// <summary>
+    ///     Checks the total number of matching seeded rows independently of page size.
+    /// </summary>
     [Fact]
     public async Task CountByClientGroupIdAsync_ReflectsTheFullScheduleCountRegardlessOfPageSize()
     {
@@ -104,6 +110,9 @@ public sealed class DnsClientGroupScheduleRepositorySearchTests : IAsyncLifetime
         Assert.Equal(3, count);
     }
 
+    /// <summary>
+    ///     Returns the schedules for the requested owner while excluding the other seeded owner.
+    /// </summary>
     [Fact]
     public async Task ListByClientGroupIdAsync_ReturnsEveryScheduleForTheGroupOnly()
     {

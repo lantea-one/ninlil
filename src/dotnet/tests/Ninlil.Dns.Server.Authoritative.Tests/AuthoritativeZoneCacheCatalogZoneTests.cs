@@ -33,6 +33,9 @@ public sealed class AuthoritativeZoneCacheCatalogZoneTests : IAsyncLifetime
     private IRecordRepository _recordRepository;
     private IUnitOfWork _unitOfWork;
 
+    /// <summary>
+    ///     Builds the authoritative cache against a private database and creates its schema.
+    /// </summary>
     public async Task InitializeAsync()
     {
         HostApplicationBuilder builder = Host.CreateApplicationBuilder();
@@ -52,6 +55,7 @@ public sealed class AuthoritativeZoneCacheCatalogZoneTests : IAsyncLifetime
         _cache = _host.Services.GetRequiredService<AuthoritativeZoneCache>();
     }
 
+    /// <summary>Releases the test host and removes its SQLite files.</summary>
     public Task DisposeAsync()
     {
         _host.Dispose();
@@ -105,6 +109,10 @@ public sealed class AuthoritativeZoneCacheCatalogZoneTests : IAsyncLifetime
         return zoneId;
     }
 
+    /// <summary>
+    ///     Checks that startup includes a primary catalog and resolves its apex to that catalog's
+    ///     identifier.
+    /// </summary>
     [Fact]
     public async Task StartAsyncLoadsACatalogZoneAndItIsAnswerable()
     {
@@ -117,6 +125,7 @@ public sealed class AuthoritativeZoneCacheCatalogZoneTests : IAsyncLifetime
         Assert.Equal(zoneId, found.Zone.Id);
     }
 
+    /// <summary>Checks that startup treats a secondary catalog as an answerable zone.</summary>
     [Fact]
     public async Task StartAsyncLoadsASecondaryCatalogZoneAndItIsAnswerable()
     {
@@ -129,6 +138,7 @@ public sealed class AuthoritativeZoneCacheCatalogZoneTests : IAsyncLifetime
         Assert.Equal(zoneId, found.Zone.Id);
     }
 
+    /// <summary>Keeps a stub zone out of the authoritative cache at startup.</summary>
     [Fact]
     public async Task StartAsyncStillExcludesAGenuinelyOutOfScopeStubZone()
     {
@@ -139,6 +149,9 @@ public sealed class AuthoritativeZoneCacheCatalogZoneTests : IAsyncLifetime
         Assert.Null(_cache.FindZone(DnsName.Parse("stub.invalid")));
     }
 
+    /// <summary>
+    ///     Verifies an explicit reload makes a newly stored primary catalog answerable.
+    /// </summary>
     [Fact]
     public async Task ReloadZoneAsyncLoadsACatalogZoneCreatedAfterStartup()
     {
@@ -153,6 +166,9 @@ public sealed class AuthoritativeZoneCacheCatalogZoneTests : IAsyncLifetime
         Assert.Equal(zoneId, found.Zone.Id);
     }
 
+    /// <summary>
+    ///     Verifies the targeted reload also inserts a new secondary catalog into the snapshot.
+    /// </summary>
     [Fact]
     public async Task ReloadZoneAsyncLoadsASecondaryCatalogZoneCreatedAfterStartup()
     {
@@ -166,6 +182,9 @@ public sealed class AuthoritativeZoneCacheCatalogZoneTests : IAsyncLifetime
         Assert.Equal(zoneId, found.Zone.Id);
     }
 
+    /// <summary>
+    ///     Evicts a primary catalog from lookup when reload finds it absent from storage.
+    /// </summary>
     [Fact]
     public async Task ReloadZoneAsyncEvictsACatalogZoneThatWasDeleted()
     {

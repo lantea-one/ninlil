@@ -15,8 +15,10 @@ public sealed class ClientGroupRepositorySearchTests : IAsyncLifetime
 {
     private readonly RepositorySearchTestHost _testHost = new();
 
+    /// <summary>Starts the repository fixture with an isolated SQLite database.</summary>
     public Task InitializeAsync() => _testHost.InitializeAsync();
 
+    /// <summary>Disposes the repository fixture and removes its temporary store.</summary>
     public Task DisposeAsync() => _testHost.DisposeAsync().AsTask();
 
     /// <summary>
@@ -54,6 +56,7 @@ public sealed class ClientGroupRepositorySearchTests : IAsyncLifetime
         await unitOfWork.SaveChangesAsync();
     }
 
+    /// <summary>Uses name to order the result independently of insert order.</summary>
     [Fact]
     public async Task SearchAsync_ReturnsEveryGroupOrderedByNameRegardlessOfSeedOrder()
     {
@@ -75,6 +78,10 @@ public sealed class ClientGroupRepositorySearchTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Checks that consecutive pages contain their expected ordered slices without sharing
+    ///     rows.
+    /// </summary>
     [Fact]
     public async Task SearchAsync_Paginated_ReturnsTheCorrectSliceForEachPage()
     {
@@ -109,6 +116,9 @@ public sealed class ClientGroupRepositorySearchTests : IAsyncLifetime
         Assert.DoesNotContain(thirdPage, group => secondPage.Any(second => second.Id == group.Id));
     }
 
+    /// <summary>
+    ///     Checks the total number of matching seeded rows independently of page size.
+    /// </summary>
     [Fact]
     public async Task CountAsync_ReflectsTheFullGroupCountRegardlessOfPageSize()
     {
@@ -128,6 +138,9 @@ public sealed class ClientGroupRepositorySearchTests : IAsyncLifetime
         Assert.Equal(2, onePage.Count);
     }
 
+    /// <summary>
+    ///     Returns no rows when the requested offset falls beyond the seeded result set.
+    /// </summary>
     [Fact]
     public async Task SearchAsync_WithSkipBeyondTheEnd_ReturnsAnEmptyPage()
     {

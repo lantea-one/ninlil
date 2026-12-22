@@ -100,6 +100,10 @@ public sealed partial class CloudPrimaryDynamicUpdateTests : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    ///     Prepares local and cloud-backed primary zones, their update policy and a recording sync
+    ///     trigger.
+    /// </summary>
     public async Task InitializeAsync()
     {
         HostApplicationBuilder builder = Host.CreateApplicationBuilder();
@@ -211,6 +215,9 @@ public sealed partial class CloudPrimaryDynamicUpdateTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Stops the authoritative cache and disposes the service host and its database.
+    /// </summary>
     public async Task DisposeAsync()
     {
         await _zoneCache.StopAsync(CancellationToken.None);
@@ -407,6 +414,10 @@ public sealed partial class CloudPrimaryDynamicUpdateTests : IAsyncLifetime
         Assert.Equal(before, await SerialOfAsync(PrimaryZone));
     }
 
+    /// <summary>
+    ///     Persists a supported address change, increments the SOA serial and requests one provider
+    ///     push.
+    /// </summary>
     [Fact]
     public async Task Update_AddingAnARecordToACloudPrimaryZone_IsAppliedAndRequestsOnePush()
     {
@@ -433,6 +444,9 @@ public sealed partial class CloudPrimaryDynamicUpdateTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Refuses an unsupported PTR addition without changing the serial or scheduling a push.
+    /// </summary>
     [Fact]
     public async Task Update_AddingAPtrRecordToACloudPrimaryZone_IsRefusedAndStoresNothing()
     {
@@ -453,6 +467,10 @@ public sealed partial class CloudPrimaryDynamicUpdateTests : IAsyncLifetime
         Assert.Empty(_trigger.Requested);
     }
 
+    /// <summary>
+    ///     Refuses the entire transaction when one addition targets a record the provider cannot
+    ///     carry.
+    /// </summary>
     [Fact]
     public async Task Update_AddingAnARecordAndAPtrRecordTogether_AppliesNeitherOfThem()
     {
@@ -473,6 +491,9 @@ public sealed partial class CloudPrimaryDynamicUpdateTests : IAsyncLifetime
         Assert.Empty(_trigger.Requested);
     }
 
+    /// <summary>
+    ///     Allows deletion of unsupported local PTR data and requests a reconciliation push.
+    /// </summary>
     [Fact]
     public async Task Update_DeletingAPtrRrsetFromACloudPrimaryZone_IsAppliedAndRequestsAPush()
     {
@@ -490,6 +511,7 @@ public sealed partial class CloudPrimaryDynamicUpdateTests : IAsyncLifetime
         Assert.Equal([_zoneIds[CloudZone]], _trigger.Requested);
     }
 
+    /// <summary>Retains an apex NS change in the cloud primary's local data.</summary>
     [Fact]
     public async Task Update_AddingAnApexNsRecordToACloudPrimaryZone_IsAppliedAsLocalOnlyData()
     {
@@ -508,6 +530,9 @@ public sealed partial class CloudPrimaryDynamicUpdateTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Allows the PTR addition in an ordinary primary and does not request provider sync.
+    /// </summary>
     [Fact]
     public async Task Update_AddingAPtrRecordToAPrimaryZone_IsAppliedAndRequestsNoPush()
     {
@@ -525,6 +550,9 @@ public sealed partial class CloudPrimaryDynamicUpdateTests : IAsyncLifetime
         Assert.Empty(_trigger.Requested);
     }
 
+    /// <summary>
+    ///     Acknowledges an idempotent cloud update without scheduling another push.
+    /// </summary>
     [Fact]
     public async Task Update_ThatChangesNothingInACloudPrimaryZone_RequestsNoPush()
     {
@@ -538,6 +566,9 @@ public sealed partial class CloudPrimaryDynamicUpdateTests : IAsyncLifetime
         Assert.Empty(_trigger.Requested);
     }
 
+    /// <summary>
+    ///     Enforces the cloud primary's update enable switch before scheduling synchronization.
+    /// </summary>
     [Fact]
     public async Task Update_ToACloudPrimaryZoneWithUpdatesDisabled_IsRefused()
     {
@@ -548,6 +579,9 @@ public sealed partial class CloudPrimaryDynamicUpdateTests : IAsyncLifetime
         Assert.Empty(_trigger.Requested);
     }
 
+    /// <summary>
+    ///     Checks key bindings before allowing a dynamic change or a provider push.
+    /// </summary>
     [Fact]
     public async Task Update_ToACloudPrimaryZoneWithAKeyNotBoundToIt_IsRefused()
     {
@@ -558,6 +592,10 @@ public sealed partial class CloudPrimaryDynamicUpdateTests : IAsyncLifetime
         Assert.Empty(_trigger.Requested);
     }
 
+    /// <summary>
+    ///     Reports server failure for a zone missing its SOA, reports one warning and leaves
+    ///     records untouched.
+    /// </summary>
     [Theory]
     [InlineData(PrimaryZoneNoSoa)]
     [InlineData(CloudZoneNoSoa)]
@@ -578,6 +616,10 @@ public sealed partial class CloudPrimaryDynamicUpdateTests : IAsyncLifetime
         Assert.Empty(_trigger.Requested);
     }
 
+    /// <summary>
+    ///     Verifies the provider type rules and local apex exceptions that determine push
+    ///     eligibility.
+    /// </summary>
     [Theory]
     [InlineData(DnsResourceRecordTypeEnum.A, "www.zone.example", true)]
     [InlineData(DnsResourceRecordTypeEnum.Aaaa, "www.zone.example", true)]
@@ -604,6 +646,7 @@ public sealed partial class CloudPrimaryDynamicUpdateTests : IAsyncLifetime
         Assert.Equal(expected, CloudZoneUpdatePolicy.IsPushable(record, "zone.example"));
     }
 
+    /// <summary>Disallows an SOA record outside the apex in provider synchronization.</summary>
     [Fact]
     public void IsPushable_ForANonApexSoa_IsFalse()
     {

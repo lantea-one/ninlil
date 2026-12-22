@@ -21,6 +21,10 @@ namespace Ninlil.Dns.Server.Authoritative.Tests.Notify;
 /// </summary>
 public sealed class UdpNotifySenderHotReloadTests
 {
+    /// <summary>
+    ///     Receives successive notifications on two loopback ports after changing the configured
+    ///     port on the same sender instance.
+    /// </summary>
     [Fact]
     public async Task AWriteThroughPresetConfigurationFileApplier_ChangesWhichPortTheVerySendAsyncCallTargets_WithNoRestart()
     {

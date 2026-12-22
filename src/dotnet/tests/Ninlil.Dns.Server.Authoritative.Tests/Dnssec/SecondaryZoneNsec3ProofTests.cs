@@ -118,6 +118,10 @@ public sealed class SecondaryZoneNsec3ProofTests : IAsyncLifetime
         await _secondary.DisposeAsync();
     }
 
+    /// <summary>
+    ///     Checks that an NXDOMAIN proof uses the transferred primary chain despite different local
+    ///     secondary settings.
+    /// </summary>
     [Fact]
     public async Task NxDomain_AtASecondaryWithDifferentLocalSettings_IsProvenWithThePrimarysNsec3Chain()
     {
@@ -145,6 +149,10 @@ public sealed class SecondaryZoneNsec3ProofTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Checks that an empty successful response proves its missing type with the transferred
+    ///     chain.
+    /// </summary>
     [Fact]
     public async Task NoData_AtASecondaryWithDifferentLocalSettings_IsProvenWithThePrimarysNsec3Chain()
     {
