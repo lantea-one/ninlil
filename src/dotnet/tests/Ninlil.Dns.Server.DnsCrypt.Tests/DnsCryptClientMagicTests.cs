@@ -8,6 +8,10 @@ namespace Ninlil.Dns.Server.DnsCrypt.Tests;
 /// </summary>
 public class DnsCryptClientMagicTests
 {
+    /// <summary>
+    ///     Checks that candidate tags must have the required width and cannot use the reserved
+    ///     prefix.
+    /// </summary>
     [Theory]
     [InlineData(new byte[] { 0, 0, 0, 0, 0, 0, 0, 0 }, false)]
     [InlineData(new byte[] { 0, 0, 0, 0, 0, 0, 0, 9 }, false)]
@@ -19,6 +23,10 @@ public class DnsCryptClientMagicTests
         Assert.Equal(expected, DnsCryptClientMagic.IsAllowed(magic));
     }
 
+    /// <summary>
+    ///     Checks that allocation retries reserved and duplicate tags before accepting an unused
+    ///     candidate.
+    /// </summary>
     [Fact]
     public void Generate_SkipsCandidatesWithSevenLeadingZeroBytesAndCandidatesInUse()
     {
@@ -35,6 +43,9 @@ public class DnsCryptClientMagicTests
         Assert.Empty(candidates);
     }
 
+    /// <summary>
+    ///     Checks that random allocation emits a tag accepted by the protocol's validation rules.
+    /// </summary>
     [Fact]
     public void Generate_WithTheRandomSource_ReturnsAnAllowedEightByteTag()
     {

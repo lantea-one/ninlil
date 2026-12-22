@@ -14,6 +14,10 @@ namespace Ninlil.Dns.Server.DnsCrypt.Tests;
 /// </summary>
 public class FileDnsCryptCertificateStoreTests
 {
+    /// <summary>
+    ///     Checks that reopening the file recovers the provider identity and the saved certificate
+    ///     entry.
+    /// </summary>
     [Fact]
     public void SecondInstance_ReloadsTheSameProviderKeyAndSavedEntries()
     {
@@ -59,6 +63,10 @@ public class FileDnsCryptCertificateStoreTests
         }
     }
 
+    /// <summary>
+    ///     Checks that damaged state is preserved in a side file and that the new store starts with
+    ///     a provider key and no certificates.
+    /// </summary>
     [Theory]
     [InlineData("this is not json")]
     [InlineData("{}")]
@@ -101,6 +109,10 @@ public class FileDnsCryptCertificateStoreTests
         }
     }
 
+    /// <summary>
+    ///     Checks that persisted provider material is readable and writable only by its owner and
+    ///     leaves no temporary file.
+    /// </summary>
     [Fact]
     public void TheStateFile_IsOwnerOnly()
     {
@@ -130,6 +142,10 @@ public class FileDnsCryptCertificateStoreTests
         }
     }
 
+    /// <summary>
+    ///     Checks that constructing a store causes no filesystem changes before the identity is
+    ///     first requested.
+    /// </summary>
     [Fact]
     public void Constructing_ForAMissingFile_CreatesNoFileUntilTheFirstRead()
     {
@@ -156,6 +172,10 @@ public class FileDnsCryptCertificateStoreTests
         }
     }
 
+    /// <summary>
+    ///     Checks that concurrent initialization exposes the same generated provider key to all
+    ///     readers.
+    /// </summary>
     [Fact]
     public async Task ConcurrentFirstReads_GenerateOneIdentity()
     {
@@ -184,6 +204,10 @@ public class FileDnsCryptCertificateStoreTests
         }
     }
 
+    /// <summary>
+    ///     Checks that an access error does not replace the state file or prevent loading the
+    ///     original identity after access is restored.
+    /// </summary>
     [Fact]
     public void AnUnreadableStateFile_Throws_KeepsTheFileAndLoadsTheOriginalKeyOnceReadable()
     {
@@ -220,7 +244,7 @@ public class FileDnsCryptCertificateStoreTests
             Assert.Empty(Directory.GetFiles(directory, "*.corrupt-*"));
             Assert.Equal(contentBefore, File.ReadAllBytes(statePath));
 
-            // The failure was not cached: the same instance now loads the original identity.
+            // A later read on the same store must recover the original identity.
             Assert.Equal(original, store.ProviderKeyPair.PublicKeyWireFormat);
         }
         finally

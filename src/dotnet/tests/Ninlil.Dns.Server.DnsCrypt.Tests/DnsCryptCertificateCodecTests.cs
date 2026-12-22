@@ -59,6 +59,9 @@ public class DnsCryptCertificateCodecTests
         return (signed, signingInput, algorithm, providerKeyPair);
     }
 
+    /// <summary>
+    ///     Pins the encoded certificate width to the DNSCrypt wire format.
+    /// </summary>
     [Fact]
     public void Encode_ProducesExactly124Bytes()
     {
@@ -69,6 +72,9 @@ public class DnsCryptCertificateCodecTests
         Assert.Equal(124, encoded.Length);
     }
 
+    /// <summary>
+    ///     Checks that the verification path accepts a certificate signed by the fixture provider.
+    /// </summary>
     [Fact]
     public void Verify_AcceptsACorrectlySignedCertificate()
     {
@@ -88,6 +94,9 @@ public class DnsCryptCertificateCodecTests
         Assert.True(verified);
     }
 
+    /// <summary>
+    ///     Checks that verification requires the original signed certificate data.
+    /// </summary>
     [Fact]
     public void Verify_RejectsATamperedSigningInput()
     {

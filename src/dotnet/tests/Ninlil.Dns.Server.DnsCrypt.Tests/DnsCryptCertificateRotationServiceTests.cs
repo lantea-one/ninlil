@@ -13,6 +13,9 @@ namespace Ninlil.Dns.Server.DnsCrypt.Tests;
 /// </summary>
 public class DnsCryptCertificateRotationServiceTests
 {
+    /// <summary>
+    ///     Checks that startup publishes a certificate for each enabled cipher.
+    /// </summary>
     [Fact]
     public async Task StartAsync_IssuesOneCertificatePerEnabledCipher()
     {
@@ -67,6 +70,10 @@ public class DnsCryptCertificateRotationServiceTests
         }
     }
 
+    /// <summary>
+    ///     Checks that the background service leaves the state path and its parent directory absent
+    ///     when DNSCrypt is disabled.
+    /// </summary>
     [Fact]
     public async Task WithDnsCryptDisabled_RunningTheService_WritesNoStateFile()
     {
@@ -107,6 +114,9 @@ public class DnsCryptCertificateRotationServiceTests
         }
     }
 
+    /// <summary>
+    ///     Checks that a scheduled rotation publishes certificate serials beyond the startup set.
+    /// </summary>
     [Fact]
     public async Task ARealRotationIntervalTick_IssuesFreshCertificatesBeyondTheInitialSet()
     {
@@ -162,6 +172,10 @@ public class DnsCryptCertificateRotationServiceTests
         }
     }
 
+    /// <summary>
+    ///     Checks that a transient store error does not end the service and certificates are issued
+    ///     on a subsequent attempt.
+    /// </summary>
     [Fact]
     public async Task AFailedFirstCheck_DoesNotStopTheServiceAndIsRetried()
     {
@@ -212,6 +226,10 @@ public class DnsCryptCertificateRotationServiceTests
         }
     }
 
+    /// <summary>
+    ///     Checks that the configured lifetime overlaps the default rotation interval by four
+    ///     hours.
+    /// </summary>
     [Fact]
     public void DefaultOptions_ACertificateOutlivesTheRotationIntervalByFourHours()
     {
@@ -223,6 +241,10 @@ public class DnsCryptCertificateRotationServiceTests
         Assert.Equal(TimeSpan.FromHours(28), options.CertificateValidityDuration);
     }
 
+    /// <summary>
+    ///     Checks that expiry stops publication of an expired certificate even before the next
+    ///     scheduled rotation check.
+    /// </summary>
     [Fact]
     public async Task ACertificateThatExpiresBetweenTwoRotationChecks_IsDroppedWhenItExpires()
     {

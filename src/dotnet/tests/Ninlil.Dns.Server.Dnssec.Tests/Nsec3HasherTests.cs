@@ -10,6 +10,10 @@ namespace Ninlil.Dns.Server.Dnssec.Tests;
 /// </summary>
 public class Nsec3HasherTests
 {
+    /// <summary>
+    ///     Checks that repeating an NSEC3 hash with the same input and parameters yields the same
+    ///     bytes.
+    /// </summary>
     [Fact]
     public void ComputeHashIsDeterministic()
     {
@@ -22,6 +26,9 @@ public class Nsec3HasherTests
         Assert.Equal(first, second);
     }
 
+    /// <summary>
+    ///     Checks that iterations and salt are both reflected in the NSEC3 hash output.
+    /// </summary>
     [Fact]
     public void ComputeHashChangesWithIterationsAndSalt()
     {
@@ -35,6 +42,10 @@ public class Nsec3HasherTests
         Assert.NotEqual(noIterations, withSalt);
     }
 
+    /// <summary>
+    ///     Checks that an unsupported NSEC3 hash identifier produces an explicit
+    ///     unsupported-algorithm error.
+    /// </summary>
     [Fact]
     public void UnsupportedHashAlgorithmThrows()
     {
@@ -43,6 +54,9 @@ public class Nsec3HasherTests
         );
     }
 
+    /// <summary>
+    ///     Checks that serializing and parsing a base32hex label preserves the hash bytes.
+    /// </summary>
     [Fact]
     public void Base32HexRoundTrips()
     {
@@ -54,6 +68,10 @@ public class Nsec3HasherTests
         Assert.Equal(hash, decoded);
     }
 
+    /// <summary>
+    ///     Checks that the hash label retains its zone suffix and can be decoded back to the
+    ///     original bytes.
+    /// </summary>
     [Fact]
     public void ToOwnerNameAndExtractHashFromOwnerNameRoundTrip()
     {
@@ -66,6 +84,9 @@ public class Nsec3HasherTests
         Assert.Equal(hash, Nsec3Hasher.ExtractHashFromOwnerName(ownerName));
     }
 
+    /// <summary>
+    ///     Checks that invalid base32hex input returns failure without yielding a partial hash.
+    /// </summary>
     [Theory]
     [InlineData("0w")]
     [InlineData("0-")]
@@ -80,6 +101,9 @@ public class Nsec3HasherTests
         Assert.Null(bytes);
     }
 
+    /// <summary>
+    ///     Checks that differing DNS label case does not alter the bytes returned by the decoder.
+    /// </summary>
     [Fact]
     public void TryFromBase32Hex_UpperAndLowerCase_DecodeToTheSameBytes()
     {
@@ -92,12 +116,20 @@ public class Nsec3HasherTests
         Assert.Equal(hash, lower);
     }
 
+    /// <summary>
+    ///     Checks that the throwing decoder reports a format error for text outside the base32hex
+    ///     alphabet.
+    /// </summary>
     [Fact]
     public void FromBase32Hex_InvalidText_ThrowsFormatException()
     {
         Assert.Throws<FormatException>(() => Nsec3Hasher.FromBase32Hex("0w"));
     }
 
+    /// <summary>
+    ///     Checks that an invalid owner label is rejected by both the nonthrowing and throwing
+    ///     forms of hash extraction.
+    /// </summary>
     [Fact]
     public void TryExtractHashFromOwnerName_LabelOutsideTheAlphabet_ReturnsFalse()
     {

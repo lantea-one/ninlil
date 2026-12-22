@@ -23,15 +23,29 @@ namespace Ninlil.Dns.Server.Dnssec.Tests;
 /// </summary>
 public sealed class DnssecAlgorithmPolicyOptionsHotReloadTests
 {
+    /// <summary>
+    ///     Provides an in-memory key repository so the policy tests can inspect persistence without
+    ///     a database.
+    /// </summary>
     private sealed class InMemoryDnssecKeyRepository : IDnssecKeyRepository
     {
+        /// <summary>
+        ///     Holds the key entities directly so writes and their absence are visible to the
+        ///     tests.
+        /// </summary>
         public readonly List<DnssecKeyEntity> Items = [];
 
+        /// <summary>
+        ///     Returns the matching key entity or null when the identifier is missing.
+        /// </summary>
         public Task<DnssecKeyEntity> GetByIdAsync(
             Guid id,
             CancellationToken stoppingToken = default
         ) => Task.FromResult(Items.FirstOrDefault(item => item.Id == id));
 
+        /// <summary>
+        ///     Returns a snapshot of the keys with the optional repository predicate applied.
+        /// </summary>
         public Task<IReadOnlyList<DnssecKeyEntity>> ListAsync(
             System.Linq.Expressions.Expression<Func<DnssecKeyEntity, bool>> predicate = null,
             CancellationToken stoppingToken = default
@@ -40,16 +54,29 @@ public sealed class DnssecAlgorithmPolicyOptionsHotReloadTests
                 predicate is null ? [.. Items] : [.. Items.Where(predicate.Compile())]
             );
 
+        /// <summary>
+        ///     Makes the added key immediately visible in the in-memory store.
+        /// </summary>
         public Task AddAsync(DnssecKeyEntity entity, CancellationToken stoppingToken = default)
         {
             Items.Add(entity);
             return Task.CompletedTask;
         }
 
+        /// <summary>
+        ///     Leaves tracked entities in place because mutations already affect the stored
+        ///     reference.
+        /// </summary>
         public void Update(DnssecKeyEntity entity) { }
 
+        /// <summary>
+        ///     Removes the entity from the store used for persistence assertions.
+        /// </summary>
         public void Remove(DnssecKeyEntity entity) => Items.Remove(entity);
 
+        /// <summary>
+        ///     Returns the key entities associated with the requested zone.
+        /// </summary>
         public Task<IReadOnlyList<DnssecKeyEntity>> ListByZoneIdAsync(
             Guid zoneId,
             CancellationToken stoppingToken = default
@@ -58,6 +85,9 @@ public sealed class DnssecAlgorithmPolicyOptionsHotReloadTests
                 .. Items.Where(item => item.ZoneId == zoneId),
             ]);
 
+        /// <summary>
+        ///     Applies stable role and creation-time ordering before paging the keys for one zone.
+        /// </summary>
         public Task<IReadOnlyList<DnssecKeyEntity>> SearchByZoneIdAsync(
             Guid zoneId,
             int skip,
@@ -73,18 +103,33 @@ public sealed class DnssecAlgorithmPolicyOptionsHotReloadTests
                     .Take(take),
             ]);
 
+        /// <summary>
+        ///     Counts only the keys that belong to the requested zone.
+        /// </summary>
         public Task<int> CountByZoneIdAsync(
             Guid zoneId,
             CancellationToken stoppingToken = default
         ) => Task.FromResult(Items.Count(item => item.ZoneId == zoneId));
     }
 
+    /// <summary>
+    ///     Completes persistence calls in fixtures whose repository updates are visible
+    ///     immediately.
+    /// </summary>
     private sealed class NoOpUnitOfWork : IUnitOfWork
     {
+        /// <summary>
+        ///     Returns zero affected rows because this in-memory fixture has no separate commit
+        ///     phase.
+        /// </summary>
         public Task<int> SaveChangesAsync(CancellationToken stoppingToken = default) =>
             Task.FromResult(0);
     }
 
+    /// <summary>
+    ///     Checks that a preset write changes which signing algorithms the same key management
+    ///     service accepts on its next call.
+    /// </summary>
     [Fact]
     public async Task AWriteThroughPresetConfigurationFileApplier_ChangesWhatTheVeryNextGenerateKeyCallAllows_WithNoRestart()
     {
@@ -163,8 +208,7 @@ public sealed class DnssecAlgorithmPolicyOptionsHotReloadTests
 
             Assert.Equal(3, monitor.CurrentValue.AllowedAlgorithms.Count);
 
-            // The same instance, built before the write, now rejects Ed25519, so the policy is
-            // re-read per call.
+            // Reuse the same service to verify that policy reads reflect configuration updates.
             await Assert.ThrowsAsync<ValidationException>(() =>
                 service.GenerateKeyAsync(
                     Guid.NewGuid(),

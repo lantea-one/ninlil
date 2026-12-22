@@ -14,6 +14,10 @@ public class DnsCryptCryptoBoxTests
     private static readonly byte[] Message =
         "the quick brown fox jumps over the lazy dog"u8.ToArray();
 
+    /// <summary>
+    ///     Checks that each supported cipher restores the same plaintext through authenticated
+    ///     encryption and decryption.
+    /// </summary>
     [Theory]
     [InlineData(DnsCryptEsVersion.XSalsa20Poly1305)]
     [InlineData(DnsCryptEsVersion.XChaCha20Poly1305)]
@@ -45,6 +49,9 @@ public class DnsCryptCryptoBoxTests
         Assert.Equal(Message, plainText);
     }
 
+    /// <summary>
+    ///     Checks that changing ciphertext causes authenticated decryption to throw.
+    /// </summary>
     [Theory]
     [InlineData(DnsCryptEsVersion.XSalsa20Poly1305)]
     [InlineData(DnsCryptEsVersion.XChaCha20Poly1305)]
