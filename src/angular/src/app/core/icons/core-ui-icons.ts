@@ -77,7 +77,7 @@ import {
 
 /**
  * The CoreUI icons the app uses, registered in `IconSetService` by `provideCoreUiIcons()` (used by
- * `app.config.ts`) and by the global spec setup (`src/test-setup.spec.ts`). How CoreUI is set up:
+ * `app.config.ts`) and by the global spec setup (`src/test-setup.ts`). How CoreUI is set up:
  *
  * - Its components and directives are standalone, so each page imports what it uses. No
  *   `provideXxx()` or `NgModule` is needed.
@@ -168,7 +168,7 @@ export const coreUiIcons = {
 /**
  * Fills `IconSetService` with `coreUiIcons` before the first render. `app.config.ts` uses it for
  * the running console, and specs use it where a test bed is reset inside a test (a reset drops
- * the registration that `src/test-setup.spec.ts` adds to every test bed).
+ * the registration that `src/test-setup.ts` adds to every test bed).
  */
 export function provideCoreUiIcons(): EnvironmentProviders {
   return provideAppInitializer(() => {

@@ -68,19 +68,12 @@
           "defaultConfiguration": "development"
         },
         "test": {
-          "builder": "@angular/build:karma",
+          "builder": "@angular/build:unit-test",
           "options": {
-            "polyfills": [],
-            "tsConfig": "tsconfig.spec.json",
-            "inlineStyleLanguage": "scss",
-            "assets": [
-              {
-                "glob": "**/*",
-                "input": "public"
-              }
-            ],
-            "styles": ["node_modules/@coreui/coreui/dist/css/coreui.css", "src/styles.scss"],
-            "karmaConfig": "karma.conf.js"
+            "runner": "vitest",
+            "browsers": ["chromium"],
+            "headless": true,
+            "setupFiles": ["src/test-setup.ts"]
           }
         }
       }
