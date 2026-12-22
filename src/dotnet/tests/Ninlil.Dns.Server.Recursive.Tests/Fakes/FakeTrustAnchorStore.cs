@@ -8,9 +8,12 @@ namespace Ninlil.Dns.Server.Recursive.Tests.Fakes;
 /// </summary>
 public sealed class FakeTrustAnchorStore(IReadOnlyList<TrustAnchor> anchors) : ITrustAnchorStore
 {
+    /// <summary>Returns the configured anchors that the validator may start from.</summary>
     public IReadOnlyList<TrustAnchor> GetValidAnchors() => anchors;
 
+    /// <summary>Reports no persistent rollover history for the fixed-anchor fixture.</summary>
     public IReadOnlyList<PersistedTrustAnchor> GetAll() => [];
 
+    /// <summary>Ignores saves because these fixtures use fixed validation anchors.</summary>
     public void Save(IReadOnlyList<PersistedTrustAnchor> anchors) { }
 }

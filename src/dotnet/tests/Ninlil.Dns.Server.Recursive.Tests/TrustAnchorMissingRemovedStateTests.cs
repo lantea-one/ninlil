@@ -18,9 +18,15 @@ namespace Ninlil.Dns.Server.Recursive.Tests;
 /// </summary>
 public sealed class TrustAnchorMissingRemovedStateTests
 {
+    /// <summary>
+    ///     Supplies the rollover service with a scripted root result while bypassing upstream sockets.
+    /// </summary>
     private sealed class FakeIterativeResolutionEngine(IterativeResolutionResult canned)
         : IIterativeResolutionEngine
     {
+        /// <summary>
+        ///     Returns the scripted root DNSKEY result for the basic resolution entry point.
+        /// </summary>
         public Task<IterativeResolutionResult> ResolveAsync(
             DnsName name,
             DnsResourceRecordTypeEnum type,
@@ -30,6 +36,9 @@ public sealed class TrustAnchorMissingRemovedStateTests
             CancellationToken stoppingToken = default
         ) => Task.FromResult(canned);
 
+        /// <summary>
+        ///     Returns the same root result when the service supplies explicit recursive context.
+        /// </summary>
         public Task<IterativeResolutionResult> ResolveAsync(
             DnsName name,
             DnsResourceRecordTypeEnum type,
@@ -41,6 +50,7 @@ public sealed class TrustAnchorMissingRemovedStateTests
             CancellationToken stoppingToken = default
         ) => Task.FromResult(canned);
 
+        /// <summary>Implements the unused prefetch path for the rollover fixture.</summary>
         public Task<IterativeResolutionResult> PrefetchAsync(
             DnsName name,
             DnsResourceRecordTypeEnum type,
@@ -50,11 +60,16 @@ public sealed class TrustAnchorMissingRemovedStateTests
         ) => Task.FromResult(canned);
     }
 
+    /// <summary>Keeps fixture anchors and exposes rollover state saved by the service.</summary>
     private sealed class FakeTrustAnchorStore(List<PersistedTrustAnchor> initial)
         : ITrustAnchorStore
     {
+        /// <summary>
+        ///     Records the latest set of persisted trust anchors for transition assertions.
+        /// </summary>
         public IReadOnlyList<PersistedTrustAnchor> LastSaved { get; private set; } = initial;
 
+        /// <summary>Supplies the fixture trust anchors to the service.</summary>
         public IReadOnlyList<TrustAnchor> GetValidAnchors() =>
             [
                 .. LastSaved
@@ -67,8 +82,10 @@ public sealed class TrustAnchorMissingRemovedStateTests
                     )),
             ];
 
+        /// <summary>Returns the current persisted rollover state.</summary>
         public IReadOnlyList<PersistedTrustAnchor> GetAll() => LastSaved;
 
+        /// <summary>Captures the rollover state passed to persistence.</summary>
         public void Save(IReadOnlyList<PersistedTrustAnchor> anchors) => LastSaved = anchors;
     }
 
@@ -123,6 +140,9 @@ public sealed class TrustAnchorMissingRemovedStateTests
         return (store.LastSaved, publisher);
     }
 
+    /// <summary>
+    ///     Moves a valid anchor into missing state when the refreshed DNSKEY set omits it.
+    /// </summary>
     [Fact]
     public async Task AValidAnchorAbsentFromTheDnsKeyRrsetTransitionsToMissing()
     {
@@ -186,6 +206,7 @@ public sealed class TrustAnchorMissingRemovedStateTests
         Assert.Equal(nameof(TrustAnchorStateEnum.Missing), rolloverEvent.NewState);
     }
 
+    /// <summary>Returns a missing anchor to valid as soon as the key reappears.</summary>
     [Fact]
     public async Task AMissingAnchorThatReappearsReturnsDirectlyToValid()
     {
@@ -252,6 +273,9 @@ public sealed class TrustAnchorMissingRemovedStateTests
         Assert.Equal(nameof(TrustAnchorStateEnum.Valid), rolloverEvent.NewState);
     }
 
+    /// <summary>
+    ///     Removes a missing anchor when the hold-down period ends without its return.
+    /// </summary>
     [Fact]
     public async Task AMissingAnchorThatNeverReappearsIsRemovedOnceItsHoldDownElapses()
     {
@@ -314,6 +338,7 @@ public sealed class TrustAnchorMissingRemovedStateTests
         Assert.Equal(nameof(TrustAnchorStateEnum.Removed), rolloverEvent.NewState);
     }
 
+    /// <summary>Treats a removed key that returns as a new rollover candidate.</summary>
     [Fact]
     public async Task ARemovedAnchorThatReappearsIsTreatedAsABrandNewCandidate()
     {

@@ -98,6 +98,7 @@ public class RecursiveCacheTests
         Assert.Null(cache.TryGet(name, DnsResourceRecordTypeEnum.Any, key.Class));
     }
 
+    /// <summary>Returns no entry when the requested cache key is absent.</summary>
     [Fact]
     public void TryGetReturnsNullForAnUnknownEntry()
     {
@@ -112,6 +113,7 @@ public class RecursiveCacheTests
         );
     }
 
+    /// <summary>Reads back the records saved in a positive entry.</summary>
     [Fact]
     public void StorePositiveThenTryGetReturnsTheStoredRecords()
     {
@@ -131,6 +133,7 @@ public class RecursiveCacheTests
         Assert.Single(entry.Records);
     }
 
+    /// <summary>Checks that saving an empty record set leaves no positive entry.</summary>
     [Fact]
     public void StorePositiveWithNoRecordsIsANoOp()
     {
@@ -142,6 +145,7 @@ public class RecursiveCacheTests
         Assert.Null(cache.TryGet(name, DnsResourceRecordTypeEnum.A, DnsClassEnum.Internet));
     }
 
+    /// <summary>Checks that the shortest stored record TTL sets the entry lifetime.</summary>
     [Fact]
     public void StorePositiveExpiresAfterTheMinimumTtlAmongTheStoredRecords()
     {
@@ -160,6 +164,7 @@ public class RecursiveCacheTests
         Assert.Null(cache.TryGet(name, DnsResourceRecordTypeEnum.A, DnsClassEnum.Internet));
     }
 
+    /// <summary>Returns the cached negative status and its SOA proof record.</summary>
     [Fact]
     public void StoreNegativeThenTryGetReturnsANegativeEntryWithTheSoa()
     {
@@ -188,6 +193,10 @@ public class RecursiveCacheTests
         Assert.NotNull(entry.Soa);
     }
 
+    /// <summary>
+    ///     Uses the SOA MINIMUM value when it gives a shorter negative-cache lifetime than the record
+    ///     TTL.
+    /// </summary>
     [Fact]
     public void StoreNegativeExpiresAfterTheSoaMinimumTtlEvenIfTheSoaRecordsOwnTtlIsLonger()
     {
@@ -207,6 +216,9 @@ public class RecursiveCacheTests
         Assert.Null(cache.TryGet(name, DnsResourceRecordTypeEnum.A, DnsClassEnum.Internet));
     }
 
+    /// <summary>
+    ///     Checks that cleanup removes expired entries and publishes the eviction event.
+    /// </summary>
     [Fact]
     public void EvictExpiredAndOverCapacityRemovesExpiredEntriesAndPublishesAnEvent()
     {
@@ -229,6 +241,9 @@ public class RecursiveCacheTests
         Assert.IsType<DnsCacheEvictedEvent>(publisher.Published[0]);
     }
 
+    /// <summary>
+    ///     Removes the entries with the earliest expiry to bring the cache within its capacity.
+    /// </summary>
     [Fact]
     public void EvictExpiredAndOverCapacityTrimsDownToCapacityByExpiryOrder()
     {
@@ -258,6 +273,7 @@ public class RecursiveCacheTests
         Assert.NotNull(cache.TryGet(latest, DnsResourceRecordTypeEnum.A, DnsClassEnum.Internet));
     }
 
+    /// <summary>Checks that a sweep with nothing to evict publishes no eviction event.</summary>
     [Fact]
     public void EvictExpiredAndOverCapacityDoesNothingAndPublishesNothingWhenNothingNeedsEviction()
     {
@@ -279,6 +295,9 @@ public class RecursiveCacheTests
         Assert.Empty(publisher.Published);
     }
 
+    /// <summary>
+    ///     Keeps an expired entry during the interval in which stale replies may use it.
+    /// </summary>
     [Fact]
     public void EvictExpiredAndOverCapacityRetainsAnExpiredEntryWithinItsStaleRetentionWindow()
     {
@@ -306,6 +325,7 @@ public class RecursiveCacheTests
         Assert.Null(cache.TryGet(name, DnsResourceRecordTypeEnum.A, DnsClassEnum.Internet));
     }
 
+    /// <summary>Removes an expired entry after the stale retention deadline.</summary>
     [Fact]
     public void EvictExpiredAndOverCapacityEvictsOnceAnEntryAgesPastItsStaleRetentionWindow()
     {
@@ -331,6 +351,7 @@ public class RecursiveCacheTests
         Assert.Single(publisher.Published);
     }
 
+    /// <summary>Reports no stale entry for a missing cache key.</summary>
     [Fact]
     public void TryGetStaleReturnsNullForAnUnknownEntry()
     {
@@ -346,6 +367,9 @@ public class RecursiveCacheTests
         );
     }
 
+    /// <summary>
+    ///     Returns an expired entry that still falls within the allowed age for stale replies.
+    /// </summary>
     [Fact]
     public void TryGetStaleReturnsAnExpiredEntryStillWithinMaxStaleAge()
     {
@@ -372,6 +396,9 @@ public class RecursiveCacheTests
         Assert.Single(stale.Records);
     }
 
+    /// <summary>
+    ///     Sets every record returned in a stale response to the configured thirty-second TTL.
+    /// </summary>
     [Fact]
     public void TryGetStaleSetsTheTtlOfEveryRecordToThirtySeconds()
     {
@@ -397,6 +424,7 @@ public class RecursiveCacheTests
         Assert.All(stale.DnssecRecords, record => Assert.Equal(30u, record.TimeToLive));
     }
 
+    /// <summary>Sets the SOA TTL in a stale negative response to thirty seconds.</summary>
     [Fact]
     public void TryGetStaleSetsTheSoaTtlOfANegativeEntryToThirtySeconds()
     {
@@ -423,6 +451,7 @@ public class RecursiveCacheTests
         Assert.Equal(30u, stale.Soa.TimeToLive);
     }
 
+    /// <summary>Returns no stale entry after the allowed stale age.</summary>
     [Fact]
     public void TryGetStaleReturnsNullOnceAnEntryHasAgedPastMaxStaleAge()
     {
@@ -448,6 +477,9 @@ public class RecursiveCacheTests
         );
     }
 
+    /// <summary>
+    ///     Selects a recently accessed positive entry close to expiry for a refresh.
+    /// </summary>
     [Fact]
     public void GetPrefetchCandidatesReturnsAnEntryNearingExpiryThatWasRecentlyAccessed()
     {
@@ -472,6 +504,9 @@ public class RecursiveCacheTests
         Assert.Contains((name, DnsResourceRecordTypeEnum.A, DnsClassEnum.Internet), candidates);
     }
 
+    /// <summary>
+    ///     Keeps an entry out of prefetch while it has sufficient lifetime remaining.
+    /// </summary>
     [Fact]
     public void GetPrefetchCandidatesExcludesAnEntryNotYetNearExpiry()
     {
@@ -498,6 +533,7 @@ public class RecursiveCacheTests
         );
     }
 
+    /// <summary>Keeps an entry out of prefetch if no client has used it.</summary>
     [Fact]
     public void GetPrefetchCandidatesExcludesAnEntryThatWasNeverActuallyAccessed()
     {
@@ -524,6 +560,7 @@ public class RecursiveCacheTests
         );
     }
 
+    /// <summary>Excludes negative entries from refresh candidate selection.</summary>
     [Fact]
     public void GetPrefetchCandidatesExcludesNegativeEntries()
     {
@@ -552,6 +589,9 @@ public class RecursiveCacheTests
         );
     }
 
+    /// <summary>
+    ///     Checks the cache name and counters exposed through the common cache interface.
+    /// </summary>
     [Fact]
     public void AsAnIDnsCache_ReportsStatisticsUnderTheRecursiveName()
     {
@@ -577,6 +617,7 @@ public class RecursiveCacheTests
         Assert.Equal(1, statistics.Misses);
     }
 
+    /// <summary>Empties the recursive cache when the common cache interface flushes it.</summary>
     [Fact]
     public void AsAnIDnsCache_FlushEmptiesTheCache()
     {
@@ -594,6 +635,9 @@ public class RecursiveCacheTests
         Assert.Null(cache.TryGet(name, DnsResourceRecordTypeEnum.A, DnsClassEnum.Internet));
     }
 
+    /// <summary>
+    ///     Removes all cached types for the selected name while retaining another name's entries.
+    /// </summary>
     [Fact]
     public void AsAnIDnsCache_RemoveForgetsEveryTypeForOneNameOnly()
     {
@@ -631,6 +675,7 @@ public class RecursiveCacheTests
         Assert.NotNull(cache.TryGet(other, DnsResourceRecordTypeEnum.A, DnsClassEnum.Internet));
     }
 
+    /// <summary>Subtracts elapsed cache age from the remaining TTL on lookup.</summary>
     [Fact]
     public void TryGetReducesTheTtlsByTheTimeTheEntryHasBeenCached()
     {
@@ -710,6 +755,9 @@ public class RecursiveCacheTests
             clock
         );
 
+    /// <summary>
+    ///     Expires positive records when the covering signature expires before the record TTL.
+    /// </summary>
     [Fact]
     public void StorePositive_WithASignatureExpiringBeforeTheTtl_ExpiresWithTheSignature()
     {
@@ -732,6 +780,7 @@ public class RecursiveCacheTests
         Assert.Null(cache.TryGet(name, DnsResourceRecordTypeEnum.A, DnsClassEnum.Internet));
     }
 
+    /// <summary>Caps the positive lifetime at a lower original TTL from the signature.</summary>
     [Fact]
     public void StorePositive_WithALowerSignatureOriginalTtl_ExpiresAtTheOriginalTtl()
     {
@@ -752,6 +801,9 @@ public class RecursiveCacheTests
         Assert.Null(cache.TryGet(name, DnsResourceRecordTypeEnum.A, DnsClassEnum.Internet));
     }
 
+    /// <summary>
+    ///     Expires a negative response at the covering signature deadline when it occurs first.
+    /// </summary>
     [Fact]
     public void StoreNegative_WithASignatureExpiringBeforeTheTtl_ExpiresWithTheSignature()
     {
@@ -773,6 +825,7 @@ public class RecursiveCacheTests
         Assert.Null(cache.TryGet(name, DnsResourceRecordTypeEnum.A, DnsClassEnum.Internet));
     }
 
+    /// <summary>Uses the unsigned positive record's TTL to set its lifetime.</summary>
     [Fact]
     public void StorePositive_WithoutSignatures_KeepsTheRecordTtl()
     {
@@ -793,6 +846,7 @@ public class RecursiveCacheTests
         Assert.NotNull(cache.TryGet(name, DnsResourceRecordTypeEnum.A, DnsClassEnum.Internet));
     }
 
+    /// <summary>Caps the largest positive TTL at seven days.</summary>
     [Fact]
     public void StorePositive_WithTheLargestTtl_ExpiresAfterSevenDays()
     {
@@ -815,6 +869,7 @@ public class RecursiveCacheTests
         Assert.Null(cache.TryGet(name, DnsResourceRecordTypeEnum.A, DnsClassEnum.Internet));
     }
 
+    /// <summary>Caps a negative lifetime derived from a large SOA TTL at seven days.</summary>
     [Fact]
     public void StoreNegative_WithAHugeSoaTtl_ExpiresAfterSevenDays()
     {

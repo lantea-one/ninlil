@@ -12,6 +12,9 @@ namespace Ninlil.Dns.Server.Recursive.Tests.Fakes;
 /// <param name="result">The fixed result every call returns.</param>
 public sealed class StaticDnssecValidator(DnssecValidationResult result) : IDnssecValidator
 {
+    /// <summary>
+    ///     Returns the configured verdict independently of the question and answer records.
+    /// </summary>
     public Task<DnssecValidationResult> ValidateAsync(
         DnsName queriedName,
         DnsResourceRecordTypeEnum queriedType,

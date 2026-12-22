@@ -18,6 +18,9 @@ public sealed class InsecureDomainPolicyTests
     private static bool IsInsecure(InsecureDomainPolicy policy, string name) =>
         policy.IsInsecure(DnsName.Parse(name));
 
+    /// <summary>
+    ///     Includes descendants of built-in private domains in the validation exemptions.
+    /// </summary>
     [Theory]
     [InlineData("home.arpa")]
     [InlineData("printer.home.arpa")]
@@ -45,6 +48,7 @@ public sealed class InsecureDomainPolicyTests
         Assert.True(IsInsecure(policy, name));
     }
 
+    /// <summary>Keeps names outside the built-in exemptions subject to validation.</summary>
     [Theory]
     [InlineData("example.com")]
     [InlineData("arpa")]
@@ -63,6 +67,7 @@ public sealed class InsecureDomainPolicyTests
         Assert.False(IsInsecure(policy, name));
     }
 
+    /// <summary>Checks that the built-in list has distinct and parseable DNS names.</summary>
     [Fact]
     public void BuiltInInsecureDomains_HaveNoDuplicatesAndAllParse()
     {
@@ -72,6 +77,7 @@ public sealed class InsecureDomainPolicyTests
         Assert.All(domains, domain => Assert.True(DnsName.TryParse(domain, out _), domain));
     }
 
+    /// <summary>Uses the configured names when custom insecure domains are enabled.</summary>
     [Fact]
     public void IsInsecure_WithACustomList_UsesOnlyThatList()
     {
@@ -87,6 +93,7 @@ public sealed class InsecureDomainPolicyTests
         Assert.False(IsInsecure(policy, "www.corp.internal"));
     }
 
+    /// <summary>Checks that enabling an explicitly empty custom list exempts no domains.</summary>
     [Fact]
     public void IsInsecure_WithAnEmptyCustomList_ExemptsNothing()
     {
@@ -97,6 +104,9 @@ public sealed class InsecureDomainPolicyTests
         Assert.False(IsInsecure(policy, "www.corp.internal"));
     }
 
+    /// <summary>
+    ///     Ignores custom entries when the option to use the custom list is disabled.
+    /// </summary>
     [Fact]
     public void IsInsecure_WithACustomListHoldingOnlyTheDisabledList_IgnoresIt()
     {
@@ -108,6 +118,7 @@ public sealed class InsecureDomainPolicyTests
         Assert.True(IsInsecure(policy, "www.corp.internal"));
     }
 
+    /// <summary>Rejects an invalid name or root entry as a validation exemption.</summary>
     [Fact]
     public void IsInsecure_ForARootEntryOrAnInvalidEntry_IgnoresTheEntry()
     {
@@ -123,6 +134,9 @@ public sealed class InsecureDomainPolicyTests
         Assert.True(IsInsecure(policy, "www.ok.example"));
     }
 
+    /// <summary>
+    ///     Checks that only a change in the effective domain set changes the fingerprint.
+    /// </summary>
     [Fact]
     public void Fingerprint_ChangesOnlyWhenTheSetOfNamesChanges()
     {

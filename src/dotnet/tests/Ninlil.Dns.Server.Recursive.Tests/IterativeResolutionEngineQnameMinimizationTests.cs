@@ -19,6 +19,10 @@ public sealed class IterativeResolutionEngineQnameMinimizationTests
     private static readonly IPAddress RootAddress = IPAddress.Parse("203.0.113.1");
     private static readonly DnsName RootNsName = DnsName.Parse("root-ns.test");
 
+    /// <summary>
+    ///     Supplies a scripted upstream hierarchy and engine so tests can capture each forwarded
+    ///     question.
+    /// </summary>
     private sealed record Harness(
         IterativeResolutionEngine Engine,
         FakeUpstreamDnsClient Client,
@@ -95,6 +99,10 @@ public sealed class IterativeResolutionEngineQnameMinimizationTests
 
     private static DnsMessage BuildError(DnsResponseCodeEnum code) => new() { ResponseCode = code };
 
+    /// <summary>
+    ///     Checks that intermediate servers receive minimized questions and the final server receives
+    ///     the original question.
+    /// </summary>
     [Fact]
     public async Task ResolveAsyncSendsOnlyMinimizedNamesToEveryIntermediateHopThenTheRealQueryToTheFinalServer()
     {
@@ -170,6 +178,7 @@ public sealed class IterativeResolutionEngineQnameMinimizationTests
         );
     }
 
+    /// <summary>Checks that the client's ECS option reaches the final question only.</summary>
     [Fact]
     public async Task AMinimizedProbeNeverCarriesTheClientsOwnSubnetOptionButTheFinalRealQueryDoes()
     {
@@ -210,6 +219,10 @@ public sealed class IterativeResolutionEngineQnameMinimizationTests
         Assert.Same(clientSubnet, harness.Client.Queries[1].ClientSubnetOption);
     }
 
+    /// <summary>
+    ///     Retries with the original question at the same server after the minimized probe gets an
+    ///     unusable response.
+    /// </summary>
     [Theory]
     [InlineData(DnsResponseCodeEnum.FormatError)]
     [InlineData(DnsResponseCodeEnum.NotImplemented)]
@@ -264,6 +277,10 @@ public sealed class IterativeResolutionEngineQnameMinimizationTests
         Assert.Equal(queried, harness.Client.Queries[2].Name);
     }
 
+    /// <summary>
+    ///     Retries the full question after an NXDOMAIN to a minimized probe so that probe does not end
+    ///     resolution.
+    /// </summary>
     [Fact]
     public async Task AnNxDomainToAMinimizedProbeFallsBackRatherThanFailingTheWholeResolution()
     {

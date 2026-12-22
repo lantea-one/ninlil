@@ -18,6 +18,9 @@ public sealed class RecursionPermissionTests
     private static readonly IPAddress GrantedAddress = IPAddress.Parse("203.0.113.10");
     private static readonly IPAddress OtherAddress = IPAddress.Parse("198.51.100.10");
 
+    /// <summary>
+    ///     Allows recursion globally when there is no access-control engine and recursion is enabled.
+    /// </summary>
     [Fact]
     public async Task IsPermittedAsync_WithEnableRecursionOn_AllowsAnyClientWithoutAnEngine()
     {
@@ -30,6 +33,9 @@ public sealed class RecursionPermissionTests
         Assert.True(permitted);
     }
 
+    /// <summary>
+    ///     Denies recursion when disabled globally and no access-control engine can grant it.
+    /// </summary>
     [Fact]
     public async Task IsPermittedAsync_WithEnableRecursionOffAndNoEngine_DeniesEveryClient()
     {
@@ -42,6 +48,9 @@ public sealed class RecursionPermissionTests
         Assert.False(permitted);
     }
 
+    /// <summary>
+    ///     Allows recursion only for a matching client when access rules are the only grant.
+    /// </summary>
     [Fact]
     public async Task IsPermittedAsync_WithEnableRecursionOffAndARuleForTheClient_AllowsOnlyThatClient()
     {
@@ -53,6 +62,7 @@ public sealed class RecursionPermissionTests
         Assert.False(await RecursionPermission.IsPermittedAsync(options, engine, OtherAddress));
     }
 
+    /// <summary>Denies recursion when the client has a grant for a different capability.</summary>
     [Fact]
     public async Task IsPermittedAsync_WithAnotherCapabilityGranted_DeniesTheClient()
     {

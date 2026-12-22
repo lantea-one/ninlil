@@ -19,9 +19,15 @@ namespace Ninlil.Dns.Server.Recursive.Tests;
 /// </summary>
 public sealed class TrustAnchorRolloverServiceEventTests
 {
+    /// <summary>
+    ///     Supplies scripted root data to the rollover service so transition events can be tested.
+    /// </summary>
     private sealed class FakeIterativeResolutionEngine(IterativeResolutionResult canned)
         : IIterativeResolutionEngine
     {
+        /// <summary>
+        ///     Returns the scripted root DNSKEY result for ordinary iterative resolution.
+        /// </summary>
         public Task<IterativeResolutionResult> ResolveAsync(
             DnsName name,
             DnsResourceRecordTypeEnum type,
@@ -31,6 +37,9 @@ public sealed class TrustAnchorRolloverServiceEventTests
             CancellationToken stoppingToken = default
         ) => Task.FromResult(canned);
 
+        /// <summary>
+        ///     Returns the same scripted result when resolution is supplied with explicit context.
+        /// </summary>
         public Task<IterativeResolutionResult> ResolveAsync(
             DnsName name,
             DnsResourceRecordTypeEnum type,
@@ -42,6 +51,7 @@ public sealed class TrustAnchorRolloverServiceEventTests
             CancellationToken stoppingToken = default
         ) => Task.FromResult(canned);
 
+        /// <summary>Implements the unused prefetch entry point for the rollover fixture.</summary>
         public Task<IterativeResolutionResult> PrefetchAsync(
             DnsName name,
             DnsResourceRecordTypeEnum type,
@@ -51,11 +61,18 @@ public sealed class TrustAnchorRolloverServiceEventTests
         ) => Task.FromResult(canned);
     }
 
+    /// <summary>
+    ///     Keeps fixture anchors and records the state written after a rollover check.
+    /// </summary>
     private sealed class FakeTrustAnchorStore(List<PersistedTrustAnchor> initial)
         : ITrustAnchorStore
     {
+        /// <summary>
+        ///     Exposes the latest saved anchors for assertions alongside the published event.
+        /// </summary>
         public IReadOnlyList<PersistedTrustAnchor> LastSaved { get; private set; } = initial;
 
+        /// <summary>Returns the fixture anchors eligible for validation.</summary>
         public IReadOnlyList<TrustAnchor> GetValidAnchors() =>
             [
                 .. LastSaved
@@ -68,11 +85,17 @@ public sealed class TrustAnchorRolloverServiceEventTests
                     )),
             ];
 
+        /// <summary>Returns the current persisted rollover state.</summary>
         public IReadOnlyList<PersistedTrustAnchor> GetAll() => LastSaved;
 
+        /// <summary>Captures the anchor list written by the rollover service.</summary>
         public void Save(IReadOnlyList<PersistedTrustAnchor> anchors) => LastSaved = anchors;
     }
 
+    /// <summary>
+    ///     Checks that a candidate becoming valid at the end of hold-down publishes the corresponding
+    ///     rollover event.
+    /// </summary>
     [Fact]
     public async Task ACandidateCompletingItsHoldDownPublishesTheRolloverEventAsValid()
     {

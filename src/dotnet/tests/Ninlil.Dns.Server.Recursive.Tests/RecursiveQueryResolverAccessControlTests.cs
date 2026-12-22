@@ -61,6 +61,9 @@ public sealed class RecursiveQueryResolverAccessControlTests
             DateTimeOffset.UtcNow
         );
 
+    /// <summary>
+    ///     Declines recursive requests when recursion is disabled and no access rules can grant it.
+    /// </summary>
     [Fact]
     public async Task GlobalRecursionOffAndNoAccessControlEngineDeclinesEveryClient()
     {
@@ -75,6 +78,9 @@ public sealed class RecursiveQueryResolverAccessControlTests
         Assert.False(resolution.IsHandled);
     }
 
+    /// <summary>
+    ///     Serves a client granted recursion by an enabled rule even when the global flag is off.
+    /// </summary>
     [Fact]
     public async Task GlobalRecursionOffButClientMatchesAnEnabledRuleGrantsRecursionAnyway()
     {
@@ -96,6 +102,9 @@ public sealed class RecursiveQueryResolverAccessControlTests
         Assert.Equal(DnsResponseCodeEnum.NoError, resolution.Response.ResponseCode);
     }
 
+    /// <summary>
+    ///     Declines recursion for a client without a matching grant when the global flag is off.
+    /// </summary>
     [Fact]
     public async Task GlobalRecursionOffAndClientDoesNotMatchAnyRuleStillDeclines()
     {
@@ -116,6 +125,9 @@ public sealed class RecursiveQueryResolverAccessControlTests
         Assert.False(resolution.IsHandled);
     }
 
+    /// <summary>
+    ///     Serves recursive requests under the global flag regardless of the access-control check.
+    /// </summary>
     [Fact]
     public async Task GlobalRecursionOnAnswersRegardlessOfAnyAccessControlEngine()
     {

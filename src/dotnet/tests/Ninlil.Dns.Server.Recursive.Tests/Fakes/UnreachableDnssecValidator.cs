@@ -11,6 +11,9 @@ namespace Ninlil.Dns.Server.Recursive.Tests.Fakes;
 /// </summary>
 public sealed class UnreachableDnssecValidator : IDnssecValidator
 {
+    /// <summary>
+    ///     Throws if the resolver invokes validation on a route expected to bypass it.
+    /// </summary>
     public Task<DnssecValidationResult> ValidateAsync(
         DnsName queriedName,
         DnsResourceRecordTypeEnum queriedType,

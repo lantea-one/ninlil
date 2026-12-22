@@ -21,6 +21,9 @@ public class IterativeResolutionEngineTests
     private static readonly IPAddress RootAddress = IPAddress.Parse("203.0.113.1");
     private static readonly DnsName RootNsName = DnsName.Parse("root-ns.test");
 
+    /// <summary>
+    ///     Builds the engine and in-memory upstream used to script referral and failure paths.
+    /// </summary>
     private sealed record Harness(
         IterativeResolutionEngine Engine,
         RecursiveCache Cache,
@@ -147,6 +150,9 @@ public class IterativeResolutionEngineTests
     private static DnsMessage BuildNxDomain(DnsResourceRecord soa) =>
         new() { ResponseCode = DnsResponseCodeEnum.NxDomain, AuthorityRecords = [soa] };
 
+    /// <summary>
+    ///     Checks that the resolver walks successive delegations until it reaches the final answer.
+    /// </summary>
     [Fact]
     public async Task ResolveAsyncFollowsAMultiHopReferralChainToTheFinalAnswer()
     {
@@ -197,6 +203,9 @@ public class IterativeResolutionEngineTests
         );
     }
 
+    /// <summary>
+    ///     Keeps glue in the delegation's bailiwick and rejects glue from outside it.
+    /// </summary>
     [Fact]
     public async Task ResolveAsyncDiscardsOutOfBailiwickGlueButKeepsInBailiwickGlue()
     {
@@ -241,6 +250,7 @@ public class IterativeResolutionEngineTests
         );
     }
 
+    /// <summary>Follows an alias when the target requires walking a different zone.</summary>
     [Fact]
     public async Task ResolveAsyncChasesACnameIntoACompletelyDifferentZone()
     {
@@ -348,6 +358,9 @@ public class IterativeResolutionEngineTests
         Assert.Equal(expectedSource, context.Outcome.AnswerSource);
     }
 
+    /// <summary>
+    ///     Caches a negative result while preserving the zone cuts discovered during the fresh lookup.
+    /// </summary>
     [Fact]
     public async Task ResolveAsyncCachesANegativeAnswerAndPreservesZoneCutsTraversedOnTheFreshWalk()
     {
@@ -490,6 +503,9 @@ public class IterativeResolutionEngineTests
         Assert.Equal(parentZone, result.ZoneCutsTraversed[0]);
     }
 
+    /// <summary>
+    ///     Returns SERVFAIL when the recursive walk would exceed its referral depth budget.
+    /// </summary>
     [Fact]
     public async Task ResolveAsyncReturnsServFailWhenTheReferralDepthLimitIsExceeded()
     {
@@ -524,6 +540,9 @@ public class IterativeResolutionEngineTests
         Assert.Equal(RecursiveResolutionStatusEnum.ServFail, result.Status);
     }
 
+    /// <summary>
+    ///     Returns SERVFAIL when following a CNAME would exceed the remaining alias chain budget.
+    /// </summary>
     [Fact]
     public async Task ResolveAsyncReturnsServFailWhenTheCnameChainLimitIsAlreadyExhausted()
     {
@@ -548,6 +567,7 @@ public class IterativeResolutionEngineTests
         Assert.Equal(RecursiveResolutionStatusEnum.ServFail, result.Status);
     }
 
+    /// <summary>Returns SERVFAIL when resolution runs out of upstream queries.</summary>
     [Fact]
     public async Task ResolveAsyncReturnsServFailWhenTheUpstreamQueryBudgetIsExhausted()
     {
@@ -580,6 +600,10 @@ public class IterativeResolutionEngineTests
         Assert.Equal(RecursiveResolutionStatusEnum.ServFail, result.Status);
     }
 
+    /// <summary>
+    ///     Returns SERVFAIL without stack overflow when an addressless delegation points back to
+    ///     itself.
+    /// </summary>
     [Fact]
     public async Task ResolveAsyncReturnsServFailForAGluelessSelfReferentialDelegationWithoutOverflowing()
     {
@@ -617,6 +641,10 @@ public class IterativeResolutionEngineTests
         Assert.Equal(0, harness.Client.QueryCount);
     }
 
+    /// <summary>
+    ///     Returns SERVFAIL without stack overflow if none of the configured root servers answer an
+    ///     unprimed lookup.
+    /// </summary>
     [Fact]
     public async Task ResolveAsyncReturnsServFailWithoutOverflowingWhenAnUnprimedCacheMeetsRootServersThatDoNotAnswer()
     {
@@ -678,6 +706,7 @@ public class IterativeResolutionEngineTests
         return (firstAddress, secondAddress);
     }
 
+    /// <summary>Uses the next server if the first upstream replies with an error.</summary>
     [Theory]
     [InlineData(DnsResponseCodeEnum.ServerFailure)]
     [InlineData(DnsResponseCodeEnum.Refused)]
@@ -719,6 +748,7 @@ public class IterativeResolutionEngineTests
         Assert.Equal(answer, Assert.Single(result.Answer));
     }
 
+    /// <summary>Returns SERVFAIL when all the upstream servers return errors.</summary>
     [Theory]
     [InlineData(DnsResponseCodeEnum.Refused)]
     [InlineData(DnsResponseCodeEnum.NotImplemented)]

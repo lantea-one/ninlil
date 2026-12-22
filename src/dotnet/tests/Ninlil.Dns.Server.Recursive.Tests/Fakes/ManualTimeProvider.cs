@@ -34,8 +34,10 @@ public sealed class ManualTimeProvider : TimeProvider
         }
     }
 
+    /// <summary>Returns the clock's explicitly controlled UTC value.</summary>
     public override DateTimeOffset GetUtcNow() => _now;
 
+    /// <summary>Registers a test timer whose schedule advances with the fixture clock.</summary>
     public override ITimer CreateTimer(
         TimerCallback callback,
         object state,
@@ -68,13 +70,20 @@ public sealed class ManualTimeProvider : TimeProvider
             timer.Fire();
     }
 
+    /// <summary>
+    ///     Schedules a callback against the fixture clock so timeout tests need no wall-clock delay.
+    /// </summary>
     private sealed class ManualTimer(ManualTimeProvider owner, TimerCallback callback, object state)
         : ITimer
     {
+        /// <summary>Indicates whether the timer has a scheduled firing.</summary>
         public bool IsArmed { get; private set; }
+
+        /// <summary>Reports the next firing according to the fixture clock.</summary>
         public DateTimeOffset DueAt { get; private set; }
         private TimeSpan _period = Timeout.InfiniteTimeSpan;
 
+        /// <summary>Arms or disarms the timer and applies its repeat interval.</summary>
         public bool Change(TimeSpan dueTime, TimeSpan period)
         {
             lock (owner._lock)
@@ -87,6 +96,7 @@ public sealed class ManualTimeProvider : TimeProvider
             return true;
         }
 
+        /// <summary>Updates the schedule and runs the timer callback for a due firing.</summary>
         public void Fire()
         {
             lock (owner._lock)
@@ -100,6 +110,7 @@ public sealed class ManualTimeProvider : TimeProvider
             callback(state);
         }
 
+        /// <summary>Removes the scheduled timer from the fixture clock.</summary>
         public void Dispose()
         {
             lock (owner._lock)
@@ -109,6 +120,9 @@ public sealed class ManualTimeProvider : TimeProvider
             }
         }
 
+        /// <summary>
+        ///     Releases the timer immediately because the fixture has no asynchronous cleanup.
+        /// </summary>
         public ValueTask DisposeAsync()
         {
             Dispose();

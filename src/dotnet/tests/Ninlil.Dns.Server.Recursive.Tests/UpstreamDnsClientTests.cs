@@ -90,6 +90,10 @@ public class UpstreamDnsClientTests
         return response;
     }
 
+    /// <summary>
+    ///     Checks that a delayed UDP reply with a mismatched message ID cannot satisfy the current
+    ///     query.
+    /// </summary>
     [Fact]
     public async Task QueryAsyncIgnoresALateDatagramWithTheWrongMessageId()
     {
@@ -101,6 +105,10 @@ public class UpstreamDnsClientTests
         Assert.Single(response.Answers);
     }
 
+    /// <summary>
+    ///     Checks that a UDP response with a matching ID but different question cannot satisfy the
+    ///     current query.
+    /// </summary>
     [Fact]
     public async Task QueryAsyncIgnoresADatagramWithTheRightIdButAnotherQuestion()
     {

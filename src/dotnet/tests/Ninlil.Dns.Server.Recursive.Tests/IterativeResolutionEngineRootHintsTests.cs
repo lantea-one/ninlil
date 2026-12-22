@@ -68,6 +68,7 @@ public class IterativeResolutionEngineRootHintsTests
         return (new IterativeResolutionEngine(cache, client, monitor), cache, client, clock);
     }
 
+    /// <summary>Starts the walk at a configured root hint when the cache has no data.</summary>
     [Fact]
     public async Task ResolveAsync_WithAnEmptyCache_QueriesTheRootHintAddress()
     {
@@ -84,6 +85,7 @@ public class IterativeResolutionEngineRootHintsTests
         Assert.Equal(HintAddress, client.Queries[0].Address);
     }
 
+    /// <summary>Uses a root hint to reach the root when the seeded records have expired.</summary>
     [Fact]
     public async Task ResolveAsync_AfterTheSeededHintsExpire_StillReachesTheRootHintAddress()
     {
@@ -123,6 +125,9 @@ public class IterativeResolutionEngineRootHintsTests
         Assert.Equal(HintAddress, client.Queries[0].Address);
     }
 
+    /// <summary>
+    ///     Seeds the cache from hints after falling back so later queries can reuse the cached records.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_AfterAHintFallback_CachesTheHintsForTheNextQuery()
     {

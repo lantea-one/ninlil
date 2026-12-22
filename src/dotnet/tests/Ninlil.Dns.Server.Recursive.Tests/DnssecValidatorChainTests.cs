@@ -21,8 +21,15 @@ namespace Ninlil.Dns.Server.Recursive.Tests;
 /// </summary>
 public sealed class DnssecValidatorChainTests
 {
+    /// <summary>
+    ///     Bundles the signed test hierarchy, fixed time, iterative engine and caches for chain
+    ///     validation.
+    /// </summary>
     private sealed class Environment
     {
+        /// <summary>
+        ///     Wires a validator and trust cache to the scripted hierarchy and the fixture clock.
+        /// </summary>
         public Environment(
             bool minimize = false,
             TimeSpan? exampleSignatureLifetime = null,
@@ -46,12 +53,25 @@ public sealed class DnssecValidatorChainTests
             );
         }
 
+        /// <summary>Controls signature and trust-cache expiry without elapsed wall time.</summary>
         public ManualTimeProvider Clock { get; }
+
+        /// <summary>Provides the signed hierarchy and captured upstream lookups.</summary>
         public SignedHierarchy Hierarchy { get; }
+
+        /// <summary>Holds the recursive DNS options under test.</summary>
         public RecursiveServerOptions Options { get; }
+
+        /// <summary>Stores ordinary iterative records for the scripted engine.</summary>
         public RecursiveCache Cache { get; }
+
+        /// <summary>Walks the fixture hierarchy with upstream calls handled in memory.</summary>
         public IterativeResolutionEngine Engine { get; }
+
+        /// <summary>Exposes the verified zone trust cache for lifecycle assertions.</summary>
         public DnssecTrustCache TrustCache { get; }
+
+        /// <summary>Validates the scripted answers against the fixture anchors.</summary>
         public DnssecValidator Validator { get; }
 
         /// <summary>
@@ -92,6 +112,7 @@ public sealed class DnssecValidatorChainTests
         DnssecValidationResult actual
     ) => Assert.True(actual.State == expected, $"{actual.State}: {actual.Reason}");
 
+    /// <summary>Validates the same signed answer securely on repeated calls.</summary>
     [Fact]
     public async Task ValidateAsync_TheSameSignedAnswerTwice_IsSecureBothTimes()
     {
@@ -104,6 +125,9 @@ public sealed class DnssecValidatorChainTests
         AssertState(DnssecValidationStateEnum.Secure, second);
     }
 
+    /// <summary>
+    ///     Checks that cached chain trust saves upstream lookups and leaves only the answer check.
+    /// </summary>
     [Fact]
     public async Task ValidateAsync_TheSecondValidation_SendsNoQueryAndSpendsOneSignatureCheck()
     {
@@ -118,6 +142,9 @@ public sealed class DnssecValidatorChainTests
         Assert.Equal(1, second.SignatureChecksUsed);
     }
 
+    /// <summary>
+    ///     Checks chain validation when the iterative engine uses QNAME minimization.
+    /// </summary>
     [Fact]
     public async Task ValidateAsync_WithQnameMinimization_IsSecure()
     {
@@ -128,6 +155,9 @@ public sealed class DnssecValidatorChainTests
         AssertState(DnssecValidationStateEnum.Secure, validation);
     }
 
+    /// <summary>
+    ///     Returns insecure for an answer below a delegation with authenticated evidence of no DS.
+    /// </summary>
     [Fact]
     public async Task ValidateAsync_AnAnswerInAnUnsignedDelegation_IsInsecure()
     {
@@ -141,6 +171,9 @@ public sealed class DnssecValidatorChainTests
         AssertState(DnssecValidationStateEnum.Insecure, validation);
     }
 
+    /// <summary>
+    ///     Validates a signed child even if the parent server supplies the child's records.
+    /// </summary>
     [Fact]
     public async Task ValidateAsync_ASignedChildServedByTheParentsServer_IsSecure()
     {
@@ -155,6 +188,9 @@ public sealed class DnssecValidatorChainTests
         AssertState(DnssecValidationStateEnum.Secure, validation);
     }
 
+    /// <summary>
+    ///     Classifies an unsigned child served by its parent through the delegation walk.
+    /// </summary>
     [Fact]
     public async Task ValidateAsync_AnUnsignedChildServedByTheParentsServer_IsInsecureThroughTheWalk()
     {
@@ -167,6 +203,9 @@ public sealed class DnssecValidatorChainTests
         AssertState(DnssecValidationStateEnum.Insecure, validation);
     }
 
+    /// <summary>
+    ///     Classifies an unsigned answer when the walk finds no zone cuts below the root.
+    /// </summary>
     [Fact]
     public async Task ValidateAsync_AnUnsignedAnswerWithNoZoneCuts_IsInsecureThroughTheWalkFromTheRoot()
     {
@@ -188,6 +227,7 @@ public sealed class DnssecValidatorChainTests
         AssertState(DnssecValidationStateEnum.Insecure, validation);
     }
 
+    /// <summary>Validates every CNAME hop when the chain stays inside a signed zone.</summary>
     [Fact]
     public async Task ValidateAsync_ACnameChainWithinASignedZone_IsSecure()
     {
@@ -200,6 +240,7 @@ public sealed class DnssecValidatorChainTests
         AssertState(DnssecValidationStateEnum.Secure, validation);
     }
 
+    /// <summary>Classifies a signed alias into an insecure zone as insecure overall.</summary>
     [Fact]
     public async Task ValidateAsync_ASignedCnameIntoAnInsecureZone_IsInsecure()
     {
@@ -213,6 +254,9 @@ public sealed class DnssecValidatorChainTests
         AssertState(DnssecValidationStateEnum.Insecure, validation);
     }
 
+    /// <summary>
+    ///     Classifies the chain as insecure when a hop's zone has only an unsupported DS digest.
+    /// </summary>
     [Fact]
     public async Task ValidateAsync_ACnameHopInAZoneWithAnUnsupportedDsDigest_IsInsecure()
     {
@@ -253,6 +297,7 @@ public sealed class DnssecValidatorChainTests
         AssertState(DnssecValidationStateEnum.Insecure, validation);
     }
 
+    /// <summary>Rejects an answer in a signed zone when its signature is missing.</summary>
     [Fact]
     public async Task ValidateAsync_WhenTheSignatureWasStripped_IsBogus()
     {
@@ -275,6 +320,10 @@ public sealed class DnssecValidatorChainTests
         AssertState(DnssecValidationStateEnum.Bogus, validation);
     }
 
+    /// <summary>
+    ///     Rejects an unsigned referral below a signed name unless the referral has authenticated
+    ///     evidence.
+    /// </summary>
     [Fact]
     public async Task ValidateAsync_AForgedUnsignedReferralBelowASignedName_IsBogusNotInsecure()
     {
@@ -349,6 +398,9 @@ public sealed class DnssecValidatorChainTests
         AssertState(DnssecValidationStateEnum.Bogus, validation);
     }
 
+    /// <summary>
+    ///     Validates terminal negative evidence against the canonical name after following the alias.
+    /// </summary>
     [Fact]
     public async Task ValidateAsync_ANegativeAnswerAfterACname_IsCheckedForTheChainsFinalName()
     {
@@ -364,6 +416,7 @@ public sealed class DnssecValidatorChainTests
         AssertState(DnssecValidationStateEnum.Secure, validation);
     }
 
+    /// <summary>Accepts signed proof that an existing name lacks the requested type.</summary>
     [Fact]
     public async Task ValidateAsync_ANoDataAnswerInASignedZone_IsSecure()
     {
@@ -376,6 +429,9 @@ public sealed class DnssecValidatorChainTests
         AssertState(DnssecValidationStateEnum.Secure, validation);
     }
 
+    /// <summary>
+    ///     Rejects a negative answer when its authenticated denial records are absent.
+    /// </summary>
     [Fact]
     public async Task ValidateAsync_ANegativeAnswerWithTheProofStripped_IsBogus()
     {
@@ -462,6 +518,9 @@ public sealed class DnssecValidatorChainTests
         );
     }
 
+    /// <summary>
+    ///     Accepts a signed wildcard answer accompanied by the corresponding NSEC proof.
+    /// </summary>
     [Fact]
     public async Task ValidateAsync_AWildcardAnswerWithItsNsecProof_IsSecure()
     {
@@ -478,6 +537,9 @@ public sealed class DnssecValidatorChainTests
         AssertState(DnssecValidationStateEnum.Secure, validation);
     }
 
+    /// <summary>
+    ///     Rejects the wildcard answer when it lacks proof of the next-closer name's absence.
+    /// </summary>
     [Fact]
     public async Task ValidateAsync_AWildcardAnswerWithoutTheProof_IsBogus()
     {
@@ -494,6 +556,7 @@ public sealed class DnssecValidatorChainTests
         AssertState(DnssecValidationStateEnum.Bogus, validation);
     }
 
+    /// <summary>Treats a failed DS query beneath a configured anchor as bogus.</summary>
     [Fact]
     public async Task ValidateAsync_WhenTheDsLookupFailsUnderATrustAnchor_IsBogus()
     {
@@ -510,6 +573,9 @@ public sealed class DnssecValidatorChainTests
         AssertState(DnssecValidationStateEnum.Bogus, validation);
     }
 
+    /// <summary>
+    ///     Treats an unavailable root DNSKEY set beneath a configured anchor as bogus.
+    /// </summary>
     [Fact]
     public async Task ValidateAsync_WhenTheRootDnsKeyLookupFailsUnderATrustAnchor_IsBogus()
     {
@@ -526,6 +592,7 @@ public sealed class DnssecValidatorChainTests
         AssertState(DnssecValidationStateEnum.Bogus, validation);
     }
 
+    /// <summary>Returns indeterminate when there is no trust anchor to start validation.</summary>
     [Fact]
     public async Task ValidateAsync_WithNoTrustAnchor_IsIndeterminate()
     {
@@ -536,6 +603,7 @@ public sealed class DnssecValidatorChainTests
         AssertState(DnssecValidationStateEnum.Indeterminate, validation);
     }
 
+    /// <summary>Reports bogus if the retrieved root keys do not match any configured anchor.</summary>
     [Fact]
     public async Task ValidateAsync_WhenTheRootKeyMatchesNoAnchor_IsBogus()
     {
@@ -551,6 +619,9 @@ public sealed class DnssecValidatorChainTests
         AssertState(DnssecValidationStateEnum.Bogus, validation);
     }
 
+    /// <summary>
+    ///     Checks that cached trust expires with the earliest relevant signature deadline.
+    /// </summary>
     [Fact]
     public async Task TrustCache_Entries_ExpireAtTheEarliestSignatureExpiration()
     {
@@ -568,6 +639,9 @@ public sealed class DnssecValidatorChainTests
         Assert.Equal(2, trustCache.GetStatistics().EntryCount);
     }
 
+    /// <summary>
+    ///     Checks that flushing through the cache interface forces validation of the chain again.
+    /// </summary>
     [Fact]
     public async Task TrustCache_AfterAFlushThroughIDnsCache_TheChainIsVerifiedAgain()
     {
@@ -583,6 +657,7 @@ public sealed class DnssecValidatorChainTests
         Assert.True(validation.SignatureChecksUsed > 1);
     }
 
+    /// <summary>Checks that removal evicts trust only for the specified zone.</summary>
     [Fact]
     public async Task TrustCache_RemovingOneName_ForgetsOnlyThatZone()
     {
@@ -597,6 +672,7 @@ public sealed class DnssecValidatorChainTests
         Assert.Equal(3, validation.SignatureChecksUsed);
     }
 
+    /// <summary>Checks that replacing trust anchors invalidates cached zone trust.</summary>
     [Fact]
     public async Task TrustCache_WhenTheTrustAnchorsChange_IsEmptied()
     {
@@ -629,12 +705,20 @@ public sealed class DnssecValidatorChainTests
     /// </summary>
     private sealed class MutableTrustAnchorStore : ITrustAnchorStore
     {
+        /// <summary>
+        ///     Exposes the configured test anchors for cache invalidation scenarios.
+        /// </summary>
         public IReadOnlyList<TrustAnchor> Anchors { get; set; } = [];
 
+        /// <summary>Returns the fixture anchors used to start validation.</summary>
         public IReadOnlyList<TrustAnchor> GetValidAnchors() => Anchors;
 
+        /// <summary>Reports no persisted rollover state for the in-memory validator fixture.</summary>
         public IReadOnlyList<PersistedTrustAnchor> GetAll() => [];
 
+        /// <summary>
+        ///     Ignores saves because the test sets validation anchors directly.
+        /// </summary>
         public void Save(IReadOnlyList<PersistedTrustAnchor> anchors) { }
     }
 }

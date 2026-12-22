@@ -88,14 +88,20 @@ public sealed class TrustAnchorRolloverHarness : IAsyncDisposable
     /// <inheritdoc />
     public async ValueTask DisposeAsync() => await _service.StopAsync(CancellationToken.None);
 
+    /// <summary>
+    ///     Exposes a scripted recursive response used to test anchor rollover without upstream queries.
+    /// </summary>
     private sealed class ScriptedEngine : IIterativeResolutionEngine
     {
         private int _calls;
 
+        /// <summary>Counts how often the service reaches the fixture engine.</summary>
         public int Calls => Volatile.Read(ref _calls);
 
+        /// <summary>Supplies the response used by the next rollover check.</summary>
         public IterativeResolutionResult Result { get; set; }
 
+        /// <summary>Records the lookup and returns the configured resolution result.</summary>
         public Task<IterativeResolutionResult> ResolveAsync(
             DnsName name,
             DnsResourceRecordTypeEnum type,
@@ -105,6 +111,9 @@ public sealed class TrustAnchorRolloverHarness : IAsyncDisposable
             CancellationToken stoppingToken = default
         ) => Next();
 
+        /// <summary>
+        ///     Records the lookup and returns the configured result when recursive context is supplied.
+        /// </summary>
         public Task<IterativeResolutionResult> ResolveAsync(
             DnsName name,
             DnsResourceRecordTypeEnum type,
@@ -116,6 +125,7 @@ public sealed class TrustAnchorRolloverHarness : IAsyncDisposable
             CancellationToken stoppingToken = default
         ) => Next();
 
+        /// <summary>Implements the prefetch path of the scripted engine for the fixture.</summary>
         public Task<IterativeResolutionResult> PrefetchAsync(
             DnsName name,
             DnsResourceRecordTypeEnum type,

@@ -136,10 +136,15 @@ public class DenialOfExistenceValidatorTests
         ];
     }
 
+    /// <summary>
+    ///     Counts NSEC3 hash calls to check whether denial validation invokes the hashing fixture.
+    /// </summary>
     private sealed class HashCounter
     {
+        /// <summary>Reports how many hashes the verifier requests.</summary>
         public int Count { get; private set; }
 
+        /// <summary>Counts the request and delegates to the NSEC3 hasher.</summary>
         public byte[] Hash(byte hashAlgorithm, DnsName name, ushort iterations, byte[] salt)
         {
             Count++;
@@ -149,6 +154,9 @@ public class DenialOfExistenceValidatorTests
 
     // ---------------------------------------------------------------- NSEC NODATA
 
+    /// <summary>
+    ///     Proves absence of the queried type when the matching NSEC bitmap omits it.
+    /// </summary>
     [Fact]
     public void VerifyNoData_NsecAtTheNameWithoutTheType_IsProven()
     {
@@ -169,6 +177,9 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>
+    ///     Rejects a NODATA proof whose exact NSEC bitmap contains the queried type.
+    /// </summary>
     [Fact]
     public void VerifyNoData_NsecAtTheNameWithTheType_IsNotProven()
     {
@@ -189,6 +200,7 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>Rejects type absence when the exact bitmap indicates a CNAME.</summary>
     [Fact]
     public void VerifyNoData_NsecWithACnameBit_IsNotProven()
     {
@@ -211,6 +223,7 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>Uses the parent-side delegation bitmap to prove absence of DS.</summary>
     [Fact]
     public void VerifyNoData_DsQueryAtADelegationWithoutSoaOrDs_IsProven()
     {
@@ -231,6 +244,7 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>Rejects the child apex's NSEC as proof about DS at the parent.</summary>
     [Fact]
     public void VerifyNoData_DsQueryAnsweredByTheChildApexNsec_IsNotProven()
     {
@@ -255,6 +269,7 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>Requires a delegation to prove absence of DS for this case.</summary>
     [Fact]
     public void VerifyNoData_DsQueryAtANameThatIsNotADelegation_IsNotProven()
     {
@@ -275,6 +290,9 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>
+    ///     Rejects a parent-side delegation bitmap as evidence about an ordinary type at the child.
+    /// </summary>
     [Fact]
     public void VerifyNoData_NonDsQueryAnsweredByTheParentSideOfADelegation_IsNotProven()
     {
@@ -295,6 +313,7 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>Recognizes that an empty nonterminal exists but has no requested data.</summary>
     [Fact]
     public void VerifyNoData_EmptyNonTerminal_IsProven()
     {
@@ -313,6 +332,7 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>Proves type absence using the matching wildcard bitmap.</summary>
     [Fact]
     public void VerifyNoData_WildcardWithoutTheType_IsProven()
     {
@@ -340,6 +360,7 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>Rejects wildcard NODATA when its bitmap contains the requested type.</summary>
     [Fact]
     public void VerifyNoData_WildcardThatHasTheType_IsNotProven()
     {
@@ -366,6 +387,7 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>Rejects NODATA when no record establishes the exact name.</summary>
     [Fact]
     public void VerifyNoData_NoRecordForTheName_IsNotProven()
     {
@@ -386,6 +408,7 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>Ignores NSEC owners outside the zone whose denial is being validated.</summary>
     [Fact]
     public void VerifyNoData_NsecOwnedOutsideTheZone_IsIgnored()
     {
@@ -419,6 +442,7 @@ public class DenialOfExistenceValidatorTests
 
     // ---------------------------------------------------------------- NSEC NXDOMAIN
 
+    /// <summary>Requires coverage of both the queried name and its possible wildcard.</summary>
     [Fact]
     public void VerifyNxDomain_NameAndWildcardCovered_IsProven()
     {
@@ -449,6 +473,7 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>Rejects a denial whose NSEC proofs leave the queried name uncovered.</summary>
     [Fact]
     public void VerifyNxDomain_NoNsecCoversTheName_IsNotProven()
     {
@@ -468,6 +493,7 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>Recognizes an empty nonterminal as the closest existing ancestor.</summary>
     [Fact]
     public void VerifyNxDomain_ClosestEncloserIsAnEmptyNonTerminal_IsProven()
     {
@@ -486,6 +512,7 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>Rejects name denial when a wildcard exists at the closest encloser.</summary>
     [Fact]
     public void VerifyNxDomain_WildcardExistsAtTheClosestEncloser_IsNotProven()
     {
@@ -511,6 +538,7 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>Rejects name denial for a name that exists as an empty nonterminal.</summary>
     [Fact]
     public void VerifyNxDomain_NameThatIsAnEmptyNonTerminal_IsNotProven()
     {
@@ -523,6 +551,7 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>Ignores out-of-zone NSEC owners when constructing a name denial proof.</summary>
     [Fact]
     public void VerifyNxDomain_NsecOwnedOutsideTheZone_IsIgnored()
     {
@@ -542,6 +571,9 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>
+    ///     Rejects parent-side delegation data as proof that a name below the delegation is absent.
+    /// </summary>
     [Fact]
     public void VerifyNxDomain_CoveredOnlyByADelegationAboveTheName_IsNotProven()
     {
@@ -566,6 +598,9 @@ public class DenialOfExistenceValidatorTests
 
     // ---------------------------------------------------------------- NSEC wildcard answer
 
+    /// <summary>
+    ///     Uses NSEC coverage of the next-closer name to justify a wildcard expansion.
+    /// </summary>
     [Fact]
     public void VerifyWildcardAnswer_NextCloserNameCovered_IsProven()
     {
@@ -583,6 +618,7 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>Rejects wildcard expansion proof if the next-closer name exists.</summary>
     [Fact]
     public void VerifyWildcardAnswer_NextCloserNameExists_IsNotProven()
     {
@@ -599,6 +635,9 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>
+    ///     Rejects a wildcard label count that cannot describe an expansion below the queried name.
+    /// </summary>
     [Fact]
     public void VerifyWildcardAnswer_LabelsNotBelowTheQueriedName_IsNotProven()
     {
@@ -617,6 +656,7 @@ public class DenialOfExistenceValidatorTests
 
     // ---------------------------------------------------------------- NSEC3
 
+    /// <summary>Accepts an exact NSEC3 match whose bitmap omits the queried type.</summary>
     [Fact]
     public void VerifyNoDataNsec3_ExactMatchLackingTheType_IsProven()
     {
@@ -638,6 +678,7 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>Rejects exact NSEC3 evidence that reports the requested type present.</summary>
     [Fact]
     public void VerifyNoDataNsec3_ExactMatchWithTheType_IsNotProven()
     {
@@ -659,6 +700,7 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>Rejects NSEC3 type absence if the responding name owns a CNAME.</summary>
     [Fact]
     public void VerifyNoDataNsec3_ExactMatchWithACnameBit_IsNotProven()
     {
@@ -680,6 +722,9 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>
+    ///     Rejects the child apex's NSEC3 record as proof of DS absence at the parent.
+    /// </summary>
     [Fact]
     public void VerifyNoDataNsec3_DsQueryAnsweredByTheChildApex_IsNotProven()
     {
@@ -701,6 +746,7 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>Accepts NSEC3 wildcard evidence whose bitmap omits the requested type.</summary>
     [Fact]
     public void VerifyNoDataNsec3_WildcardWithoutTheType_IsProven()
     {
@@ -722,6 +768,9 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>
+    ///     Rejects NSEC3 wildcard evidence whose bitmap contains the requested type.
+    /// </summary>
     [Fact]
     public void VerifyNoDataNsec3_WildcardWithTheType_IsNotProven()
     {
@@ -743,6 +792,9 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>
+    ///     Accepts opt-out evidence below an empty nonterminal as an insecure delegation.
+    /// </summary>
     [Fact]
     public void VerifyNoDataNsec3_OptOutDsProofUnderAnEmptyNonTerminal_IsProvenInsecure()
     {
@@ -767,6 +819,9 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>
+    ///     Rejects a DS denial that supplies neither an exact match nor opt-out coverage.
+    /// </summary>
     [Fact]
     public void VerifyNoDataNsec3_DsProofWithoutOptOutAndWithoutAMatch_IsNotProven()
     {
@@ -788,6 +843,7 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>Rejects opt-out evidence that misses the name it must cover.</summary>
     [Fact]
     public void VerifyNoDataNsec3_OptOutSpanWhoseRangeDoesNotCoverTheName_IsNotProven()
     {
@@ -815,6 +871,9 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>
+    ///     Rejects a closest encloser at a delegation as insufficient NSEC3 evidence.
+    /// </summary>
     [Fact]
     public void VerifyNoDataNsec3_ClosestEncloserIsADelegation_IsNotProven()
     {
@@ -836,6 +895,9 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>
+    ///     Requires the closest encloser together with coverage of the next-closer name and wildcard.
+    /// </summary>
     [Fact]
     public void VerifyNxDomainNsec3_ClosestEncloserNextCloserAndWildcard_IsProven()
     {
@@ -856,6 +918,9 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>
+    ///     Accepts the fixture's manually constructed range when it covers the required hashes.
+    /// </summary>
     [Fact]
     public void VerifyNxDomainNsec3_HandBuiltCatchAllRange_IsProven()
     {
@@ -890,6 +955,7 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>Rejects name denial unless a closest encloser can be established.</summary>
     [Fact]
     public void VerifyNxDomainNsec3_NoClosestEncloserMatch_IsNotProven()
     {
@@ -914,6 +980,7 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>Rejects a closest encloser at a delegation as proof of name absence.</summary>
     [Fact]
     public void VerifyNxDomainNsec3_ClosestEncloserIsADelegation_IsNotProven()
     {
@@ -934,6 +1001,9 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>
+    ///     Rejects NSEC3 name denial when an exact hash establishes that the name exists.
+    /// </summary>
     [Fact]
     public void VerifyNxDomainNsec3_NameThatMatchesARecord_IsNotProven()
     {
@@ -957,6 +1027,7 @@ public class DenialOfExistenceValidatorTests
     // RFC 5155 §8.2: "A validator MUST ignore NSEC3 RRs with a Flag fields value other than zero
     // or one." A proof whose every record is ignored has no usable NSEC3 record, which the
     // validator answers as NotProven, exactly as for an absent proof.
+    /// <summary>Does not use records with undefined flag bits to prove name absence.</summary>
     [Theory]
     [InlineData(2)]
     [InlineData(3)]
@@ -988,6 +1059,7 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>Does not use a flags-two record to prove type absence.</summary>
     [Fact]
     public void VerifyNoDataNsec3_EveryRecordHasFlagsTwo_IsNotProven()
     {
@@ -1036,6 +1108,7 @@ public class DenialOfExistenceValidatorTests
         );
 
     // The ignored record is simply absent (RFC 5155 §8.2), whatever it holds.
+    /// <summary>Keeps a complete denial proof when an extra flags-two record is present.</summary>
     [Fact]
     public void VerifyNxDomainNsec3_ValidChainPlusAFlagsTwoRecord_IsStillProven()
     {
@@ -1059,6 +1132,9 @@ public class DenialOfExistenceValidatorTests
 
     // The flag skip runs before the check that all records share salt and iterations, so an
     // ignored record cannot make a valid proof look inconsistent.
+    /// <summary>
+    ///     Ignores a flags-two record before comparing salt and iterations across the proof.
+    /// </summary>
     [Theory]
     [InlineData(0, 5)]
     [InlineData(9, 0)]
@@ -1085,6 +1161,7 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>Uses only records with supported flags to evaluate a wildcard proof.</summary>
     [Fact]
     public void VerifyWildcardAnswerNsec3_FlagsTwoRecordsAreIgnored_ValidRecordsDecide()
     {
@@ -1115,6 +1192,7 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>Ignores undefined flags when locating opt-out evidence for DS absence.</summary>
     [Fact]
     public void VerifyNoDataNsec3_OptOutChainWithFlagsTwoRecords_IgnoresThemForTheDsProof()
     {
@@ -1146,6 +1224,9 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>
+    ///     Requires usable records to cover every part of a proof after ignoring undefined flags.
+    /// </summary>
     [Fact]
     public void VerifyNxDomainNsec3_OnlyTheRecordsWithFlagsAboveOneAreIgnored_ProofNeedsTheRest()
     {
@@ -1169,6 +1250,7 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>Treats opt-out coverage of the next-closer name as an insecure denial.</summary>
     [Fact]
     public void VerifyNxDomainNsec3_NextCloserCoveredByAnOptOutRecord_IsProvenInsecure()
     {
@@ -1189,6 +1271,9 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>
+    ///     Accepts wildcard expansion when an NSEC3 range proves the next-closer name absent.
+    /// </summary>
     [Fact]
     public void VerifyWildcardAnswerNsec3_NextCloserNameCovered_IsProven()
     {
@@ -1210,6 +1295,7 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>Rejects NSEC3 wildcard expansion proof when a next-closer match exists.</summary>
     [Fact]
     public void VerifyWildcardAnswerNsec3_NextCloserNameExists_IsNotProven()
     {
@@ -1231,6 +1317,10 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>
+    ///     Returns an insecure result without requesting hashes when iterations exceed the configured
+    ///     cap.
+    /// </summary>
     [Fact]
     public void VerifyNxDomainNsec3_IterationsAboveTheCap_IsProvenInsecureWithoutHashing()
     {
@@ -1274,6 +1364,7 @@ public class DenialOfExistenceValidatorTests
         Assert.Equal(0, counter.Count);
     }
 
+    /// <summary>Hashes and validates the proof at the permitted iteration boundary.</summary>
     [Fact]
     public void VerifyNxDomainNsec3_IterationsAtTheCap_AreHashedAndProven()
     {
@@ -1297,6 +1388,7 @@ public class DenialOfExistenceValidatorTests
         Assert.True(counter.Count > 0);
     }
 
+    /// <summary>Ignores unsupported NSEC3 hash algorithms without throwing.</summary>
     [Fact]
     public void VerifyNxDomainNsec3_RecordWithHashAlgorithmTwo_IsIgnoredWithoutAnException()
     {
@@ -1340,6 +1432,9 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>
+    ///     Rejects a proof assembled from records with inconsistent iteration counts.
+    /// </summary>
     [Fact]
     public void VerifyNxDomainNsec3_RecordsThatDisagreeOnIterations_AreNotProven()
     {
@@ -1370,6 +1465,7 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>Ignores out-of-zone NSEC3 owners when building the proof.</summary>
     [Fact]
     public void VerifyNxDomainNsec3_RecordsOwnedOutsideTheZone_AreIgnored()
     {
@@ -1391,6 +1487,9 @@ public class DenialOfExistenceValidatorTests
         );
     }
 
+    /// <summary>
+    ///     Rejects the proof when the only covering record has an invalid owner label.
+    /// </summary>
     [Fact]
     public void VerifyNxDomainNsec3_OnlyCoveringRecordHasAnInvalidOwnerLabel_IsNotProven()
     {
