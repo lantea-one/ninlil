@@ -5,7 +5,7 @@ import { SsoCallbackComponent } from './sso-callback.component';
 import {
   AppearanceSettingsService as AppearanceApiService,
   BrandingSettingsService as BrandingApiService,
-} from '../../../api-client-legacy';
+} from '../../../api-client';
 import { AuthService } from '../../../core/auth/auth.service';
 
 /**

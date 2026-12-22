@@ -15,7 +15,7 @@ import {
   ClientGroupDetail,
   ClientGroupsService,
   ClientsService,
-} from '../../api-client-legacy';
+} from '../../api-client';
 import { extractErrorMessage } from '../http-error/http-error.util';
 import { NotificationService } from '../notification/notification.service';
 
@@ -90,13 +90,13 @@ export class InstantPauseComponent implements OnInit {
         ? await firstValueFrom(
             this.clientsApi.apiClientsIdPausePost({
               id: this.clientId,
-              instantPauseRequest: { durationMinutes },
+              body: { durationMinutes },
             }),
           )
         : await firstValueFrom(
             this.clientGroupsApi.apiClientGroupsIdPausePost({
               id: this.clientGroupId ?? '',
-              instantPauseRequest: { durationMinutes },
+              body: { durationMinutes },
             }),
           );
 

@@ -18,7 +18,7 @@ import {
 } from '@coreui/angular';
 import { IconDirective } from '@coreui/icons-angular';
 import { firstValueFrom } from 'rxjs';
-import { AuthService as AuthApiService, SsoService } from '../../../api-client-legacy';
+import { AuthService as AuthApiService, SsoService } from '../../../api-client';
 import { AuthService } from '../../../core/auth/auth.service';
 import { BrandingService } from '../../../core/branding/branding.service';
 import { BrowserNavigationService } from '../../../core/browser/browser-navigation.service';
@@ -256,7 +256,7 @@ export class LoginComponent implements OnInit {
     try {
       await firstValueFrom(
         this.authApi.apiAuthLoginTwoFactorEmailCodePost({
-          twoFactorEmailCodeRequest: { mfaToken: this.mfaToken },
+          body: { mfaToken: this.mfaToken },
         }),
       );
       this.emailCodeState.set('sent');

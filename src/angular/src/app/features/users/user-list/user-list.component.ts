@@ -10,7 +10,7 @@ import {
 } from '@coreui/angular';
 import { IconDirective } from '@coreui/icons-angular';
 import { firstValueFrom } from 'rxjs';
-import { UserSummary, UsersService } from '../../../api-client-legacy';
+import { UserSummary, UsersService } from '../../../api-client';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
@@ -115,7 +115,7 @@ export class UserListComponent {
       await firstValueFrom(
         this.usersApi.apiUsersIdPut({
           id: user.id,
-          updateUserRequest: {
+          body: {
             displayName: user.displayName ?? '',
             email: user.email ?? '',
             isDisabled: !user.isDisabled,

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
-import { BrandingSettingsService as BrandingApiService } from '../../api-client-legacy';
+import { BrandingSettingsService as BrandingApiService } from '../../api-client';
 import { BrandingService } from './branding.service';
 
 /**

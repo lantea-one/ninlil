@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { TwoFactorService } from '../../../api-client-legacy';
+import { TwoFactorService } from '../../../api-client';
 import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { AccountSecurityComponent } from './account-security.component';
@@ -113,7 +113,7 @@ describe('AccountSecurityComponent', () => {
     await fixture.componentInstance.confirmAuthenticatorSetup();
 
     expect(twoFactorApiSpy.apiAuthTwoFactorAuthenticatorEnablePost).toHaveBeenCalledWith({
-      twoFactorCodeRequest: { code: '123456' },
+      body: { code: '123456' },
     });
     expect(fixture.componentInstance.pendingSetup()).toBeNull();
     // The server ended every session of the account, this one included.
@@ -146,7 +146,7 @@ describe('AccountSecurityComponent', () => {
     await fixture.componentInstance.disable();
 
     expect(twoFactorApiSpy.apiAuthTwoFactorDisablePost).toHaveBeenCalledWith({
-      twoFactorCodeRequest: { code: '123456' },
+      body: { code: '123456' },
     });
     expect(authServiceSpy.endSessionAfterSecurityChange).toHaveBeenCalledWith(
       jasmine.stringContaining('Two-factor authentication is off'),

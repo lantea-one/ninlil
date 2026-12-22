@@ -1,4 +1,4 @@
-import { UiThemeModeEnum, UiThemePaletteEnum } from '../../api-client-legacy';
+import { UiThemeModeEnum, UiThemePaletteEnum } from '../../api-client';
 
 /** One selectable entry in the palette picker: a palette value, its display label, and a swatch color. */
 export interface PaletteOption {

@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { UsersService } from '../../../api-client-legacy';
+import { UsersService } from '../../../api-client';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { UserListComponent } from './user-list.component';
 
@@ -92,7 +92,7 @@ describe('UserListComponent', () => {
 
     expect(usersApiSpy.apiUsersIdPut).toHaveBeenCalledWith({
       id: 'user-1',
-      updateUserRequest: { displayName: 'J Smith', email: 'jsmith@example.com', isDisabled: true },
+      body: { displayName: 'J Smith', email: 'jsmith@example.com', isDisabled: true },
     });
     expect(usersApiSpy.apiUsersGet).toHaveBeenCalledTimes(2);
     expect(notificationSpy.success).toHaveBeenCalled();

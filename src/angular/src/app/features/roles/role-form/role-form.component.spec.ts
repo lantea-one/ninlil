@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { PermissionsService, RolesService } from '../../../api-client-legacy';
+import { PermissionsService, RolesService } from '../../../api-client';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { RoleFormComponent } from './role-form.component';
 
@@ -105,7 +105,7 @@ describe('RoleFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(rolesApiSpy.apiRolesPost).toHaveBeenCalledWith({
-      createRoleRequest: { name: 'dns-operator', description: 'Manages zones.' },
+      body: { name: 'dns-operator', description: 'Manages zones.' },
     });
     expect(navigateSpy).toHaveBeenCalledWith(['/roles']);
   });
@@ -123,7 +123,7 @@ describe('RoleFormComponent', () => {
 
     expect(rolesApiSpy.apiRolesIdPut).toHaveBeenCalledWith({
       id: 'role-1',
-      updateRoleRequest: { description: 'new description' },
+      body: { description: 'new description' },
     });
     expect(navigateSpy).toHaveBeenCalledWith(['/roles']);
   });
@@ -143,7 +143,7 @@ describe('RoleFormComponent', () => {
 
     expect(rolesApiSpy.apiRolesIdPermissionsPost).toHaveBeenCalledWith({
       id: 'role-1',
-      rolePermissionRequest: { permission: 'zones:read' },
+      body: { permission: 'zones:read' },
     });
     expect(fixture.componentInstance.grantedPermissions()).toEqual(['zones:read']);
     expect(notificationSpy.success).toHaveBeenCalled();
@@ -165,7 +165,7 @@ describe('RoleFormComponent', () => {
 
     expect(rolesApiSpy.apiRolesIdPermissionsDelete).toHaveBeenCalledWith({
       id: 'role-1',
-      rolePermissionRequest: { permission: 'zones:read' },
+      body: { permission: 'zones:read' },
     });
     expect(fixture.componentInstance.grantedPermissions()).toEqual([]);
   });

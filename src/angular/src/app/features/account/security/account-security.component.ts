@@ -14,11 +14,7 @@ import {
   SpinnerComponent,
 } from '@coreui/angular';
 import { IconDirective } from '@coreui/icons-angular';
-import {
-  AuthenticatorSetupResult,
-  TwoFactorService,
-  TwoFactorStatus,
-} from '../../../api-client-legacy';
+import { AuthenticatorSetupResult, TwoFactorService, TwoFactorStatus } from '../../../api-client';
 import { AuthService } from '../../../core/auth/auth.service';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';
@@ -128,7 +124,7 @@ export class AccountSecurityComponent {
     try {
       await firstValueFrom(
         this.twoFactorApi.apiAuthTwoFactorAuthenticatorEnablePost({
-          twoFactorCodeRequest: { code: this.enableForm.getRawValue().code },
+          body: { code: this.enableForm.getRawValue().code },
         }),
       );
       this.pendingSetup.set(null);
@@ -153,7 +149,7 @@ export class AccountSecurityComponent {
     try {
       await firstValueFrom(
         this.twoFactorApi.apiAuthTwoFactorDisablePost({
-          twoFactorCodeRequest: { code: this.disableForm.getRawValue().code },
+          body: { code: this.disableForm.getRawValue().code },
         }),
       );
       this.disableForm.reset();

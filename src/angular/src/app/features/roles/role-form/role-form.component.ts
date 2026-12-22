@@ -14,7 +14,7 @@ import {
   FormLabelDirective,
   SpinnerComponent,
 } from '@coreui/angular';
-import { PermissionsService, RolesService } from '../../../api-client-legacy';
+import { PermissionsService, RolesService } from '../../../api-client';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import {
@@ -103,14 +103,14 @@ export class RoleFormComponent implements OnInit {
         await firstValueFrom(
           this.rolesApi.apiRolesIdPut({
             id: this.roleId,
-            updateRoleRequest: { description: value.description },
+            body: { description: value.description },
           }),
         );
         this.notification.success('Role saved.');
       } else {
         await firstValueFrom(
           this.rolesApi.apiRolesPost({
-            createRoleRequest: { name: value.name, description: value.description },
+            body: { name: value.name, description: value.description },
           }),
         );
         this.notification.success('Role created.');
@@ -143,14 +143,14 @@ export class RoleFormComponent implements OnInit {
         await firstValueFrom(
           this.rolesApi.apiRolesIdPermissionsPost({
             id: this.roleId,
-            rolePermissionRequest: { permission: event.permission },
+            body: { permission: event.permission },
           }),
         );
       } else {
         await firstValueFrom(
           this.rolesApi.apiRolesIdPermissionsDelete({
             id: this.roleId,
-            rolePermissionRequest: { permission: event.permission },
+            body: { permission: event.permission },
           }),
         );
       }

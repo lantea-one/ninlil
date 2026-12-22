@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { ApiTokensService } from '../../../api-client-legacy';
+import { ApiTokensService } from '../../../api-client';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { ApiTokenFormComponent } from './api-token-form.component';
 
@@ -55,7 +55,7 @@ describe('ApiTokenFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(apiTokensApiSpy.apiApiTokensPost).toHaveBeenCalledWith({
-      createApiTokenRequest: { name: 'CI pipeline', oneTime: false, expiresAtUtc: null },
+      body: { name: 'CI pipeline', oneTime: false, expiresAtUtc: null },
     });
     expect(fixture.componentInstance.revealDialogVisible()).toBeTrue();
     expect(fixture.componentInstance.revealDialogData()).toEqual(
@@ -94,12 +94,10 @@ describe('ApiTokenFormComponent', () => {
     await fixture.componentInstance.save();
 
     const request = apiTokensApiSpy.apiApiTokensPost.calls.mostRecent().args[0] as {
-      createApiTokenRequest: { oneTime: boolean; expiresAtUtc: string | null };
+      body: { oneTime: boolean; expiresAtUtc: string | null };
     };
-    expect(request.createApiTokenRequest.oneTime).toBeTrue();
-    expect(request.createApiTokenRequest.expiresAtUtc).toBe(
-      new Date('2030-01-01T00:00').toISOString(),
-    );
+    expect(request.body.oneTime).toBeTrue();
+    expect(request.body.expiresAtUtc).toBe(new Date('2030-01-01T00:00').toISOString());
   });
 
   it('shows an error message and does not navigate when creation fails', async () => {

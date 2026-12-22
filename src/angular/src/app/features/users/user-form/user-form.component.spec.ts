@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { PermissionsService, RolesService, UsersService } from '../../../api-client-legacy';
+import { PermissionsService, RolesService, UsersService } from '../../../api-client';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { UserFormComponent } from './user-form.component';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -160,7 +160,7 @@ describe('UserFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(usersApiSpy.apiUsersPost).toHaveBeenCalledWith({
-      createUserRequest: {
+      body: {
         userName: 'jsmith',
         password: 'Password-1234!',
         email: 'jsmith@example.com',
@@ -192,7 +192,7 @@ describe('UserFormComponent', () => {
 
     expect(usersApiSpy.apiUsersIdPut).toHaveBeenCalledWith({
       id: 'user-1',
-      updateUserRequest: {
+      body: {
         displayName: 'New Name',
         email: 'old@example.com',
         isDisabled: true,
@@ -224,7 +224,7 @@ describe('UserFormComponent', () => {
 
     expect(usersApiSpy.apiUsersIdRolesPost).toHaveBeenCalledWith({
       id: 'user-1',
-      userRoleAssignmentRequest: { roleName: 'dns-operator' },
+      body: { roleName: 'dns-operator' },
     });
     expect(fixture.componentInstance.assignedRoleNames()).toEqual(['dns-operator']);
   });
@@ -309,7 +309,7 @@ describe('UserFormComponent', () => {
 
     expect(usersApiSpy.apiUsersIdPermissionsPost).toHaveBeenCalledWith({
       id: 'user-1',
-      userPermissionRequest: { permission: 'zones:read' },
+      body: { permission: 'zones:read' },
     });
     expect(fixture.componentInstance.grantedPermissions()).toEqual(['zones:read']);
   });

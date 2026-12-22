@@ -3,7 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { FilteringSettingsService, SelfUpdateService } from '../../api-client-legacy';
+import { FilteringSettingsService } from '../../api-client';
+import { SelfUpdateService } from '../../api-client-legacy';
 import { AuthService } from '../../core/auth/auth.service';
 import { DnsEventsHubService } from '../../core/realtime/dns-events-hub.service';
 import { DashboardComponent } from './dashboard.component';
@@ -137,7 +138,7 @@ describe('DashboardComponent', () => {
     fixture.detectChanges();
 
     expect(filteringApiFake.apiFilteringSettingsPausePost).toHaveBeenCalledWith({
-      filteringPauseRequest: { durationMinutes: 15 },
+      body: { durationMinutes: 15 },
     });
     const countdown: HTMLElement | null = fixture.nativeElement.querySelector('[role="timer"]');
     expect(countdown?.textContent).toContain('15:00');

@@ -10,7 +10,7 @@ import {
   AuthService as AuthApiService,
   BrandingSettingsService as BrandingApiService,
   SsoService as SsoApiService,
-} from '../../../api-client-legacy';
+} from '../../../api-client';
 
 /**
  * A fake for the generated `SsoService`. `apiAuthSsoGet` reports SSO as unavailable by default,
@@ -373,7 +373,7 @@ describe('LoginComponent', () => {
     await fixture.componentInstance.sendEmailCode();
 
     expect(authApiSpy.apiAuthLoginTwoFactorEmailCodePost).toHaveBeenCalledWith({
-      twoFactorEmailCodeRequest: { mfaToken: 'pending-token' },
+      body: { mfaToken: 'pending-token' },
     });
     expect(fixture.componentInstance.emailCodeState()).toBe('sent');
   });

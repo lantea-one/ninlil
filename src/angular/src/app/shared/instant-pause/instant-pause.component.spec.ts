@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { ClientGroupsService, ClientsService } from '../../api-client-legacy';
+import { ClientGroupsService, ClientsService } from '../../api-client';
 import { NotificationService } from '../notification/notification.service';
 import { InstantPauseComponent } from './instant-pause.component';
 
@@ -95,7 +95,7 @@ describe('InstantPauseComponent', () => {
     expect(clientsApiSpy.apiClientsIdPausePost).toHaveBeenCalledWith(
       jasmine.objectContaining({
         id: 'client-1',
-        instantPauseRequest: { durationMinutes: 15 },
+        body: { durationMinutes: 15 },
       }),
     );
     expect(fixture.componentInstance.isCurrentlyPaused()).toBeTrue();
@@ -113,7 +113,7 @@ describe('InstantPauseComponent', () => {
     expect(clientGroupsApiSpy.apiClientGroupsIdPausePost).toHaveBeenCalledWith(
       jasmine.objectContaining({
         id: 'group-1',
-        instantPauseRequest: { durationMinutes: 60 },
+        body: { durationMinutes: 60 },
       }),
     );
     expect(fixture.componentInstance.isCurrentlyPaused()).toBeTrue();
@@ -128,7 +128,7 @@ describe('InstantPauseComponent', () => {
     await fixture.componentInstance.pauseUntilTomorrowMorning();
 
     const call = clientsApiSpy.apiClientsIdPausePost.calls.mostRecent();
-    expect(call.args[0].instantPauseRequest.durationMinutes).toBeGreaterThan(0);
+    expect(call.args[0].body.durationMinutes).toBeGreaterThan(0);
   });
 
   it('resume() calls the client resume endpoint and clears the pause', async () => {

@@ -16,7 +16,7 @@ import {
   FormLabelDirective,
   SpinnerComponent,
 } from '@coreui/angular';
-import { ApiTokensService } from '../../../api-client-legacy';
+import { ApiTokensService } from '../../../api-client';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import {
@@ -87,7 +87,7 @@ export class ApiTokenFormComponent {
     try {
       const created = await firstValueFrom(
         this.apiTokensApi.apiApiTokensPost({
-          createApiTokenRequest: {
+          body: {
             name: value.name,
             oneTime: value.oneTime,
             expiresAtUtc:

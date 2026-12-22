@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { FilteringSettingsService } from '../../api-client-legacy';
+import { FilteringSettingsService } from '../../api-client';
 import { AuthService } from '../../core/auth/auth.service';
 import { FilteringPauseComponent } from './filtering-pause.component';
 
@@ -86,7 +86,7 @@ describe('FilteringPauseComponent', () => {
     pause.click();
     await showResponse();
     expect(api.apiFilteringSettingsPausePost).toHaveBeenCalledOnceWith({
-      filteringPauseRequest: { durationMinutes: 5 },
+      body: { durationMinutes: 5 },
     });
     expect(fixture.nativeElement.querySelector('[role="timer"]')?.textContent).toBe('5:00');
   });
@@ -113,7 +113,7 @@ describe('FilteringPauseComponent', () => {
     expect(submit.disabled).toBeFalse();
     form.dispatchEvent(new Event('submit'));
     expect(api.apiFilteringSettingsPausePost).toHaveBeenCalledOnceWith({
-      filteringPauseRequest: { durationMinutes: 1440 },
+      body: { durationMinutes: 1440 },
     });
   });
 

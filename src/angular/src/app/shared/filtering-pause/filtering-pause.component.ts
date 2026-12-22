@@ -11,7 +11,7 @@ import {
   FormLabelDirective,
 } from '@coreui/angular';
 import { firstValueFrom, Observable } from 'rxjs';
-import { FilteringPauseStatus, FilteringSettingsService } from '../../api-client-legacy';
+import { FilteringPauseStatus, FilteringSettingsService } from '../../api-client';
 import { AuthService } from '../../core/auth/auth.service';
 import { extractErrorMessage } from '../http-error/http-error.util';
 
@@ -94,7 +94,7 @@ export class FilteringPauseComponent implements OnInit {
       void this.change(
         () =>
           this.api.apiFilteringSettingsPausePost({
-            filteringPauseRequest: { durationMinutes: minutes },
+            body: { durationMinutes: minutes },
           }),
         'Could not pause filter lists.',
       );

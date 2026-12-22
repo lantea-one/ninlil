@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { AuthService as AuthApiService } from '../../api-client-legacy';
+import { AuthService as AuthApiService } from '../../api-client';
 import { AuthService } from './auth.service';
 
 /**
@@ -78,7 +78,7 @@ describe('AuthService', () => {
 
     // Every sign-in asks for cookie delivery, so the refresh token never reaches page script.
     expect(authApiSpy.apiAuthLoginPost).toHaveBeenCalledWith({
-      loginRequest: {
+      body: {
         userName: 'someone',
         password: 'password',
         rememberMe: false,
@@ -123,7 +123,7 @@ describe('AuthService', () => {
 
     expect(service.isAuthenticated()).toBeTrue();
     expect(authApiSpy.apiAuthLoginTwoFactorPost).toHaveBeenCalledWith({
-      twoFactorLoginRequest: {
+      body: {
         mfaToken: 'pending-mfa-token',
         code: '123456',
         provider: 'Authenticator',
@@ -144,13 +144,10 @@ describe('AuthService', () => {
     await service.login('someone', 'password', true);
     await service.completeTwoFactorLogin('pending-mfa-token', '123456', 'Authenticator');
 
-    expect(authApiSpy.apiAuthLoginPost.calls.mostRecent().args[0].loginRequest.rememberMe).toBe(
+    expect(authApiSpy.apiAuthLoginPost.calls.mostRecent().args[0].body.rememberMe).toBe(true);
+    expect(authApiSpy.apiAuthLoginTwoFactorPost.calls.mostRecent().args[0].body.rememberMe).toBe(
       true,
     );
-    expect(
-      authApiSpy.apiAuthLoginTwoFactorPost.calls.mostRecent().args[0].twoFactorLoginRequest
-        .rememberMe,
-    ).toBe(true);
   });
 
   it('completes sign-in once a recovery code is redeemed', async () => {
@@ -168,7 +165,7 @@ describe('AuthService', () => {
 
     expect(service.isAuthenticated()).toBeTrue();
     expect(authApiSpy.apiAuthLoginTwoFactorPost).toHaveBeenCalledWith({
-      twoFactorLoginRequest: {
+      body: {
         mfaToken: 'pending-mfa-token',
         code: 'ABCD1234',
         provider: 'RecoveryCode',
@@ -225,7 +222,7 @@ describe('AuthService', () => {
     const refreshed = await service.refresh();
 
     expect(refreshed).toBeTrue();
-    expect(authApiSpy.apiAuthRefreshPost).toHaveBeenCalledWith({ refreshRequest: {} });
+    expect(authApiSpy.apiAuthRefreshPost).toHaveBeenCalledWith({ body: {} });
     expect(service.hasPermission('zones:write')).toBeTrue();
   });
 
@@ -308,7 +305,7 @@ describe('AuthService', () => {
     await service.logout();
 
     expect(service.isAuthenticated()).toBeFalse();
-    expect(authApiSpy.apiAuthLogoutPost).toHaveBeenCalledWith({ refreshRequest: {} });
+    expect(authApiSpy.apiAuthLogoutPost).toHaveBeenCalledWith({ body: {} });
   });
 
   it('logout() still clears the session locally even when the revoke call itself fails', async () => {
@@ -327,7 +324,7 @@ describe('AuthService', () => {
     await service.endSessionAfterSecurityChange('Your password was changed.');
 
     expect(service.isAuthenticated()).toBeFalse();
-    expect(authApiSpy.apiAuthLogoutPost).toHaveBeenCalledWith({ refreshRequest: {} });
+    expect(authApiSpy.apiAuthLogoutPost).toHaveBeenCalledWith({ body: {} });
     expect(service.takeSignInNotice()).toBe('Your password was changed.');
     expect(service.takeSignInNotice()).toBeNull();
   });

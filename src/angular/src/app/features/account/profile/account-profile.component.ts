@@ -19,7 +19,7 @@ import {
   FormLabelDirective,
   SpinnerComponent,
 } from '@coreui/angular';
-import { UserProfileDetail, UsersService } from '../../../api-client-legacy';
+import { UserProfileDetail, UsersService } from '../../../api-client';
 import { AuthService } from '../../../core/auth/auth.service';
 import { buildGravatarInitials, buildGravatarUrl } from '../../../shared/gravatar/gravatar.util';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
@@ -205,10 +205,7 @@ export class AccountProfileComponent {
 
     try {
       const response = await firstValueFrom(
-        this.usersApi.apiUsersMeEmailPost(
-          { changeEmailRequest: { newEmail, currentPassword } },
-          'response',
-        ),
+        this.usersApi.apiUsersMeEmailPost$Response({ body: { newEmail, currentPassword } }),
       );
       this.changeEmailForm.reset({ newEmail: '', currentPassword: '' });
       if (response.status === 202) {
@@ -245,7 +242,7 @@ export class AccountProfileComponent {
     try {
       await firstValueFrom(
         this.usersApi.apiUsersMeChangePasswordPost({
-          changePasswordRequest: { currentPassword, newPassword },
+          body: { currentPassword, newPassword },
         }),
       );
       this.changePasswordForm.reset({
