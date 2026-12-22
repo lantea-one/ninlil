@@ -11,7 +11,7 @@ import {
   FormLabelDirective,
 } from '@coreui/angular';
 import { firstValueFrom, Observable } from 'rxjs';
-import { FilteringPauseStatus, FilteringSettingsService } from '../../api-client';
+import { FilteringPauseStatus, FilteringSettingsService } from '../../api-client-legacy';
 import { AuthService } from '../../core/auth/auth.service';
 import { extractErrorMessage } from '../http-error/http-error.util';
 

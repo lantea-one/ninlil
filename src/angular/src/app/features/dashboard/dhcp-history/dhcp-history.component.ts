@@ -9,7 +9,7 @@ import {
   DhcpStatisticsPoint,
   InternetProtocolVersionEnum,
   StatisticsService,
-} from '../../../api-client';
+} from '../../../api-client-legacy';
 import { ChartThemeService } from '../../../shared/charts/chart-theme.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { TrafficHistoryService } from '../traffic-history/traffic-history.service';

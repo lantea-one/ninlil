@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { FilteringSettingsService } from '../../../api-client';
+import { FilteringSettingsService } from '../../../api-client-legacy';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { FilteringSettingsComponent } from './filtering-settings.component';
 

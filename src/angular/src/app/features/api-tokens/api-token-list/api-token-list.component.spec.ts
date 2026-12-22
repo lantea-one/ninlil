@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { ApiTokensService } from '../../../api-client';
+import { ApiTokensService } from '../../../api-client-legacy';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { ApiTokenListComponent } from './api-token-list.component';
 

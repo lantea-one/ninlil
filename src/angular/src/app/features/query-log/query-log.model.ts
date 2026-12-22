@@ -2,7 +2,7 @@ import {
   ApiQueryLogGetRequestParams,
   DnsQueryLogEntryDetail,
   InternetProtocolVersionEnum,
-} from '../../api-client';
+} from '../../api-client-legacy';
 
 /**
  * This interface is the value of the Query Log page's filter form. Every field is an optional

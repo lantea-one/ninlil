@@ -17,7 +17,7 @@ import {
   FormLabelDirective,
   SpinnerComponent,
 } from '@coreui/angular';
-import { ClientGroupsService } from '../../../api-client';
+import { ClientGroupsService } from '../../../api-client-legacy';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { InstantPauseComponent } from '../../../shared/instant-pause/instant-pause.component';
 import { NotificationService } from '../../../shared/notification/notification.service';

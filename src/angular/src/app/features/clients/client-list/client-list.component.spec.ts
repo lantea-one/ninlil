@@ -9,7 +9,7 @@ import {
   ClientsService,
   DnsClientDeviceIconEnum,
   DnsClientOriginEnum,
-} from '../../../api-client';
+} from '../../../api-client-legacy';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { ClientListComponent } from './client-list.component';
 import { AuthService } from '../../../core/auth/auth.service';

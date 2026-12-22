@@ -5,7 +5,7 @@ import {
   TransportSettingsService as TransportSettingsApiService,
   UsersService as UsersApiService,
   ZonesService as ZonesApiService,
-} from '../../../api-client';
+} from '../../../api-client-legacy';
 import { AuthService } from '../../../core/auth/auth.service';
 import { GettingStartedItem } from '../dashboard.model';
 

@@ -1,4 +1,4 @@
-import { DhcpOptionValueTypeEnum } from '../../../api-client';
+import { DhcpOptionValueTypeEnum } from '../../../api-client-legacy';
 import { decodeDhcpOptionValue, encodeDhcpOptionValue } from './dhcp-option-value.util';
 
 /** These tests cover encoding and decoding each option value type, and rejecting bad input. */

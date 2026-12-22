@@ -8,7 +8,7 @@ import {
   DnssecKeyRoleEnum,
   DnssecKeysService,
   ZonesService,
-} from '../../../../api-client';
+} from '../../../../api-client-legacy';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 import { DnssecKeyListComponent } from './dnssec-key-list.component';
 import { AuthService } from '../../../../core/auth/auth.service';

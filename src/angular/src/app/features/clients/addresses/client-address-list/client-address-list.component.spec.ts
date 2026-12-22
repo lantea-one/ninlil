@@ -6,7 +6,7 @@ import {
   ClientAddressDetail,
   ClientAddressesService,
   ClientsService,
-} from '../../../../api-client';
+} from '../../../../api-client-legacy';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 import { ClientAddressListComponent } from './client-address-list.component';

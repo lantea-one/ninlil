@@ -9,7 +9,7 @@ import {
   SpinnerComponent,
 } from '@coreui/angular';
 import { firstValueFrom } from 'rxjs';
-import { PresetSummary, PresetsService } from '../../../api-client';
+import { PresetSummary, PresetsService } from '../../../api-client-legacy';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,

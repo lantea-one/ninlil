@@ -7,7 +7,7 @@ import {
   DnssecKeyLifecycleStateEnum,
   DnssecKeyRoleEnum,
   DnssecKeysService,
-} from '../../../../api-client';
+} from '../../../../api-client-legacy';
 import { SIGNING_PROHIBITED_DNSSEC_ALGORITHMS } from '../dnssec-key.model';
 import { DnssecKeyRolloverDialogComponent } from './dnssec-key-rollover-dialog.component';
 

@@ -3,7 +3,7 @@ import {
   DhcpStatisticsScope,
   DhcpStatisticsSummary,
   InternetProtocolVersionEnum,
-} from '../../../api-client';
+} from '../../../api-client-legacy';
 
 /** Selects protocols with a local engine or relay. */
 export function enabledProtocols(summary: DhcpStatisticsSummary): InternetProtocolVersionEnum[] {

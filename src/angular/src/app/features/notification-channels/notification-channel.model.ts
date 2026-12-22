@@ -1,4 +1,4 @@
-import { WebhookAuthModeEnum } from '../../api-client';
+import { WebhookAuthModeEnum } from '../../api-client-legacy';
 
 /** This constant lists the auth modes a webhook delivery `POST` can use. */
 export const WEBHOOK_AUTH_MODE_OPTIONS: readonly WebhookAuthModeEnum[] = [

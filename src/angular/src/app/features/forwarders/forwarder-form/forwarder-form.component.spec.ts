@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ForwardersService } from '../../../api-client';
+import { ForwardersService } from '../../../api-client-legacy';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { ForwarderFormComponent } from './forwarder-form.component';
 

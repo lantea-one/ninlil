@@ -12,7 +12,7 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "generate:api": "openapi-generator-cli generate -i openapi/swagger.json -g typescript-angular -o src/app/api-client --additional-properties=ngVersion=22.0.0,npmName=ninlil-api-client,serviceSuffix=Service,providedInRoot=true,withInterfaces=true,useSingleRequestParameter=true --skip-validate-spec"
+    "generate:api": "ng-openapi-gen"
   },
   "private": true,
   "packageManager": "npm@12.0.2",
@@ -44,7 +44,6 @@
     "@angular/cli": "^22.0.1",
     "@angular/compiler-cli": "^22.0.0",
     "@eslint/js": "^10.0.1",
-    "@openapitools/openapi-generator-cli": "^2.41.0",
     "@types/jasmine": "^5.1.15",
     "angular-eslint": "^22.2.0",
     "eslint": "^10.9.1",
@@ -55,6 +54,7 @@
     "karma-coverage": "^2.2.1",
     "karma-jasmine": "^5.1.0",
     "karma-jasmine-html-reporter": "^2.3.0",
+    "ng-openapi-gen": "1.1.0",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.68.0"

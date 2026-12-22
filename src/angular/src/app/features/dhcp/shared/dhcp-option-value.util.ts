@@ -7,7 +7,7 @@
  * this module is the only place that does. When a stored value does not fit its catalog type, the
  * forms catch the decode error and show that row as raw hex.
  */
-import { DhcpOptionValueTypeEnum } from '../../../api-client';
+import { DhcpOptionValueTypeEnum } from '../../../api-client-legacy';
 import { parseIpv6 } from '../../../shared/ip-address/ip-address.util';
 
 /** This function splits one-entry-per-line text into trimmed, non-empty entries. */

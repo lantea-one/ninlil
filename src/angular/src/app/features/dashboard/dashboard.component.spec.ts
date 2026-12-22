@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { FilteringSettingsService, SelfUpdateService } from '../../api-client';
+import { FilteringSettingsService, SelfUpdateService } from '../../api-client-legacy';
 import { AuthService } from '../../core/auth/auth.service';
 import { DnsEventsHubService } from '../../core/realtime/dns-events-hub.service';
 import { DashboardComponent } from './dashboard.component';

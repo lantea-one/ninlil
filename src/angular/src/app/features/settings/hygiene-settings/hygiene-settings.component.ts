@@ -18,7 +18,7 @@ import {
   SpinnerComponent,
 } from '@coreui/angular';
 import { exhaustMap, filter, firstValueFrom, map, timeout, timer } from 'rxjs';
-import { HygieneSettingsService } from '../../../api-client';
+import { HygieneSettingsService } from '../../../api-client-legacy';
 import { AuthService } from '../../../core/auth/auth.service';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';

@@ -19,7 +19,7 @@ import {
   FormLabelDirective,
   SpinnerComponent,
 } from '@coreui/angular';
-import { UserProfileDetail, UsersService } from '../../../api-client';
+import { UserProfileDetail, UsersService } from '../../../api-client-legacy';
 import { AuthService } from '../../../core/auth/auth.service';
 import { buildGravatarInitials, buildGravatarUrl } from '../../../shared/gravatar/gravatar.util';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';

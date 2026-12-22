@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { BrandingSettingsService as BrandingApiService } from '../../api-client';
+import { BrandingSettingsService as BrandingApiService } from '../../api-client-legacy';
 
 /**
  * The default page title, the same as the `<title>` in `index.html`. It applies when no custom

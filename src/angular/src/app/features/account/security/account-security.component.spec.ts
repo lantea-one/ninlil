@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { TwoFactorService } from '../../../api-client';
+import { TwoFactorService } from '../../../api-client-legacy';
 import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { AccountSecurityComponent } from './account-security.component';

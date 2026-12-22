@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { FilterCheckService } from '../../../api-client';
+import { FilterCheckService } from '../../../api-client-legacy';
 import { FilterCheckFormComponent } from './filter-check-form.component';
 
 /** Covers a linked domain check and the verdict, rule explanations, schedule and API error shown in the form. */

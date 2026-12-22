@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { DnssecKeyRolloverSettingsService } from '../../../api-client';
+import { DnssecKeyRolloverSettingsService } from '../../../api-client-legacy';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { DnssecKeyRolloverSettingsComponent } from './dnssec-key-rollover-settings.component';
 

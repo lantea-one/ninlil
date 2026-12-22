@@ -2,7 +2,10 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { CloudDnsProviderTypeEnum, CloudProviderCredentialsService } from '../../../api-client';
+import {
+  CloudDnsProviderTypeEnum,
+  CloudProviderCredentialsService,
+} from '../../../api-client-legacy';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { CloudProviderCredentialListComponent } from './cloud-provider-credential-list.component';
 

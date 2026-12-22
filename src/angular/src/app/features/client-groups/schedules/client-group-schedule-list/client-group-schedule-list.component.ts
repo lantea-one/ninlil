@@ -13,7 +13,7 @@ import {
   ClientGroupScheduleDetail,
   ClientGroupSchedulesService,
   ClientGroupsService,
-} from '../../../../api-client';
+} from '../../../../api-client-legacy';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,

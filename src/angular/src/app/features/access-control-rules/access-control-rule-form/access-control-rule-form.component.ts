@@ -17,7 +17,7 @@ import {
   FormLabelDirective,
   SpinnerComponent,
 } from '@coreui/angular';
-import { DnsAccessControlRulesService } from '../../../api-client';
+import { DnsAccessControlRulesService } from '../../../api-client-legacy';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';
 

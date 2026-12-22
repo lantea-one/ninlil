@@ -1,4 +1,4 @@
-import { DnsUpstreamStatistics } from '../../../api-client';
+import { DnsUpstreamStatistics } from '../../../api-client-legacy';
 
 /** Orders upstreams for the chart legend and its table. */
 export function upstreamRows(rows: DnsUpstreamStatistics[]): DnsUpstreamStatistics[] {

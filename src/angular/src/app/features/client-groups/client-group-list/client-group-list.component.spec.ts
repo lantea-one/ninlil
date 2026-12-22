@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ClientGroupsService } from '../../../api-client';
+import { ClientGroupsService } from '../../../api-client-legacy';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { ClientGroupListComponent } from './client-group-list.component';
 

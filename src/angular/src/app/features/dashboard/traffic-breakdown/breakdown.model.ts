@@ -1,4 +1,4 @@
-import { DnsStatisticsTopKind, StatisticsCount } from '../../../api-client';
+import { DnsStatisticsTopKind, StatisticsCount } from '../../../api-client-legacy';
 
 /** Builds the filters for a query log drill-down. */
 export function queryLogParams(

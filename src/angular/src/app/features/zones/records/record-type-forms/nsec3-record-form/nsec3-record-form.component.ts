@@ -8,7 +8,7 @@ import {
   FormDirective,
   FormLabelDirective,
 } from '@coreui/angular';
-import { DnsResourceRecordTypeEnum } from '../../../../../api-client';
+import { DnsResourceRecordTypeEnum } from '../../../../../api-client-legacy';
 import { RecordDataFormComponent } from '../record-type-form.model';
 import { base64ToHex, EVEN_LENGTH_HEX_PATTERN, hexToBase64 } from '../record-data-encoding.util';
 

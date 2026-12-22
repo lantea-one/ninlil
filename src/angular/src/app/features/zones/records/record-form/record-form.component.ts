@@ -19,7 +19,11 @@ import {
   FormSelectDirective,
   SpinnerComponent,
 } from '@coreui/angular';
-import { DnsResourceRecordTypeEnum, RecordsService, ZonesService } from '../../../../api-client';
+import {
+  DnsResourceRecordTypeEnum,
+  RecordsService,
+  ZonesService,
+} from '../../../../api-client-legacy';
 import { extractErrorMessage } from '../../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 import { resolveRecordName } from './record-name';

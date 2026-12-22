@@ -10,7 +10,7 @@ import {
   AuthService as AuthApiService,
   BrandingSettingsService as BrandingApiService,
   SsoService as SsoApiService,
-} from '../../../api-client';
+} from '../../../api-client-legacy';
 
 /**
  * A fake for the generated `SsoService`. `apiAuthSsoGet` reports SSO as unavailable by default,

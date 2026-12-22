@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { ClusterNodeDetail, ClusterService } from '../../../api-client';
+import { ClusterNodeDetail, ClusterService } from '../../../api-client-legacy';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { EditNodeDialogComponent } from './edit-node-dialog.component';
 

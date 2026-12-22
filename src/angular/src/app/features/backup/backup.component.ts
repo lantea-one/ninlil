@@ -22,7 +22,7 @@ import {
 } from '@coreui/angular';
 import { IconDirective } from '@coreui/icons-angular';
 import { AuthService } from '../../core/auth/auth.service';
-import { BackupRestoreResponse, BackupService as BackupApiService } from '../../api-client';
+import { BackupRestoreResponse, BackupService as BackupApiService } from '../../api-client-legacy';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,

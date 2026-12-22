@@ -1,7 +1,7 @@
 import { Component, forwardRef, input, signal } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { IconDirective } from '@coreui/icons-angular';
-import { DnsClientDeviceIconEnum } from '../../../api-client';
+import { DnsClientDeviceIconEnum } from '../../../api-client-legacy';
 import { DEVICE_ICON_CATALOG } from '../shared/device-icon.model';
 import { findDeviceIcon } from '../shared/device-icon.util';
 

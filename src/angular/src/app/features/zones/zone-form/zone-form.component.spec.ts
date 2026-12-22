@@ -8,7 +8,7 @@ import {
   TsigKeysService,
   ZonesService,
   ZoneTypeEnum,
-} from '../../../api-client';
+} from '../../../api-client-legacy';
 import { SIGNING_PROHIBITED_DNSSEC_ALGORITHMS } from '../dnssec-keys/dnssec-key.model';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { ZoneFormComponent } from './zone-form.component';

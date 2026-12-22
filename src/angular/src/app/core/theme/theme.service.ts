@@ -6,7 +6,7 @@ import {
   UiThemeModeEnum,
   UiThemePaletteEnum,
   UserAppearancePreferenceDetail,
-} from '../../api-client';
+} from '../../api-client-legacy';
 
 /**
  * The palette and mode used when no preference can be read: before sign-in (where

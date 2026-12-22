@@ -24,7 +24,7 @@ import {
   DnsClientPresenceFilterEnum,
   DnsClientSortOrderEnum,
   InternetProtocolVersionEnum,
-} from '../../../api-client';
+} from '../../../api-client-legacy';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,

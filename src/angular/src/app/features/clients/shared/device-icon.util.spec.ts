@@ -1,4 +1,4 @@
-import { DnsClientDeviceIconEnum } from '../../../api-client';
+import { DnsClientDeviceIconEnum } from '../../../api-client-legacy';
 import { resolveDisplayedDeviceIcon } from './device-icon.util';
 
 /** These tests cover the icon precedence: explicit choice, then suggestion, then generic. */

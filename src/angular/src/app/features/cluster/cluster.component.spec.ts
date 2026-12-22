@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { ClusterService } from '../../api-client';
+import { ClusterService } from '../../api-client-legacy';
 import { NotificationService } from '../../shared/notification/notification.service';
 import { Clipboard } from '@angular/cdk/clipboard';
 import { ClusterComponent, shortThumbprint } from './cluster.component';

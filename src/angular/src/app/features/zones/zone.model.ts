@@ -1,5 +1,5 @@
 import { AbstractControl, ValidationErrors } from '@angular/forms';
-import { ZoneTypeEnum } from '../../api-client';
+import { ZoneTypeEnum } from '../../api-client-legacy';
 
 /**
  * This constant lists every {@link ZoneTypeEnum} value in display order for the zone-type select

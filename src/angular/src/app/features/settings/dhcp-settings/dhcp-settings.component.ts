@@ -35,7 +35,7 @@ import {
   DhcpRaRouteDetail,
   DhcpSettingsService,
   RaRoutePreferenceEnum,
-} from '../../../api-client';
+} from '../../../api-client-legacy';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,

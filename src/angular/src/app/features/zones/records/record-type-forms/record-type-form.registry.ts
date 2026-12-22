@@ -1,5 +1,5 @@
 import { Type } from '@angular/core';
-import { DnsResourceRecordTypeEnum } from '../../../../api-client';
+import { DnsResourceRecordTypeEnum } from '../../../../api-client-legacy';
 import { RecordDataFormComponent } from './record-type-form.model';
 import { ARecordFormComponent } from './a-record-form/a-record-form.component';
 import { AaaaRecordFormComponent } from './aaaa-record-form/aaaa-record-form.component';

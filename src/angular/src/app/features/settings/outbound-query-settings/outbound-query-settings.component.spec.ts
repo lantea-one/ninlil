@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NEVER, of, throwError } from 'rxjs';
-import { OutboundQuerySettingsService } from '../../../api-client';
+import { OutboundQuerySettingsService } from '../../../api-client-legacy';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { OutboundQuerySettingsComponent } from './outbound-query-settings.component';
 

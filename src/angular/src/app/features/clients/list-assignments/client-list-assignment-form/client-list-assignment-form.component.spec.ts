@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { ClientListAssignmentsService, FilterListsService } from '../../../../api-client';
+import { ClientListAssignmentsService, FilterListsService } from '../../../../api-client-legacy';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 import { ClientListAssignmentFormComponent } from './client-list-assignment-form.component';
 import { AuthService } from '../../../../core/auth/auth.service';

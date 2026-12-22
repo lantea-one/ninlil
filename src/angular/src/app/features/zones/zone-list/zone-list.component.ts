@@ -10,7 +10,7 @@ import {
 } from '@coreui/angular';
 import { IconDirective } from '@coreui/icons-angular';
 import { firstValueFrom } from 'rxjs';
-import { ZoneDetail, ZoneFileImportResult, ZonesService } from '../../../api-client';
+import { ZoneDetail, ZoneFileImportResult, ZonesService } from '../../../api-client-legacy';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,

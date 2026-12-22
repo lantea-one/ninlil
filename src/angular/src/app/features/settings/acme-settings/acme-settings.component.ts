@@ -22,7 +22,7 @@ import {
   TableDirective,
 } from '@coreui/angular';
 import { firstValueFrom, map } from 'rxjs';
-import { AcmeCertificateInventoryEntry, AcmeSettingsService } from '../../../api-client';
+import { AcmeCertificateInventoryEntry, AcmeSettingsService } from '../../../api-client-legacy';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';

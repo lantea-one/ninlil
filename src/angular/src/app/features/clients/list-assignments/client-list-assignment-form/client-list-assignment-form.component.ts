@@ -18,7 +18,7 @@ import {
   ClientListAssignmentsService,
   FilterListDetail,
   FilterListsService,
-} from '../../../../api-client';
+} from '../../../../api-client-legacy';
 import { extractErrorMessage } from '../../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 import { AuthService } from '../../../../core/auth/auth.service';

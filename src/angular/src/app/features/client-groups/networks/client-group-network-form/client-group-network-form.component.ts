@@ -15,7 +15,7 @@ import {
   FormSelectDirective,
   SpinnerComponent,
 } from '@coreui/angular';
-import { ClientGroupNetworksService } from '../../../../api-client';
+import { ClientGroupNetworksService } from '../../../../api-client-legacy';
 import { extractErrorMessage } from '../../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 

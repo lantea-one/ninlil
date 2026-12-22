@@ -1,4 +1,4 @@
-import { DnsStatisticsTopKind } from '../../../api-client';
+import { DnsStatisticsTopKind } from '../../../api-client-legacy';
 import { compactRankLabel, foldSmallSlices, queryLogParams } from './breakdown.model';
 
 describe('DNS traffic breakdown', () => {

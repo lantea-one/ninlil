@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { FilteringSettingsService } from '../../api-client';
+import { FilteringSettingsService } from '../../api-client-legacy';
 import { AuthService } from '../../core/auth/auth.service';
 import { FilteringPauseComponent } from './filtering-pause.component';
 

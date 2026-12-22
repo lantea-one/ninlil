@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
-import { DnsClientStaticAddressMappingsService } from '../../../api-client';
+import { DnsClientStaticAddressMappingsService } from '../../../api-client-legacy';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { StaticAddressMappingListComponent } from './static-address-mapping-list.component';
 

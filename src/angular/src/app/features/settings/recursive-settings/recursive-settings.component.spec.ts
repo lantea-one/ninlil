@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
-import { DnsCacheService, RecursiveSettingsService } from '../../../api-client';
+import { DnsCacheService, RecursiveSettingsService } from '../../../api-client-legacy';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import {
   RecursiveSettingsComponent,

@@ -8,7 +8,7 @@ import {
   StatusResponse,
   NotificationChannelsService as NotificationChannelsApiService,
   ZonesService as ZonesApiService,
-} from '../../api-client';
+} from '../../api-client-legacy';
 import { AuthService } from '../../core/auth/auth.service';
 import { navItemIcon } from '../../layout/app-shell/nav-item.model';
 import { QuickStat } from './dashboard.model';

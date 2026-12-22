@@ -4,7 +4,7 @@ import {
   AppearanceSettingsService as AppearanceApiService,
   UiThemeModeEnum,
   UiThemePaletteEnum,
-} from '../../api-client';
+} from '../../api-client-legacy';
 import { ThemeService } from './theme.service';
 
 /**

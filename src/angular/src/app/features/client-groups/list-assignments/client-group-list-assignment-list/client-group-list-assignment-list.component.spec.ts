@@ -5,7 +5,7 @@ import {
   ClientGroupListAssignmentsService,
   ClientGroupsService,
   FilterListsService,
-} from '../../../../api-client';
+} from '../../../../api-client-legacy';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 import { ClientGroupListAssignmentListComponent } from './client-group-list-assignment-list.component';
 import { AuthService } from '../../../../core/auth/auth.service';

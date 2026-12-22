@@ -2,7 +2,11 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { DhcpLeaseDetail, DhcpLeasesService, DhcpScopesService } from '../../../../api-client';
+import {
+  DhcpLeaseDetail,
+  DhcpLeasesService,
+  DhcpScopesService,
+} from '../../../../api-client-legacy';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 import { DhcpLeaseListComponent } from './dhcp-lease-list.component';

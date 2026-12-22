@@ -9,7 +9,7 @@ import {
   DropdownToggleDirective,
 } from '@coreui/angular';
 import { IconDirective } from '@coreui/icons-angular';
-import { UiThemeModeEnum, UiThemePaletteEnum } from '../../api-client';
+import { UiThemeModeEnum, UiThemePaletteEnum } from '../../api-client-legacy';
 import { MODE_OPTIONS, PALETTE_OPTIONS } from '../../core/theme/theme-palette.model';
 import { ThemeService } from '../../core/theme/theme.service';
 import { extractErrorMessage } from '../http-error/http-error.util';

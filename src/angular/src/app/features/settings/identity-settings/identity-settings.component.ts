@@ -24,7 +24,7 @@ import {
 } from '@coreui/angular';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { IdentitySettingsService } from '../../../api-client';
+import { IdentitySettingsService } from '../../../api-client-legacy';
 import { AuthService } from '../../../core/auth/auth.service';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';

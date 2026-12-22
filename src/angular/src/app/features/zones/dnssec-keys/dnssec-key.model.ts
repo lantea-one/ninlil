@@ -4,7 +4,7 @@ import {
   DnssecKeyDetail,
   DnssecKeyLifecycleStateEnum,
   DnssecKeyRoleEnum,
-} from '../../../api-client';
+} from '../../../api-client-legacy';
 
 /**
  * This function reports whether an algorithm is in the RSA family, the only one that uses

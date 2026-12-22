@@ -9,7 +9,7 @@ import {
   FilterListEntriesService,
   FilterListsService,
   FilterPatternPreviewService,
-} from '../../../../api-client';
+} from '../../../../api-client-legacy';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 import {
   FilterListEntryFormComponent,

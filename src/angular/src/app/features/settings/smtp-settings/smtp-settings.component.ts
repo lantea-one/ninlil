@@ -16,7 +16,7 @@ import {
   SpinnerComponent,
 } from '@coreui/angular';
 import { firstValueFrom } from 'rxjs';
-import { SmtpSettingsService } from '../../../api-client';
+import { SmtpSettingsService } from '../../../api-client-legacy';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { buildSmtpSettingsPatchBody } from './smtp-settings.model';

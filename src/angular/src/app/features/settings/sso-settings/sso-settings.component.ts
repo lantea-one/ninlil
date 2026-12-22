@@ -17,7 +17,7 @@ import {
   SpinnerComponent,
 } from '@coreui/angular';
 import { firstValueFrom, map } from 'rxjs';
-import { OidcSsoSettingsService } from '../../../api-client';
+import { OidcSsoSettingsService } from '../../../api-client-legacy';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { buildClientSecretPatchField, joinScopes, splitScopes } from './sso-settings.model';

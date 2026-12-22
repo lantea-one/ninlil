@@ -18,7 +18,10 @@ import {
   FormSelectDirective,
   SpinnerComponent,
 } from '@coreui/angular';
-import { ClientGroupSchedulesService, DnsScheduleDayOfWeekEnum } from '../../../../api-client';
+import {
+  ClientGroupSchedulesService,
+  DnsScheduleDayOfWeekEnum,
+} from '../../../../api-client-legacy';
 import { timeZoneOptions } from '../../../../shared/time-zone/time-zone.util';
 import { extractErrorMessage } from '../../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../../shared/notification/notification.service';

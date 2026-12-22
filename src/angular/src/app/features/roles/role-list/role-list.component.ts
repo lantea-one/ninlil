@@ -9,7 +9,7 @@ import {
 } from '@coreui/angular';
 import { IconDirective } from '@coreui/icons-angular';
 import { firstValueFrom } from 'rxjs';
-import { RoleSummary, RolesService } from '../../../api-client';
+import { RoleSummary, RolesService } from '../../../api-client-legacy';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,

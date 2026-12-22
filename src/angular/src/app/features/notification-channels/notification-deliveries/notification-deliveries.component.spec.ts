@@ -7,7 +7,7 @@ import {
   NotificationChannelKindEnum,
   NotificationDeliveryStatusEnum,
   NotificationChannelsService,
-} from '../../../api-client';
+} from '../../../api-client-legacy';
 import { Clipboard } from '@angular/cdk/clipboard';
 import {
   NotificationDeliveriesComponent,

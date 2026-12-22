@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
-import { DhcpReservationsService, DhcpScopesService } from '../../../../../api-client';
+import { DhcpReservationsService, DhcpScopesService } from '../../../../../api-client-legacy';
 import { NotificationService } from '../../../../../shared/notification/notification.service';
 import { DhcpReservationListComponent } from './dhcp-reservation-list.component';
 

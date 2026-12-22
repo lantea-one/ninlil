@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { ClientActivityService, ClientsService } from '../../../../api-client';
+import { ClientActivityService, ClientsService } from '../../../../api-client-legacy';
 import { ClientActivityListComponent } from './client-activity-list.component';
 
 function flushMicrotasks(): Promise<void> {

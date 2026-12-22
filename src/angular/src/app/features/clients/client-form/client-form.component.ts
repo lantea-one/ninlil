@@ -27,7 +27,7 @@ import {
   DnsClientDeviceIconEnum,
   DnsClientOriginEnum,
   InternetProtocolVersionEnum,
-} from '../../../api-client';
+} from '../../../api-client-legacy';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { InstantPauseComponent } from '../../../shared/instant-pause/instant-pause.component';
 import { NotificationService } from '../../../shared/notification/notification.service';

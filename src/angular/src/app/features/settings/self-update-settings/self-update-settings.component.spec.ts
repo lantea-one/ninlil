@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { SelfUpdateService, SelfUpdateSettingsService } from '../../../api-client';
+import { SelfUpdateService, SelfUpdateSettingsService } from '../../../api-client-legacy';
 import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { SelfUpdateSettingsComponent } from './self-update-settings.component';

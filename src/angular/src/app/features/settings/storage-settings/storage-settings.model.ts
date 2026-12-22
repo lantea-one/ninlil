@@ -2,7 +2,7 @@ import {
   RelationalStorageConnectionFields,
   StorageEngineEnum,
   StorageEngineSwitchApiRequest,
-} from '../../../api-client';
+} from '../../../api-client-legacy';
 
 /**
  * This interface is the value of the `StorageSettingsComponent` form: one section per engine, of

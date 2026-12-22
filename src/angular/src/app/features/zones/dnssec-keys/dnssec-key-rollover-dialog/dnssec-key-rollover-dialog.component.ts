@@ -22,7 +22,7 @@ import {
   DnssecKeyDetail,
   DnssecKeyRoleEnum,
   DnssecKeysService,
-} from '../../../../api-client';
+} from '../../../../api-client-legacy';
 import { extractErrorMessage } from '../../../../shared/http-error/http-error.util';
 import {
   DEFAULT_RSA_KEY_SIZE_BITS,

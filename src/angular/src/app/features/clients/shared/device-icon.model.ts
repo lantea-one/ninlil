@@ -1,4 +1,4 @@
-import { DnsClientDeviceIconEnum } from '../../../api-client';
+import { DnsClientDeviceIconEnum } from '../../../api-client-legacy';
 
 /**
  * One entry of the device icon catalog: the backend's `DnsClientDeviceIconEnum` key, its label,

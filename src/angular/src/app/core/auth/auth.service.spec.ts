@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { AuthService as AuthApiService } from '../../api-client';
+import { AuthService as AuthApiService } from '../../api-client-legacy';
 import { AuthService } from './auth.service';
 
 /**

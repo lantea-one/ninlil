@@ -14,7 +14,7 @@ import {
   SpinnerComponent,
 } from '@coreui/angular';
 import { firstValueFrom } from 'rxjs';
-import { ClusterNodeDetail, ClusterService } from '../../../api-client';
+import { ClusterNodeDetail, ClusterService } from '../../../api-client-legacy';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';
 

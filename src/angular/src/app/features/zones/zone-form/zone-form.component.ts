@@ -38,7 +38,7 @@ import {
   ZoneTransferTransportEnum,
   ZoneTypeEnum,
   ZonesService,
-} from '../../../api-client';
+} from '../../../api-client-legacy';
 import { isSigningProhibited, SIGNING_DNSSEC_ALGORITHMS } from '../dnssec-keys/dnssec-key.model';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';

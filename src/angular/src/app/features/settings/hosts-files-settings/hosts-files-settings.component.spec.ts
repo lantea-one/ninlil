@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
-import { HostsFilesSettingsService } from '../../../api-client';
+import { HostsFilesSettingsService } from '../../../api-client-legacy';
 import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { HostsFilesSettingsComponent } from './hosts-files-settings.component';

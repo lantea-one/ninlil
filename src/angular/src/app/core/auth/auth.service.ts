@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
-import { AuthService as AuthApiService, RefreshTokenDeliveryEnum } from '../../api-client';
+import { AuthService as AuthApiService, RefreshTokenDeliveryEnum } from '../../api-client-legacy';
 import { AuthClaims, LoginOutcome } from './auth.model';
 import { decodeAuthClaims } from './jwt-claims.util';
 

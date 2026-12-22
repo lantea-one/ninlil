@@ -11,7 +11,7 @@ import {
 } from '@coreui/angular';
 import { IconDirective } from '@coreui/icons-angular';
 import { firstValueFrom } from 'rxjs';
-import { DnssecKeyDetail, DnssecKeysService, ZonesService } from '../../../../api-client';
+import { DnssecKeyDetail, DnssecKeysService, ZonesService } from '../../../../api-client-legacy';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,

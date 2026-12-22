@@ -13,7 +13,7 @@ import {
   ClientGroupNetworkDetail,
   ClientGroupNetworksService,
   ClientGroupsService,
-} from '../../../../api-client';
+} from '../../../../api-client-legacy';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,

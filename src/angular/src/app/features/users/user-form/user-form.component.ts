@@ -17,7 +17,12 @@ import {
   FormLabelDirective,
   SpinnerComponent,
 } from '@coreui/angular';
-import { PermissionsService, RoleSummary, RolesService, UsersService } from '../../../api-client';
+import {
+  PermissionsService,
+  RoleSummary,
+  RolesService,
+  UsersService,
+} from '../../../api-client-legacy';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import {

@@ -28,7 +28,7 @@ import {
   StorageService,
   StorageStatus,
   StorageSwitchScheduled,
-} from '../../../api-client';
+} from '../../../api-client-legacy';
 import { AuthService } from '../../../core/auth/auth.service';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';

@@ -14,7 +14,7 @@ import {
   ModalTitleDirective,
   SpinnerComponent,
 } from '@coreui/angular';
-import { AdminPasswordResetMode, UsersService } from '../../../api-client';
+import { AdminPasswordResetMode, UsersService } from '../../../api-client-legacy';
 import {
   RevealSecretDialogComponent,
   RevealSecretDialogData,

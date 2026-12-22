@@ -7,7 +7,7 @@ import {
   DnsFilterListKindEnum,
   DnsFilterListSourceEnum,
   FilterListsService,
-} from '../../../api-client';
+} from '../../../api-client-legacy';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { FilterListListComponent } from './filter-list-list.component';
 

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { WebListenSettingsService } from '../../../api-client';
+import { WebListenSettingsService } from '../../../api-client-legacy';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { WebListenSettingsComponent } from './web-listen-settings.component';
 

@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
-import { DhcpScopesService, DhcpTagRulesService } from '../../../../api-client';
+import { DhcpScopesService, DhcpTagRulesService } from '../../../../api-client-legacy';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 import { DhcpTagRuleListComponent } from './dhcp-tag-rule-list.component';
 

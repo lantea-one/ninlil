@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { SelfUpdateService } from '../../../api-client';
+import { SelfUpdateService } from '../../../api-client-legacy';
 import { AuthService } from '../../../core/auth/auth.service';
 import { SelfUpdateNoticeComponent } from './self-update-notice.component';
 

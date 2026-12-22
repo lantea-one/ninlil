@@ -5,7 +5,7 @@ import {
   AppearanceSettingsService as AppearanceApiService,
   UiThemeModeEnum,
   UiThemePaletteEnum,
-} from '../../../api-client';
+} from '../../../api-client-legacy';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { AppearanceSettingsComponent } from './appearance-settings.component';
 

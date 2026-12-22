@@ -8,7 +8,7 @@ import {
   DhcpScopesService,
   DhcpTagRuleOptionsService,
   DhcpTagRulesService,
-} from '../../../../api-client';
+} from '../../../../api-client-legacy';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 import { DhcpTagRuleFormComponent } from './dhcp-tag-rule-form.component';
 

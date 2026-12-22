@@ -23,7 +23,7 @@ import {
   NotificationChannelDetail,
   NotificationChannelKindEnum,
   NotificationChannelsService,
-} from '../../../api-client';
+} from '../../../api-client-legacy';
 import {
   CoreuiPaginationComponent,
   PageChangeEvent,

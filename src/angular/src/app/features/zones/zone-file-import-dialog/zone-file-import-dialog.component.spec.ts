@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
-import { ZoneFileImportMode, ZonesService } from '../../../api-client';
+import { ZoneFileImportMode, ZonesService } from '../../../api-client-legacy';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ZoneFileImportDialogComponent } from './zone-file-import-dialog.component';
 

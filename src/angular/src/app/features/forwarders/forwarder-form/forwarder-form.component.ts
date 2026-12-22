@@ -18,7 +18,7 @@ import {
   FormSelectDirective,
   SpinnerComponent,
 } from '@coreui/angular';
-import { ForwardersService } from '../../../api-client';
+import { ForwardersService } from '../../../api-client-legacy';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { assignBulkLineNumbers } from '../../../shared/bulk-create/bulk-line-numbers.util';
 import { NotificationService } from '../../../shared/notification/notification.service';

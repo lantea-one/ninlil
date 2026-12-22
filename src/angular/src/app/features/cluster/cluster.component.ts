@@ -24,7 +24,7 @@ import {
   ClusterNodeDetail,
   ClusterNodeStatusEnum,
   ClusterService,
-} from '../../api-client';
+} from '../../api-client-legacy';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,

@@ -22,7 +22,7 @@ import {
   DhcpReservationsService,
   DhcpScopeKindEnum,
   DhcpScopesService,
-} from '../../../../../api-client';
+} from '../../../../../api-client-legacy';
 import { extractErrorMessage } from '../../../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../../../shared/notification/notification.service';
 import {

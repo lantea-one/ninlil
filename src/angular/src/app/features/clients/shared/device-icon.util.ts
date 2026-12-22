@@ -1,4 +1,4 @@
-import { DnsClientDeviceIconEnum } from '../../../api-client';
+import { DnsClientDeviceIconEnum } from '../../../api-client-legacy';
 import { DEVICE_ICON_CATALOG, DeviceIconOption } from './device-icon.model';
 
 /**

@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AlertComponent } from '@coreui/angular';
 import { firstValueFrom } from 'rxjs';
-import { SelfUpdateService } from '../../../api-client';
+import { SelfUpdateService } from '../../../api-client-legacy';
 import { AuthService } from '../../../core/auth/auth.service';
 
 /**

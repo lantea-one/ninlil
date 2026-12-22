@@ -1,7 +1,7 @@
 import { Component, effect, inject, input } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { FormControlDirective, FormDirective, FormLabelDirective } from '@coreui/angular';
-import { DnsResourceRecordTypeEnum } from '../../../../../api-client';
+import { DnsResourceRecordTypeEnum } from '../../../../../api-client-legacy';
 import { RecordDataFormComponent } from '../record-type-form.model';
 
 /** This interface mirrors `Ninlil.Dns.Common.Wire.Records.NsecRecordData` field-for-field. */

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { ClientSubnetSettingsService } from '../../../api-client';
+import { ClientSubnetSettingsService } from '../../../api-client-legacy';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { ClientSubnetSettingsComponent } from './client-subnet-settings.component';
 

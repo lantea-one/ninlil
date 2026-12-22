@@ -3,7 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { ChartjsComponent } from '@coreui/angular-chartjs';
 import type { ChartData } from 'chart.js';
-import { StatisticsService } from '../../../api-client';
+import { StatisticsService } from '../../../api-client-legacy';
 import { ChartThemeService } from '../../../shared/charts/chart-theme.service';
 import { TrafficHistoryService } from '../traffic-history/traffic-history.service';
 import { timeAxis } from '../traffic-history/time-series.util';

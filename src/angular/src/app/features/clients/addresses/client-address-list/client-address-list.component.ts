@@ -22,7 +22,7 @@ import {
   ClientAddressesService,
   ClientsService,
   InternetProtocolVersionEnum,
-} from '../../../../api-client';
+} from '../../../../api-client-legacy';
 import { AuthService } from '../../../../core/auth/auth.service';
 import {
   ConfirmDialogComponent,

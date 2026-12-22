@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
-import { DhcpServiceControlService, DhcpServiceKindEnum } from '../../../../api-client';
+import { DhcpServiceControlService, DhcpServiceKindEnum } from '../../../../api-client-legacy';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 import { DhcpServiceListComponent } from './dhcp-service-list.component';

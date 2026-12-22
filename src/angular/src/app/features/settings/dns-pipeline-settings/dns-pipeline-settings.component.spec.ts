@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { DnsPipelineSettingsService } from '../../../api-client';
+import { DnsPipelineSettingsService } from '../../../api-client-legacy';
 import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { DnsPipelineSettingsComponent } from './dns-pipeline-settings.component';

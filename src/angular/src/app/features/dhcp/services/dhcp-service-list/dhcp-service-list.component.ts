@@ -17,7 +17,7 @@ import {
   DhcpServiceControlService,
   DhcpServiceKindEnum,
   DhcpServiceStatus,
-} from '../../../../api-client';
+} from '../../../../api-client-legacy';
 import { AuthService } from '../../../../core/auth/auth.service';
 import {
   ConfirmDialogComponent,

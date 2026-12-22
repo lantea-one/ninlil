@@ -1,4 +1,4 @@
-import { DnsResourceRecordTypeEnum } from '../../../../api-client';
+import { DnsResourceRecordTypeEnum } from '../../../../api-client-legacy';
 import { RECORD_TYPE_FORM_REGISTRY, SUPPORTED_RECORD_TYPES } from './record-type-form.registry';
 
 /**

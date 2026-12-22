@@ -1,6 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { Clipboard } from '@angular/cdk/clipboard';
-import { DnssecAlgorithmEnum, DnssecKeyDetail, DnssecKeyRoleEnum } from '../../../../api-client';
+import {
+  DnssecAlgorithmEnum,
+  DnssecKeyDetail,
+  DnssecKeyRoleEnum,
+} from '../../../../api-client-legacy';
 import { DnssecKeyRecordsDialogComponent } from './dnssec-key-records-dialog.component';
 
 const DIGEST = '186EA634D4CF62F2671F3C757F507F8D3FE985FE431A1181B661F8EED27A59CA';

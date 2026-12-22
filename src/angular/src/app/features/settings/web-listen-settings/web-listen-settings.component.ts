@@ -17,7 +17,7 @@ import {
   SpinnerComponent,
 } from '@coreui/angular';
 import { firstValueFrom } from 'rxjs';
-import { WebListenSettingsService } from '../../../api-client';
+import { WebListenSettingsService } from '../../../api-client-legacy';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,

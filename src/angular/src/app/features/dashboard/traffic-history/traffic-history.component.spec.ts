@@ -3,7 +3,11 @@ import { signal } from '@angular/core';
 import { By } from '@angular/platform-browser';
 import { ChartjsComponent } from '@coreui/angular-chartjs';
 import { of } from 'rxjs';
-import { StatisticsNode, StatisticsService, StatisticsServiceInterface } from '../../../api-client';
+import {
+  StatisticsNode,
+  StatisticsService,
+  StatisticsServiceInterface,
+} from '../../../api-client-legacy';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ThemeService } from '../../../core/theme/theme.service';
 import { TrafficHistoryComponent } from './traffic-history.component';

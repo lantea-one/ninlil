@@ -18,7 +18,10 @@ import {
   FormSelectDirective,
   SpinnerComponent,
 } from '@coreui/angular';
-import { CloudDnsProviderTypeEnum, CloudProviderCredentialsService } from '../../../api-client';
+import {
+  CloudDnsProviderTypeEnum,
+  CloudProviderCredentialsService,
+} from '../../../api-client-legacy';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import {

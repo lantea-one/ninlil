@@ -14,7 +14,11 @@ import {
   SpinnerComponent,
 } from '@coreui/angular';
 import { IconDirective } from '@coreui/icons-angular';
-import { AuthenticatorSetupResult, TwoFactorService, TwoFactorStatus } from '../../../api-client';
+import {
+  AuthenticatorSetupResult,
+  TwoFactorService,
+  TwoFactorStatus,
+} from '../../../api-client-legacy';
 import { AuthService } from '../../../core/auth/auth.service';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';

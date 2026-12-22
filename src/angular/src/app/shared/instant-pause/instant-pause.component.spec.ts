@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { ClientGroupsService, ClientsService } from '../../api-client';
+import { ClientGroupsService, ClientsService } from '../../api-client-legacy';
 import { NotificationService } from '../notification/notification.service';
 import { InstantPauseComponent } from './instant-pause.component';
 

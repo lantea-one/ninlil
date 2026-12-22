@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
-import { HygieneSettingsDetail, HygieneSettingsService } from '../../../api-client';
+import { HygieneSettingsDetail, HygieneSettingsService } from '../../../api-client-legacy';
 import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { HygieneSettingsComponent } from './hygiene-settings.component';

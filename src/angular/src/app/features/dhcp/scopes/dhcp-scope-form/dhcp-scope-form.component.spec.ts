@@ -11,7 +11,7 @@ import {
   DhcpScopesService,
   InternetProtocolVersionEnum,
   ZonesService,
-} from '../../../../api-client';
+} from '../../../../api-client-legacy';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 import { DhcpScopeFormComponent } from './dhcp-scope-form.component';
 

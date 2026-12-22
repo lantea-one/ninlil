@@ -11,7 +11,7 @@ import {
   TooltipDirective,
 } from '@coreui/angular';
 import { IconDirective } from '@coreui/icons-angular';
-import { DnssecKeyDetail, DnssecKeyRoleEnum } from '../../../../api-client';
+import { DnssecKeyDetail, DnssecKeyRoleEnum } from '../../../../api-client-legacy';
 import { dnssecAlgorithmNumber } from '../dnssec-key.model';
 
 /** One labeled, copyable value in {@link DnssecKeyRecordsDialogComponent}. */

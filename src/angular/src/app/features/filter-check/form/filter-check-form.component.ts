@@ -19,7 +19,7 @@ import {
   DnsClientScheduleMatchKindEnum,
   FilterCheckResult,
   FilterCheckService,
-} from '../../../api-client';
+} from '../../../api-client-legacy';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 
 /** Maps schedule decisions to the labels used in domain check results. */

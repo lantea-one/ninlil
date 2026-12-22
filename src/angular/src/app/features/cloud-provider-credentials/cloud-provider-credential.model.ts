@@ -1,4 +1,4 @@
-import { CloudDnsProviderTypeEnum } from '../../api-client';
+import { CloudDnsProviderTypeEnum } from '../../api-client-legacy';
 
 /** This interface describes one secret field a provider type's credentials need. */
 export interface CredentialFieldDefinition {

@@ -17,7 +17,7 @@ import {
   RecordsService,
   ZoneFileImportResult,
   ZonesService,
-} from '../../../../api-client';
+} from '../../../../api-client-legacy';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,

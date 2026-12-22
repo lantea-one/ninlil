@@ -18,7 +18,11 @@ import {
   FormSelectDirective,
   SpinnerComponent,
 } from '@coreui/angular';
-import { DnssecAlgorithmEnum, DnssecKeyRoleEnum, DnssecKeysService } from '../../../../api-client';
+import {
+  DnssecAlgorithmEnum,
+  DnssecKeyRoleEnum,
+  DnssecKeysService,
+} from '../../../../api-client-legacy';
 import { extractErrorMessage } from '../../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 import {

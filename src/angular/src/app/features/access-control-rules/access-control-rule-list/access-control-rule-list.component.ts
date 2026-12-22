@@ -10,7 +10,10 @@ import {
 } from '@coreui/angular';
 import { IconDirective } from '@coreui/icons-angular';
 import { firstValueFrom } from 'rxjs';
-import { DnsAccessControlRuleDetail, DnsAccessControlRulesService } from '../../../api-client';
+import {
+  DnsAccessControlRuleDetail,
+  DnsAccessControlRulesService,
+} from '../../../api-client-legacy';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,

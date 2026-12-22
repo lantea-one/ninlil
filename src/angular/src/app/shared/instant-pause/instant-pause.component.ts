@@ -15,7 +15,7 @@ import {
   ClientGroupDetail,
   ClientGroupsService,
   ClientsService,
-} from '../../api-client';
+} from '../../api-client-legacy';
 import { extractErrorMessage } from '../http-error/http-error.util';
 import { NotificationService } from '../notification/notification.service';
 

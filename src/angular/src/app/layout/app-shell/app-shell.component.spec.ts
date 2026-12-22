@@ -6,7 +6,7 @@ import { throwError } from 'rxjs';
 import { AppShellComponent } from './app-shell.component';
 import { AuthService } from '../../core/auth/auth.service';
 import { BrandingService } from '../../core/branding/branding.service';
-import { AppearanceSettingsService as AppearanceApiService } from '../../api-client';
+import { AppearanceSettingsService as AppearanceApiService } from '../../api-client-legacy';
 
 /** A stand-in for `LoginComponent`, so the navigation in `logout()` resolves. */
 @Component({ selector: 'app-test-login-stub', template: '' })

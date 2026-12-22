@@ -6,7 +6,7 @@ import {
   NotificationChannelKindEnum,
   WebhookAuthModeEnum,
   NotificationChannelsService,
-} from '../../../api-client';
+} from '../../../api-client-legacy';
 import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { NotificationChannelListComponent } from './notification-channel-list.component';

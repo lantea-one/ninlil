@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { IconSetService } from '@coreui/icons-angular';
-import { DnsClientDeviceIconEnum } from '../../../api-client';
+import { DnsClientDeviceIconEnum } from '../../../api-client-legacy';
 import { coreUiIcons } from '../../../core/icons/core-ui-icons';
 import { DEVICE_ICON_CATALOG } from '../shared/device-icon.model';
 import { findDeviceIcon } from '../shared/device-icon.util';

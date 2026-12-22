@@ -9,7 +9,7 @@ import {
   DnsStatisticsTopKind,
   StatisticsService,
   StatisticsServiceInterface,
-} from '../../../api-client';
+} from '../../../api-client-legacy';
 import { ThemeService } from '../../../core/theme/theme.service';
 import { ChartThemeService } from '../../../shared/charts/chart-theme.service';
 import { TrafficHistoryService } from '../traffic-history/traffic-history.service';
