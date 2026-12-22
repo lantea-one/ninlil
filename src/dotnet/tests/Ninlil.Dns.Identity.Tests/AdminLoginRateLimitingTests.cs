@@ -142,6 +142,10 @@ public class AdminLoginRateLimitingTests
         }
     }
 
+    /// <summary>
+    ///     Posts valid credentials through the configured limiter and verifies every request within
+    ///     its permit budget succeeds.
+    /// </summary>
     [Fact]
     public async Task Login_WithinThePermitLimit_AlwaysSucceeds()
     {

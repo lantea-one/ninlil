@@ -40,6 +40,10 @@ public sealed class AccessTokenRevalidatorTests : IDisposable
     private readonly ServiceProvider _services;
     private readonly AccessTokenRevalidator _revalidator;
 
+    /// <summary>
+    ///     Creates a private SQLite store and request-like scopes with a replaceable cache clock.
+    /// </summary>
+    /// <param name="output">The xUnit output sink that records the measured cache-hit cost.</param>
     public AccessTokenRevalidatorTests(ITestOutputHelper output)
     {
         _output = output;
@@ -91,8 +95,12 @@ public sealed class AccessTokenRevalidatorTests : IDisposable
     {
         private int _count;
 
+        /// <summary>Exposes an atomic snapshot of the observed reader commands.</summary>
         public int Count => Volatile.Read(ref _count);
 
+        /// <summary>
+        ///     Counts each asynchronous reader command without changing how it executes.
+        /// </summary>
         public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
             DbCommand command,
             CommandEventData eventData,
@@ -112,10 +120,17 @@ public sealed class AccessTokenRevalidatorTests : IDisposable
     {
         private long _timestamp = 1_000_000;
 
+        /// <summary>
+        ///     Sets the clock's timestamp unit to one millisecond for cache expiration tests.
+        /// </summary>
         public override long TimestampFrequency => 1_000;
 
+        /// <summary>
+        ///     Provides the current test timestamp without waiting for wall-clock time.
+        /// </summary>
         public override long GetTimestamp() => _timestamp;
 
+        /// <summary>Moves the cache clock by the requested interval without sleeping.</summary>
         public void Advance(TimeSpan by) => _timestamp += (long)(by.TotalSeconds * 1_000);
     }
 
@@ -207,6 +222,10 @@ public sealed class AccessTokenRevalidatorTests : IDisposable
                 .OrderBy(value => value, StringComparer.Ordinal),
         ];
 
+    /// <summary>
+    ///     Accepts the matching enabled account and preserves its subject when refreshing
+    ///     permissions.
+    /// </summary>
     [Fact]
     public async Task RevalidateAsync_AnEnabledAccount_IsAcceptedAndKeepsItsOtherClaims()
     {
@@ -219,6 +238,7 @@ public sealed class AccessTokenRevalidatorTests : IDisposable
         Assert.Equal(id.ToString(), principal.FindFirst(JwtRegisteredClaimNames.Sub)?.Value);
     }
 
+    /// <summary>Rejects the captured stamp once the account's stamp changes.</summary>
     [Fact]
     public async Task RevalidateAsync_ATokenIssuedBeforeTheStampChanged_IsRejected()
     {
@@ -232,6 +252,7 @@ public sealed class AccessTokenRevalidatorTests : IDisposable
         Assert.False(await _revalidator.RevalidateAsync(TokenFor(id, "zones:read")));
     }
 
+    /// <summary>Accepts a principal carrying the account's updated stamp.</summary>
     [Fact]
     public async Task RevalidateAsync_ATokenIssuedAfterTheStampChanged_IsAccepted()
     {
@@ -246,6 +267,9 @@ public sealed class AccessTokenRevalidatorTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Requires the account stamp claim even when the subject names a current account.
+    /// </summary>
     [Fact]
     public async Task RevalidateAsync_ATokenWithoutAStampClaim_IsRejected()
     {
@@ -254,6 +278,10 @@ public sealed class AccessTokenRevalidatorTests : IDisposable
         Assert.False(await _revalidator.RevalidateAsync(TokenWithStamp(id, null, "zones:read")));
     }
 
+    /// <summary>
+    ///     Checks that the principal emitted by the token service carries the stamp required for
+    ///     revalidation.
+    /// </summary>
     [Fact]
     public async Task RevalidateAsync_ATokenIssuedByTheTokenService_IsAcceptedForAnAccountWithAStamp()
     {
@@ -290,6 +318,10 @@ public sealed class AccessTokenRevalidatorTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Checks that the digest has stable output for the same stamp, varies with input and does
+    ///     not expose the raw value.
+    /// </summary>
     [Fact]
     public void SecurityStampClaim_Hash_IsADigestThatHidesTheStamp()
     {
@@ -304,6 +336,7 @@ public sealed class AccessTokenRevalidatorTests : IDisposable
         Assert.Equal(SecurityStampClaim.Hash(""), SecurityStampClaim.Hash(null));
     }
 
+    /// <summary>Refuses the session when the current account is disabled.</summary>
     [Fact]
     public async Task RevalidateAsync_ADisabledAccount_IsRejected()
     {
@@ -313,6 +346,9 @@ public sealed class AccessTokenRevalidatorTests : IDisposable
         Assert.False(await _revalidator.RevalidateAsync(TokenFor(id, "zones:read")));
     }
 
+    /// <summary>
+    ///     Refuses requests during account lockout and permits them once the lockout ends.
+    /// </summary>
     [Fact]
     public async Task RevalidateAsync_ALockedOutAccount_IsRejectedUntilTheLockoutEnds()
     {
@@ -333,6 +369,9 @@ public sealed class AccessTokenRevalidatorTests : IDisposable
         Assert.True(await _revalidator.RevalidateAsync(TokenFor(id, "zones:read")));
     }
 
+    /// <summary>
+    ///     Confirms the revalidator needs a valid subject and an account for that identifier.
+    /// </summary>
     [Fact]
     public async Task RevalidateAsync_AMissingAccountOrSubject_IsRejected()
     {
@@ -352,6 +391,10 @@ public sealed class AccessTokenRevalidatorTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Replaces the token's permission claims with the values returned by the current claims
+    ///     builder.
+    /// </summary>
     [Fact]
     public async Task RevalidateAsync_ReplacesTheTokensPermissionsWithTheAccountsCurrentOnes()
     {
@@ -364,6 +407,10 @@ public sealed class AccessTokenRevalidatorTests : IDisposable
         Assert.Equal(["users:read", "zones:write"], PermissionsOf(principal));
     }
 
+    /// <summary>
+    ///     Uses the reader interceptor to confirm a repeat revalidation avoids additional database
+    ///     reads.
+    /// </summary>
     [Fact]
     public async Task RevalidateAsync_AWarmCache_RunsNoDatabaseCommand()
     {
@@ -378,6 +425,10 @@ public sealed class AccessTokenRevalidatorTests : IDisposable
         Assert.Equal(afterFirst, _commands.Count);
     }
 
+    /// <summary>
+    ///     Checks that repeated cache hits average under one millisecond with principals allocated
+    ///     outside the timed section.
+    /// </summary>
     [Fact]
     public async Task RevalidateAsync_CostOfAWarmCall_IsMeasured()
     {
@@ -408,6 +459,10 @@ public sealed class AccessTokenRevalidatorTests : IDisposable
         Assert.True(elapsed.TotalMilliseconds * 1000 / calls < 1000);
     }
 
+    /// <summary>
+    ///     Shows that explicit invalidation makes the next call see the account's change instead of
+    ///     using the cached state.
+    /// </summary>
     [Fact]
     public async Task Invalidate_MakesTheNextCallReadTheDatabaseAgain()
     {
@@ -424,6 +479,10 @@ public sealed class AccessTokenRevalidatorTests : IDisposable
         Assert.False(await _revalidator.RevalidateAsync(TokenFor(id, "zones:read")));
     }
 
+    /// <summary>
+    ///     Advances the fake clock past the cache lifetime and checks that the account change takes
+    ///     effect.
+    /// </summary>
     [Fact]
     public async Task RevalidateAsync_AfterTheCacheLifetime_ReadsTheDatabaseAgain()
     {

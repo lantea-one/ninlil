@@ -31,6 +31,10 @@ public sealed class UserClaimsBuilderTests : IDisposable
     private readonly EntityFrameworkUnitOfWork _unitOfWork;
     private readonly UserClaimsBuilder _builder;
 
+    /// <summary>
+    ///     Creates the isolated identity database and command counter for role and permission
+    ///     assertions.
+    /// </summary>
     public UserClaimsBuilderTests()
     {
         DbContextOptionsBuilder<NinlilDnsContext> optionsBuilder = new();
@@ -60,8 +64,13 @@ public sealed class UserClaimsBuilderTests : IDisposable
     /// </summary>
     private sealed class ReaderCounter : DbCommandInterceptor
     {
+        /// <summary>
+        ///     Exposes the reader count so tests can compare query totals across differently sized
+        ///     role sets.
+        /// </summary>
         public int Count { get; set; }
 
+        /// <summary>Counts reads without changing the database reader's result.</summary>
         public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
             DbCommand command,
             CommandEventData eventData,
@@ -125,6 +134,10 @@ public sealed class UserClaimsBuilderTests : IDisposable
         return user;
     }
 
+    /// <summary>
+    ///     Includes each assigned role and combines role and direct permissions without duplicate
+    ///     permission claims.
+    /// </summary>
     [Fact]
     public async Task BuildClaimsAsync_AUserWithThreeRoles_ReturnsEveryRoleAndTheUnionOfPermissions()
     {
@@ -158,6 +171,9 @@ public sealed class UserClaimsBuilderTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Retains direct permissions without emitting role claims for an account without roles.
+    /// </summary>
     [Fact]
     public async Task BuildClaimsAsync_AUserWithNoRoles_ReturnsOnlyDirectPermissions()
     {
@@ -174,6 +190,9 @@ public sealed class UserClaimsBuilderTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Checks that fetching a larger role set does not add database round trips.
+    /// </summary>
     [Fact]
     public async Task BuildClaimsAsync_MoreRoles_DoesNotRunMoreQueries()
     {

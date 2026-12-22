@@ -10,6 +10,10 @@ namespace Ninlil.Dns.Identity.Tests;
 /// </summary>
 public class JwtSigningKeyGuardTests
 {
+    /// <summary>
+    ///     Checks that undersized input is refused with a diagnostic naming the setting and byte
+    ///     threshold.
+    /// </summary>
     [Theory]
     [InlineData(null)]
     [InlineData("")]
@@ -26,12 +30,18 @@ public class JwtSigningKeyGuardTests
         Assert.Contains("16", refusal.Message);
     }
 
+    /// <summary>
+    ///     Accepts configured signing keys at the startup guard's minimum and above it.
+    /// </summary>
     [Theory]
     [InlineData("1234567890123456")]
     [InlineData("a-key-of-more-than-sixteen-bytes")]
     public void EnsureLongEnough_AKeyOf16BytesOrMore_Passes(string key) =>
         JwtSigningKeyGuard.EnsureLongEnough(key);
 
+    /// <summary>
+    ///     Uses multibyte input to confirm that the startup guard measures UTF-8 bytes.
+    /// </summary>
     [Fact]
     public void EnsureLongEnough_CountsUtf8BytesNotCharacters()
     {

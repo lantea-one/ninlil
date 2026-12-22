@@ -15,6 +15,9 @@ namespace Ninlil.Dns.Identity.Tests;
 /// </summary>
 public sealed class OidcClientSecretProtectorTests
 {
+    /// <summary>
+    ///     Checks that the protection service can recover the secret via the same key ring.
+    /// </summary>
     [Fact]
     public void ProtectThenUnprotectRecoversTheOriginalSecret()
     {
@@ -26,6 +29,7 @@ public sealed class OidcClientSecretProtectorTests
         Assert.Equal("correct-horse-battery-staple", protector.Unprotect(encrypted));
     }
 
+    /// <summary>Keeps the cleartext secret out of the protected representation.</summary>
     [Fact]
     public void EncryptedPayloadIsNotThePlaintextItself()
     {
@@ -37,6 +41,9 @@ public sealed class OidcClientSecretProtectorTests
         Assert.DoesNotContain("super-secret-client-secret", encrypted);
     }
 
+    /// <summary>
+    ///     Checks that another isolated key ring cannot unprotect the first ring's payload.
+    /// </summary>
     [Fact]
     public void TwoIndependentProviderInstancesCannotDecryptEachOthersPayloads()
     {
@@ -48,6 +55,9 @@ public sealed class OidcClientSecretProtectorTests
         Assert.ThrowsAny<Exception>(() => protectorB.Unprotect(encrypted));
     }
 
+    /// <summary>
+    ///     Handles an empty setting without asking the protection provider to decode it.
+    /// </summary>
     [Fact]
     public void UnprotectOfABlankValueReturnsEmptyRatherThanThrowing()
     {
@@ -59,6 +69,9 @@ public sealed class OidcClientSecretProtectorTests
         Assert.Equal(string.Empty, protector.Unprotect(string.Empty));
     }
 
+    /// <summary>
+    ///     Converts an unreadable key-ring payload to a failure result with no secret text.
+    /// </summary>
     [Fact]
     public void TryUnprotect_OfACiphertextFromAnotherKeyRing_ReturnsFalseAndAnEmptySecret()
     {
@@ -71,6 +84,7 @@ public sealed class OidcClientSecretProtectorTests
         Assert.Equal(string.Empty, plaintext);
     }
 
+    /// <summary>Rejects plaintext accidentally entered into the protected setting.</summary>
     [Fact]
     public void TryUnprotect_OfPlaintextPutIntoTheEncryptedSetting_ReturnsFalse()
     {
@@ -79,6 +93,9 @@ public sealed class OidcClientSecretProtectorTests
         Assert.False(protector.TryUnprotect("a-plain-secret", out _));
     }
 
+    /// <summary>
+    ///     Separates readable ciphertext and an absent value from decryption failure.
+    /// </summary>
     [Fact]
     public void TryUnprotect_OfAReadableOrEmptyValue_ReturnsTrue()
     {
@@ -90,6 +107,9 @@ public sealed class OidcClientSecretProtectorTests
         Assert.Equal(string.Empty, empty);
     }
 
+    /// <summary>
+    ///     Uses the supplied plaintext source when both secret settings are present.
+    /// </summary>
     [Fact]
     public void ResolveClientSecret_PrefersThePlaintextOverTheStoredSecret()
     {
@@ -103,6 +123,9 @@ public sealed class OidcClientSecretProtectorTests
         Assert.Equal("from-environment", protector.ResolveClientSecret(options));
     }
 
+    /// <summary>
+    ///     Returns the stored secret's cleartext and reports that decryption succeeds.
+    /// </summary>
     [Fact]
     public void ResolveClientSecret_WithOnlyAStoredSecret_DecryptsIt()
     {
@@ -113,6 +136,7 @@ public sealed class OidcClientSecretProtectorTests
         Assert.True(decrypted);
     }
 
+    /// <summary>Represents an unconfigured client secret as an empty string.</summary>
     [Fact]
     public void ResolveClientSecret_WithNeitherSource_IsEmpty()
     {
@@ -121,6 +145,10 @@ public sealed class OidcClientSecretProtectorTests
         Assert.Equal(string.Empty, protector.ResolveClientSecret(new OidcSsoOptions()));
     }
 
+    /// <summary>
+    ///     Substitutes an empty secret and reports a failed decrypt when the key ring cannot read
+    ///     the stored value.
+    /// </summary>
     [Fact]
     public void ResolveClientSecret_WithAnUnreadableStoredSecret_IsEmptyAndReportsIt()
     {

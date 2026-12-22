@@ -24,12 +24,14 @@ namespace Ninlil.Dns.Identity.Tests;
 /// </summary>
 public sealed class IdentityOptionsMonitorProxyHotReloadTests
 {
+    /// <summary>
+    ///     Compares reads resolved on either side of a live write and confirms the captured scalar
+    ///     retains its value.
+    /// </summary>
     [Fact]
     public async Task ANewlyResolvedAccessor_ObservesALiveConfigurationWrite_WhileAnAlreadyCapturedValueStaysStale()
     {
-        // A directory for this test rather than the shared temp directory: the file watcher
-        // behind reloadOnChange reports every change in the directory it watches, and on a busy
-        // machine unrelated churn there can overflow its queue and drop the change we wait for.
+        // An isolated directory keeps unrelated changes from overflowing the file watcher queue.
         string directory = Directory
             .CreateTempSubdirectory("ninlil-dns-identity-options-hot-reload-")
             .FullName;

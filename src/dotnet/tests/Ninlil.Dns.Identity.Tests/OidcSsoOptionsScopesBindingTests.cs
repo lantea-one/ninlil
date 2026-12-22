@@ -19,6 +19,10 @@ public sealed class OidcSsoOptionsScopesBindingTests
 {
     private static readonly string[] Defaults = ["openid", "profile", "email"];
 
+    /// <summary>
+    ///     Checks the exact scope list returned by the accessor when configuration supplies a list.
+    /// </summary>
+    /// <param name="saved">The scope list stored in configuration.</param>
     [Theory]
     [InlineData("openid", "profile", "email")]
     [InlineData("openid", "email")]
@@ -35,6 +39,10 @@ public sealed class OidcSsoOptionsScopesBindingTests
         Assert.Equal(saved, options.EffectiveScopes);
     }
 
+    /// <summary>
+    ///     Checks the exact scope list through the registered options binding path.
+    /// </summary>
+    /// <param name="saved">The scope list bound into the registered options.</param>
     [Theory]
     [InlineData("openid", "profile", "email")]
     [InlineData("openid", "email")]
@@ -53,6 +61,10 @@ public sealed class OidcSsoOptionsScopesBindingTests
         Assert.Equal(saved, options.EffectiveScopes);
     }
 
+    /// <summary>
+    ///     Applies the default scope set to both bound and directly constructed options when no
+    ///     list is configured.
+    /// </summary>
     [Fact]
     public void EffectiveScopes_WithNothingSaved_ReturnsTheThreeDefaults()
     {
