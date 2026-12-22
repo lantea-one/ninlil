@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { AdminLoginRateLimitSettingsService } from '../../../api-client-legacy';
+import { AdminLoginRateLimitSettingsService } from '../../../api-client';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { AdminLoginRateLimitSettingsComponent } from './admin-login-rate-limit-settings.component';
 

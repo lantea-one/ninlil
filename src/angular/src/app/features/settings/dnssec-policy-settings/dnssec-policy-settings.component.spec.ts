@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { DnssecAlgorithmEnum, DnssecPolicySettingsService } from '../../../api-client-legacy';
+import { DnssecAlgorithmEnum, DnssecPolicySettingsService } from '../../../api-client';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { SIGNING_PROHIBITED_DNSSEC_ALGORITHMS } from '../../zones/dnssec-keys/dnssec-key.model';
 import { DnssecPolicySettingsComponent } from './dnssec-policy-settings.component';

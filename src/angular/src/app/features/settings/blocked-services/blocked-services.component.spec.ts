@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
-import { BlockedServicesService } from '../../../api-client-legacy';
+import { BlockedServicesService } from '../../../api-client';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { BlockedServicesComponent } from './blocked-services.component';
 

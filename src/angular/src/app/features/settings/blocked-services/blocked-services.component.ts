@@ -11,7 +11,7 @@ import {
 } from '@coreui/angular';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { BlockedServiceDetail, BlockedServicesService } from '../../../api-client-legacy';
+import { BlockedServiceDetail, BlockedServicesService } from '../../../api-client';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { IfPermissionDirective } from '../../../shared/if-permission/if-permission.directive';

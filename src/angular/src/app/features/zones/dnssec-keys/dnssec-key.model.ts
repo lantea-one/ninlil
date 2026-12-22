@@ -64,10 +64,8 @@ export const SIGNING_PROHIBITED_DNSSEC_ALGORITHMS: readonly DnssecAlgorithmEnum[
 ];
 
 /** This function reports whether the server refuses to sign with an algorithm. */
-export function isSigningProhibited(
-  algorithm: `${DnssecAlgorithmEnum}` | undefined | null,
-): boolean {
-  return !!algorithm && SIGNING_PROHIBITED_DNSSEC_ALGORITHMS.some((value) => value === algorithm);
+export function isSigningProhibited(algorithm: DnssecAlgorithmEnum | undefined | null): boolean {
+  return !!algorithm && SIGNING_PROHIBITED_DNSSEC_ALGORITHMS.includes(algorithm);
 }
 
 /** This constant contains the algorithms a key, zone or policy form offers: every one the server may sign with. */

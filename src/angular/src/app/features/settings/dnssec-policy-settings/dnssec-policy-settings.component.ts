@@ -13,7 +13,7 @@ import {
   SpinnerComponent,
 } from '@coreui/angular';
 import { firstValueFrom } from 'rxjs';
-import { DnssecAlgorithmEnum, DnssecPolicySettingsService } from '../../../api-client-legacy';
+import { DnssecAlgorithmEnum, DnssecPolicySettingsService } from '../../../api-client';
 import {
   isSigningProhibited,
   SIGNING_DNSSEC_ALGORITHMS,

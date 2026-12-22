@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { ForwardingSettingsService } from '../../../api-client-legacy';
+import { ForwardingSettingsService } from '../../../api-client';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { ForwardingSettingsComponent } from './forwarding-settings.component';
 
