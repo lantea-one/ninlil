@@ -26,6 +26,7 @@ public class TokenBucketDnsRateLimiterTests
         Func<double> randomSource = null
     ) => new(Options.Create(options), accessControlEngine, randomSource);
 
+    /// <summary>Checks that disabling the per-client limiter admits all requests.</summary>
     [Fact]
     public async Task DisabledLimiterAlwaysAllows()
     {
@@ -42,6 +43,9 @@ public class TokenBucketDnsRateLimiterTests
             Assert.True(await limiter.TryAcquireAsync(ClientA));
     }
 
+    /// <summary>
+    ///     Checks that an address can spend its burst allowance before the next request is denied.
+    /// </summary>
     [Fact]
     public async Task AllowsUpToBurstSizeThenDeniesTheNextQuery()
     {
@@ -60,6 +64,7 @@ public class TokenBucketDnsRateLimiterTests
         Assert.False(await limiter.TryAcquireAsync(ClientA));
     }
 
+    /// <summary>Checks that the elapsed time replenishes a client's spent tokens.</summary>
     [Fact]
     public async Task RefillsTokensOverTime()
     {
@@ -90,6 +95,9 @@ public class TokenBucketDnsRateLimiterTests
         Assert.True(refilled);
     }
 
+    /// <summary>
+    ///     Checks that one client exhausting its budget does not exhaust another client's.
+    /// </summary>
     [Fact]
     public async Task TracksEachClientAddressIndependently()
     {
@@ -109,6 +117,7 @@ public class TokenBucketDnsRateLimiterTests
         Assert.True(await limiter.TryAcquireAsync(ClientB));
     }
 
+    /// <summary>Checks that a full tracking table allows requests from new addresses.</summary>
     [Fact]
     public async Task FailsOpenOnceTheTrackingTableIsFull()
     {
@@ -131,6 +140,7 @@ public class TokenBucketDnsRateLimiterTests
         Assert.True(await limiter.TryAcquireAsync(ClientB));
     }
 
+    /// <summary>Checks that cleanup removes stale client buckets and keeps active ones.</summary>
     [Fact]
     public void CleanupServiceSweepsStaleBucketsOnly()
     {
@@ -164,6 +174,9 @@ public class TokenBucketDnsRateLimiterTests
         Assert.True(limiter.Buckets.ContainsKey(ClientB));
     }
 
+    /// <summary>
+    ///     Checks that a granted bypass capability allows traffic beyond the usual client budget.
+    /// </summary>
     [Fact]
     public async Task ClientMatchingAnEnabledBypassRuleIsNeverLimitedEvenAfterExhaustingWhatWouldOtherwiseBeItsBudget()
     {
@@ -192,6 +205,9 @@ public class TokenBucketDnsRateLimiterTests
         Assert.False(limiter.Buckets.ContainsKey(ClientA));
     }
 
+    /// <summary>
+    ///     Checks that clients outside the bypass grants remain subject to their per-client budget.
+    /// </summary>
     [Fact]
     public async Task ClientNotMatchingAnyBypassRuleIsStillLimitedNormally()
     {
@@ -215,6 +231,10 @@ public class TokenBucketDnsRateLimiterTests
         Assert.False(await limiter.TryAcquireAsync(ClientB));
     }
 
+    /// <summary>
+    ///     Checks that the regular per-client budget still applies when no access-control engine is
+    ///     available.
+    /// </summary>
     [Fact]
     public async Task ANullAccessControlEngineLimitsEveryClientExactlyAsBeforeThisCapabilityExisted()
     {
@@ -259,6 +279,9 @@ public class TokenBucketDnsRateLimiterSubnetTests
         Func<double> randomSource = null
     ) => new(Options.Create(options), randomSource: randomSource);
 
+    /// <summary>
+    ///     Checks that disabling subnet limits admits every query regardless of volume.
+    /// </summary>
     [Fact]
     public async Task DisabledLimiterAlwaysAllowsRegardlessOfVolume()
     {
@@ -273,6 +296,7 @@ public class TokenBucketDnsRateLimiterSubnetTests
             );
     }
 
+    /// <summary>Checks that requests below a subnet's UDP cap are admitted.</summary>
     [Fact]
     public async Task AllowsUdpQueriesWithinTheSubnetsOwnLimit()
     {
@@ -299,6 +323,9 @@ public class TokenBucketDnsRateLimiterSubnetTests
         );
     }
 
+    /// <summary>
+    ///     Checks that different source addresses within one IPv4 /24 spend the same subnet allowance.
+    /// </summary>
     [Fact]
     public async Task TwoDifferentIPsInTheSameIPv4Slash24ShareOneSubnetBudget()
     {
@@ -329,6 +356,7 @@ public class TokenBucketDnsRateLimiterSubnetTests
         );
     }
 
+    /// <summary>Checks that traffic from another IPv4 /24 has its own allowance.</summary>
     [Fact]
     public async Task ADifferentIPv4Slash24IsBucketedEntirelyIndependently()
     {
@@ -359,6 +387,9 @@ public class TokenBucketDnsRateLimiterSubnetTests
         );
     }
 
+    /// <summary>
+    ///     Checks that IPv6 sources in one /56 share a budget while a source outside it uses another.
+    /// </summary>
     [Fact]
     public async Task TwoDifferentIPv6AddressesInTheSameSlash56ShareOneSubnetBudgetAndAThirdOutsideItDoesNot()
     {
@@ -392,6 +423,10 @@ public class TokenBucketDnsRateLimiterSubnetTests
         );
     }
 
+    /// <summary>
+    ///     Checks that the configured percentage divides excess UDP queries between truncation and
+    ///     dropping.
+    /// </summary>
     [Fact]
     public async Task OverLimitUdpQueriesSplitBetweenTruncatedAndDroppedByTheConfiguredPercentage()
     {
@@ -419,6 +454,9 @@ public class TokenBucketDnsRateLimiterSubnetTests
         );
     }
 
+    /// <summary>
+    ///     Checks that surplus TCP queries are dropped even when truncation is configured for UDP.
+    /// </summary>
     [Fact]
     public async Task OverLimitTcpQueriesAreAlwaysDroppedNeverTruncated()
     {
@@ -440,6 +478,7 @@ public class TokenBucketDnsRateLimiterSubnetTests
         );
     }
 
+    /// <summary>Checks that an allowlisted prefix remains exempt from subnet limits.</summary>
     [Fact]
     public async Task AllowlistedCidrBypassesTheSubnetCheckEntirely()
     {
@@ -460,6 +499,9 @@ public class TokenBucketDnsRateLimiterSubnetTests
             );
     }
 
+    /// <summary>
+    ///     Checks that a mapped IPv4 prefix exempts the same hosts as its plain IPv4 form.
+    /// </summary>
     [Fact]
     public async Task AnIPv4MappedBypassCidrCoversTheSameHostsAsTheIPv4Form()
     {
@@ -489,6 +531,7 @@ public class TokenBucketDnsRateLimiterSubnetTests
         );
     }
 
+    /// <summary>Checks that a full subnet table allows traffic from a new subnet.</summary>
     [Fact]
     public async Task FailsOpenOnceTheSubnetTrackingTableIsFull()
     {
@@ -517,6 +560,7 @@ public class TokenBucketDnsRateLimiterSubnetTests
         );
     }
 
+    /// <summary>Checks that cleanup removes stale subnet windows and keeps active ones.</summary>
     [Fact]
     public void CleanupServiceSweepsStaleSubnetWindowsOnly()
     {
@@ -553,6 +597,9 @@ public class TokenBucketDnsRateLimiterSubnetTests
         Assert.True(limiter.SubnetWindows.ContainsKey(freshSubnetKey));
     }
 
+    /// <summary>
+    ///     Checks that spending subnet budget does not change per-address token accounting.
+    /// </summary>
     [Fact]
     public async Task ThePerIpTokenBucketLayerIsCompletelyUnaffectedByTheSubnetLayer()
     {
@@ -634,6 +681,9 @@ public class TokenBucketDnsRateLimiterSubnetTests
         return false;
     }
 
+    /// <summary>
+    ///     Compares compiled bypass matching with parsing the equivalent entries on each query.
+    /// </summary>
     [Fact]
     public async Task EveryBypassEntryForm_GivesTheSameAnswerAsParsingPerQuery()
     {
@@ -701,6 +751,9 @@ public class TokenBucketDnsRateLimiterSubnetTests
         }
     }
 
+    /// <summary>
+    ///     Checks that an invalid bypass entry matches nothing while valid entries still apply.
+    /// </summary>
     [Fact]
     public async Task AMalformedBypassEntry_MatchesNothingAndDoesNotStopTheOthers()
     {
@@ -725,6 +778,9 @@ public class TokenBucketDnsRateLimiterSubnetTests
         );
     }
 
+    /// <summary>
+    ///     Checks that tracking counters reflect both tables and return to zero after cleanup.
+    /// </summary>
     [Fact]
     public async Task TheCountersFollowTheTablesAndReturnToZeroAfterTheCleanupRemovesEveryEntry()
     {
@@ -783,6 +839,9 @@ public class TokenBucketDnsRateLimiterSubnetTests
         Assert.Equal(1, limiter.TrackedClientCount);
     }
 
+    /// <summary>
+    ///     Checks that concurrent requests from new sources stay within the tracking cap.
+    /// </summary>
     [Fact]
     public async Task ConcurrentFirstQueriesFromManyAddresses_NeverPassTheTrackedClientCap()
     {

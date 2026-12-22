@@ -16,11 +16,16 @@ public sealed class FakeDnsAccessControlEngine : IDnsAccessControlEngine
     private readonly HashSet<IPAddress> _grantedAddresses = [];
     private readonly DnsAccessControlCapabilityEnum _grantedCapability;
 
+    /// <summary>Configures the single capability the fixture can grant.</summary>
     public FakeDnsAccessControlEngine(DnsAccessControlCapabilityEnum grantedCapability) =>
         _grantedCapability = grantedCapability;
 
+    /// <summary>Adds an address to the fixture's configured grants.</summary>
     public void Grant(IPAddress address) => _grantedAddresses.Add(address);
 
+    /// <summary>
+    ///     Grants only the configured capability and only for explicitly granted addresses.
+    /// </summary>
     public ValueTask<bool> HasCapabilityAsync(
         IPAddress remoteAddress,
         DnsAccessControlCapabilityEnum capability,

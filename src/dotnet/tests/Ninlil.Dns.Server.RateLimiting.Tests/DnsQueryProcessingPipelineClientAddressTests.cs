@@ -23,6 +23,10 @@ namespace Ninlil.Dns.Server.RateLimiting.Tests;
 /// </summary>
 public sealed class DnsQueryProcessingPipelineClientAddressTests
 {
+    /// <summary>
+    ///     Checks that a mapped source inside an IPv4 bypass range remains exempt through the query
+    ///     pipeline.
+    /// </summary>
     [Fact]
     public async Task AMappedAddressInsideASubnetBypassCidrIsNeverRateLimited()
     {
@@ -46,6 +50,9 @@ public sealed class DnsQueryProcessingPipelineClientAddressTests
         Assert.Equal(5, harness.RepliesFor(client));
     }
 
+    /// <summary>
+    ///     Checks that mapped clients in different IPv4 subnets spend separate subnet budgets.
+    /// </summary>
     [Fact]
     public async Task MappedClientsInDifferentIPv4SubnetsGetSeparateSubnetWindows()
     {
@@ -82,6 +89,9 @@ public sealed class DnsQueryProcessingPipelineClientAddressTests
         private readonly DnsQueryProcessingPipeline _pipeline;
         private readonly Dictionary<IPAddress, int> _replies = [];
 
+        /// <summary>
+        ///     Exposes the configured limiter for checking the state produced by submitted queries.
+        /// </summary>
         public TokenBucketDnsRateLimiter Limiter { get; }
 
         private Harness(DnsRateLimitOptions options)
@@ -97,6 +107,7 @@ public sealed class DnsQueryProcessingPipelineClientAddressTests
             );
         }
 
+        /// <summary>Starts the query pipeline with the fixture limiter installed.</summary>
         public static async Task<Harness> StartAsync(DnsRateLimitOptions options)
         {
             Harness harness = new(options);
@@ -104,6 +115,7 @@ public sealed class DnsQueryProcessingPipelineClientAddressTests
             return harness;
         }
 
+        /// <summary>Returns the reply count for the normalized source address.</summary>
         public int RepliesFor(IPAddress client) => _replies.GetValueOrDefault(Normalized(client));
 
         /// <summary>
@@ -135,6 +147,7 @@ public sealed class DnsQueryProcessingPipelineClientAddressTests
             await Task.WhenAny(replied.Task, Task.Delay(300));
         }
 
+        /// <summary>Stops and disposes the fixture pipeline.</summary>
         public async ValueTask DisposeAsync()
         {
             await _pipeline.StopAsync(CancellationToken.None);
@@ -163,6 +176,10 @@ public sealed class DnsQueryProcessingPipelineClientAddressTests
     /// <summary>This resolver answers every query with an empty NOERROR response.</summary>
     private sealed class AnswerEverythingResolver : IDnsQueryResolver
     {
+        /// <summary>
+        ///     Returns a successful response so the caller can attribute missing replies to the
+        ///     limiter.
+        /// </summary>
         public ValueTask<DnsQueryResolution> TryResolveAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default
@@ -184,6 +201,9 @@ public sealed class DnsQueryProcessingPipelineClientAddressTests
     /// <summary>This publisher discards every event.</summary>
     private sealed class NoOpEventPublisher : IDnsServerEventPublisher
     {
+        /// <summary>
+        ///     Ignores pipeline events while the tests inspect replies and limiter state.
+        /// </summary>
         public void Publish(IDnsServerEvent domainEvent) { }
     }
 }
