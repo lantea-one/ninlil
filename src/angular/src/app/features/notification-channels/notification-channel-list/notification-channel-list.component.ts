@@ -13,7 +13,7 @@ import {
   NotificationChannelDetail,
   NotificationChannelKindEnum,
   NotificationChannelsService,
-} from '../../../api-client-legacy';
+} from '../../../api-client';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,

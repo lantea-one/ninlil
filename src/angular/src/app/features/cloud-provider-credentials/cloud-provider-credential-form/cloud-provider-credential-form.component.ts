@@ -18,10 +18,7 @@ import {
   FormSelectDirective,
   SpinnerComponent,
 } from '@coreui/angular';
-import {
-  CloudDnsProviderTypeEnum,
-  CloudProviderCredentialsService,
-} from '../../../api-client-legacy';
+import { CloudDnsProviderTypeEnum, CloudProviderCredentialsService } from '../../../api-client';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import {
@@ -188,7 +185,7 @@ export class CloudProviderCredentialFormComponent implements OnInit {
           await firstValueFrom(
             this.credentialsApi.apiCloudProviderCredentialsIdPut({
               id: this.credentialId,
-              cloudProviderCredentialWriteRequest: {
+              body: {
                 name: value.name,
                 providerType: value.providerType,
                 credentials,
@@ -220,7 +217,7 @@ export class CloudProviderCredentialFormComponent implements OnInit {
 
         const created = await firstValueFrom(
           this.credentialsApi.apiCloudProviderCredentialsPost({
-            cloudProviderCredentialCreateRequest: {
+            body: {
               name: value.name,
               providerType: value.providerType,
               credentials,

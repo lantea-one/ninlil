@@ -13,7 +13,7 @@ import { firstValueFrom } from 'rxjs';
 import {
   CloudProviderCredentialDetail,
   CloudProviderCredentialsService,
-} from '../../../api-client-legacy';
+} from '../../../api-client';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,

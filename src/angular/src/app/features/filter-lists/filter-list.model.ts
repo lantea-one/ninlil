@@ -3,7 +3,7 @@ import {
   DnsFilterListActionEnum,
   DnsFilterListKindEnum,
   DnsFilterListSourceEnum,
-} from '../../api-client-legacy';
+} from '../../api-client';
 
 /** This constant lists every {@link DnsFilterListKindEnum} value for the kind select in `FilterListFormComponent`. */
 export const FILTER_LIST_KIND_OPTIONS: readonly DnsFilterListKindEnum[] =

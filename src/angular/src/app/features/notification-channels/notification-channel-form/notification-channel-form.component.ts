@@ -23,7 +23,7 @@ import {
   NotificationChannelsService,
   SmtpSettingsService,
   WebhookAuthModeEnum,
-} from '../../../api-client-legacy';
+} from '../../../api-client';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import {
@@ -348,8 +348,9 @@ export class NotificationChannelFormComponent implements OnInit {
       } else {
         const created = await firstValueFrom(
           this.channelsApi.apiNotificationChannelsPost({
-            notificationChannelCreateRequest: {
+            body: {
               ...body,
+              authCredentials: body.authCredentials ?? undefined,
               kind: this.selectedKind(),
               ...(email
                 ? {}

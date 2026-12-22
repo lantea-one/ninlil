@@ -29,7 +29,7 @@ import {
   DnsFilterListKindEnum,
   DnsFilterListSourceEnum,
   FilterListsService,
-} from '../../../api-client-legacy';
+} from '../../../api-client';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { assignBulkLineNumbers } from '../../../shared/bulk-create/bulk-line-numbers.util';
 import { NotificationService } from '../../../shared/notification/notification.service';
@@ -264,14 +264,12 @@ export class FilterListFormComponent implements OnInit {
         await firstValueFrom(
           this.filterListsApi.apiFilterListsIdPut({
             id: this.listId,
-            filterListWriteRequest: request,
+            body: request,
           }),
         );
         this.notification.success('Filter list saved.');
       } else {
-        await firstValueFrom(
-          this.filterListsApi.apiFilterListsPost({ filterListWriteRequest: request }),
-        );
+        await firstValueFrom(this.filterListsApi.apiFilterListsPost({ body: request }));
         this.notification.success('Filter list created.');
       }
 
@@ -332,9 +330,7 @@ export class FilterListFormComponent implements OnInit {
       };
 
       try {
-        await firstValueFrom(
-          this.filterListsApi.apiFilterListsPost({ filterListWriteRequest: request }),
-        );
+        await firstValueFrom(this.filterListsApi.apiFilterListsPost({ body: request }));
         succeeded.push(line);
       } catch (error) {
         failed.push({

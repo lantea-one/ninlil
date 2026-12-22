@@ -9,7 +9,7 @@ import {
   FilterListEntriesService,
   FilterListsService,
   FilterPatternPreviewService,
-} from '../../../../api-client-legacy';
+} from '../../../../api-client';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 import {
   FilterListEntryFormComponent,
@@ -133,7 +133,7 @@ describe('FilterListEntryFormComponent', () => {
 
     expect(entriesApiSpy.apiFilterListsListIdEntriesPost).toHaveBeenCalledWith({
       listId: 'list-1',
-      filterListEntryWriteRequest: {
+      body: {
         value: 'bad.example',
         comment: null,
         kind: DnsFilterEntryKindEnum.Domain,
@@ -155,7 +155,7 @@ describe('FilterListEntryFormComponent', () => {
     expect(entriesApiSpy.apiFilterListsListIdEntriesIdPut).toHaveBeenCalledWith({
       listId: 'list-1',
       id: 'entry-1',
-      filterListEntryWriteRequest: {
+      body: {
         value: 'bad.example',
         comment: null,
         kind: DnsFilterEntryKindEnum.Domain,
@@ -193,7 +193,7 @@ describe('FilterListEntryFormComponent', () => {
 
     expect(entriesApiSpy.apiFilterListsListIdEntriesPost).toHaveBeenCalledWith({
       listId: 'list-1',
-      filterListEntryWriteRequest: {
+      body: {
         value: 'ads.*.example.com',
         comment: null,
         kind: DnsFilterEntryKindEnum.Wildcard,
@@ -254,7 +254,7 @@ describe('FilterListEntryFormComponent', () => {
     await flushPreviewDebounce();
 
     expect(previewApiSpy.apiFilterPatternPreviewPost).toHaveBeenCalledWith({
-      filterPatternPreviewRequest: {
+      body: {
         kind: DnsFilterEntryKindEnum.Domain,
         value: '*.example.com',
         sampleDomains: null,
@@ -297,9 +297,7 @@ describe('FilterListEntryFormComponent', () => {
     component.sampleDomainsControl.setValue('ads.example.com, cdn.example.net');
     await flushPreviewDebounce();
 
-    const request =
-      previewApiSpy.apiFilterPatternPreviewPost.calls.mostRecent().args[0]
-        .filterPatternPreviewRequest;
+    const request = previewApiSpy.apiFilterPatternPreviewPost.calls.mostRecent().args[0].body;
     expect(request.sampleDomains).toEqual(['ads.example.com', 'cdn.example.net']);
   });
 
@@ -309,9 +307,7 @@ describe('FilterListEntryFormComponent', () => {
     fixture.componentInstance.form.controls.value.setValue('ads.example.com');
     await flushPreviewDebounce();
 
-    const request =
-      previewApiSpy.apiFilterPatternPreviewPost.calls.mostRecent().args[0]
-        .filterPatternPreviewRequest;
+    const request = previewApiSpy.apiFilterPatternPreviewPost.calls.mostRecent().args[0].body;
     expect(request.sampleDomains).toBeNull();
   });
 

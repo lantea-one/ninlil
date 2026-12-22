@@ -19,7 +19,7 @@ import {
   DnsClientScheduleMatchKindEnum,
   FilterCheckResult,
   FilterCheckService,
-} from '../../../api-client-legacy';
+} from '../../../api-client';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 
 /** Maps schedule decisions to the labels used in domain check results. */
@@ -100,7 +100,7 @@ export class FilterCheckFormComponent {
       const result = await firstValueFrom(
         this.api
           .apiFilterCheckPost({
-            filterCheckRequest: {
+            body: {
               domain,
               clientAddress: input.clientAddress.trim() || undefined,
               clientId: input.clientId.trim() || undefined,

@@ -15,7 +15,7 @@ import {
   ClientsService,
   DnsRewriteDetail,
   DnsRewritesService,
-} from '../../../api-client-legacy';
+} from '../../../api-client';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,

@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
-import { DnsAccessControlRulesService } from '../../../api-client-legacy';
+import { DnsAccessControlRulesService } from '../../../api-client';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { AccessControlRuleFormComponent } from './access-control-rule-form.component';
 
@@ -96,7 +96,7 @@ describe('AccessControlRuleFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(apiSpy.apiAccessControlRulesPost).toHaveBeenCalledWith({
-      dnsAccessControlRuleWriteRequest: {
+      body: {
         name: 'Trusted LAN',
         cidr: '192.168.1.0/24',
         capabilities: ['RecursionAccess', 'RateLimitBypass'],
@@ -115,7 +115,7 @@ describe('AccessControlRuleFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(apiSpy.apiAccessControlRulesPost).toHaveBeenCalledWith({
-      dnsAccessControlRuleWriteRequest: {
+      body: {
         name: 'Nothing granted',
         cidr: '10.0.0.0/8',
         capabilities: [],
@@ -142,7 +142,7 @@ describe('AccessControlRuleFormComponent', () => {
 
     expect(apiSpy.apiAccessControlRulesIdPut).toHaveBeenCalledWith({
       id: 'rule-1',
-      dnsAccessControlRuleWriteRequest: {
+      body: {
         name: 'Trusted LAN',
         cidr: '192.168.1.0/24',
         capabilities: ['RateLimitBypass'],

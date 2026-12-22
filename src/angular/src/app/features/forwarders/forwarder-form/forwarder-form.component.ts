@@ -18,7 +18,7 @@ import {
   FormSelectDirective,
   SpinnerComponent,
 } from '@coreui/angular';
-import { ForwardersService } from '../../../api-client-legacy';
+import { ForwardersService } from '../../../api-client';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { assignBulkLineNumbers } from '../../../shared/bulk-create/bulk-line-numbers.util';
 import { NotificationService } from '../../../shared/notification/notification.service';
@@ -177,7 +177,7 @@ export class ForwarderFormComponent implements OnInit {
       await firstValueFrom(
         this.forwardersApi.apiForwardersIdPut({
           id: this.forwarderId,
-          forwarderWriteRequest: request,
+          body: request,
         }),
       );
       this.notification.success('Forwarder saved.');
@@ -231,9 +231,7 @@ export class ForwarderFormComponent implements OnInit {
       };
 
       try {
-        await firstValueFrom(
-          this.forwardersApi.apiForwardersPost({ forwarderWriteRequest: request }),
-        );
+        await firstValueFrom(this.forwardersApi.apiForwardersPost({ body: request }));
         succeeded.push(line);
       } catch (error) {
         failed.push({

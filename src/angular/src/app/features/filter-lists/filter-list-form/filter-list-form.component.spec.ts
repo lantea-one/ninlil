@@ -7,7 +7,7 @@ import {
   DnsFilterListKindEnum,
   DnsFilterListSourceEnum,
   FilterListsService,
-} from '../../../api-client-legacy';
+} from '../../../api-client';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { FilterListFormComponent } from './filter-list-form.component';
 
@@ -159,7 +159,7 @@ describe('FilterListFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(filterListsApiSpy.apiFilterListsPost).toHaveBeenCalledWith({
-      filterListWriteRequest: jasmine.objectContaining({ name: 'threat-intel' }),
+      body: jasmine.objectContaining({ name: 'threat-intel' }),
     });
     expect(navigateSpy).toHaveBeenCalledWith(['/filter-lists']);
   });
@@ -176,7 +176,7 @@ describe('FilterListFormComponent', () => {
 
     expect(filterListsApiSpy.apiFilterListsIdPut).toHaveBeenCalledWith({
       id: 'list-1',
-      filterListWriteRequest: jasmine.objectContaining({ name: 'threat-intel' }),
+      body: jasmine.objectContaining({ name: 'threat-intel' }),
     });
     expect(navigateSpy).toHaveBeenCalledWith(['/filter-lists']);
   });
@@ -250,7 +250,7 @@ describe('FilterListFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(filterListsApiSpy.apiFilterListsPost).toHaveBeenCalledWith({
-      filterListWriteRequest: jasmine.objectContaining({
+      body: jasmine.objectContaining({
         name: 'OISD Big',
         subscriptionUrl: 'https://big.oisd.nl/',
         source: DnsFilterListSourceEnum.Subscribed,
@@ -272,16 +272,16 @@ describe('FilterListFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(filterListsApiSpy.apiFilterListsPost).toHaveBeenCalledTimes(3);
-    expect(filterListsApiSpy.apiFilterListsPost.calls.argsFor(0)[0].filterListWriteRequest).toEqual(
+    expect(filterListsApiSpy.apiFilterListsPost.calls.argsFor(0)[0].body).toEqual(
       jasmine.objectContaining({ name: 'OISD Big', subscriptionUrl: 'https://big.oisd.nl/' }),
     );
-    expect(filterListsApiSpy.apiFilterListsPost.calls.argsFor(1)[0].filterListWriteRequest).toEqual(
+    expect(filterListsApiSpy.apiFilterListsPost.calls.argsFor(1)[0].body).toEqual(
       jasmine.objectContaining({
         name: 'custom 2',
         subscriptionUrl: 'https://example.com/a.txt',
       }),
     );
-    expect(filterListsApiSpy.apiFilterListsPost.calls.argsFor(2)[0].filterListWriteRequest).toEqual(
+    expect(filterListsApiSpy.apiFilterListsPost.calls.argsFor(2)[0].body).toEqual(
       jasmine.objectContaining({
         name: 'custom 3',
         subscriptionUrl: 'https://example.com/b.txt',
@@ -293,8 +293,8 @@ describe('FilterListFormComponent', () => {
   it('save() in bulk-subscription create mode with multiple lines reports a partial failure clearly and keeps only the failed lines for retry', async () => {
     const fixture = await createComponent(null, () => {
       filterListsApiSpy.apiFilterListsPost.and.callFake(
-        (args: { filterListWriteRequest: { subscriptionUrl: string } }) =>
-          args.filterListWriteRequest.subscriptionUrl === 'https://example.com/a.txt'
+        (args: { body: { subscriptionUrl: string } }) =>
+          args.body.subscriptionUrl === 'https://example.com/a.txt'
             ? throwError(
                 () =>
                   new HttpErrorResponse({
@@ -330,8 +330,8 @@ describe('FilterListFormComponent', () => {
     let failSecond = true;
     const fixture = await createComponent(null, () => {
       filterListsApiSpy.apiFilterListsPost.and.callFake(
-        (args: { filterListWriteRequest: { subscriptionUrl: string } }) =>
-          args.filterListWriteRequest.subscriptionUrl === 'https://example.com/b.txt' && failSecond
+        (args: { body: { subscriptionUrl: string } }) =>
+          args.body.subscriptionUrl === 'https://example.com/b.txt' && failSecond
             ? throwError(() => new HttpErrorResponse({ status: 500, error: 'boom' }))
             : of({ id: 'created' }),
       );
@@ -353,7 +353,7 @@ describe('FilterListFormComponent', () => {
 
     expect(filterListsApiSpy.apiFilterListsPost).toHaveBeenCalledTimes(1);
     expect(filterListsApiSpy.apiFilterListsPost).toHaveBeenCalledWith({
-      filterListWriteRequest: jasmine.objectContaining({
+      body: jasmine.objectContaining({
         name: 'custom 2',
         subscriptionUrl: 'https://example.com/b.txt',
       }),

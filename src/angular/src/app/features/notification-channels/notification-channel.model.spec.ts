@@ -1,4 +1,4 @@
-import { WebhookAuthModeEnum } from '../../api-client-legacy';
+import { WebhookAuthModeEnum } from '../../api-client';
 import {
   authCredentialsPayloadIsComplete,
   buildAuthCredentialsPayload,

@@ -7,7 +7,7 @@ import {
   ClientsService,
   DnsRewritesService,
   DnsRewriteTargetKindEnum,
-} from '../../../api-client-legacy';
+} from '../../../api-client';
 import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { DnsRewriteListComponent } from './dns-rewrite-list.component';

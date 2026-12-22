@@ -2,10 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import {
-  CloudDnsProviderTypeEnum,
-  CloudProviderCredentialsService,
-} from '../../../api-client-legacy';
+import { CloudDnsProviderTypeEnum, CloudProviderCredentialsService } from '../../../api-client';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { CloudProviderCredentialFormComponent } from './cloud-provider-credential-form.component';
 
@@ -127,7 +124,7 @@ describe('CloudProviderCredentialFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(credentialsApiSpy.apiCloudProviderCredentialsPost).toHaveBeenCalledWith({
-      cloudProviderCredentialCreateRequest: jasmine.objectContaining({
+      body: jasmine.objectContaining({
         name: 'prod-cloudflare',
         providerType: CloudDnsProviderTypeEnum.Cloudflare,
         credentials: { ApiToken: 'cf-token-value' },
@@ -219,7 +216,7 @@ describe('CloudProviderCredentialFormComponent', () => {
 
     expect(credentialsApiSpy.apiCloudProviderCredentialsIdPut).toHaveBeenCalledWith({
       id: 'cred-1',
-      cloudProviderCredentialWriteRequest: jasmine.objectContaining({
+      body: jasmine.objectContaining({
         credentials: { ApiToken: 'brand-new-token' },
       }),
     });

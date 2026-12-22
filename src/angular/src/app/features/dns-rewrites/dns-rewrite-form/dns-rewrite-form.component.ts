@@ -17,7 +17,7 @@ import {
   FormLabelDirective,
   SpinnerComponent,
 } from '@coreui/angular';
-import { DnsRewritesService } from '../../../api-client-legacy';
+import { DnsRewritesService } from '../../../api-client';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';
 
@@ -100,14 +100,12 @@ export class DnsRewriteFormComponent implements OnInit {
         await firstValueFrom(
           this.rewritesApi.apiDnsRewritesIdPut({
             id: this.rewriteId,
-            dnsRewriteWriteRequest: request,
+            body: request,
           }),
         );
         this.notification.success('Rewrite saved.');
       } else {
-        await firstValueFrom(
-          this.rewritesApi.apiDnsRewritesPost({ dnsRewriteWriteRequest: request }),
-        );
+        await firstValueFrom(this.rewritesApi.apiDnsRewritesPost({ body: request }));
         this.notification.success('Rewrite created.');
       }
 

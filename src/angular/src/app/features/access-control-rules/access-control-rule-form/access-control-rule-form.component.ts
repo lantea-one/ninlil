@@ -17,7 +17,7 @@ import {
   FormLabelDirective,
   SpinnerComponent,
 } from '@coreui/angular';
-import { DnsAccessControlRulesService } from '../../../api-client-legacy';
+import { DnsAccessControlRulesService } from '../../../api-client';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';
 
@@ -106,14 +106,14 @@ export class AccessControlRuleFormComponent implements OnInit {
         await firstValueFrom(
           this.accessControlRulesApi.apiAccessControlRulesIdPut({
             id: this.ruleId,
-            dnsAccessControlRuleWriteRequest: request,
+            body: request,
           }),
         );
         this.notification.success('Rule saved.');
       } else {
         await firstValueFrom(
           this.accessControlRulesApi.apiAccessControlRulesPost({
-            dnsAccessControlRuleWriteRequest: request,
+            body: request,
           }),
         );
         this.notification.success('Rule created.');

@@ -10,10 +10,7 @@ import {
 } from '@coreui/angular';
 import { IconDirective } from '@coreui/icons-angular';
 import { firstValueFrom } from 'rxjs';
-import {
-  DnsAccessControlRuleDetail,
-  DnsAccessControlRulesService,
-} from '../../../api-client-legacy';
+import { DnsAccessControlRuleDetail, DnsAccessControlRulesService } from '../../../api-client';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
@@ -99,7 +96,7 @@ export class AccessControlRuleListComponent {
       await firstValueFrom(
         this.accessControlRulesApi.apiAccessControlRulesIdPut({
           id: rule.id,
-          dnsAccessControlRuleWriteRequest: {
+          body: {
             name: rule.name,
             cidr: rule.cidr,
             capabilities: rule.capabilities,

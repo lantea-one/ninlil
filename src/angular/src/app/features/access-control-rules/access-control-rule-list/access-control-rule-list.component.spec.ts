@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
-import { DnsAccessControlRulesService } from '../../../api-client-legacy';
+import { DnsAccessControlRulesService } from '../../../api-client';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { AccessControlRuleListComponent } from './access-control-rule-list.component';
 
@@ -82,7 +82,7 @@ describe('AccessControlRuleListComponent', () => {
 
     expect(apiSpy.apiAccessControlRulesIdPut).toHaveBeenCalledWith({
       id: 'rule-1',
-      dnsAccessControlRuleWriteRequest: {
+      body: {
         name: 'Trusted LAN',
         cidr: '192.168.1.0/24',
         capabilities: ['RecursionAccess'],

@@ -1,4 +1,4 @@
-import { CloudDnsProviderTypeEnum } from '../../api-client-legacy';
+import { CloudDnsProviderTypeEnum } from '../../api-client';
 import {
   buildCredentialsPayload,
   credentialFieldsFor,

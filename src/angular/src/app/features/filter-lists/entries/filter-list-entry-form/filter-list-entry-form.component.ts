@@ -28,7 +28,7 @@ import {
   FilterListsService,
   FilterPatternPreviewMatch,
   FilterPatternPreviewService,
-} from '../../../../api-client-legacy';
+} from '../../../../api-client';
 import { extractErrorMessage } from '../../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 import {
@@ -198,7 +198,7 @@ export class FilterListEntryFormComponent implements OnInit, OnDestroy {
     firstValueFrom(
       this.previewApi
         .apiFilterPatternPreviewPost({
-          filterPatternPreviewRequest: {
+          body: {
             kind,
             value,
             sampleDomains: sampleDomains.length > 0 ? sampleDomains : null,
@@ -231,7 +231,7 @@ export class FilterListEntryFormComponent implements OnInit, OnDestroy {
           this.entriesApi.apiFilterListsListIdEntriesIdPut({
             listId: this.listId,
             id: this.entryId,
-            filterListEntryWriteRequest: request,
+            body: request,
           }),
         );
         this.notification.success('Entry saved.');
@@ -239,7 +239,7 @@ export class FilterListEntryFormComponent implements OnInit, OnDestroy {
         await firstValueFrom(
           this.entriesApi.apiFilterListsListIdEntriesPost({
             listId: this.listId,
-            filterListEntryWriteRequest: request,
+            body: request,
           }),
         );
         this.notification.success('Entry added.');

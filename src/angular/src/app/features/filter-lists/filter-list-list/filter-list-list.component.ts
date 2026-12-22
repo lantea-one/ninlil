@@ -11,11 +11,7 @@ import {
 } from '@coreui/angular';
 import { IconDirective } from '@coreui/icons-angular';
 import { firstValueFrom } from 'rxjs';
-import {
-  DnsFilterListActionEnum,
-  FilterListDetail,
-  FilterListsService,
-} from '../../../api-client-legacy';
+import { DnsFilterListActionEnum, FilterListDetail, FilterListsService } from '../../../api-client';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,

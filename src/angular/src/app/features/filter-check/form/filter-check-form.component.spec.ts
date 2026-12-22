@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { FilterCheckService } from '../../../api-client-legacy';
+import { FilterCheckService } from '../../../api-client';
 import { FilterCheckFormComponent } from './filter-check-form.component';
 
 /** Covers a linked domain check and the verdict, rule explanations, schedule and API error shown in the form. */
@@ -57,7 +57,7 @@ describe('FilterCheckFormComponent', () => {
     fixture.detectChanges();
 
     expect(post).toHaveBeenCalledOnceWith({
-      filterCheckRequest: {
+      body: {
         domain: 'ads.example.test.',
         clientAddress: '192.0.2.17',
         clientId: 'kitchen',
