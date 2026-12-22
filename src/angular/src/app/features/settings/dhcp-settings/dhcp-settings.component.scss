@@ -91,3 +91,22 @@
   color: var(--cui-danger, #e55353);
   font-size: var(--ninlil-font-size-xs);
 }
+
+.prefix-row {
+  border: 1px solid var(--cui-border-color);
+  border-radius: var(--cui-border-radius);
+  margin-bottom: var(--ninlil-space-3);
+  padding: var(--ninlil-space-3);
+
+  .field {
+    flex: 1 1 11rem;
+  }
+
+  .prefix-length {
+    flex: 0 1 10rem;
+  }
+}
+
+.prefix-flags {
+  align-items: center;
+}

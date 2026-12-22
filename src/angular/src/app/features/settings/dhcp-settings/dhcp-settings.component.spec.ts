@@ -1,10 +1,12 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { DhcpSettingsService } from '../../../api-client';
 import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { DhcpSettingsComponent } from './dhcp-settings.component';
 
+/** Lets the settings page finish loading its cards before inspecting the template. */
 function flushMicrotasks(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
@@ -475,6 +477,148 @@ describe('DhcpSettingsComponent', () => {
     expect(notificationSpy.success).toHaveBeenCalled();
   });
 
+  /** A full Prefix Information option as the settings endpoint reads and writes it. */
+  const advertisedPrefix = {
+    prefix: '2001:db8:1::',
+    prefixLength: 64,
+    onLink: true,
+    autonomous: true,
+    validLifetime: '30.00:00:00',
+    preferredLifetime: '7.00:00:00',
+  };
+
+  /** Fills a prefix input as an operator would, including change detection on a zoneless page. */
+  function enterPrefixField(page: HTMLElement, id: string, value: string): void {
+    const input = page.querySelector<HTMLInputElement>(id)!;
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  it('adds and confirms a shared advertised prefix before saving', async () => {
+    const fixture = await createComponent();
+    const page: HTMLElement = fixture.nativeElement;
+    dhcpSettingsApiSpy.apiDhcpSettingsRaPatch.and.returnValue(of({ note: 'Saved.' }));
+    page.querySelector<HTMLButtonElement>('#ra-shared-prefix-add')!.click();
+    fixture.detectChanges();
+    enterPrefixField(page, '#ra-shared-prefix-0-prefix', advertisedPrefix.prefix);
+    fixture.detectChanges();
+    page.querySelector<HTMLButtonElement>('#ra-content-save')!.click();
+    expect(fixture.componentInstance.prefixConfirmationVisible()).toBeTrue();
+    expect(dhcpSettingsApiSpy.apiDhcpSettingsRaPatch).not.toHaveBeenCalled();
+    fixture.componentInstance.onPrefixConfirmationResolved(true);
+    await flushMicrotasks();
+    expect(dhcpSettingsApiSpy.apiDhcpSettingsRaPatch).toHaveBeenCalledOnceWith({
+      body: { prefixes: [advertisedPrefix] },
+    });
+  });
+
+  it('shows why a /48 cannot be advertised for SLAAC and prevents saving', async () => {
+    const fixture = await createComponent();
+    const page: HTMLElement = fixture.nativeElement;
+    page.querySelector<HTMLButtonElement>('#ra-shared-prefix-add')!.click();
+    fixture.detectChanges();
+    enterPrefixField(page, '#ra-shared-prefix-0-prefix', advertisedPrefix.prefix);
+    enterPrefixField(page, '#ra-shared-prefix-0-prefixLength', '48');
+    fixture.detectChanges();
+    expect(page.querySelector('#ra-shared-prefix-0-prefixLength-error')?.textContent).toContain(
+      'requires a /64 prefix',
+    );
+    expect(page.querySelector<HTMLButtonElement>('#ra-content-save')?.disabled).toBeTrue();
+    await fixture.componentInstance.saveRa();
+    expect(dhcpSettingsApiSpy.apiDhcpSettingsRaPatch).not.toHaveBeenCalled();
+  });
+
+  it('disables Save again when an operator undoes a shared prefix edit', async () => {
+    const fixture = await createComponent();
+    const component = fixture.componentInstance;
+    const page: HTMLElement = fixture.nativeElement;
+    const save = page.querySelector<HTMLButtonElement>('#ra-content-save')!;
+    expect(save.disabled).toBeTrue();
+    component.addPrefix(component.prefixes);
+    component.prefixes.at(0).patchValue(advertisedPrefix);
+    fixture.detectChanges();
+    expect(save.disabled).toBeFalse();
+    component.removePrefix(component.prefixes, 0);
+    fixture.detectChanges();
+    expect(save.disabled).toBeTrue();
+  });
+
+  it('sends nothing when the operator cancels a prefix change', async () => {
+    const fixture = await createComponent();
+    const component = fixture.componentInstance;
+    component.addPrefix(component.prefixes);
+    component.prefixes.at(0).patchValue(advertisedPrefix);
+    const save = component.saveRa();
+    expect(component.prefixConfirmationVisible()).toBeTrue();
+    component.onPrefixConfirmationResolved(false);
+    await save;
+    expect(dhcpSettingsApiSpy.apiDhcpSettingsRaPatch).not.toHaveBeenCalled();
+  });
+
+  it('detects differently written copies of the same IPv6 prefix', async () => {
+    const fixture = await createComponent();
+    const component = fixture.componentInstance;
+    component.addPrefix(component.prefixes);
+    component.prefixes.at(0).patchValue(advertisedPrefix);
+    component.addPrefix(component.prefixes);
+    component.prefixes.at(1).patchValue({ ...advertisedPrefix, prefix: '2001:0DB8:1:0:0:0:0:0' });
+
+    expect(component.raForm.invalid).toBeTrue();
+    expect(component.prefixFieldError(component.prefixes, 1, 'prefixes', 'prefix')).toContain(
+      'already appears',
+    );
+  });
+
+  it('shows the server validation message beside the affected prefix field', async () => {
+    const fixture = await createComponent();
+    const component = fixture.componentInstance;
+    const message = "'prefixes[0].preferredLifetime' is invalid.";
+    dhcpSettingsApiSpy.apiDhcpSettingsRaPatch.and.returnValue(
+      throwError(() => new HttpErrorResponse({ status: 400, error: { detail: message } })),
+    );
+    component.addPrefix(component.prefixes);
+    component.prefixes.at(0).patchValue(advertisedPrefix);
+    const save = component.saveRa();
+    component.onPrefixConfirmationResolved(true);
+    await save;
+    fixture.detectChanges();
+    const page: HTMLElement = fixture.nativeElement;
+    expect(
+      page.querySelector('#ra-shared-prefix-0-preferredLifetime-error')?.textContent,
+    ).toContain(message);
+  });
+
+  it('preserves explicitly empty interface lists during unrelated edits', async () => {
+    const fixture = await createComponent({
+      prefixes: [advertisedPrefix],
+      interfaceOverrides: [{ interfaceName: 'eth1', prefixes: [] }],
+    });
+    const component = fixture.componentInstance;
+    expect(component.interfaceOverrides.at(0).controls.useLocalPrefixes.value).toBeTrue();
+    dhcpSettingsApiSpy.apiDhcpSettingsRaPatch.and.returnValue(of({ note: 'Saved.' }));
+    component.raForm.controls.otherConfiguration.setValue(true);
+    await component.saveRa();
+    expect(dhcpSettingsApiSpy.apiDhcpSettingsRaPatch).toHaveBeenCalledOnceWith({
+      body: { otherConfiguration: true },
+    });
+    expect(component.prefixConfirmationVisible()).toBeFalse();
+  });
+
+  it('confirms removal of an interface prefix override before returning to inheritance', async () => {
+    const fixture = await createComponent({
+      interfaceOverrides: [{ interfaceName: 'eth1', prefixes: [advertisedPrefix] }],
+    });
+    const component = fixture.componentInstance;
+    dhcpSettingsApiSpy.apiDhcpSettingsRaPatch.and.returnValue(of({ note: 'Saved.' }));
+    component.interfaceOverrides.at(0).controls.useLocalPrefixes.setValue(false);
+    const save = component.saveRa();
+    expect(component.prefixConfirmationVisible()).toBeTrue();
+    component.onPrefixConfirmationResolved(true);
+    await save;
+    const patch = dhcpSettingsApiSpy.apiDhcpSettingsRaPatch.calls.mostRecent().args[0].body;
+    expect(patch.interfaceOverrides[0].prefixes).toBeUndefined();
+  });
+
   it('loading a route from GetRa populates the routes FormArray', async () => {
     const fixture = await createComponent({
       managedAddressConfiguration: false,
@@ -620,6 +764,7 @@ describe('DhcpSettingsComponent', () => {
       recursiveDnsServerLifetime: '',
       dnsSearchListDomains: '',
       dnsSearchListLifetime: '',
+      useLocalPrefixes: false,
     });
 
     fixture.componentInstance.removeInterfaceOverride(0);
