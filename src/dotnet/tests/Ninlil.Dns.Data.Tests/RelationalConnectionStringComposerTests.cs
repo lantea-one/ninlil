@@ -43,6 +43,10 @@ public sealed class RelationalConnectionStringComposerTests
         return refusal;
     }
 
+    /// <summary>
+    ///     With no topology options to apply, the composer retains the exact source string and
+    ///     produces no replica or warnings.
+    /// </summary>
     [Theory]
     [InlineData(StorageEngineEnum.Sqlite, "Data Source=/tmp/x.sqlite3")]
     [InlineData(StorageEngineEnum.PostgreSql, PostgreSqlSingle)]
@@ -63,6 +67,10 @@ public sealed class RelationalConnectionStringComposerTests
         Assert.Equal(connectionString, strings.SourceConnectionString);
     }
 
+    /// <summary>
+    ///     MongoDB topology uses a separate URL composer and the relational entry point rejects
+    ///     it.
+    /// </summary>
     [Fact]
     public void Compose_ForMongoDb_IsNotSupported()
     {
@@ -71,6 +79,9 @@ public sealed class RelationalConnectionStringComposerTests
         );
     }
 
+    /// <summary>
+    ///     Changing either the engine or connection string invalidates the composition cache key.
+    /// </summary>
     [Fact]
     public void IsComposedFrom_AfterTheStorageSwitchChangesTheOptions_IsFalse()
     {
@@ -87,6 +98,10 @@ public sealed class RelationalConnectionStringComposerTests
 
     // PostgreSQL
 
+    /// <summary>
+    ///     A primary host list gets a writable-session requirement so connections can select the
+    ///     writer.
+    /// </summary>
     [Fact]
     public void PostgreSql_PrimaryWithSeveralHosts_GetsReadWriteByDefault()
     {
@@ -98,6 +113,9 @@ public sealed class RelationalConnectionStringComposerTests
         Assert.Contains("Host=a,b", strings.Primary);
     }
 
+    /// <summary>
+    ///     A single PostgreSQL writer needs no injected session selection defaults.
+    /// </summary>
     [Fact]
     public void PostgreSql_PrimaryWithOneHost_StaysUnchangedEvenWithoutOptions()
     {
@@ -108,6 +126,10 @@ public sealed class RelationalConnectionStringComposerTests
         Assert.Equal(PostgreSqlSingle, strings.Primary);
     }
 
+    /// <summary>
+    ///     The driver string carries the selected session target, host balancing and recheck
+    ///     interval.
+    /// </summary>
     [Fact]
     public void PostgreSql_EveryPrimaryOption_LandsInTheString()
     {
@@ -123,6 +145,9 @@ public sealed class RelationalConnectionStringComposerTests
         Assert.Contains("Host Recheck Seconds=3", primary);
     }
 
+    /// <summary>
+    ///     Primary configuration rejects targets that can choose a standby or fail driver parsing.
+    /// </summary>
     [Theory]
     [InlineData("Standby")]
     [InlineData("PreferStandby")]
@@ -136,6 +161,9 @@ public sealed class RelationalConnectionStringComposerTests
         Assert.Contains("TargetSessionAttributes", Refused(options).Message);
     }
 
+    /// <summary>
+    ///     A conflict between the setting and the string identifies both targeted session values.
+    /// </summary>
     [Fact]
     public void PostgreSql_AnOptionThatContradictsTheString_IsRefusedNamingBothValues()
     {
@@ -151,6 +179,10 @@ public sealed class RelationalConnectionStringComposerTests
         Assert.Contains("primary", refusal.Message);
     }
 
+    /// <summary>
+    ///     Supported spellings of the driver option all prevent a conflicting value from being
+    ///     added.
+    /// </summary>
     [Theory]
     [InlineData("TargetSessionAttributes=primary")]
     [InlineData("Target_Session_Attributes=primary")]
@@ -166,6 +198,10 @@ public sealed class RelationalConnectionStringComposerTests
         Refused(options);
     }
 
+    /// <summary>
+    ///     An explicit setting equal to the driver's existing target leaves the source text
+    ///     intact.
+    /// </summary>
     [Fact]
     public void PostgreSql_AnOptionThatMatchesTheString_IsAccepted()
     {
@@ -176,6 +212,9 @@ public sealed class RelationalConnectionStringComposerTests
         Assert.Equal(source, StorageConnectionStringComposer.Compose(options).Primary);
     }
 
+    /// <summary>
+    ///     A supplied host-balancing value cannot silently replace the operator's opposite value.
+    /// </summary>
     [Fact]
     public void PostgreSql_LoadBalanceContradictingTheString_IsRefused()
     {
@@ -188,6 +227,10 @@ public sealed class RelationalConnectionStringComposerTests
         Assert.Contains("LoadBalanceHosts", Refused(options).Message);
     }
 
+    /// <summary>
+    ///     The replica list can balance across standbys while the primary list retains its
+    ///     writable target.
+    /// </summary>
     [Fact]
     public void PostgreSql_ReplicaDefaults_PreferStandbyAndLoadBalancing()
     {
@@ -206,6 +249,9 @@ public sealed class RelationalConnectionStringComposerTests
         Assert.DoesNotContain("Load Balance Hosts", strings.Primary);
     }
 
+    /// <summary>
+    ///     A single named replica requires neither a target session attribute nor host balancing.
+    /// </summary>
     [Fact]
     public void PostgreSql_ReplicaWithASingleHost_GetsNoTargetSessionAttributesOrBalancing()
     {
@@ -226,6 +272,10 @@ public sealed class RelationalConnectionStringComposerTests
         using Npgsql.NpgsqlConnection connection = new(replica);
     }
 
+    /// <summary>
+    ///     Explicit standby, balancing and recheck settings are applied to the replica
+    ///     independently of the primary.
+    /// </summary>
     [Fact]
     public void PostgreSql_ReplicaOptions_LandInTheReplicaString()
     {
@@ -245,6 +295,9 @@ public sealed class RelationalConnectionStringComposerTests
         Assert.Contains("Host Recheck Seconds=20", replica);
     }
 
+    /// <summary>
+    ///     Selecting a writer from the PostgreSQL replica options is rejected at startup.
+    /// </summary>
     [Theory]
     [InlineData("ReadWrite")]
     [InlineData("Primary")]
@@ -260,6 +313,9 @@ public sealed class RelationalConnectionStringComposerTests
         Assert.Contains("ReplicaTargetSessionAttributes", Refused(options).Message);
     }
 
+    /// <summary>
+    ///     A writable-session target already embedded in the replica string is also rejected.
+    /// </summary>
     [Fact]
     public void PostgreSql_ReplicaStringWithReadWrite_IsRefused()
     {
@@ -272,6 +328,10 @@ public sealed class RelationalConnectionStringComposerTests
         Refused(options);
     }
 
+    /// <summary>
+    ///     A replica pointing to the writer's database is allowed with a warning that omits
+    ///     credentials.
+    /// </summary>
     [Fact]
     public void PostgreSql_ReplicaOnTheSameHostAndDatabase_WarnsOnly()
     {
@@ -284,6 +344,10 @@ public sealed class RelationalConnectionStringComposerTests
         Assert.NotNull(strings.Replica);
     }
 
+    /// <summary>
+    ///     Warning detection compares effective PostgreSQL ports, including implicit defaults, and
+    ///     normalizes host name case.
+    /// </summary>
     [Theory]
     [InlineData(
         "Host=localhost;Port=5432;Database=ninlil",
@@ -310,6 +374,9 @@ public sealed class RelationalConnectionStringComposerTests
         Assert.Equal(expectedWarnings, strings.Warnings.Count);
     }
 
+    /// <summary>
+    ///     Separate MySQL ports on one host are treated as different endpoints for warnings.
+    /// </summary>
     [Fact]
     public void MySql_ReplicaOnTheSameHostNameWithAnotherPort_DoesNotWarn()
     {
@@ -324,6 +391,9 @@ public sealed class RelationalConnectionStringComposerTests
         Assert.Empty(strings.Warnings);
     }
 
+    /// <summary>
+    ///     A malformed replica string is rejected without disclosing its credentials.
+    /// </summary>
     [Fact]
     public void PostgreSql_UnparseableReplicaString_IsRefusedWithoutTheString()
     {
@@ -338,6 +408,9 @@ public sealed class RelationalConnectionStringComposerTests
 
     // MySQL
 
+    /// <summary>
+    ///     Failover can be selected explicitly for the MySQL primary host list.
+    /// </summary>
     [Fact]
     public void MySql_FailOverPrimary_LandsInTheString()
     {
@@ -353,6 +426,9 @@ public sealed class RelationalConnectionStringComposerTests
         );
     }
 
+    /// <summary>
+    ///     A primary list cannot use a balancing policy that can select a read replica for writes.
+    /// </summary>
     [Theory]
     [InlineData("RoundRobin")]
     [InlineData("Random")]
@@ -365,6 +441,9 @@ public sealed class RelationalConnectionStringComposerTests
         Assert.Contains("FailOver", Refused(options).Message);
     }
 
+    /// <summary>
+    ///     A MySQL alias for the load-balancing key participates in the same conflict checks.
+    /// </summary>
     [Fact]
     public void MySql_TheSynonymKeyInTheString_CountsAsPresent()
     {
@@ -377,6 +456,9 @@ public sealed class RelationalConnectionStringComposerTests
         Refused(options);
     }
 
+    /// <summary>
+    ///     A round-robin setting already embedded in a multi-host primary string is rejected.
+    /// </summary>
     [Fact]
     public void MySql_MultiHostPrimaryStringWithRoundRobin_IsRefused()
     {
@@ -388,6 +470,10 @@ public sealed class RelationalConnectionStringComposerTests
         Refused(options);
     }
 
+    /// <summary>
+    ///     A load-balancing mode in a single-host primary string leaves the supplied text
+    ///     unchanged.
+    /// </summary>
     [Fact]
     public void MySql_SingleHostPrimaryStringWithRoundRobin_IsLeftAlone()
     {
@@ -401,6 +487,9 @@ public sealed class RelationalConnectionStringComposerTests
         );
     }
 
+    /// <summary>
+    ///     A multi-host MySQL replica list gets round robin without changing the primary string.
+    /// </summary>
     [Fact]
     public void MySql_ReplicaDefaultsToRoundRobinOnSeveralHosts()
     {
@@ -416,6 +505,9 @@ public sealed class RelationalConnectionStringComposerTests
         Assert.Equal(MySqlSingle, strings.Primary);
     }
 
+    /// <summary>
+    ///     An explicit balancing mode replaces the default for the replica host list.
+    /// </summary>
     [Fact]
     public void MySql_ReplicaOptionLandsInTheString()
     {
@@ -432,6 +524,10 @@ public sealed class RelationalConnectionStringComposerTests
         );
     }
 
+    /// <summary>
+    ///     A conflict between a configured replica mode and the driver string identifies both
+    ///     values.
+    /// </summary>
     [Fact]
     public void MySql_ReplicaOptionContradictingTheString_IsRefused()
     {
@@ -448,6 +544,9 @@ public sealed class RelationalConnectionStringComposerTests
         Assert.Contains("Random", refusal.Message);
     }
 
+    /// <summary>
+    ///     A load-balancing mode outside the supported MySQL values prevents startup.
+    /// </summary>
     [Fact]
     public void MySql_UnknownMode_IsRefused()
     {
@@ -457,6 +556,9 @@ public sealed class RelationalConnectionStringComposerTests
         Refused(options);
     }
 
+    /// <summary>
+    ///     Using the same database and server for both MySQL roles emits a warning.
+    /// </summary>
     [Fact]
     public void MySql_ReplicaOnTheSameServerAndDatabase_WarnsOnly()
     {
@@ -469,6 +571,10 @@ public sealed class RelationalConnectionStringComposerTests
 
     // SQL Server
 
+    /// <summary>
+    ///     SQL Server replica connections request read-only routing even without an explicit
+    ///     intent.
+    /// </summary>
     [Fact]
     public void SqlServer_ReplicaAlwaysGetsReadOnlyIntent()
     {
@@ -484,6 +590,9 @@ public sealed class RelationalConnectionStringComposerTests
         Assert.Equal(SqlServerSingle, strings.Primary);
     }
 
+    /// <summary>
+    ///     An existing read-write application intent is incompatible with replica use.
+    /// </summary>
     [Fact]
     public void SqlServer_ReplicaStringWithReadWriteIntent_IsRefused()
     {
@@ -496,6 +605,9 @@ public sealed class RelationalConnectionStringComposerTests
         Assert.Contains("ReadOnly", Refused(options).Message);
     }
 
+    /// <summary>
+    ///     Multi-subnet failover controls connection attempts for both SQL Server views.
+    /// </summary>
     [Fact]
     public void SqlServer_MultiSubnetFailover_LandsInBothStrings()
     {
@@ -512,6 +624,10 @@ public sealed class RelationalConnectionStringComposerTests
         Assert.Contains("Multi Subnet Failover=True", strings.Replica);
     }
 
+    /// <summary>
+    ///     A contradictory SQL Server failover setting is surfaced instead of silently altering
+    ///     the string.
+    /// </summary>
     [Fact]
     public void SqlServer_MultiSubnetFailoverContradictingTheString_IsRefused()
     {
@@ -524,6 +640,9 @@ public sealed class RelationalConnectionStringComposerTests
         Refused(options);
     }
 
+    /// <summary>
+    ///     The SQL Server warning for a shared endpoint leaves the password out of its message.
+    /// </summary>
     [Fact]
     public void SqlServer_ReplicaOnTheSameServerAndDatabase_WarnsOnly()
     {
