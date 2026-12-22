@@ -643,12 +643,8 @@ public class ZoneTransferPullCodecTests
     {
         using CancellationTokenSource cts = new(TimeSpan.FromSeconds(10));
 
-        // Close the probe before connecting so the expected path is a refused connection.
-        // The OS assigns the port, which another listener can claim after the probe closes.
-        using TcpListener probe = new(IPAddress.Loopback, 0);
-        probe.Start();
-        int unusedPort = ((IPEndPoint)probe.LocalEndpoint).Port;
-        probe.Stop();
+        using Socket probe = LoopbackPorts.BindWithoutListening();
+        int unusedPort = ((IPEndPoint)probe.LocalEndPoint).Port;
 
         TcpZoneTransferClient client = CreateClient(unusedPort);
         ZoneTransferPullResult result = await SendAsync(client, null, cts.Token);

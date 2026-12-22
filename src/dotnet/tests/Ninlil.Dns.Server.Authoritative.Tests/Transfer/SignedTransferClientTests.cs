@@ -51,25 +51,7 @@ public class SignedTransferClientTests(TsigTransferFixture fixture)
             Func<DnsMessage, byte[], int, Task<DnsMessage>> udpHandler
         )
         {
-            // Bind TCP to a free port, then UDP to the same number; retry when UDP is taken.
-            while (true)
-            {
-                TcpListener tcp = new(IPAddress.Loopback, 0);
-                tcp.Start();
-                int candidate = ((IPEndPoint)tcp.LocalEndpoint).Port;
-
-                try
-                {
-                    _udp = new UdpClient(new IPEndPoint(IPAddress.Loopback, candidate));
-                    _tcp = tcp;
-                    Port = candidate;
-                    break;
-                }
-                catch (SocketException)
-                {
-                    tcp.Stop();
-                }
-            }
+            (_tcp, _udp, Port) = LoopbackPorts.BindPair();
 
             _ = Task.Run(() => UdpLoopAsync(udpHandler));
             _ = Task.Run(() => TcpLoopAsync(tcpHandler));

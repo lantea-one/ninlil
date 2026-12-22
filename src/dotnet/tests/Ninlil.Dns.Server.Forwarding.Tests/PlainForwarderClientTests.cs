@@ -25,13 +25,7 @@ public class PlainForwarderClientTests
     /// </summary>
     private sealed class ScriptedUpstream : IDisposable
     {
-        /// <summary>
-        ///     This constant is how many TCP and UDP port pairs the constructor tries before the
-        ///     last UDP bind failure is thrown.
-        /// </summary>
-        private const int PortSearchLimit = 2000;
-
-        private readonly Socket udpSocket;
+        private readonly UdpClient udpClient;
         private readonly TcpListener tcpListener;
         private readonly CancellationTokenSource cts = new();
         private readonly Func<DnsMessage, bool, DnsMessage[]> script;
@@ -39,12 +33,7 @@ public class PlainForwarderClientTests
         private readonly List<DnsMessage> tcpQueries = [];
 
         /// <summary>
-        ///     This constructor binds a TCP listener on an OS-assigned port, then binds UDP to
-        ///     the same number. When the UDP bind fails, it moves on to the next TCP port, up to
-        ///     <see cref="PortSearchLimit" /> times: another program can hold that number for UDP,
-        ///     and Windows excludes some ranges for UDP only (WSAEACCES). The OS hands out port-0
-        ///     ports in sequence, so one excluded range of several hundred ports makes every
-        ///     attempt inside it fail, and the limit has to be above its size.
+        ///     Starts a scripted DNS server with both transports on the same loopback port.
         /// </summary>
         /// <param name="script">
         ///     Called with each decoded query and <see langword="true" /> for UDP; returns the
@@ -54,28 +43,7 @@ public class PlainForwarderClientTests
         {
             this.script = script;
 
-            for (int attempt = 0; ; attempt++)
-            {
-                TcpListener candidate = new(IPAddress.Loopback, 0);
-                candidate.Start();
-                int port = ((IPEndPoint)candidate.LocalEndpoint).Port;
-                Socket socket = new(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
-
-                try
-                {
-                    socket.Bind(new IPEndPoint(IPAddress.Loopback, port));
-                }
-                catch (SocketException) when (attempt < PortSearchLimit)
-                {
-                    socket.Dispose();
-                    candidate.Stop();
-                    continue;
-                }
-
-                tcpListener = candidate;
-                udpSocket = socket;
-                break;
-            }
+            (tcpListener, udpClient, Port) = LoopbackPorts.BindPair();
 
             _ = RunUdpAsync(cts.Token);
             _ = RunTcpAsync(cts.Token);
@@ -84,7 +52,7 @@ public class PlainForwarderClientTests
         /// <summary>
         ///     Provides the common port owned by the UDP and TCP fake.
         /// </summary>
-        public int Port => ((IPEndPoint)udpSocket.LocalEndPoint).Port;
+        public int Port { get; }
 
         /// <summary>
         ///     This property contains a snapshot of the queries received over UDP.
@@ -112,6 +80,7 @@ public class PlainForwarderClientTests
 
         private async Task RunUdpAsync(CancellationToken stoppingToken)
         {
+            Socket udpSocket = udpClient.Client;
             byte[] buffer = new byte[4096];
 
             try
@@ -191,7 +160,7 @@ public class PlainForwarderClientTests
         public void Dispose()
         {
             cts.Cancel();
-            udpSocket.Close();
+            udpClient.Dispose();
             tcpListener.Stop();
             cts.Dispose();
         }

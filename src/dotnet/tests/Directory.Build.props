@@ -6,11 +6,15 @@
     TestSupport/TemporaryFiles.cs is compiled into every test project as an internal type (one
     copy per assembly, no shared test-support assembly). The global using makes
     Ninlil.TestSupport.TemporaryFiles available without a using directive in each test file.
-    PortTakenReason.cs and TlsCertificateStore.cs are linked the same way.
+    LoopbackPorts.cs, PortTakenReason.cs and TlsCertificateStore.cs are linked the same way.
   -->
   <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
 
   <ItemGroup>
+    <Compile
+      Include="$(MSBuildThisFileDirectory)TestSupport/LoopbackPorts.cs"
+      Link="TestSupport/LoopbackPorts.cs"
+    />
     <Compile
       Include="$(MSBuildThisFileDirectory)TestSupport/TemporaryFiles.cs"
       Link="TestSupport/TemporaryFiles.cs"
