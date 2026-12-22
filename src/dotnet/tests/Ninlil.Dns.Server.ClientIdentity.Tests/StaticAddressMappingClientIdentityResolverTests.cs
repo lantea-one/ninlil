@@ -26,6 +26,9 @@ public sealed class StaticAddressMappingClientIdentityResolverTests : IAsyncLife
     /// <inheritdoc />
     public async Task DisposeAsync() => await _host.DisposeAsync();
 
+    /// <summary>
+    ///     Returns the configured identifier and IPv4 protocol for a matching host address.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_ExactAddressMapping_ResolvesTheConfiguredIdentifier()
     {
@@ -44,6 +47,7 @@ public sealed class StaticAddressMappingClientIdentityResolverTests : IAsyncLife
         Assert.Equal(InternetProtocolVersionEnum.IPv4, resolution.ProtocolVersion);
     }
 
+    /// <summary>Keeps an exact mapping from being applied to another address.</summary>
     [Fact]
     public async Task ResolveAsync_ExactAddressMapping_DoesNotMatchADifferentAddress()
     {
@@ -60,6 +64,9 @@ public sealed class StaticAddressMappingClientIdentityResolverTests : IAsyncLife
         Assert.Null(resolution);
     }
 
+    /// <summary>
+    ///     Returns the configured identifier for a source inside the IPv4 CIDR range.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_CidrMapping_ResolvesAnAddressWithinTheBlock()
     {
@@ -77,6 +84,7 @@ public sealed class StaticAddressMappingClientIdentityResolverTests : IAsyncLife
         Assert.Equal("11:22:33:44:55:66", resolution.ClientIdentifier);
     }
 
+    /// <summary>Returns no mapped identity for a source beyond the configured network.</summary>
     [Fact]
     public async Task ResolveAsync_CidrMapping_DoesNotResolveAnAddressOutsideTheBlock()
     {
@@ -93,6 +101,9 @@ public sealed class StaticAddressMappingClientIdentityResolverTests : IAsyncLife
         Assert.Null(resolution);
     }
 
+    /// <summary>
+    ///     Keeps IPv6 as the reported protocol when the source matches an IPv6 range.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_Ipv6CidrMapping_ResolvesAnAddressWithinTheBlock()
     {
@@ -110,6 +121,7 @@ public sealed class StaticAddressMappingClientIdentityResolverTests : IAsyncLife
         Assert.Equal(InternetProtocolVersionEnum.IPv6, resolution.ProtocolVersion);
     }
 
+    /// <summary>Excludes a disabled mapping even when its address would match.</summary>
     [Fact]
     public async Task ResolveAsync_DisabledMapping_IsNeverConsulted()
     {
@@ -127,6 +139,9 @@ public sealed class StaticAddressMappingClientIdentityResolverTests : IAsyncLife
         Assert.Null(resolution);
     }
 
+    /// <summary>
+    ///     Leaves identity resolution to other providers when the mapping store is empty.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_WithNoMappingsConfiguredAtAll_ReturnsNull()
     {
@@ -159,6 +174,7 @@ public sealed class StaticAddressMappingClientIdentityResolverTests : IAsyncLife
         Assert.Equal("11:22:33:44:55:66", resolution.ClientIdentifier);
     }
 
+    /// <summary>Treats an absent client address as unresolvable.</summary>
     [Fact]
     public async Task ResolveAsync_NullAddress_ReturnsNullRatherThanThrowing()
     {
@@ -223,6 +239,7 @@ public sealed class StaticAddressMappingClientIdentityResolverTests : IAsyncLife
         Assert.Equal(1, _host.RepositoryCalls["ListEnabledAsync"]);
     }
 
+    /// <summary>Observes a newly stored mapping once invalidation refreshes the cache.</summary>
     [Fact]
     public async Task ResolveAsync_AfterAMappingChanges_ShowsItOnceTheSnapshotIsRefreshed()
     {
@@ -241,6 +258,10 @@ public sealed class StaticAddressMappingClientIdentityResolverTests : IAsyncLife
         Assert.NotNull(await _host.Resolver.ResolveAsync(IPAddress.Parse("10.99.0.42")));
     }
 
+    /// <summary>
+    ///     Keeps serving the current mapping snapshot while time-based refresh runs in the
+    ///     background.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_AfterTheTimeToLive_RefreshesInTheBackgroundAndServesTheOldSnapshotMeanwhile()
     {
@@ -259,6 +280,9 @@ public sealed class StaticAddressMappingClientIdentityResolverTests : IAsyncLife
         Assert.NotNull(await _host.Resolver.ResolveAsync(IPAddress.Parse("10.99.0.42")));
     }
 
+    /// <summary>
+    ///     Retains valid mappings when another configured entry cannot be compiled.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_AMappingWhoseCidrDoesNotParse_MatchesNothingAndTheOthersStillResolve()
     {

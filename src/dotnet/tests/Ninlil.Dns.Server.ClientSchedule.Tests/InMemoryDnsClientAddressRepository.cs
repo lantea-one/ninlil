@@ -13,13 +13,22 @@ namespace Ninlil.Dns.Server.ClientSchedule.Tests;
 /// </summary>
 public sealed class InMemoryDnsClientAddressRepository : IDnsClientAddressRepository
 {
+    /// <summary>
+    ///     Holds the client address bindings that tests can seed, mutate and inspect directly.
+    /// </summary>
     public readonly List<DnsClientAddressEntity> Items = [];
 
+    /// <summary>
+    ///     Returns the matching fixture row by identifier, or null if it is absent.
+    /// </summary>
     public Task<DnsClientAddressEntity> GetByIdAsync(
         Guid id,
         CancellationToken stoppingToken = default
     ) => Task.FromResult(Items.FirstOrDefault(item => item.Id == id));
 
+    /// <summary>
+    ///     Copies the fixture rows into a list and applies the optional predicate in memory.
+    /// </summary>
     public Task<IReadOnlyList<DnsClientAddressEntity>> ListAsync(
         Expression<Func<DnsClientAddressEntity, bool>> predicate = null,
         CancellationToken stoppingToken = default
@@ -28,16 +37,22 @@ public sealed class InMemoryDnsClientAddressRepository : IDnsClientAddressReposi
             predicate is null ? [.. Items] : [.. Items.Where(predicate.Compile())]
         );
 
+    /// <summary>Adds the row to the fixture store immediately.</summary>
     public Task AddAsync(DnsClientAddressEntity entity, CancellationToken stoppingToken = default)
     {
         Items.Add(entity);
         return Task.CompletedTask;
     }
 
+    /// <summary>
+    ///     Leaves the list unchanged because callers already mutate the stored reference.
+    /// </summary>
     public void Update(DnsClientAddressEntity entity) { }
 
+    /// <summary>Removes the fixture row by reference from the in-memory store.</summary>
     public void Remove(DnsClientAddressEntity entity) => Items.Remove(entity);
 
+    /// <summary>Finds a binding by matching identifier and protocol version together.</summary>
     public Task<DnsClientAddressEntity> GetByIdentifierAsync(
         string clientIdentifier,
         InternetProtocolVersionEnum protocolVersion,
@@ -49,6 +64,7 @@ public sealed class InMemoryDnsClientAddressRepository : IDnsClientAddressReposi
             )
         );
 
+    /// <summary>Returns only the rows assigned to the specified client.</summary>
     public Task<IReadOnlyList<DnsClientAddressEntity>> ListByClientIdAsync(
         Guid clientId,
         CancellationToken stoppingToken = default
@@ -57,6 +73,7 @@ public sealed class InMemoryDnsClientAddressRepository : IDnsClientAddressReposi
             .. Items.Where(item => item.ClientId == clientId),
         ]);
 
+    /// <summary>Applies pagination to the ordered rows for one client.</summary>
     public Task<IReadOnlyList<DnsClientAddressEntity>> SearchByClientIdAsync(
         Guid clientId,
         int skip,
@@ -71,6 +88,7 @@ public sealed class InMemoryDnsClientAddressRepository : IDnsClientAddressReposi
                 .Take(take),
         ]);
 
+    /// <summary>Counts all stored rows linked to the specified client.</summary>
     public Task<int> CountByClientIdAsync(
         Guid clientId,
         CancellationToken stoppingToken = default

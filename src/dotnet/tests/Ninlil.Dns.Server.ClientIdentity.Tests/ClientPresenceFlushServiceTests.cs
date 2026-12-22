@@ -502,13 +502,21 @@ public sealed class ClientPresenceFlushServiceTests : IAsyncLifetime
     /// </summary>
     private sealed class RecordingLogger : ILogger<ClientPresenceFlushService>
     {
+        /// <summary>
+        ///     Provides the recorded severity and message pairs for flush assertions.
+        /// </summary>
         public List<(LogLevel, string)> Messages { get; } = [];
 
+        /// <summary>
+        ///     Returns no logging scope because the fixture only records individual entries.
+        /// </summary>
         public IDisposable BeginScope<TState>(TState state)
             where TState : notnull => NullLogger.Instance.BeginScope(state);
 
+        /// <summary>Allows every severity to reach the logger fixture.</summary>
         public bool IsEnabled(LogLevel logLevel) => true;
 
+        /// <summary>Captures a formatted message and its severity for later assertions.</summary>
         public void Log<TState>(
             LogLevel logLevel,
             EventId eventId,

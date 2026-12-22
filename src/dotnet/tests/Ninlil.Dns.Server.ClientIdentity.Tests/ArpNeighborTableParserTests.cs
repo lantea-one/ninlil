@@ -14,6 +14,10 @@ public sealed class ArpNeighborTableParserTests
     private const string Header =
         "IP address       HW type     Flags       HW address            Mask     Device";
 
+    /// <summary>
+    ///     Reads the source IPv4 address and normalized hardware identifier from a complete
+    ///     neighbor row.
+    /// </summary>
     [Fact]
     public void Parse_WithARealCompleteEntry_ReturnsIt()
     {
@@ -27,6 +31,7 @@ public sealed class ArpNeighborTableParserTests
         Assert.Equal("aa:bb:cc:dd:ee:ff", entries[0].HardwareAddress);
     }
 
+    /// <summary>Retains each complete row in a multi-entry table.</summary>
     [Fact]
     public void Parse_WithMultipleCompleteEntries_ReturnsAllOfThem()
     {
@@ -40,6 +45,7 @@ public sealed class ArpNeighborTableParserTests
         Assert.Equal(2, entries.Count);
     }
 
+    /// <summary>Ignores the unresolved hardware placeholder from an incomplete entry.</summary>
     [Fact]
     public void Parse_WithAnIncompleteEntry_SkipsTheUnresolvedPlaceholderAddress()
     {
@@ -53,6 +59,7 @@ public sealed class ArpNeighborTableParserTests
         Assert.Empty(entries);
     }
 
+    /// <summary>Requires the complete flag even when the hardware address looks usable.</summary>
     [Fact]
     public void Parse_WithFlagsMissingTheCompleteBit_SkipsTheEntry()
     {
@@ -66,6 +73,7 @@ public sealed class ArpNeighborTableParserTests
         Assert.Empty(entries);
     }
 
+    /// <summary>Treats a header-only table as having no known neighbors.</summary>
     [Fact]
     public void Parse_WithOnlyTheHeaderLine_ReturnsNoEntries()
     {
@@ -74,6 +82,7 @@ public sealed class ArpNeighborTableParserTests
         Assert.Empty(entries);
     }
 
+    /// <summary>Treats an empty read as having no known neighbors.</summary>
     [Fact]
     public void Parse_WithEmptyContent_ReturnsNoEntries()
     {
@@ -82,6 +91,7 @@ public sealed class ArpNeighborTableParserTests
         Assert.Empty(entries);
     }
 
+    /// <summary>Treats a missing table read as having no known neighbors.</summary>
     [Fact]
     public void Parse_WithNullContent_ReturnsNoEntries()
     {
@@ -90,6 +100,7 @@ public sealed class ArpNeighborTableParserTests
         Assert.Empty(entries);
     }
 
+    /// <summary>Keeps the valid row when the table ends with a blank line.</summary>
     [Fact]
     public void Parse_WithATrailingBlankLine_SkipsItRatherThanThrowing()
     {
@@ -101,6 +112,7 @@ public sealed class ArpNeighborTableParserTests
         Assert.Single(entries);
     }
 
+    /// <summary>Discards a short row that cannot supply the expected columns.</summary>
     [Fact]
     public void Parse_WithAMalformedRowMissingColumns_SkipsItRatherThanThrowing()
     {
@@ -111,6 +123,7 @@ public sealed class ArpNeighborTableParserTests
         Assert.Empty(entries);
     }
 
+    /// <summary>Discards an entry without a valid source address.</summary>
     [Fact]
     public void Parse_WithAnUnparseableIpAddress_SkipsItRatherThanThrowing()
     {
@@ -122,6 +135,7 @@ public sealed class ArpNeighborTableParserTests
         Assert.Empty(entries);
     }
 
+    /// <summary>Discards a row whose flags cannot establish that resolution completed.</summary>
     [Fact]
     public void Parse_WithAnUnparseableFlagsColumn_SkipsItRatherThanThrowing()
     {

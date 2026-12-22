@@ -11,6 +11,10 @@ namespace Ninlil.Dns.Server.ClientIdentity.Tests.Vendor;
 /// </summary>
 public class MacVendorDeviceIconSuggesterTests
 {
+    /// <summary>
+    ///     Checks the vendor-to-device-category mappings for organizations with a clear product
+    ///     category.
+    /// </summary>
     [Theory]
     [InlineData("Raspberry Pi Trading Ltd", DnsClientDeviceIconEnum.SingleBoardComputer)]
     [InlineData("Brother Industries, LTD.", DnsClientDeviceIconEnum.Printer)]
@@ -26,6 +30,9 @@ public class MacVendorDeviceIconSuggesterTests
         DnsClientDeviceIconEnum expected
     ) => Assert.Equal(expected, MacVendorDeviceIconSuggester.Suggest(vendor));
 
+    /// <summary>
+    ///     Leaves device classification unset for ambiguous names and unrecognized vendors.
+    /// </summary>
     [Theory]
     [InlineData("Apple, Inc.")]
     [InlineData("Samsung Electronics Co.,Ltd")]

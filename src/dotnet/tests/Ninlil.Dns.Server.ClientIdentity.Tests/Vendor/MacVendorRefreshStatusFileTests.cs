@@ -105,6 +105,9 @@ public sealed class MacVendorRefreshStatusFileTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Verifies a successful update writes readable status and leaves no temporary file.
+    /// </summary>
     [Fact]
     public async Task RefreshNowAsync_AfterTheStatusIsSaved_LeavesNoTemporaryFileAndAParsableStatus()
     {
@@ -121,6 +124,9 @@ public sealed class MacVendorRefreshStatusFileTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Preserves the existing group-readable Unix modes for both data and status files.
+    /// </summary>
     [Fact]
     public async Task RefreshNowAsync_WithExistingFilesOfMode0640_KeepsThatMode()
     {

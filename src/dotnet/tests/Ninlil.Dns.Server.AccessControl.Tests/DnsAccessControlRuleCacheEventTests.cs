@@ -32,6 +32,9 @@ public sealed class DnsAccessControlRuleCacheEventTests : IAsyncLifetime
 
     private IHost _host;
 
+    /// <summary>
+    ///     Builds the host and seeds the fixture repository for its first cache load.
+    /// </summary>
     public Task InitializeAsync()
     {
         HostApplicationBuilder builder = Host.CreateApplicationBuilder();
@@ -43,8 +46,7 @@ public sealed class DnsAccessControlRuleCacheEventTests : IAsyncLifetime
         builder.Services.AddNinlilDnsServerCore(builder.Configuration);
         builder.Services.AddNinlilDnsServerAccessControl();
 
-        // Seeded before the host starts, so the cache's initial load in StartAsync (awaited by
-        // _host.StartAsync()) picks these rules up as read number 1.
+        // Seed both rules before startup so the initial cache load can filter the disabled rule.
         _repository.Seed(
             new DnsAccessControlRuleEntity
             {
@@ -75,12 +77,17 @@ public sealed class DnsAccessControlRuleCacheEventTests : IAsyncLifetime
         return Task.CompletedTask;
     }
 
+    /// <summary>Stops the hosted subscriber before disposing its service provider.</summary>
     public async Task DisposeAsync()
     {
         await _host.StopAsync();
         _host.Dispose();
     }
 
+    /// <summary>
+    ///     Confirms one startup read supplies repeated capability decisions without further
+    ///     repository access.
+    /// </summary>
     [Fact]
     public async Task InitialLoadHappensOnceAtStartupAndCapabilityChecksNeverReadTheRepositoryAgain()
     {
@@ -122,6 +129,10 @@ public sealed class DnsAccessControlRuleCacheEventTests : IAsyncLifetime
         Assert.Equal(1, _repository.ListEnabledAsyncCallCount);
     }
 
+    /// <summary>
+    ///     Matches the plain IPv4 rule against a mapped client while retaining the configured
+    ///     capability boundary.
+    /// </summary>
     [Fact]
     public async Task AnIPv4MappedClientMatchesTheRulesWrittenForThePlainForm()
     {
@@ -146,6 +157,10 @@ public sealed class DnsAccessControlRuleCacheEventTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Uses a repository call count to verify one reload after a change event and checks the
+    ///     resulting permission.
+    /// </summary>
     [Fact]
     public async Task PublishingAChangedEventReloadsTheWholeSetExactlyOnce()
     {

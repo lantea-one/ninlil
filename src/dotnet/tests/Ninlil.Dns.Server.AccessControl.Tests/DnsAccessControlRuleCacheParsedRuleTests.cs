@@ -43,6 +43,10 @@ public sealed class DnsAccessControlRuleCacheParsedRuleTests
         return cache;
     }
 
+    /// <summary>
+    ///     Treats one malformed configured entry as a nonmatch without preventing a valid rule from
+    ///     granting access.
+    /// </summary>
     [Fact]
     public async Task HasCapability_ARuleThatDoesNotParse_MatchesNothingAndTheOthersStillMatch()
     {
@@ -67,6 +71,7 @@ public sealed class DnsAccessControlRuleCacheParsedRuleTests
         );
     }
 
+    /// <summary>Requires both the address range and the requested capability to match.</summary>
     [Fact]
     public async Task HasCapability_MatchesByCapabilityAndByNetworkForEveryAddressForm()
     {
@@ -102,6 +107,10 @@ public sealed class DnsAccessControlRuleCacheParsedRuleTests
         );
     }
 
+    /// <summary>
+    ///     Measures allocations for repeated lookups after parsed rules have loaded and asserts
+    ///     zero additional bytes.
+    /// </summary>
     [Fact]
     public async Task HasCapability_AfterTheLoad_AllocatesNothingPerQuery()
     {

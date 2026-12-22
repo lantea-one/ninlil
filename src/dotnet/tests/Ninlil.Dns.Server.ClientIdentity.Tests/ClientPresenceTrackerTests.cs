@@ -30,6 +30,9 @@ public sealed class ClientPresenceTrackerTests
         return tracker;
     }
 
+    /// <summary>
+    ///     Caps distinct buffered addresses and counts the ten excess observations.
+    /// </summary>
     [Fact]
     public void RecordSourceAddress_OverTheCap_CountsTheExtraAddressesAndDoesNotStoreThem()
     {
@@ -50,6 +53,9 @@ public sealed class ClientPresenceTrackerTests
         Assert.Equal(10, snapshot.DroppedSourceAddresses);
     }
 
+    /// <summary>
+    ///     Refreshes an existing source's timestamp at capacity without counting it as a drop.
+    /// </summary>
     [Fact]
     public void RecordSourceAddress_WhenFull_StillUpdatesAnAddressAlreadyInTheBuffer()
     {
@@ -63,6 +69,9 @@ public sealed class ClientPresenceTrackerTests
         Assert.Equal(0, snapshot.DroppedSourceAddresses);
     }
 
+    /// <summary>
+    ///     Lets the next collection start with an empty buffer and a cleared drop count.
+    /// </summary>
     [Fact]
     public void Drain_ResetsTheBufferAndTheDropCount()
     {
@@ -83,6 +92,9 @@ public sealed class ClientPresenceTrackerTests
         Assert.Equal(0, snapshot.DroppedSourceAddresses);
     }
 
+    /// <summary>
+    ///     Coalesces the mapped and plain IPv4 spellings before counting distinct addresses.
+    /// </summary>
     [Fact]
     public void RecordSourceAddress_AnIPv4MappedAndPlainFormOfOneAddress_CountAsOneEntry()
     {

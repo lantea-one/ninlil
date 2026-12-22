@@ -32,6 +32,9 @@ public sealed class MacVendorLookupServiceTests : IDisposable
     /// <inheritdoc />
     public void Dispose() => File.Delete(_dataFilePath);
 
+    /// <summary>
+    ///     Checks each supported identifier form exposes the same embedded MAC address and vendor.
+    /// </summary>
     [Theory]
     // A plain chaddr-style MAC, as ARP and DHCPv4 leases store it.
     [InlineData("b8:27:eb:12:34:56", InternetProtocolVersionEnum.IPv4)]
@@ -56,6 +59,9 @@ public sealed class MacVendorLookupServiceTests : IDisposable
         Assert.False(result.IsRandomized);
     }
 
+    /// <summary>
+    ///     Returns no hardware address or vendor and leaves the randomized flag clear.
+    /// </summary>
     [Theory]
     // DUID-EN (type 2) carries an enterprise number, not a MAC.
     [InlineData("00:02:00:00:ab:11:01:02:03:04", InternetProtocolVersionEnum.IPv6)]
@@ -75,6 +81,9 @@ public sealed class MacVendorLookupServiceTests : IDisposable
         Assert.False(result.IsRandomized);
     }
 
+    /// <summary>
+    ///     Reports a locally administered hardware address without assigning a registry vendor.
+    /// </summary>
     [Theory]
     [InlineData("ba:27:eb:12:34:56")] // Raspberry Pi's block with the U/L bit set
     [InlineData("5e:e0:00:12:34:56")]
@@ -89,6 +98,9 @@ public sealed class MacVendorLookupServiceTests : IDisposable
         Assert.True(result.IsRandomized);
     }
 
+    /// <summary>
+    ///     Starts with a persisted table when its generation date is newer than the bundled data.
+    /// </summary>
     [Fact]
     public void Constructor_PrefersAPersistedDownloadNewerThanTheEmbeddedSnapshot()
     {
@@ -112,6 +124,9 @@ public sealed class MacVendorLookupServiceTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Ignores a valid persisted table when the bundled generation date is newer.
+    /// </summary>
     [Fact]
     public void Constructor_KeepsTheEmbeddedSnapshotOverAnOlderPersistedDownload()
     {
@@ -127,6 +142,10 @@ public sealed class MacVendorLookupServiceTests : IDisposable
         Assert.Equal(MacVendorDataSourceEnum.Embedded, CreateService().Current.Source);
     }
 
+    /// <summary>
+    ///     Keeps vendor resolution available from bundled data when the persisted file cannot be
+    ///     read.
+    /// </summary>
     [Fact]
     public void Constructor_IgnoresACorruptPersistedFile()
     {

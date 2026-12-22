@@ -44,6 +44,9 @@ public sealed class DnsClientScheduleEngineCacheTests
     private static async Task<bool> IsBlockedAsync(DnsClientScheduleEngine engine) =>
         (await engine.EvaluateAsync(ClientAddress, MondayNightTokyo)).IsBlocked;
 
+    /// <summary>
+    ///     Makes a saved schedule effective on the next evaluation after cache invalidation.
+    /// </summary>
     [Fact]
     public async Task EvaluateAsync_AScheduleAddedAfterTheFirstEvaluation_BlocksTheNextOne()
     {
@@ -58,6 +61,10 @@ public sealed class DnsClientScheduleEngineCacheTests
         Assert.True(await IsBlockedAsync(fixture.Engine));
     }
 
+    /// <summary>
+    ///     Keeps each remaining enabled schedule in effect and allows the query once both blocking
+    ///     schedules are gone.
+    /// </summary>
     [Fact]
     public async Task EvaluateAsync_AScheduleDisabledOrRemoved_UnblocksTheNextEvaluation()
     {
@@ -82,6 +89,9 @@ public sealed class DnsClientScheduleEngineCacheTests
         Assert.False(await IsBlockedAsync(fixture.Engine));
     }
 
+    /// <summary>
+    ///     Makes a new group pause effective for members and allows them after the pause clears.
+    /// </summary>
     [Fact]
     public async Task EvaluateAsync_AGroupPausedAfterTheFirstEvaluation_BlocksItsClients()
     {
@@ -104,6 +114,7 @@ public sealed class DnsClientScheduleEngineCacheTests
         Assert.False(await IsBlockedAsync(fixture.Engine));
     }
 
+    /// <summary>Recomputes the evaluated schedule when the client's group changes.</summary>
     [Fact]
     public async Task EvaluateAsync_AClientMovedToAnotherGroup_FollowsTheNewGroupsSchedule()
     {
@@ -121,6 +132,7 @@ public sealed class DnsClientScheduleEngineCacheTests
         Assert.True(await IsBlockedAsync(fixture.Engine));
     }
 
+    /// <summary>Keeps an invalid timezone from imposing a blocking window.</summary>
     [Fact]
     public async Task EvaluateAsync_AScheduleWithAnUnknownTimeZone_NeverBlocks()
     {
@@ -139,6 +151,9 @@ public sealed class DnsClientScheduleEngineCacheTests
         Assert.False(await IsBlockedAsync(fixture.Engine));
     }
 
+    /// <summary>
+    ///     Uses the counting scope factory to show warm decisions do not open a repository scope.
+    /// </summary>
     [Fact]
     public async Task EvaluateAsync_WithFreshCopies_OpensNoScope()
     {
@@ -174,6 +189,9 @@ public sealed class DnsClientScheduleEngineCacheTests
         Assert.Equal(afterFirst, scopes.Count);
     }
 
+    /// <summary>
+    ///     Retains a usable schedule snapshot when a subsequent storage read fails.
+    /// </summary>
     [Fact]
     public async Task EvaluateAsync_WhenTheDatabaseStopsAnswering_KeepsDecidingFromTheLastCopy()
     {
@@ -215,10 +233,18 @@ public sealed class DnsClientScheduleEngineCacheTests
     {
         private int _count;
 
+        /// <summary>
+        ///     Lets the fixture simulate a failed storage scope request after warming the cache.
+        /// </summary>
         public bool Fail;
 
+        /// <summary>Returns the thread-safe number of requested scopes.</summary>
         public int Count => Volatile.Read(ref _count);
 
+        /// <summary>
+        ///     Counts scope requests and lets the fixture switch from the backing provider to a
+        ///     failure.
+        /// </summary>
         public IServiceScope CreateScope()
         {
             Interlocked.Increment(ref _count);

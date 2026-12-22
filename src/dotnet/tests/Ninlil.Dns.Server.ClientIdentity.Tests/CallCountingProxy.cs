@@ -33,7 +33,7 @@ public class CallCountingProxy<T> : DispatchProxy
 
     /// <summary>
     ///     This method replaces the registration of <typeparamref name="T" /> with a scoped
-    ///     counting wrapper around the originally registered implementation.
+    ///     counting wrapper around the registered implementation.
     /// </summary>
     public static void Decorate(
         IServiceCollection services,

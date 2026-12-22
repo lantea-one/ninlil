@@ -23,6 +23,10 @@ public sealed class DnsAccessControlRuleRepositoryTests : IDisposable
 
     private readonly NinlilDnsContext _context;
 
+    /// <summary>
+    ///     Creates a private SQLite store so each test can verify persisted rule changes
+    ///     independently.
+    /// </summary>
     public DnsAccessControlRuleRepositoryTests()
     {
         DbContextOptionsBuilder<NinlilDnsContext> optionsBuilder = new();
@@ -40,6 +44,10 @@ public sealed class DnsAccessControlRuleRepositoryTests : IDisposable
         TemporaryFiles.DeleteSqliteDatabase(_databasePath);
     }
 
+    /// <summary>
+    ///     Reads the inserted row back from a fresh context and checks its name, network and
+    ///     capabilities.
+    /// </summary>
     [Fact]
     public async Task AddAsyncThenSaveChangesPersistsARuleThatGetByIdAsyncCanReadBack()
     {
@@ -81,6 +89,10 @@ public sealed class DnsAccessControlRuleRepositoryTests : IDisposable
         Assert.False(roundTripped.IsDisabled);
     }
 
+    /// <summary>
+    ///     Keeps enabled rules in the repository query while excluding a disabled rule in the same
+    ///     store.
+    /// </summary>
     [Fact]
     public async Task ListEnabledAsyncExcludesDisabledRulesOnly()
     {
@@ -117,6 +129,9 @@ public sealed class DnsAccessControlRuleRepositoryTests : IDisposable
         Assert.Equal("Enabled rule", onlyRule.Name);
     }
 
+    /// <summary>
+    ///     Checks that a saved update and a saved deletion are each visible to a separate read.
+    /// </summary>
     [Fact]
     public async Task UpdateThenRemoveBothPersistAcrossASaveChanges()
     {
