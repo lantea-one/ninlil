@@ -13,6 +13,10 @@ public sealed class RaSendWindowTests
 {
     private static readonly TimeSpan Window = RaSendWindow.MinimumDelayBetweenAdvertisements;
 
+    /// <summary>
+    ///     Reports the exact retry time inside the three-second multicast window and admits the
+    ///     next send at its end.
+    /// </summary>
     [Fact]
     public void TryReserveMulticastNow_InsideTheWindow_IsRefusedWithTheTimeLeft()
     {
@@ -32,6 +36,10 @@ public sealed class RaSendWindowTests
         Assert.True(window.TryReserveMulticastNow(2, out _));
     }
 
+    /// <summary>
+    ///     Allows separate interface indexes to reserve their own multicast windows at the same
+    ///     timestamp.
+    /// </summary>
     [Fact]
     public void TryReserveMulticastNow_ForAnotherInterface_IsIndependent()
     {
@@ -42,6 +50,10 @@ public sealed class RaSendWindowTests
         Assert.False(window.TryReserveMulticastNow(2, out _));
     }
 
+    /// <summary>
+    ///     Queues repeated multicast reservations at the window spacing and leaves another
+    ///     interface independent.
+    /// </summary>
     [Fact]
     public void ReserveNextMulticastSlot_InsideTheWindow_ReturnsTheTimeUntilTheWindowEnds()
     {
@@ -58,6 +70,9 @@ public sealed class RaSendWindowTests
         Assert.Equal(TimeSpan.Zero, window.ReserveNextMulticastSlot(3));
     }
 
+    /// <summary>
+    ///     Includes the future reservation's own spacing before allowing an immediate send.
+    /// </summary>
     [Fact]
     public void TryReserveMulticastNow_AfterAReservedSlot_WaitsForTheSlotsWindow()
     {
@@ -73,6 +88,10 @@ public sealed class RaSendWindowTests
         Assert.Equal(TimeSpan.FromSeconds(5), retryAfter);
     }
 
+    /// <summary>
+    ///     Limits repeat sends to one destination without delaying a different destination on the
+    ///     same interface.
+    /// </summary>
     [Fact]
     public void TryReserveUnicast_SameDestinationInsideTheWindow_IsRefused()
     {
@@ -88,6 +107,9 @@ public sealed class RaSendWindowTests
         Assert.True(window.TryReserveUnicast(host));
     }
 
+    /// <summary>
+    ///     Admits a unicast reply while the same interface has a multicast reservation.
+    /// </summary>
     [Fact]
     public void TryReserveUnicast_DoesNotUseTheMulticastWindow()
     {
@@ -98,6 +120,10 @@ public sealed class RaSendWindowTests
         Assert.False(window.TryReserveMulticastNow(2, out _));
     }
 
+    /// <summary>
+    ///     Bounds live destination entries and admits a new one once the fake clock expires the old
+    ///     entries.
+    /// </summary>
     [Fact]
     public void TryReserveUnicast_ForManyDestinations_TracksAtMostTheLimit()
     {
@@ -119,6 +145,9 @@ public sealed class RaSendWindowTests
         Assert.Equal(1, window.TrackedUnicastDestinations);
     }
 
+    /// <summary>
+    ///     Drops both the multicast interface window and the unicast destination window together.
+    /// </summary>
     [Fact]
     public void Reset_ForgetsEveryWindow()
     {

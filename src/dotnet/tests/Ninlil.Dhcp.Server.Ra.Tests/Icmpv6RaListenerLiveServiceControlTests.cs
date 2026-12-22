@@ -27,6 +27,10 @@ namespace Ninlil.Dhcp.Server.Ra.Tests;
 /// </summary>
 public sealed class Icmpv6RaListenerLiveServiceControlTests
 {
+    /// <summary>
+    ///     Exercises loopback solicitation and reply before stopping and after rebinding, with
+    ///     idempotent start and stop calls.
+    /// </summary>
     [Fact]
     public async Task Listener_CanBeStoppedAndRestartedLive_AndAnswersRealSolicitationsWhileRunning()
     {
@@ -75,6 +79,10 @@ public sealed class Icmpv6RaListenerLiveServiceControlTests
         }
     }
 
+    /// <summary>
+    ///     Keeps the running listener alive through provider failure and answers on the same socket
+    ///     once the provider and reply window allow another attempt.
+    /// </summary>
     [Fact]
     public async Task Listener_WithAProviderThatFailsAtFirst_AnswersOnceItRecovers_AndStopsCleanly()
     {
@@ -116,12 +124,20 @@ public sealed class Icmpv6RaListenerLiveServiceControlTests
     /// </summary>
     private sealed class FlakyProvider : IRaAdvertisementProvider
     {
+        /// <summary>
+        ///     Lets the test switch the provider between failure and a valid response while the
+        ///     listener is running.
+        /// </summary>
         public volatile bool Failing;
 
         /// <summary>Signals that the listener asked for the default content of a unicast reply.</summary>
         public TaskCompletionSource UnicastFailure { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+        /// <summary>
+        ///     Signals a failed request for unicast content and supplies a fixed lifetime when the
+        ///     fixture is healthy.
+        /// </summary>
         public RouterAdvertisementMessage BuildCurrentAdvertisement(string interfaceName = null)
         {
             if (Failing)
@@ -222,10 +238,15 @@ public sealed class Icmpv6RaListenerLiveServiceControlTests
     /// </summary>
     private sealed class FixedOptionsMonitor(RaOptions value) : IOptionsMonitor<RaOptions>
     {
+        /// <summary>Supplies the options held by this fixture.</summary>
         public RaOptions CurrentValue { get; } = value;
 
+        /// <summary>Returns the same fixture options for each name.</summary>
         public RaOptions Get(string name) => CurrentValue;
 
+        /// <summary>
+        ///     Returns no change subscription because the fixture options stay fixed.
+        /// </summary>
         public IDisposable OnChange(Action<RaOptions, string> listener) => null;
     }
 }

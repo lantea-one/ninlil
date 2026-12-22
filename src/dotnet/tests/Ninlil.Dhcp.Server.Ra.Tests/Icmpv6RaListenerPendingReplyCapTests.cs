@@ -20,6 +20,9 @@ public sealed class Icmpv6RaListenerPendingReplyCapTests
 {
     private const int Cap = 16;
 
+    /// <summary>
+    ///     Allocates a pending slot for each distinct host until the budget is full.
+    /// </summary>
     [Fact]
     public void TryAdmitSolicitation_BelowTheCap_AdmitsEverySolicitation()
     {
@@ -29,6 +32,7 @@ public sealed class Icmpv6RaListenerPendingReplyCapTests
             Assert.True(listener.TryAdmitSolicitation(Host(host)));
     }
 
+    /// <summary>Refuses each excess host and records one debug message per refusal.</summary>
     [Fact]
     public void TryAdmitSolicitation_AtTheCap_DropsFurtherSolicitationsAndLogsADebugEntry()
     {
@@ -46,6 +50,10 @@ public sealed class Icmpv6RaListenerPendingReplyCapTests
         Assert.All(dropped, message => Assert.Contains("too many replies are pending", message));
     }
 
+    /// <summary>
+    ///     Fills the queue, completes one reply and confirms that exactly one further admission
+    ///     fits.
+    /// </summary>
     [Fact]
     public async Task HandleSolicitationAsync_WhenAReplyEnds_FreesASlotForTheNextSolicitation()
     {
@@ -63,6 +71,10 @@ public sealed class Icmpv6RaListenerPendingReplyCapTests
         Assert.False(listener.TryAdmitSolicitation(Host(Cap + 2)));
     }
 
+    /// <summary>
+    ///     Charges repeated requests from the unspecified address for one multicast slot while
+    ///     preserving the remaining capacity for unicast.
+    /// </summary>
     [Fact]
     public void TryAdmitSolicitation_ForRepeatedSolicitationsFromTheUnspecifiedAddress_CoalescesThemIntoOneSlot()
     {
@@ -81,6 +93,10 @@ public sealed class Icmpv6RaListenerPendingReplyCapTests
         Assert.False(listener.TryAdmitSolicitation(Host(Cap)));
     }
 
+    /// <summary>
+    ///     Uses fake time to complete pending multicast replies and confirms that the unspecified
+    ///     address can enter admission again.
+    /// </summary>
     [Fact]
     public async Task HandleSolicitationAsync_ForTheMulticastReply_AllowsTheNextUnspecifiedAddressSolicitation()
     {
@@ -96,6 +112,10 @@ public sealed class Icmpv6RaListenerPendingReplyCapTests
         Assert.True(listener.TryAdmitSolicitation(IPAddress.IPv6Any));
     }
 
+    /// <summary>
+    ///     Proves a full queue leaves the multicast flag clear by freeing a unicast slot and
+    ///     admitting the unspecified address.
+    /// </summary>
     [Fact]
     public async Task TryAdmitSolicitation_ForTheUnspecifiedAddressAtTheCap_DoesNotLeaveAMulticastReplyPending()
     {
@@ -174,6 +194,10 @@ public sealed class Icmpv6RaListenerPendingReplyCapTests
     /// </summary>
     private sealed class FixedProvider : IRaAdvertisementProvider
     {
+        /// <summary>
+        ///     Supplies a valid router lifetime so reply admission tests can send without
+        ///     configuring per-interface content.
+        /// </summary>
         public RouterAdvertisementMessage BuildCurrentAdvertisement(string interfaceName = null) =>
             new() { RouterLifetime = TimeSpan.FromSeconds(1800) };
     }
@@ -186,6 +210,10 @@ public sealed class Icmpv6RaListenerPendingReplyCapTests
     {
         private readonly List<IPAddress> _destinations = [];
 
+        /// <summary>
+        ///     Returns a snapshot of destinations in send order for assertions made outside the
+        ///     sender lock.
+        /// </summary>
         public List<IPAddress> Destinations
         {
             get
@@ -195,6 +223,7 @@ public sealed class Icmpv6RaListenerPendingReplyCapTests
             }
         }
 
+        /// <summary>Records the outgoing destination without opening a socket.</summary>
         public ValueTask SendAsync(
             ReadOnlyMemory<byte> datagram,
             IPAddress destination,
