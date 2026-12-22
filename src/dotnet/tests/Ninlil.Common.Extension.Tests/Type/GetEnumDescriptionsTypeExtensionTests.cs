@@ -26,6 +26,9 @@ public class GetEnumDescriptionsTypeExtensionTests
         Third,
     }
 
+    /// <summary>
+    ///     Includes the attribute's serialized value in the default set of accepted descriptions.
+    /// </summary>
     [Fact]
     public void GetEnumDescriptionsWithDefaultAttributeChecksIncludesEnumMemberValue()
     {
@@ -36,6 +39,9 @@ public class GetEnumDescriptionsTypeExtensionTests
         Assert.Contains("first-value", descriptions);
     }
 
+    /// <summary>
+    ///     Keeps member names available even for members that carry alternate text.
+    /// </summary>
     [Fact]
     public void GetEnumDescriptionsAlwaysIncludesTheRawMemberNames()
     {
@@ -48,6 +54,9 @@ public class GetEnumDescriptionsTypeExtensionTests
         Assert.Contains("Third", descriptions);
     }
 
+    /// <summary>
+    ///     Returns an empty sequence for string because it exposes no enum members.
+    /// </summary>
     [Fact]
     public void GetEnumDescriptionsReturnsEmptyForNonEnumType()
     {
@@ -58,6 +67,9 @@ public class GetEnumDescriptionsTypeExtensionTests
         Assert.Empty(descriptions);
     }
 
+    /// <summary>
+    ///     Returns a description sequence with no repeated strings under ordinal comparison.
+    /// </summary>
     [Fact]
     public void GetEnumDescriptionsDoesNotDuplicateIdenticalDescriptions()
     {
@@ -104,6 +116,10 @@ public class GetEnumDescriptionsTypeExtensionTests
         Assert.Equal(["Second"], descriptions);
     }
 
+    /// <summary>
+    ///     Checks the same description set through the generic and nongeneric overloads without
+    ///     relying on order.
+    /// </summary>
     [Fact]
     public void GetEnumDescriptionsGenericMatchesNonGenericOverload()
     {
@@ -122,6 +138,9 @@ public class GetEnumDescriptionsTypeExtensionTests
         Assert.Equal(nonGeneric, generic);
     }
 
+    /// <summary>
+    ///     Recognizes the attributed value when the default checks are supplied as an array.
+    /// </summary>
     [Fact]
     public void GetEnumDescriptionsWithParamsOverloadMatchesEnumerableOverload()
     {

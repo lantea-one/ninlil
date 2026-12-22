@@ -37,12 +37,18 @@ public class SanitizeStringExtensionTests
         Assert.Equal("hello", "\"hello\"".SanitizeForValueTyping(1));
     }
 
+    /// <summary>
+    ///     An explicit depth of one unwraps a matching pair of single quotes.
+    /// </summary>
     [Fact]
     public void SanitizeForValueTypingWithDepthOneRemovesASimpleSurroundingSingleQuotePair()
     {
         Assert.Equal("hello", "'hello'".SanitizeForValueTyping(1));
     }
 
+    /// <summary>
+    ///     An escaped apostrophe inside a quoted token survives as a literal apostrophe.
+    /// </summary>
     [Fact]
     public void SanitizeForValueTyping_InsideSingleQuotes_UnescapesAnEscapedSingleQuote()
     {
@@ -59,6 +65,9 @@ public class SanitizeStringExtensionTests
         Assert.Equal("\"x\"", "'\"x\"'".SanitizeForValueTyping());
     }
 
+    /// <summary>
+    ///     A single quote character cannot form a pair, so it remains in the token.
+    /// </summary>
     [Theory]
     [InlineData("\"")]
     [InlineData("'")]
@@ -67,18 +76,27 @@ public class SanitizeStringExtensionTests
         Assert.Equal(value, value.SanitizeForValueTyping());
     }
 
+    /// <summary>
+    ///     Whitespace around an unquoted value is discarded before conversion.
+    /// </summary>
     [Fact]
     public void SanitizeForValueTypingTrimsWhitespaceOnAnUnquotedString()
     {
         Assert.Equal("hello", "  hello  ".SanitizeForValueTyping());
     }
 
+    /// <summary>
+    ///     Null input remains absent after sanitization.
+    /// </summary>
     [Fact]
     public void SanitizeForValueTypingReturnsNullForNullInput()
     {
         Assert.Null(((string)null).SanitizeForValueTyping());
     }
 
+    /// <summary>
+    ///     Removing the dictionary delimiters exposes its key-value text to the parser.
+    /// </summary>
     [Fact]
     public void SanitizeForValueTypingDictionaryStripsSurroundingBraces()
     {
@@ -95,12 +113,18 @@ public class SanitizeStringExtensionTests
         Assert.Equal("{ a:1 }", "  { a:1 }  ".SanitizeForValueTypingDictionary());
     }
 
+    /// <summary>
+    ///     An absent dictionary token stays null after delimiter removal.
+    /// </summary>
     [Fact]
     public void SanitizeForValueTypingDictionaryReturnsNullForNullInput()
     {
         Assert.Null(((string)null).SanitizeForValueTypingDictionary());
     }
 
+    /// <summary>
+    ///     Removing the tuple delimiters exposes its element text to the parser.
+    /// </summary>
     [Fact]
     public void SanitizeForValueTypingTupleStripsSurroundingParentheses()
     {
@@ -117,6 +141,9 @@ public class SanitizeStringExtensionTests
         Assert.Equal("( 1,2 )", "  ( 1,2 )  ".SanitizeForValueTypingTuple());
     }
 
+    /// <summary>
+    ///     An absent tuple token stays null after delimiter removal.
+    /// </summary>
     [Fact]
     public void SanitizeForValueTypingTupleReturnsNullForNullInput()
     {

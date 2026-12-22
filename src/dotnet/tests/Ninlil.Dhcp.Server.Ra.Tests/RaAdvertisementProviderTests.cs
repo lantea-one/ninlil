@@ -16,6 +16,7 @@ namespace Ninlil.Dhcp.Server.Ra.Tests;
 /// </summary>
 public class RaAdvertisementProviderTests
 {
+    /// <summary>Keeps an empty options object from generating a router advertisement.</summary>
     [Fact]
     public void BuildCurrentAdvertisement_WithNothingConfiguredAtAll_ReturnsNull()
     {
@@ -24,6 +25,9 @@ public class RaAdvertisementProviderTests
         Assert.Null(provider.BuildCurrentAdvertisement());
     }
 
+    /// <summary>
+    ///     Emits a default-router announcement when the lifetime is the only configured field.
+    /// </summary>
     [Fact]
     public void BuildCurrentAdvertisement_WithOnlyRouterLifetimeSet_StillAdvertises()
     {
@@ -37,6 +41,10 @@ public class RaAdvertisementProviderTests
         Assert.Equal(TimeSpan.FromSeconds(1800), advertisement.RouterLifetime);
     }
 
+    /// <summary>
+    ///     Carries the two flag bits, hop limit, router lifetime and timing values into the message
+    ///     header.
+    /// </summary>
     [Fact]
     public void BuildCurrentAdvertisement_CarriesEveryFixedFieldFromOptions()
     {
@@ -62,6 +70,9 @@ public class RaAdvertisementProviderTests
         Assert.Equal(TimeSpan.FromSeconds(2), advertisement.RetransTimer);
     }
 
+    /// <summary>
+    ///     Encodes distinct prefixes with their independent lengths, flags and lifetimes intact.
+    /// </summary>
     [Fact]
     public void BuildCurrentAdvertisement_TranslatesEveryConfiguredPrefixIntoAPrefixInformationOption()
     {
@@ -112,6 +123,7 @@ public class RaAdvertisementProviderTests
         Assert.False(prefixes[1].Autonomous);
     }
 
+    /// <summary>Keeps the valid prefix option alongside a malformed configured entry.</summary>
     [Fact]
     public void BuildCurrentAdvertisement_SkipsAnUnparseablePrefix_WithoutDroppingTheOthers()
     {
@@ -134,6 +146,7 @@ public class RaAdvertisementProviderTests
         Assert.Equal(IPAddress.Parse("2001:db8:1::"), Assert.Single(prefixes).Prefix);
     }
 
+    /// <summary>Emits an MTU option with the configured byte count.</summary>
     [Fact]
     public void BuildCurrentAdvertisement_SetsMtuOnlyWhenConfigured()
     {
@@ -146,6 +159,9 @@ public class RaAdvertisementProviderTests
         Assert.Equal(1500u, mtu);
     }
 
+    /// <summary>
+    ///     Keeps server order and applies the configured recursive DNS lifetime to the option.
+    /// </summary>
     [Fact]
     public void BuildCurrentAdvertisement_SetsRecursiveDnsServersWithTheConfiguredLifetime()
     {
@@ -169,6 +185,9 @@ public class RaAdvertisementProviderTests
         Assert.Equal(2, dnsServers.Count);
     }
 
+    /// <summary>
+    ///     Preserves search domain order and the configured lifetime when encoding the list.
+    /// </summary>
     [Fact]
     public void BuildCurrentAdvertisement_SetsDnsSearchListWithTheConfiguredLifetime()
     {
@@ -192,6 +211,9 @@ public class RaAdvertisementProviderTests
         Assert.Equal(["homelab.internal", "example.com"], domainNames);
     }
 
+    /// <summary>
+    ///     Lets a DNS search list supply the entire announcement without a router lifetime.
+    /// </summary>
     [Fact]
     public void BuildCurrentAdvertisement_WithOnlyDnsSearchListConfigured_StillAdvertises()
     {
@@ -206,6 +228,9 @@ public class RaAdvertisementProviderTests
         Assert.True(advertisement.TryGetDnsSearchList(out _, out _));
     }
 
+    /// <summary>
+    ///     Keeps the usable search domain when another configured name cannot be advertised.
+    /// </summary>
     [Fact]
     public void BuildCurrentAdvertisement_SkipsAnUnusableDnsSearchListDomain_WithoutDroppingTheOthers()
     {
@@ -224,6 +249,10 @@ public class RaAdvertisementProviderTests
         Assert.Equal(["homelab.internal"], domainNames);
     }
 
+    /// <summary>
+    ///     Leaves the search list option out if none of its names can be written while preserving
+    ///     the rest of the message.
+    /// </summary>
     [Fact]
     public void BuildCurrentAdvertisement_WithEveryDnsSearchListDomainUnusable_OmitsTheOptionEntirely()
     {
@@ -240,6 +269,10 @@ public class RaAdvertisementProviderTests
         Assert.False(advertisement.TryGetDnsSearchList(out _, out _));
     }
 
+    /// <summary>
+    ///     Keeps configured route prefixes, preferences and lifetimes in order, including the
+    ///     default route.
+    /// </summary>
     [Fact]
     public void BuildCurrentAdvertisement_TranslatesEveryConfiguredRouteIntoARouteInformationOption()
     {
@@ -284,6 +317,9 @@ public class RaAdvertisementProviderTests
         Assert.Equal(TimeSpan.FromSeconds(300), routes[1].RouteLifetime);
     }
 
+    /// <summary>
+    ///     Keeps route announcements available when another configured route fails to parse.
+    /// </summary>
     [Fact]
     public void BuildCurrentAdvertisement_SkipsAnUnparseableRoute_WithoutDroppingTheOthers()
     {
@@ -306,6 +342,9 @@ public class RaAdvertisementProviderTests
         Assert.Equal(IPAddress.Parse("2001:db8:5::"), Assert.Single(routes).Prefix);
     }
 
+    /// <summary>
+    ///     Rejects a route prefix width larger than 128 bits without discarding the valid routes.
+    /// </summary>
     [Fact]
     public void BuildCurrentAdvertisement_SkipsARouteWithAnOutOfRangePrefixLength_WithoutDroppingTheOthers()
     {
@@ -328,6 +367,9 @@ public class RaAdvertisementProviderTests
         Assert.Equal(IPAddress.Parse("2001:db8:6::"), Assert.Single(routes).Prefix);
     }
 
+    /// <summary>
+    ///     Allows an advertisement whose only configured content is a route option.
+    /// </summary>
     [Fact]
     public void BuildCurrentAdvertisement_WithOnlyARouteConfigured_StillAdvertises()
     {
@@ -348,6 +390,10 @@ public class RaAdvertisementProviderTests
         Assert.True(advertisement.TryGetRouteInformationOptions(out _));
     }
 
+    /// <summary>
+    ///     Uses the same global lifetime, hop limit and prefix regardless of the requested
+    ///     interface when no overrides exist.
+    /// </summary>
     [Fact]
     public void BuildCurrentAdvertisement_WithNoInterfaceOverridesConfigured_IsIdenticalAcrossEveryInterfaceName()
     {
@@ -377,6 +423,10 @@ public class RaAdvertisementProviderTests
         }
     }
 
+    /// <summary>
+    ///     Applies the matching override's lifetime, hop limit and DNS list while another interface
+    ///     retains global settings.
+    /// </summary>
     [Fact]
     public void BuildCurrentAdvertisement_WithAMatchingInterfaceOverride_UsesTheOverriddenFieldsForThatInterfaceOnly()
     {
@@ -414,6 +464,9 @@ public class RaAdvertisementProviderTests
         Assert.Equal(64, fallsBackToGlobal.CurrentHopLimit);
     }
 
+    /// <summary>
+    ///     Selects the same override when only the casing of the interface name differs.
+    /// </summary>
     [Fact]
     public void BuildCurrentAdvertisement_MatchesAnInterfaceOverrideNameCaseInsensitively()
     {
@@ -436,6 +489,9 @@ public class RaAdvertisementProviderTests
         Assert.Equal(TimeSpan.FromSeconds(900), advertisement.RouterLifetime);
     }
 
+    /// <summary>
+    ///     Treats an explicitly empty override list as suppression of the global DNS list.
+    /// </summary>
     [Fact]
     public void BuildCurrentAdvertisement_WithANonNullOverrideList_ReplacesTheGlobalListWholesaleEvenWhenEmpty()
     {
@@ -462,6 +518,7 @@ public class RaAdvertisementProviderTests
         Assert.False(advertisement.TryGetRecursiveDnsServers(out _, out _));
     }
 
+    /// <summary>Suppresses output only on the named interface marked for exclusion.</summary>
     [Fact]
     public void BuildCurrentAdvertisement_WithAnExcludedInterface_ReturnsNull()
     {
@@ -485,6 +542,10 @@ public class RaAdvertisementProviderTests
         Assert.NotNull(provider.BuildCurrentAdvertisement("eth1"));
     }
 
+    /// <summary>
+    ///     Keeps the default advertisement available when the caller supplies no interface, even
+    ///     with an exclusion configured.
+    /// </summary>
     [Fact]
     public void BuildCurrentAdvertisement_WithAnExcludedInterfaceAndNoInterfaceNameGiven_StillAdvertisesTheGlobalDefault()
     {
@@ -503,6 +564,10 @@ public class RaAdvertisementProviderTests
         Assert.NotNull(provider.BuildCurrentAdvertisement());
     }
 
+    /// <summary>
+    ///     Bounds header fields and drops or normalizes bad option values so the remaining message
+    ///     can be encoded.
+    /// </summary>
     [Fact]
     public void BuildCurrentAdvertisement_WithEveryKindOfBadValue_BuildsAnEncodableMessageOfTheValidEntries()
     {
@@ -549,10 +614,13 @@ public class RaAdvertisementProviderTests
         RaRouteInformationOption route = Assert.Single(routes);
         Assert.Equal(IPAddress.Parse("2001:db8:3::"), route.Prefix);
 
-        // The message must encode; this is what threw before the values were checked.
+        // Exercise the wire writer as well as the provider so invalid fields cannot escape filtering.
         Assert.NotEmpty(RaMessageWriter.WriteRouterAdvertisement(advertisement));
     }
 
+    /// <summary>
+    ///     Counts one warning when consecutive builds encounter the same bad configuration.
+    /// </summary>
     [Fact]
     public void BuildCurrentAdvertisement_WithTheSameBadValuesTwice_LogsOneWarning()
     {
@@ -570,6 +638,10 @@ public class RaAdvertisementProviderTests
         Assert.Equal(1, logger.Warnings);
     }
 
+    /// <summary>
+    ///     Preserves the first 75 configured servers in order and reports the truncated remainder
+    ///     once.
+    /// </summary>
     [Fact]
     public void BuildCurrentAdvertisement_WithMoreRdnssAddressesThanFitOneDatagram_SendsTheFirst75AndLogsOneWarning()
     {
@@ -599,6 +671,10 @@ public class RaAdvertisementProviderTests
         Assert.Equal(1, logger.Warnings);
     }
 
+    /// <summary>
+    ///     Retains the first 18 names that fit the search list budget and reports the truncation
+    ///     once.
+    /// </summary>
     [Theory]
     [InlineData(23)]
     [InlineData(40)]
@@ -641,12 +717,18 @@ public class RaAdvertisementProviderTests
     /// </summary>
     private sealed class CapturingLogger : ILogger<RaAdvertisementProvider>
     {
+        /// <summary>Counts the warning entries emitted by the provider.</summary>
         public int Warnings { get; private set; }
 
+        /// <summary>
+        ///     Returns no scope because the fake counts warning entries regardless of scope.
+        /// </summary>
         public IDisposable BeginScope<TState>(TState state) => null;
 
+        /// <summary>Lets messages of every severity reach the counters.</summary>
         public bool IsEnabled(LogLevel logLevel) => true;
 
+        /// <summary>Counts warnings and ignores other entries without formatting them.</summary>
         public void Log<TState>(
             LogLevel logLevel,
             EventId eventId,
@@ -672,10 +754,13 @@ public class RaAdvertisementProviderTests
     /// </summary>
     private sealed class FixedOptionsMonitor(RaOptions value) : IOptionsMonitor<RaOptions>
     {
+        /// <summary>Provides the current options snapshot held by the provider fixture.</summary>
         public RaOptions CurrentValue { get; } = value;
 
+        /// <summary>Returns the fixture snapshot regardless of the options name.</summary>
         public RaOptions Get(string name) => CurrentValue;
 
+        /// <summary>Returns no subscription because the fixture never reloads options.</summary>
         public IDisposable OnChange(Action<RaOptions, string> listener) => null;
     }
 }

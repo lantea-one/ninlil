@@ -25,6 +25,10 @@ namespace Ninlil.Dhcp.Protocol.Dhcpv6.Tests;
 /// </summary>
 public class Dhcpv6UdpRoundTripTests
 {
+    /// <summary>
+    ///     Exercises loopback transport from Solicit to Advertise and checks transaction
+    ///     correlation, both DUIDs, and the offered address.
+    /// </summary>
     [Fact]
     public async Task SolicitThenAdvertise_RoundTripsOverARealSocket()
     {

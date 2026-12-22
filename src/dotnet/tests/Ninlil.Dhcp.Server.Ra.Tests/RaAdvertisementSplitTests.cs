@@ -20,6 +20,9 @@ public sealed class RaAdvertisementSplitTests
 {
     private static readonly byte[] LinkLayerAddress = [0x02, 0, 0, 0, 0, 0x01];
 
+    /// <summary>
+    ///     Sends multiple parts on the selected interface and caps the length of each datagram.
+    /// </summary>
     [Fact]
     public async Task Pass_WithAnAdvertisementOverTheLimit_SendsEveryPartWithinTheLimit()
     {
@@ -40,6 +43,10 @@ public sealed class RaAdvertisementSplitTests
         Assert.All(sender.Datagrams, datagram => Assert.Equal(2, datagram.InterfaceIndex));
     }
 
+    /// <summary>
+    ///     Keeps the split complete on both interfaces while reserving one multicast window on
+    ///     each.
+    /// </summary>
     [Fact]
     public async Task Pass_WithTwoInterfacesAndAnOversizedAdvertisement_SplitsOnEachWithOneReservationPerInterface()
     {
@@ -63,6 +70,10 @@ public sealed class RaAdvertisementSplitTests
         Assert.False(listener.SendWindow.TryReserveMulticastNow(2, out _));
     }
 
+    /// <summary>
+    ///     Decodes every part to confirm the shared header and reconstruct all forty prefixes in
+    ///     their original order.
+    /// </summary>
     [Fact]
     public void TryBuildAdvertisements_WithFortyPrefixes_SplitsIntoPartsThatRepeatTheHeaderAndKeepEveryPrefixOnceInOrder()
     {
@@ -102,6 +113,10 @@ public sealed class RaAdvertisementSplitTests
         );
     }
 
+    /// <summary>
+    ///     Preserves the original bytes when encoding an advertisement that exactly fills one
+    ///     datagram.
+    /// </summary>
     [Fact]
     public void TryBuildAdvertisements_WithAMessageAtTheLimit_ReturnsOneDatagramIdenticalToTheWriterOutput()
     {
@@ -120,6 +135,9 @@ public sealed class RaAdvertisementSplitTests
         Assert.Equal(expected, Assert.Single(datagrams));
     }
 
+    /// <summary>
+    ///     Splits the first oversized message into two datagrams within the byte budget.
+    /// </summary>
     [Fact]
     public void TryBuildAdvertisements_WithAMessageOneOptionOverTheLimit_SplitsIt()
     {
@@ -146,6 +164,10 @@ public sealed class RaAdvertisementSplitTests
         );
     }
 
+    /// <summary>
+    ///     Retains the encodable content when one option alone exceeds the datagram budget and logs
+    ///     the repeated failure once at error level.
+    /// </summary>
     [Fact]
     public void TryBuildAdvertisements_WithAnOptionThatCannotFitAlone_DropsItAndReportsOneError()
     {
@@ -234,17 +256,23 @@ public sealed class RaAdvertisementSplitTests
     {
         private readonly List<LogLevel> _levels = [];
 
+        /// <summary>Returns a thread-safe count of entries with the requested severity.</summary>
         public int Count(LogLevel level)
         {
             lock (_levels)
                 return _levels.Count(l => l == level);
         }
 
+        /// <summary>
+        ///     Returns no scope because the fixture records severity independently of scope.
+        /// </summary>
         public IDisposable BeginScope<TState>(TState state)
             where TState : notnull => null;
 
+        /// <summary>Admits entries at every severity for assertions about logging.</summary>
         public bool IsEnabled(LogLevel logLevel) => true;
 
+        /// <summary>Captures the severity without formatting the text.</summary>
         public void Log<TState>(
             LogLevel logLevel,
             EventId eventId,
@@ -264,6 +292,9 @@ public sealed class RaAdvertisementSplitTests
     private sealed class FixedProvider(RouterAdvertisementMessage message)
         : IRaAdvertisementProvider
     {
+        /// <summary>
+        ///     Feeds the listener the same oversized message on each requested interface.
+        /// </summary>
         public RouterAdvertisementMessage BuildCurrentAdvertisement(string interfaceName = null) =>
             message;
     }
@@ -276,6 +307,9 @@ public sealed class RaAdvertisementSplitTests
     {
         private readonly List<SentDatagram> _datagrams = [];
 
+        /// <summary>
+        ///     Returns a snapshot of the sent datagrams and their interface indexes.
+        /// </summary>
         public List<SentDatagram> Datagrams
         {
             get
@@ -285,6 +319,9 @@ public sealed class RaAdvertisementSplitTests
             }
         }
 
+        /// <summary>
+        ///     Copies the outgoing bytes before storing the datagram for later decoding.
+        /// </summary>
         public ValueTask SendAsync(
             ReadOnlyMemory<byte> datagram,
             IPAddress destination,
@@ -302,8 +339,13 @@ public sealed class RaAdvertisementSplitTests
     /// <summary>
     ///     This record is one datagram a <see cref="RecordingSender" /> received.
     /// </summary>
+    /// <param name="Bytes">The copied datagram available for decoding.</param>
+    /// <param name="InterfaceIndex">The interface selected by the listener, if any.</param>
     private sealed record SentDatagram(byte[] Bytes, int? InterfaceIndex)
     {
+        /// <summary>
+        ///     Reports the captured byte count used in the datagram budget assertions.
+        /// </summary>
         public int Length => Bytes.Length;
     }
 }

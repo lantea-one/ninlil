@@ -12,6 +12,9 @@ namespace Ninlil.Common.Extension.Tests.HttpContext;
 /// </summary>
 public class HttpContextExtensionsTests
 {
+    /// <summary>
+    ///     The connection address takes precedence over an untrusted forwarded-address list.
+    /// </summary>
     [Fact]
     public void GetIpAddress_WithAForwardedForHeader_IgnoresItAndReturnsTheRemoteAddress()
     {
@@ -22,6 +25,9 @@ public class HttpContextExtensionsTests
         Assert.Equal("192.0.2.10", context.GetIpAddress());
     }
 
+    /// <summary>
+    ///     A forwarded header cannot supply an address when the connection has none.
+    /// </summary>
     [Fact]
     public void GetIpAddress_WithASpoofedForwardedForHeaderAndNoRemoteAddress_ReturnsNull()
     {
@@ -31,6 +37,9 @@ public class HttpContextExtensionsTests
         Assert.Null(context.GetIpAddress());
     }
 
+    /// <summary>
+    ///     A connection address is sufficient even without a forwarding header.
+    /// </summary>
     [Fact]
     public void GetIpAddress_WithARemoteAddress_ReturnsIt()
     {
@@ -40,6 +49,9 @@ public class HttpContextExtensionsTests
         Assert.Equal("192.168.1.10", context.GetIpAddress());
     }
 
+    /// <summary>
+    ///     A blank forwarding header cannot hide the connection address.
+    /// </summary>
     [Fact]
     public void GetIpAddress_WithAWhitespaceForwardedForHeader_ReturnsTheRemoteAddress()
     {
@@ -50,6 +62,9 @@ public class HttpContextExtensionsTests
         Assert.Equal("192.168.1.20", context.GetIpAddress());
     }
 
+    /// <summary>
+    ///     Address keys unify mapped IPv4 with IPv4 and omit IPv6 scope IDs.
+    /// </summary>
     [Theory]
     [InlineData("::ffff:192.0.2.9", "192.0.2.9")]
     [InlineData("2001:db8::1", "2001:db8::1")]
@@ -63,6 +78,9 @@ public class HttpContextExtensionsTests
         Assert.Equal(expected, context.GetIpAddress());
     }
 
+    /// <summary>
+    ///     A request without a connection address yields null.
+    /// </summary>
     [Fact]
     public void GetIpAddress_WithNoRemoteAddress_ReturnsNull()
     {
@@ -71,6 +89,9 @@ public class HttpContextExtensionsTests
         Assert.Null(context.GetIpAddress());
     }
 
+    /// <summary>
+    ///     Bearer parsing returns the credential without the scheme prefix.
+    /// </summary>
     [Fact]
     public void GetAuthorizationBearerReturnsTheTokenWhenPresent()
     {
@@ -82,6 +103,9 @@ public class HttpContextExtensionsTests
         Assert.Equal("abc123", result);
     }
 
+    /// <summary>
+    ///     A lowercase scheme produces the same credential as the canonical spelling.
+    /// </summary>
     [Fact]
     public void GetAuthorizationBearerIsCaseInsensitiveForTheSchemeName()
     {
@@ -93,6 +117,9 @@ public class HttpContextExtensionsTests
         Assert.Equal("abc123", result);
     }
 
+    /// <summary>
+    ///     A request with no authorization header has no bearer credential.
+    /// </summary>
     [Fact]
     public void GetAuthorizationBearerReturnsNullWhenHeaderIsAbsent()
     {
@@ -101,6 +128,9 @@ public class HttpContextExtensionsTests
         Assert.Null(context.GetAuthorizationBearer());
     }
 
+    /// <summary>
+    ///     A Basic credential must stay out of the bearer token path.
+    /// </summary>
     [Fact]
     public void GetAuthorizationBearerReturnsNullWhenSchemeIsNotBearer()
     {
@@ -110,6 +140,9 @@ public class HttpContextExtensionsTests
         Assert.Null(context.GetAuthorizationBearer());
     }
 
+    /// <summary>
+    ///     A bearer scheme needs both a space delimiter and a nonempty token.
+    /// </summary>
     [Theory]
     [InlineData("BearerXYZ")]
     [InlineData("bearerfoo")]
@@ -123,6 +156,9 @@ public class HttpContextExtensionsTests
         Assert.Null(context.GetAuthorizationBearer());
     }
 
+    /// <summary>
+    ///     Padding around a bearer token is removed before the credential reaches the caller.
+    /// </summary>
     [Fact]
     public void GetAuthorizationBearer_WithSeveralSpaces_ReturnsTheTrimmedToken()
     {
@@ -132,6 +168,9 @@ public class HttpContextExtensionsTests
         Assert.Equal("tok", context.GetAuthorizationBearer());
     }
 
+    /// <summary>
+    ///     The user agent retains the product and version string supplied by the header.
+    /// </summary>
     [Fact]
     public void GetUserAgentReturnsTheHeaderValue()
     {
@@ -143,6 +182,9 @@ public class HttpContextExtensionsTests
         Assert.Equal("test-agent/1.0", result);
     }
 
+    /// <summary>
+    ///     A missing user agent produces an empty string for callers that display or log it.
+    /// </summary>
     [Fact]
     public void GetUserAgentReturnsEmptyStringWhenHeaderIsAbsent()
     {

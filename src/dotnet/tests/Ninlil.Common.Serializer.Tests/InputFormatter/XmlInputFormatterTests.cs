@@ -13,8 +13,15 @@ namespace Ninlil.Common.Serializer.Tests.InputFormatter;
 /// </summary>
 public class XmlInputFormatterTests
 {
+    /// <summary>
+    ///     Gives the XML formatter a public model it can instantiate from an in-memory request
+    ///     body.
+    /// </summary>
     public class Simple
     {
+        /// <summary>
+        ///     Holds the text the formatter reads from a child element.
+        /// </summary>
         public string Value { get; set; }
     }
 
@@ -37,6 +44,9 @@ public class XmlInputFormatterTests
         );
     }
 
+    /// <summary>
+    ///     Checks that a UTF-8 XML request produces a typed model without a formatter error.
+    /// </summary>
     [Fact]
     public async Task ReadRequestBodyAsync_ValidXml_ReturnsDeserializedValue()
     {
@@ -55,6 +65,9 @@ public class XmlInputFormatterTests
         Assert.Equal("x", simple.Value);
     }
 
+    /// <summary>
+    ///     Keeps the model unset when the request declares an empty body.
+    /// </summary>
     [Fact]
     public async Task ReadRequestBodyAsync_EmptyContentLength_ReturnsNoValue()
     {

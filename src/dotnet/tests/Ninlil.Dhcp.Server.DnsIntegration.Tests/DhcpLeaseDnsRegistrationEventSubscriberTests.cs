@@ -21,6 +21,10 @@ namespace Ninlil.Dhcp.Server.DnsIntegration.Tests;
 /// </summary>
 public sealed class DhcpLeaseDnsRegistrationEventSubscriberTests
 {
+    /// <summary>
+    ///     The delayed repository probe completes both reads but never enters the two reads
+    ///     concurrently.
+    /// </summary>
     [Fact]
     public async Task HandleAsync_TwoEventsForOneLease_AreHandledOneAtATime()
     {
@@ -79,10 +83,20 @@ public sealed class DhcpLeaseDnsRegistrationEventSubscriberTests
         private int _max;
         private int _completed;
 
+        /// <summary>
+        ///     The highest number of simultaneous reads observed by the probe.
+        /// </summary>
         public int MaxConcurrent => Volatile.Read(ref _max);
 
+        /// <summary>
+        ///     The number of probe reads that finish their artificial delay.
+        /// </summary>
         public int Completed => Volatile.Read(ref _completed);
 
+        /// <summary>
+        ///     Delays the read so overlapping handlers would be observable and returns null to end
+        ///     registration at the lease lookup.
+        /// </summary>
         public async Task<LeaseEntity> ReadAsync()
         {
             int now = Interlocked.Increment(ref _current);
@@ -94,8 +108,7 @@ public sealed class DhcpLeaseDnsRegistrationEventSubscriberTests
             Interlocked.Decrement(ref _current);
             Interlocked.Increment(ref _completed);
 
-            // No lease: the service then skips with "The lease no longer exists" and touches
-            // none of its other dependencies.
+            // A null result stops the handler before it reaches the other dependencies.
             return null;
         }
     }
@@ -105,8 +118,15 @@ public sealed class DhcpLeaseDnsRegistrationEventSubscriberTests
     /// </summary>
     public class LeaseRepositoryProbeProxy : DispatchProxy
     {
+        /// <summary>
+        ///     The shared counter that observes every lease read routed through this proxy.
+        /// </summary>
         public LeaseReadProbe Probe { get; set; }
 
+        /// <summary>
+        ///     Routes the registration service's lookup to the delay probe and rejects unrelated
+        ///     repository calls.
+        /// </summary>
         protected override object Invoke(MethodInfo targetMethod, object[] args) =>
             targetMethod.Name == "GetByIdAsync"
                 ? Probe.ReadAsync()

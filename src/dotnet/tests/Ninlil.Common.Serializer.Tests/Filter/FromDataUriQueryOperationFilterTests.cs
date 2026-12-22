@@ -17,6 +17,10 @@ namespace Ninlil.Common.Serializer.Tests.Filter;
 /// </summary>
 public class FromDataUriQueryOperationFilterTests
 {
+    /// <summary>
+    ///     Requires exactly one text/plain entry so clients see a raw data URI instead of a
+    ///     JSON-encoded value.
+    /// </summary>
     [Fact]
     public void Apply_ParameterBoundByFromDataUriQuery_ReplacesContentWithTextPlain()
     {
@@ -65,6 +69,9 @@ public class FromDataUriQueryOperationFilterTests
         Assert.Single(parameter.Content);
     }
 
+    /// <summary>
+    ///     Preserves the declared JSON content when the query parameter uses a different binder.
+    /// </summary>
     [Fact]
     public void Apply_ParameterNotBoundByFromDataUriQuery_LeavesContentUnchanged()
     {

@@ -81,6 +81,10 @@ public sealed class Dhcpv6RelayReceivingRoundTripTests : IAsyncLifetime
         await _host.DisposeAsync();
     }
 
+    /// <summary>
+    ///     A loopback reply echoes the relay metadata and encapsulates the matching transaction
+    ///     and its scoped offer.
+    /// </summary>
     [Fact]
     public async Task RelayForwardCarryingASolicit_ProducesACorrectlyScopedAndWrappedRelayReply()
     {

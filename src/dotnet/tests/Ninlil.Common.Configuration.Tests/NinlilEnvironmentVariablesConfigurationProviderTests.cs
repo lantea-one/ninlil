@@ -12,6 +12,10 @@ namespace Ninlil.Common.Configuration.Tests;
 /// </summary>
 public sealed class NinlilEnvironmentVariablesConfigurationProviderTests
 {
+    /// <summary>
+    ///     The provider exposes a registered value at its configuration path without reporting an
+    ///     unknown name.
+    /// </summary>
     [Fact]
     public void Load_MapsARecognizedNinlilVariableOntoItsRealConfigurationPath()
     {
@@ -34,6 +38,7 @@ public sealed class NinlilEnvironmentVariablesConfigurationProviderTests
         }
     }
 
+    /// <summary>Unrelated process variables contribute neither settings nor diagnostics.</summary>
     [Fact]
     public void Load_IgnoresAVariableThatDoesNotStartWithTheNinlilPrefix()
     {
@@ -55,6 +60,9 @@ public sealed class NinlilEnvironmentVariablesConfigurationProviderTests
         }
     }
 
+    /// <summary>
+    ///     An unknown Ninlil variable appears in diagnostics so an operator can spot a typo.
+    /// </summary>
     [Fact]
     public void Load_RecordsAnUnrecognizedNinlilPrefixedVariableRatherThanSilentlyDroppingIt()
     {
@@ -75,11 +83,12 @@ public sealed class NinlilEnvironmentVariablesConfigurationProviderTests
         }
     }
 
+    /// <summary>
+    ///     The framework's double-underscore spelling cannot override a registered Ninlil setting.
+    /// </summary>
     [Fact]
     public void Load_OldDoubleUnderscoreStyleVariableIsGenuinelyInert()
     {
-        // A stock ASP.NET Core double-underscore name is ignored even when the table maps the
-        // same configuration path, because it does not start with the NINLIL_ prefix.
         const string variableName = "DnsServer__Web__HttpPort";
         Environment.SetEnvironmentVariable(variableName, "8080");
         try
@@ -99,6 +108,9 @@ public sealed class NinlilEnvironmentVariablesConfigurationProviderTests
         }
     }
 
+    /// <summary>
+    ///     The source retains the built provider so callers can read its diagnostics.
+    /// </summary>
     [Fact]
     public void Source_BuildExposesTheSameProviderInstanceItReturns()
     {

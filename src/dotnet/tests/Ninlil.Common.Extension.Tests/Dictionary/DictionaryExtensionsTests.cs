@@ -9,6 +9,10 @@ namespace Ninlil.Common.Extension.Tests.Dictionary;
 /// </summary>
 public class DictionaryExtensionsTests
 {
+    /// <summary>
+    ///     A default merge updates the original dictionary and keeps keys absent from the
+    ///     additions.
+    /// </summary>
     [Fact]
     public void MergeOverwritesExistingKeysByDefault()
     {
@@ -23,6 +27,9 @@ public class DictionaryExtensionsTests
         Assert.Equal(3, result["c"]);
     }
 
+    /// <summary>
+    ///     A merge with duplicate protection can still insert keys absent from the source.
+    /// </summary>
     [Fact]
     public void MergeWithOverwriteFalseAddsNewKeysWithoutTouchingExisting()
     {
@@ -35,6 +42,10 @@ public class DictionaryExtensionsTests
         Assert.Equal(2, result["b"]);
     }
 
+    /// <summary>
+    ///     A duplicate is an error when overwrite is disabled, so callers can detect the
+    ///     conflict.
+    /// </summary>
     [Fact]
     public void MergeWithOverwriteFalseThrowsWhenKeyAlreadyExists()
     {
@@ -44,6 +55,9 @@ public class DictionaryExtensionsTests
         Assert.Throws<ArgumentException>(() => source.Merge(additions, false));
     }
 
+    /// <summary>
+    ///     Empty additions preserve the source entry and introduce no others.
+    /// </summary>
     [Fact]
     public void MergeWithEmptyAdditionsReturnsSourceUnchanged()
     {
@@ -55,6 +69,9 @@ public class DictionaryExtensionsTests
         Assert.Equal(1, result["a"]);
     }
 
+    /// <summary>
+    ///     A missing dictionary is represented by the literal <c>null</c>.
+    /// </summary>
     [Fact]
     public void ToConsoleStringOnNullReturnsLiteralNull()
     {

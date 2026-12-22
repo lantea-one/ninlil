@@ -24,6 +24,7 @@ public class ToHtmlTableObjectExtensionTests
     /// </summary>
     private class WrapperWithNestedEmptyClass
     {
+        /// <summary>Supplies an empty child object as the only cell in the outer table.</summary>
         public EmptyClass Nested { get; set; } = new();
     }
 
@@ -45,6 +46,10 @@ public class ToHtmlTableObjectExtensionTests
         Assert.Contains("7", html);
     }
 
+    /// <summary>
+    ///     Renders the outer table and the child property header even when the child has no
+    ///     columns.
+    /// </summary>
     [Fact]
     public async Task ToHtmlTableAsyncOnClassWithOnlyNestedClassPropertiesRendersSuccessfully()
     {
@@ -57,6 +62,7 @@ public class ToHtmlTableObjectExtensionTests
         Assert.Contains("Nested", html);
     }
 
+    /// <summary>Uses the dictionary key as a column label and renders its mapped value.</summary>
     [Fact]
     public async Task ToHtmlTableAsyncOnDictionaryEmitsATableFromKeysAndValues()
     {
@@ -68,6 +74,7 @@ public class ToHtmlTableObjectExtensionTests
         Assert.Contains("Value", html);
     }
 
+    /// <summary>Keeps both dictionaries' values when they share a column key.</summary>
     [Fact]
     public async Task ToHtmlTableAsyncOnEnumerableOfDictionariesEmitsARowPerDictionary()
     {
@@ -80,6 +87,7 @@ public class ToHtmlTableObjectExtensionTests
         Assert.Contains("2", html);
     }
 
+    /// <summary>Renders the data as a fragment without a table wrapper or header.</summary>
     [Fact]
     public async Task ToHtmlTableAsyncOnDictionaryWithRowOnlyOmitsTableAndHeaderElements()
     {
@@ -92,6 +100,7 @@ public class ToHtmlTableObjectExtensionTests
         Assert.Contains("row-only-value", html);
     }
 
+    /// <summary>Includes the caller's CSS class on the generated table.</summary>
     [Fact]
     public async Task ToHtmlTableAsyncOnDictionaryIncludesProvidedTableAttributes()
     {
@@ -104,6 +113,7 @@ public class ToHtmlTableObjectExtensionTests
         Assert.Contains("my-table", html);
     }
 
+    /// <summary>Rejects a null input before attempting to derive table columns.</summary>
     [Fact]
     public async Task ToHtmlTableAsyncThrowsForNullInstance()
     {
@@ -112,6 +122,7 @@ public class ToHtmlTableObjectExtensionTests
         await Assert.ThrowsAsync<ArgumentNullException>(() => instance.ToHtmlTableAsync());
     }
 
+    /// <summary>Rejects an integer because it has no table shape.</summary>
     [Fact]
     public async Task ToHtmlTableAsyncThrowsForAPrimitiveInstance()
     {
@@ -120,6 +131,9 @@ public class ToHtmlTableObjectExtensionTests
         await Assert.ThrowsAsync<ArgumentException>(() => instance.ToHtmlTableAsync());
     }
 
+    /// <summary>
+    ///     Rejects a string as a scalar even though it implements a character sequence.
+    /// </summary>
     [Fact]
     public async Task ToHtmlTableAsyncThrowsForAStringInstance()
     {
@@ -128,6 +142,7 @@ public class ToHtmlTableObjectExtensionTests
         await Assert.ThrowsAsync<ArgumentException>(() => instance.ToHtmlTableAsync());
     }
 
+    /// <summary>Rejects an enum value as scalar input.</summary>
     [Fact]
     public async Task ToHtmlTableAsyncThrowsForAnEnumInstance()
     {
@@ -136,6 +151,7 @@ public class ToHtmlTableObjectExtensionTests
         await Assert.ThrowsAsync<ArgumentException>(() => instance.ToHtmlTableAsync());
     }
 
+    /// <summary>Honors an already cancelled token while rendering dictionary input.</summary>
     [Fact]
     public async Task ToHtmlTableAsyncOnDictionaryCanBeCancelled()
     {
@@ -149,13 +165,15 @@ public class ToHtmlTableObjectExtensionTests
     }
 
     /// <summary>
-    ///     A class that holds a reference to itself, used to prove that a cycle ends in a type name
-    ///     instead of unbounded recursion.
+    ///     The renderer encounters a cycle when this node's child points back to the node.
+    ///     The test checks that the repeated reference renders as a type name.
     /// </summary>
     private class SelfReferencingNode
     {
+        /// <summary>Provides a scalar cell alongside the self-reference.</summary>
         public string Label { get; set; } = "node";
 
+        /// <summary>Holds a reference to the same instance when the test builds a cycle.</summary>
         public SelfReferencingNode Self { get; set; }
     }
 
@@ -164,8 +182,14 @@ public class ToHtmlTableObjectExtensionTests
     /// </summary>
     private class ClassWithIndexer
     {
+        /// <summary>
+        ///     Provides a readable cell beside the indexer that the renderer skips.
+        /// </summary>
         public string Name { get; set; } = "indexed";
 
+        /// <summary>
+        ///     Provides an indexed property that reflection cannot read without an argument.
+        /// </summary>
         public string this[int index] => index.ToString();
     }
 
@@ -178,6 +202,10 @@ public class ToHtmlTableObjectExtensionTests
     private static int Count(string html, string tag) =>
         Regex.Matches(html, "<" + tag + "[ >]").Count;
 
+    /// <summary>
+    ///     Renders a single dictionary as one header row and one body row with matching column
+    ///     counts.
+    /// </summary>
     [Fact]
     public async Task ToHtmlTableAsyncOnDictionaryWritesOneBodyRowWithOneCellPerKey()
     {
@@ -191,6 +219,9 @@ public class ToHtmlTableObjectExtensionTests
         Assert.Equal(2, Count(html, "td"));
     }
 
+    /// <summary>
+    ///     Renders exactly one row with two cells when the caller requests a fragment.
+    /// </summary>
     [Fact]
     public async Task ToHtmlTableAsyncOnDictionaryWithRowOnlyWritesExactlyOneRow()
     {
@@ -202,6 +233,7 @@ public class ToHtmlTableObjectExtensionTests
         Assert.Equal(2, Count(html, "td"));
     }
 
+    /// <summary>Renders three property columns and one body row for the sample object.</summary>
     [Fact]
     public async Task ToHtmlTableAsyncOnAClassWritesOneBodyRowWithOneCellPerProperty()
     {
@@ -215,6 +247,10 @@ public class ToHtmlTableObjectExtensionTests
         Assert.Equal(3, Count(html, "td"));
     }
 
+    /// <summary>
+    ///     Renders the nested dictionary once as a second table instead of formatting its type
+    ///     name.
+    /// </summary>
     [Fact]
     public async Task ToHtmlTableAsyncWithANestedDictionaryWritesItOnceAsATable()
     {
@@ -230,6 +266,10 @@ public class ToHtmlTableObjectExtensionTests
         Assert.DoesNotContain("System.Collections.Generic.Dictionary", html);
     }
 
+    /// <summary>
+    ///     Uses the combined set of dictionary keys as columns and emits empty cells for missing
+    ///     keys.
+    /// </summary>
     [Fact]
     public async Task ToHtmlTableAsyncOnAListTakesTheUnionOfKeysAndLeavesMissingCellsEmpty()
     {
@@ -248,6 +288,9 @@ public class ToHtmlTableObjectExtensionTests
         Assert.Contains("<td></td>", html.Replace(" ", string.Empty).Replace("\n", string.Empty));
     }
 
+    /// <summary>
+    ///     Stops at the cycle and emits the referenced type's name without adding a nested table.
+    /// </summary>
     [Fact]
     public async Task ToHtmlTableAsyncOnASelfReferencingClassFinishesWithTheTypeName()
     {
@@ -260,6 +303,9 @@ public class ToHtmlTableObjectExtensionTests
         Assert.Equal(1, Count(html, "table"));
     }
 
+    /// <summary>
+    ///     Renders the ordinary property and omits the indexer from the column count.
+    /// </summary>
     [Fact]
     public async Task ToHtmlTableAsyncOnAClassWithAnIndexerSkipsTheIndexer()
     {

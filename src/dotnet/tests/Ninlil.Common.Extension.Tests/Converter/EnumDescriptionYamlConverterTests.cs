@@ -38,6 +38,9 @@ public class EnumDescriptionYamlConverterTests
     /// </summary>
     public class Wrapper
     {
+        /// <summary>
+        ///     The enum property exercises conversion inside a YAML mapping.
+        /// </summary>
         public SampleEnum Value { get; set; }
     }
 
@@ -47,12 +50,18 @@ public class EnumDescriptionYamlConverterTests
     private static IDeserializer BuildDeserializer() =>
         new DeserializerBuilder().WithTypeConverter(new EnumDescriptionYamlConverter()).Build();
 
+    /// <summary>
+    ///     The YAML serializer can select the converter for the sample enum.
+    /// </summary>
     [Fact]
     public void AcceptsReturnsTrueForAnyEnumType()
     {
         Assert.True(new EnumDescriptionYamlConverter().Accepts(typeof(SampleEnum)));
     }
 
+    /// <summary>
+    ///     A string property does not select the enum converter.
+    /// </summary>
     [Fact]
     public void AcceptsReturnsFalseForANonEnumType()
     {

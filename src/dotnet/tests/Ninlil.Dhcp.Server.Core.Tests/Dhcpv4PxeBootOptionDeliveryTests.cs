@@ -30,6 +30,10 @@ public sealed class Dhcpv4PxeBootOptionDeliveryTests : IAsyncLifetime
     /// <inheritdoc />
     public async Task DisposeAsync() => await _host.DisposeAsync();
 
+    /// <summary>
+    ///     PXE clients receive the configured filename and explicit next-server address in the
+    ///     BOOTP header.
+    /// </summary>
     [Fact]
     public async Task Discover_WithBootFileNameAndExplicitNextServer_SetsFixedHeaderFields()
     {
@@ -55,6 +59,10 @@ public sealed class Dhcpv4PxeBootOptionDeliveryTests : IAsyncLifetime
         Assert.Equal(IPAddress.Parse("192.0.2.200"), offer.ServerIpAddress);
     }
 
+    /// <summary>
+    ///     When no next-server override is configured, the BOOTP header uses the DHCP server
+    ///     identifier.
+    /// </summary>
     [Fact]
     public async Task Discover_WithBootFileNameAndNoExplicitNextServer_FallsBackToServerIdentifier()
     {
@@ -82,6 +90,10 @@ public sealed class Dhcpv4PxeBootOptionDeliveryTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     With no filename configured, the BOOTP filename is empty and the next-server address
+    ///     is unset.
+    /// </summary>
     [Fact]
     public async Task Discover_WithNoBootFileNameConfigured_LeavesFixedFieldsEmpty()
     {
@@ -101,6 +113,9 @@ public sealed class Dhcpv4PxeBootOptionDeliveryTests : IAsyncLifetime
         Assert.Equal(IPAddress.Any, offer.ServerIpAddress);
     }
 
+    /// <summary>
+    ///     Requesting both boot option codes delivers text values alongside the BOOTP fields.
+    /// </summary>
     [Fact]
     public async Task Discover_RequestingTag67And66_AlsoReceivesTheOptionForm()
     {
@@ -129,6 +144,9 @@ public sealed class Dhcpv4PxeBootOptionDeliveryTests : IAsyncLifetime
         Assert.Equal("192.0.2.201", tftpServerNameOption);
     }
 
+    /// <summary>
+    ///     Omitting the boot option codes suppresses the options but preserves the BOOTP fields.
+    /// </summary>
     [Fact]
     public async Task Discover_WithAParameterRequestListOmittingBootOptions_StillGetsTheFixedFields()
     {

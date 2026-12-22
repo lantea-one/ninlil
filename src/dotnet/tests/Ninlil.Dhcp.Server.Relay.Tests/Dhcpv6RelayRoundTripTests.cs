@@ -25,6 +25,10 @@ public sealed class Dhcpv6RelayRoundTripTests
 {
     private static readonly IPAddress RelayLinkAddress = IPAddress.Parse("2001:db8:1::1");
 
+    /// <summary>
+    ///     Checks the relay envelope on the upstream socket and verifies that the client receives the
+    ///     advertised address with its original transaction ID.
+    /// </summary>
     [Fact]
     public async Task Solicit_IsForwardedUpstreamWrappedInRelayForward_AndTheUpstreamsReplyIsRelayedBackToTheClient()
     {

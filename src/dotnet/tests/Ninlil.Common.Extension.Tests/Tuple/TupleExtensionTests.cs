@@ -17,6 +17,9 @@ namespace Ninlil.Common.Extension.Tests.Tuple;
 /// </remarks>
 public class TupleExtensionTests
 {
+    /// <summary>
+    ///     The literal <c>null</c> represents a null tuple without surrounding parentheses.
+    /// </summary>
     [Fact]
     public void ToConsoleStringOnNullTwoItemTupleReturnsLiteralNull()
     {
@@ -25,6 +28,9 @@ public class TupleExtensionTests
         Assert.Equal("null", instance.ToConsoleString());
     }
 
+    /// <summary>
+    ///     A mixed string and integer tuple uses parenthesized comma-separated text.
+    /// </summary>
     [Fact]
     public void ToConsoleStringOnTwoItemTupleJoinsElementsWithComma()
     {
@@ -33,6 +39,9 @@ public class TupleExtensionTests
         Assert.Equal("(a,1)", instance.ToConsoleString());
     }
 
+    /// <summary>
+    ///     A boolean item uses lowercase text inside the tuple.
+    /// </summary>
     [Fact]
     public void ToConsoleStringOnThreeItemTupleJoinsElementsWithComma()
     {
@@ -41,6 +50,9 @@ public class TupleExtensionTests
         Assert.Equal("(a,1,true)", instance.ToConsoleString());
     }
 
+    /// <summary>
+    ///     A flat tuple formats all four items in positional order.
+    /// </summary>
     [Fact]
     public void ToConsoleStringOnFourItemTupleJoinsElementsWithComma()
     {
@@ -49,6 +61,9 @@ public class TupleExtensionTests
         Assert.Equal("(1,2,3,4)", instance.ToConsoleString());
     }
 
+    /// <summary>
+    ///     A five-item tuple keeps each separator inside the outer parentheses.
+    /// </summary>
     [Fact]
     public void ToConsoleStringOnFiveItemTupleJoinsElementsWithComma()
     {
@@ -57,6 +72,9 @@ public class TupleExtensionTests
         Assert.Equal("(1,2,3,4,5)", instance.ToConsoleString());
     }
 
+    /// <summary>
+    ///     A six-item tuple preserves the entire sequence through its final element.
+    /// </summary>
     [Fact]
     public void ToConsoleStringOnSixItemTupleJoinsElementsWithComma()
     {
@@ -65,6 +83,9 @@ public class TupleExtensionTests
         Assert.Equal("(1,2,3,4,5,6)", instance.ToConsoleString());
     }
 
+    /// <summary>
+    ///     The seven-item overload keeps the last directly stored item in the flat sequence.
+    /// </summary>
     [Fact]
     public void ToConsoleStringOnSevenItemTupleJoinsElementsWithComma()
     {
@@ -73,6 +94,9 @@ public class TupleExtensionTests
         Assert.Equal("(1,2,3,4,5,6,7)", instance.ToConsoleString());
     }
 
+    /// <summary>
+    ///     The rest tuple contributes its item to the same sequence without extra parentheses.
+    /// </summary>
     [Fact]
     public void ToConsoleStringOnEightItemRestTupleJoinsElementsWithComma()
     {

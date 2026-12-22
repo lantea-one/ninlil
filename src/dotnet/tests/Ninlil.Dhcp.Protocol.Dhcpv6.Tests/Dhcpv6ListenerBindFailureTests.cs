@@ -17,6 +17,10 @@ namespace Ninlil.Dhcp.Protocol.Dhcpv6.Tests;
 /// </summary>
 public class Dhcpv6ListenerBindFailureTests
 {
+    /// <summary>
+    ///     Checks that an occupied IPv6 UDP port leaves the listener stopped and records one bind
+    ///     error without throwing from hosted startup.
+    /// </summary>
     [Fact]
     public async Task HostedServiceStart_WhenThePortIsTaken_LogsOneErrorAndDoesNotThrow()
     {

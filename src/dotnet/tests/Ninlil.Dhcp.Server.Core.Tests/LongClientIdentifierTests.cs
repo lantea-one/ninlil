@@ -42,6 +42,9 @@ public sealed class LongClientIdentifierTests : IAsyncLifetime
         await _v6Host.DisposeAsync();
     }
 
+    /// <summary>
+    ///     An IPv4 identifier one byte above the limit is rejected before lease persistence.
+    /// </summary>
     [Fact]
     public async Task Discover_WithAnIdentifierOf86Bytes_GetsNoOfferAndLeavesNoLease()
     {
@@ -57,6 +60,9 @@ public sealed class LongClientIdentifierTests : IAsyncLifetime
         Assert.Equal(0, await CountLeasesAsync(_v4Host.Host.Services));
     }
 
+    /// <summary>
+    ///     An identifier exactly at the DHCPv4 limit can create a lease offer and its row.
+    /// </summary>
     [Fact]
     public async Task Discover_WithAnIdentifierOf85Bytes_IsOffered()
     {
@@ -72,6 +78,9 @@ public sealed class LongClientIdentifierTests : IAsyncLifetime
         Assert.Equal(1, await CountLeasesAsync(_v4Host.Host.Services));
     }
 
+    /// <summary>
+    ///     An oversized DUID is discarded before an IPv6 binding can be stored.
+    /// </summary>
     [Fact]
     public async Task Solicit_WithADuidOf90Bytes_GetsNoReplyAndLeavesNoLease()
     {
@@ -87,6 +96,9 @@ public sealed class LongClientIdentifierTests : IAsyncLifetime
         Assert.Equal(0, await CountLeasesAsync(_v6Host.Host.Services));
     }
 
+    /// <summary>
+    ///     A DUID at the length limit still receives a normal advertisement.
+    /// </summary>
     [Fact]
     public async Task Solicit_WithADuidOf85Bytes_IsAdvertised()
     {
@@ -102,6 +114,10 @@ public sealed class LongClientIdentifierTests : IAsyncLifetime
         Assert.Equal(Dhcpv6MessageTypeEnum.Advertise, reply.MessageType);
     }
 
+    /// <summary>
+    ///     The IPv4 handler logs repeated refusals at Debug and reports the accumulated count
+    ///     when the warning interval opens.
+    /// </summary>
     [Fact]
     public async Task Discover_RefusedThreeTimesInAMinute_LogsOneWarningAndTwoDebugEntries()
     {
@@ -125,6 +141,10 @@ public sealed class LongClientIdentifierTests : IAsyncLifetime
         Assert.Contains("3 DHCPv4 request(s)", second.Message);
     }
 
+    /// <summary>
+    ///     The IPv6 handler limits warnings within the window and reports the suppressed
+    ///     refusals after the clock advances.
+    /// </summary>
     [Fact]
     public async Task Solicit_RefusedThreeTimesInAMinute_LogsOneWarningAndTwoDebugEntries()
     {

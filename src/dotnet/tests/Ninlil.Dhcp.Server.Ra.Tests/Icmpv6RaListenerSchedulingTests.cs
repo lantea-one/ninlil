@@ -22,6 +22,9 @@ public sealed class Icmpv6RaListenerSchedulingTests
 
     private static readonly IPAddress SolicitingHost = IPAddress.Parse("fe80::1%2");
 
+    /// <summary>
+    ///     Records both interface-scoped all-nodes sends at the same fake timestamp.
+    /// </summary>
     [Fact]
     public async Task Pass_WithTwoDueInterfaces_SendsAMulticastAdvertisementOnBoth()
     {
@@ -40,6 +43,10 @@ public sealed class Icmpv6RaListenerSchedulingTests
         Assert.Single(sender.Sends.Select(send => send.Time).Distinct());
     }
 
+    /// <summary>
+    ///     Leaves the interface's periodic multicast deadline eligible after a recent unicast
+    ///     reply.
+    /// </summary>
     [Fact]
     public async Task Pass_AfterAUnicastReplyOneSecondEarlier_StillSendsThePeriodicAdvertisement()
     {
@@ -61,6 +68,10 @@ public sealed class Icmpv6RaListenerSchedulingTests
         );
     }
 
+    /// <summary>
+    ///     Sends on the ready interface and stores the other interface's retry time at the end of
+    ///     its window.
+    /// </summary>
     [Fact]
     public async Task Pass_InsideAnInterfacesWindow_RetriesWhenTheWindowEnds()
     {
@@ -83,6 +94,10 @@ public sealed class Icmpv6RaListenerSchedulingTests
         Assert.Equal([3, 2], sender.Sends.Select(send => send.InterfaceIndex));
     }
 
+    /// <summary>
+    ///     Keeps the multicast reply pending on fake time without holding up another interface and
+    ///     sends it at the reservation deadline.
+    /// </summary>
     [Fact]
     public async Task Answer_ToTheUnspecifiedAddressInsideAnInterfacesWindow_IsDeferredToTheEndOfTheWindow()
     {
@@ -124,6 +139,9 @@ public sealed class Icmpv6RaListenerSchedulingTests
         Assert.Equal(start + TimeSpan.FromSeconds(3), sender.Sends[1].Time);
     }
 
+    /// <summary>
+    ///     Coalesces duplicate unicast requests within a host's send window into one unscoped send.
+    /// </summary>
     [Fact]
     public async Task Answer_ToTwoUnicastSolicitationsFromOneHost_SendsOneReply()
     {
@@ -140,6 +158,9 @@ public sealed class Icmpv6RaListenerSchedulingTests
         Assert.Null(sender.Sends[0].InterfaceIndex);
     }
 
+    /// <summary>
+    ///     Lets a second host receive a unicast reply while the first host's window is active.
+    /// </summary>
     [Fact]
     public async Task Answer_ToUnicastSolicitationsFromTwoHosts_SendsBothReplies()
     {
@@ -154,6 +175,7 @@ public sealed class Icmpv6RaListenerSchedulingTests
         Assert.Equal([SolicitingHost, other], sender.Sends.Select(send => send.Destination));
     }
 
+    /// <summary>Clears stale multicast reservations when a fresh listener run begins.</summary>
     [Fact]
     public async Task StartAsync_ForgetsTheWindowsOfThePreviousRun()
     {
@@ -243,6 +265,9 @@ public sealed class Icmpv6RaListenerSchedulingTests
     /// </summary>
     private sealed class FixedProvider : IRaAdvertisementProvider
     {
+        /// <summary>
+        ///     Provides a minimal valid header so the tests can isolate the send schedule.
+        /// </summary>
         public RouterAdvertisementMessage BuildCurrentAdvertisement(string interfaceName = null) =>
             new() { RouterLifetime = TimeSpan.FromSeconds(1800) };
     }
@@ -259,6 +284,10 @@ public sealed class Icmpv6RaListenerSchedulingTests
             DateTimeOffset Time
         )> _sends = [];
 
+        /// <summary>
+        ///     Returns a snapshot of destinations, interface indexes and fake timestamps in send
+        ///     order.
+        /// </summary>
         public List<(IPAddress Destination, int? InterfaceIndex, DateTimeOffset Time)> Sends
         {
             get
@@ -268,6 +297,9 @@ public sealed class Icmpv6RaListenerSchedulingTests
             }
         }
 
+        /// <summary>
+        ///     Captures the outgoing metadata at the current fake time without network traffic.
+        /// </summary>
         public ValueTask SendAsync(
             ReadOnlyMemory<byte> datagram,
             IPAddress destination,

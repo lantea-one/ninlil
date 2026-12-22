@@ -13,6 +13,7 @@ namespace Ninlil.Common.Extension.Tests.Type;
 /// </summary>
 public class CallTypeExtensionTests
 {
+    /// <summary>Dispatches a reflected call against the supplied instance.</summary>
     [Fact]
     public void CallMethodOnInstanceInvokesInstanceMethod()
     {
@@ -26,6 +27,7 @@ public class CallTypeExtensionTests
         Assert.Equal("instance-hello", result);
     }
 
+    /// <summary>Passes the caller's text argument through to an instance method.</summary>
     [Fact]
     public void CallMethodOnInstanceWithArgumentsPassesThemThrough()
     {
@@ -40,6 +42,10 @@ public class CallTypeExtensionTests
         Assert.Equal("hi", result);
     }
 
+    /// <summary>
+    ///     Reports an unresolved member name as a missing-method error even with a valid target
+    ///     instance.
+    /// </summary>
     [Fact]
     public void CallMethodOnInstanceThrowsForUnknownMethodName()
     {
@@ -50,6 +56,9 @@ public class CallTypeExtensionTests
         );
     }
 
+    /// <summary>
+    ///     Returns the instance method's result as a string through the typed overload.
+    /// </summary>
     [Fact]
     public void CallMethodGenericOnInstanceReturnsTypedResult()
     {
@@ -64,6 +73,7 @@ public class CallTypeExtensionTests
         Assert.Equal("typed", result);
     }
 
+    /// <summary>Resolves a static greeting when the caller supplies a type alone.</summary>
     [Fact]
     public void CallMethodOnTypeDispatchesToStaticMethodWithoutInstantiating()
     {
@@ -74,6 +84,9 @@ public class CallTypeExtensionTests
         Assert.Equal("static-hello", result);
     }
 
+    /// <summary>
+    ///     Constructs a target when a type-only call resolves to an instance member.
+    /// </summary>
     [Fact]
     public void CallMethodOnTypeDispatchesToInstanceMethodByCreatingAnInstance()
     {
@@ -84,6 +97,7 @@ public class CallTypeExtensionTests
         Assert.Equal("instance-hello", result);
     }
 
+    /// <summary>Requires an exact-case name when resolving a static member.</summary>
     [Fact]
     public void CallMethodOnType_WithAWrongCaseStaticName_ThrowsMissingMethodException()
     {
@@ -92,6 +106,7 @@ public class CallTypeExtensionTests
         );
     }
 
+    /// <summary>Requires an exact-case name when falling back to instance dispatch.</summary>
     [Fact]
     public void CallMethodOnType_WithAWrongCaseInstanceName_ThrowsMissingMethodException()
     {
@@ -100,6 +115,9 @@ public class CallTypeExtensionTests
         );
     }
 
+    /// <summary>
+    ///     Requires an exact-case name even when the caller supplies generic arguments.
+    /// </summary>
     [Fact]
     public void CallMethodOnType_WithAWrongCaseGenericName_ThrowsMissingMethodException()
     {
@@ -108,6 +126,9 @@ public class CallTypeExtensionTests
         );
     }
 
+    /// <summary>
+    ///     Reports a missing member when neither type-level dispatch path resolves the name.
+    /// </summary>
     [Fact]
     public void CallMethodOnTypeThrowsForUnknownMethodName()
     {
@@ -116,6 +137,9 @@ public class CallTypeExtensionTests
         );
     }
 
+    /// <summary>
+    ///     Closes the generic method with the supplied type before passing the value.
+    /// </summary>
     [Fact]
     public void CallMethodGenericOnTypeWithGenericArgumentsInvokesGenericMethod()
     {
@@ -130,6 +154,9 @@ public class CallTypeExtensionTests
         Assert.Equal("generic-value", result);
     }
 
+    /// <summary>
+    ///     Passes both typed string arguments in order before returning the concatenated result.
+    /// </summary>
     [Fact]
     public void CallMethodTypedWithTwoArgumentsPassesBothThrough()
     {
@@ -144,6 +171,7 @@ public class CallTypeExtensionTests
         Assert.Equal("foobar", result);
     }
 
+    /// <summary>Preserves argument order through the five-argument typed overload.</summary>
     [Fact]
     public void CallMethodTypedWithFiveArgumentsPassesAllThrough()
     {

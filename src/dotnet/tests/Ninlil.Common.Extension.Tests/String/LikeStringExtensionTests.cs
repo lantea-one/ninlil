@@ -11,6 +11,9 @@ namespace Ninlil.Common.Extension.Tests.String;
 /// </summary>
 public class LikeStringExtensionTests
 {
+    /// <summary>
+    ///     Missing or empty text cannot match a nonempty pattern.
+    /// </summary>
     [Fact]
     public void LikeReturnsFalseForNullOrEmptyInstance()
     {
@@ -18,18 +21,27 @@ public class LikeStringExtensionTests
         Assert.False("".Like("anything"));
     }
 
+    /// <summary>
+    ///     A valid pattern retains its regular-expression anchors and character classes.
+    /// </summary>
     [Fact]
     public void LikeMatchesAValidRegularExpressionDirectly()
     {
         Assert.True("hello world".Like(@"^hello\s\w+$"));
     }
 
+    /// <summary>
+    ///     Default matching accepts a difference in letter case.
+    /// </summary>
     [Fact]
     public void LikeIsCaseInsensitiveByDefault()
     {
         Assert.True("HELLO".Like("hello"));
     }
 
+    /// <summary>
+    ///     A leading star routes a file suffix pattern through glob matching.
+    /// </summary>
     [Fact]
     public void LikeFallsBackToGlobConversionWhenTheRegexIsInvalid()
     {
@@ -51,6 +63,9 @@ public class LikeStringExtensionTests
         Assert.False("boat".Like("?at"));
     }
 
+    /// <summary>
+    ///     Callers can opt into case-sensitive matching by omitting the ignore-case flag.
+    /// </summary>
     [Fact]
     public void LikeWithExplicitRegexOptionsHonorsThoseOptions()
     {

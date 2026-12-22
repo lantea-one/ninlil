@@ -12,11 +12,22 @@ namespace Ninlil.Common.Serializer.Tests.Converter;
 /// </summary>
 public class NullableRgbColorJsonConverterTests
 {
+    /// <summary>
+    ///     The fixture routes a nullable color property through the registered JSON
+    ///     converter.
+    /// </summary>
     private class Wrapper
     {
+        /// <summary>
+        ///     The nullable property distinguishes an absent color from a populated RGB
+        ///     value.
+        /// </summary>
         public Color? Color { get; set; }
     }
 
+    /// <summary>
+    ///     A populated nullable color retains its three RGB channels.
+    /// </summary>
     [Fact]
     public void RoundTrips_Color()
     {
@@ -31,6 +42,9 @@ public class NullableRgbColorJsonConverterTests
         Assert.Equal(200, result.Color.Value.B);
     }
 
+    /// <summary>
+    ///     JSON null remains a missing nullable color on deserialization.
+    /// </summary>
     [Fact]
     public void RoundTrips_NullColor()
     {
@@ -44,6 +58,9 @@ public class NullableRgbColorJsonConverterTests
         Assert.Null(result.Color);
     }
 
+    /// <summary>
+    ///     An empty JSON string deserializes to a missing color.
+    /// </summary>
     [Fact]
     public void Deserialize_EmptyString_ReturnsNull()
     {
@@ -52,11 +69,12 @@ public class NullableRgbColorJsonConverterTests
         Assert.Null(result.Color);
     }
 
+    /// <summary>
+    ///     Invalid color text yields null without aborting deserialization.
+    /// </summary>
     [Fact]
     public void Deserialize_MalformedColor_ReturnsNull_NotThrow()
     {
-        // The written rgb(r, g, b) form must read back (see RgbColorJsonConverterTests);
-        // ColorTranslator.FromHtml cannot parse it.
         Wrapper result = JsonSerializer.Deserialize<Wrapper>("""{"Color":"not-a-color"}""");
 
         Assert.Null(result.Color);

@@ -16,6 +16,10 @@ namespace Ninlil.Dhcp.Protocol.Dhcpv4.Tests;
 /// </summary>
 public class Dhcpv4ListenerBindFailureTests
 {
+    /// <summary>
+    ///     Checks that an occupied UDP port leaves the listener stopped and produces one actionable
+    ///     error without throwing from hosted startup.
+    /// </summary>
     [Fact]
     public async Task HostedServiceStart_WhenThePortIsTaken_LogsOneErrorAndDoesNotThrow()
     {
@@ -47,6 +51,10 @@ public class Dhcpv4ListenerBindFailureTests
         );
     }
 
+    /// <summary>
+    ///     Checks that a successful bind after the port is released clears the recorded startup
+    ///     failure.
+    /// </summary>
     [Fact]
     public async Task HostedServiceStart_WhenThePortIsFree_ClearsTheStartFailure()
     {

@@ -17,8 +17,14 @@ public sealed class DhcpScopeRepositorySearchTests : IAsyncLifetime
 {
     private readonly DhcpRepositorySearchTestHost _testHost = new();
 
+    /// <summary>
+    ///     Creates the SQLite test host for scope queries.
+    /// </summary>
     public Task InitializeAsync() => _testHost.InitializeAsync();
 
+    /// <summary>
+    ///     Disposes the host and deletes the temporary SQLite files.
+    /// </summary>
     public Task DisposeAsync() => _testHost.DisposeAsync().AsTask();
 
     /// <summary>
@@ -51,6 +57,10 @@ public sealed class DhcpScopeRepositorySearchTests : IAsyncLifetime
         await unitOfWork.SaveChangesAsync();
     }
 
+    /// <summary>
+    ///     Sorting is based on scope names even when the database rows are inserted in a different
+    ///     order.
+    /// </summary>
     [Fact]
     public async Task SearchAsync_ReturnsEveryScopeOrderedByNameRegardlessOfSeedOrder()
     {
@@ -69,6 +79,9 @@ public sealed class DhcpScopeRepositorySearchTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     The sorted scopes appear on disjoint pages, including a partial final page.
+    /// </summary>
     [Fact]
     public async Task SearchAsync_Paginated_ReturnsTheCorrectSliceForEachPage()
     {
@@ -88,6 +101,9 @@ public sealed class DhcpScopeRepositorySearchTests : IAsyncLifetime
         Assert.DoesNotContain(secondPage, s => firstPage.Any(first => first.Id == s.Id));
     }
 
+    /// <summary>
+    ///     A caller can report the full total even when the current page contains only two scopes.
+    /// </summary>
     [Fact]
     public async Task CountAsync_ReflectsTheFullScopeCountRegardlessOfPageSize()
     {
@@ -104,6 +120,9 @@ public sealed class DhcpScopeRepositorySearchTests : IAsyncLifetime
         Assert.Equal(2, onePage.Count);
     }
 
+    /// <summary>
+    ///     An offset past the final row produces an empty page.
+    /// </summary>
     [Fact]
     public async Task SearchAsync_WithSkipBeyondTheEnd_ReturnsAnEmptyPage()
     {
@@ -118,6 +137,9 @@ public sealed class DhcpScopeRepositorySearchTests : IAsyncLifetime
         Assert.Empty(results);
     }
 
+    /// <summary>
+    ///     A stored name resolves to its scope, while an absent name returns null.
+    /// </summary>
     [Fact]
     public async Task FindByNameAsync_ReturnsTheMatchingScope()
     {

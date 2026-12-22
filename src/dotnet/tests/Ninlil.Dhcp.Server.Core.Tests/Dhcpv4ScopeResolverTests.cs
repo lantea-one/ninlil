@@ -34,6 +34,9 @@ public sealed class Dhcpv4ScopeResolverTests : IAsyncLifetime
     /// <inheritdoc />
     public async Task DisposeAsync() => await _host.DisposeAsync();
 
+    /// <summary>
+    ///     The relay gateway subnet takes precedence over a binding in a different scope.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_RelayedClientWithALeaseInAnotherScope_ResolvesTheGiaddrScope()
     {
@@ -56,6 +59,10 @@ public sealed class Dhcpv4ScopeResolverTests : IAsyncLifetime
         Assert.Equal(scope2.Id, resolved?.Id);
     }
 
+    /// <summary>
+    ///     A reservation from another subnet cannot steer a relayed request away from the
+    ///     gateway subnet.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_RelayedClientWithAReservationInAnotherScope_ResolvesTheGiaddrScope()
     {
@@ -70,6 +77,9 @@ public sealed class Dhcpv4ScopeResolverTests : IAsyncLifetime
         Assert.Equal(scope2.Id, resolved?.Id);
     }
 
+    /// <summary>
+    ///     A nonzero relay gateway outside the configured subnet prevents single-scope fallback.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_RelayedFromAnAddressNoScopeCovers_WithOneScope_ResolvesNothing()
     {
@@ -82,6 +92,9 @@ public sealed class Dhcpv4ScopeResolverTests : IAsyncLifetime
         Assert.Null(resolved);
     }
 
+    /// <summary>
+    ///     The offered IP address is on the subnet named by the relay gateway.
+    /// </summary>
     [Fact]
     public async Task Discover_RelayedFromTheSecondScope_IsOfferedAnAddressOnThatSubnet()
     {
@@ -102,6 +115,10 @@ public sealed class Dhcpv4ScopeResolverTests : IAsyncLifetime
         Assert.StartsWith("10.3.2.", offer.YourIpAddress.ToString());
     }
 
+    /// <summary>
+    ///     A directly connected client's current address takes precedence over stale lease data
+    ///     from another subnet.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_UnrelayedWithCiaddrInTheSecondScope_IgnoresAStaleRowInTheFirst()
     {
@@ -117,6 +134,10 @@ public sealed class Dhcpv4ScopeResolverTests : IAsyncLifetime
         Assert.Equal(scope2.Id, resolved?.Id);
     }
 
+    /// <summary>
+    ///     Without a relay or current address hint, the client's reservation wins over a lease
+    ///     in another scope.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_UnrelayedWithAReservationInOneScopeAndALeaseInAnother_ResolvesTheReservation()
     {
@@ -132,6 +153,10 @@ public sealed class Dhcpv4ScopeResolverTests : IAsyncLifetime
         Assert.Equal(scope2.Id, resolved?.Id);
     }
 
+    /// <summary>
+    ///     A stored binding supplies the scope when direct traffic has no stronger selection
+    ///     hint.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_UnrelayedWithOnlyALeaseRow_ResolvesTheLeaseScope()
     {

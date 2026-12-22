@@ -41,6 +41,10 @@ public sealed class TftpServerLiveServiceControlTests : IAsyncLifetime
         return Task.CompletedTask;
     }
 
+    /// <summary>
+    ///     A stopped listener stops answering reads and can serve the same file again on its original
+    ///     port after restart.
+    /// </summary>
     [Fact]
     public async Task Server_CanBeStoppedAndRestartedLive_OnTheSamePort()
     {

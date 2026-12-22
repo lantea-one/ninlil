@@ -13,11 +13,20 @@ namespace Ninlil.Common.Serializer.Tests;
 /// </summary>
 public class YamlSerializerTests
 {
+    /// <summary>
+    ///     Carries a text property for checking YAML naming and round trips.
+    /// </summary>
     public class Simple
     {
+        /// <summary>
+        ///     Holds the string represented by the YAML mapping value.
+        /// </summary>
         public string Value { get; set; }
     }
 
+    /// <summary>
+    ///     Checks that the default YAML write and read paths preserve the property.
+    /// </summary>
     [Fact]
     public void Serialize_Deserialize_RoundTrips()
     {
@@ -29,18 +38,27 @@ public class YamlSerializerTests
         Assert.Equal("hello", result.Value);
     }
 
+    /// <summary>
+    ///     Checks that serializing a null payload returns null without entering the YAML writer.
+    /// </summary>
     [Fact]
     public void Serialize_NullPayload_ReturnsNull_NotThrow()
     {
         Assert.Null(YamlSerializer.Serialize((object)null));
     }
 
+    /// <summary>
+    ///     Checks that pretty serialization also returns null for a null payload.
+    /// </summary>
     [Fact]
     public void SerializePretty_NullPayload_ReturnsNull_NotThrow()
     {
         Assert.Null(YamlSerializer.SerializePretty((object)null));
     }
 
+    /// <summary>
+    ///     Checks that null and empty YAML yield the default reference value.
+    /// </summary>
     [Fact]
     public void Deserialize_NullOrEmptyYaml_ReturnsDefault()
     {
@@ -48,6 +66,9 @@ public class YamlSerializerTests
         Assert.Null(YamlSerializer.Deserialize<Simple>(""));
     }
 
+    /// <summary>
+    ///     Requires a failure flag and no result for a malformed YAML mapping.
+    /// </summary>
     [Fact]
     public void TryDeserialize_MalformedYaml_ReturnsFalse()
     {
@@ -60,6 +81,10 @@ public class YamlSerializerTests
         Assert.Null(result);
     }
 
+    /// <summary>
+    ///     Checks that the successful try-write applies the default camelCase YAML naming
+    ///     convention.
+    /// </summary>
     [Fact]
     public void TrySerialize_ValidPayload_ReturnsTrue()
     {
@@ -72,6 +97,10 @@ public class YamlSerializerTests
         Assert.Contains("value", yaml);
     }
 
+    /// <summary>
+    ///     Checks that repeated registration of an existing IP address converter leaves YAML round
+    ///     trips usable.
+    /// </summary>
     [Fact]
     public void AddConverter_ByInstance_DoesNotDuplicate()
     {
@@ -88,6 +117,10 @@ public class YamlSerializerTests
         Assert.Equal("x", result.Value);
     }
 
+    /// <summary>
+    ///     Checks that callers can supply the wrapper's configured writer and reader to complete a
+    ///     round trip.
+    /// </summary>
     [Fact]
     public void GetDeserializer_And_GetSerializer_ReturnUsableInstances()
     {

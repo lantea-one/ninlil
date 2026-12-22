@@ -18,6 +18,10 @@ namespace Ninlil.Dhcp.Protocol.Dhcpv6.Tests;
 /// </summary>
 public class Dhcpv6LiveServiceControlTests
 {
+    /// <summary>
+    ///     Checks that the IPv6 listener stops sending Advertise responses until live restart binds
+    ///     its prior port and resumes service.
+    /// </summary>
     [Fact]
     public async Task Listener_CanBeStoppedAndRestartedLive_OnTheSamePort()
     {
@@ -54,7 +58,7 @@ public class Dhcpv6LiveServiceControlTests
         int serverPort = listener.BoundPort;
         Assert.True(await TrySendSolicitAndReceiveAdvertiseAsync(client, serverPort));
 
-        // The second cycle must rebind this same port, so the options now name it instead of 0.
+        // Set the port explicitly to verify the second bind reuses the number assigned to the first.
         // The listener reads the option on every start.
         options.ServerPort = serverPort;
 

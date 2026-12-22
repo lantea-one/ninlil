@@ -27,8 +27,14 @@ public sealed class Dhcpv6ClientFqdnPolicyTests
     /// </summary>
     private sealed class CountingPolicy(bool answer) : IDhcpDnsUpdatePolicy
     {
+        /// <summary>
+        ///     Counts policy lookups so the tests can tell whether an FQDN option triggers one.
+        /// </summary>
         public int Calls;
 
+        /// <summary>
+        ///     Records the lookup and supplies the configured decision for the scope.
+        /// </summary>
         public Task<bool> RegistersHostNamesAsync(
             DhcpScopeEntity scope,
             CancellationToken stoppingToken = default
@@ -122,6 +128,10 @@ public sealed class Dhcpv6ClientFqdnPolicyTests
         Assert.Equal("laptop", domainName);
     }
 
+    /// <summary>
+    ///     Rapid Commit without registration support reports that the server performs no updates
+    ///     and overrides the client's requested flags.
+    /// </summary>
     [Fact]
     public async Task RapidCommit_WithoutADnsPolicy_ReplyHasS0N1O1()
     {
@@ -137,6 +147,10 @@ public sealed class Dhcpv6ClientFqdnPolicyTests
         AssertFqdnBits(reply, s: false, n: true, o: true);
     }
 
+    /// <summary>
+    ///     When the policy agrees to register the hostname, Rapid Commit confirms server updates
+    ///     after a single lookup.
+    /// </summary>
     [Fact]
     public async Task RapidCommit_WithAPolicyThatRegisters_ReplyHasS1N0O0()
     {
@@ -154,6 +168,10 @@ public sealed class Dhcpv6ClientFqdnPolicyTests
         Assert.Equal(1, policy.Calls);
     }
 
+    /// <summary>
+    ///     Completing a conventional allocation also reports that DNS updates are suppressed
+    ///     when the policy is absent.
+    /// </summary>
     [Fact]
     public async Task Request_WithoutADnsPolicy_ReplyHasS0N1O1()
     {
@@ -196,6 +214,10 @@ public sealed class Dhcpv6ClientFqdnPolicyTests
         AssertFqdnBits(reply, s: false, n: true, o: true);
     }
 
+    /// <summary>
+    ///     Rapid Commit with no FQDN stays free of FQDN data and bypasses the registration
+    ///     policy.
+    /// </summary>
     [Fact]
     public async Task RapidCommit_WithoutAClientFqdnOption_HasNoFqdnReplyAndNeverAsksThePolicy()
     {

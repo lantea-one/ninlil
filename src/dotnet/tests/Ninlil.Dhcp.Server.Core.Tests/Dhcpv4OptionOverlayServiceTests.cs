@@ -31,6 +31,9 @@ public sealed class Dhcpv4OptionOverlayServiceTests : IAsyncLifetime
     /// <inheritdoc />
     public async Task DisposeAsync() => await _host.DisposeAsync();
 
+    /// <summary>
+    ///     A scope's TFTP server name is available alongside the standard router option.
+    /// </summary>
     [Fact]
     public async Task Discover_WithCustomOption_DeliversItAlongsideStandardOptions()
     {
@@ -60,6 +63,9 @@ public sealed class Dhcpv4OptionOverlayServiceTests : IAsyncLifetime
         Assert.Equal(IPAddress.Parse("192.0.2.1"), Assert.Single(routers));
     }
 
+    /// <summary>
+    ///     A scope overlay can replace the subnet mask derived from the base configuration.
+    /// </summary>
     [Fact]
     public async Task Discover_WithCustomOptionForStandardTag_OverridesTheStandardValue()
     {
@@ -85,6 +91,9 @@ public sealed class Dhcpv4OptionOverlayServiceTests : IAsyncLifetime
         Assert.Equal(IPAddress.Parse("255.255.254.0"), subnetMask);
     }
 
+    /// <summary>
+    ///     The DNS override resolves to this server's address during offer construction.
+    /// </summary>
     [Fact]
     public async Task Discover_WithServerAddressCustomOption_DeliversThisServersOwnAddress()
     {
@@ -117,6 +126,9 @@ public sealed class Dhcpv4OptionOverlayServiceTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     The NTP rule obtains its address from the offer's server context.
+    /// </summary>
     [Fact]
     public async Task Discover_WithServerAddressTagRuleOption_DeliversThisServersOwnAddress()
     {
@@ -149,6 +161,9 @@ public sealed class Dhcpv4OptionOverlayServiceTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     A disabled scope option contributes no TFTP server name to the offer.
+    /// </summary>
     [Fact]
     public async Task Discover_WithDisabledCustomOption_IsNotDelivered()
     {
@@ -175,6 +190,9 @@ public sealed class Dhcpv4OptionOverlayServiceTests : IAsyncLifetime
         Assert.False(offer.TryGetRawOption(66, out _));
     }
 
+    /// <summary>
+    ///     A PXE vendor class match adds the configured bootfile option to the offer.
+    /// </summary>
     [Fact]
     public async Task Discover_MatchingVendorClassRule_AppliesRuleOptions()
     {
@@ -205,6 +223,10 @@ public sealed class Dhcpv4OptionOverlayServiceTests : IAsyncLifetime
         Assert.True(offer.TryGetRawOption(67, out _));
     }
 
+    /// <summary>
+    ///     A different vendor class leaves the bootfile option absent while allocation
+    ///     continues.
+    /// </summary>
     [Fact]
     public async Task Discover_NonMatchingVendorClassRule_DoesNotApplyRuleOptions()
     {
@@ -235,6 +257,9 @@ public sealed class Dhcpv4OptionOverlayServiceTests : IAsyncLifetime
         Assert.False(offer.TryGetRawOption(67, out _));
     }
 
+    /// <summary>
+    ///     Matching user class metadata adds the rule's vendor-specific option.
+    /// </summary>
     [Fact]
     public async Task Discover_MatchingUserClassRule_AppliesRuleOptions()
     {
@@ -264,6 +289,9 @@ public sealed class Dhcpv4OptionOverlayServiceTests : IAsyncLifetime
         Assert.True(offer.TryGetRawOption(43, out _));
     }
 
+    /// <summary>
+    ///     Matching circuit metadata from a relay adds the rule's vendor-specific option.
+    /// </summary>
     [Fact]
     public async Task Discover_RelayedWithMatchingCircuitId_AppliesRuleOptions()
     {
@@ -295,6 +323,9 @@ public sealed class Dhcpv4OptionOverlayServiceTests : IAsyncLifetime
         Assert.True(offer.TryGetRawOption(43, out _));
     }
 
+    /// <summary>
+    ///     A direct request lacks relay metadata and cannot satisfy a circuit-ID rule.
+    /// </summary>
     [Fact]
     public async Task Discover_NotRelayed_DoesNotMatchACircuitIdRule()
     {
@@ -321,6 +352,10 @@ public sealed class Dhcpv4OptionOverlayServiceTests : IAsyncLifetime
         Assert.False(offer.TryGetRawOption(43, out _));
     }
 
+    /// <summary>
+    ///     When both rules set the same tag, the offer carries the byte from the higher-priority
+    ///     rule.
+    /// </summary>
     [Fact]
     public async Task Discover_TwoMatchingRulesSameTag_HigherPriorityWins()
     {
@@ -356,6 +391,9 @@ public sealed class Dhcpv4OptionOverlayServiceTests : IAsyncLifetime
         Assert.Equal(0x02, Assert.Single(value));
     }
 
+    /// <summary>
+    ///     A vendor-class rule without a scope ID can add its option to a client's scoped offer.
+    /// </summary>
     [Fact]
     public async Task Discover_GlobalRuleWithNoScopeId_MatchesClientInAnyScope()
     {
@@ -382,6 +420,9 @@ public sealed class Dhcpv4OptionOverlayServiceTests : IAsyncLifetime
         Assert.NotEqual(Guid.Empty, scope.Id);
     }
 
+    /// <summary>
+    ///     An IPv6 relay interface criterion cannot turn a global rule into a match for DHCPv4.
+    /// </summary>
     [Fact]
     public async Task Discover_GlobalRuleWithOnlyARelayInterfaceId_NeverMatches()
     {
@@ -405,6 +446,9 @@ public sealed class Dhcpv4OptionOverlayServiceTests : IAsyncLifetime
         Assert.False(offer.TryGetRawOption(203, out _));
     }
 
+    /// <summary>
+    ///     A DHCPv6 enterprise-number criterion cannot act as an unrestricted match for DHCPv4.
+    /// </summary>
     [Fact]
     public async Task Discover_GlobalRuleWithOnlyAVendorClassEnterpriseNumber_NeverMatches()
     {
@@ -426,6 +470,9 @@ public sealed class Dhcpv4OptionOverlayServiceTests : IAsyncLifetime
         Assert.False(offer.TryGetRawOption(204, out _));
     }
 
+    /// <summary>
+    ///     A matching classifier contributes no option when its rule is disabled.
+    /// </summary>
     [Fact]
     public async Task Discover_DisabledRule_NeverMatches()
     {
@@ -452,6 +499,9 @@ public sealed class Dhcpv4OptionOverlayServiceTests : IAsyncLifetime
         Assert.False(offer.TryGetRawOption(202, out _));
     }
 
+    /// <summary>
+    ///     With an empty overlay, base router delivery works and the custom tags are absent.
+    /// </summary>
     [Fact]
     public async Task Discover_WithNoCustomOptionsOrRules_ReceivesOnlyBaseStandardOptions()
     {
@@ -476,6 +526,10 @@ public sealed class Dhcpv4OptionOverlayServiceTests : IAsyncLifetime
         Assert.False(offer.TryGetRawOption(202, out _));
     }
 
+    /// <summary>
+    ///     Invalid stored option rows are isolated so valid peers survive and the offer still
+    ///     serializes.
+    /// </summary>
     [Fact]
     public async Task Discover_WithStoredOptionsBreakingTheRules_SkipsThemAndStillEncodes()
     {
@@ -513,6 +567,10 @@ public sealed class Dhcpv4OptionOverlayServiceTests : IAsyncLifetime
         Assert.NotEmpty(Dhcpv4MessageWriter.Write(offer));
     }
 
+    /// <summary>
+    ///     TFTP server name address substitution writes dotted-decimal text into the option
+    ///     payload.
+    /// </summary>
     [Fact]
     public async Task Discover_WithServerAddressOnTheTftpServerName_DeliversTheAddressAsText()
     {
@@ -545,6 +603,10 @@ public sealed class Dhcpv4OptionOverlayServiceTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     A stored binary TFTP server name is absent from the offer and its row is identified
+    ///     in one warning.
+    /// </summary>
     [Fact]
     public async Task Discover_WithAStoredBinaryTftpServerName_SkipsItWithOneWarning()
     {

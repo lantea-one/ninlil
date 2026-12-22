@@ -6,10 +6,10 @@ using Ninlil.Common.Extension.Type;
 namespace Ninlil.Common.Extension.Tests.Type;
 
 /// <summary>
-///     These tests cover <see cref="SingletonTypeExtension" />. Its store is process-wide static
-///     state, so each test uses model types that belong to this class alone to avoid interference
-///     from other tests. The concurrency tests release real threads together with a barrier and
-///     count constructor runs.
+///     These tests cover construction and lookup in the process-wide store in
+///     <see cref="SingletonTypeExtension" />. The identity checks use dedicated probe types to
+///     isolate their store entries. The concurrent lookup test releases threads together with a
+///     barrier and counts constructor runs.
 /// </summary>
 public class SingletonTypeExtensionTests
 {
@@ -19,21 +19,27 @@ public class SingletonTypeExtensionTests
     /// </summary>
     private class SingletonProbeModel
     {
+        /// <summary>Provides a distinct identifier for each construction of the probe.</summary>
         public Guid InstanceId { get; } = Guid.NewGuid();
     }
 
+    /// <summary>Allows concrete classes to populate the singleton store.</summary>
     [Fact]
     public void CanSingletonReturnsTrueForConcreteClass()
     {
         Assert.True(typeof(SingletonProbeModel).CanSingleton());
     }
 
+    /// <summary>Rejects abstract classes that cannot be instantiated.</summary>
     [Fact]
     public void CanSingletonReturnsFalseForAbstractClass()
     {
         Assert.False(typeof(SampleAbstractModel).CanSingleton());
     }
 
+    /// <summary>
+    ///     Returns distinct objects when the caller explicitly creates twice for one type.
+    /// </summary>
     [Fact]
     public void CreateSingletonInstanceReturnsANewInstanceEachCall()
     {
@@ -43,6 +49,9 @@ public class SingletonTypeExtensionTests
         Assert.NotSame(first, second);
     }
 
+    /// <summary>
+    ///     Reports an argument error when asked to construct an abstract singleton.
+    /// </summary>
     [Fact]
     public void CreateSingletonInstanceThrowsForAbstractType()
     {
@@ -51,11 +60,12 @@ public class SingletonTypeExtensionTests
         );
     }
 
+    /// <summary>
+    ///     Returns the stored object on repeated lookups for a dedicated probe type.
+    /// </summary>
     [Fact]
     public void GetSingletonInstanceReturnsTheSameInstanceAcrossCalls()
     {
-        // Use a nested type unique to this test so another test's instance of
-        // SingletonProbeModel cannot change the identity being checked.
         object first = typeof(GetSingletonProbeModel).GetSingletonInstance();
         object second = typeof(GetSingletonProbeModel).GetSingletonInstance();
 
@@ -67,6 +77,9 @@ public class SingletonTypeExtensionTests
     /// </summary>
     private class GetSingletonProbeModel;
 
+    /// <summary>
+    ///     Makes a subsequent lookup return the replacement rather than the earlier object.
+    /// </summary>
     [Fact]
     public void GetSingletonInstanceReturnsANewInstanceAfterCreateSingletonInstanceReplacesIt()
     {
@@ -78,11 +91,10 @@ public class SingletonTypeExtensionTests
         Assert.Same(replaced, second);
     }
 
+    /// <summary>Returns a model through the typed lookup overload.</summary>
     [Fact]
     public void GetSingletonInstanceGenericReturnsTypedInstance()
     {
-        // Use a nested type unique to this test so another test's use of SingletonProbeModel
-        // cannot change the shared store underneath it.
         SampleModel result = typeof(SampleModel).GetSingletonInstance<SampleModel>();
 
         Assert.NotNull(result);
@@ -130,6 +142,9 @@ public class SingletonTypeExtensionTests
         }
     }
 
+    /// <summary>
+    ///     Releases eight callers together and verifies one constructor run and one shared result.
+    /// </summary>
     [Fact]
     public async Task GetSingletonInstance_CalledByManyThreadsAtOnce_ConstructsOneInstance()
     {
@@ -157,6 +172,9 @@ public class SingletonTypeExtensionTests
         Assert.Single(results.Distinct());
     }
 
+    /// <summary>
+    ///     Retries construction after the first exception and preserves the successful instance.
+    /// </summary>
     [Fact]
     public void GetSingletonInstance_AfterAConstructorThrew_ConstructsAgain()
     {

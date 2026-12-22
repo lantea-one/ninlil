@@ -2,11 +2,9 @@
 namespace Ninlil.Dhcp.Server.Ra.Tests;
 
 /// <summary>
-///     This class is a clock tests move by hand, so window and delay checks do not depend on real
-///     elapsed time. It is copied from <c>Ninlil.Dhcp.Server.DnsIntegration.Tests</c> and adds
-///     timers: <see cref="Advance" /> fires every timer that has come due, which lets
-///     <see cref="Task.Delay(TimeSpan, TimeProvider, CancellationToken)" /> complete under test
-///     control.
+///     Tests move this clock by hand to control send windows and scheduled delays.
+///     <see cref="Advance" /> fires every due timer, including those registered by
+///     <see cref="Task.Delay(TimeSpan, TimeProvider, CancellationToken)" />.
 /// </summary>
 public sealed class ManualTimeProvider : TimeProvider
 {
@@ -51,7 +49,7 @@ public sealed class ManualTimeProvider : TimeProvider
     }
 
     /// <summary>
-    ///     This method moves the clock forward and fires the timers that are now due, in order.
+    ///     This method moves the clock forward and fires due timers in deadline order.
     /// </summary>
     public void Advance(TimeSpan amount)
     {
@@ -74,10 +72,22 @@ public sealed class ManualTimeProvider : TimeProvider
     private sealed class ManualTimer(ManualTimeProvider owner, TimerCallback callback, object state)
         : ITimer
     {
+        /// <summary>
+        ///     Indicates whether the owner's next clock advance can select this timer.
+        /// </summary>
         public bool IsArmed { get; private set; }
 
+        /// <summary>
+        ///     Specifies the absolute deadline against which the owner compares its fake clock.
+        /// </summary>
         public DateTimeOffset DueAt { get; private set; }
 
+        /// <summary>
+        ///     Sets the one-shot deadline against the fake clock and disarms on an infinite due
+        ///     time.
+        /// </summary>
+        /// <param name="dueTime">The relative deadline, or infinite to disarm.</param>
+        /// <param name="period">Ignored because this fixture uses one-shot timers.</param>
         public bool Change(TimeSpan dueTime, TimeSpan period)
         {
             lock (owner._lock)
@@ -89,6 +99,9 @@ public sealed class ManualTimeProvider : TimeProvider
             return true;
         }
 
+        /// <summary>
+        ///     Disarms under the clock lock and invokes the one-shot callback outside that lock.
+        /// </summary>
         public void Fire()
         {
             lock (owner._lock)
@@ -102,6 +115,10 @@ public sealed class ManualTimeProvider : TimeProvider
             callback(state);
         }
 
+        /// <summary>
+        ///     Removes the timer from the owner's collection and prevents a scheduled callback from
+        ///     firing.
+        /// </summary>
         public void Dispose()
         {
             lock (owner._lock)
@@ -111,6 +128,10 @@ public sealed class ManualTimeProvider : TimeProvider
             }
         }
 
+        /// <summary>
+        ///     Disarms and removes the timer synchronously because the fixture has no asynchronous
+        ///     resources.
+        /// </summary>
         public ValueTask DisposeAsync()
         {
             Dispose();

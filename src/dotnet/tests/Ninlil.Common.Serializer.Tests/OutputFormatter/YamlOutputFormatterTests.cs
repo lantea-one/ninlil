@@ -12,11 +12,20 @@ namespace Ninlil.Common.Serializer.Tests.OutputFormatter;
 /// </summary>
 public class YamlOutputFormatterTests
 {
+    /// <summary>
+    ///     Gives the YAML response formatter a single property to write to the in-memory body.
+    /// </summary>
     public class Simple
     {
+        /// <summary>
+        ///     Holds the text expected in the resulting YAML mapping.
+        /// </summary>
         public string Value { get; set; }
     }
 
+    /// <summary>
+    ///     Checks that the response body contains the camelCase key and the payload text.
+    /// </summary>
     [Fact]
     public async Task WriteResponseBodyAsync_WritesSerializedYaml()
     {

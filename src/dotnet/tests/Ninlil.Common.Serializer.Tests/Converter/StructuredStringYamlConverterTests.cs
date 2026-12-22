@@ -14,12 +14,27 @@ namespace Ninlil.Common.Serializer.Tests.Converter;
 /// </summary>
 public class StructuredStringYamlConverterTests
 {
+    /// <summary>
+    ///     Adjacent durations expose whether the YAML converter advances correctly between
+    ///     scalars.
+    /// </summary>
     private class Wrapper
     {
+        /// <summary>
+        ///     The first duration is read before the converter moves to the next scalar.
+        /// </summary>
         public TimeStringModel First { get; set; }
+
+        /// <summary>
+        ///     The second duration verifies that consuming the first leaves its sibling
+        ///     intact.
+        /// </summary>
         public TimeStringModel Second { get; set; }
     }
 
+    /// <summary>
+    ///     A minutes value and a distinct hours value return to their respective properties.
+    /// </summary>
     [Fact]
     public void RoundTrips_TwoSiblingValues()
     {
@@ -36,6 +51,9 @@ public class StructuredStringYamlConverterTests
         Assert.Equal("1h", result.Second.ToString());
     }
 
+    /// <summary>
+    ///     An explicitly quoted empty scalar yields no duration.
+    /// </summary>
     [Fact]
     public void Deserialize_EmptyString_ReturnsNull()
     {
@@ -44,6 +62,12 @@ public class StructuredStringYamlConverterTests
         Assert.Null(result.First);
     }
 
+    /// <summary>
+    ///     Blank scalars and the plain YAML null spellings yield no duration.
+    /// </summary>
+    /// <param name="yaml">
+    ///     A mapping whose first duration contains blank text or a plain null.
+    /// </param>
     [Theory]
     [InlineData("first: ~\n")]
     [InlineData("first: null\n")]
@@ -59,6 +83,9 @@ public class StructuredStringYamlConverterTests
         Assert.Null(result.First);
     }
 
+    /// <summary>
+    ///     A non-duration scalar reports its text and the source span of the invalid value.
+    /// </summary>
     [Fact]
     public void Deserialize_TextThatDoesNotParse_ThrowsYamlExceptionWithTheScalarMarks()
     {
@@ -71,6 +98,10 @@ public class StructuredStringYamlConverterTests
         Assert.True(exception.End.Column > exception.Start.Column);
     }
 
+    /// <summary>
+    ///     Quoting the null word makes it ordinary text that must satisfy the duration
+    ///     grammar.
+    /// </summary>
     [Fact]
     public void Deserialize_AQuotedNullWord_IsNotANullAndThrows()
     {
@@ -78,6 +109,9 @@ public class StructuredStringYamlConverterTests
         Assert.Throws<YamlException>(() => YamlSerializer.Deserialize<Wrapper>("first: 'null'\n"));
     }
 
+    /// <summary>
+    ///     A mapping in place of a duration reports the location of that node.
+    /// </summary>
     [Fact]
     public void Deserialize_AMappingNode_ThrowsYamlExceptionWithTheNodeMarks()
     {
@@ -88,6 +122,9 @@ public class StructuredStringYamlConverterTests
         Assert.Equal(0, exception.Start.Line - 1);
     }
 
+    /// <summary>
+    ///     A sequence in place of a duration is rejected even with a valid sibling value.
+    /// </summary>
     [Fact]
     public void Deserialize_ASequenceNode_ThrowsYamlException()
     {

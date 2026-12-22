@@ -33,6 +33,10 @@ public sealed class Dhcpv4LeaseExpirySweepServiceTests : IAsyncLifetime
     /// <inheritdoc />
     public async Task DisposeAsync() => await _host.DisposeAsync();
 
+    /// <summary>
+    ///     Sweeping an overdue row expires it and publishes its lease details for downstream
+    ///     cleanup.
+    /// </summary>
     [Fact]
     public async Task SweepAsync_ExpiresAnOverdueActiveLease_AndPublishesExpired()
     {
@@ -69,6 +73,9 @@ public sealed class Dhcpv4LeaseExpirySweepServiceTests : IAsyncLifetime
         Assert.Equal(lease.ProtocolVersion, published.ProtocolVersion);
     }
 
+    /// <summary>
+    ///     The expiry pass leaves a future lease active and emits no notification for it.
+    /// </summary>
     [Fact]
     public async Task SweepAsync_LeavesAnActiveLeaseNotYetOverdueAlone()
     {
@@ -95,6 +102,10 @@ public sealed class Dhcpv4LeaseExpirySweepServiceTests : IAsyncLifetime
         Assert.Equal(LeaseStateEnum.Active, reloaded.State);
     }
 
+    /// <summary>
+    ///     Repeated sweep failures respect the configured delay and emit one warning for each
+    ///     attempt.
+    /// </summary>
     [Fact]
     public async Task ExecuteAsync_WhenEverySweepFails_WaitsTheIntervalAndLogsOneWarningPerAttempt()
     {
@@ -115,6 +126,10 @@ public sealed class Dhcpv4LeaseExpirySweepServiceTests : IAsyncLifetime
         Assert.Equal(attempts, loggerProvider.Warnings);
     }
 
+    /// <summary>
+    ///     A zero interval triggers one fallback warning and allows only the initial failed
+    ///     attempt within the observation period.
+    /// </summary>
     [Fact]
     public async Task ExecuteAsync_WithANonPositiveInterval_StillWaitsAndWarnsAboutItOnce()
     {
@@ -137,6 +152,10 @@ public sealed class Dhcpv4LeaseExpirySweepServiceTests : IAsyncLifetime
         Assert.Equal(2, loggerProvider.Warnings);
     }
 
+    /// <summary>
+    ///     A renewal committed between listing and writing prevents expiry and preserves the
+    ///     renewed deadline.
+    /// </summary>
     [Fact]
     public async Task SweepAsync_ALeaseRenewedAfterTheListing_StaysActiveAndPublishesNothing()
     {
@@ -277,6 +296,10 @@ public sealed class Dhcpv4LeaseExpirySweepServiceTests : IAsyncLifetime
         Func<MethodInfo, Task> onCompleted
     ) : IServiceScopeFactory
     {
+        /// <summary>
+        ///     Creates a scope whose lease repository can run test actions after a read
+        ///     completes.
+        /// </summary>
         public IServiceScope CreateScope()
         {
             IServiceScope scope = inner.CreateScope();
@@ -308,33 +331,65 @@ public sealed class Dhcpv4LeaseExpirySweepServiceTests : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    ///     The wrapper exposes an intercepted repository while preserving the host's other
+    ///     scoped services and lifetime.
+    /// </summary>
     private sealed class InterceptedScope(IServiceScope inner, ILeaseRepository repository)
         : IServiceScope,
             IServiceProvider
     {
+        /// <summary>
+        ///     Returns this provider so service lookups pass through repository interception.
+        /// </summary>
         public IServiceProvider ServiceProvider => this;
 
+        /// <summary>
+        ///     Substitutes the wrapped lease repository and delegates other lookups to the
+        ///     underlying scope.
+        /// </summary>
         public object GetService(Type serviceType) =>
             serviceType == typeof(ILeaseRepository)
                 ? repository
                 : inner.ServiceProvider.GetService(serviceType);
 
+        /// <summary>
+        ///     Releases scoped services by disposing the underlying scope.
+        /// </summary>
         public void Dispose() => inner.Dispose();
     }
 
+    /// <summary>
+    ///     The stand-in drops domain events while a failing scope exercises the sweep loop.
+    /// </summary>
     private sealed class NullEventPublisher : IDnsServerEventPublisher
     {
+        /// <summary>
+        ///     Discards the event without writing any state.
+        /// </summary>
         public void Publish(IDnsServerEvent domainEvent) { }
     }
 
+    /// <summary>
+    ///     The monitor supplies a stable sweep interval, including zero for the fallback test.
+    /// </summary>
     private sealed class StaticOptionsMonitor(TimeSpan interval)
         : IOptionsMonitor<DhcpServerOptions>
     {
+        /// <summary>
+        ///     Holds the lease-expiry options shared by each sweep attempt.
+        /// </summary>
         public DhcpServerOptions CurrentValue { get; } =
             new() { LeaseExpirySweepInterval = interval };
 
+        /// <summary>
+        ///     Returns the same options instance for every name.
+        /// </summary>
         public DhcpServerOptions Get(string name) => CurrentValue;
 
+        /// <summary>
+        ///     Provides no subscription because these options stay fixed for the test.
+        /// </summary>
         public IDisposable OnChange(Action<DhcpServerOptions, string> listener) => null;
     }
 
@@ -343,16 +398,36 @@ public sealed class Dhcpv4LeaseExpirySweepServiceTests : IAsyncLifetime
     {
         private int _warnings;
 
+        /// <summary>
+        ///     Reads the accumulated warning count safely while background sweep attempts log.
+        /// </summary>
         public int Warnings => Volatile.Read(ref _warnings);
 
+        /// <summary>
+        ///     Returns a logger that adds warnings to this provider's count.
+        /// </summary>
         public ILogger<T> CreateLogger<T>() => new CountingLogger<T>(this);
 
+        /// <summary>
+        ///     The logger isolates sweep warnings from other log levels in the attempt
+        ///     assertions.
+        /// </summary>
         private sealed class CountingLogger<T>(CountingLoggerProvider owner) : ILogger<T>
         {
+            /// <summary>
+            ///     Returns no logging scope because state is tracked only by the warning
+            ///     counter.
+            /// </summary>
             public IDisposable BeginScope<TState>(TState state) => null;
 
+            /// <summary>
+            ///     Accepts all log levels so warning filtering happens inside the log callback.
+            /// </summary>
             public bool IsEnabled(LogLevel logLevel) => true;
 
+            /// <summary>
+            ///     Increments the shared counter for Warning entries only.
+            /// </summary>
             public void Log<TState>(
                 LogLevel logLevel,
                 EventId eventId,

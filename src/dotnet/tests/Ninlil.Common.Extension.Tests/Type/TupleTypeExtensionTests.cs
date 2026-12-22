@@ -9,6 +9,7 @@ namespace Ninlil.Common.Extension.Tests.Type;
 /// </summary>
 public class TupleTypeExtensionTests
 {
+    /// <summary>Returns one element type for the one-slot tuple shape.</summary>
     [Fact]
     public void GetTupleElementTypesReturnsTheSingleGenericArgumentForASingleElementTuple()
     {
@@ -29,6 +30,7 @@ public class TupleTypeExtensionTests
         Assert.Equal([typeof(int), typeof(string)], result);
     }
 
+    /// <summary>Returns an empty type sequence for a generic list.</summary>
     [Fact]
     public void GetTupleElementTypesReturnsEmptyArrayForNonTupleType()
     {

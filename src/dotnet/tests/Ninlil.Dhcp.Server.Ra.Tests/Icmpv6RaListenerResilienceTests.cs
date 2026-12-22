@@ -15,6 +15,10 @@ namespace Ninlil.Dhcp.Server.Ra.Tests;
 /// </summary>
 public sealed class Icmpv6RaListenerResilienceTests
 {
+    /// <summary>
+    ///     Records the first provider failure at error level and its repeat at debug level while
+    ///     producing no datagrams.
+    /// </summary>
     [Fact]
     public void TryBuildAdvertisements_WhenTheProviderThrows_ReturnsFalseAndLogsOneError()
     {
@@ -32,6 +36,10 @@ public sealed class Icmpv6RaListenerResilienceTests
         Assert.Equal(1, logger.Count(LogLevel.Debug));
     }
 
+    /// <summary>
+    ///     Rejects an out-of-range header field, then uses a valid message to prove recovery and
+    ///     reset the failure log level.
+    /// </summary>
     [Fact]
     public void TryBuildAdvertisements_WhenTheEncoderRejectsTheMessage_ReturnsFalse_AndSucceedsOnceFixed()
     {
@@ -63,6 +71,7 @@ public sealed class Icmpv6RaListenerResilienceTests
         Assert.Equal(2, logger.Count(LogLevel.Error));
     }
 
+    /// <summary>Treats absent interface content as normal and produces no error log.</summary>
     [Fact]
     public void TryBuildAdvertisements_WhenTheProviderReturnsNull_ReturnsFalseWithoutLogging()
     {
@@ -74,6 +83,13 @@ public sealed class Icmpv6RaListenerResilienceTests
         Assert.Equal(0, logger.Count(LogLevel.Error));
     }
 
+    /// <summary>
+    ///     Allows local-link sources and an unspecified source without a link-layer option, and
+    ///     rejects off-link and IPv4 sources.
+    /// </summary>
+    /// <param name="source">The source address carried by the received datagram.</param>
+    /// <param name="withSourceLinkLayerAddress">Whether the solicitation carries a link-layer option.</param>
+    /// <param name="expected">Whether the listener admits the solicitation.</param>
     [Theory]
     [InlineData("fe80::1%2", false, true)]
     [InlineData("::", false, true)]
@@ -100,6 +116,9 @@ public sealed class Icmpv6RaListenerResilienceTests
         );
     }
 
+    /// <summary>
+    ///     Reports the idle protocol state before startup and permits a harmless stop call.
+    /// </summary>
     [Fact]
     public async Task IsRunning_IsFalseWhenNotStarted_AndStopAsyncOnAStoppedListenerDoesNothing()
     {
@@ -119,10 +138,21 @@ public sealed class Icmpv6RaListenerResilienceTests
     /// </summary>
     private sealed class SwitchableProvider : IRaAdvertisementProvider
     {
+        /// <summary>
+        ///     Selects the exception to throw instead of returning advertisement content.
+        /// </summary>
         public Exception Failure { get; set; }
 
+        /// <summary>
+        ///     Supplies the message for the next successful provider call and can be null to
+        ///     suppress that send.
+        /// </summary>
         public RouterAdvertisementMessage Message { get; set; }
 
+        /// <summary>
+        ///     Returns the configured message or throws the selected exception so the listener's
+        ///     next build exercises that outcome.
+        /// </summary>
         public RouterAdvertisementMessage BuildCurrentAdvertisement(string interfaceName = null) =>
             Failure is not null ? throw Failure : Message;
     }
@@ -134,17 +164,21 @@ public sealed class Icmpv6RaListenerResilienceTests
     {
         private readonly List<LogLevel> _levels = [];
 
+        /// <summary>Returns a thread-safe count for the requested log level.</summary>
         public int Count(LogLevel level)
         {
             lock (_levels)
                 return _levels.Count(l => l == level);
         }
 
+        /// <summary>Returns no scope because the fixture tracks severity alone.</summary>
         public IDisposable BeginScope<TState>(TState state)
             where TState : notnull => null;
 
+        /// <summary>Allows every severity to reach the fixture's recorder.</summary>
         public bool IsEnabled(LogLevel logLevel) => true;
 
+        /// <summary>Records the entry's severity without formatting the text.</summary>
         public void Log<TState>(
             LogLevel logLevel,
             EventId eventId,

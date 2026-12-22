@@ -14,12 +14,26 @@ namespace Ninlil.Common.Serializer.Tests.Converter;
 /// </summary>
 public class IpAddressYamlConverterTests
 {
+    /// <summary>
+    ///     Two address properties expose whether the YAML reader advances correctly between
+    ///     siblings.
+    /// </summary>
     private class Wrapper
     {
+        /// <summary>
+        ///     The first address is read before the parser reaches the second scalar.
+        /// </summary>
         public IPAddress First { get; set; }
+
+        /// <summary>
+        ///     The second address checks the parser position after reading the first.
+        /// </summary>
         public IPAddress Second { get; set; }
     }
 
+    /// <summary>
+    ///     Distinct IPv4 addresses return to their respective properties.
+    /// </summary>
     [Fact]
     public void RoundTrips_TwoSiblingAddresses()
     {
@@ -38,6 +52,9 @@ public class IpAddressYamlConverterTests
         Assert.Equal(IPAddress.Parse("10.0.0.2"), result.Second);
     }
 
+    /// <summary>
+    ///     A compressed IPv6 address retains its value after a YAML round trip.
+    /// </summary>
     [Fact]
     public void RoundTrips_Ipv6Address()
     {
@@ -49,6 +66,9 @@ public class IpAddressYamlConverterTests
         Assert.Equal(IPAddress.Parse("2001:db8::1"), result.First);
     }
 
+    /// <summary>
+    ///     Invalid IP text and the plain null marker both yield null addresses.
+    /// </summary>
     [Fact]
     public void Deserialize_MalformedAddress_ReturnsNull()
     {

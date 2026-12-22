@@ -36,6 +36,7 @@ public sealed class Dhcpv6RelayAgentTests : IDisposable
     /// <inheritdoc />
     public void Dispose() => _upstreamSink?.Dispose();
 
+    /// <summary>A request without an upstream destination yields no local reply.</summary>
     [Fact]
     public async Task HandleRequestAsync_WithNoUpstreamServersConfigured_IsDroppedRatherThanThrowing()
     {
@@ -54,6 +55,9 @@ public sealed class Dhcpv6RelayAgentTests : IDisposable
         Assert.Null(reply);
     }
 
+    /// <summary>
+    ///     An incoming RELAY-FORW does not elicit a response from the client-facing relay.
+    /// </summary>
     [Fact]
     public async Task HandleRelayMessageAsync_ARelayForwardArrivingHere_IsIgnored()
     {
@@ -92,6 +96,7 @@ public sealed class Dhcpv6RelayAgentTests : IDisposable
         Assert.Null(reply);
     }
 
+    /// <summary>An excessive hop count produces one recorded drop and no reply.</summary>
     [Fact]
     public async Task HandleRelayMessageAsync_HopCountAboveDefensiveLimit_IsDiscarded()
     {
@@ -126,6 +131,7 @@ public sealed class Dhcpv6RelayAgentTests : IDisposable
         Assert.Equal(1, snapshot.V6Relay.Sum());
     }
 
+    /// <summary>Only a configured upstream source may deliver a reply to the peer.</summary>
     [Fact]
     public async Task HandleRelayMessageAsync_ReplyFromANonUpstreamSource_IsNotRelayed()
     {
@@ -137,6 +143,7 @@ public sealed class Dhcpv6RelayAgentTests : IDisposable
         );
     }
 
+    /// <summary>A reply for a different link must not escape onto this client link.</summary>
     [Fact]
     public async Task HandleRelayMessageAsync_ReplyWithAWrongLinkAddress_IsNotRelayed()
     {
@@ -148,6 +155,9 @@ public sealed class Dhcpv6RelayAgentTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     An upstream envelope cannot turn a client SOLICIT into a server response.
+    /// </summary>
     [Fact]
     public async Task HandleRelayMessageAsync_ReplyWrappingASolicit_IsNotRelayed()
     {
@@ -159,6 +169,9 @@ public sealed class Dhcpv6RelayAgentTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     The relay unwraps each supported server message and sends the inner message to the peer.
+    /// </summary>
     [Theory]
     [InlineData(Dhcpv6MessageTypeEnum.Advertise)]
     [InlineData(Dhcpv6MessageTypeEnum.Reply)]
@@ -175,6 +188,10 @@ public sealed class Dhcpv6RelayAgentTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     The interface index selects the link for a link-local address while the client port stays at
+    ///     546.
+    /// </summary>
     [Fact]
     public void BuildClientDestination_ForALinkLocalPeer_ScopesItWithTheInterfaceIndex()
     {
@@ -189,6 +206,9 @@ public sealed class Dhcpv6RelayAgentTests : IDisposable
         Assert.Equal(546, destination.Port);
     }
 
+    /// <summary>
+    ///     A global peer address needs no scope identifier even when the relay knows the interface.
+    /// </summary>
     [Fact]
     public void BuildClientDestination_ForAGlobalPeer_IsUnchanged()
     {
@@ -202,6 +222,9 @@ public sealed class Dhcpv6RelayAgentTests : IDisposable
         Assert.Equal(0, destination.Address.ScopeId);
     }
 
+    /// <summary>
+    ///     When the interface is unknown, the relay leaves the scope unset on a link-local destination.
+    /// </summary>
     [Fact]
     public void BuildClientDestination_ForALinkLocalPeerWithNoKnownInterface_IsUnchanged()
     {
@@ -215,6 +238,9 @@ public sealed class Dhcpv6RelayAgentTests : IDisposable
         Assert.Equal(0, destination.Address.ScopeId);
     }
 
+    /// <summary>
+    ///     An unassigned link address generates one warning when the relay is configured.
+    /// </summary>
     [Fact]
     public void Constructor_WhenNoInterfaceOwnsTheLinkAddress_LogsOneWarning()
     {
@@ -231,6 +257,10 @@ public sealed class Dhcpv6RelayAgentTests : IDisposable
         Assert.Single(logger.Warnings);
     }
 
+    /// <summary>
+    ///     An unscoped link-local peer can receive a REPLY when the relay selects the interface that
+    ///     owns the link address.
+    /// </summary>
     [Fact]
     public async Task HandleRelayMessageAsync_ForAScopelessLinkLocalPeer_ReachesTheClientOnItsLink()
     {

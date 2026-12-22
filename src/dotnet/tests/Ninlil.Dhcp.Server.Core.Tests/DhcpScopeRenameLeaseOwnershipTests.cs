@@ -33,6 +33,10 @@ public sealed class DhcpScopeRenameLeaseOwnershipTests : IAsyncLifetime
     /// <inheritdoc />
     public async Task DisposeAsync() => await _host.DisposeAsync();
 
+    /// <summary>
+    ///     Renewal after a scope-only save preserves the lease ID and leaves one row for the
+    ///     address.
+    /// </summary>
     [Fact]
     public async Task ConfirmAsync_AfterTheScopeIsRenamed_RenewsTheSameLease()
     {

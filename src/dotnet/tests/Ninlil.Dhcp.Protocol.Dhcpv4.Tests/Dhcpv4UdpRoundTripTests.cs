@@ -23,6 +23,10 @@ namespace Ninlil.Dhcp.Protocol.Dhcpv4.Tests;
 /// </summary>
 public class Dhcpv4UdpRoundTripTests
 {
+    /// <summary>
+    ///     Exercises the full loopback exchange, including hardware address delivery to the handler
+    ///     and offer correlation by transaction ID.
+    /// </summary>
     [Fact]
     public async Task DiscoverThenOffer_RoundTripsOverARealSocket()
     {

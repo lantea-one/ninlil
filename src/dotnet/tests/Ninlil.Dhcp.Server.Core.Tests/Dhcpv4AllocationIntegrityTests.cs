@@ -170,6 +170,10 @@ public sealed class Dhcpv4AllocationIntegrityTests : IAsyncLifetime
             Assert.Empty(_host.Probe.Addresses);
     }
 
+    /// <summary>
+    ///     Declining the active lease emits an expiry event, blocks the address for both clients
+    ///     and returns NAK on the owner's later request.
+    /// </summary>
     [Fact]
     public async Task Decline_KeepsTheAddressQuarantinedForEveryClientAndNaksTheDecliner()
     {
@@ -221,6 +225,10 @@ public sealed class Dhcpv4AllocationIntegrityTests : IAsyncLifetime
         Assert.Equal(Dhcpv4MessageTypeEnum.Nak, type);
     }
 
+    /// <summary>
+    ///     Reclaiming another client's stale row lets a moving client take the address without a
+    ///     uniqueness conflict.
+    /// </summary>
     [Fact]
     public async Task Discover_ForAClientWhoseRowIsMovingOntoAnotherClientsStaleRow_Offers()
     {
@@ -256,6 +264,10 @@ public sealed class Dhcpv4AllocationIntegrityTests : IAsyncLifetime
         Assert.Equal(LeaseStateEnum.Offered, b.State);
     }
 
+    /// <summary>
+    ///     A reservation takes precedence over the client's prior binding, and the
+    ///     acknowledgement commits the newly reserved address.
+    /// </summary>
     [Fact]
     public async Task Discover_ForAClientWithALeaseAndANewReservation_OffersAndAcksTheReservation()
     {
@@ -283,6 +295,10 @@ public sealed class Dhcpv4AllocationIntegrityTests : IAsyncLifetime
         Assert.Equal(LeaseStateEnum.Active, lease.State);
     }
 
+    /// <summary>
+    ///     An existing client can complete allocation after a reservation makes its prior
+    ///     address unavailable.
+    /// </summary>
     [Fact]
     public async Task Discover_ForAClientWhoseAddressWasReservedForAnotherClient_OffersAnotherAddress()
     {
@@ -307,6 +323,10 @@ public sealed class Dhcpv4AllocationIntegrityTests : IAsyncLifetime
         Assert.Equal(Dhcpv4MessageTypeEnum.Ack, type);
     }
 
+    /// <summary>
+    ///     A legacy quarantine moves to a separate row and keeps its deadline while the client
+    ///     receives another address.
+    /// </summary>
     [Fact]
     public async Task Discover_WithAQuarantineStoredOnTheClientsOwnRow_MovesItAndOffersAnotherAddress()
     {
@@ -332,6 +352,10 @@ public sealed class Dhcpv4AllocationIntegrityTests : IAsyncLifetime
         Assert.True(quarantine.LeaseExpiresAtUtc > DateTimeOffset.UtcNow);
     }
 
+    /// <summary>
+    ///     Natural expiry leaves the original address eligible for the same client, in contrast
+    ///     to a quarantine.
+    /// </summary>
     [Fact]
     public async Task Discover_ForAClientWhoseLeaseExpiredNaturally_OffersItsPreviousAddress()
     {

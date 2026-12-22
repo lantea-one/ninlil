@@ -12,6 +12,10 @@ namespace Ninlil.Dhcp.Server.Tftp.Tests;
 /// </summary>
 public sealed class TftpPacketCodecTests
 {
+    /// <summary>
+    ///     A binary read request carries the relative boot file path and the octet mode as separate
+    ///     fields.
+    /// </summary>
     [Fact]
     public void TryReadRequest_DecodesAReadRequest()
     {
@@ -23,6 +27,9 @@ public sealed class TftpPacketCodecTests
         Assert.Equal("octet", packet.Mode);
     }
 
+    /// <summary>
+    ///     The decoder identifies a write request so the read-only server can refuse it.
+    /// </summary>
     [Fact]
     public void TryReadRequest_DecodesAWriteRequest()
     {
@@ -32,6 +39,7 @@ public sealed class TftpPacketCodecTests
         Assert.Equal(TftpOpcodeEnum.WriteRequest, packet.Opcode);
     }
 
+    /// <summary>A datagram without an opcode yields a diagnostic instead of a request.</summary>
     [Fact]
     public void TryReadRequest_RejectsAnEmptyDatagram()
     {
@@ -39,6 +47,7 @@ public sealed class TftpPacketCodecTests
         Assert.NotNull(reason);
     }
 
+    /// <summary>An acknowledgment has a valid TFTP opcode but cannot start a transfer.</summary>
     [Fact]
     public void TryReadRequest_RejectsAWrongOpcode()
     {
@@ -48,6 +57,9 @@ public sealed class TftpPacketCodecTests
         Assert.NotNull(reason);
     }
 
+    /// <summary>
+    ///     A missing first terminator identifies the filename as the malformed field.
+    /// </summary>
     [Fact]
     public void TryReadRequest_RejectsAMissingFilenameTerminator()
     {
@@ -58,6 +70,9 @@ public sealed class TftpPacketCodecTests
         Assert.Contains("filename", reason, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    ///     A complete filename lets the reader identify a missing terminator in the mode field.
+    /// </summary>
     [Fact]
     public void TryReadRequest_RejectsAMissingModeTerminator()
     {
@@ -74,6 +89,7 @@ public sealed class TftpPacketCodecTests
         Assert.Contains("mode", reason, StringComparison.Ordinal);
     }
 
+    /// <summary>The DATA header occupies four bytes and leaves the payload intact.</summary>
     [Fact]
     public void WriteData_ThenTryReadAcknowledgment_RoundTrips()
     {
@@ -86,6 +102,9 @@ public sealed class TftpPacketCodecTests
         Assert.Equal(block, dataPacket[4..]);
     }
 
+    /// <summary>
+    ///     An acknowledgment for block 300 exercises both bytes of the network-order block number.
+    /// </summary>
     [Fact]
     public void TryReadAcknowledgment_DecodesABlockNumber()
     {
@@ -97,6 +116,9 @@ public sealed class TftpPacketCodecTests
         Assert.Equal((ushort)300, blockNumber);
     }
 
+    /// <summary>
+    ///     A single byte after the ACK opcode cannot supply a complete block number.
+    /// </summary>
     [Fact]
     public void TryReadAcknowledgment_RejectsATooShortDatagram()
     {
@@ -106,6 +128,7 @@ public sealed class TftpPacketCodecTests
         Assert.NotNull(reason);
     }
 
+    /// <summary>The acknowledgment reader rejects the DATA opcode.</summary>
     [Fact]
     public void TryReadAcknowledgment_RejectsAWrongOpcode()
     {
@@ -115,6 +138,9 @@ public sealed class TftpPacketCodecTests
         Assert.NotNull(reason);
     }
 
+    /// <summary>
+    ///     An ERROR packet preserves the file-not-found code and its explanatory text.
+    /// </summary>
     [Fact]
     public void WriteError_ThenTryReadError_RoundTrips()
     {
@@ -132,6 +158,7 @@ public sealed class TftpPacketCodecTests
         Assert.Equal("no such file", errorMessage);
     }
 
+    /// <summary>An absent error message decodes as an empty string.</summary>
     [Fact]
     public void WriteError_WithNoMessage_EncodesAnEmptyString()
     {

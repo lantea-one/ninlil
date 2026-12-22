@@ -9,6 +9,10 @@ namespace Ninlil.Common.Extension.Tests.String;
 /// </summary>
 public class IsStringExtensionTests
 {
+    /// <summary>
+    ///     Boolean recognition treats accepted false spellings as valid input and rejects
+    ///     missing values.
+    /// </summary>
     [Theory]
     [InlineData("true", true)]
     [InlineData("FALSE", true)]
@@ -26,6 +30,10 @@ public class IsStringExtensionTests
         Assert.Equal(expected, value.IsBoolean());
     }
 
+    /// <summary>
+    ///     Date recognition accepts an ISO calendar date and distinguishes it from malformed or
+    ///     absent text.
+    /// </summary>
     [Theory]
     [InlineData("2026-01-02", true)]
     [InlineData("not-a-date", false)]
@@ -36,6 +44,9 @@ public class IsStringExtensionTests
         Assert.Equal(expected, value.IsDate());
     }
 
+    /// <summary>
+    ///     The date aliases agree on both a recognizable date and an invalid input.
+    /// </summary>
     [Fact]
     public void IsDateTimeDelegatesToIsDate()
     {
@@ -43,6 +54,10 @@ public class IsStringExtensionTests
         Assert.Equal("garbage".IsDate(), "garbage".IsDateTime());
     }
 
+    /// <summary>
+    ///     Double recognition accepts plain numbers and formatted currency while rejecting
+    ///     missing values.
+    /// </summary>
     [Theory]
     [InlineData("3.14", true)]
     [InlineData("$1,234.56", true)]
@@ -57,6 +72,10 @@ public class IsStringExtensionTests
         Assert.Equal(expected, value.IsDouble());
     }
 
+    /// <summary>
+    ///     Email recognition distinguishes mailbox syntax from arbitrary text and missing
+    ///     input.
+    /// </summary>
     [Theory]
     [InlineData("user@example.com", true)]
     [InlineData("not-an-email", false)]
@@ -67,6 +86,9 @@ public class IsStringExtensionTests
         Assert.Equal(expected, value.IsEmailAddress());
     }
 
+    /// <summary>
+    ///     GUID recognition requires a parseable value and rejects empty or absent input.
+    /// </summary>
     [Theory]
     [InlineData("3fa85f64-5717-4562-b3fc-2c963f66afa6", true)]
     [InlineData("not-a-guid", false)]
@@ -77,6 +99,9 @@ public class IsStringExtensionTests
         Assert.Equal(expected, value.IsGuid());
     }
 
+    /// <summary>
+    ///     Integer recognition accepts signed numbers and rejects fractions.
+    /// </summary>
     [Theory]
     [InlineData("42", true)]
     [InlineData("-7", true)]
@@ -88,6 +113,9 @@ public class IsStringExtensionTests
         Assert.Equal(expected, value.IsInt());
     }
 
+    /// <summary>
+    ///     The money alias agrees with double recognition for currency and invalid text.
+    /// </summary>
     [Fact]
     public void IsMoneyDelegatesToIsDouble()
     {

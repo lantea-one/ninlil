@@ -22,6 +22,10 @@ namespace Ninlil.Dhcp.Server.Ra.Tests;
 /// </summary>
 public sealed class Icmpv6RaListenerBindFailureTests
 {
+    /// <summary>
+    ///     Keeps hosted-service startup callable when raw socket access is denied and exposes the
+    ///     bind failure both as state and as one error.
+    /// </summary>
     [Fact]
     public async Task HostedServiceStart_WithoutPermissionForARawSocket_LogsOneErrorAndDoesNotThrow()
     {

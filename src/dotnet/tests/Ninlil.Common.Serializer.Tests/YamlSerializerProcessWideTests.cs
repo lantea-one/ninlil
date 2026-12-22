@@ -16,8 +16,15 @@ namespace Ninlil.Common.Serializer.Tests;
 [Collection(JsonSerializerProcessWideCollection.Name)]
 public class YamlSerializerProcessWideTests
 {
+    /// <summary>
+    ///     Provides a control payload for round trips while the shared converter registry changes.
+    /// </summary>
     private class Simple
     {
+        /// <summary>
+        ///     Holds the text whose successful round trip confirms that the test converters leave
+        ///     this type alone.
+        /// </summary>
         public string Value { get; set; }
     }
 
@@ -29,11 +36,20 @@ public class YamlSerializerProcessWideTests
     /// <typeparam name="T">The type argument that makes each instantiation distinct.</typeparam>
     private class DummyConverter<T> : IYamlTypeConverter
     {
+        /// <summary>
+        ///     Declines every runtime type so adding this converter cannot affect a round trip.
+        /// </summary>
         public bool Accepts(Type type) => false;
 
+        /// <summary>
+        ///     Rejects reads because the converter exists only to exercise registration.
+        /// </summary>
         public object ReadYaml(IParser parser, Type type, ObjectDeserializer rootDeserializer) =>
             throw new NotSupportedException();
 
+        /// <summary>
+        ///     Rejects writes because the converter exists only to exercise registration.
+        /// </summary>
         public void WriteYaml(
             IEmitter emitter,
             object value,
@@ -42,6 +58,10 @@ public class YamlSerializerProcessWideTests
         ) => throw new NotSupportedException();
     }
 
+    /// <summary>
+    ///     Checks that registering distinct converters while other tasks round-trip YAML causes no
+    ///     exceptions.
+    /// </summary>
     [Fact]
     public async Task AddConverter_WhileOtherThreadsSerialize_ThrowsNothing()
     {

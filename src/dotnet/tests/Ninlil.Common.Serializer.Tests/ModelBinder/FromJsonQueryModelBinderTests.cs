@@ -25,6 +25,9 @@ public class FromJsonQueryModelBinderTests
     /// </summary>
     private class NoOpObjectModelValidator : IObjectModelValidator
     {
+        /// <summary>
+        ///     Lets parsed values reach the binding result without applying validation rules.
+        /// </summary>
         public void Validate(
             ActionContext actionContext,
             ValidationStateDictionary validationState,
@@ -33,8 +36,14 @@ public class FromJsonQueryModelBinderTests
         ) { }
     }
 
+    /// <summary>
+    ///     Provides a property for inspecting the model bound from a JSON query value.
+    /// </summary>
     public class Simple
     {
+        /// <summary>
+        ///     Holds the text parsed from the JSON embedded in the query.
+        /// </summary>
         public string Value { get; set; }
     }
 
@@ -73,6 +82,9 @@ public class FromJsonQueryModelBinderTests
         );
     }
 
+    /// <summary>
+    ///     Checks that a valid JSON query sets a typed model and leaves model state valid.
+    /// </summary>
     [Fact]
     public async Task BindModelAsync_ValidJsonInQuery_BindsSuccessfully()
     {
@@ -90,6 +102,9 @@ public class FromJsonQueryModelBinderTests
         Assert.True(context.ModelState.IsValid);
     }
 
+    /// <summary>
+    ///     Leaves the result unset when the query omits the parameter.
+    /// </summary>
     [Fact]
     public async Task BindModelAsync_MissingQueryValue_LeavesResultUnset()
     {
@@ -100,6 +115,9 @@ public class FromJsonQueryModelBinderTests
         Assert.False(context.Result.IsModelSet);
     }
 
+    /// <summary>
+    ///     Checks that malformed JSON marks the parameter named model as invalid.
+    /// </summary>
     [Fact]
     public async Task BindModelAsync_MalformedJson_AddsModelError()
     {

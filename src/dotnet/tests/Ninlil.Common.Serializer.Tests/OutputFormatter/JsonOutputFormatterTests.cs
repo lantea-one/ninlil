@@ -14,8 +14,14 @@ namespace Ninlil.Common.Serializer.Tests.OutputFormatter;
 /// </summary>
 public class JsonOutputFormatterTests
 {
+    /// <summary>
+    ///     Provides a PascalCase property to expose the response formatter's web naming policy.
+    /// </summary>
     public class Simple
     {
+        /// <summary>
+        ///     Holds the response text written under the policy-selected property name.
+        /// </summary>
         public string Value { get; set; }
     }
 
@@ -42,6 +48,10 @@ public class JsonOutputFormatterTests
         return (httpContext, new StreamReader(responseBody, Encoding.UTF8).ReadToEnd());
     }
 
+    /// <summary>
+    ///     Checks that the default response naming policy writes a PascalCase member as a camelCase
+    ///     JSON key.
+    /// </summary>
     [Fact]
     public async Task WriteResponseBodyAsync_WritesSerializedJson_CamelCased()
     {
@@ -57,6 +67,10 @@ public class JsonOutputFormatterTests
         Assert.Contains("\"value\":\"x\"", body);
     }
 
+    /// <summary>
+    ///     Checks that the pretty flag adds line breaks to the same payload that compact mode
+    ///     writes on one line.
+    /// </summary>
     [Fact]
     public async Task WriteResponseBodyAsync_PrettyFlag_ProducesIndentedOutput()
     {
@@ -75,6 +89,10 @@ public class JsonOutputFormatterTests
         Assert.Contains("\n", pretty);
     }
 
+    /// <summary>
+    ///     Keeps application/json available when the formatter is constructed with indented
+    ///     serializer options.
+    /// </summary>
     [Fact]
     public void Constructor_FromOptions_DerivesPrettyFromWriteIndented()
     {

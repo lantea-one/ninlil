@@ -13,8 +13,14 @@ namespace Ninlil.Common.Serializer.Tests.InputFormatter;
 /// </summary>
 public class YamlInputFormatterTests
 {
+    /// <summary>
+    ///     Gives the YAML formatter a model to populate from an in-memory request body.
+    /// </summary>
     public class Simple
     {
+        /// <summary>
+        ///     Holds the text read from the YAML mapping.
+        /// </summary>
         public string Value { get; set; }
     }
 
@@ -37,6 +43,9 @@ public class YamlInputFormatterTests
         );
     }
 
+    /// <summary>
+    ///     Checks that a UTF-8 YAML mapping produces a typed model without a formatter error.
+    /// </summary>
     [Fact]
     public async Task ReadRequestBodyAsync_ValidYaml_ReturnsDeserializedValue()
     {
@@ -52,6 +61,9 @@ public class YamlInputFormatterTests
         Assert.Equal("x", simple.Value);
     }
 
+    /// <summary>
+    ///     Keeps the model unset when the request declares an empty body.
+    /// </summary>
     [Fact]
     public async Task ReadRequestBodyAsync_EmptyContentLength_ReturnsNoValue()
     {

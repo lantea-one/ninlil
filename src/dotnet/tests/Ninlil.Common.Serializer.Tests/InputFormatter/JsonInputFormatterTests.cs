@@ -15,8 +15,14 @@ namespace Ninlil.Common.Serializer.Tests.InputFormatter;
 /// </summary>
 public class JsonInputFormatterTests
 {
+    /// <summary>
+    ///     Gives the formatter a text property to populate from an in-memory request body.
+    /// </summary>
     public class Simple
     {
+        /// <summary>
+        ///     Holds the value obtained through the formatter's configured property matching.
+        /// </summary>
         public string Value { get; set; }
     }
 
@@ -39,6 +45,9 @@ public class JsonInputFormatterTests
         );
     }
 
+    /// <summary>
+    ///     Checks that a UTF-8 JSON request produces a typed model without a formatter error.
+    /// </summary>
     [Fact]
     public async Task ReadRequestBodyAsync_ValidJson_ReturnsDeserializedValue()
     {
@@ -54,6 +63,9 @@ public class JsonInputFormatterTests
         Assert.Equal("x", simple.Value);
     }
 
+    /// <summary>
+    ///     Keeps the model unset when the request declares an empty body.
+    /// </summary>
     [Fact]
     public async Task ReadRequestBodyAsync_EmptyContentLength_ReturnsNoValue()
     {
@@ -67,6 +79,10 @@ public class JsonInputFormatterTests
         Assert.True(result.IsModelSet is false);
     }
 
+    /// <summary>
+    ///     Checks that caller-provided options permit a lowercase JSON key to populate a PascalCase
+    ///     member.
+    /// </summary>
     [Fact]
     public async Task ReadRequestBodyAsync_UsesProvidedOptions()
     {
@@ -89,6 +105,9 @@ public class JsonInputFormatterTests
         Assert.Equal("lowercase-key", simple.Value);
     }
 
+    /// <summary>
+    ///     Keeps both application/json and application/jsonc eligible for formatter selection.
+    /// </summary>
     [Fact]
     public void Constructor_Default_RegistersExpectedMediaTypes()
     {

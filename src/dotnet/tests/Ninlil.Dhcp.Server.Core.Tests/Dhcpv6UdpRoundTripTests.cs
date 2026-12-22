@@ -67,6 +67,10 @@ public sealed class Dhcpv6UdpRoundTripTests : IAsyncLifetime
         await _host.DisposeAsync();
     }
 
+    /// <summary>
+    ///     Loopback datagrams advertise and commit the same IPv6 address and return a Reply to
+    ///     the lease release.
+    /// </summary>
     [Fact]
     public async Task SolicitThenRequest_ThenRelease_AllWorkOverARealSocket()
     {
@@ -153,6 +157,10 @@ public sealed class Dhcpv6UdpRoundTripTests : IAsyncLifetime
         Assert.Equal(Dhcpv6MessageTypeEnum.Reply, releaseReply.MessageType);
     }
 
+    /// <summary>
+    ///     The advertisement datagram encodes this server's address in the DNS option supplied
+    ///     by the matched rule.
+    /// </summary>
     [Fact]
     public async Task Solicit_WithServerAddressTagRuleOption_DeliversThisServersOwnAddressOverARealSocket()
     {

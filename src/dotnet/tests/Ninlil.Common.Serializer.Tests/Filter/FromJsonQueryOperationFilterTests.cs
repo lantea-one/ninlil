@@ -68,6 +68,9 @@ public class FromJsonQueryOperationFilterTests
         return (operation, context);
     }
 
+    /// <summary>
+    ///     Advertises application/json for a query value parsed as a JSON document.
+    /// </summary>
     [Fact]
     public void Apply_ParameterBoundByFromJsonQuery_AddsJsonContentType()
     {
@@ -82,6 +85,9 @@ public class FromJsonQueryOperationFilterTests
         Assert.True(parameter.Content.ContainsKey("application/json"));
     }
 
+    /// <summary>
+    ///     Leaves a parameter without the JSON binder free of JSON content metadata.
+    /// </summary>
     [Fact]
     public void Apply_ParameterNotBoundByFromJsonQuery_LeavesOperationUnchanged()
     {
@@ -96,6 +102,9 @@ public class FromJsonQueryOperationFilterTests
         Assert.False(parameter.Content.ContainsKey("application/json"));
     }
 
+    /// <summary>
+    ///     Accepts an operation with no parameters to rewrite.
+    /// </summary>
     [Fact]
     public void Apply_NoParametersAtAll_DoesNotThrow()
     {
