@@ -16,6 +16,10 @@ namespace Ninlil.Dhcp.Protocol.Dhcpv6.Tests;
 /// </summary>
 public class Dhcpv6ExclusivePortTests
 {
+    /// <summary>
+    ///     Checks that Windows rejects a second IPv6 UDP socket requesting reuse while the DHCPv6
+    ///     listener owns the port.
+    /// </summary>
     [Fact]
     public async Task StartAsync_OnWindows_RefusesAReusingSocketOnTheServerPort()
     {

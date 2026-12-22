@@ -26,6 +26,10 @@ namespace Ninlil.Dhcp.Protocol.Dhcpv6.Tests;
 /// </summary>
 public class Dhcpv6ListenerResilienceTests
 {
+    /// <summary>
+    ///     Checks that a reply with an option longer than the sixteen-bit length field does not
+    ///     prevent a later Advertise.
+    /// </summary>
     [Fact]
     public async Task Request_WhoseReplyHasAnOptionOver65535Bytes_IsDroppedAndTheNextRequestIsAnswered()
     {
@@ -46,6 +50,10 @@ public class Dhcpv6ListenerResilienceTests
         );
     }
 
+    /// <summary>
+    ///     Checks that a failing request handler leaves the listener able to answer the next
+    ///     Solicit over IPv6.
+    /// </summary>
     [Fact]
     public async Task Handler_ThatThrows_DoesNotStopTheListener()
     {
@@ -57,6 +65,10 @@ public class Dhcpv6ListenerResilienceTests
         );
     }
 
+    /// <summary>
+    ///     Checks that an operation cancellation within one request does not stop the listener when
+    ///     shutdown is not requested.
+    /// </summary>
     [Fact]
     public async Task Handler_ThatTimesOutWithoutAStop_DoesNotStopTheListener()
     {
@@ -68,6 +80,9 @@ public class Dhcpv6ListenerResilienceTests
         );
     }
 
+    /// <summary>
+    ///     Checks that dropping a non-DHCP datagram preserves service for the next Solicit.
+    /// </summary>
     [Fact]
     public async Task Datagram_ThatIsNotDhcp_DoesNotStopTheListener()
     {

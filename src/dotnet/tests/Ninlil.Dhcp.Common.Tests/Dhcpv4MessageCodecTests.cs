@@ -38,6 +38,10 @@ public class Dhcpv4MessageCodecTests
         return message;
     }
 
+    /// <summary>
+    ///     Checks that the fixed BOOTP header retains the identifiers and broadcast flag needed to
+    ///     match and deliver a reply.
+    /// </summary>
     [Fact]
     public void RoundTrip_Discover_PreservesFixedHeaderFields()
     {
@@ -58,6 +62,10 @@ public class Dhcpv4MessageCodecTests
         Assert.Equal(original.ClientHardwareAddress, decoded.ClientHardwareAddress);
     }
 
+    /// <summary>
+    ///     Checks that the client message type, requested option order, and hostname survive
+    ///     serialization.
+    /// </summary>
     [Fact]
     public void RoundTrip_Discover_PreservesWellKnownOptions()
     {
@@ -77,6 +85,10 @@ public class Dhcpv4MessageCodecTests
         Assert.Equal("test-host", hostName);
     }
 
+    /// <summary>
+    ///     Checks that an offer retains the assigned address, server identifier, lease duration,
+    ///     subnet, gateways, and DNS servers.
+    /// </summary>
     [Fact]
     public void RoundTrip_Offer_PreservesAddressAndListOptions()
     {
@@ -122,6 +134,10 @@ public class Dhcpv4MessageCodecTests
         );
     }
 
+    /// <summary>
+    ///     Checks that the requested IPv4 address and the complete opaque client identifier
+    ///     round-trip independently.
+    /// </summary>
     [Fact]
     public void RoundTrip_RequestedIpAddressAndClientIdentifier_ArePreserved()
     {
@@ -139,6 +155,10 @@ public class Dhcpv4MessageCodecTests
         Assert.Equal(new byte[] { 0x01, 0x02, 0x11, 0x22, 0x33, 0x44, 0x55 }, clientIdentifier);
     }
 
+    /// <summary>
+    ///     Checks that the wire packet meets the protocol minimum even when it carries no
+    ///     configurable options.
+    /// </summary>
     [Fact]
     public void Write_PadsAMessageWithNoOptionsUpToTheMinimumMessageLength()
     {
@@ -149,6 +169,9 @@ public class Dhcpv4MessageCodecTests
         Assert.True(bytes.Length >= Dhcpv4Constants.MinimumMessageLength);
     }
 
+    /// <summary>
+    ///     Rejects a client hardware address larger than the fixed sixteen-byte BOOTP field.
+    /// </summary>
     [Fact]
     public void Write_HardwareAddressLongerThan16Bytes_Throws()
     {
@@ -157,6 +180,9 @@ public class Dhcpv4MessageCodecTests
         Assert.Throws<ArgumentException>(() => Dhcpv4MessageWriter.Write(message));
     }
 
+    /// <summary>
+    ///     Rejects IPv6 addresses rather than truncating them to fit an IPv4 header field.
+    /// </summary>
     [Fact]
     public void Write_NonIPv4Address_Throws()
     {
@@ -165,6 +191,9 @@ public class Dhcpv4MessageCodecTests
         Assert.Throws<ArgumentException>(() => Dhcpv4MessageWriter.Write(message));
     }
 
+    /// <summary>
+    ///     Checks that a short hardware address excludes the unused bytes in its fixed-width slot.
+    /// </summary>
     [Fact]
     public void Read_ClientHardwareAddress_IsTrimmedToTheHardwareAddressLength()
     {
@@ -181,6 +210,9 @@ public class Dhcpv4MessageCodecTests
         Assert.Equal(message.ClientHardwareAddress, decoded.ClientHardwareAddress);
     }
 
+    /// <summary>
+    ///     Requires a diagnostic and no partially decoded message for an incomplete fixed header.
+    /// </summary>
     [Fact]
     public void TryRead_BufferTooShortForHeader_ReturnsFalseWithAReason()
     {
@@ -197,6 +229,9 @@ public class Dhcpv4MessageCodecTests
         Assert.NotNull(failureReason);
     }
 
+    /// <summary>
+    ///     Requires the DHCP magic cookie before interpreting the options area of a BOOTP packet.
+    /// </summary>
     [Fact]
     public void TryRead_WrongMagicCookie_ReturnsFalseWithAReason()
     {
@@ -211,6 +246,10 @@ public class Dhcpv4MessageCodecTests
         Assert.NotNull(failureReason);
     }
 
+    /// <summary>
+    ///     Checks that a final length-bearing option tag without a length byte fails the packet
+    ///     read.
+    /// </summary>
     [Fact]
     public void TryRead_OptionWithNoLengthByte_ReturnsFalseWithAReason()
     {
@@ -230,6 +269,10 @@ public class Dhcpv4MessageCodecTests
         Assert.NotNull(failureReason);
     }
 
+    /// <summary>
+    ///     Checks that the reader reports an option extending beyond the available payload without
+    ///     returning a message.
+    /// </summary>
     [Fact]
     public void TryRead_OptionLengthRunsPastTheBuffer_ReturnsFalseWithAReason()
     {
@@ -251,6 +294,10 @@ public class Dhcpv4MessageCodecTests
         Assert.NotNull(failureReason);
     }
 
+    /// <summary>
+    ///     Checks that pad bytes and bytes after End leave only the actual Discover option in the
+    ///     decoded collection.
+    /// </summary>
     [Fact]
     public void TryRead_PadBytesBeforeAnOptionAndTrailingPaddingAfterEnd_AreNotExposedAsOptions()
     {
@@ -276,6 +323,10 @@ public class Dhcpv4MessageCodecTests
         Assert.Equal(Dhcpv4MessageTypeEnum.Discover, messageType);
     }
 
+    /// <summary>
+    ///     Checks that the fixed-width BOOTP text fields return the server name and boot file
+    ///     without null padding.
+    /// </summary>
     [Fact]
     public void RoundTrip_ServerHostNameAndBootFileName_AreDecodedUpToTheirNullTerminator()
     {
@@ -292,6 +343,10 @@ public class Dhcpv4MessageCodecTests
         Assert.Equal("pxelinux.0", decoded.BootFileName);
     }
 
+    /// <summary>
+    ///     Checks that both circuit and remote identifiers must fit their one-byte suboption
+    ///     lengths.
+    /// </summary>
     [Fact]
     public void SetRelayAgentInformation_WithA256ByteId_Throws()
     {
@@ -305,6 +360,10 @@ public class Dhcpv4MessageCodecTests
         );
     }
 
+    /// <summary>
+    ///     Checks that relay identifiers and their suboption headers must fit together inside a
+    ///     single DHCPv4 option.
+    /// </summary>
     [Fact]
     public void SetRelayAgentInformation_WithIdsThatOverflowTheOption_Throws()
     {
@@ -316,6 +375,10 @@ public class Dhcpv4MessageCodecTests
         );
     }
 
+    /// <summary>
+    ///     Checks that a relay option carrying the full 255 bytes still returns both suboptions at
+    ///     their exact lengths.
+    /// </summary>
     [Fact]
     public void SetRelayAgentInformation_WithIdsThatExactlyFit_EncodesAndReadsBack()
     {

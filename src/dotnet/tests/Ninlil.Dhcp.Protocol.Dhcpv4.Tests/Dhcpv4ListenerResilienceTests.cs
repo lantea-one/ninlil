@@ -23,6 +23,10 @@ namespace Ninlil.Dhcp.Protocol.Dhcpv4.Tests;
 /// </summary>
 public class Dhcpv4ListenerResilienceTests
 {
+    /// <summary>
+    ///     Checks that the receive loop handles an outbound option larger than the one-byte length
+    ///     field and still answers a later Discover.
+    /// </summary>
     [Fact]
     public async Task Request_WhoseReplyHasAnOptionOver255Bytes_IsDroppedAndTheNextRequestIsAnswered()
     {
@@ -47,6 +51,10 @@ public class Dhcpv4ListenerResilienceTests
         );
     }
 
+    /// <summary>
+    ///     Checks that a handler exception is isolated to its request and the listener still sends
+    ///     the next Offer.
+    /// </summary>
     [Fact]
     public async Task Handler_ThatThrows_DoesNotStopTheListener()
     {
@@ -58,6 +66,10 @@ public class Dhcpv4ListenerResilienceTests
         );
     }
 
+    /// <summary>
+    ///     Checks that a cancellation raised without a listener shutdown leaves it able to receive
+    ///     and answer the next datagram.
+    /// </summary>
     [Fact]
     public async Task Handler_ThatTimesOutWithoutAStop_DoesNotStopTheListener()
     {
@@ -69,6 +81,10 @@ public class Dhcpv4ListenerResilienceTests
         );
     }
 
+    /// <summary>
+    ///     Checks that discarding a malformed datagram leaves the listener ready for a subsequent
+    ///     Discover.
+    /// </summary>
     [Fact]
     public async Task Datagram_ThatIsNotDhcp_DoesNotStopTheListener()
     {

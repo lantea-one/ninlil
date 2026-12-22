@@ -12,6 +12,10 @@ namespace Ninlil.Dhcp.Common.Tests;
 /// </summary>
 public class DhcpOptionCatalogTests
 {
+    /// <summary>
+    ///     Guards catalog coverage for configurable DHCPv4 options beyond the set named by the
+    ///     protocol enum.
+    /// </summary>
     [Fact]
     public void Dhcpv4Catalog_IsNotEmpty_AndExpandsWellBeyondTheOriginalEighteenMemberEnum()
     {
@@ -23,12 +27,19 @@ public class DhcpOptionCatalogTests
         );
     }
 
+    /// <summary>
+    ///     Requires entries so the DHCPv6 catalog can present configurable options.
+    /// </summary>
     [Fact]
     public void Dhcpv6Catalog_IsNotEmpty()
     {
         Assert.NotEmpty(Dhcpv6OptionCatalog.Entries);
     }
 
+    /// <summary>
+    ///     Requires a usable label and description for every option in either catalog.
+    /// </summary>
+    /// <param name="catalog">The complete option catalog for one DHCP protocol.</param>
     [Theory]
     [MemberData(nameof(BothCatalogs))]
     public void EveryEntry_HasANonEmptyNameAndDescription(
@@ -48,6 +59,10 @@ public class DhcpOptionCatalogTests
         }
     }
 
+    /// <summary>
+    ///     Keeps numeric lookup unambiguous by requiring distinct codes within each protocol.
+    /// </summary>
+    /// <param name="catalog">The complete option catalog for one DHCP protocol.</param>
     [Theory]
     [MemberData(nameof(BothCatalogs))]
     public void NoTwoEntries_ShareTheSameCode(IReadOnlyList<DhcpOptionCatalogEntry> catalog)
@@ -57,6 +72,11 @@ public class DhcpOptionCatalogTests
         Assert.Equal(codes.Count, codes.Distinct().Count());
     }
 
+    /// <summary>
+    ///     Limits server-address substitution to options that can represent an address or its text
+    ///     form.
+    /// </summary>
+    /// <param name="catalog">The complete option catalog for one DHCP protocol.</param>
     [Theory]
     [MemberData(nameof(BothCatalogs))]
     public void ServerAddressEligible_IsOnlyEverTrueForAnAddressOrStringTypedOption(
@@ -81,6 +101,10 @@ public class DhcpOptionCatalogTests
         }
     }
 
+    /// <summary>
+    ///     Requires the DHCPv4 catalog to support server-address substitution for at least one
+    ///     option.
+    /// </summary>
     [Fact]
     public void Dhcpv4Catalog_ContainsAtLeastOneGenuineServerAddressEligibleEntry()
     {
@@ -89,18 +113,28 @@ public class DhcpOptionCatalogTests
         Assert.Contains(Dhcpv4OptionCatalog.Entries, entry => entry.IsServerAddressEligible);
     }
 
+    /// <summary>
+    ///     Requires the DHCPv6 catalog to support server-address substitution for at least one
+    ///     option.
+    /// </summary>
     [Fact]
     public void Dhcpv6Catalog_ContainsAtLeastOneGenuineServerAddressEligibleEntry()
     {
         Assert.Contains(Dhcpv6OptionCatalog.Entries, entry => entry.IsServerAddressEligible);
     }
 
+    /// <summary>
+    ///     Keeps catalog codes representable by the DHCPv4 one-byte option tag.
+    /// </summary>
     [Fact]
     public void Dhcpv4Catalog_TagsFall_WithinTheRealByteRange()
     {
         Assert.All(Dhcpv4OptionCatalog.Entries, entry => Assert.InRange(entry.Code, 0, 255));
     }
 
+    /// <summary>
+    ///     Keeps catalog codes representable by the DHCPv6 two-byte option code.
+    /// </summary>
     [Fact]
     public void Dhcpv6Catalog_CodesFall_WithinTheRealUInt16Range()
     {
@@ -114,6 +148,9 @@ public class DhcpOptionCatalogTests
         yield return [Dhcpv6OptionCatalog.Entries];
     }
 
+    /// <summary>
+    ///     Keeps the TFTP server name suitable for inserting the server address as text.
+    /// </summary>
     [Fact]
     public void Dhcpv4Catalog_TftpServerName_IsAServerAddressEligibleString()
     {
@@ -126,6 +163,9 @@ public class DhcpOptionCatalogTests
         Assert.True(entry.IsServerAddressEligible);
     }
 
+    /// <summary>
+    ///     Keeps the TFTP server address option eligible for inserting a sequence of IPv4 octets.
+    /// </summary>
     [Fact]
     public void Dhcpv4Catalog_TftpServerAddress_IsAnEligibleIPv4AddressList()
     {
@@ -138,6 +178,10 @@ public class DhcpOptionCatalogTests
         Assert.True(entry.IsServerAddressEligible);
     }
 
+    /// <summary>
+    ///     Keeps the domain search list distinct from options that can receive the server's IP
+    ///     address.
+    /// </summary>
     [Fact]
     public void Dhcpv6Catalog_DomainSearchList_IsADomainNameList()
     {
@@ -150,6 +194,10 @@ public class DhcpOptionCatalogTests
         Assert.False(entry.IsServerAddressEligible);
     }
 
+    /// <summary>
+    ///     Checks that a string-valued DHCPv4 option receives the UTF-8 bytes of the dotted IPv4
+    ///     address.
+    /// </summary>
     [Fact]
     public void Dhcpv4EncodeServerAddress_ForAStringOption_GivesTheAddressText()
     {
@@ -161,6 +209,11 @@ public class DhcpOptionCatalogTests
         Assert.Equal("192.0.2.1"u8.ToArray(), value);
     }
 
+    /// <summary>
+    ///     Checks that known address options and unclassified tags receive the same four network
+    ///     octets.
+    /// </summary>
+    /// <param name="tag">A DNS server, TFTP server address, or unclassified option tag.</param>
     [Theory]
     [InlineData((byte)6)]
     [InlineData((byte)150)]
@@ -175,6 +228,9 @@ public class DhcpOptionCatalogTests
         Assert.Equal(new byte[] { 192, 0, 2, 1 }, value);
     }
 
+    /// <summary>
+    ///     Checks that an IPv6 DNS server address occupies one sixteen-byte entry.
+    /// </summary>
     [Fact]
     public void Dhcpv6EncodeServerAddress_ForTheDnsOption_GivesSixteenOctets()
     {

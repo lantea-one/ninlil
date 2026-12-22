@@ -34,6 +34,10 @@ public class Dhcpv6MessageCodecTests
         return message;
     }
 
+    /// <summary>
+    ///     Checks that Solicit retains its transaction ID, DUID, requested option order, elapsed
+    ///     time, and Rapid Commit marker.
+    /// </summary>
     [Fact]
     public void RoundTrip_Solicit_PreservesHeaderAndSimpleOptions()
     {
@@ -69,6 +73,10 @@ public class Dhcpv6MessageCodecTests
         Assert.True(decoded.TryGetRapidCommit());
     }
 
+    /// <summary>
+    ///     Checks that Advertise preserves the server DUID, preference, recursive server addresses,
+    ///     and search domains.
+    /// </summary>
     [Fact]
     public void RoundTrip_Advertise_PreservesServerIdentifierPreferenceAndDnsOptions()
     {
@@ -106,6 +114,9 @@ public class Dhcpv6MessageCodecTests
         Assert.Equal(["example.com", "corp.example.com"], domains);
     }
 
+    /// <summary>
+    ///     Checks that a status option retains its numeric code alongside the explanatory text.
+    /// </summary>
     [Fact]
     public void RoundTrip_StatusCode_PreservesCodeAndMessage()
     {
@@ -125,6 +136,10 @@ public class Dhcpv6MessageCodecTests
         Assert.Equal("no addresses left in scope", statusMessage);
     }
 
+    /// <summary>
+    ///     Checks that IA_NA retains its identifier, renewal and rebinding timers, plus the nested
+    ///     address and both lifetimes.
+    /// </summary>
     [Fact]
     public void RoundTrip_IdentityAssociationForNonTemporaryAddresses_PreservesTimersAndNestedAddress()
     {
@@ -173,6 +188,10 @@ public class Dhcpv6MessageCodecTests
         Assert.Equal(TimeSpan.FromSeconds(7200), decodedAssociation.Addresses[0].ValidLifetime);
     }
 
+    /// <summary>
+    ///     Checks that repeated IA_NA options retain distinct association identifiers in packet
+    ///     order.
+    /// </summary>
     [Fact]
     public void RoundTrip_MultipleIdentityAssociationsForNonTemporaryAddresses_AreAllPreserved()
     {
@@ -198,6 +217,10 @@ public class Dhcpv6MessageCodecTests
         Assert.Equal(2u, associations[1].IdentityAssociationId);
     }
 
+    /// <summary>
+    ///     Checks that IA_PD keeps the association identifier and the delegated IPv6 prefix with
+    ///     its prefix length.
+    /// </summary>
     [Fact]
     public void RoundTrip_IdentityAssociationForPrefixDelegation_PreservesPrefixAndLength()
     {
@@ -236,6 +259,10 @@ public class Dhcpv6MessageCodecTests
         Assert.Equal(56, decodedAssociation.Prefixes[0].PrefixLength);
     }
 
+    /// <summary>
+    ///     Checks that the decoder finds the nested IA_TA address immediately after the association
+    ///     identifier.
+    /// </summary>
     [Fact]
     public void RoundTrip_IdentityAssociationForTemporaryAddresses_HasNoRenewalTimers()
     {
@@ -269,6 +296,10 @@ public class Dhcpv6MessageCodecTests
         Assert.Equal(IPAddress.Parse("2001:db8:2::1"), associations[0].Addresses[0].Address);
     }
 
+    /// <summary>
+    ///     Rejects an identifier outside the DHCPv6 transaction field instead of silently
+    ///     discarding high bits.
+    /// </summary>
     [Fact]
     public void Write_TransactionIdLargerThan24Bits_Throws()
     {
@@ -277,6 +308,10 @@ public class Dhcpv6MessageCodecTests
         Assert.Throws<ArgumentException>(() => Dhcpv6MessageWriter.Write(message));
     }
 
+    /// <summary>
+    ///     Keeps Relay-forward packets out of the ordinary DHCPv6 writer because they use a
+    ///     different header layout.
+    /// </summary>
     [Fact]
     public void Write_RelayForwardMessageType_Throws()
     {
@@ -285,6 +320,10 @@ public class Dhcpv6MessageCodecTests
         Assert.Throws<ArgumentException>(() => Dhcpv6MessageWriter.Write(message));
     }
 
+    /// <summary>
+    ///     Requires the ordinary DHCPv6 reader to diagnose a Relay-forward header and return no
+    ///     client message.
+    /// </summary>
     [Fact]
     public void TryRead_RelayForwardMessageType_ReturnsFalseWithAReason()
     {
@@ -297,6 +336,10 @@ public class Dhcpv6MessageCodecTests
         Assert.NotNull(failureReason);
     }
 
+    /// <summary>
+    ///     Checks that an incomplete transaction header leaves the message unset and supplies a
+    ///     diagnostic.
+    /// </summary>
     [Fact]
     public void TryRead_BufferTooShortForHeader_ReturnsFalseWithAReason()
     {
@@ -313,6 +356,9 @@ public class Dhcpv6MessageCodecTests
         Assert.NotNull(failureReason);
     }
 
+    /// <summary>
+    ///     Checks that a partial option header cannot produce a decoded client message.
+    /// </summary>
     [Fact]
     public void TryRead_OptionHeaderRunsPastTheBuffer_ReturnsFalseWithAReason()
     {
@@ -326,6 +372,10 @@ public class Dhcpv6MessageCodecTests
         Assert.NotNull(failureReason);
     }
 
+    /// <summary>
+    ///     Checks that a declared option length extending beyond the packet produces a diagnostic
+    ///     and no message.
+    /// </summary>
     [Fact]
     public void TryRead_OptionLengthRunsPastTheBuffer_ReturnsFalseWithAReason()
     {
@@ -339,6 +389,10 @@ public class Dhcpv6MessageCodecTests
         Assert.NotNull(failureReason);
     }
 
+    /// <summary>
+    ///     Checks that the search-list parser accepts only uncompressed names and exposes no
+    ///     partial list on failure.
+    /// </summary>
     [Fact]
     public void TryGetDomainSearchList_CompressedName_ReturnsFalse()
     {
@@ -351,6 +405,10 @@ public class Dhcpv6MessageCodecTests
         Assert.Null(domains);
     }
 
+    /// <summary>
+    ///     Checks that the root-terminated name reconstructs the full domain and retains the flags
+    ///     that govern DNS updates.
+    /// </summary>
     [Fact]
     public void RoundTrip_ClientFqdn_FullyQualifiedName_PreservesFlagsAndName()
     {
@@ -383,6 +441,9 @@ public class Dhcpv6MessageCodecTests
         Assert.True(isFullyQualified);
     }
 
+    /// <summary>
+    ///     Checks that a label without a DNS root terminator remains relative after decoding.
+    /// </summary>
     [Fact]
     public void RoundTrip_ClientFqdn_PartialName_IsNotFullyQualified()
     {
@@ -414,6 +475,10 @@ public class Dhcpv6MessageCodecTests
         Assert.False(isFullyQualified);
     }
 
+    /// <summary>
+    ///     Distinguishes an empty FQDN name from a complete name while preserving the option's
+    ///     presence.
+    /// </summary>
     [Fact]
     public void RoundTrip_ClientFqdn_EmptyDomainName_DecodesAsNull()
     {
@@ -445,6 +510,13 @@ public class Dhcpv6MessageCodecTests
         Assert.False(isFullyQualified);
     }
 
+    /// <summary>
+    ///     Checks that the codec carries the tested DNS update bits verbatim, including
+    ///     simultaneous set bits.
+    /// </summary>
+    /// <param name="n">Whether the client requests no server DNS updates.</param>
+    /// <param name="o">Whether the server overrides the client's update preference.</param>
+    /// <param name="s">Whether the server performs the AAAA update.</param>
     [Theory]
     [InlineData(false, false, false)]
     [InlineData(false, false, true)]
@@ -480,6 +552,9 @@ public class Dhcpv6MessageCodecTests
         Assert.Equal(s, decodedS);
     }
 
+    /// <summary>
+    ///     Distinguishes a missing FQDN option from a supplied option that contains no name.
+    /// </summary>
     [Fact]
     public void TryGetClientFqdn_OptionAbsent_ReturnsFalse()
     {
@@ -498,6 +573,9 @@ public class Dhcpv6MessageCodecTests
         Assert.False(isFullyQualified);
     }
 
+    /// <summary>
+    ///     Checks that an FQDN option containing a DNS compression pointer returns no decoded name.
+    /// </summary>
     [Fact]
     public void TryGetClientFqdn_CompressedName_ReturnsFalse()
     {
@@ -510,6 +588,9 @@ public class Dhcpv6MessageCodecTests
         Assert.Null(domainName);
     }
 
+    /// <summary>
+    ///     Checks that the decoder fails when a label length exceeds the bytes left in the option.
+    /// </summary>
     [Fact]
     public void TryGetClientFqdn_TruncatedLabel_ReturnsFalse()
     {
@@ -524,6 +605,10 @@ public class Dhcpv6MessageCodecTests
         Assert.Null(domainName);
     }
 
+    /// <summary>
+    ///     Checks that a root terminator must consume the remaining name bytes for the FQDN to be
+    ///     accepted.
+    /// </summary>
     [Fact]
     public void TryGetClientFqdn_TrailingBytesAfterRootLabel_ReturnsFalse()
     {
@@ -539,6 +624,9 @@ public class Dhcpv6MessageCodecTests
         Assert.Null(domainName);
     }
 
+    /// <summary>
+    ///     Checks that multiple User Class strings remain distinct and in wire order.
+    /// </summary>
     [Fact]
     public void UserClass_RoundTrip_PreservesEveryInstanceInOrder()
     {
@@ -549,6 +637,10 @@ public class Dhcpv6MessageCodecTests
         Assert.Equal(["guest", "iot"], userClasses);
     }
 
+    /// <summary>
+    ///     Checks that absence of User Class yields a missing value instead of a decoded
+    ///     collection.
+    /// </summary>
     [Fact]
     public void TryGetUserClasses_OptionAbsent_ReturnsFalse()
     {
@@ -558,6 +650,10 @@ public class Dhcpv6MessageCodecTests
         Assert.Null(userClasses);
     }
 
+    /// <summary>
+    ///     Keeps complete User Class entries from the option while omitting the incomplete final
+    ///     string.
+    /// </summary>
     [Fact]
     public void TryGetUserClasses_TruncatedInstance_StopsAtLastWholeInstance()
     {
@@ -573,6 +669,10 @@ public class Dhcpv6MessageCodecTests
         Assert.Equal(["ok"], userClasses);
     }
 
+    /// <summary>
+    ///     Checks that Vendor Class retains its numeric enterprise namespace and the order of its
+    ///     data strings.
+    /// </summary>
     [Fact]
     public void VendorClass_RoundTrip_PreservesEnterpriseNumberAndEveryInstanceInOrder()
     {
@@ -589,6 +689,10 @@ public class Dhcpv6MessageCodecTests
         Assert.Equal(["PXEClient:Arch:00000", "PXEClient:Arch:00007"], vendorClassData);
     }
 
+    /// <summary>
+    ///     Checks that a complete enterprise number is valid even when no vendor data strings
+    ///     follow it.
+    /// </summary>
     [Fact]
     public void VendorClass_WithNoVendorClassDataInstances_StillReportsTheEnterpriseNumber()
     {
@@ -605,6 +709,9 @@ public class Dhcpv6MessageCodecTests
         Assert.Empty(vendorClassData);
     }
 
+    /// <summary>
+    ///     Keeps the vendor data list unset when the message has no Vendor Class option.
+    /// </summary>
     [Fact]
     public void TryGetVendorClass_OptionAbsent_ReturnsFalse()
     {
@@ -614,6 +721,9 @@ public class Dhcpv6MessageCodecTests
         Assert.Null(vendorClassData);
     }
 
+    /// <summary>
+    ///     Requires four enterprise-number octets before treating the vendor class as present.
+    /// </summary>
     [Fact]
     public void TryGetVendorClass_TooShortForEnterpriseNumber_ReturnsFalse()
     {

@@ -18,6 +18,10 @@ namespace Ninlil.Dhcp.Protocol.Dhcpv4.Tests;
 /// </summary>
 public class Dhcpv4LiveServiceControlTests
 {
+    /// <summary>
+    ///     Checks that live stop removes the listener and suppresses replies until restart restores
+    ///     service on the same UDP port.
+    /// </summary>
     [Fact]
     public async Task Listener_CanBeStoppedAndRestartedLive_OnTheSamePort()
     {
@@ -51,7 +55,7 @@ public class Dhcpv4LiveServiceControlTests
         int serverPort = listener.BoundPort;
         Assert.True(await TrySendDiscoverAndReceiveOfferAsync(client, serverPort));
 
-        // The second cycle must rebind this same port, so the options now name it instead of 0.
+        // Set the port explicitly to verify the second bind reuses the number assigned to the first.
         // The listener reads the option on every start.
         options.ServerPort = serverPort;
 

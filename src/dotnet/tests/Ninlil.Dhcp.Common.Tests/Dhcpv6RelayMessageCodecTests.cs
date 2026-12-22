@@ -43,6 +43,10 @@ public class Dhcpv6RelayMessageCodecTests
         return relayForward;
     }
 
+    /// <summary>
+    ///     Checks that the relay envelope preserves both IPv6 addresses and the interface
+    ///     identifier alongside the original Solicit transaction and DUID.
+    /// </summary>
     [Fact]
     public void RoundTrip_RelayForward_PreservesHeaderAndNestedMessage()
     {
@@ -84,6 +88,10 @@ public class Dhcpv6RelayMessageCodecTests
         Assert.Equal(originalDuid, duid);
     }
 
+    /// <summary>
+    ///     Checks that a nonzero Relay-reply hop count survives encoding and decoding without a
+    ///     reset to zero.
+    /// </summary>
     [Fact]
     public void RoundTrip_RelayReplyWithHopCount_PreservesHopCount()
     {
@@ -117,6 +125,10 @@ public class Dhcpv6RelayMessageCodecTests
         Assert.Equal((byte)3, decoded.HopCount);
     }
 
+    /// <summary>
+    ///     Keeps ordinary DHCPv6 messages out of the relay writer because they require a
+    ///     transaction header.
+    /// </summary>
     [Fact]
     public void Write_OrdinaryMessageType_Throws()
     {
@@ -131,6 +143,9 @@ public class Dhcpv6RelayMessageCodecTests
         Assert.Throws<ArgumentException>(() => Dhcpv6RelayMessageWriter.Write(message));
     }
 
+    /// <summary>
+    ///     Checks that a relay envelope needs an explicit link address before it can be written.
+    /// </summary>
     [Fact]
     public void Write_MissingLinkAddress_Throws()
     {
@@ -144,6 +159,9 @@ public class Dhcpv6RelayMessageCodecTests
         Assert.Throws<ArgumentException>(() => Dhcpv6RelayMessageWriter.Write(message));
     }
 
+    /// <summary>
+    ///     Checks that an IPv4 link address cannot fill the relay header's IPv6 address field.
+    /// </summary>
     [Fact]
     public void Write_Ipv4LinkAddress_Throws()
     {
@@ -158,6 +176,10 @@ public class Dhcpv6RelayMessageCodecTests
         Assert.Throws<ArgumentException>(() => Dhcpv6RelayMessageWriter.Write(message));
     }
 
+    /// <summary>
+    ///     Requires a diagnostic and no partial relay envelope when the address fields do not fit
+    ///     in the packet.
+    /// </summary>
     [Fact]
     public void TryRead_BufferTooShortForHeader_ReturnsFalseWithAReason()
     {
@@ -174,6 +196,10 @@ public class Dhcpv6RelayMessageCodecTests
         Assert.NotNull(failureReason);
     }
 
+    /// <summary>
+    ///     Keeps ordinary client messages out of the relay reader and requires a diagnostic for the
+    ///     header mismatch.
+    /// </summary>
     [Fact]
     public void TryRead_OrdinaryClientServerMessageType_ReturnsFalseWithAReason()
     {
@@ -191,6 +217,10 @@ public class Dhcpv6RelayMessageCodecTests
         Assert.NotNull(failureReason);
     }
 
+    /// <summary>
+    ///     Checks that a relay envelope without its required inner message returns a diagnostic and
+    ///     no decoded relay.
+    /// </summary>
     [Fact]
     public void TryRead_MissingRelayMessageOption_ReturnsFalseWithAReason()
     {
@@ -213,6 +243,10 @@ public class Dhcpv6RelayMessageCodecTests
         Assert.NotNull(failureReason);
     }
 
+    /// <summary>
+    ///     Checks that the reader limits decoding to a single relay hop and rejects a nested relay
+    ///     envelope.
+    /// </summary>
     [Fact]
     public void TryRead_NestedRelayForwardWithinRelayForward_ReturnsFalseWithAReason()
     {
@@ -244,6 +278,10 @@ public class Dhcpv6RelayMessageCodecTests
         Assert.NotNull(failureReason);
     }
 
+    /// <summary>
+    ///     Checks that a missing interface identifier yields no bytes for relay interface
+    ///     selection.
+    /// </summary>
     [Fact]
     public void TryGetInterfaceId_NotSet_ReturnsFalse()
     {
@@ -253,6 +291,10 @@ public class Dhcpv6RelayMessageCodecTests
         Assert.Null(interfaceId);
     }
 
+    /// <summary>
+    ///     Checks that the relay identifier bytes include the enterprise prefix as well as the
+    ///     opaque identifier.
+    /// </summary>
     [Fact]
     public void RemoteId_RoundTrip_PreservesEnterpriseNumberAndRemoteIdTogether()
     {
@@ -267,6 +309,10 @@ public class Dhcpv6RelayMessageCodecTests
         Assert.Equal(remoteId, decodedRemoteId);
     }
 
+    /// <summary>
+    ///     Checks that absence of Remote ID yields no identifier rather than an empty decoded
+    ///     value.
+    /// </summary>
     [Fact]
     public void TryGetRemoteId_NotSet_ReturnsFalse()
     {
@@ -276,6 +322,9 @@ public class Dhcpv6RelayMessageCodecTests
         Assert.Null(remoteId);
     }
 
+    /// <summary>
+    ///     Checks that a Remote ID with fewer than four bytes cannot identify an enterprise.
+    /// </summary>
     [Fact]
     public void TryGetRemoteId_TooShortForEnterpriseNumber_ReturnsFalse()
     {
@@ -288,6 +337,10 @@ public class Dhcpv6RelayMessageCodecTests
         Assert.Null(remoteId);
     }
 
+    /// <summary>
+    ///     Rejects a Remote ID at construction when the bytes cannot hold its required enterprise
+    ///     number.
+    /// </summary>
     [Fact]
     public void SetRemoteId_TooShort_Throws()
     {

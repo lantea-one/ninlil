@@ -16,6 +16,10 @@ namespace Ninlil.Dhcp.Common.Tests;
 /// </summary>
 public class RaMessageCodecTests
 {
+    /// <summary>
+    ///     Checks that an Ethernet link-layer address fits in one solicitation option and
+    ///     round-trips byte for byte.
+    /// </summary>
     [Fact]
     public void RouterSolicitation_RoundTrips_WithSourceLinkLayerAddress()
     {
@@ -36,6 +40,10 @@ public class RaMessageCodecTests
         Assert.Equal(new byte[] { 0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff }, linkLayerAddress);
     }
 
+    /// <summary>
+    ///     Checks that a solicitation with just its fixed fields is valid and contains no
+    ///     link-layer address.
+    /// </summary>
     [Fact]
     public void RouterSolicitation_RoundTrips_WithNoOptionsAtAll()
     {
@@ -55,6 +63,10 @@ public class RaMessageCodecTests
         Assert.False(decoded.TryGetSourceLinkLayerAddress(out _));
     }
 
+    /// <summary>
+    ///     Checks that the current hop limit, both configuration flags, and the three advertised
+    ///     durations retain their values.
+    /// </summary>
     [Fact]
     public void RouterAdvertisement_RoundTrips_EveryFixedFieldAndFlag()
     {
@@ -86,6 +98,10 @@ public class RaMessageCodecTests
         Assert.Equal(TimeSpan.FromSeconds(1), decoded.RetransTimer);
     }
 
+    /// <summary>
+    ///     Checks that a router can advertise no default route and request neither form of DHCPv6
+    ///     configuration.
+    /// </summary>
     [Fact]
     public void RouterAdvertisement_RoundTrips_NotADefaultRouter_WithBothFlagsClear()
     {
@@ -106,6 +122,10 @@ public class RaMessageCodecTests
         Assert.False(decoded.OtherConfiguration);
     }
 
+    /// <summary>
+    ///     Checks that repeated Prefix Information options retain their length, flags, address, and
+    ///     infinite-lifetime marker.
+    /// </summary>
     [Fact]
     public void RouterAdvertisement_RoundTrips_MultiplePrefixInformationOptions()
     {
@@ -162,6 +182,10 @@ public class RaMessageCodecTests
         Assert.Equal(IPAddress.Parse("2001:db8:2000::"), prefixes[1].Prefix);
     }
 
+    /// <summary>
+    ///     Checks that one advertisement can carry the link MTU, multiple recursive DNS addresses
+    ///     with a lifetime, and a link-layer address.
+    /// </summary>
     [Fact]
     public void RouterAdvertisement_RoundTrips_MtuAndRecursiveDnsServerOptions()
     {
@@ -201,6 +225,10 @@ public class RaMessageCodecTests
         Assert.Equal(new byte[] { 0x00, 0x11, 0x22, 0x33, 0x44, 0x55 }, linkLayerAddress);
     }
 
+    /// <summary>
+    ///     Checks that multiple search domains fit the option alignment and retain their order and
+    ///     shared lifetime.
+    /// </summary>
     [Fact]
     public void RouterAdvertisement_RoundTrips_DnsSearchListWithMultipleDomains()
     {
@@ -234,6 +262,10 @@ public class RaMessageCodecTests
         Assert.Equal(["example.com", "sub.example.net"], domainNames);
     }
 
+    /// <summary>
+    ///     Checks that alignment padding after a short search domain does not decode as another
+    ///     domain.
+    /// </summary>
     [Fact]
     public void RouterAdvertisement_RoundTrips_DnsSearchListWithASingleShortDomain()
     {
@@ -261,6 +293,10 @@ public class RaMessageCodecTests
         Assert.Equal(["a.io"], domainNames);
     }
 
+    /// <summary>
+    ///     Checks that search domains, recursive servers, and prefix information can be decoded
+    ///     independently from one advertisement.
+    /// </summary>
     [Fact]
     public void RouterAdvertisement_RoundTrips_DnsSearchListAlongsideRdnssAndPrefixInformation()
     {
@@ -303,6 +339,9 @@ public class RaMessageCodecTests
         Assert.Equal(["homelab.internal"], domains);
     }
 
+    /// <summary>
+    ///     Keeps absence of a DNS Search List distinct from a decoded domain list.
+    /// </summary>
     [Fact]
     public void RouterAdvertisement_WithNoDnsSearchListOption_TryGetDnsSearchListReturnsFalse()
     {
@@ -322,6 +361,9 @@ public class RaMessageCodecTests
         Assert.False(decoded.TryGetDnsSearchList(out _, out _));
     }
 
+    /// <summary>
+    ///     Rejects construction of a DNS Search List with no domain entries.
+    /// </summary>
     [Fact]
     public void SetDnsSearchList_RejectsAnEmptyDomainNameList()
     {
@@ -332,6 +374,9 @@ public class RaMessageCodecTests
         );
     }
 
+    /// <summary>
+    ///     Refuses a 64-octet label before constructing the wire-format search list.
+    /// </summary>
     [Fact]
     public void SetDnsSearchList_RejectsAnOverLongLabel()
     {
@@ -345,6 +390,10 @@ public class RaMessageCodecTests
         );
     }
 
+    /// <summary>
+    ///     Accepts short names and multi-label domains as search-list inputs.
+    /// </summary>
+    /// <param name="domainName">The candidate search suffix supplied to the validator.</param>
     [Theory]
     [InlineData("example.com")]
     [InlineData("sub.domain.example.com")]
@@ -354,6 +403,10 @@ public class RaMessageCodecTests
         Assert.True(RaDnsSearchListOption.IsValidDomainName(domainName));
     }
 
+    /// <summary>
+    ///     Rejects absent, blank, and empty-label inputs before they reach the wire encoder.
+    /// </summary>
+    /// <param name="domainName">The candidate search suffix supplied to the validator.</param>
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
@@ -364,12 +417,19 @@ public class RaMessageCodecTests
         Assert.False(RaDnsSearchListOption.IsValidDomainName(domainName));
     }
 
+    /// <summary>
+    ///     Enforces the DNS label size limit during search-list validation.
+    /// </summary>
     [Fact]
     public void RaDnsSearchListOption_IsValidDomainName_RejectsAnOverLongLabel()
     {
         Assert.False(RaDnsSearchListOption.IsValidDomainName(new string('a', 64) + ".example.com"));
     }
 
+    /// <summary>
+    ///     Checks the default route, an intermediate prefix, and a prefix over 64 bits across all
+    ///     three route encodings.
+    /// </summary>
     [Fact]
     public void RouterAdvertisement_RoundTrips_MultipleRouteInformationOptionsAcrossAllThreeLengthVariants()
     {
@@ -445,6 +505,9 @@ public class RaMessageCodecTests
         Assert.Equal(IPAddress.Parse("2001:db8:6:7::"), routes[2].Prefix);
     }
 
+    /// <summary>
+    ///     Distinguishes a valid advertisement with no Route Information from one carrying a route.
+    /// </summary>
     [Fact]
     public void RouterAdvertisement_WithNoRouteInformationOption_TryGetRouteInformationOptionsReturnsFalse()
     {
@@ -463,6 +526,10 @@ public class RaMessageCodecTests
         Assert.False(decoded.TryGetRouteInformationOptions(out _));
     }
 
+    /// <summary>
+    ///     Checks that a reserved preference invalidates the route while leaving the advertisement
+    ///     readable.
+    /// </summary>
     [Fact]
     public void RouterAdvertisement_WithARouteInformationOptionUsingTheReservedPreferenceValue_SkipsThatOptionOnDecode()
     {
@@ -497,6 +564,10 @@ public class RaMessageCodecTests
         Assert.False(decoded.TryGetRouteInformationOptions(out _));
     }
 
+    /// <summary>
+    ///     Checks that a prefix over 64 bits cannot be decoded from eight prefix octets, while the
+    ///     advertisement remains readable.
+    /// </summary>
     [Fact]
     public void RouterAdvertisement_WithARouteInformationOptionWhosePrefixLengthIsInconsistentWithItsOwnOctetCount_SkipsThatOptionOnDecode()
     {
@@ -528,9 +599,16 @@ public class RaMessageCodecTests
         Assert.False(decoded.TryGetRouteInformationOptions(out _));
     }
 
-    // RFC 4191 Section 2.3: Length is 1, 2 or 3 (0, 8 or 16 prefix octets). Prefix Length above 64
-    // needs Length 3, above 0 needs Length 2 or 3, and 0 allows Length 1, 2 or 3. A longer prefix
-    // field than needed is therefore valid.
+    /// <summary>
+    ///     Accepts every prefix-field size permitted by RFC 4191 Section 2.3, including a field
+    ///     larger than the prefix needs.
+    /// </summary>
+    /// <remarks>
+    ///     RFC 4191 Section 2.3 permits 0, 8 or 16 prefix octets. The field needs enough bits for
+    ///     the prefix and may be longer than required.
+    /// </remarks>
+    /// <param name="prefixOctets">The byte width of the advertised prefix field.</param>
+    /// <param name="prefixLength">The number of significant prefix bits in the route.</param>
     [Theory]
     [InlineData(0, 0)]
     [InlineData(8, 0)]
@@ -574,7 +652,12 @@ public class RaMessageCodecTests
         Assert.Equal(TimeSpan.FromSeconds(60), route.RouteLifetime);
     }
 
-    // RFC 4191 Section 2.3: a prefix length needs a prefix field that can hold it.
+    /// <summary>
+    ///     Omits routes whose declared prefix cannot fit while still decoding the rest of the
+    ///     advertisement.
+    /// </summary>
+    /// <param name="prefixOctets">The advertised field width in bytes.</param>
+    /// <param name="prefixLength">The number of prefix bits the field claims to contain.</param>
     [Theory]
     [InlineData(0, 1)]
     [InlineData(8, 65)]
@@ -603,6 +686,9 @@ public class RaMessageCodecTests
         Assert.False(decoded.TryGetRouteInformationOptions(out _));
     }
 
+    /// <summary>
+    ///     Rejects a route whose prefix extends past the 128 bits of an IPv6 address.
+    /// </summary>
     [Fact]
     public void AddRouteInformation_RejectsAPrefixLengthGreaterThan128()
     {
@@ -619,6 +705,9 @@ public class RaMessageCodecTests
         );
     }
 
+    /// <summary>
+    ///     Requires an IPv6 prefix when constructing Route Information for an advertisement.
+    /// </summary>
     [Fact]
     public void AddRouteInformation_RejectsAnIPv4Prefix()
     {
@@ -635,6 +724,10 @@ public class RaMessageCodecTests
         );
     }
 
+    /// <summary>
+    ///     Rejects the wrong ICMPv6 message type and supplies a diagnostic instead of producing a
+    ///     solicitation.
+    /// </summary>
     [Fact]
     public void TryReadRouterSolicitation_RejectsWrongIcmpv6Type()
     {
@@ -652,6 +745,9 @@ public class RaMessageCodecTests
         Assert.NotNull(failureReason);
     }
 
+    /// <summary>
+    ///     Requires zero in the advertisement's ICMPv6 Code field before returning a message.
+    /// </summary>
     [Fact]
     public void TryReadRouterAdvertisement_RejectsANonZeroIcmpv6Code()
     {
@@ -669,6 +765,9 @@ public class RaMessageCodecTests
         Assert.NotNull(failureReason);
     }
 
+    /// <summary>
+    ///     Returns a diagnostic without decoding an advertisement whose fixed header ends early.
+    /// </summary>
     [Fact]
     public void TryReadRouterAdvertisement_RejectsATruncatedFixedHeader()
     {
@@ -686,6 +785,9 @@ public class RaMessageCodecTests
         Assert.NotNull(failureReason);
     }
 
+    /// <summary>
+    ///     Requires a positive option length so the reader can advance through the advertisement.
+    /// </summary>
     [Fact]
     public void TryReadRouterAdvertisement_RejectsAZeroLengthOption()
     {
@@ -708,6 +810,10 @@ public class RaMessageCodecTests
         Assert.NotNull(failureReason);
     }
 
+    /// <summary>
+    ///     Checks that an option declaring bytes beyond the packet yields a diagnostic and no
+    ///     advertisement.
+    /// </summary>
     [Fact]
     public void TryReadRouterAdvertisement_RejectsAnOptionLengthRunningPastTheEndOfTheMessage()
     {
@@ -729,6 +835,9 @@ public class RaMessageCodecTests
         Assert.NotNull(failureReason);
     }
 
+    /// <summary>
+    ///     Rejects a default-router lifetime outside the unsigned sixteen-bit seconds field.
+    /// </summary>
     [Fact]
     public void WriteRouterAdvertisement_RejectsARouterLifetimeThatDoesNotFitInSixteenBits()
     {

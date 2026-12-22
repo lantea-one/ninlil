@@ -16,6 +16,10 @@ namespace Ninlil.Dhcp.Protocol.Dhcpv4.Tests;
 /// </summary>
 public class Dhcpv4ExclusivePortTests
 {
+    /// <summary>
+    ///     Checks that a Windows listener bound to all IPv4 addresses prevents both a loopback bind
+    ///     and a wildcard bind requesting reuse.
+    /// </summary>
     [Fact]
     public async Task StartAsync_OnWindows_RefusesEverySecondBindOfTheServerPort()
     {
@@ -59,6 +63,10 @@ public class Dhcpv4ExclusivePortTests
         }
     }
 
+    /// <summary>
+    ///     Checks that Windows releases the exclusively bound port when the listener stops so the
+    ///     next instance can use it.
+    /// </summary>
     [Fact]
     public async Task StartAsync_OnWindows_AfterStop_BindsTheSamePortAgain()
     {
