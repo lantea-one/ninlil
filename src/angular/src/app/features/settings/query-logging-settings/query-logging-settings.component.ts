@@ -22,6 +22,7 @@ import { QueryLogPrivacyLevelEnum, QueryLoggingSettingsService } from '../../../
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { IfPermissionDirective } from '../../../shared/if-permission/if-permission.directive';
+import { trackUnsavedSettings } from '../../../shared/unsaved-settings/track-unsaved-settings';
 import {
   changedFields,
   hasChangedFields,
@@ -142,6 +143,9 @@ export class QueryLoggingSettingsComponent implements OnInit {
     );
     return selected?.description ?? this.privacyLevelOptions[0].description;
   }
+
+  /** Reports writable settings edits to the navigation and tab-close prompts. */
+  readonly hasUnsavedSettings = trackUnsavedSettings('querylog:write', this.hasChanges);
 
   ngOnInit(): void {
     void this.loadSettings();

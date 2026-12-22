@@ -5,6 +5,7 @@ import { SETTINGS_TAB_PERMISSIONS } from './features/settings/settings-shell/set
 import { settingsLandingGuard } from './features/settings/settings-shell/settings-landing.guard';
 import { AppShellComponent } from './layout/app-shell/app-shell.component';
 import { ForbiddenComponent } from './layout/forbidden/forbidden.component';
+import { unsavedSettingsGuard } from './shared/unsaved-settings/unsaved-settings.guard';
 
 /**
  * This constant is the app's route table. The public pages (login, forgot and reset password,
@@ -787,6 +788,7 @@ export const routes: Routes = [
           },
           {
             path: 'recursive',
+            canDeactivate: [unsavedSettingsGuard],
             loadComponent: () =>
               import('./features/settings/recursive-settings/recursive-settings.component').then(
                 (m) => m.RecursiveSettingsComponent,
@@ -795,6 +797,7 @@ export const routes: Routes = [
           },
           {
             path: 'transports',
+            canDeactivate: [unsavedSettingsGuard],
             loadComponent: () =>
               import('./features/settings/transport-settings/transport-settings.component').then(
                 (m) => m.TransportSettingsComponent,
@@ -811,6 +814,7 @@ export const routes: Routes = [
           },
           {
             path: 'hygiene',
+            canDeactivate: [unsavedSettingsGuard],
             loadComponent: () =>
               import('./features/settings/hygiene-settings/hygiene-settings.component').then(
                 (m) => m.HygieneSettingsComponent,
@@ -819,6 +823,7 @@ export const routes: Routes = [
           },
           {
             path: 'hosts-files',
+            canDeactivate: [unsavedSettingsGuard],
             loadComponent: () =>
               import('./features/settings/hosts-files-settings/hosts-files-settings.component').then(
                 (m) => m.HostsFilesSettingsComponent,
@@ -875,6 +880,7 @@ export const routes: Routes = [
           },
           {
             path: 'cluster',
+            canDeactivate: [unsavedSettingsGuard],
             loadComponent: () =>
               import('./features/settings/cluster-settings/cluster-settings.component').then(
                 (m) => m.ClusterSettingsComponent,
@@ -915,6 +921,7 @@ export const routes: Routes = [
           },
           {
             path: 'query-logging',
+            canDeactivate: [unsavedSettingsGuard],
             loadComponent: () =>
               import('./features/settings/query-logging-settings/query-logging-settings.component').then(
                 (m) => m.QueryLoggingSettingsComponent,
@@ -947,6 +954,7 @@ export const routes: Routes = [
           },
           {
             path: 'acme',
+            canDeactivate: [unsavedSettingsGuard],
             loadComponent: () =>
               import('./features/settings/acme-settings/acme-settings.component').then(
                 (m) => m.AcmeSettingsComponent,
@@ -963,6 +971,7 @@ export const routes: Routes = [
           },
           {
             path: 'sso',
+            canDeactivate: [unsavedSettingsGuard],
             loadComponent: () =>
               import('./features/settings/sso-settings/sso-settings.component').then(
                 (m) => m.SsoSettingsComponent,
@@ -1067,6 +1076,7 @@ export const routes: Routes = [
           },
           {
             path: 'pipeline',
+            canDeactivate: [unsavedSettingsGuard],
             loadComponent: () =>
               import('./features/settings/dns-pipeline-settings/dns-pipeline-settings.component').then(
                 (m) => m.DnsPipelineSettingsComponent,
@@ -1115,6 +1125,7 @@ export const routes: Routes = [
           },
           {
             path: 'dhcp',
+            canDeactivate: [unsavedSettingsGuard],
             loadComponent: () =>
               import('./features/settings/dhcp-settings/dhcp-settings.component').then(
                 (m) => m.DhcpSettingsComponent,

@@ -40,6 +40,7 @@ import {
   changedFields,
   hasChangedFields,
 } from '../../../shared/settings-patch/changed-fields.util';
+import { trackUnsavedSettings } from '../../../shared/unsaved-settings/track-unsaved-settings';
 import { DnsCacheCardComponent } from '../dns-cache-card/dns-cache-card.component';
 
 /** One root hint server row: a name server's name and its addresses, comma-separated. */
@@ -221,6 +222,9 @@ export class RecursiveSettingsComponent implements OnInit {
     this.form.controls.insecureDomainsText.markAsDirty();
     this.restoreRequested.set(true);
   }
+
+  /** Reports writable settings edits to the navigation and tab-close prompts. */
+  readonly hasUnsavedSettings = trackUnsavedSettings('recursivesettings:write', this.hasChanges);
 
   ngOnInit(): void {
     void this.loadSettings();

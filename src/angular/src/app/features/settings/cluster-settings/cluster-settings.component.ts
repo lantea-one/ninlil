@@ -22,6 +22,7 @@ import { ClusterSettingsService } from '../../../api-client';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { IfPermissionDirective } from '../../../shared/if-permission/if-permission.directive';
+import { trackUnsavedSettings } from '../../../shared/unsaved-settings/track-unsaved-settings';
 import {
   changedFields,
   hasChangedFields,
@@ -103,6 +104,9 @@ export class ClusterSettingsComponent implements OnInit {
 
   /** Whether any field was edited since the last load or save. */
   readonly hasChanges = computed(() => hasChangedFields(this.changes()));
+
+  /** Reports writable settings edits to the navigation and tab-close prompts. */
+  readonly hasUnsavedSettings = trackUnsavedSettings('clustersettings:write', this.hasChanges);
 
   ngOnInit(): void {
     void this.loadSettings();

@@ -1,5 +1,12 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import {
   AbstractControl,
   NonNullableFormBuilder,
@@ -19,7 +26,8 @@ import {
   SpinnerComponent,
   TableDirective,
 } from '@coreui/angular';
-import { firstValueFrom } from 'rxjs';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { firstValueFrom, map } from 'rxjs';
 import {
   HostsFileStatus,
   HostsFilesSettingsDetail,
@@ -28,6 +36,7 @@ import {
 import { AuthService } from '../../../core/auth/auth.service';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';
+import { trackUnsavedSettings } from '../../../shared/unsaved-settings/track-unsaved-settings';
 import {
   changedFields,
   hasChangedFields,
@@ -87,7 +96,7 @@ export class HostsFilesSettingsComponent implements OnInit {
   private readonly api = inject(HostsFilesSettingsService);
   private readonly notification = inject(NotificationService);
   private readonly formBuilder = inject(NonNullableFormBuilder);
-  private baseline: HostsFilesSettingsDetail | null = null;
+  private readonly baseline = signal<HostsFilesSettingsDetail | null>(null);
   private statusRequest = 0;
 
   protected readonly canWrite = inject(AuthService).hasPermission('hostsfilessettings:write');
@@ -110,9 +119,24 @@ export class HostsFilesSettingsComponent implements OnInit {
     pollInterval: ['00:00:30', [validatePollInterval]],
   });
 
+  private readonly formValue = toSignal(
+    this.form.valueChanges.pipe(map(() => this.form.getRawValue())),
+    {
+      initialValue: this.form.getRawValue(),
+    },
+  );
+
+  private readonly hasChanges = computed(() => {
+    const baseline = this.baseline();
+    return baseline !== null && hasChangedFields(changedFields(baseline, this.formValue()));
+  });
+
   get paths() {
     return this.form.controls.paths;
   }
+
+  /** Reports writable settings edits to the navigation and tab-close prompts. */
+  readonly hasUnsavedSettings = trackUnsavedSettings('hostsfilessettings:write', this.hasChanges);
 
   ngOnInit(): void {
     void this.load();
@@ -145,14 +169,15 @@ export class HostsFilesSettingsComponent implements OnInit {
 
   /** PATCHes changed settings and requests status after the save succeeds. */
   async save(): Promise<void> {
-    if (!this.canWrite || this.saving() || !this.baseline) return;
+    const baseline = this.baseline();
+    if (!this.canWrite || this.saving() || !baseline) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
 
     const settings = this.form.getRawValue();
-    const patch = changedFields(this.baseline, settings);
+    const patch = changedFields(baseline, settings);
     if (!hasChangedFields(patch)) return;
 
     this.saving.set(true);
@@ -161,7 +186,7 @@ export class HostsFilesSettingsComponent implements OnInit {
       const result = await firstValueFrom(
         this.api.apiHostsFilesSettingsPatch({ hostsFilesSettingsPatchRequest: patch }),
       );
-      this.baseline = settings;
+      this.baseline.set(settings);
       this.notification.success(result.note ?? 'Hosts file settings saved.');
       await this.refreshStatus();
     } catch (error) {
@@ -201,7 +226,7 @@ export class HostsFilesSettingsComponent implements OnInit {
           this.formBuilder.control(path, [Validators.required, Validators.pattern(ABSOLUTE_PATH)]),
         );
       }
-      this.baseline = this.form.getRawValue();
+      this.baseline.set(this.form.getRawValue());
       this.loaded.set(true);
     } catch (error) {
       this.errorMessage.set(extractErrorMessage(error, 'Could not load hosts file settings.'));

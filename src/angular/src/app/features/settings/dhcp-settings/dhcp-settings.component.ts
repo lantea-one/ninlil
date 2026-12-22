@@ -59,6 +59,7 @@ import {
   splitLines,
   triStateBooleanToSelectValue,
 } from './dhcp-settings.model';
+import { trackUnsavedSettings } from '../../../shared/unsaved-settings/track-unsaved-settings';
 import { IfPermissionDirective } from '../../../shared/if-permission/if-permission.directive';
 
 /**
@@ -376,6 +377,12 @@ export class DhcpSettingsComponent implements OnInit {
   get interfaceOverrides() {
     return this.raForm.controls.interfaceOverrides;
   }
+
+  /** Reports writable settings edits to the navigation and tab-close prompts. */
+  readonly hasUnsavedSettings = trackUnsavedSettings(
+    'dhcpsettings:write',
+    () => this.coreHasChanges() || this.raHasChanges(),
+  );
 
   ngOnInit(): void {
     this.raForm.valueChanges.subscribe(() => this.raPrefixServerError.set(null));

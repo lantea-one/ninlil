@@ -22,6 +22,7 @@ import { HygieneSettingsService } from '../../../api-client';
 import { AuthService } from '../../../core/auth/auth.service';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';
+import { trackUnsavedSettings } from '../../../shared/unsaved-settings/track-unsaved-settings';
 import {
   changedFields,
   hasChangedFields,
@@ -126,6 +127,9 @@ export class HygieneSettingsComponent implements OnInit {
   });
 
   /** Loads the effective settings and enforces read-only access on the controls. */
+  /** Reports writable settings edits to the navigation and tab-close prompts. */
+  readonly hasUnsavedSettings = trackUnsavedSettings('hygienesettings:write', this.hasChanges);
+
   ngOnInit(): void {
     if (!this.canWrite()) this.form.disable();
     void this.load();
