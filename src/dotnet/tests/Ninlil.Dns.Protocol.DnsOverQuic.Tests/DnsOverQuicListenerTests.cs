@@ -46,6 +46,7 @@ public sealed class DnsOverQuicListenerTests : IAsyncLifetime
     private DnsOverQuicOptions _options;
     private string _certificateStatePath;
 
+    /// <summary>Captures the xUnit output sink for reporting platform support.</summary>
     public DnsOverQuicListenerTests(ITestOutputHelper output) => _output = output;
 
     /// <inheritdoc />
@@ -107,6 +108,9 @@ public sealed class DnsOverQuicListenerTests : IAsyncLifetime
         TemporaryFiles.DeleteFile(_certificateStatePath);
     }
 
+    /// <summary>
+    ///     Reads each AXFR response frame in order on the stream that carries the request.
+    /// </summary>
     [Fact]
     public async Task AxfrQuery_IsAnsweredAsARealMultiMessageSequenceOnTheSameStream()
     {
@@ -142,17 +146,19 @@ public sealed class DnsOverQuicListenerTests : IAsyncLifetime
         Assert.Equal((ushort)2, second.Id);
     }
 
+    /// <summary>Reports both QUIC support flags to explain early returns in the suite.</summary>
     [Fact]
     public void QuicSupportIsReported()
     {
-        // Records, rather than asserts, whether QUIC is available; the tests below do nothing
-        // (and pass) when it is not.
         _output.WriteLine(
             $"QuicListener.IsSupported = {QuicListener.IsSupported}, QuicConnection.IsSupported = {QuicConnection.IsSupported}"
         );
         Assert.True(true);
     }
 
+    /// <summary>
+    ///     Exchanges a length-prefixed DNS question and answer on a loopback QUIC stream.
+    /// </summary>
     [Fact]
     public async Task QueryResponseRoundTrip_Succeeds()
     {
@@ -175,6 +181,9 @@ public sealed class DnsOverQuicListenerTests : IAsyncLifetime
         Assert.Equal(DnsResourceRecordTypeEnum.A, response.Answers[0].Type);
     }
 
+    /// <summary>
+    ///     Rejects a nonzero DNS message ID with a connection-level protocol error before answering.
+    /// </summary>
     [Fact]
     public async Task AQueryWithANonZeroMessageId_AbortsTheConnectionWithProtocolErrorAndGetsNoReply()
     {
@@ -197,6 +206,10 @@ public sealed class DnsOverQuicListenerTests : IAsyncLifetime
         Assert.Equal(2, aborted.ApplicationErrorCode);
     }
 
+    /// <summary>
+    ///     Closes the connection with a protocol error when a stream contains an undecodable DNS
+    ///     message.
+    /// </summary>
     [Fact]
     public async Task AMessageThatDoesNotDecode_ClosesTheConnectionWithProtocolError()
     {
@@ -222,6 +235,9 @@ public sealed class DnsOverQuicListenerTests : IAsyncLifetime
         Assert.Equal(2, aborted.ApplicationErrorCode);
     }
 
+    /// <summary>
+    ///     Applies the zero message ID requirement to zone transfers before the transfer can proceed.
+    /// </summary>
     [Fact]
     public async Task AZoneTransferQueryWithANonZeroMessageId_AbortsTheConnectionAndIsNotTransferred()
     {
@@ -249,6 +265,9 @@ public sealed class DnsOverQuicListenerTests : IAsyncLifetime
         Assert.Equal(2, aborted.ApplicationErrorCode);
     }
 
+    /// <summary>
+    ///     Keeps the required zero message ID in the DNS answer as well as the query.
+    /// </summary>
     [Fact]
     public async Task AQueryWithMessageIdZero_IsAnsweredWithMessageIdZero()
     {
@@ -266,6 +285,7 @@ public sealed class DnsOverQuicListenerTests : IAsyncLifetime
         Assert.Single(response.Answers);
     }
 
+    /// <summary>Serves a new connection after the first client disconnects.</summary>
     [Fact]
     public async Task SecondIndependentConnection_AfterFirstCloses_IsStillServed()
     {
@@ -291,6 +311,10 @@ public sealed class DnsOverQuicListenerTests : IAsyncLifetime
         Assert.Equal(DnsName.Parse("second.example.com"), response.Questions[0].Name);
     }
 
+    /// <summary>
+    ///     Returns each answer on its corresponding stream when a client sends several simultaneous
+    ///     queries.
+    /// </summary>
     [Fact]
     public async Task MultipleConcurrentStreamsOnOneConnection_AreAllAnswered()
     {
@@ -317,6 +341,9 @@ public sealed class DnsOverQuicListenerTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Accepts a correctly negotiated connection after a client offers an incompatible ALPN.
+    /// </summary>
     [Fact]
     public async Task AClientWithTheWrongAlpn_DoesNotStopTheListenerServingTheNextClient()
     {
@@ -354,6 +381,9 @@ public sealed class DnsOverQuicListenerTests : IAsyncLifetime
         Assert.True(_listener.IsListening);
     }
 
+    /// <summary>
+    ///     Keeps accepting connections after repeated failures during TLS negotiation.
+    /// </summary>
     [Fact]
     public async Task TheAcceptLoop_SurvivesFailedHandshakesAndKeepsAccepting()
     {
@@ -392,6 +422,9 @@ public sealed class DnsOverQuicListenerTests : IAsyncLifetime
         await loop.WaitAsync(TimeSpan.FromSeconds(5));
     }
 
+    /// <summary>
+    ///     Closes a connection above the configured connection limit with the excessive load error.
+    /// </summary>
     [Fact]
     public async Task AConnectionOverMaxConcurrentConnections_IsClosedWithExcessiveLoad()
     {
@@ -437,6 +470,7 @@ public sealed class DnsOverQuicListenerTests : IAsyncLifetime
         }
     }
 
+    /// <summary>Resets a stream that sends no request before the read deadline.</summary>
     [Fact]
     public async Task AStreamThatNeverSendsItsQuery_IsResetAfterTheIdleTimeout()
     {
@@ -482,6 +516,9 @@ public sealed class DnsOverQuicListenerTests : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    ///     Resets a stream with internal error when the DNS pipeline drops its query.
+    /// </summary>
     [Fact]
     public async Task AQueryThePipelineDrops_ResetsItsStreamWithInternalError()
     {
@@ -507,6 +544,9 @@ public sealed class DnsOverQuicListenerTests : IAsyncLifetime
         await using QuicStream next = await OpenAnsweredStreamAsync(connection);
     }
 
+    /// <summary>
+    ///     Confines the configured listener to loopback even if another local address can be reached.
+    /// </summary>
     [Fact]
     public async Task ListenAddresses_LoopbackOnly_AnswersThereButNotOnAnotherLocalAddress()
     {
@@ -538,6 +578,9 @@ public sealed class DnsOverQuicListenerTests : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    ///     Reports an unassigned address while continuing to serve the addresses it binds.
+    /// </summary>
     [Fact]
     public async Task ListenAddresses_ABadAddress_IsLoggedAndReportedWhileTheOthersAnswer()
     {
@@ -575,6 +618,9 @@ public sealed class DnsOverQuicListenerTests : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    ///     Logs an occupied wildcard port, reports the failed bind and keeps the service running.
+    /// </summary>
     [Fact]
     public async Task NoListenAddresses_WhenThePortIsTaken_LogsAnErrorReportsNotListeningAndKeepsRunning()
     {
@@ -966,10 +1012,13 @@ public sealed class DnsOverQuicListenerTests : IAsyncLifetime
     /// <summary>
     ///     This class is a fake query dispatcher in place of the resolvers, which other test
     ///     projects cover. It answers every query with a fixed A record, so these tests exercise
-    ///     only the QUIC transport.
+    ///     the QUIC transport, and can throw to drive the pipeline’s drop path.
     /// </summary>
     private sealed class EchoingDispatcher : IDnsQueryDispatcher
     {
+        /// <summary>
+        ///     Returns the fixture address or fails dispatch when the question is under the drop name.
+        /// </summary>
         public ValueTask<DnsMessage> DispatchAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default
@@ -1012,6 +1061,9 @@ public sealed class DnsOverQuicListenerTests : IAsyncLifetime
     /// </summary>
     private sealed class FakeZoneTransferService : IZoneTransferService
     {
+        /// <summary>
+        ///     Yields two ordered messages to exercise multi-frame transfer on a single stream.
+        /// </summary>
         public async IAsyncEnumerable<DnsMessage> CreateAxfrResponseAsync(
             DnsQueryContext context,
             [System.Runtime.CompilerServices.EnumeratorCancellation]
@@ -1023,6 +1075,7 @@ public sealed class DnsOverQuicListenerTests : IAsyncLifetime
             yield return new DnsMessage { Id = 2, IsResponse = true };
         }
 
+        /// <summary>Uses the same two-message sequence for incremental queries.</summary>
         public IAsyncEnumerable<DnsMessage> CreateIxfrResponseAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default

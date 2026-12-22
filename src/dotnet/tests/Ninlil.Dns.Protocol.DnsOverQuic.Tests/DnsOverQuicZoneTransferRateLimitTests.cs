@@ -38,6 +38,10 @@ public sealed class DnsOverQuicZoneTransferRateLimitTests
     /// <summary>The DOQ_EXCESSIVE_LOAD error code (RFC 9250 §4.3).</summary>
     private const long DoqExcessiveLoad = 0x4;
 
+    /// <summary>
+    ///     Checks that a denied AXFR resets its stream with excessive load and publishes no answered
+    ///     event.
+    /// </summary>
     [Fact]
     public async Task AnAxfrBeyondTheRateLimit_ResetsTheStreamWithExcessiveLoadAndNoQueryLogEntry()
     {
@@ -73,6 +77,9 @@ public sealed class DnsOverQuicZoneTransferRateLimitTests
         Assert.Single(publisher.Events);
     }
 
+    /// <summary>
+    ///     Checks that a subnet drop resets the stream without invoking the transfer service.
+    /// </summary>
     [Fact]
     public async Task AnAxfrTheSubnetLimitDrops_ResetsTheStreamAndDoesNotCallTheTransferService()
     {
@@ -98,6 +105,9 @@ public sealed class DnsOverQuicZoneTransferRateLimitTests
         Assert.Empty(publisher.Events);
     }
 
+    /// <summary>
+    ///     Checks that an admitted AXFR returns data and publishes one QUIC answered event.
+    /// </summary>
     [Fact]
     public async Task AnAxfrWithinTheRateLimit_IsServedAndPublishesOneAnsweredEventForQuic()
     {
@@ -258,6 +268,9 @@ public sealed class DnsOverQuicZoneTransferRateLimitTests
             return host;
         }
 
+        /// <summary>
+        ///     Negotiates the DoQ application protocol with the fixture listener on loopback.
+        /// </summary>
         public async Task<QuicConnection> ConnectAsync() =>
             await QuicConnection.ConnectAsync(
                 new QuicClientConnectionOptions
@@ -274,6 +287,9 @@ public sealed class DnsOverQuicZoneTransferRateLimitTests
                 }
             );
 
+        /// <summary>
+        ///     Stops the listener and query pipeline and removes the fixture certificate state.
+        /// </summary>
         public async ValueTask DisposeAsync()
         {
             await _listener.StopAsync(CancellationToken.None);
@@ -293,11 +309,15 @@ public sealed class DnsOverQuicZoneTransferRateLimitTests
     {
         private int _used;
 
+        /// <summary>Admits only the configured number of requests across calls.</summary>
         public ValueTask<bool> TryAcquireAsync(
             IPAddress remoteAddress,
             CancellationToken stoppingToken = default
         ) => ValueTask.FromResult(Interlocked.Increment(ref _used) <= permitted);
 
+        /// <summary>
+        ///     Returns the configured subnet decision independently of the per-client allowance.
+        /// </summary>
         public ValueTask<DnsSubnetRateLimitDecisionEnum> CheckSubnetLimitAsync(
             IPAddress remoteAddress,
             bool isUdp,
@@ -312,8 +332,12 @@ public sealed class DnsOverQuicZoneTransferRateLimitTests
     {
         private int _calls;
 
+        /// <summary>Reports how many transfers the listener starts.</summary>
         public int Calls => Volatile.Read(ref _calls);
 
+        /// <summary>
+        ///     Counts the transfer and yields two ordered DNS messages for the client to read.
+        /// </summary>
         public async IAsyncEnumerable<DnsMessage> CreateAxfrResponseAsync(
             DnsQueryContext context,
             [EnumeratorCancellation] CancellationToken stoppingToken = default
@@ -335,6 +359,9 @@ public sealed class DnsOverQuicZoneTransferRateLimitTests
             };
         }
 
+        /// <summary>
+        ///     Uses the same counted two-message response for an incremental transfer.
+        /// </summary>
         public IAsyncEnumerable<DnsMessage> CreateIxfrResponseAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default
@@ -348,6 +375,7 @@ public sealed class DnsOverQuicZoneTransferRateLimitTests
     {
         private readonly List<DnsQueryAnsweredEvent> _events = [];
 
+        /// <summary>Returns a snapshot of the answered events recorded so far.</summary>
         public IReadOnlyList<DnsQueryAnsweredEvent> Events
         {
             get
@@ -357,6 +385,7 @@ public sealed class DnsOverQuicZoneTransferRateLimitTests
             }
         }
 
+        /// <summary>Records an answered event for assertions about query logging.</summary>
         public void Publish(IDnsServerEvent domainEvent)
         {
             if (domainEvent is DnsQueryAnsweredEvent answered)
@@ -368,6 +397,7 @@ public sealed class DnsOverQuicZoneTransferRateLimitTests
     /// <summary>This publisher discards every event; the pipeline needs one and queries are not sent.</summary>
     private sealed class SilentPublisher : IDnsServerEventPublisher
     {
+        /// <summary>Ignores events raised while starting or building the test pipeline.</summary>
         public void Publish(IDnsServerEvent domainEvent) { }
     }
 }

@@ -138,6 +138,9 @@ public sealed class DnsOverTlsListenerTests : IAsyncLifetime
             .BuildServiceProvider()
             .GetRequiredService<IServiceScopeFactory>();
 
+    /// <summary>
+    ///     Reads both AXFR reply messages in order over the connection carrying the request.
+    /// </summary>
     [Fact]
     public async Task AnAxfrQuery_IsAnsweredAsARealMultiMessageSequenceOverTheSameTlsConnection()
     {
@@ -199,6 +202,9 @@ public sealed class DnsOverTlsListenerTests : IAsyncLifetime
             },
         };
 
+    /// <summary>
+    ///     Verifies the DNS response after negotiating TLS with the loopback listener.
+    /// </summary>
     [Fact]
     public async Task ARealTlsHandshakeAndQueryResponseRoundTripsCorrectly()
     {
@@ -213,6 +219,10 @@ public sealed class DnsOverTlsListenerTests : IAsyncLifetime
         Assert.Equal(ExpectedAnswer, new IPAddress(response.Answers[0].Data));
     }
 
+    /// <summary>
+    ///     Checks reply IDs and question names when two queries are written before reading either
+    ///     answer.
+    /// </summary>
     [Fact]
     public async Task TwoPipelinedQueriesOnOneConnectionAreBothAnsweredCorrectly()
     {
@@ -232,6 +242,7 @@ public sealed class DnsOverTlsListenerTests : IAsyncLifetime
         );
     }
 
+    /// <summary>Checks that the generated certificate presents the localhost subject.</summary>
     [Fact]
     public async Task TheServerPresentsTheSelfSignedCertificateItGeneratedItself()
     {
@@ -255,6 +266,9 @@ public sealed class DnsOverTlsListenerTests : IAsyncLifetime
         Assert.Contains("localhost", remoteCertificate.SubjectName.Name);
     }
 
+    /// <summary>
+    ///     Verifies that the listener can negotiate TLS under the configured TLS 1.2 and 1.3 policy.
+    /// </summary>
     [Fact]
     public async Task RestrictingAllowedProtocolsToTls12AndTls13StillHandshakesSuccessfully()
     {
@@ -317,6 +331,9 @@ public sealed class DnsOverTlsListenerTests : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    ///     Checks that a malformed DNS frame leaves the connection aligned for the next query.
+    /// </summary>
     [Fact]
     public async Task AMalformedMessageIsDiscardedButTheConnectionAndFramingSurvive()
     {
@@ -434,6 +451,9 @@ public sealed class DnsOverTlsListenerTests : IAsyncLifetime
         await pipeline.DisposeAsync();
     }
 
+    /// <summary>
+    ///     Checks that a trusted PROXY v1 header supplies the client address to DNS processing.
+    /// </summary>
     [Fact]
     public async Task AConnectionFromAKnownProxySource_WithAValidV1Header_UsesTheClaimedClientAddress()
     {
@@ -476,6 +496,9 @@ public sealed class DnsOverTlsListenerTests : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    ///     Checks that a trusted PROXY v2 header supplies the client address to DNS processing.
+    /// </summary>
     [Fact]
     public async Task AConnectionFromAKnownProxySource_WithAValidV2Header_UsesTheClaimedClientAddress()
     {
@@ -516,6 +539,7 @@ public sealed class DnsOverTlsListenerTests : IAsyncLifetime
         }
     }
 
+    /// <summary>Checks that the listener ignores claimed proxy addresses from untrusted peers.</summary>
     [Fact]
     public async Task AConnectionFromAnUnknownSource_SendingAForgedProxyHeader_IsNeverInspectedForOne()
     {
@@ -553,6 +577,7 @@ public sealed class DnsOverTlsListenerTests : IAsyncLifetime
         }
     }
 
+    /// <summary>Rejects a malformed header from a peer configured to send PROXY headers.</summary>
     [Fact]
     public async Task AConnectionFromAKnownProxySource_WithAMalformedHeader_IsRejected()
     {
@@ -773,6 +798,9 @@ public sealed class DnsOverTlsListenerTests : IAsyncLifetime
         return await ReadResponseAsync(sslStream);
     }
 
+    /// <summary>
+    ///     Confirms that a loopback-only listener answers solely on the configured address.
+    /// </summary>
     [Fact]
     public async Task ListenAddresses_LoopbackOnly_AnswersThereButNotOnAnotherLocalAddress()
     {
@@ -803,6 +831,9 @@ public sealed class DnsOverTlsListenerTests : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    ///     Records an unassigned address as failed while answering on the bound addresses.
+    /// </summary>
     [Fact]
     public async Task ListenAddresses_ABadAddress_IsLoggedAndReportedWhileTheOthersAnswer()
     {
@@ -845,6 +876,9 @@ public sealed class DnsOverTlsListenerTests : IAsyncLifetime
     /// </summary>
     private sealed class AlwaysAnswerAResolver(IPAddress answer) : IDnsQueryResolver
     {
+        /// <summary>
+        ///     Returns an A record with the fixture address so tests can validate the answer.
+        /// </summary>
         public ValueTask<DnsQueryResolution> TryResolveAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default
@@ -887,6 +921,9 @@ public sealed class DnsOverTlsListenerTests : IAsyncLifetime
         /// </summary>
         public IPAddress LastRemoteAddress { get; private set; }
 
+        /// <summary>
+        ///     Records the client address passed to the resolver and echoes the question in its reply.
+        /// </summary>
         public ValueTask<DnsQueryResolution> TryResolveAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default
@@ -924,6 +961,9 @@ public sealed class DnsOverTlsListenerTests : IAsyncLifetime
     /// </summary>
     private sealed class NoOpEventPublisher : IDnsServerEventPublisher
     {
+        /// <summary>
+        ///     Discards events because these tests inspect replies and connection outcomes.
+        /// </summary>
         public void Publish(IDnsServerEvent domainEvent) { }
     }
 
@@ -934,6 +974,9 @@ public sealed class DnsOverTlsListenerTests : IAsyncLifetime
     /// </summary>
     private sealed class FakeZoneTransferService : IZoneTransferService
     {
+        /// <summary>
+        ///     Returns two ordered messages to check AXFR framing on a single TLS connection.
+        /// </summary>
         public async IAsyncEnumerable<DnsMessage> CreateAxfrResponseAsync(
             DnsQueryContext context,
             [System.Runtime.CompilerServices.EnumeratorCancellation]
@@ -945,6 +988,7 @@ public sealed class DnsOverTlsListenerTests : IAsyncLifetime
             yield return new DnsMessage { Id = 2, IsResponse = true };
         }
 
+        /// <summary>Uses the same two-message sequence for IXFR framing.</summary>
         public IAsyncEnumerable<DnsMessage> CreateIxfrResponseAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default

@@ -44,6 +44,10 @@ public sealed class DnsOverTlsSessionTests
     /// </summary>
     private static readonly TimeSpan StartBound = TimeSpan.FromSeconds(3);
 
+    /// <summary>
+    ///     Checks that a silent peer is closed by the TLS handshake deadline and another peer can still
+    ///     query.
+    /// </summary>
     [Fact]
     public async Task AClientThatNeverSendsAClientHello_IsClosedAtTheHandshakeTimeout_AndOthersAreServed()
     {
@@ -65,6 +69,10 @@ public sealed class DnsOverTlsSessionTests
         Assert.True(stopwatch.Elapsed >= TimeSpan.FromMilliseconds(300));
     }
 
+    /// <summary>
+    ///     Checks that a stalled handshake releases its slot when the server enforces its connection
+    ///     cap.
+    /// </summary>
     [Fact]
     public async Task ATimedOutHandshake_FreesItsConnectionSlot()
     {
@@ -87,6 +95,9 @@ public sealed class DnsOverTlsSessionTests
         Assert.Equal(2, answer.Id);
     }
 
+    /// <summary>
+    ///     Checks that the listener answers every outstanding query on a single TLS connection.
+    /// </summary>
     [Fact]
     public async Task ManyPipelinedQueriesOnOneTlsConnection_AreAllAnswered()
     {
@@ -112,6 +123,10 @@ public sealed class DnsOverTlsSessionTests
         });
     }
 
+    /// <summary>
+    ///     Verifies that a stopped reader triggers the write deadline while other connections still
+    ///     answer.
+    /// </summary>
     [Fact]
     public async Task AClientThatStopsReading_IsCutByTheWriteDeadline_WithoutHurtingOthers()
     {
@@ -136,6 +151,10 @@ public sealed class DnsOverTlsSessionTests
         Assert.True(BulkZoneTransferService.Yielded < BulkZoneTransferService.TotalMessages);
     }
 
+    /// <summary>
+    ///     Verifies that an active transfer can finish even when consecutive messages exceed the idle
+    ///     interval.
+    /// </summary>
     [Fact]
     public async Task AnAxfr_ThatTakesLongerThanTheIdleTimeout_Completes()
     {
@@ -388,6 +407,9 @@ public sealed class DnsOverTlsSessionTests
     /// </summary>
     private sealed class BulkZoneTransferService : IZoneTransferService
     {
+        /// <summary>
+        ///     Defines the transfer length used to fill the TLS socket when the client stops reading.
+        /// </summary>
         public const int TotalMessages = 600;
         private static int _yielded;
 
@@ -403,8 +425,14 @@ public sealed class DnsOverTlsSessionTests
         /// </summary>
         public static TaskCompletionSource TransferEnded { get; set; }
 
+        /// <summary>
+        ///     Reports how many messages the current backpressure fixture has yielded.
+        /// </summary>
         public static int Yielded => Volatile.Read(ref _yielded);
 
+        /// <summary>
+        ///     Produces enough messages to test a blocked write after the client stops reading.
+        /// </summary>
         public async IAsyncEnumerable<DnsMessage> CreateAxfrResponseAsync(
             DnsQueryContext context,
             [EnumeratorCancellation] CancellationToken stoppingToken = default
@@ -444,6 +472,7 @@ public sealed class DnsOverTlsSessionTests
             }
         }
 
+        /// <summary>Reuses the backpressure fixture stream for an incremental transfer.</summary>
         public IAsyncEnumerable<DnsMessage> CreateIxfrResponseAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default
@@ -456,8 +485,14 @@ public sealed class DnsOverTlsSessionTests
     /// </summary>
     private sealed class SlowZoneTransferService : IZoneTransferService
     {
+        /// <summary>
+        ///     Defines how many messages the client must receive despite pauses across idle intervals.
+        /// </summary>
         public const int MessageCount = 3;
 
+        /// <summary>
+        ///     Produces a small transfer with a delay longer than the idle timeout before each message.
+        /// </summary>
         public async IAsyncEnumerable<DnsMessage> CreateAxfrResponseAsync(
             DnsQueryContext context,
             [EnumeratorCancellation] CancellationToken stoppingToken = default
@@ -470,6 +505,7 @@ public sealed class DnsOverTlsSessionTests
             }
         }
 
+        /// <summary>Uses the delayed transfer sequence for incremental queries.</summary>
         public IAsyncEnumerable<DnsMessage> CreateIxfrResponseAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default
@@ -481,6 +517,9 @@ public sealed class DnsOverTlsSessionTests
     /// </summary>
     private sealed class EchoResolver : IDnsQueryResolver
     {
+        /// <summary>
+        ///     Echoes the question and ID in an otherwise empty successful DNS response.
+        /// </summary>
         public ValueTask<DnsQueryResolution> TryResolveAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default
@@ -497,8 +536,12 @@ public sealed class DnsOverTlsSessionTests
             );
     }
 
+    /// <summary>
+    ///     Discards pipeline events so the fixture can focus on TLS timing and connection outcomes.
+    /// </summary>
     private sealed class NoOpEventPublisher : IDnsServerEventPublisher
     {
+        /// <summary>Ignores the supplied event.</summary>
         public void Publish(IDnsServerEvent domainEvent) { }
     }
 
@@ -510,8 +553,13 @@ public sealed class DnsOverTlsSessionTests
         private DnsQueryProcessingPipeline _pipeline;
         private DnsOverTlsListener _listener;
 
+        /// <summary>Identifies the loopback port where the fixture serves DNS over TLS.</summary>
         public int Port { get; private set; }
 
+        /// <summary>
+        ///     Starts a loopback pipeline and listener with the requested transfer service and
+        ///     connection limit.
+        /// </summary>
         public static async Task<Host> StartAsync(
             Type transferService = null,
             int maxConnections = 16
@@ -599,6 +647,7 @@ public sealed class DnsOverTlsSessionTests
             }
         }
 
+        /// <summary>Stops the listener and stops and disposes the test pipeline.</summary>
         public async ValueTask DisposeAsync()
         {
             await _listener.StopAsync(CancellationToken.None);

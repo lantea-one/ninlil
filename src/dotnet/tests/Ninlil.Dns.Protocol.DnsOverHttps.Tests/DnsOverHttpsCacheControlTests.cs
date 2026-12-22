@@ -82,6 +82,10 @@ public sealed class DnsOverHttpsCacheControlTests : IAsyncLifetime
     /// </summary>
     private sealed class CannedResolver : IDnsQueryResolver
     {
+        /// <summary>
+        ///     Returns the answer or DNS error selected by the question name so cache policy can be
+        ///     tested independently.
+        /// </summary>
         public ValueTask<DnsQueryResolution> TryResolveAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default
@@ -149,6 +153,7 @@ public sealed class DnsOverHttpsCacheControlTests : IAsyncLifetime
     /// </summary>
     private sealed class NoOpEventPublisher : IDnsServerEventPublisher
     {
+        /// <summary>Discards events because these tests inspect HTTP cache headers.</summary>
         public void Publish(IDnsServerEvent domainEvent) { }
     }
 
@@ -198,6 +203,10 @@ public sealed class DnsOverHttpsCacheControlTests : IAsyncLifetime
     private Task<HttpResponseMessage> GetAsync(string name) =>
         _client.GetAsync($"?dns={Base64Url.EncodeToString(BuildQuery(name))}");
 
+    /// <summary>
+    ///     Accepts the DNS wire media type with mixed casing or media type parameters.
+    /// </summary>
+    /// <param name="contentType">A DNS media type spelling that must be accepted.</param>
     [Theory]
     [InlineData("application/dns-message; charset=utf-8")]
     [InlineData("Application/DNS-Message")]
@@ -210,6 +219,10 @@ public sealed class DnsOverHttpsCacheControlTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Rejects absent and unrelated media types before interpreting the POST body.
+    /// </summary>
+    /// <param name="contentType">An unsupported media type, or null to omit the header.</param>
     [Theory]
     [InlineData("application/json")]
     [InlineData("application/dns-message-extra")]
@@ -221,6 +234,7 @@ public sealed class DnsOverHttpsCacheControlTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.UnsupportedMediaType, response.StatusCode);
     }
 
+    /// <summary>Bounds private POST caching by the shortest TTL in the answer.</summary>
     [Fact]
     public async Task Post_WithAnswerTtls300And60_CachesPrivatelyForTheSmallest()
     {
@@ -232,6 +246,7 @@ public sealed class DnsOverHttpsCacheControlTests : IAsyncLifetime
         AssertPrivateMaxAge(response, 60);
     }
 
+    /// <summary>Applies the same minimum answer TTL to GET responses.</summary>
     [Fact]
     public async Task Get_WithAnswerTtls300And60_CachesPrivatelyForTheSmallest()
     {
@@ -241,6 +256,9 @@ public sealed class DnsOverHttpsCacheControlTests : IAsyncLifetime
         AssertPrivateMaxAge(response, 60);
     }
 
+    /// <summary>
+    ///     Bounds private caching of a POST name error by the smaller SOA TTL and MINIMUM field.
+    /// </summary>
     [Fact]
     public async Task Post_WithNxDomainAndSoa_CachesForTheSmallerOfSoaTtlAndMinimum()
     {
@@ -252,6 +270,7 @@ public sealed class DnsOverHttpsCacheControlTests : IAsyncLifetime
         AssertPrivateMaxAge(response, 900);
     }
 
+    /// <summary>Applies the SOA negative-cache lifetime to GET name errors.</summary>
     [Fact]
     public async Task Get_WithNxDomainAndSoa_CachesForTheSmallerOfSoaTtlAndMinimum()
     {
@@ -260,6 +279,7 @@ public sealed class DnsOverHttpsCacheControlTests : IAsyncLifetime
         AssertPrivateMaxAge(response, 900);
     }
 
+    /// <summary>Prevents caches from retaining a transient DNS failure returned to POST.</summary>
     [Fact]
     public async Task Post_WithServerFailure_IsNotCached()
     {
@@ -272,6 +292,7 @@ public sealed class DnsOverHttpsCacheControlTests : IAsyncLifetime
         AssertPrivateMaxAge(response, 0);
     }
 
+    /// <summary>Prevents caches from retaining a transient DNS failure returned to GET.</summary>
     [Fact]
     public async Task Get_WithServerFailure_IsNotCached()
     {
@@ -280,6 +301,9 @@ public sealed class DnsOverHttpsCacheControlTests : IAsyncLifetime
         AssertPrivateMaxAge(response, 0);
     }
 
+    /// <summary>
+    ///     Uses the unspecified IPv6 address when ASP.NET cannot identify a remote peer.
+    /// </summary>
     [Fact]
     public void ClientAddressOf_WithNoRemoteAddress_IsTheUnspecifiedIPv6Address()
     {
@@ -289,6 +313,7 @@ public sealed class DnsOverHttpsCacheControlTests : IAsyncLifetime
         Assert.Equal(IPAddress.IPv6None, DnsOverHttpsRequestHandler.ClientAddressOf(context));
     }
 
+    /// <summary>Preserves the remote peer address reported by ASP.NET.</summary>
     [Fact]
     public void ClientAddressOf_WithARemoteAddress_ReturnsIt()
     {

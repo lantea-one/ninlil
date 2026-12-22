@@ -96,6 +96,7 @@ public sealed class ProxyProtocolReaderTests
         return buffer.ToArray();
     }
 
+    /// <summary>Extracts the claimed IPv4 client address from a PROXY v1 TCP4 line.</summary>
     [Fact]
     public async Task V1_ATcp4Line_ParsesTheClaimedSourceAddress()
     {
@@ -110,6 +111,7 @@ public sealed class ProxyProtocolReaderTests
         Assert.Equal(IPAddress.Parse("192.168.0.1"), result.ClaimedSourceAddress);
     }
 
+    /// <summary>Extracts the claimed IPv6 client address from a PROXY v1 TCP6 line.</summary>
     [Fact]
     public async Task V1_ATcp6Line_ParsesTheClaimedSourceAddress()
     {
@@ -124,6 +126,7 @@ public sealed class ProxyProtocolReaderTests
         Assert.Equal(IPAddress.Parse("2001:db8::1"), result.ClaimedSourceAddress);
     }
 
+    /// <summary>Accepts a v1 UNKNOWN header without a replacement client address.</summary>
     [Fact]
     public async Task V1_AnUnknownLine_IsValidButCarriesNoClaimedAddress()
     {
@@ -138,6 +141,7 @@ public sealed class ProxyProtocolReaderTests
         Assert.Null(result.ClaimedSourceAddress);
     }
 
+    /// <summary>Ignores placeholder addresses in an otherwise valid v1 UNKNOWN header.</summary>
     [Fact]
     public async Task V1_AnUnknownLineWithPlaceholderAddresses_IsValidButCarriesNoClaimedAddress()
     {
@@ -154,6 +158,7 @@ public sealed class ProxyProtocolReaderTests
         Assert.Null(result.ClaimedSourceAddress);
     }
 
+    /// <summary>Rejects a v1 line whose address contradicts its declared family.</summary>
     [Fact]
     public async Task V1_AFamilyAddressMismatch_IsRejected()
     {
@@ -168,6 +173,7 @@ public sealed class ProxyProtocolReaderTests
         Assert.False(result.IsValid);
     }
 
+    /// <summary>Rejects text that lacks a valid PROXY v1 header.</summary>
     [Fact]
     public async Task V1_AGarbageLine_IsRejected()
     {
@@ -181,6 +187,7 @@ public sealed class ProxyProtocolReaderTests
         Assert.False(result.IsValid);
     }
 
+    /// <summary>Rejects a v1 header with a port outside the allowed range.</summary>
     [Fact]
     public async Task V1_AnInvalidPortNumber_IsRejected()
     {
@@ -196,6 +203,7 @@ public sealed class ProxyProtocolReaderTests
         Assert.False(result.IsValid);
     }
 
+    /// <summary>Accepts a complete v1 line at the 107-byte limit including its CRLF.</summary>
     [Fact]
     public async Task V1_ALineOf107CharactersWithItsCrlf_IsAccepted()
     {
@@ -213,6 +221,7 @@ public sealed class ProxyProtocolReaderTests
         Assert.True(result.IsValid);
     }
 
+    /// <summary>Rejects a complete v1 line that exceeds the limit by one byte.</summary>
     [Fact]
     public async Task V1_ALineOf108CharactersWithItsCrlf_IsRejected()
     {
@@ -230,6 +239,7 @@ public sealed class ProxyProtocolReaderTests
         Assert.False(result.IsValid);
     }
 
+    /// <summary>Bounds reads when a v1 header never reaches a line terminator.</summary>
     [Fact]
     public async Task V1_ALineWithNoTerminatingCrlfWithinTheDefensiveMaximum_IsRejected()
     {
@@ -244,6 +254,7 @@ public sealed class ProxyProtocolReaderTests
         Assert.False(result.IsValid);
     }
 
+    /// <summary>Rejects a connection that closes before sending any PROXY header bytes.</summary>
     [Fact]
     public async Task ATrulyEmptyConnection_IsRejected()
     {
@@ -255,6 +266,9 @@ public sealed class ProxyProtocolReaderTests
         Assert.False(result.IsValid);
     }
 
+    /// <summary>
+    ///     Extracts the claimed IPv4 client address from a binary TCP4 PROXY header.
+    /// </summary>
     [Fact]
     public async Task V2_ATcp4ProxyHeader_ParsesTheClaimedSourceAddress()
     {
@@ -279,6 +293,9 @@ public sealed class ProxyProtocolReaderTests
         Assert.Equal(IPAddress.Parse("192.0.2.5"), result.ClaimedSourceAddress);
     }
 
+    /// <summary>
+    ///     Extracts the claimed IPv6 client address from a binary TCP6 PROXY header.
+    /// </summary>
     [Fact]
     public async Task V2_ATcp6ProxyHeader_ParsesTheClaimedSourceAddress()
     {
@@ -303,6 +320,9 @@ public sealed class ProxyProtocolReaderTests
         Assert.Equal(IPAddress.Parse("2001:db8::5"), result.ClaimedSourceAddress);
     }
 
+    /// <summary>
+    ///     Extracts the IPv4 source address from a header with trailing TLV bytes.
+    /// </summary>
     [Fact]
     public async Task V2_ATcp4ProxyHeaderWithTrailingTlvBytes_StillParsesCorrectly()
     {
@@ -331,6 +351,7 @@ public sealed class ProxyProtocolReaderTests
         Assert.Equal(IPAddress.Parse("192.0.2.5"), result.ClaimedSourceAddress);
     }
 
+    /// <summary>Accepts a v2 LOCAL command without replacing the socket peer address.</summary>
     [Fact]
     public async Task V2_ALocalCommand_IsValidButCarriesNoClaimedAddress()
     {
@@ -357,6 +378,9 @@ public sealed class ProxyProtocolReaderTests
         Assert.Null(result.ClaimedSourceAddress);
     }
 
+    /// <summary>
+    ///     Accepts the header for an unsupported family without claiming a client address.
+    /// </summary>
     [Fact]
     public async Task V2_AnUnsupportedFamily_IsValidButCarriesNoClaimedAddress()
     {
@@ -372,6 +396,9 @@ public sealed class ProxyProtocolReaderTests
         Assert.Null(result.ClaimedSourceAddress);
     }
 
+    /// <summary>
+    ///     Rejects the PROXY v2 signature when the following version field is unsupported.
+    /// </summary>
     [Fact]
     public async Task V2_AnUnsupportedVersion_IsRejected()
     {
@@ -386,6 +413,7 @@ public sealed class ProxyProtocolReaderTests
         Assert.False(result.IsValid);
     }
 
+    /// <summary>Rejects the connection when the binary signature ends early.</summary>
     [Fact]
     public async Task V2_ATruncatedSignature_IsRejected()
     {
@@ -399,6 +427,9 @@ public sealed class ProxyProtocolReaderTests
         Assert.False(result.IsValid);
     }
 
+    /// <summary>
+    ///     Rejects a declared TCP4 address block without enough bytes for its addresses and ports.
+    /// </summary>
     [Fact]
     public async Task V2_AnAddressBlockTooShortForTcp4_IsRejected()
     {

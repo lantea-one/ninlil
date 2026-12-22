@@ -29,6 +29,10 @@ namespace Ninlil.Dns.Protocol.DnsOverTls.Tests;
 /// </summary>
 public sealed class DnsOverTlsZoneTransferRateLimitTests
 {
+    /// <summary>
+    ///     Checks that exceeding the per-client budget closes the connection without another answer or
+    ///     answered event.
+    /// </summary>
     [Fact]
     public async Task AnAxfrBeyondTheRateLimit_ClosesTheConnectionWithoutAReplyOrAQueryLogEntry()
     {
@@ -56,6 +60,10 @@ public sealed class DnsOverTlsZoneTransferRateLimitTests
         Assert.Single(publisher.Events);
     }
 
+    /// <summary>
+    ///     Checks that a denial logs the client address, requested zone and rate-limit decision at
+    ///     debug level.
+    /// </summary>
     [Fact]
     public async Task ADeniedAxfr_IsLoggedAtDebugWithTheClientTheZoneAndTheDecision()
     {
@@ -81,6 +89,9 @@ public sealed class DnsOverTlsZoneTransferRateLimitTests
         Assert.Contains("token budget exhausted", message);
     }
 
+    /// <summary>
+    ///     Checks that a subnet drop closes the connection without invoking the transfer service.
+    /// </summary>
     [Fact]
     public async Task AnAxfrTheSubnetLimitDrops_ClosesTheConnectionWithoutAReplyOrCallingTheTransferService()
     {
@@ -100,6 +111,10 @@ public sealed class DnsOverTlsZoneTransferRateLimitTests
         Assert.Empty(publisher.Events);
     }
 
+    /// <summary>
+    ///     Checks that an admitted transfer answers the client and publishes exactly one TLS answered
+    ///     event.
+    /// </summary>
     [Fact]
     public async Task AnAxfrWithinTheRateLimit_IsServedAndPublishesOneAnsweredEventForTls()
     {
@@ -232,6 +247,7 @@ public sealed class DnsOverTlsZoneTransferRateLimitTests
             return host;
         }
 
+        /// <summary>Opens a loopback TLS stream and accepts the fixture certificate.</summary>
         public async Task<SslStream> ConnectAsync()
         {
             TcpClient client = new(AddressFamily.InterNetwork);
@@ -245,6 +261,7 @@ public sealed class DnsOverTlsZoneTransferRateLimitTests
             return stream;
         }
 
+        /// <summary>Stops the listener and stops and disposes the test pipeline.</summary>
         public async ValueTask DisposeAsync()
         {
             await _listener.StopAsync(CancellationToken.None);
@@ -262,11 +279,15 @@ public sealed class DnsOverTlsZoneTransferRateLimitTests
     {
         private int _used;
 
+        /// <summary>Admits only the configured number of requests across calls.</summary>
         public ValueTask<bool> TryAcquireAsync(
             IPAddress remoteAddress,
             CancellationToken stoppingToken = default
         ) => ValueTask.FromResult(Interlocked.Increment(ref _used) <= permitted);
 
+        /// <summary>
+        ///     Returns the configured subnet decision separately from the per-client allowance.
+        /// </summary>
         public ValueTask<DnsSubnetRateLimitDecisionEnum> CheckSubnetLimitAsync(
             IPAddress remoteAddress,
             bool isUdp,
@@ -281,8 +302,12 @@ public sealed class DnsOverTlsZoneTransferRateLimitTests
     {
         private int _calls;
 
+        /// <summary>Reports how many transfers the listener starts.</summary>
         public int Calls => Volatile.Read(ref _calls);
 
+        /// <summary>
+        ///     Counts the transfer and yields two ordered messages for the client to read.
+        /// </summary>
         public async IAsyncEnumerable<DnsMessage> CreateAxfrResponseAsync(
             DnsQueryContext context,
             [EnumeratorCancellation] CancellationToken stoppingToken = default
@@ -304,6 +329,9 @@ public sealed class DnsOverTlsZoneTransferRateLimitTests
             };
         }
 
+        /// <summary>
+        ///     Uses the same counted two-message response for an incremental transfer.
+        /// </summary>
         public IAsyncEnumerable<DnsMessage> CreateIxfrResponseAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default
@@ -317,6 +345,7 @@ public sealed class DnsOverTlsZoneTransferRateLimitTests
     {
         private readonly List<DnsQueryAnsweredEvent> _events = [];
 
+        /// <summary>Returns a snapshot of the answered events recorded so far.</summary>
         public IReadOnlyList<DnsQueryAnsweredEvent> Events
         {
             get
@@ -326,6 +355,7 @@ public sealed class DnsOverTlsZoneTransferRateLimitTests
             }
         }
 
+        /// <summary>Records answered events for assertions about query logging.</summary>
         public void Publish(IDnsServerEvent domainEvent)
         {
             if (domainEvent is DnsQueryAnsweredEvent answered)
@@ -337,6 +367,7 @@ public sealed class DnsOverTlsZoneTransferRateLimitTests
     /// <summary>This publisher discards every event; the pipeline needs one and queries are not sent.</summary>
     private sealed class SilentPublisher : IDnsServerEventPublisher
     {
+        /// <summary>Ignores events raised while starting or building the test pipeline.</summary>
         public void Publish(IDnsServerEvent domainEvent) { }
     }
 }

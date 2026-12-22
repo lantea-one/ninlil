@@ -30,6 +30,10 @@ public sealed class DnsOverQuicReplyFramingTests
 {
     private const int Streams = 40;
 
+    /// <summary>
+    ///     Checks that concurrent streams each receive exactly one complete frame for their own
+    ///     question.
+    /// </summary>
     [Fact]
     public async Task ManyConcurrentStreams_EachGetOneExactlyFramedReplyToTheirOwnQuestion()
     {
@@ -160,6 +164,9 @@ public sealed class DnsOverQuicReplyFramingTests
     /// </summary>
     private sealed class AnsweringDispatcher : IDnsQueryDispatcher
     {
+        /// <summary>
+        ///     Echoes question-specific data into the answer so cross-stream replies can be detected.
+        /// </summary>
         public ValueTask<DnsMessage> DispatchAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default
