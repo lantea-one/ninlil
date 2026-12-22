@@ -206,6 +206,7 @@ public class ClusterTsigRequestSignerTests
     [InlineData("name:not-a-number:AAAA")]
     [InlineData("name:1700000000:not-valid-base64!!!")]
     [InlineData(":1700000000:AAAA")]
+    [InlineData("cluster:node:1700000000:QUJD")]
     public void TryParseHeaderValue_WithMalformedInput_ReturnsFalse(string malformed)
     {
         Assert.False(
@@ -222,7 +223,7 @@ public class ClusterTsigRequestSignerTests
     ///     A three-field header parses into a key name, numeric timestamp and decoded bytes.
     /// </summary>
     [Fact]
-    public void TryParseHeaderValue_WithAColonInTheKeyName_StillParsesCorrectly()
+    public void TryParseHeaderValue_WithThreeValidFields_ReturnsTheKeyTimestampAndMac()
     {
         Assert.True(
             ClusterTsigRequestSigner.TryParseHeaderValue(

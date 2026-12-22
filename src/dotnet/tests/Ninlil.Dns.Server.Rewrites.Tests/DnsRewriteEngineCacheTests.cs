@@ -52,7 +52,10 @@ public class DnsRewriteEngineCacheTests
         Assert.Equal("203.0.113.2", await AnswerAsync(fixture.Engine, "second.example.com"));
     }
 
-    /// <summary>Stops returning two cached answers after a change reloads the rule store.</summary>
+    /// <summary>
+    ///     Removing one rule and disabling another clears both cached answers. Re-enabling the
+    ///     stored rule restores only its answer.
+    /// </summary>
     [Fact]
     public async Task TryBuildResponseAsync_ARewriteRemovedOrDisabled_StopsAnsweringAtOnce()
     {
@@ -63,12 +66,17 @@ public class DnsRewriteEngineCacheTests
         Assert.Equal("203.0.113.2", await AnswerAsync(fixture.Engine, "off.example.com"));
 
         fixture.Rewrites.Items.Remove(removed);
-        fixture.Rewrites.Items.Remove(disabled);
         disabled.IsDisabled = true;
         fixture.Changed();
 
         Assert.Null(await AnswerAsync(fixture.Engine, "gone.example.com"));
         Assert.Null(await AnswerAsync(fixture.Engine, "off.example.com"));
+
+        disabled.IsDisabled = false;
+        fixture.Changed();
+
+        Assert.Null(await AnswerAsync(fixture.Engine, "gone.example.com"));
+        Assert.Equal("203.0.113.2", await AnswerAsync(fixture.Engine, "off.example.com"));
     }
 
     /// <summary>
