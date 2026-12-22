@@ -9,7 +9,7 @@ import {
   ClientActivityService,
   ClientsService,
   DnsQueryLogEntryDetail,
-} from '../../../../api-client-legacy';
+} from '../../../../api-client';
 import {
   CoreuiPaginationComponent,
   PageChangeEvent,

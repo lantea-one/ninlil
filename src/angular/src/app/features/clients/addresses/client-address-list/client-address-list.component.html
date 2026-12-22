@@ -41,8 +41,8 @@
     <div class="add-field">
       <label cLabel for="address-protocol">Protocol</label>
       <select cSelect id="address-protocol" formControlName="protocolVersion">
-        <option [value]="InternetProtocolVersionEnum.Ipv4">IPv4 (MAC address)</option>
-        <option [value]="InternetProtocolVersionEnum.Ipv6">IPv6 (DUID)</option>
+        <option [value]="InternetProtocolVersionEnum.IPv4">IPv4 (MAC address)</option>
+        <option [value]="InternetProtocolVersionEnum.IPv6">IPv6 (DUID)</option>
       </select>
     </div>
     <div class="add-field add-action">
@@ -75,7 +75,7 @@
         <td cdk-cell *cdkCellDef="let address">
           <c-badge
             [color]="
-              address.protocolVersion === InternetProtocolVersionEnum.Ipv6 ? 'primary' : 'dark'
+              address.protocolVersion === InternetProtocolVersionEnum.IPv6 ? 'primary' : 'dark'
             "
             >{{ address.protocolVersion }}</c-badge
           >

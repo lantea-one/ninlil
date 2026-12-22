@@ -17,7 +17,7 @@ import {
   FormLabelDirective,
   SpinnerComponent,
 } from '@coreui/angular';
-import { ClientGroupsService } from '../../../api-client-legacy';
+import { ClientGroupsService } from '../../../api-client';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { InstantPauseComponent } from '../../../shared/instant-pause/instant-pause.component';
 import { NotificationService } from '../../../shared/notification/notification.service';
@@ -101,14 +101,12 @@ export class ClientGroupFormComponent implements OnInit {
         await firstValueFrom(
           this.clientGroupsApi.apiClientGroupsIdPut({
             id: this.groupId,
-            clientGroupWriteRequest: request,
+            body: request,
           }),
         );
         this.notification.success('Client group saved.');
       } else {
-        await firstValueFrom(
-          this.clientGroupsApi.apiClientGroupsPost({ clientGroupWriteRequest: request }),
-        );
+        await firstValueFrom(this.clientGroupsApi.apiClientGroupsPost({ body: request }));
         this.notification.success('Client group created.');
       }
 

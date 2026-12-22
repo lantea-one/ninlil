@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { ClientSchedulesService, ClientsService } from '../../../../api-client-legacy';
+import { ClientSchedulesService, ClientsService } from '../../../../api-client';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 import { ClientScheduleListComponent } from './client-schedule-list.component';
 

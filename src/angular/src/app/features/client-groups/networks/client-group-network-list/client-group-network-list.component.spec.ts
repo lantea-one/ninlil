@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { ClientGroupNetworksService, ClientGroupsService } from '../../../../api-client-legacy';
+import { ClientGroupNetworksService, ClientGroupsService } from '../../../../api-client';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 import { ClientGroupNetworkListComponent } from './client-group-network-list.component';
 

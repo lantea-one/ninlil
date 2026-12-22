@@ -18,7 +18,7 @@ import {
   ClientGroupListAssignmentsService,
   FilterListDetail,
   FilterListsService,
-} from '../../../../api-client-legacy';
+} from '../../../../api-client';
 import { extractErrorMessage } from '../../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 import { AuthService } from '../../../../core/auth/auth.service';
@@ -92,7 +92,7 @@ export class ClientGroupListAssignmentFormComponent implements OnInit {
       await firstValueFrom(
         this.listAssignmentsApi.apiClientGroupsGroupIdListAssignmentsPost({
           groupId: this.groupId,
-          clientGroupListAssignmentWriteRequest: this.form.getRawValue(),
+          body: this.form.getRawValue(),
         }),
       );
       this.notification.success('Filter list assigned.');

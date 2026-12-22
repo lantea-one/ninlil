@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { ClientGroupSchedulesService } from '../../../../api-client-legacy';
+import { ClientGroupSchedulesService } from '../../../../api-client';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 import { ClientGroupScheduleFormComponent } from './client-group-schedule-form.component';
 
@@ -90,7 +90,7 @@ describe('ClientGroupScheduleFormComponent', () => {
     expect(schedulesApiSpy.apiClientGroupsGroupIdSchedulesPost).toHaveBeenCalledWith(
       jasmine.objectContaining({
         groupId: 'group-1',
-        clientGroupScheduleWriteRequest: jasmine.objectContaining({
+        body: jasmine.objectContaining({
           daysOfWeek: 'Sunday, Monday, Tuesday, Wednesday, Thursday, Friday, Saturday',
           timeZoneId: 'Europe/London',
         }),

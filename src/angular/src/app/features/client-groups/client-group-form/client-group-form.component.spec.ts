@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ClientGroupsService } from '../../../api-client-legacy';
+import { ClientGroupsService } from '../../../api-client';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { ClientGroupFormComponent } from './client-group-form.component';
 
@@ -82,7 +82,7 @@ describe('ClientGroupFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(clientGroupsApiSpy.apiClientGroupsPost).toHaveBeenCalledWith({
-      clientGroupWriteRequest: { name: 'lan', isDefault: false, isDisabled: false },
+      body: { name: 'lan', isDefault: false, isDisabled: false },
     });
     expect(navigateSpy).toHaveBeenCalledWith(['/client-groups']);
   });
@@ -99,7 +99,7 @@ describe('ClientGroupFormComponent', () => {
 
     expect(clientGroupsApiSpy.apiClientGroupsIdPut).toHaveBeenCalledWith({
       id: 'group-1',
-      clientGroupWriteRequest: { name: 'lan', isDefault: false, isDisabled: false },
+      body: { name: 'lan', isDefault: false, isDisabled: false },
     });
     expect(navigateSpy).toHaveBeenCalledWith(['/client-groups']);
   });

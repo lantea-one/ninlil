@@ -18,10 +18,7 @@ import {
   FormSelectDirective,
   SpinnerComponent,
 } from '@coreui/angular';
-import {
-  ClientGroupSchedulesService,
-  DnsScheduleDayOfWeekEnum,
-} from '../../../../api-client-legacy';
+import { ClientGroupSchedulesService, DnsScheduleDayOfWeekEnum } from '../../../../api-client';
 import { timeZoneOptions } from '../../../../shared/time-zone/time-zone.util';
 import { extractErrorMessage } from '../../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../../shared/notification/notification.service';
@@ -172,7 +169,7 @@ export class ClientGroupScheduleFormComponent implements OnInit {
           this.schedulesApi.apiClientGroupsGroupIdSchedulesIdPut({
             groupId: this.groupId,
             id: this.scheduleId,
-            clientGroupScheduleWriteRequest: request,
+            body: request,
           }),
         );
         this.notification.success('Schedule saved.');
@@ -180,7 +177,7 @@ export class ClientGroupScheduleFormComponent implements OnInit {
         await firstValueFrom(
           this.schedulesApi.apiClientGroupsGroupIdSchedulesPost({
             groupId: this.groupId,
-            clientGroupScheduleWriteRequest: request,
+            body: request,
           }),
         );
         this.notification.success('Schedule added.');

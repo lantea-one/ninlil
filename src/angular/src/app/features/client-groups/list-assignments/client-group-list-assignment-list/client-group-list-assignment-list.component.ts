@@ -15,7 +15,7 @@ import {
   ClientGroupsService,
   FilterListDetail,
   FilterListsService,
-} from '../../../../api-client-legacy';
+} from '../../../../api-client';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,

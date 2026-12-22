@@ -13,7 +13,7 @@ import {
 import { IconDirective } from '@coreui/icons-angular';
 import { firstValueFrom } from 'rxjs';
 import {
-  ApiClientsGetRequestParams,
+  ApiClientsGet$Params,
   ClientAddressDetail,
   ClientDetail,
   ClientGroupDetail,
@@ -24,7 +24,7 @@ import {
   DnsClientPresenceFilterEnum,
   DnsClientSortOrderEnum,
   InternetProtocolVersionEnum,
-} from '../../../api-client-legacy';
+} from '../../../api-client';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
@@ -337,8 +337,8 @@ export class ClientListComponent {
   }
 
   /** This method translates the current filter/ordering/page into `GET /api/clients` parameters. */
-  private buildListRequest(): ApiClientsGetRequestParams {
-    const request: ApiClientsGetRequestParams = {
+  private buildListRequest(): ApiClientsGet$Params {
+    const request: ApiClientsGet$Params = {
       skip: this.pageIndex() * this.pageSize(),
       take: this.pageSize(),
       sort: this.sort(),
@@ -421,8 +421,8 @@ export class ClientListComponent {
           // IPv4 addresses first, then IPv6, each in the order the device gained them.
           const addresses = [...(client.addresses ?? [])].sort(
             (left, right) =>
-              Number(left.protocolVersion === InternetProtocolVersionEnum.Ipv6) -
-              Number(right.protocolVersion === InternetProtocolVersionEnum.Ipv6),
+              Number(left.protocolVersion === InternetProtocolVersionEnum.IPv6) -
+              Number(right.protocolVersion === InternetProtocolVersionEnum.IPv6),
           );
           const hasDisplayName = !!client.displayName;
 

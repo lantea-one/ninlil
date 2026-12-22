@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { ClientSchedulesService } from '../../../../api-client-legacy';
+import { ClientSchedulesService } from '../../../../api-client';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 import { ClientScheduleFormComponent } from './client-schedule-form.component';
 
@@ -86,7 +86,7 @@ describe('ClientScheduleFormComponent', () => {
     expect(schedulesApiSpy.apiClientsClientIdSchedulesPost).toHaveBeenCalledWith(
       jasmine.objectContaining({
         clientId: 'client-1',
-        clientScheduleWriteRequest: jasmine.objectContaining({
+        body: jasmine.objectContaining({
           daysOfWeek: 'Sunday, Monday, Thursday',
           startTime: '21:00',
           endTime: '07:00',

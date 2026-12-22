@@ -27,7 +27,7 @@ import {
   DnsClientDeviceIconEnum,
   DnsClientOriginEnum,
   InternetProtocolVersionEnum,
-} from '../../../api-client-legacy';
+} from '../../../api-client';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { InstantPauseComponent } from '../../../shared/instant-pause/instant-pause.component';
 import { NotificationService } from '../../../shared/notification/notification.service';
@@ -132,7 +132,7 @@ export class ClientFormComponent implements OnInit {
   readonly form = this.formBuilder.group({
     clientIdentifier: ['', [Validators.required, clientIdentifierValidator()]],
     protocolVersion: this.formBuilder.control<InternetProtocolVersionEnum>(
-      InternetProtocolVersionEnum.Ipv4,
+      InternetProtocolVersionEnum.IPv4,
       [Validators.required],
     ),
     displayName: [''],
@@ -169,7 +169,7 @@ export class ClientFormComponent implements OnInit {
         await firstValueFrom(
           this.clientsApi.apiClientsIdPut({
             id: this.clientId,
-            clientWriteRequest: {
+            body: {
               displayName: value.displayName || null,
               clientGroupId: value.clientGroupId || null,
               isDisabled: value.isDisabled,
@@ -183,7 +183,7 @@ export class ClientFormComponent implements OnInit {
       } else {
         await firstValueFrom(
           this.clientsApi.apiClientsPost({
-            clientCreateRequest: {
+            body: {
               clientIdentifier: value.clientIdentifier,
               protocolVersion: value.protocolVersion,
               displayName: value.displayName || null,
@@ -229,7 +229,7 @@ export class ClientFormComponent implements OnInit {
 
       this.form.patchValue({
         clientIdentifier: client.addresses?.[0]?.clientIdentifier ?? '',
-        protocolVersion: client.addresses?.[0]?.protocolVersion ?? InternetProtocolVersionEnum.Ipv4,
+        protocolVersion: client.addresses?.[0]?.protocolVersion ?? InternetProtocolVersionEnum.IPv4,
         displayName: client.displayName ?? '',
         clientGroupId: client.clientGroupId ?? '',
         isDisabled: client.isDisabled ?? false,

@@ -1,8 +1,8 @@
 import {
-  ApiQueryLogGetRequestParams,
+  ApiQueryLogGet$Params,
   DnsQueryLogEntryDetail,
   InternetProtocolVersionEnum,
-} from '../../api-client-legacy';
+} from '../../api-client';
 
 /**
  * This interface is the value of the Query Log page's filter form. Every field is an optional
@@ -32,8 +32,8 @@ export function buildQueryLogSearchParams(
   filters: QueryLogFilterFormValue,
   skip: number,
   take: number,
-): ApiQueryLogGetRequestParams {
-  const params: ApiQueryLogGetRequestParams = { skip, take };
+): ApiQueryLogGet$Params {
+  const params: ApiQueryLogGet$Params = { skip, take };
 
   const clientAddress = filters.clientAddress.trim();
   if (clientAddress.length > 0) params.clientAddress = clientAddress;
@@ -75,5 +75,5 @@ export const EMPTY_QUERY_LOG_FILTERS: QueryLogFilterFormValue = {
  * client by its MAC address, DHCPv6 by its DUID.
  */
 export function clientIdentifierKind(entry: DnsQueryLogEntryDetail): 'MAC' | 'DUID' {
-  return entry.clientProtocolVersion === InternetProtocolVersionEnum.Ipv6 ? 'DUID' : 'MAC';
+  return entry.clientProtocolVersion === InternetProtocolVersionEnum.IPv6 ? 'DUID' : 'MAC';
 }

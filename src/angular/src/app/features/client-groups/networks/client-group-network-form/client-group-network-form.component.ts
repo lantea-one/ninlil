@@ -15,7 +15,7 @@ import {
   FormSelectDirective,
   SpinnerComponent,
 } from '@coreui/angular';
-import { ClientGroupNetworksService } from '../../../../api-client-legacy';
+import { ClientGroupNetworksService } from '../../../../api-client';
 import { extractErrorMessage } from '../../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 
@@ -123,7 +123,7 @@ export class ClientGroupNetworkFormComponent implements OnInit {
           this.networksApi.apiClientGroupsGroupIdNetworksIdPut({
             groupId: this.groupId,
             id: this.networkId,
-            clientGroupNetworkWriteRequest: request,
+            body: request,
           }),
         );
         this.notification.success('Network saved.');
@@ -131,7 +131,7 @@ export class ClientGroupNetworkFormComponent implements OnInit {
         await firstValueFrom(
           this.networksApi.apiClientGroupsGroupIdNetworksPost({
             groupId: this.groupId,
-            clientGroupNetworkWriteRequest: request,
+            body: request,
           }),
         );
         this.notification.success('Network added.');

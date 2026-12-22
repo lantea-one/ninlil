@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { ClientGroupNetworksService } from '../../../../api-client-legacy';
+import { ClientGroupNetworksService } from '../../../../api-client';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 import { ClientGroupNetworkFormComponent } from './client-group-network-form.component';
 
@@ -82,7 +82,7 @@ describe('ClientGroupNetworkFormComponent', () => {
 
     expect(networksApiSpy.apiClientGroupsGroupIdNetworksPost).toHaveBeenCalledWith({
       groupId: 'group-1',
-      clientGroupNetworkWriteRequest: { cidr: '10.0.0.0/8' },
+      body: { cidr: '10.0.0.0/8' },
     });
     expect(navigateSpy).toHaveBeenCalledWith(['/client-groups', 'group-1', 'networks']);
   });
@@ -100,7 +100,7 @@ describe('ClientGroupNetworkFormComponent', () => {
     expect(networksApiSpy.apiClientGroupsGroupIdNetworksIdPut).toHaveBeenCalledWith({
       groupId: 'group-1',
       id: 'network-1',
-      clientGroupNetworkWriteRequest: { cidr: '10.0.0.0/8' },
+      body: { cidr: '10.0.0.0/8' },
     });
     expect(navigateSpy).toHaveBeenCalledWith(['/client-groups', 'group-1', 'networks']);
   });
@@ -136,7 +136,7 @@ describe('ClientGroupNetworkFormComponent', () => {
 
     expect(networksApiSpy.apiClientGroupsGroupIdNetworksPost).toHaveBeenCalledWith({
       groupId: 'group-1',
-      clientGroupNetworkWriteRequest: { clientId: 'laptop-1' },
+      body: { clientId: 'laptop-1' },
     });
   });
 

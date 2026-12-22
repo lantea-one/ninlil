@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { FilterListEntriesService, QueryLogService } from '../../../api-client-legacy';
+import { FilterListEntriesService, QueryLogService } from '../../../api-client';
 import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { QueryLogListComponent } from './query-log-list.component';
@@ -104,7 +104,7 @@ describe('QueryLogListComponent', () => {
     action?.click();
     await flushMicrotasks();
     expect(customEntryPost).toHaveBeenCalledOnceWith({
-      customFilterEntryRequest: { domain: SAMPLE_ENTRY.queriedName, action: 'Block' },
+      body: { domain: SAMPLE_ENTRY.queriedName, action: 'Block' },
     });
     expect(notificationSpy.success).toHaveBeenCalledWith('Rule saved in Custom block.');
   });
@@ -127,7 +127,7 @@ describe('QueryLogListComponent', () => {
     await flushMicrotasks();
     fixture.detectChanges();
     expect(customEntryPost).toHaveBeenCalledOnceWith({
-      customFilterEntryRequest: { domain: SAMPLE_ENTRY.queriedName, action: 'Allow' },
+      body: { domain: SAMPLE_ENTRY.queriedName, action: 'Allow' },
     });
     expect(notificationSpy.success).toHaveBeenCalledWith('Rule saved in Custom allow.');
     expect(page.querySelector('.alert-warning')?.textContent).toContain(

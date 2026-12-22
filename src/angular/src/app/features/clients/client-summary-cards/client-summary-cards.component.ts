@@ -1,6 +1,6 @@
 import { Component, computed, input, output } from '@angular/core';
 import { IconDirective } from '@coreui/icons-angular';
-import { ClientSummaryDetail } from '../../../api-client-legacy';
+import { ClientSummaryDetail } from '../../../api-client';
 import { ClientListFilter } from '../shared/client-list-filter.model';
 
 /** One rendered summary card: which filter it selects, its label, count, icon, and accent color. */

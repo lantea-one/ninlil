@@ -18,7 +18,7 @@ import {
   FormSelectDirective,
   SpinnerComponent,
 } from '@coreui/angular';
-import { ClientSchedulesService, DnsScheduleDayOfWeekEnum } from '../../../../api-client-legacy';
+import { ClientSchedulesService, DnsScheduleDayOfWeekEnum } from '../../../../api-client';
 import { timeZoneOptions } from '../../../../shared/time-zone/time-zone.util';
 import { extractErrorMessage } from '../../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../../shared/notification/notification.service';
@@ -185,7 +185,7 @@ export class ClientScheduleFormComponent implements OnInit {
           this.schedulesApi.apiClientsClientIdSchedulesIdPut({
             clientId: this.clientId,
             id: this.scheduleId,
-            clientScheduleWriteRequest: request,
+            body: request,
           }),
         );
         this.notification.success('Schedule saved.');
@@ -193,7 +193,7 @@ export class ClientScheduleFormComponent implements OnInit {
         await firstValueFrom(
           this.schedulesApi.apiClientsClientIdSchedulesPost({
             clientId: this.clientId,
-            clientScheduleWriteRequest: request,
+            body: request,
           }),
         );
         this.notification.success('Schedule added.');

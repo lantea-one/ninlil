@@ -1,4 +1,4 @@
-import { DnsClientSortOrderEnum } from '../../../api-client-legacy';
+import { DnsClientSortOrderEnum } from '../../../api-client';
 
 /**
  * The quick filters the client list offers, one per summary card: every device, online now,

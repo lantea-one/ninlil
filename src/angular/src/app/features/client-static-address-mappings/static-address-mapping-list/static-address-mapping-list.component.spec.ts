@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
-import { DnsClientStaticAddressMappingsService } from '../../../api-client-legacy';
+import { DnsClientStaticAddressMappingsService } from '../../../api-client';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { StaticAddressMappingListComponent } from './static-address-mapping-list.component';
 
@@ -82,7 +82,7 @@ describe('StaticAddressMappingListComponent', () => {
 
     expect(apiSpy.apiClientStaticAddressMappingsIdPut).toHaveBeenCalledWith({
       id: 'mapping-1',
-      dnsClientStaticAddressMappingWriteRequest: {
+      body: {
         cidr: '10.99.0.42/32',
         clientIdentifier: 'aa:bb:cc:dd:ee:ff',
         protocolVersion: 'IPv4',

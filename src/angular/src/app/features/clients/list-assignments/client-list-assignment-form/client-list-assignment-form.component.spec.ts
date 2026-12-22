@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { ClientListAssignmentsService, FilterListsService } from '../../../../api-client-legacy';
+import { ClientListAssignmentsService, FilterListsService } from '../../../../api-client';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 import { ClientListAssignmentFormComponent } from './client-list-assignment-form.component';
 import { AuthService } from '../../../../core/auth/auth.service';
@@ -114,7 +114,7 @@ describe('ClientListAssignmentFormComponent', () => {
 
     expect(listAssignmentsApiSpy.apiClientsClientIdListAssignmentsPost).toHaveBeenCalledWith({
       clientId: 'client-1',
-      clientListAssignmentWriteRequest: { listId: 'list-2' },
+      body: { listId: 'list-2' },
     });
     expect(navigateSpy).toHaveBeenCalledWith(['/clients', 'client-1', 'list-assignments']);
   });

@@ -12,7 +12,7 @@ import { firstValueFrom } from 'rxjs';
 import {
   DnsClientStaticAddressMappingDetail,
   DnsClientStaticAddressMappingsService,
-} from '../../../api-client-legacy';
+} from '../../../api-client';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
@@ -100,7 +100,7 @@ export class StaticAddressMappingListComponent {
       await firstValueFrom(
         this.mappingsApi.apiClientStaticAddressMappingsIdPut({
           id: mapping.id,
-          dnsClientStaticAddressMappingWriteRequest: {
+          body: {
             cidr: mapping.cidr,
             clientIdentifier: mapping.clientIdentifier,
             protocolVersion: mapping.protocolVersion,

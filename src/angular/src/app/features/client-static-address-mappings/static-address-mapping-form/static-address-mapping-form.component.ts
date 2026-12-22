@@ -21,7 +21,7 @@ import {
 import {
   DnsClientStaticAddressMappingsService,
   InternetProtocolVersionEnum,
-} from '../../../api-client-legacy';
+} from '../../../api-client';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import {
@@ -86,7 +86,7 @@ export class StaticAddressMappingFormComponent implements OnInit {
   readonly form = this.formBuilder.group({
     cidr: ['', [Validators.required]],
     clientIdentifier: ['', [Validators.required, clientIdentifierValidator()]],
-    protocolVersion: [InternetProtocolVersionEnum.Ipv4 as InternetProtocolVersionEnum],
+    protocolVersion: [InternetProtocolVersionEnum.IPv4 as InternetProtocolVersionEnum],
     isDisabled: [false],
     comments: [''],
   });
@@ -116,14 +116,14 @@ export class StaticAddressMappingFormComponent implements OnInit {
         await firstValueFrom(
           this.mappingsApi.apiClientStaticAddressMappingsIdPut({
             id: this.mappingId,
-            dnsClientStaticAddressMappingWriteRequest: request,
+            body: request,
           }),
         );
         this.notification.success('Mapping saved.');
       } else {
         await firstValueFrom(
           this.mappingsApi.apiClientStaticAddressMappingsPost({
-            dnsClientStaticAddressMappingWriteRequest: request,
+            body: request,
           }),
         );
         this.notification.success('Mapping created.');
@@ -148,7 +148,7 @@ export class StaticAddressMappingFormComponent implements OnInit {
       this.form.patchValue({
         cidr: mapping.cidr ?? '',
         clientIdentifier: mapping.clientIdentifier ?? '',
-        protocolVersion: mapping.protocolVersion ?? InternetProtocolVersionEnum.Ipv4,
+        protocolVersion: mapping.protocolVersion ?? InternetProtocolVersionEnum.IPv4,
         isDisabled: mapping.isDisabled ?? false,
         comments: mapping.comments ?? '',
       });

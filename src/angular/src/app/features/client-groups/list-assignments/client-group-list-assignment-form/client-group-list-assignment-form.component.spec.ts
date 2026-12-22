@@ -1,10 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import {
-  ClientGroupListAssignmentsService,
-  FilterListsService,
-} from '../../../../api-client-legacy';
+import { ClientGroupListAssignmentsService, FilterListsService } from '../../../../api-client';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 import { ClientGroupListAssignmentFormComponent } from './client-group-list-assignment-form.component';
 import { AuthService } from '../../../../core/auth/auth.service';
@@ -117,7 +114,7 @@ describe('ClientGroupListAssignmentFormComponent', () => {
 
     expect(listAssignmentsApiSpy.apiClientGroupsGroupIdListAssignmentsPost).toHaveBeenCalledWith({
       groupId: 'group-1',
-      clientGroupListAssignmentWriteRequest: { listId: 'list-2' },
+      body: { listId: 'list-2' },
     });
     expect(navigateSpy).toHaveBeenCalledWith(['/client-groups', 'group-1', 'list-assignments']);
   });
