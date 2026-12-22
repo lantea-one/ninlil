@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NsecRecordFormComponent } from './nsec-record-form.component';
-import { DnsResourceRecordTypeEnum } from '../../../../../api-client-legacy';
+import { DnsResourceRecordTypeEnum } from '../../../../../api-client';
 
 /**
  * These tests cover the NSEC form: validation, parsing the types text into an array and loading

@@ -4,7 +4,7 @@ import {
   DnssecKeyDetail,
   DnssecKeyLifecycleStateEnum,
   DnssecKeyRoleEnum,
-} from '../../../api-client-legacy';
+} from '../../../api-client';
 
 /**
  * This function reports whether an algorithm is in the RSA family, the only one that uses
@@ -64,8 +64,10 @@ export const SIGNING_PROHIBITED_DNSSEC_ALGORITHMS: readonly DnssecAlgorithmEnum[
 ];
 
 /** This function reports whether the server refuses to sign with an algorithm. */
-export function isSigningProhibited(algorithm: DnssecAlgorithmEnum | undefined | null): boolean {
-  return !!algorithm && SIGNING_PROHIBITED_DNSSEC_ALGORITHMS.includes(algorithm);
+export function isSigningProhibited(
+  algorithm: `${DnssecAlgorithmEnum}` | undefined | null,
+): boolean {
+  return !!algorithm && SIGNING_PROHIBITED_DNSSEC_ALGORITHMS.some((value) => value === algorithm);
 }
 
 /** This constant contains the algorithms a key, zone or policy form offers: every one the server may sign with. */

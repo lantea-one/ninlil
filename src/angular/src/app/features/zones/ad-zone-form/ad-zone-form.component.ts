@@ -18,10 +18,7 @@ import {
   FormTextDirective,
 } from '@coreui/angular';
 import { firstValueFrom } from 'rxjs';
-import {
-  ActiveDirectoryZoneTemplateRequest,
-  ZoneTemplatesService,
-} from '../../../api-client-legacy';
+import { ActiveDirectoryZoneTemplateRequest, ZoneTemplatesService } from '../../../api-client';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';
 
@@ -120,7 +117,7 @@ export class AdZoneFormComponent {
     try {
       const created = await firstValueFrom(
         this.templatesApi.apiZonesTemplatesActiveDirectoryPost({
-          activeDirectoryZoneTemplateRequest: request,
+          body: request,
         }),
       );
       this.notification.success('Active Directory zones created.');

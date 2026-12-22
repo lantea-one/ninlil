@@ -1,5 +1,5 @@
 import { FormControl } from '@angular/forms';
-import { ZoneTypeEnum } from '../../api-client-legacy';
+import { ZoneTypeEnum } from '../../api-client';
 import {
   DEFAULT_NSEC3_ITERATIONS,
   isCloudZoneType,

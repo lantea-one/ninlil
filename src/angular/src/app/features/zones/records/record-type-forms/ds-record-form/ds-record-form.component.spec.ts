@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { DsRecordFormComponent } from './ds-record-form.component';
-import { DnssecAlgorithmEnum } from '../../../../../api-client-legacy';
+import { DnssecAlgorithmEnum } from '../../../../../api-client';
 import { hexToBase64 } from '../record-data-encoding.util';
 
 /**

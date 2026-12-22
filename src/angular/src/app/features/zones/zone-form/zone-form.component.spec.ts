@@ -8,7 +8,7 @@ import {
   TsigKeysService,
   ZonesService,
   ZoneTypeEnum,
-} from '../../../api-client-legacy';
+} from '../../../api-client';
 import { SIGNING_PROHIBITED_DNSSEC_ALGORITHMS } from '../dnssec-keys/dnssec-key.model';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { ZoneFormComponent } from './zone-form.component';
@@ -149,7 +149,7 @@ describe('ZoneFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(zonesApiSpy.apiZonesPost).toHaveBeenCalledWith({
-      zoneWriteRequest: jasmine.objectContaining({
+      body: jasmine.objectContaining({
         gssUpdateEnabled: true,
         gssUpdatePrincipals: ['*@EXAMPLE.TEST', ' DC1@EXAMPLE.TEST '],
         gssUpdateProxyPrincipals: ['DNS/dhcp.example.test@EXAMPLE.TEST'],
@@ -182,7 +182,7 @@ describe('ZoneFormComponent', () => {
 
     expect(zonesApiSpy.apiZonesIdPut).toHaveBeenCalledWith({
       id: 'zone-1',
-      zoneWriteRequest: jasmine.objectContaining(settings),
+      body: jasmine.objectContaining(settings),
     });
   });
 
@@ -215,7 +215,7 @@ describe('ZoneFormComponent', () => {
       await fixture.componentInstance.save();
       const write = mode === 'edit' ? zonesApiSpy.apiZonesIdPut : zonesApiSpy.apiZonesPost;
       expect(write).toHaveBeenCalledTimes(1);
-      const request = write.calls.mostRecent()?.args[0].zoneWriteRequest;
+      const request = write.calls.mostRecent()?.args[0].body;
       expect(request).toEqual(jasmine.objectContaining({ type: ZoneTypeEnum.Secondary }));
       for (const field of [
         'gssUpdateEnabled',
@@ -370,7 +370,7 @@ describe('ZoneFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(zonesApiSpy.apiZonesPost).toHaveBeenCalledWith({
-      zoneWriteRequest: jasmine.objectContaining({
+      body: jasmine.objectContaining({
         name: 'example.com',
         type: ZoneTypeEnum.Primary,
       }),
@@ -391,7 +391,7 @@ describe('ZoneFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(zonesApiSpy.apiZonesPost).toHaveBeenCalledWith({
-      zoneWriteRequest: jasmine.objectContaining({
+      body: jasmine.objectContaining({
         primaryServerAddresses: ['192.0.2.1', '192.0.2.2'],
       }),
     });
@@ -422,7 +422,7 @@ describe('ZoneFormComponent', () => {
 
     await component.save();
     expect(zonesApiSpy.apiZonesPost).toHaveBeenCalledWith({
-      zoneWriteRequest: jasmine.objectContaining({ validateDnssec: false }),
+      body: jasmine.objectContaining({ validateDnssec: false }),
     });
 
     checkbox?.click();
@@ -431,7 +431,7 @@ describe('ZoneFormComponent', () => {
 
     await component.save();
     expect(zonesApiSpy.apiZonesPost).toHaveBeenCalledWith({
-      zoneWriteRequest: jasmine.objectContaining({ validateDnssec: true }),
+      body: jasmine.objectContaining({ validateDnssec: true }),
     });
   });
 
@@ -456,7 +456,7 @@ describe('ZoneFormComponent', () => {
 
     expect(zonesApiSpy.apiZonesIdPut).toHaveBeenCalledWith({
       id: 'zone-1',
-      zoneWriteRequest: jasmine.objectContaining({ validateDnssec: true }),
+      body: jasmine.objectContaining({ validateDnssec: true }),
     });
   });
 
@@ -482,7 +482,7 @@ describe('ZoneFormComponent', () => {
 
     expect(zonesApiSpy.apiZonesIdPut).toHaveBeenCalledWith({
       id: 'zone-1',
-      zoneWriteRequest: jasmine.objectContaining({ name: 'example.com' }),
+      body: jasmine.objectContaining({ name: 'example.com' }),
     });
     expect(navigateSpy).toHaveBeenCalledWith(['/zones']);
   });
@@ -686,7 +686,7 @@ describe('ZoneFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(zonesApiSpy.apiZonesPost).toHaveBeenCalledWith({
-      zoneWriteRequest: jasmine.objectContaining({ tsigKeyName: 'transfer-key' }),
+      body: jasmine.objectContaining({ tsigKeyName: 'transfer-key' }),
     });
   });
 
@@ -714,7 +714,7 @@ describe('ZoneFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(zonesApiSpy.apiZonesPost).toHaveBeenCalledWith({
-      zoneWriteRequest: jasmine.objectContaining({
+      body: jasmine.objectContaining({
         updateTsigKeyNames: ['update-key'],
         transferTsigKeyNames: ['transfer-key'],
       }),
@@ -751,7 +751,7 @@ describe('ZoneFormComponent', () => {
 
     expect(zonesApiSpy.apiZonesIdPut).toHaveBeenCalledWith({
       id: 'zone-1',
-      zoneWriteRequest: jasmine.objectContaining({
+      body: jasmine.objectContaining({
         updateTsigKeyNames: ['listed-key'],
         transferTsigKeyNames: ['hidden-key'],
       }),
@@ -771,7 +771,7 @@ describe('ZoneFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(zonesApiSpy.apiZonesPost).toHaveBeenCalledWith({
-      zoneWriteRequest: jasmine.objectContaining({ tsigKeyName: 'not-yet-created-key' }),
+      body: jasmine.objectContaining({ tsigKeyName: 'not-yet-created-key' }),
     });
   });
 
@@ -898,7 +898,7 @@ describe('ZoneFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(zonesApiSpy.apiZonesPost).toHaveBeenCalledWith({
-      zoneWriteRequest: jasmine.objectContaining({ cloudProviderCredentialId: 'cred-1' }),
+      body: jasmine.objectContaining({ cloudProviderCredentialId: 'cred-1' }),
     });
   });
 
@@ -917,7 +917,7 @@ describe('ZoneFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(zonesApiSpy.apiZonesPost).toHaveBeenCalledWith({
-      zoneWriteRequest: jasmine.objectContaining({
+      body: jasmine.objectContaining({
         cloudProviderCredentialId: 'not-yet-created-cred',
       }),
     });
@@ -992,7 +992,7 @@ describe('ZoneFormComponent', () => {
 
     expect(zonesApiSpy.apiZonesIdCatalogMembershipPost).toHaveBeenCalledWith({
       id: 'zone-1',
-      zoneCatalogMembershipRequest: { catalogZoneId: 'catalog-1' },
+      body: { catalogZoneId: 'catalog-1' },
     });
     expect(fixture.componentInstance.memberOfCatalogZoneId()).toBe('catalog-1');
     expect(notificationSpy.success).toHaveBeenCalled();
@@ -1141,7 +1141,7 @@ describe('ZoneFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(zonesApiSpy.apiZonesPost).toHaveBeenCalledWith({
-      zoneWriteRequest: jasmine.objectContaining({ dynamicUpdateEnabled: false }),
+      body: jasmine.objectContaining({ dynamicUpdateEnabled: false }),
     });
   });
 
@@ -1158,7 +1158,7 @@ describe('ZoneFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(zonesApiSpy.apiZonesPost).toHaveBeenCalledWith({
-      zoneWriteRequest: jasmine.objectContaining({ dynamicUpdateEnabled: true }),
+      body: jasmine.objectContaining({ dynamicUpdateEnabled: true }),
     });
   });
 

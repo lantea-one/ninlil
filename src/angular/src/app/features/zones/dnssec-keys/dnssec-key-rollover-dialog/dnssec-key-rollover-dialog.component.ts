@@ -22,7 +22,7 @@ import {
   DnssecKeyDetail,
   DnssecKeyRoleEnum,
   DnssecKeysService,
-} from '../../../../api-client-legacy';
+} from '../../../../api-client';
 import { extractErrorMessage } from '../../../../shared/http-error/http-error.util';
 import {
   DEFAULT_RSA_KEY_SIZE_BITS,
@@ -139,7 +139,7 @@ export class DnssecKeyRolloverDialogComponent {
         this.dnssecKeysApi.apiZonesZoneIdDnssecKeysIdRollPost({
           zoneId: this.zoneId(),
           id: target.id,
-          dnssecKeyRolloverRequest: {
+          body: {
             ...(algorithm ? { algorithm } : {}),
             keySizeBits: this.showKeySize() ? keySizeBits : 0,
           },

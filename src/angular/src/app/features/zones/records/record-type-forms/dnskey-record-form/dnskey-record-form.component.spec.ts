@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { DnsKeyRecordFormComponent } from './dnskey-record-form.component';
-import { DnssecAlgorithmEnum } from '../../../../../api-client-legacy';
+import { DnssecAlgorithmEnum } from '../../../../../api-client';
 
 /**
  * These tests cover the DNSKEY/CDNSKEY form: defaults, validation, getData() and loading

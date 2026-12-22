@@ -19,11 +19,7 @@ import {
   FormSelectDirective,
   SpinnerComponent,
 } from '@coreui/angular';
-import {
-  DnsResourceRecordTypeEnum,
-  RecordsService,
-  ZonesService,
-} from '../../../../api-client-legacy';
+import { DnsResourceRecordTypeEnum, RecordsService, ZonesService } from '../../../../api-client';
 import { extractErrorMessage } from '../../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 import { resolveRecordName } from './record-name';
@@ -215,7 +211,7 @@ export class RecordFormComponent implements OnInit {
           this.recordsApi.apiZonesZoneIdRecordsIdPut({
             zoneId: this.zoneId,
             id: this.recordId,
-            recordWriteRequest: request,
+            body: request,
           }),
         );
         this.notification.success('Record saved.');
@@ -223,7 +219,7 @@ export class RecordFormComponent implements OnInit {
         await firstValueFrom(
           this.recordsApi.apiZonesZoneIdRecordsPost({
             zoneId: this.zoneId,
-            recordWriteRequest: request,
+            body: request,
           }),
         );
         this.notification.success('Record created.');

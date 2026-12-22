@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Nsec3RecordFormComponent } from './nsec3-record-form.component';
-import { DnsResourceRecordTypeEnum } from '../../../../../api-client-legacy';
+import { DnsResourceRecordTypeEnum } from '../../../../../api-client';
 import { hexToBase64 } from '../record-data-encoding.util';
 
 /**

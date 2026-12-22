@@ -6,7 +6,7 @@ import {
   RecordsService,
   ZoneTypeEnum,
   ZonesService,
-} from '../../../../api-client-legacy';
+} from '../../../../api-client';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 import { RecordListComponent } from './record-list.component';

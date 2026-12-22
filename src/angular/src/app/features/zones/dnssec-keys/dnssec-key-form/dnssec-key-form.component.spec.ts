@@ -2,11 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import {
-  DnssecAlgorithmEnum,
-  DnssecKeyRoleEnum,
-  DnssecKeysService,
-} from '../../../../api-client-legacy';
+import { DnssecAlgorithmEnum, DnssecKeyRoleEnum, DnssecKeysService } from '../../../../api-client';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 import { SIGNING_PROHIBITED_DNSSEC_ALGORITHMS } from '../dnssec-key.model';
 import { DnssecKeyFormComponent } from './dnssec-key-form.component';
@@ -129,7 +125,7 @@ describe('DnssecKeyFormComponent', () => {
 
     expect(dnssecKeysApiSpy.apiZonesZoneIdDnssecKeysPost).toHaveBeenCalledWith({
       zoneId: 'zone-1',
-      dnssecKeyCreateRequest: jasmine.objectContaining({
+      body: jasmine.objectContaining({
         role: DnssecKeyRoleEnum.Ksk,
         algorithm: DnssecAlgorithmEnum.Ecdsap256Sha256,
         keySizeBits: 0,
@@ -151,7 +147,7 @@ describe('DnssecKeyFormComponent', () => {
 
     expect(dnssecKeysApiSpy.apiZonesZoneIdDnssecKeysPost).toHaveBeenCalledWith({
       zoneId: 'zone-1',
-      dnssecKeyCreateRequest: jasmine.objectContaining({ keySizeBits: 4096 }),
+      body: jasmine.objectContaining({ keySizeBits: 4096 }),
     });
   });
 
@@ -191,7 +187,7 @@ describe('DnssecKeyFormComponent', () => {
     expect(dnssecKeysApiSpy.apiZonesZoneIdDnssecKeysIdPut).toHaveBeenCalledWith({
       zoneId: 'zone-1',
       id: 'key-1',
-      dnssecKeyWriteRequest: { isRetired: true, comments: 'superseded' },
+      body: { isRetired: true, comments: 'superseded' },
     });
     expect(navigateSpy).toHaveBeenCalledWith(['/zones', 'zone-1', 'dnssec-keys']);
   });

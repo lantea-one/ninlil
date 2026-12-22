@@ -4,7 +4,7 @@ import {
   DnssecKeyDetail,
   DnssecKeyLifecycleStateEnum,
   DnssecKeyRoleEnum,
-} from '../../../api-client-legacy';
+} from '../../../api-client';
 import {
   awaitingParentDsConfirmation,
   canStartRollover,

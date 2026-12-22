@@ -6,7 +6,7 @@ import {
   FormLabelDirective,
   FormSelectDirective,
 } from '@coreui/angular';
-import { DnsResourceRecordTypeEnum, DnssecAlgorithmEnum } from '../../../../../api-client-legacy';
+import { DnsResourceRecordTypeEnum, DnssecAlgorithmEnum } from '../../../../../api-client';
 import { RecordDataFormComponent } from '../record-type-form.model';
 
 /**

@@ -18,7 +18,7 @@ import {
   ZoneFileImportRequest,
   ZoneFileImportResult,
   ZonesService,
-} from '../../../api-client-legacy';
+} from '../../../api-client';
 import { AuthService } from '../../../core/auth/auth.service';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 
@@ -126,7 +126,7 @@ export class ZoneFileImportDialogComponent {
     }
 
     this.pending.set(dryRun ? 'preview' : 'apply');
-    const zoneFileImportRequest: ZoneFileImportRequest = {
+    const body: ZoneFileImportRequest = {
       text,
       origin: this.origin().trim() || undefined,
       mode: this.mode(),
@@ -136,8 +136,8 @@ export class ZoneFileImportDialogComponent {
       const id = this.zoneId();
       const result = await firstValueFrom(
         id
-          ? this.zonesApi.apiZonesIdImportPost({ id, zoneFileImportRequest })
-          : this.zonesApi.apiZonesImportPost({ zoneFileImportRequest }),
+          ? this.zonesApi.apiZonesIdImportPost({ id, body })
+          : this.zonesApi.apiZonesImportPost({ body }),
       );
       if (dryRun) {
         this.result.set(result);

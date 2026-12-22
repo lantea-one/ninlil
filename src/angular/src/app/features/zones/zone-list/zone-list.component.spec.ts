@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { ZonesService, ZoneTypeEnum } from '../../../api-client-legacy';
+import { ZonesService, ZoneTypeEnum } from '../../../api-client';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { ZoneListComponent } from './zone-list.component';
 import { AuthService } from '../../../core/auth/auth.service';

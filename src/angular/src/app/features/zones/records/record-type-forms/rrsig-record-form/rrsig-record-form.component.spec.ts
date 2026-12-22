@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { RrSigRecordFormComponent } from './rrsig-record-form.component';
-import { DnsResourceRecordTypeEnum, DnssecAlgorithmEnum } from '../../../../../api-client-legacy';
+import { DnsResourceRecordTypeEnum, DnssecAlgorithmEnum } from '../../../../../api-client';
 
 /**
  * These tests cover the RRSIG form: validation, including the byte and 32-bit bounds, getData()

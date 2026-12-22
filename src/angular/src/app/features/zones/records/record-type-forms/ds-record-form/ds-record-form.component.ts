@@ -6,7 +6,7 @@ import {
   FormLabelDirective,
   FormSelectDirective,
 } from '@coreui/angular';
-import { DnssecAlgorithmEnum } from '../../../../../api-client-legacy';
+import { DnssecAlgorithmEnum } from '../../../../../api-client';
 import { RecordDataFormComponent } from '../record-type-form.model';
 import { base64ToHex, EVEN_LENGTH_HEX_PATTERN, hexToBase64 } from '../record-data-encoding.util';
 

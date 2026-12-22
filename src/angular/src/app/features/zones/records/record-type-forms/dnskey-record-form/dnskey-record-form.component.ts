@@ -9,7 +9,7 @@ import {
   FormLabelDirective,
   FormSelectDirective,
 } from '@coreui/angular';
-import { DnssecAlgorithmEnum } from '../../../../../api-client-legacy';
+import { DnssecAlgorithmEnum } from '../../../../../api-client';
 import { RecordDataFormComponent } from '../record-type-form.model';
 
 /**
