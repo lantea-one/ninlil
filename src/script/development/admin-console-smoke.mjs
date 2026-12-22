@@ -25,7 +25,7 @@
 //   The host and Chromium are started by this script and stopped by it at the end, also on a
 //   failure, on SIGINT and on SIGTERM. Only the process groups it started are signalled.
 //
-//   Not in CI: a person or an agent runs it by hand after building the console into
+//   The nightly console-smoke workflow and local checks run it after building the console into
 //   src/dotnet/src/Ninlil.Web/wwwroot (.forgejo/scripts/build-admin-console.sh).
 //
 // Usage
@@ -34,7 +34,7 @@
 // Arguments
 //   --out <dir>        Output directory (required). The script creates it, empties its shots/,
 //                      chrome/ and data files and writes report.json, report.md, shots/*.png,
-//                      host.log and chrome.log there. Use a directory outside the repository.
+//                      host.log and chrome.log there. Use a dedicated directory outside the source tree.
 //   --chrome <path>    Chromium binary. Default: $CHROME_BIN, then chromium, chromium-browser,
 //                      google-chrome from PATH.
 //   --pages <list>     Comma-separated substrings; only pages whose slug contains one are visited.
@@ -728,14 +728,23 @@ class BrowserPage {
     listen('Log.entryAdded', (event) => {
       if (event.entry.level === 'error') this.consoleErrors.push(event.entry.text);
     });
-    // Answers GET /api/storage with a synthetic body when a page asks for it (see visit).
+    // Keep the disposable account's email hash local, even on machines with internet access.
     listen('Fetch.requestPaused', (event) => this.#onPaused(event));
+    await this.stubStorageStatus(null);
   }
 
   async #onPaused(event) {
     const requestId = event.requestId;
     try {
-      if (this.storageStub && event.request.method === 'GET') {
+      if (event.request.url.startsWith('https://www.gravatar.com/avatar/') && event.request.method === 'GET') {
+        const avatar = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><circle cx="48" cy="48" r="48" fill="#155e75"/><text x="48" y="62" font-size="40" text-anchor="middle" fill="white">S</text></svg>';
+        await this.send('Fetch.fulfillRequest', {
+          requestId,
+          responseCode: 200,
+          responseHeaders: [{ name: 'Content-Type', value: 'image/svg+xml' }],
+          body: Buffer.from(avatar).toString('base64'),
+        });
+      } else if (this.storageStub && event.request.method === 'GET') {
         await this.send('Fetch.fulfillRequest', {
           requestId,
           responseCode: 200,
@@ -755,8 +764,9 @@ class BrowserPage {
    */
   async stubStorageStatus(body) {
     this.storageStub = body;
-    if (body) await this.send('Fetch.enable', { patterns: [{ urlPattern: '*/api/storage', requestStage: 'Request' }] });
-    else await this.send('Fetch.disable');
+    const patterns = [{ urlPattern: 'https://www.gravatar.com/avatar/*', resourceType: 'Image', requestStage: 'Request' }];
+    if (body) patterns.push({ urlPattern: '*/api/storage', requestStage: 'Request' });
+    await this.send('Fetch.enable', { patterns });
   }
 
   async evaluate(expression) {
@@ -1311,7 +1321,7 @@ function writeReport(options, report) {
   if (report.notes.length === 0) lines.push('None.', '');
   for (const note of report.notes) lines.push(`- [${note.user}] ${note.page} @${note.width} ${note.theme}: ${note.note}`);
   lines.push('', '## Screenshot index', '');
-  lines.push('Screenshots marked synthetic show a storage status answered by the script (replica and outcome states).', '');
+  lines.push('The profile uses a local test avatar. Screenshots marked synthetic show a storage status answered by the script (replica and outcome states).', '');
   for (const shot of report.screenshots) lines.push(`- ${shot.file}${shot.synthetic ? ' (synthetic)' : ''}`);
   fs.writeFileSync(path.join(options.out, 'report.md'), `${lines.join('\n')}\n`);
   return failures.length;

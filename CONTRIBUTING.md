@@ -293,7 +293,16 @@ free ports, a known administrator), seeds sample data through the REST API, star
 Chromium, signs in through the login form and visits the pages at several widths in the light and
 dark theme. Every visit checks that there is no script error, that every same-origin response is
 below 400, that a heading is visible, that nothing overflows horizontally and that the network goes
-idle. The harness is not part of the pipeline: run it by hand after a change to the console.
+idle. Run it locally after a console change to check the pages you touched.
+
+The **Admin Console Smoke** workflow runs the full sweep nightly on `develop`. In Forgejo Actions,
+choose **Run workflow** to repeat it. The default branch (`main`) tests `develop` too. Select a
+different branch to test that revision. Leave **pages** blank for all pages or enter comma-separated
+parts of page slugs such as `settings-dhcp,settings-hosts-files`. The host and browser share a
+container with only loopback networking. The harness serves a local test avatar for the
+Gravatar request on the profile page. A failed visit fails the job. Download
+`admin-console-smoke` from the run within seven days for `report.md`, `report.json` and the
+available screenshots. The SQLite files, browser profile and process logs stay out of the artifact.
 
 Chromium aborts its open sockets when the machine's IP addresses change, for example when a
 container that stays up on the same host gets an address. That shows up as `net::ERR_NETWORK_CHANGED`

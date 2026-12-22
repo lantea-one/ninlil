@@ -1,0 +1,56 @@
+name: 'Admin Console Smoke'
+##
+## Check develop nightly. A manual run can select a branch and narrow the page slugs.
+## Keep the reports and screenshots on failed visits without uploading host data or browser profiles.
+##
+on:
+  schedule:
+    - cron: '41 6 * * *'
+  workflow_dispatch:
+    inputs:
+      pages:
+        description: 'Optional comma-separated page slug filters. Leave empty for every page.'
+        required: false
+        type: string
+
+jobs:
+  smoke:
+    name: 'Check the Admin Console in Chromium'
+    runs-on: 'asgard-ci'
+    timeout-minutes: 120
+    steps:
+      - name: 'Checkout Sources'
+        uses: 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' # v7.0.1
+        with:
+          clean: true
+          persist-credentials: false
+          # Scheduled workflows originate on main. Only a manual run can select another test revision.
+          ref: '${{ forgejo.event_name == ''workflow_dispatch'' && forgejo.ref != ''refs/heads/main'' && forgejo.sha || ''develop'' }}'
+
+      - name: 'Build the Console and Test Host'
+        run: |-
+          set -euo pipefail
+          git rev-parse HEAD
+          ./.forgejo/scripts/in-container.sh node .forgejo/scripts/build-admin-console.sh
+          ./.forgejo/scripts/in-container.sh dotnet dotnet build src/dotnet/src/Ninlil.Web -p:NinlilSkipAngularBuild=true
+        shell: 'bash'
+
+      - name: 'Visit the Console as Administrator and Limited Users'
+        env:
+          PAGE_FILTERS: '${{ inputs.pages }}'
+        run: |-
+          ./.forgejo/scripts/in-container.sh smoke node src/script/development/admin-console-smoke.mjs \
+            --skip-build --out /src/out/console-smoke --pages "${PAGE_FILTERS:-}"
+        shell: 'bash'
+
+      - name: 'Upload Reports and Screenshots'
+        if: '${{ always() }}'
+        uses: 'https://code.forgejo.org/forgejo/upload-artifact@a8a3f3ad30e3422c9c7b888a15615d19a852ae32' # v3.1.3
+        with:
+          name: 'admin-console-smoke'
+          path: |-
+            out/console-smoke/report.md
+            out/console-smoke/report.json
+            out/console-smoke/shots/*.png
+          retention-days: 7
+          if-no-files-found: error
