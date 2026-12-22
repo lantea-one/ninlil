@@ -43,6 +43,9 @@ public class QueryLogCrudTests(NinlilDnsWebApplicationFactory factory)
         return client;
     }
 
+    /// <summary>
+    ///     Checks that the search accepts both supported spellings of a DNS response code.
+    /// </summary>
     [Theory]
     // "FORMERR", "SERVFAIL" and "NOTIMP" are the [EnumMember] wire strings of DnsResponseCodeEnum,
     // the text a response body shows, and differ from the member names by more than case.
@@ -64,6 +67,9 @@ public class QueryLogCrudTests(NinlilDnsWebApplicationFactory factory)
         response.EnsureSuccessStatusCode();
     }
 
+    /// <summary>
+    ///     Rejects a response-code filter that does not match either supported spelling.
+    /// </summary>
     [Fact]
     public async Task Search_WithAResponseCodeMatchingNeitherSpelling_ReturnsBadRequest()
     {
@@ -76,6 +82,9 @@ public class QueryLogCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Checks that a query type filter returns a page rather than a validation error.
+    /// </summary>
     [Fact]
     public async Task Search_WithAQueriedTypeFilter_Succeeds()
     {
@@ -91,6 +100,10 @@ public class QueryLogCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.NotNull(page);
     }
 
+    /// <summary>
+    ///     Checks that clearing the log reports a deletion count and leaves subsequent searches
+    ///     empty.
+    /// </summary>
     [Fact]
     public async Task Delete_ClearsTheLog()
     {
@@ -110,6 +123,9 @@ public class QueryLogCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(0, page.TotalCount);
     }
 
+    /// <summary>
+    ///     Pins the default enabled logging mode and full privacy-detail setting.
+    /// </summary>
     [Fact]
     public async Task QueryLoggingSettings_Get_ReturnsTheOnByDefaultConfiguration()
     {
@@ -124,6 +140,9 @@ public class QueryLogCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(QueryLogPrivacyLevelEnum.Full, detail.PrivacyLevel);
     }
 
+    /// <summary>
+    ///     Requires credentials to search the query log.
+    /// </summary>
     [Fact]
     public async Task QueryLogEndpoint_WithoutAToken_ReturnsUnauthorized()
     {
@@ -180,6 +199,9 @@ public class QueryLogCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(RuntimeSettingsWriteResult.QueryLoggingMixedReloadNote, result.Note);
     }
 
+    /// <summary>
+    ///     Rejects a privacy-level value outside the accepted query logging modes.
+    /// </summary>
     [Fact]
     public async Task QueryLoggingSettings_PatchAnInvalidPrivacyLevel_ReturnsBadRequest()
     {

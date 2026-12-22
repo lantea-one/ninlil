@@ -39,6 +39,10 @@ public class IdentityAdminEndpointTests(NinlilDnsWebApplicationFactory factory)
         return client;
     }
 
+    /// <summary>
+    ///     Granting and revoking a direct permission changes the user's summary without assigning
+    ///     a role.
+    /// </summary>
     [Fact]
     public async Task UserSummary_DirectPermissions_RoundTripsAcrossGrantAndRevoke()
     {
@@ -83,6 +87,9 @@ public class IdentityAdminEndpointTests(NinlilDnsWebApplicationFactory factory)
         Assert.DoesNotContain("zones:read", afterRevoke.DirectPermissions);
     }
 
+    /// <summary>
+    ///     A caller must authenticate before reading the account's two-factor status.
+    /// </summary>
     [Fact]
     public async Task TwoFactorStatus_WithoutAToken_ReturnsUnauthorized()
     {
@@ -93,6 +100,10 @@ public class IdentityAdminEndpointTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    /// <summary>
+    ///     A fresh account shows both two-factor authentication and authenticator enrollment as
+    ///     inactive.
+    /// </summary>
     [Fact]
     public async Task TwoFactorStatus_ForAFreshUser_ReflectsRealEnrollmentState()
     {

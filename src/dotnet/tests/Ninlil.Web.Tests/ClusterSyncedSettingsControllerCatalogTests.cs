@@ -129,6 +129,10 @@ public class ClusterSyncedSettingsControllerCatalogTests(NinlilDnsWebApplication
             },
         };
 
+    /// <summary>
+    ///     Patches each synchronized controller's fields and checks that only declared sync keys
+    ///     are recorded for replication.
+    /// </summary>
     [Theory]
     [MemberData(nameof(Controllers))]
     public async Task Patch_OfEveryField_OnEachSyncedSettingsController_RecordsOnlyCataloguedKeys(

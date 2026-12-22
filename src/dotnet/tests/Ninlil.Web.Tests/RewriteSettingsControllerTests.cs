@@ -53,6 +53,9 @@ public class RewriteSettingsControllerTests(NinlilDnsWebApplicationFactory facto
             ),
         };
 
+    /// <summary>
+    ///     Reads the default disabled mode and the default answer TTL with no override.
+    /// </summary>
     [Fact]
     public async Task Get_ReturnsTheCompiledInDefaultsWhenNothingHasBeenConfigured()
     {
@@ -69,6 +72,9 @@ public class RewriteSettingsControllerTests(NinlilDnsWebApplicationFactory facto
         Assert.Equal(300u, detail.TimeToLiveSeconds);
     }
 
+    /// <summary>
+    ///     Persists both rewrite settings and reports that the live engine can observe them.
+    /// </summary>
     [Fact]
     public async Task Patch_WithNewScalarValues_WritesThemToTheConfigurationFileAndReportsHotReload()
     {
@@ -102,6 +108,9 @@ public class RewriteSettingsControllerTests(NinlilDnsWebApplicationFactory facto
         }
     }
 
+    /// <summary>
+    ///     Returns the section's modification time and originating node after a persisted patch.
+    /// </summary>
     [Fact]
     public async Task Get_AfterAPatch_ReportsWhenAndByWhichNodeTheSectionWasLastWritten()
     {
@@ -131,6 +140,7 @@ public class RewriteSettingsControllerTests(NinlilDnsWebApplicationFactory facto
         }
     }
 
+    /// <summary>Does not write the runtime file when no settings are supplied.</summary>
     [Fact]
     public async Task Patch_WithAnEmptyBody_ReturnsOkWithoutWritingAnything()
     {
@@ -146,6 +156,7 @@ public class RewriteSettingsControllerTests(NinlilDnsWebApplicationFactory facto
         Assert.Contains("nothing to change", result.Note, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>Requires authentication before exposing the rewrite settings.</summary>
     [Fact]
     public async Task RewriteSettingsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

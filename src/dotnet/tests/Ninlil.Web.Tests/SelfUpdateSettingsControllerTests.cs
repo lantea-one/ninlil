@@ -52,6 +52,9 @@ public class SelfUpdateSettingsControllerTests(NinlilDnsWebApplicationFactory fa
             ),
         };
 
+    /// <summary>
+    ///     Checks that self-update settings return compiled defaults without configured overrides.
+    /// </summary>
     [Fact]
     public async Task Get_ReturnsTheCompiledInDefaultsWhenNothingHasBeenConfigured()
     {
@@ -68,6 +71,7 @@ public class SelfUpdateSettingsControllerTests(NinlilDnsWebApplicationFactory fa
         Assert.Equal(TimeSpan.FromHours(24), detail.CheckInterval);
     }
 
+    /// <summary>Checks that an accepted feed URL is saved to the configuration file.</summary>
     [Fact]
     public async Task Patch_WithANewFeedUrl_WritesItToTheConfigurationFile()
     {
@@ -94,6 +98,7 @@ public class SelfUpdateSettingsControllerTests(NinlilDnsWebApplicationFactory fa
         );
     }
 
+    /// <summary>Rejects a malformed update feed URL.</summary>
     [Fact]
     public async Task Patch_WithAMalformedFeedUrl_ReturnsBadRequest()
     {
@@ -106,6 +111,7 @@ public class SelfUpdateSettingsControllerTests(NinlilDnsWebApplicationFactory fa
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Rejects a file URI as an update feed URL.</summary>
     [Fact]
     public async Task Patch_WithAFileSchemeUrl_ReturnsBadRequest()
     {
@@ -120,6 +126,7 @@ public class SelfUpdateSettingsControllerTests(NinlilDnsWebApplicationFactory fa
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Rejects an invalid duration for update checks.</summary>
     [Fact]
     public async Task Patch_WithAnInvalidCheckInterval_ReturnsBadRequest()
     {
@@ -132,6 +139,7 @@ public class SelfUpdateSettingsControllerTests(NinlilDnsWebApplicationFactory fa
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Requires authentication for the self-update settings endpoint.</summary>
     [Fact]
     public async Task SelfUpdateSettingsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

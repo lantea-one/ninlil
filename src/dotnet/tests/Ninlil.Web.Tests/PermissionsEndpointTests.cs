@@ -40,6 +40,9 @@ public class PermissionsEndpointTests(NinlilDnsWebApplicationFactory factory)
         return client;
     }
 
+    /// <summary>
+    ///     Requires authentication before listing the permission catalog.
+    /// </summary>
     [Fact]
     public async Task List_WithoutAToken_ReturnsUnauthorized()
     {
@@ -50,6 +53,10 @@ public class PermissionsEndpointTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Checks that an authenticated caller sees the known application permissions, including
+    ///     zone operations.
+    /// </summary>
     [Fact]
     public async Task List_WithAnAuthenticatedCaller_ReturnsTheRealKnownPermissionSet()
     {

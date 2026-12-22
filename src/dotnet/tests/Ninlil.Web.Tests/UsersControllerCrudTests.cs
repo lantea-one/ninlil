@@ -38,6 +38,10 @@ public class UsersControllerCrudTests(NinlilDnsWebApplicationFactory factory)
         return client;
     }
 
+    /// <summary>
+    ///     Checks user creation, discovery, detail retrieval, updates and deletion against the
+    ///     shared host.
+    /// </summary>
     [Fact]
     public async Task UserLifecycle_CreateListGetUpdateAndDelete_WorksEndToEnd()
     {
@@ -100,6 +104,10 @@ public class UsersControllerCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, afterDeleteResponse.StatusCode);
     }
 
+    /// <summary>
+    ///     Caps the page at one row while preserving the total count reported for the same user
+    ///     query.
+    /// </summary>
     [Fact]
     public async Task ListUsers_WithASmallPageSize_ReturnsOnlyThatManyItemsButReportsTheRealTotal()
     {
@@ -163,6 +171,7 @@ public class UsersControllerCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.NotEqual(smallPage.Items[0].Id, secondPage.Items[0].Id);
     }
 
+    /// <summary>Requires authentication before listing user accounts.</summary>
     [Fact]
     public async Task UsersEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

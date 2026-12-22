@@ -45,6 +45,9 @@ public class SafeSearchControllerTests(NinlilDnsWebApplicationFactory factory)
         return client;
     }
 
+    /// <summary>
+    ///     Checks that the catalog exposes the installed DuckDuckGo entry and its mapping count.
+    /// </summary>
     [Fact]
     public async Task List_ReturnsTheRealCatalogWithADuckDuckGoEntry()
     {
@@ -62,6 +65,10 @@ public class SafeSearchControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.False(duckDuckGo.IsEnabled);
     }
 
+    /// <summary>
+    ///     Checks that enabling global Safe Search writes its managed mappings and activates the
+    ///     rewrite engine.
+    /// </summary>
     [Fact]
     public async Task Enable_CreatesEveryMappingAndTurnsTheGlobalRewriteEngineOn()
     {
@@ -157,6 +164,10 @@ public class SafeSearchControllerTests(NinlilDnsWebApplicationFactory factory)
         }
     }
 
+    /// <summary>
+    ///     Checks that an existing conflicting rewrite prevents partial activation and leaves the
+    ///     catalog entry disabled.
+    /// </summary>
     [Fact]
     public async Task Enable_WithAConflictingExistingRewrite_ReturnsConflictAndWritesNothing()
     {
@@ -191,6 +202,9 @@ public class SafeSearchControllerTests(NinlilDnsWebApplicationFactory factory)
         }
     }
 
+    /// <summary>
+    ///     Requires credentials for the Safe Search API.
+    /// </summary>
     [Fact]
     public async Task SafeSearchEndpoint_WithoutAToken_ReturnsUnauthorized()
     {
@@ -391,6 +405,9 @@ public class SafeSearchControllerTests(NinlilDnsWebApplicationFactory factory)
         }
     }
 
+    /// <summary>
+    ///     Rejects a per-client Safe Search change for an unknown client identifier.
+    /// </summary>
     [Fact]
     public async Task Enable_WithAnUnknownClientTarget_ReturnsBadRequest()
     {

@@ -72,6 +72,10 @@ public class CloudProviderCredentialCrudTests(NinlilDnsWebApplicationFactory fac
             .Unprotect(stored.CredentialsEncrypted)["ApiToken"];
     }
 
+    /// <summary>
+    ///     Creates the credential, rotates its secret material and removes it through the REST API
+    ///     while checking the exposed metadata.
+    /// </summary>
     [Fact]
     public async Task CloudProviderCredentialLifecycle_CreateRotateAndDelete_WorksEndToEnd()
     {
@@ -191,6 +195,10 @@ public class CloudProviderCredentialCrudTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(HttpStatusCode.NotFound, afterDeleteResponse.StatusCode);
     }
 
+    /// <summary>
+    ///     Reports missing Route 53 credentials and accepts the request once both key fields are
+    ///     supplied.
+    /// </summary>
     [Fact]
     public async Task CreateCloudProviderCredential_ForRoute53_RequiresBothAccessKeyFields()
     {
@@ -229,6 +237,7 @@ public class CloudProviderCredentialCrudTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal("s3cr3t-access-key", created.Secrets["SecretAccessKey"]);
     }
 
+    /// <summary>Requires the API token field for a Cloudflare credential.</summary>
     [Fact]
     public async Task CreateCloudProviderCredential_ForCloudflareWithoutApiToken_ReturnsBadRequest()
     {
@@ -247,6 +256,7 @@ public class CloudProviderCredentialCrudTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Refuses a credential without a usable display name.</summary>
     [Fact]
     public async Task CreateCloudProviderCredential_WithAnEmptyName_ReturnsBadRequest()
     {
@@ -265,6 +275,7 @@ public class CloudProviderCredentialCrudTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Requires authentication for cloud provider credential endpoints.</summary>
     [Fact]
     public async Task CloudProviderCredentialEndpoints_WithoutAToken_ReturnUnauthorized()
     {

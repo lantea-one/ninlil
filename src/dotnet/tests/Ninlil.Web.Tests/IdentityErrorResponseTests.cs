@@ -42,6 +42,9 @@ public class IdentityErrorResponseTests(NinlilDnsWebApplicationFactory factory)
         return client;
     }
 
+    /// <summary>
+    ///     Returns problem JSON with the missing user identifier and its entity type.
+    /// </summary>
     [Fact]
     public async Task GetUser_ForANonExistentId_Returns404WithNotFoundProblemDetails()
     {
@@ -59,6 +62,9 @@ public class IdentityErrorResponseTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(missingUserId.ToString(), body.GetProperty("entityId").GetString());
     }
 
+    /// <summary>
+    ///     Identifies the missing role and its key in the not-found problem response.
+    /// </summary>
     [Fact]
     public async Task GetRole_ForANonExistentId_Returns404WithNotFoundProblemDetails()
     {
@@ -74,6 +80,9 @@ public class IdentityErrorResponseTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(missingRoleId.ToString(), body.GetProperty("entityId").GetString());
     }
 
+    /// <summary>
+    ///     Returns a not-found problem that names the missing token resource and identifier.
+    /// </summary>
     [Fact]
     public async Task RevokeApiToken_ForANonExistentId_Returns404WithNotFoundProblemDetails()
     {
@@ -91,6 +100,9 @@ public class IdentityErrorResponseTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(missingTokenId.ToString(), body.GetProperty("entityId").GetString());
     }
 
+    /// <summary>
+    ///     Places the duplicate username failure in the structured validation errors.
+    /// </summary>
     [Fact]
     public async Task CreateUser_WithAnAlreadyTakenUserName_Returns400WithFieldErrors()
     {
@@ -136,6 +148,7 @@ public class IdentityErrorResponseTests(NinlilDnsWebApplicationFactory factory)
         Assert.True(duplicateUserNameErrors.GetArrayLength() > 0);
     }
 
+    /// <summary>Places a duplicate role name in the expected validation error member.</summary>
     [Fact]
     public async Task CreateRole_WithAnAlreadyTakenName_Returns400WithFieldErrors()
     {
@@ -163,6 +176,10 @@ public class IdentityErrorResponseTests(NinlilDnsWebApplicationFactory factory)
         Assert.True(duplicateRoleNameErrors.GetArrayLength() > 0);
     }
 
+    /// <summary>
+    ///     Reports a single validation message for invalid authenticator enrollment without adding
+    ///     a field-error dictionary.
+    /// </summary>
     [Fact]
     public async Task EnableAuthenticator_WithAnInvalidCode_Returns400WithASingleMessageAndNoErrorsDictionary()
     {

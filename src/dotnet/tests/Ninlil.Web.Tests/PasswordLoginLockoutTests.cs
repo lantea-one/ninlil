@@ -51,6 +51,9 @@ public class PasswordLoginLockoutTests(NinlilDnsWebApplicationFactory factory)
             .CreateClient()
             .PostAsJsonAsync("/api/auth/login", new LoginRequest(userName, password));
 
+    /// <summary>
+    ///     Checks that repeated failed sign-in attempts do not lock the target account.
+    /// </summary>
     [Fact]
     public async Task ManyWrongPasswordsDoNotLockTheAccount()
     {
@@ -65,6 +68,9 @@ public class PasswordLoginLockoutTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.OK, (await LoginAsync(userName, Password)).StatusCode);
     }
 
+    /// <summary>
+    ///     Checks that correct credentials remain insufficient when an administrator locks the account.
+    /// </summary>
     [Fact]
     public async Task AnAccountLockedOutByAnAdministratorIsStillRefusedWithTheCorrectPassword()
     {

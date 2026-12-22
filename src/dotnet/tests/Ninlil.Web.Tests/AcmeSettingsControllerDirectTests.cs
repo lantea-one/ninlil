@@ -66,10 +66,20 @@ public sealed class AcmeSettingsControllerDirectTests : IAsyncLifetime
     /// </summary>
     private sealed class StaticOptionsMonitor<TOptions>(TOptions value) : IOptionsMonitor<TOptions>
     {
+        /// <summary>
+        ///     Exposes the configured ACME settings to the controller and its services.
+        /// </summary>
         public TOptions CurrentValue { get; } = value;
 
+        /// <summary>
+        ///     Returns the fixture's settings regardless of the requested name.
+        /// </summary>
         public TOptions Get(string name) => CurrentValue;
 
+        /// <summary>
+        ///     Leaves change subscriptions inert because the fixture supplies a fixed options
+        ///     instance.
+        /// </summary>
         public IDisposable OnChange(Action<TOptions, string> listener) => null;
     }
 
@@ -84,21 +94,42 @@ public sealed class AcmeSettingsControllerDirectTests : IAsyncLifetime
         private readonly Dictionary<string, AcmeDomainCertificateState> _domainStates = [];
         private readonly Dictionary<string, AcmeDomainRenewalFailure> _failures = [];
 
+        /// <summary>
+        ///     Exposes the account key retained by the in-memory store.
+        /// </summary>
         public string AccountKeyPem { get; private set; }
 
+        /// <summary>
+        ///     Exposes the issued certificate state indexed by configured domain.
+        /// </summary>
         public IReadOnlyDictionary<string, AcmeDomainCertificateState> DomainStates =>
             _domainStates;
 
+        /// <summary>
+        ///     Exposes the recorded renewal failures indexed by configured domain.
+        /// </summary>
         public IReadOnlyDictionary<string, AcmeDomainRenewalFailure> Failures => _failures;
 
+        /// <summary>
+        ///     Keeps the account key in memory for subsequent controller calls.
+        /// </summary>
         public void SaveAccountKey(string accountKeyPem) => AccountKeyPem = accountKeyPem;
 
+        /// <summary>
+        ///     Records an issued certificate for the domain used by the inventory action.
+        /// </summary>
         public void SaveDomainState(string domain, AcmeDomainCertificateState state) =>
             _domainStates[domain] = state;
 
+        /// <summary>
+        ///     Keeps the most recent renewal failure for the requested domain.
+        /// </summary>
         public void SaveDomainFailure(string domain, AcmeDomainRenewalFailure failure) =>
             _failures[domain] = failure;
 
+        /// <summary>
+        ///     Removes the failure marker after the service clears it for that domain.
+        /// </summary>
         public void ClearDomainFailure(string domain) => _failures.Remove(domain);
     }
 
@@ -160,6 +191,9 @@ public sealed class AcmeSettingsControllerDirectTests : IAsyncLifetime
         await context.Database.EnsureCreatedAsync();
     }
 
+    /// <summary>
+    ///     Releases the dependencies owned by the direct controller fixture.
+    /// </summary>
     public async Task DisposeAsync()
     {
         await _host.StopAsync();
@@ -172,6 +206,10 @@ public sealed class AcmeSettingsControllerDirectTests : IAsyncLifetime
     private const string UnreachableCaDomain =
         "acme-settings-direct-tests-manual-trigger.acme-settings-tests.invalid";
 
+    /// <summary>
+    ///     Checks that the inventory distinguishes issued, failed, and pending domains using the
+    ///     stored certificate and failure metadata.
+    /// </summary>
     [Fact]
     public void Certificates_ReflectsRealAccountStoreStateForEveryConfiguredDomain()
     {
@@ -259,6 +297,10 @@ public sealed class AcmeSettingsControllerDirectTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Checks that the issue action returns inventory for a refused CA connection and keeps the
+    ///     related failure available in the account store.
+    /// </summary>
     [Fact]
     public async Task IssueOrRenewNow_AgainstAnUnreachableCa_RecordsAndReturnsTheRealFailure()
     {

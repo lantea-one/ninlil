@@ -39,6 +39,9 @@ public sealed class TransportListenersHealthCheckTests
         public IDisposable OnChange(Action<T, string> listener) => null;
     }
 
+    /// <summary>
+    ///     Enabling DoT after startup makes a missing live listener show up as unhealthy.
+    /// </summary>
     [Fact]
     public async Task CheckHealthAsync_AfterDnsOverTlsIsEnabledLive_ReportsItNotListening()
     {
@@ -62,6 +65,9 @@ public sealed class TransportListenersHealthCheckTests
         Assert.Contains("DNS-over-TLS", after.Description);
     }
 
+    /// <summary>
+    ///     An enabled DoH configuration does not count as listening while its gate is stopped.
+    /// </summary>
     [Fact]
     public async Task CheckHealthAsync_WithDnsOverHttpsEnabledAndGateStopped_ReportsItNotListening()
     {
@@ -80,6 +86,10 @@ public sealed class TransportListenersHealthCheckTests
         Assert.Contains("DNS-over-HTTPS", result.Description.Split("Listening:")[0]);
     }
 
+    /// <summary>
+    ///     Starting the DoH gate moves the configured protocol to the listening group in the
+    ///     health description.
+    /// </summary>
     [Fact]
     public async Task CheckHealthAsync_WithDnsOverHttpsEnabledAndGateStarted_ReportsItListening()
     {
@@ -100,6 +110,10 @@ public sealed class TransportListenersHealthCheckTests
         Assert.Contains("DNS-over-HTTPS", result.Description.Split("Listening:")[1]);
     }
 
+    /// <summary>
+    ///     A plain DNS bind failure identifies the attempted address and its diagnostic reason
+    ///     without faulting the background task.
+    /// </summary>
     [Fact]
     public async Task CheckHealthAsync_WithAPlainListenerThatCouldNotBind_NamesTheAddressAndTheReason()
     {

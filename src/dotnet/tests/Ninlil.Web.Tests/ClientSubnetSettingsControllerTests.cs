@@ -53,6 +53,9 @@ public class ClientSubnetSettingsControllerTests(NinlilDnsWebApplicationFactory 
             ),
         };
 
+    /// <summary>
+    ///     Pins the default disabled ECS state and the IPv4 and IPv6 source prefix lengths.
+    /// </summary>
     [Fact]
     public async Task Get_ReturnsTheCompiledInDefaultsWhenNothingHasBeenConfigured()
     {
@@ -70,6 +73,10 @@ public class ClientSubnetSettingsControllerTests(NinlilDnsWebApplicationFactory 
         Assert.Null(detail.OverrideAddress);
     }
 
+    /// <summary>
+    ///     Checks that editing client subnet settings persists the supplied values and reports that
+    ///     they need no restart.
+    /// </summary>
     [Fact]
     public async Task Patch_WithNewValues_WritesThemToTheConfigurationFile()
     {
@@ -100,6 +107,9 @@ public class ClientSubnetSettingsControllerTests(NinlilDnsWebApplicationFactory 
         Assert.Equal("203.0.113.5", section["OverrideAddress"].GetValue<string>());
     }
 
+    /// <summary>
+    ///     Rejects a malformed override address at the HTTP boundary.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnInvalidOverrideAddress_ReturnsBadRequest()
     {
@@ -112,6 +122,9 @@ public class ClientSubnetSettingsControllerTests(NinlilDnsWebApplicationFactory 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Requires an authenticated caller for the client subnet settings route.
+    /// </summary>
     [Fact]
     public async Task ClientSubnetSettingsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

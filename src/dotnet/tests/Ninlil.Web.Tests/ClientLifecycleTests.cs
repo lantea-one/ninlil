@@ -147,6 +147,10 @@ public class ClientLifecycleTests(NinlilDnsWebApplicationFactory factory)
         ).Count;
     }
 
+    /// <summary>
+    ///     Deletes group-owned schedules and rewrites and clears the group association on its
+    ///     clients.
+    /// </summary>
     [Fact]
     public async Task DeleteGroup_RemovesItsSchedulesAndScopedRewritesAndReleasesMembers()
     {
@@ -200,6 +204,9 @@ public class ClientLifecycleTests(NinlilDnsWebApplicationFactory factory)
         }
     }
 
+    /// <summary>
+    ///     Removes the deleted client's schedules, list assignments and scoped rewrite rows.
+    /// </summary>
     [Fact]
     public async Task DeleteClient_RemovesItsSchedulesAssignmentsAndScopedRewrites()
     {

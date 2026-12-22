@@ -403,6 +403,10 @@ internal sealed class ClusterBackfillNode : IDisposable
             TimeSpan timeout
         ) => new(new LoopbackHandler(this, target)) { Timeout = timeout };
 
+        /// <summary>
+        ///     Deserializes a configuration envelope and hands it to the target node without a
+        ///     socket.
+        /// </summary>
         private sealed class LoopbackHandler(
             LoopbackClientFactory owner,
             ClusterBackfillNode target

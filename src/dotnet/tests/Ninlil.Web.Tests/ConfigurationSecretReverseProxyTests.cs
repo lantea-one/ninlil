@@ -128,6 +128,10 @@ public sealed class ConfigurationSecretReverseProxyTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Checks that the shared secret is encrypted on disk and propagated to peers through
+    ///     configuration sync.
+    /// </summary>
     [Fact]
     public async Task Patch_WithASharedSecret_StoresItEncryptedAndSendsThePlaintextToPeers()
     {
@@ -153,6 +157,10 @@ public sealed class ConfigurationSecretReverseProxyTests : IDisposable
         Assert.DoesNotContain(entries, e => e.Key == "SharedSecretEncrypted");
     }
 
+    /// <summary>
+    ///     Checks that clearing the shared secret clears both file fields and propagates the clear to
+    ///     peers.
+    /// </summary>
     [Fact]
     public async Task Patch_WithANullSharedSecret_ClearsBothKeysAndTellsPeersToClear()
     {
@@ -173,6 +181,9 @@ public sealed class ConfigurationSecretReverseProxyTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Checks that a patch without a secret leaves the stored encrypted value intact.
+    /// </summary>
     [Fact]
     public async Task Patch_WithoutASharedSecret_LeavesTheEncryptedSecretAlone()
     {
@@ -186,6 +197,10 @@ public sealed class ConfigurationSecretReverseProxyTests : IDisposable
         Assert.Equal("X-Renamed", section["SharedSecretHeaderName"].GetValue<string>());
     }
 
+    /// <summary>
+    ///     Checks that a received shared secret is encrypted locally with the receiving node's key
+    ///     ring.
+    /// </summary>
     [Fact]
     public async Task Apply_OnAPeer_EncryptsTheSecretWithThePeersOwnKeyRing()
     {
@@ -226,6 +241,7 @@ public sealed class ConfigurationSecretReverseProxyTests : IDisposable
         );
     }
 
+    /// <summary>Checks that peer ciphertext is not persisted by the receiving node.</summary>
     [Fact]
     public async Task Apply_OfAnEncryptedValueFromAnotherNode_IsNotWrittenToTheFile()
     {
@@ -313,6 +329,9 @@ public sealed class ConfigurationSecretReverseProxyTests : IDisposable
         return provider.GetRequiredService<IOptions<ReverseProxyOptions>>().Value;
     }
 
+    /// <summary>
+    ///     Checks that startup resolves the encrypted stored value into the runtime shared secret.
+    /// </summary>
     [Fact]
     public void Resolve_WithOnlyAnEncryptedSecret_DecryptsItIntoSharedSecret()
     {
@@ -332,6 +351,9 @@ public sealed class ConfigurationSecretReverseProxyTests : IDisposable
         Assert.Equal("stored-secret", options.SharedSecret);
     }
 
+    /// <summary>
+    ///     Checks that an explicit plaintext value takes precedence over the encrypted setting.
+    /// </summary>
     [Fact]
     public void Resolve_WithAPlaintextAndAnEncryptedSecret_KeepsThePlaintext()
     {
@@ -352,6 +374,9 @@ public sealed class ConfigurationSecretReverseProxyTests : IDisposable
         Assert.Equal("from-environment", options.SharedSecret);
     }
 
+    /// <summary>
+    ///     Checks that the resolver leaves the shared secret unset when neither form is configured.
+    /// </summary>
     [Fact]
     public void Resolve_WithNothingConfigured_LeavesNoSecret()
     {
@@ -369,6 +394,10 @@ public sealed class ConfigurationSecretReverseProxyTests : IDisposable
         Assert.True(string.IsNullOrEmpty(options.SharedSecret));
     }
 
+    /// <summary>
+    ///     Checks that unreadable ciphertext logs an error and leaves forwarded headers
+    ///     untrusted.
+    /// </summary>
     [Fact]
     public async Task Resolve_WithAnUndecryptableSecret_LogsAnErrorAndFailsClosed()
     {
@@ -428,6 +457,10 @@ public sealed class ConfigurationSecretReverseProxyTests : IDisposable
         return FilePath;
     }
 
+    /// <summary>
+    ///     Checks that migrating plaintext preserves the secret in encrypted form and empties the
+    ///     plaintext value.
+    /// </summary>
     [Fact]
     public async Task Migrate_OfAPlaintextSecret_WritesTheEncryptedKeyAndEmptiesThePlaintext()
     {
@@ -453,6 +486,9 @@ public sealed class ConfigurationSecretReverseProxyTests : IDisposable
         Assert.Equal("v", JsonNode.Parse(text)["Other"]["Key"].GetValue<string>());
     }
 
+    /// <summary>
+    ///     Checks that applying migration twice leaves the file unchanged on the second pass.
+    /// </summary>
     [Fact]
     public async Task Migrate_RunTwice_ChangesNothingTheSecondTime()
     {
@@ -475,6 +511,9 @@ public sealed class ConfigurationSecretReverseProxyTests : IDisposable
         Assert.Equal(afterFirst, await File.ReadAllTextAsync(path));
     }
 
+    /// <summary>
+    ///     Checks that migration leaves the file alone when there is no plaintext to migrate.
+    /// </summary>
     [Theory]
     [InlineData("""{"DnsServer":{"ReverseProxy":{"SharedSecret":""}}}""")]
     [InlineData("""{"DnsServer":{"ReverseProxy":{"SharedSecret":null}}}""")]
@@ -493,6 +532,7 @@ public sealed class ConfigurationSecretReverseProxyTests : IDisposable
         Assert.Equal(json, await File.ReadAllTextAsync(path));
     }
 
+    /// <summary>Checks that migration does not initialize a missing configuration file.</summary>
     [Fact]
     public async Task Migrate_WithAMissingFile_DoesNotCreateIt()
     {
@@ -530,6 +570,9 @@ public sealed class ConfigurationSecretReverseProxyTests : IDisposable
         new ConfigurationBuilder().AddJsonFile(path).Build();
     }
 
+    /// <summary>
+    ///     Checks that migration warns on duplicate JSON properties and preserves the original file.
+    /// </summary>
     [Fact]
     public async Task Migrate_WithARepeatedPropertyName_LogsAWarningAndLeavesTheFileUntouched()
     {

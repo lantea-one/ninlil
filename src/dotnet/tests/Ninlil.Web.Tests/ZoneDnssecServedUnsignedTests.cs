@@ -99,6 +99,10 @@ public class ZoneDnssecServedUnsignedTests(NinlilDnsWebApplicationFactory factor
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Checks that a signed primary zone reports unsigned serving only after its remaining key is
+    ///     retired.
+    /// </summary>
     [Fact]
     public async Task Get_ForASignedPrimaryZoneWithAKey_ReportsNotServedUnsignedUntilTheKeyIsRetired()
     {
@@ -128,6 +132,9 @@ public class ZoneDnssecServedUnsignedTests(NinlilDnsWebApplicationFactory factor
         await WaitForFlagAsync(client, zone.Id, expected: true);
     }
 
+    /// <summary>
+    ///     Flags a signed primary zone being served without DNSSEC because it has no usable key.
+    /// </summary>
     [Fact]
     public async Task Get_ForASignedPrimaryZoneWithNoKey_ReportsServedUnsigned()
     {
@@ -142,6 +149,9 @@ public class ZoneDnssecServedUnsignedTests(NinlilDnsWebApplicationFactory factor
         await WaitForFlagAsync(client, zone.Id, expected: true);
     }
 
+    /// <summary>
+    ///     Checks that the zone list includes the correct unsigned-serving flag for each zone.
+    /// </summary>
     [Fact]
     public async Task List_ReportsTheFlagForEachZone()
     {
@@ -180,6 +190,9 @@ public class ZoneDnssecServedUnsignedTests(NinlilDnsWebApplicationFactory factor
         Assert.True(flags[noKey.Id]);
     }
 
+    /// <summary>
+    ///     Checks that an intentionally unsigned primary is not flagged as unexpectedly unsigned.
+    /// </summary>
     [Fact]
     public async Task Get_ForAnUnsignedPrimaryZone_ReportsNotServedUnsigned()
     {
@@ -193,6 +206,9 @@ public class ZoneDnssecServedUnsignedTests(NinlilDnsWebApplicationFactory factor
         Assert.False((await GetZoneAsync(client, zone.Id)).DnssecServedUnsigned);
     }
 
+    /// <summary>
+    ///     Checks that secondary zones are not flagged as locally serving without a signing key.
+    /// </summary>
     [Fact]
     public async Task Get_ForASecondaryZone_NeverReportsServedUnsigned()
     {

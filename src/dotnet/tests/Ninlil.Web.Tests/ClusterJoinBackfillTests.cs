@@ -49,6 +49,10 @@ public sealed class ClusterJoinBackfillTests : IDisposable
         _b.Dispose();
     }
 
+    /// <summary>
+    ///     Checks an empty joining peer receives the supported sync entities and settings from the
+    ///     established node.
+    /// </summary>
     [Fact]
     public async Task Backfill_AfterNodeBJoinsNodeA_GivesNodeBEverySyncedSettingAndEntityOfNodeA()
     {
@@ -130,6 +134,10 @@ public sealed class ClusterJoinBackfillTests : IDisposable
         Assert.Null(await FindRequestAsync());
     }
 
+    /// <summary>
+    ///     Preserves the joining peer's newer version of a row when backfill offers an older
+    ///     version.
+    /// </summary>
     [Fact]
     public async Task Backfill_ToANodeThatHoldsANewerCopy_KeepsTheNewerCopy()
     {
@@ -152,6 +160,10 @@ public sealed class ClusterJoinBackfillTests : IDisposable
         Assert.NotNull(await _b.FindAsync<RoleEntity>(seeded.Role.Id));
     }
 
+    /// <summary>
+    ///     Confirms repeated delivery of the same revisions leaves the target's recorded state
+    ///     unchanged.
+    /// </summary>
     [Fact]
     public async Task Backfill_RunTwice_LeavesNodeBUnchanged()
     {
@@ -168,6 +180,9 @@ public sealed class ClusterJoinBackfillTests : IDisposable
         Assert.Equal(afterFirst, afterSecond);
     }
 
+    /// <summary>
+    ///     Retains both bootstrap users by identifier and reports their username collision.
+    /// </summary>
     [Fact]
     public async Task Backfill_ToANodeWithItsOwnBootstrapAdmin_KeepsBothAccountsAndFlagsTheCollision()
     {
@@ -187,6 +202,9 @@ public sealed class ClusterJoinBackfillTests : IDisposable
         Assert.Contains(users, user => !string.IsNullOrEmpty(user.ClusterConflictNote));
     }
 
+    /// <summary>
+    ///     Honors a current deletion when the rejoining peer still holds an outdated copy.
+    /// </summary>
     [Fact]
     public async Task Backfill_ToARejoiningNodeThatHoldsARowNodeADeleted_RemovesTheRow()
     {
@@ -215,6 +233,9 @@ public sealed class ClusterJoinBackfillTests : IDisposable
         Assert.Null(await _b.FindAsync<DnsRewriteEntity>(deletedKey));
     }
 
+    /// <summary>
+    ///     Retains retry state after interrupted delivery and completes on the next run.
+    /// </summary>
     [Fact]
     public async Task Backfill_InterruptedAfterHalfTheEnvelopes_CompletesOnTheNextPass()
     {
@@ -246,6 +267,9 @@ public sealed class ClusterJoinBackfillTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Queues backfill after the next successful peer probe and delivers the missed revision.
+    /// </summary>
     [Fact]
     public async Task Backfill_AfterAPeerMissedAChange_DeliversItAtTheNextSuccessfulProbe()
     {

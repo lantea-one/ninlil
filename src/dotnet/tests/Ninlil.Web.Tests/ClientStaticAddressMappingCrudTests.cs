@@ -41,6 +41,10 @@ public class ClientStaticAddressMappingCrudTests(NinlilDnsWebApplicationFactory 
         return client;
     }
 
+    /// <summary>
+    ///     Checks the address mapping lifecycle through the REST API, including canonical CIDR and
+    ///     the persisted identifier.
+    /// </summary>
     [Fact]
     public async Task MappingLifecycle_CreateListGetReplaceAndDelete_WorksEndToEnd()
     {
@@ -160,6 +164,7 @@ public class ClientStaticAddressMappingCrudTests(NinlilDnsWebApplicationFactory 
         Assert.Null(await resolver.ResolveAsync(address));
     }
 
+    /// <summary>Returns a request error when the mapping's network cannot be parsed.</summary>
     [Fact]
     public async Task Create_WithAnInvalidCidr_ReturnsBadRequest()
     {
@@ -178,6 +183,9 @@ public class ClientStaticAddressMappingCrudTests(NinlilDnsWebApplicationFactory 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Requires the configured address family to agree with the declared protocol version.
+    /// </summary>
     [Fact]
     public async Task Create_WithMismatchedProtocolVersionAndAddressFamily_ReturnsBadRequest()
     {
@@ -198,6 +206,7 @@ public class ClientStaticAddressMappingCrudTests(NinlilDnsWebApplicationFactory 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Refuses a mapping without the client identifier that it would resolve.</summary>
     [Fact]
     public async Task Create_WithNoClientIdentifier_ReturnsBadRequest()
     {
@@ -216,6 +225,9 @@ public class ClientStaticAddressMappingCrudTests(NinlilDnsWebApplicationFactory 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Accepts a host address as a mapping without requiring explicit CIDR notation.
+    /// </summary>
     [Fact]
     public async Task Create_WithABareAddressRatherThanACidr_IsAccepted()
     {
@@ -234,6 +246,7 @@ public class ClientStaticAddressMappingCrudTests(NinlilDnsWebApplicationFactory 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
+    /// <summary>Keeps static mapping information behind authentication.</summary>
     [Fact]
     public async Task ClientStaticAddressMappingsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

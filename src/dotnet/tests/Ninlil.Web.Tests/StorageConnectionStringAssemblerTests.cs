@@ -16,6 +16,7 @@ namespace Ninlil.Web.Tests;
 /// </summary>
 public class StorageConnectionStringAssemblerTests
 {
+    /// <summary>Builds the SQLite data source from the configured database path.</summary>
     [Fact]
     public void Assemble_ForSqlite_BuildsTheExpectedConnectionString()
     {
@@ -32,6 +33,7 @@ public class StorageConnectionStringAssemblerTests
         Assert.Equal("Data Source=/var/lib/ninlil/ninlil.sqlite3", connectionString);
     }
 
+    /// <summary>Refuses SQLite configuration that omits the file path.</summary>
     [Fact]
     public void Assemble_ForSqlite_WithNoFilePath_ThrowsValidationException()
     {
@@ -48,6 +50,7 @@ public class StorageConnectionStringAssemblerTests
         );
     }
 
+    /// <summary>Reports a validation error when the SQLite options section is absent.</summary>
     [Fact]
     public void Assemble_ForSqlite_WithNoSection_ThrowsValidationException()
     {
@@ -64,6 +67,9 @@ public class StorageConnectionStringAssemblerTests
         );
     }
 
+    /// <summary>
+    ///     Assembles PostgreSQL connection values through the provider-specific builder.
+    /// </summary>
     [Fact]
     public void Assemble_ForPostgreSql_BuildsTheExpectedConnectionString()
     {
@@ -91,6 +97,9 @@ public class StorageConnectionStringAssemblerTests
         );
     }
 
+    /// <summary>
+    ///     Reports PostgreSQL's encryption setting by name when its SSL mode cannot be parsed.
+    /// </summary>
     [Fact]
     public void Assemble_ForPostgreSql_WithAnInvalidEncryptionMode_ThrowsValidationException()
     {
@@ -116,6 +125,9 @@ public class StorageConnectionStringAssemblerTests
         Assert.Contains("PostgreSQL SSL mode", exception.Message, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    ///     Assembles MySQL connection values with the requested database and provider options.
+    /// </summary>
     [Fact]
     public void Assemble_ForMySql_BuildsTheExpectedConnectionString()
     {
@@ -143,6 +155,7 @@ public class StorageConnectionStringAssemblerTests
         );
     }
 
+    /// <summary>Rejects a MySQL port outside the network port range.</summary>
     [Fact]
     public void Assemble_ForMySql_WithAnOutOfRangePort_ThrowsValidationException()
     {
@@ -166,6 +179,9 @@ public class StorageConnectionStringAssemblerTests
         );
     }
 
+    /// <summary>
+    ///     Assembles SQL Server connection values with the requested database and encryption mode.
+    /// </summary>
     [Fact]
     public void Assemble_ForSqlServer_BuildsTheExpectedConnectionString()
     {
@@ -193,6 +209,9 @@ public class StorageConnectionStringAssemblerTests
         );
     }
 
+    /// <summary>
+    ///     Reports invalid SQL Server encryption mode in the connection settings error.
+    /// </summary>
     [Fact]
     public void Assemble_ForSqlServer_WithAnInvalidEncryptionMode_ThrowsValidationException()
     {
@@ -218,6 +237,7 @@ public class StorageConnectionStringAssemblerTests
         Assert.Contains("SQL Server encryption mode", exception.Message, StringComparison.Ordinal);
     }
 
+    /// <summary>Requires a database name for the selected relational provider.</summary>
     [Fact]
     public void Assemble_ForARelationalEngine_WithNoDatabaseName_ThrowsValidationException()
     {
@@ -241,6 +261,10 @@ public class StorageConnectionStringAssemblerTests
         );
     }
 
+    /// <summary>
+    ///     Leaves MongoDB to its separate configuration path and returns no relational connection
+    ///     string.
+    /// </summary>
     [Fact]
     public void Assemble_ForMongoDb_ReturnsAnEmptyStringUnvalidated()
     {
@@ -281,6 +305,9 @@ public class StorageConnectionStringAssemblerTests
         );
     }
 
+    /// <summary>
+    ///     Rejects digit strings instead of interpreting them as provider encryption enum values.
+    /// </summary>
     [Theory]
     [InlineData(StorageEngineEnum.PostgreSql, "1")]
     [InlineData(StorageEngineEnum.PostgreSql, "99")]
@@ -296,6 +323,9 @@ public class StorageConnectionStringAssemblerTests
             StorageConnectionStringAssembler.Assemble(RelationalRequest(engine, mode))
         );
 
+    /// <summary>
+    ///     Accepts case variants of a known encryption mode name through provider configuration.
+    /// </summary>
     [Theory]
     [InlineData(StorageEngineEnum.PostgreSql, "require")]
     [InlineData(StorageEngineEnum.PostgreSql, "VERIFYFULL")]

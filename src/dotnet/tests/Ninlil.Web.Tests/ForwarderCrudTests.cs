@@ -82,6 +82,9 @@ public class ForwarderCrudTests(NinlilDnsWebApplicationFactory factory)
         return $"sdns://{base64Url}";
     }
 
+    /// <summary>
+    ///     Exercises forwarder creation, listing, lookup, replacement, patching and deletion.
+    /// </summary>
     [Fact]
     public async Task ForwarderLifecycle_CreateListGetReplacePatchAndDelete_WorksEndToEnd()
     {
@@ -183,6 +186,7 @@ public class ForwarderCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, afterDeleteResponse.StatusCode);
     }
 
+    /// <summary>Rejects a malformed DNS forwarder definition.</summary>
     [Fact]
     public async Task Create_WithGarbageDefinitionString_ReturnsBadRequest()
     {
@@ -226,6 +230,7 @@ public class ForwarderCrudTests(NinlilDnsWebApplicationFactory factory)
         await client.DeleteAsync($"/api/forwarders/{created.Id}");
     }
 
+    /// <summary>Rejects a forwarder with no definition text.</summary>
     [Fact]
     public async Task Create_WithEmptyDefinitionString_ReturnsBadRequest()
     {
@@ -239,6 +244,9 @@ public class ForwarderCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Accepts a valid SDNS URL for DNSCrypt and reports the corresponding transport kind.
+    /// </summary>
     [Fact]
     public async Task Create_WithAValidSdnsDnsCryptStamp_IsAcceptedAndParsedAsDnsCrypt()
     {
@@ -256,6 +264,7 @@ public class ForwarderCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(UpstreamForwarderProtocolEnum.DnsCrypt, created.Protocol);
     }
 
+    /// <summary>Requires authentication for the forwarders API.</summary>
     [Fact]
     public async Task ForwardersEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

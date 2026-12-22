@@ -18,6 +18,7 @@ namespace Ninlil.Web.Tests;
 [Collection(WebTestCollection.Name)]
 public class SsoControllerTests(NinlilDnsWebApplicationFactory factory)
 {
+    /// <summary>Reports disabled SSO when the host has no external identity provider.</summary>
     [Fact]
     public async Task Get_ReportsDisabledWhenNoIdentityProviderIsConfigured()
     {
@@ -31,6 +32,7 @@ public class SsoControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.False(status.Enabled);
     }
 
+    /// <summary>Allows an anonymous sign-in page to discover the SSO status.</summary>
     [Fact]
     public async Task Get_RequiresNoAuthenticationAtAll()
     {
@@ -42,6 +44,9 @@ public class SsoControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Reports the missing provider instead of beginning an external challenge.
+    /// </summary>
     [Fact]
     public async Task Challenge_ReturnsNotFoundWhenNoIdentityProviderIsConfigured()
     {

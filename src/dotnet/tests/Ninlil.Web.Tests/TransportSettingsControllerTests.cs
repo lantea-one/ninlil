@@ -71,6 +71,10 @@ public class TransportSettingsControllerTests(NinlilDnsWebApplicationFactory fac
             ),
         };
 
+    /// <summary>
+    ///     Reads the fixture's plain DNS port and compiled defaults for TCP timeout and connection
+    ///     capacity.
+    /// </summary>
     [Fact]
     public async Task GetPlain_ReturnsTheCompiledInDefaultsWhenNothingHasBeenConfigured()
     {
@@ -90,6 +94,9 @@ public class TransportSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(512, detail.MaxConcurrentTcpConnections);
     }
 
+    /// <summary>
+    ///     Reports inactive DNS over TLS with the default port and certificate settings.
+    /// </summary>
     [Fact]
     public async Task GetDnsOverTls_ReturnsTheCompiledInDefaultsWhenNothingHasBeenConfigured()
     {
@@ -109,6 +116,9 @@ public class TransportSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Empty(detail.Certificate.AllowedProtocols);
     }
 
+    /// <summary>
+    ///     Reports inactive DNS over QUIC with its default stream and connection limits.
+    /// </summary>
     [Fact]
     public async Task GetDnsOverQuic_ReturnsTheCompiledInDefaultsWhenNothingHasBeenConfigured()
     {
@@ -128,6 +138,7 @@ public class TransportSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(512, detail.MaxConcurrentConnections);
     }
 
+    /// <summary>Rejects a connection limit of zero for the QUIC listener.</summary>
     [Fact]
     public async Task PatchDnsOverQuic_WithZeroMaxConcurrentConnections_ReturnsBadRequest()
     {
@@ -143,6 +154,9 @@ public class TransportSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Persists an updated QUIC connection limit and reports the transport restart requirement.
+    /// </summary>
     [Fact]
     public async Task PatchDnsOverQuic_WithMaxConcurrentConnections_WritesItAndReportsRestartRequired()
     {
@@ -168,6 +182,7 @@ public class TransportSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         );
     }
 
+    /// <summary>Reads the disabled HTTPS transport and default route and size limit.</summary>
     [Fact]
     public async Task GetDnsOverHttps_ReturnsTheCompiledInDefaultsWhenNothingHasBeenConfigured()
     {
@@ -186,6 +201,10 @@ public class TransportSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(65535, detail.MaxMessageSizeBytes);
     }
 
+    /// <summary>
+    ///     Reads the fixture DNSCrypt port, disabled state and supported encryption system
+    ///     versions.
+    /// </summary>
     [Fact]
     public async Task GetDnsCrypt_ReturnsTheCompiledInDefaultsWhenNothingHasBeenConfigured()
     {
@@ -203,6 +222,10 @@ public class TransportSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(2, detail.EnabledEsVersions.Count);
     }
 
+    /// <summary>
+    ///     Persists plain transport settings and reports that changing its listener binding
+    ///     requires restart.
+    /// </summary>
     [Fact]
     public async Task PatchPlain_WithAPortChange_WritesItAndReportsRestartRequired()
     {
@@ -223,6 +246,7 @@ public class TransportSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(256, section["MaxConcurrentTcpConnections"].GetValue<int>());
     }
 
+    /// <summary>Rejects an invalid TLS connection idle duration.</summary>
     [Fact]
     public async Task PatchDnsOverTls_WithAnInvalidIdleTimeout_ReturnsBadRequest()
     {
@@ -238,6 +262,7 @@ public class TransportSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Rejects an unknown TLS protocol name in the transport allowlist.</summary>
     [Fact]
     public async Task PatchDnsOverTls_WithAnInvalidAllowedProtocol_ReturnsBadRequest()
     {
@@ -253,6 +278,10 @@ public class TransportSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Writes the accepted list of TLS versions as the configuration binder's flags
+    ///     representation.
+    /// </summary>
     [Fact]
     public async Task PatchDnsOverTls_WithARealAllowedProtocolsList_WritesAJoinedFlagsString()
     {
@@ -283,6 +312,9 @@ public class TransportSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         // TransportSettingsHotReloadTests covers the IOptionsMonitor round trip for DNSCrypt.
     }
 
+    /// <summary>
+    ///     Rejects an encryption system version outside the supported DNSCrypt set.
+    /// </summary>
     [Fact]
     public async Task PatchDnsCrypt_WithAnInvalidEsVersion_ReturnsBadRequest()
     {
@@ -298,6 +330,7 @@ public class TransportSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Rejects a DNSCrypt provider name the DNS parser cannot read.</summary>
     [Fact]
     public async Task PatchDnsCrypt_WithAnUnparseableProviderName_ReturnsBadRequest()
     {
@@ -310,6 +343,9 @@ public class TransportSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Accepts DNSCrypt settings with either a usable provider name or the unset value.
+    /// </summary>
     [Theory]
     [InlineData("resolver.example")]
     [InlineData("2.dnscrypt-cert.resolver.example")]
@@ -325,6 +361,9 @@ public class TransportSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         response.EnsureSuccessStatusCode();
     }
 
+    /// <summary>
+    ///     Acknowledges an empty transport patch without writing a new configuration.
+    /// </summary>
     [Fact]
     public async Task PatchPlain_WithAnEmptyBody_ReturnsOkWithoutWritingAnything()
     {
@@ -340,6 +379,7 @@ public class TransportSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Contains("nothing to change", result.Note, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>Requires authentication before serving transport settings.</summary>
     [Fact]
     public async Task TransportSettingsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {
@@ -369,6 +409,10 @@ public class TransportSettingsControllerTests(NinlilDnsWebApplicationFactory fac
             },
         };
 
+    /// <summary>
+    ///     Checks live DNS-over-HTTPS requests while the option enables and disables the existing
+    ///     endpoint.
+    /// </summary>
     [Fact]
     public async Task DnsOverHttps_TogglingEnable_GenuinelyStartsAndStopsAnsweringRealRequests()
     {
@@ -427,6 +471,9 @@ public class TransportSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         }
     }
 
+    /// <summary>
+    ///     Reports a process restart when the change affects a route value read at mapping time.
+    /// </summary>
     [Theory]
     [InlineData("path")]
     [InlineData("maxMessageSizeBytes")]
@@ -451,6 +498,9 @@ public class TransportSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(RuntimeSettingsWriteResult.DnsOverHttpsRestartRequiredNote, result.Note);
     }
 
+    /// <summary>
+    ///     Distinguishes the live enable switch from a path change that requires process restart.
+    /// </summary>
     [Fact]
     public async Task PatchDnsOverHttps_WithEnableAndPath_ReportsTheMixedNote()
     {
@@ -478,6 +528,10 @@ public class TransportSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         }
     }
 
+    /// <summary>
+    ///     Persists the DNSCrypt provider and listener port with enablement and reports mixed
+    ///     reload behavior.
+    /// </summary>
     [Fact]
     public async Task PatchDnsCrypt_EnablingWithAProviderNameAndPort_WritesEveryFieldAndReportsTheMixedNote()
     {
@@ -526,6 +580,10 @@ public class TransportSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         }
     }
 
+    /// <summary>
+    ///     Writes a normalized address list and clears the persisted list when the caller empties
+    ///     it.
+    /// </summary>
     [Theory]
     [InlineData("plain", "Plain")]
     [InlineData("dns-over-tls", "DnsOverTls")]
@@ -566,6 +624,9 @@ public class TransportSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal("", ReadListenAddresses(sectionName));
     }
 
+    /// <summary>
+    ///     Reports the invalid address and the relevant validation error in a listener list patch.
+    /// </summary>
     [Theory]
     [InlineData("not-an-address", "is not a valid IP address")]
     [InlineData("127.1", "is not a valid IP address")]
@@ -591,6 +652,9 @@ public class TransportSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Contains(entry, body);
     }
 
+    /// <summary>
+    ///     Rejects a specific address already covered by a wildcard on the same listener.
+    /// </summary>
     [Fact]
     public async Task PatchListenAddresses_WithAnAddressAWildcardAlreadyCovers_ReturnsBadRequest()
     {
@@ -607,6 +671,7 @@ public class TransportSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Contains("already covered by", await response.Content.ReadAsStringAsync());
     }
 
+    /// <summary>Requires a JSON array of strings for listener addresses.</summary>
     [Fact]
     public async Task PatchListenAddresses_ThatIsNotAnArrayOfStrings_ReturnsBadRequest()
     {

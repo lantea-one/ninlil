@@ -28,6 +28,10 @@ namespace Ninlil.Web.Tests;
 /// </summary>
 public class AppearanceOptionsHotReloadTests
 {
+    /// <summary>
+    ///     A configuration write is reflected in the live appearance options monitor without
+    ///     restarting the host.
+    /// </summary>
     [Fact]
     public async Task AWriteThroughPresetConfigurationFileApplier_IsVisibleOnIOptionsMonitorWithNoRestart()
     {

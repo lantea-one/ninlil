@@ -68,6 +68,9 @@ public class BlockedServicesControllerTests(NinlilDnsWebApplicationFactory facto
         return created.Id;
     }
 
+    /// <summary>
+    ///     The catalog exposes a human-readable TikTok entry and its subscription information.
+    /// </summary>
     [Fact]
     public async Task List_ReturnsTheRealCatalogWithATikTokEntry()
     {
@@ -85,6 +88,10 @@ public class BlockedServicesControllerTests(NinlilDnsWebApplicationFactory facto
         Assert.StartsWith("https://", tiktok.SubscriptionUrl);
     }
 
+    /// <summary>
+    ///     A global toggle creates a managed subscribed list and disabling the service removes it
+    ///     again.
+    /// </summary>
     [Fact]
     public async Task EnableThenDisable_CreatesAndRemovesAManagedSubscribedFilterList()
     {
@@ -147,6 +154,9 @@ public class BlockedServicesControllerTests(NinlilDnsWebApplicationFactory facto
         }
     }
 
+    /// <summary>
+    ///     The toggle route returns NotFound for a key that has no catalog entry.
+    /// </summary>
     [Fact]
     public async Task Enable_WithAnUnknownKey_ReturnsNotFound()
     {
@@ -160,6 +170,9 @@ public class BlockedServicesControllerTests(NinlilDnsWebApplicationFactory facto
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    /// <summary>
+    ///     The catalog endpoint requires authentication even for a read.
+    /// </summary>
     [Fact]
     public async Task BlockedServicesEndpoint_WithoutAToken_ReturnsUnauthorized()
     {
@@ -326,6 +339,9 @@ public class BlockedServicesControllerTests(NinlilDnsWebApplicationFactory facto
         }
     }
 
+    /// <summary>
+    ///     A toggle cannot be attached to an identifier that does not resolve to a client.
+    /// </summary>
     [Fact]
     public async Task Enable_WithAnUnknownClientTarget_ReturnsBadRequest()
     {

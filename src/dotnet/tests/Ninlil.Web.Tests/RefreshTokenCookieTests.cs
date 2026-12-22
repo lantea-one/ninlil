@@ -87,6 +87,10 @@ public class RefreshTokenCookieTests(NinlilDnsWebApplicationFactory factory)
             .FindByRefreshTokenHashAsync(TokenHasher.Hash(rawRefreshToken));
     }
 
+    /// <summary>
+    ///     Checks session cookie protection attributes and confirms the refresh token is omitted
+    ///     from the response payload.
+    /// </summary>
     [Fact]
     public async Task CookieLogin_WithoutRememberMe_SetsAHardenedBrowserSessionCookieAndNoBodyToken()
     {
@@ -121,6 +125,10 @@ public class RefreshTokenCookieTests(NinlilDnsWebApplicationFactory factory)
         );
     }
 
+    /// <summary>
+    ///     Sets persistent cookie expiration and verifies the stored session lifetime matches the
+    ///     remember-me choice.
+    /// </summary>
     [Fact]
     public async Task CookieLogin_WithRememberMe_SetsAPersistentCookieForTheLongLifetime()
     {
@@ -141,6 +149,10 @@ public class RefreshTokenCookieTests(NinlilDnsWebApplicationFactory factory)
         );
     }
 
+    /// <summary>
+    ///     Rotates the token through cookies while preserving persistence and rejecting the
+    ///     previous value.
+    /// </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -251,6 +263,7 @@ public class RefreshTokenCookieTests(NinlilDnsWebApplicationFactory factory)
         }
     }
 
+    /// <summary>Revokes the server session and expires the refresh cookie on logout.</summary>
     [Fact]
     public async Task CookieLogout_RevokesTheSessionAndClearsTheCookie()
     {
@@ -268,6 +281,7 @@ public class RefreshTokenCookieTests(NinlilDnsWebApplicationFactory factory)
         );
     }
 
+    /// <summary>Requires a refresh cookie for cookie-based rotation.</summary>
     [Fact]
     public async Task CookieRefresh_WithNoCookieAtAll_IsUnauthorized()
     {
@@ -278,6 +292,10 @@ public class RefreshTokenCookieTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Returns the refresh token in the response body and keeps the existing persistent-session
+    ///     behavior for API clients.
+    /// </summary>
     [Fact]
     public async Task BodyLogin_IsUnchanged_NoCookieAndALongLivedSession()
     {

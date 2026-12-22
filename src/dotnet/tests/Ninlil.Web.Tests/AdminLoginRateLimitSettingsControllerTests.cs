@@ -76,6 +76,9 @@ public class AdminLoginRateLimitSettingsControllerTests(NinlilDnsWebApplicationF
         Assert.Equal(TimeSpan.FromMinutes(5), detail.Window);
     }
 
+    /// <summary>
+    ///     Checks that changing the login request budget and window persists the new settings.
+    /// </summary>
     [Fact]
     public async Task Patch_WithNewValues_WritesThemToTheConfigurationFile()
     {
@@ -102,6 +105,7 @@ public class AdminLoginRateLimitSettingsControllerTests(NinlilDnsWebApplicationF
         Assert.Equal("00:02:00", section["Window"].GetValue<string>());
     }
 
+    /// <summary>Rejects a permit limit of zero.</summary>
     [Fact]
     public async Task Patch_WithAZeroPermitLimit_ReturnsBadRequest()
     {
@@ -114,6 +118,7 @@ public class AdminLoginRateLimitSettingsControllerTests(NinlilDnsWebApplicationF
         Assert.Equal(System.Net.HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Rejects an invalid duration for the login rate limit window.</summary>
     [Fact]
     public async Task Patch_WithAnInvalidWindow_ReturnsBadRequest()
     {
@@ -126,6 +131,9 @@ public class AdminLoginRateLimitSettingsControllerTests(NinlilDnsWebApplicationF
         Assert.Equal(System.Net.HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Requires authorization for the administrative login-limit settings endpoint.
+    /// </summary>
     [Fact]
     public async Task SettingsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

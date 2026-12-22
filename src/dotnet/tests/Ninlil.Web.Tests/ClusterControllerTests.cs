@@ -61,6 +61,10 @@ public class ClusterControllerTests(NinlilDnsWebApplicationFactory factory)
             ),
         };
 
+    /// <summary>
+    ///     The cluster list returns a paged response without including an ID that was never
+    ///     registered.
+    /// </summary>
     [Fact]
     public async Task List_ReturnsARealPageShapeAndNeverIncludesAFabricatedId()
     {
@@ -80,6 +84,9 @@ public class ClusterControllerTests(NinlilDnsWebApplicationFactory factory)
         );
     }
 
+    /// <summary>
+    ///     Clustering must be enabled before this node can issue an invite.
+    /// </summary>
     [Fact]
     public async Task CreateInvite_WhileClusteringIsDisabled_ReturnsBadRequest()
     {
@@ -90,6 +97,10 @@ public class ClusterControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     A node cannot advertise an invite with no host configured, and the error identifies the
+    ///     missing setting.
+    /// </summary>
     [Fact]
     public async Task CreateInvite_WithNoAdvertisedHostConfigured_ReturnsBadRequest()
     {
@@ -133,6 +144,9 @@ public class ClusterControllerTests(NinlilDnsWebApplicationFactory factory)
         );
     }
 
+    /// <summary>
+    ///     Malformed invite text fails decoding and returns a client-facing validation message.
+    /// </summary>
     [Fact]
     public async Task Join_WithAGarbageInviteCode_ReturnsBadRequestFromDecoding()
     {
@@ -149,6 +163,10 @@ public class ClusterControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Contains("invite code", body.GetProperty("detail").GetString());
     }
 
+    /// <summary>
+    ///     Patching a manually registered peer updates its name, and deleting it makes its former
+    ///     URL return NotFound.
+    /// </summary>
     [Fact]
     public async Task PatchThenDelete_OnAManuallyRegisteredPeer_UpdatesThenRemovesIt()
     {
@@ -194,6 +212,10 @@ public class ClusterControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, getAfterDeleteResponse.StatusCode);
     }
 
+    /// <summary>
+    ///     Removing a peer deletes its linked key while preserving unrelated keys, including a
+    ///     similar name.
+    /// </summary>
     [Fact]
     public async Task RemoveNode_RemovesThePeersLinkedKey_AndLeavesOtherKeysAlone()
     {
@@ -401,6 +423,9 @@ public class ClusterControllerTests(NinlilDnsWebApplicationFactory factory)
         }
     }
 
+    /// <summary>
+    ///     The cluster node list requires a bearer token.
+    /// </summary>
     [Fact]
     public async Task ClusterNodesEndpoint_WithoutAToken_ReturnsUnauthorized()
     {
@@ -437,6 +462,9 @@ public class ClusterControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.NotNull(selfRow.TotalRetainedQueries);
     }
 
+    /// <summary>
+    ///     The cluster statistics endpoint requires authentication.
+    /// </summary>
     [Fact]
     public async Task StatsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

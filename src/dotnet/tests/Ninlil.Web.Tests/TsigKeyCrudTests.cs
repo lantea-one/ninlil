@@ -56,6 +56,10 @@ public class TsigKeyCrudTests(NinlilDnsWebApplicationFactory factory)
             ),
         };
 
+    /// <summary>
+    ///     The lifecycle checks creation, persistence, edits and deletion of a key through its
+    ///     API.
+    /// </summary>
     [Fact]
     public async Task TsigKeyLifecycle_CreateEditAndDelete_WorksEndToEnd()
     {
@@ -145,6 +149,10 @@ public class TsigKeyCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, afterDeleteResponse.StatusCode);
     }
 
+    /// <summary>
+    ///     Creation using an explicit shared secret returns the supplied value for the caller to
+    ///     provision its peer.
+    /// </summary>
     [Fact]
     public async Task CreateTsigKey_WithACallerSuppliedSecret_ReturnsThatExactSecret()
     {
@@ -163,6 +171,9 @@ public class TsigKeyCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(suppliedSecret, created.Secret);
     }
 
+    /// <summary>
+    ///     Requesting a signature algorithm that is not supported returns a validation error.
+    /// </summary>
     [Fact]
     public async Task CreateTsigKey_WithAnUnsupportedAlgorithm_ReturnsBadRequest()
     {
@@ -176,6 +187,9 @@ public class TsigKeyCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     A malformed key name fails validation before the key is stored.
+    /// </summary>
     [Fact]
     public async Task CreateTsigKey_WithAnInvalidName_ReturnsBadRequest()
     {
@@ -190,6 +204,9 @@ public class TsigKeyCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     An unauthenticated caller cannot read the key list.
+    /// </summary>
     [Fact]
     public async Task TsigKeyEndpoints_WithoutAToken_ReturnUnauthorized()
     {
@@ -229,6 +246,9 @@ public class TsigKeyCrudTests(NinlilDnsWebApplicationFactory factory)
         return key;
     }
 
+    /// <summary>
+    ///     The create result and detail lookup both use a lowercase name without the final dot.
+    /// </summary>
     [Fact]
     public async Task CreateTsigKey_WithAMixedCaseName_StoresAndListsItLowercase()
     {
@@ -258,6 +278,10 @@ public class TsigKeyCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
     }
 
+    /// <summary>
+    ///     Supported algorithms are stored under their canonical names, and generated secret sizes
+    ///     match the selection.
+    /// </summary>
     [Theory]
     [InlineData("hmac-sha1", 20)]
     [InlineData("HMAC-SHA256.", 32)]
@@ -282,6 +306,10 @@ public class TsigKeyCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(expectedSecretBytes, Convert.FromBase64String(created.Secret).Length);
     }
 
+    /// <summary>
+    ///     The unsupported algorithm response advertises a supported algorithm name to guide
+    ///     correction.
+    /// </summary>
     [Theory]
     [InlineData("hmac-md5")]
     [InlineData("hmac-sha224")]
@@ -302,6 +330,9 @@ public class TsigKeyCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Contains("hmac-sha512", body, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    ///     Replacing the algorithm with another supported one is reflected in the next key read.
+    /// </summary>
     [Fact]
     public async Task ReplaceTsigKey_ToAnotherSupportedAlgorithm_StoresIt()
     {
@@ -325,6 +356,9 @@ public class TsigKeyCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal("hmac-sha512", fetched.AlgorithmName);
     }
 
+    /// <summary>
+    ///     Cluster-owned keys are marked in key details and protected from rename and deletion.
+    /// </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -361,6 +395,9 @@ public class TsigKeyCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(key.Name, after.Name);
     }
 
+    /// <summary>
+    ///     Both partial and full edits can change a cluster key's operational state and comment.
+    /// </summary>
     [Fact]
     public async Task ClusterKey_CanBeDisabledAndCommented_ThroughPatchAndPut()
     {

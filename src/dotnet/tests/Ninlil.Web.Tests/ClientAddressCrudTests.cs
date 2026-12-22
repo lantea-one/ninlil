@@ -81,6 +81,10 @@ public class ClientAddressCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Contains(fetched.Addresses, address => address.ClientIdentifier == ipv6Identifier);
     }
 
+    /// <summary>
+    ///     Two clients cannot share an identical identifier and protocol pair through the address
+    ///     API.
+    /// </summary>
     [Fact]
     public async Task AddAddress_WithADuplicateIdentifierAndProtocolVersion_ReturnsConflict()
     {
@@ -102,6 +106,9 @@ public class ClientAddressCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.NotEmpty(firstClient.Addresses);
     }
 
+    /// <summary>
+    ///     Adding an address requires a parent client and an unknown ID returns NotFound.
+    /// </summary>
     [Fact]
     public async Task AddAddress_ToANonexistentClient_ReturnsNotFound()
     {
@@ -115,6 +122,9 @@ public class ClientAddressCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Deleting the last address is refused so a device keeps an identity.
+    /// </summary>
     [Fact]
     public async Task DeleteAddress_TheDeviceSOwnLastRemainingAddress_ReturnsConflict()
     {
@@ -131,6 +141,10 @@ public class ClientAddressCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Conflict, deleteResponse.StatusCode);
     }
 
+    /// <summary>
+    ///     An address can be deleted when another remains, and the subsequent device read shows
+    ///     the surviving identifier.
+    /// </summary>
     [Fact]
     public async Task DeleteAddress_WhenAnotherAddressRemains_Succeeds()
     {
@@ -157,6 +171,10 @@ public class ClientAddressCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(ipv4Identifier, fetched.Addresses[0].ClientIdentifier);
     }
 
+    /// <summary>
+    ///     The address list route distinguishes an unknown parent client from one with no matching
+    ///     addresses.
+    /// </summary>
     [Fact]
     public async Task ListAddresses_ForANonexistentClient_ReturnsNotFound()
     {

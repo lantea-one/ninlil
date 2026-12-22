@@ -47,6 +47,10 @@ public class DhcpScopesControllerTests(NinlilDnsWebApplicationFactory factory)
         return client;
     }
 
+    /// <summary>
+    ///     Checks that the statistics action computes slot, lease, offer, and reservation counts
+    ///     from stored scope data.
+    /// </summary>
     [Fact]
     public async Task Statistics_ForARealPopulatedScope_ReportsGenuineComputedFigures()
     {
@@ -183,6 +187,10 @@ public class DhcpScopesControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal("8", afterRelease.AvailableSlots);
     }
 
+    /// <summary>
+    ///     Checks that an active lease occupying a reserved address consumes one slot rather than
+    ///     two.
+    /// </summary>
     [Fact]
     public async Task Statistics_WhenAReservedAddressIsAlsoActivelyLeased_DoesNotDoubleCount()
     {
@@ -253,6 +261,9 @@ public class DhcpScopesControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal("3", statistics.AvailableSlots);
     }
 
+    /// <summary>
+    ///     Returns 404 when statistics are requested for an absent scope.
+    /// </summary>
     [Fact]
     public async Task Statistics_ForANonexistentScope_ReturnsNotFound()
     {
@@ -357,6 +368,9 @@ public class DhcpScopesControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(2, statistics.LeasedCount);
     }
 
+    /// <summary>
+    ///     Checks that patching a scope name preserves its lease records.
+    /// </summary>
     [Fact]
     public async Task Patch_RenamingAScope_KeepsItsLeases()
     {
@@ -374,6 +388,9 @@ public class DhcpScopesControllerTests(NinlilDnsWebApplicationFactory factory)
         await AssertBothLeasesFollowAsync(client, scope, newName);
     }
 
+    /// <summary>
+    ///     Checks that replacing a scope with a new name leaves existing leases associated with it.
+    /// </summary>
     [Fact]
     public async Task Replace_RenamingAScope_KeepsItsLeases()
     {
@@ -391,6 +408,9 @@ public class DhcpScopesControllerTests(NinlilDnsWebApplicationFactory factory)
         await AssertBothLeasesFollowAsync(client, scope, newName);
     }
 
+    /// <summary>
+    ///     Rejects an invalid lease duration without applying the requested scope changes.
+    /// </summary>
     [Theory]
     [InlineData("defaultLeaseDuration", "\"banana\"")]
     [InlineData("defaultLeaseDuration", "42")]
@@ -432,6 +452,9 @@ public class DhcpScopesControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(scope.MaxLeaseDuration, after.MaxLeaseDuration);
     }
 
+    /// <summary>
+    ///     Rejects reversed address ranges on scope creation, replacement, and patching.
+    /// </summary>
     [Theory]
     [InlineData("IPv4", "10.78.0.20", "10.78.0.10")]
     [InlineData("IPv6", "fd00:78::20", "fd00:78::10")]
@@ -477,6 +500,10 @@ public class DhcpScopesControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.NoContent, patchOk.StatusCode);
     }
 
+    /// <summary>
+    ///     Rejects changing the protocol of an existing scope and preserves its stored IPv4
+    ///     version.
+    /// </summary>
     [Fact]
     public async Task Replace_ChangingTheProtocolVersion_Returns400()
     {

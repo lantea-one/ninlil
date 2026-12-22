@@ -24,6 +24,10 @@ public sealed class ActiveDirectoryZoneTemplateTests(NinlilDnsWebApplicationFact
     private const string Endpoint = "/api/zones/templates/active-directory";
     private const string Realm = "TEST.EXAMPLE";
 
+    /// <summary>
+    ///     The fixture queries the generated locator records over UDP and verifies that template
+    ///     records are static.
+    /// </summary>
     [Fact]
     public async Task Create_WithLocatorRecords_ServesTheProvisionedZonesOverUdp()
     {
@@ -116,6 +120,9 @@ public sealed class ActiveDirectoryZoneTemplateTests(NinlilDnsWebApplicationFact
         Assert.Equal(IPAddress.Parse(addresses[1]).GetAddressBytes(), ipv6.Data);
     }
 
+    /// <summary>
+    ///     Omitting locator records leaves only the SOA and NS data in the provisioned zones.
+    /// </summary>
     [Fact]
     public async Task Create_WithoutLocatorRecords_ProvisionsOnlySoaAndNameServers()
     {
@@ -148,6 +155,10 @@ public sealed class ActiveDirectoryZoneTemplateTests(NinlilDnsWebApplicationFact
         );
     }
 
+    /// <summary>
+    ///     Renaming both zones frees their original names for a separate template provision with
+    ///     new IDs.
+    /// </summary>
     [Fact]
     public async Task Create_BothZonesRenamed_AllowsReuseOfTheirNames()
     {
@@ -177,6 +188,9 @@ public sealed class ActiveDirectoryZoneTemplateTests(NinlilDnsWebApplicationFact
         await AssertZonePolicyAsync(client, childId, $"_msdcs.{moved}");
     }
 
+    /// <summary>
+    ///     A conflicting second create leaves both existing zones and their journals intact.
+    /// </summary>
     [Fact]
     public async Task Create_RepeatedRequest_ReturnsConflictWithoutChangingEitherZone()
     {
@@ -203,6 +217,9 @@ public sealed class ActiveDirectoryZoneTemplateTests(NinlilDnsWebApplicationFact
         Assert.Equal(childBefore.Journal, childAfter.Journal);
     }
 
+    /// <summary>
+    ///     An existing child prevents the operation from leaving a newly created parent behind.
+    /// </summary>
     [Fact]
     public async Task Create_EquivalentChildAlreadyExists_ReturnsConflictWithoutCreatingParent()
     {
@@ -235,6 +252,9 @@ public sealed class ActiveDirectoryZoneTemplateTests(NinlilDnsWebApplicationFact
         Assert.Equal(before.Journal, after.Journal);
     }
 
+    /// <summary>
+    ///     A token with the read grant alone cannot provision either zone.
+    /// </summary>
     [Fact]
     public async Task Create_CallerOnlyHasZonesRead_ReturnsForbidden()
     {
@@ -269,6 +289,9 @@ public sealed class ActiveDirectoryZoneTemplateTests(NinlilDnsWebApplicationFact
         Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
     }
 
+    /// <summary>
+    ///     The create endpoint rejects invalid names, missing controllers and malformed addresses.
+    /// </summary>
     [Theory]
     [InlineData("realm-wildcard")]
     [InlineData("invalid-domain")]

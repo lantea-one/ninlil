@@ -31,6 +31,10 @@ public class AuthenticationFlowTests(NinlilDnsWebApplicationFactory factory)
         return await response.Content.ReadFromJsonAsync<LoginResponse>();
     }
 
+    /// <summary>
+    ///     Uses the test host's bootstrap account to obtain nonempty access and refresh tokens
+    ///     without a two-factor challenge.
+    /// </summary>
     [Fact]
     public async Task LoginWithTheBootstrapAdministratorCredentialsSucceedsAndReturnsTokens()
     {
@@ -44,6 +48,7 @@ public class AuthenticationFlowTests(NinlilDnsWebApplicationFactory factory)
         Assert.NotNull(login.ExpiresAtUtc);
     }
 
+    /// <summary>Rejects bootstrap login when the submitted password is incorrect.</summary>
     [Fact]
     public async Task LoginWithTheWrongPasswordFails()
     {
@@ -57,6 +62,7 @@ public class AuthenticationFlowTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    /// <summary>Keeps endpoint data behind authentication when credentials are absent.</summary>
     [Fact]
     public async Task ProtectedEndpointWithoutATokenReturnsUnauthorized()
     {
@@ -67,6 +73,10 @@ public class AuthenticationFlowTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Allows an authenticated request to an endpoint that has no additional permission
+    ///     requirement.
+    /// </summary>
     [Fact]
     public async Task ProtectedEndpointRequiringOnlyAuthenticationSucceedsWithAValidToken()
     {
@@ -86,6 +96,9 @@ public class AuthenticationFlowTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Confirms the bootstrap wildcard satisfies the endpoint's explicit permission check.
+    /// </summary>
     [Fact]
     public async Task PermissionGatedEndpointSucceedsForTheBootstrapAdministratorsWildcardPermission()
     {
@@ -112,6 +125,10 @@ public class AuthenticationFlowTests(NinlilDnsWebApplicationFactory factory)
         );
     }
 
+    /// <summary>
+    ///     Issues a new token pair and rejects reuse of the refresh token from the earlier session
+    ///     state.
+    /// </summary>
     [Fact]
     public async Task RefreshRotatesTheTokenAndTheOldRefreshTokenCanNoLongerBeUsed()
     {
@@ -137,6 +154,10 @@ public class AuthenticationFlowTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Unauthorized, reuseResponse.StatusCode);
     }
 
+    /// <summary>
+    ///     Enables the authenticator and verifies that a subsequent login completes only after the
+    ///     two-factor challenge.
+    /// </summary>
     [Fact]
     public async Task TwoFactorEnrollmentAndLoginFlowWorksEndToEnd()
     {

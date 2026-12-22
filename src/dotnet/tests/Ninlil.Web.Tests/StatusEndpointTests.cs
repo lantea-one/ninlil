@@ -61,6 +61,7 @@ public class StatusEndpointTests(NinlilDnsWebApplicationFactory factory)
         return client;
     }
 
+    /// <summary>Keeps service component details out of the anonymous status response.</summary>
     [Fact]
     public async Task Status_WithoutAToken_ReturnsHighLevelStatusOnly()
     {
@@ -77,6 +78,9 @@ public class StatusEndpointTests(NinlilDnsWebApplicationFactory factory)
         Assert.Null(status.Components);
     }
 
+    /// <summary>
+    ///     Returns a component breakdown when the caller's token grants status access.
+    /// </summary>
     [Fact]
     public async Task Status_WithAnAuthenticatedStatusReadToken_ReturnsFullComponentBreakdown()
     {
@@ -102,6 +106,10 @@ public class StatusEndpointTests(NinlilDnsWebApplicationFactory factory)
         }
     }
 
+    /// <summary>
+    ///     Marks notification delivery degraded after recent dead-letter attempts across channel
+    ///     kinds.
+    /// </summary>
     [Fact]
     public async Task Status_WithRecentDeadLetters_ReportsAllChannelKindsAsDegraded()
     {

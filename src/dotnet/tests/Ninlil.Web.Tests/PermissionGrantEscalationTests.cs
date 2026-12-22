@@ -82,6 +82,10 @@ public class PermissionGrantEscalationTests(NinlilDnsWebApplicationFactory facto
         return await response.Content.ReadFromJsonAsync<RoleSummary>();
     }
 
+    /// <summary>
+    ///     Permission to edit roles is insufficient to grant a wildcard, which the refusal
+    ///     identifies.
+    /// </summary>
     [Fact]
     public async Task ARolesWriteCallerCannotGrantAWildcardToARole()
     {
@@ -101,6 +105,10 @@ public class PermissionGrantEscalationTests(NinlilDnsWebApplicationFactory facto
         Assert.Empty(reloaded.Permissions);
     }
 
+    /// <summary>
+    ///     The grant endpoint names the permission the caller lacks instead of letting a role
+    ///     acquire it.
+    /// </summary>
     [Fact]
     public async Task ARolesWriteCallerCannotGrantARoleAPermissionItDoesNotHold()
     {
@@ -116,6 +124,9 @@ public class PermissionGrantEscalationTests(NinlilDnsWebApplicationFactory facto
         Assert.Contains("'users:write'", await response.Content.ReadAsStringAsync());
     }
 
+    /// <summary>
+    ///     A role administrator may delegate a grant already held by that administrator.
+    /// </summary>
     [Fact]
     public async Task ARolesWriteCallerCanGrantARoleAPermissionItHolds()
     {
@@ -130,6 +141,9 @@ public class PermissionGrantEscalationTests(NinlilDnsWebApplicationFactory facto
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
+    /// <summary>
+    ///     A caller who already holds a wildcard can assign it to a role.
+    /// </summary>
     [Fact]
     public async Task AWildcardHolderCanGrantAWildcardToARole()
     {
@@ -144,6 +158,10 @@ public class PermissionGrantEscalationTests(NinlilDnsWebApplicationFactory facto
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Revocation remains available to a role administrator even if the administrator lacks
+    ///     the permission being removed.
+    /// </summary>
     [Fact]
     public async Task ARolesWriteCallerCanStillRevokeAPermissionItDoesNotHold()
     {
@@ -167,6 +185,9 @@ public class PermissionGrantEscalationTests(NinlilDnsWebApplicationFactory facto
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
+    /// <summary>
+    ///     The user administration grant alone cannot assign a wildcard directly to a user.
+    /// </summary>
     [Fact]
     public async Task AUsersWriteCallerCannotGrantAWildcardDirectlyToAUser()
     {
@@ -182,6 +203,10 @@ public class PermissionGrantEscalationTests(NinlilDnsWebApplicationFactory facto
         Assert.Contains("'*'", await response.Content.ReadAsStringAsync());
     }
 
+    /// <summary>
+    ///     A user administrator can delegate a permission that is already part of the caller's
+    ///     authority.
+    /// </summary>
     [Fact]
     public async Task AUsersWriteCallerCanGrantAUserAPermissionItHolds()
     {
@@ -195,6 +220,9 @@ public class PermissionGrantEscalationTests(NinlilDnsWebApplicationFactory facto
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
+    /// <summary>
+    ///     A rejected wildcard role grant leaves the recipient's role assignments empty.
+    /// </summary>
     [Fact]
     public async Task AUsersWriteCallerCannotAddAUserToARoleCarryingAWildcard()
     {
@@ -219,6 +247,10 @@ public class PermissionGrantEscalationTests(NinlilDnsWebApplicationFactory facto
         Assert.Empty(reloaded.Roles);
     }
 
+    /// <summary>
+    ///     A user administrator can assign a role when all the role's permissions are already held
+    ///     by the caller.
+    /// </summary>
     [Fact]
     public async Task AUsersWriteCallerCanAddAUserToARoleWhosePermissionsItHolds()
     {
@@ -240,6 +272,9 @@ public class PermissionGrantEscalationTests(NinlilDnsWebApplicationFactory facto
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
+    /// <summary>
+    ///     A caller with a wildcard can assign a role that also holds the wildcard.
+    /// </summary>
     [Fact]
     public async Task AWildcardHolderCanAddAUserToARoleCarryingAWildcard()
     {
@@ -261,6 +296,9 @@ public class PermissionGrantEscalationTests(NinlilDnsWebApplicationFactory facto
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
+    /// <summary>
+    ///     The direct user permission route allows wildcard delegation by a caller who holds it.
+    /// </summary>
     [Fact]
     public async Task AWildcardHolderCanGrantAWildcardDirectlyToAUser()
     {

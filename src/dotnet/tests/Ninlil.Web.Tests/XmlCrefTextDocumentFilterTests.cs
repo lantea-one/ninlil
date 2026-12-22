@@ -15,6 +15,9 @@ namespace Ninlil.Web.Tests;
 /// </summary>
 public class XmlCrefTextDocumentFilterTests
 {
+    /// <summary>
+    ///     Checks that generated operation text uses LF for both CRLF and lone CR input.
+    /// </summary>
     [Fact]
     public void Apply_WithCrLfAndLoneCrInDocumentText_ReplacesThemWithLf()
     {

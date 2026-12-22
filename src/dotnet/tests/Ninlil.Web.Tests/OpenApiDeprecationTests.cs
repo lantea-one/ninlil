@@ -11,6 +11,9 @@ namespace Ninlil.Web.Tests;
 [Collection(WebTestCollection.Name)]
 public class OpenApiDeprecationTests(NinlilDnsWebApplicationFactory factory)
 {
+    /// <summary>
+    ///     The lockout property stays in the published contract and is marked deprecated.
+    /// </summary>
     [Theory]
     [InlineData("defaultLockoutTimeSpan")]
     [InlineData("maxFailedAccessAttempts")]
@@ -30,6 +33,9 @@ public class OpenApiDeprecationTests(NinlilDnsWebApplicationFactory factory)
         Assert.True(property["deprecated"]?.GetValue<bool>() ?? false);
     }
 
+    /// <summary>
+    ///     Password configuration remains in the schema without a deprecation marker.
+    /// </summary>
     [Fact]
     public async Task Document_IdentitySettingsPasswordProperty_IsNotDeprecated()
     {

@@ -34,6 +34,10 @@ public class XmlCrefTextTests
 
     private static string Render(string text) => XmlCrefText.Render(text, Actions, Types.Contains);
 
+    /// <summary>
+    ///     Checks that an XML documentation method ID with parameters renders as the matching HTTP
+    ///     operation.
+    /// </summary>
     [Fact]
     public void Render_ForAnActionIdWithParameters_ReturnsTheOperation()
     {
@@ -44,6 +48,10 @@ public class XmlCrefTextTests
         Assert.Equal("see `POST /api/auth/login`. Done", rendered);
     }
 
+    /// <summary>
+    ///     Checks that multiple documentation references in one sentence each render as their own
+    ///     endpoint.
+    /// </summary>
     [Fact]
     public void Render_ForTwoIdsInOneSentence_ReplacesBoth()
     {
@@ -55,6 +63,9 @@ public class XmlCrefTextTests
         Assert.Equal("Use `POST /api/auth/login` or `POST /api/auth/logout`, not both.", rendered);
     }
 
+    /// <summary>
+    ///     Checks that a service method with no HTTP mapping renders with its declaring type.
+    /// </summary>
     [Fact]
     public void Render_ForAServiceMethodId_ReturnsTypeDotMember()
     {
@@ -65,6 +76,9 @@ public class XmlCrefTextTests
         Assert.Equal("(see `IDnssecKeyManagementService.ConfirmParentDsUpdatedAsync`).", rendered);
     }
 
+    /// <summary>
+    ///     Checks that a CLR type reference renders as the simple type name in inline code.
+    /// </summary>
     [Fact]
     public void Render_ForATypeName_ReturnsTheTypeName()
     {
@@ -75,6 +89,9 @@ public class XmlCrefTextTests
         Assert.Equal("through `PresetConfigurationFileApplier`. A field", rendered);
     }
 
+    /// <summary>
+    ///     Checks that nested type references retain both containing and nested names.
+    /// </summary>
     [Fact]
     public void Render_ForANestedType_KeepsOuterAndInner()
     {
@@ -83,6 +100,9 @@ public class XmlCrefTextTests
         Assert.Equal("see `Outer.Inner`.", rendered);
     }
 
+    /// <summary>
+    ///     Checks that rendered generic type references omit CLR arity notation.
+    /// </summary>
     [Fact]
     public void Render_ForAGenericType_DropsTheArity()
     {
@@ -91,6 +111,9 @@ public class XmlCrefTextTests
         Assert.Equal("see `Box` here", rendered);
     }
 
+    /// <summary>
+    ///     Checks that a property reference includes the type and property names.
+    /// </summary>
     [Fact]
     public void Render_ForAProperty_ReturnsTypeDotProperty()
     {
@@ -99,6 +122,9 @@ public class XmlCrefTextTests
         Assert.Equal("in place of `ClusterNodeDetail.PasswordSet`.", rendered);
     }
 
+    /// <summary>
+    ///     Checks that a field reference for a nested enum keeps the complete type and member path.
+    /// </summary>
     [Fact]
     public void Render_ForAnEnumField_ReturnsTypeDotField()
     {
@@ -107,6 +133,9 @@ public class XmlCrefTextTests
         Assert.Equal("`Outer.Inner.Alpha` is the default", rendered);
     }
 
+    /// <summary>
+    ///     Checks that ambiguous action names fall back to the controller and method names.
+    /// </summary>
     [Fact]
     public void Render_ForAnActionWithAnAmbiguousName_FallsBackToTypeDotMember()
     {
@@ -118,6 +147,9 @@ public class XmlCrefTextTests
         Assert.Equal("see `AuthController.Refresh`", rendered);
     }
 
+    /// <summary>
+    ///     Checks that a constructor reference renders as the containing type name.
+    /// </summary>
     [Fact]
     public void Render_ForAConstructorId_ReturnsTheType()
     {
@@ -126,6 +158,10 @@ public class XmlCrefTextTests
         Assert.Equal("`ClusterNodeWriteRequest`", rendered);
     }
 
+    /// <summary>
+    ///     Checks that replacing an XML reference already in code formatting does not duplicate
+    ///     backticks.
+    /// </summary>
     [Fact]
     public void Render_ForANameAlreadyInBackticks_KeepsASinglePair()
     {
@@ -134,6 +170,9 @@ public class XmlCrefTextTests
         Assert.Equal("see `ClusterNodeWriteRequest`.", rendered);
     }
 
+    /// <summary>
+    ///     Checks that ordinary documentation prose is returned unchanged.
+    /// </summary>
     [Theory]
     [InlineData("")]
     [InlineData("Returns 404 for an unknown id. Requires `zones:write`.")]
@@ -143,6 +182,9 @@ public class XmlCrefTextTests
         Assert.Equal(text, Render(text));
     }
 
+    /// <summary>
+    ///     Checks that rendering absent documentation text returns null.
+    /// </summary>
     [Fact]
     public void Render_ForNull_ReturnsNull()
     {

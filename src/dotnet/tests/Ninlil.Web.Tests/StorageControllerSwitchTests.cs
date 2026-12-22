@@ -51,6 +51,10 @@ public class StorageControllerSwitchTests(NinlilDnsWebApplicationFactory factory
             SqlServer: null
         );
 
+    /// <summary>
+    ///     Checks that a switch between SQLite files becomes a pending request for next startup and
+    ///     can be canceled.
+    /// </summary>
     [Fact]
     public async Task Switch_ToASecondSqliteDatabase_IsSavedForTheNextStartAndCanBeCancelled()
     {
@@ -131,6 +135,10 @@ public class StorageControllerSwitchTests(NinlilDnsWebApplicationFactory factory
         }
     }
 
+    /// <summary>
+    ///     Checks that an unreachable PostgreSQL target is refused without persisting a switch or
+    ///     exposing its password.
+    /// </summary>
     [Fact]
     public async Task Switch_ToAnUnreachablePostgreSql_IsRejectedAndSavesNothing()
     {
@@ -172,6 +180,10 @@ public class StorageControllerSwitchTests(NinlilDnsWebApplicationFactory factory
         }
     }
 
+    /// <summary>
+    ///     Checks that an unsupported MongoDB target returns a useful refusal without starting a
+    ///     switch.
+    /// </summary>
     [Fact]
     public async Task Switch_ToMongoDb_IsRejectedWithAClearMessageRatherThanAttemptingSomethingUnproven()
     {
@@ -193,6 +205,9 @@ public class StorageControllerSwitchTests(NinlilDnsWebApplicationFactory factory
         Assert.Contains("MongoDB", body, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    ///     Checks that the persisted switch records the authenticated operator's name.
+    /// </summary>
     [Fact]
     public async Task Switch_AsANamedUser_RecordsThatUserNameAsRequestedBy()
     {

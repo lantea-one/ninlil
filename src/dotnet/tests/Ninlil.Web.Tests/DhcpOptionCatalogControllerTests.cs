@@ -40,6 +40,10 @@ public class DhcpOptionCatalogControllerTests(NinlilDnsWebApplicationFactory fac
         return client;
     }
 
+    /// <summary>
+    ///     Checks that filtering the HTTP option catalog for IPv4 exposes the expected DHCPv4
+    ///     entries.
+    /// </summary>
     [Fact]
     public async Task List_WithProtocolVersionIPv4_ReturnsTheRealDhcpv4Catalog()
     {
@@ -74,6 +78,9 @@ public class DhcpOptionCatalogControllerTests(NinlilDnsWebApplicationFactory fac
         );
     }
 
+    /// <summary>
+    ///     Checks that filtering the catalog for IPv6 exposes the expected DHCPv6 entries.
+    /// </summary>
     [Fact]
     public async Task List_WithProtocolVersionIPv6_ReturnsTheRealDhcpv6Catalog()
     {
@@ -99,6 +106,9 @@ public class DhcpOptionCatalogControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.NotEqual(Dhcpv4OptionCatalog.Entries.Count, entries.Count);
     }
 
+    /// <summary>
+    ///     Checks that address insertion is advertised only for string and address-shaped options.
+    /// </summary>
     [Fact]
     public async Task List_ServerAddressEligibleEntries_AreAlwaysAddressOrStringTyped()
     {
@@ -132,6 +142,9 @@ public class DhcpOptionCatalogControllerTests(NinlilDnsWebApplicationFactory fac
         }
     }
 
+    /// <summary>
+    ///     Requires credentials for the DHCP option catalog.
+    /// </summary>
     [Fact]
     public async Task List_WithoutAToken_ReturnsUnauthorized()
     {
@@ -144,6 +157,9 @@ public class DhcpOptionCatalogControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Rejects catalog requests that omit the protocol selector.
+    /// </summary>
     [Fact]
     public async Task List_WithoutAProtocolVersion_ReturnsBadRequest()
     {
@@ -154,6 +170,9 @@ public class DhcpOptionCatalogControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Rejects a protocol selector outside the supported DHCP versions.
+    /// </summary>
     [Fact]
     public async Task List_WithAnUnrecognizedProtocolVersion_ReturnsBadRequest()
     {
@@ -166,6 +185,10 @@ public class DhcpOptionCatalogControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Checks that both protocol catalogs expose the typed metadata needed for structured
+    ///     editor fields.
+    /// </summary>
     [Fact]
     public async Task List_ForBothProtocols_ShowsTheStructuredValueTypes()
     {

@@ -42,6 +42,10 @@ public class FilterPatternPreviewControllerTests(NinlilDnsWebApplicationFactory 
         return client;
     }
 
+    /// <summary>
+    ///     Checks that wildcard matching returns the expected results across the built-in domain
+    ///     samples.
+    /// </summary>
     [Fact]
     public async Task Preview_WithAWildcardPattern_MatchesOnlyTheExpectedDefaultSampleDomains()
     {
@@ -66,6 +70,10 @@ public class FilterPatternPreviewControllerTests(NinlilDnsWebApplicationFactory 
         Assert.False(Match(result, "youtube.com"));
     }
 
+    /// <summary>
+    ///     Checks that the regex preview follows the production .NET matcher on matching and
+    ///     nonmatching names.
+    /// </summary>
     [Fact]
     public async Task Preview_WithARegexPattern_MatchesExactlyWhatDotNetRegexWould()
     {
@@ -84,6 +92,10 @@ public class FilterPatternPreviewControllerTests(NinlilDnsWebApplicationFactory 
         Assert.False(Match(result, "www.example.com"));
     }
 
+    /// <summary>
+    ///     Checks that domain rules match the domain and descendants without matching another
+    ///     suffix.
+    /// </summary>
     [Fact]
     public async Task Preview_WithADomainKindPattern_MatchesTheDomainAndItsSubdomainsOnly()
     {
@@ -106,6 +118,10 @@ public class FilterPatternPreviewControllerTests(NinlilDnsWebApplicationFactory 
         Assert.False(Match(result, "unrelated-domain.org"));
     }
 
+    /// <summary>
+    ///     Checks that a malformed regex returns an invalid preview with a diagnostic and no
+    ///     matches.
+    /// </summary>
     [Fact]
     public async Task Preview_WithAMalformedRegex_ReturnsInvalidWithNoMatches()
     {
@@ -124,6 +140,9 @@ public class FilterPatternPreviewControllerTests(NinlilDnsWebApplicationFactory 
         Assert.Empty(result.Matches);
     }
 
+    /// <summary>
+    ///     Checks that requesting explicit samples limits matching to those submitted names.
+    /// </summary>
     [Fact]
     public async Task Preview_WithCallerSuppliedSampleDomains_TestsOnlyThoseDomains()
     {
@@ -146,6 +165,9 @@ public class FilterPatternPreviewControllerTests(NinlilDnsWebApplicationFactory 
         Assert.False(Match(result, "other.test"));
     }
 
+    /// <summary>
+    ///     Rejects a sample list larger than the twenty-domain preview limit.
+    /// </summary>
     [Fact]
     public async Task Preview_WithTwentyOneSampleDomains_ReturnsBadRequest()
     {
@@ -156,6 +178,9 @@ public class FilterPatternPreviewControllerTests(NinlilDnsWebApplicationFactory 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Checks that the maximum twenty samples all receive match results.
+    /// </summary>
     [Fact]
     public async Task Preview_WithTwentySampleDomains_ReturnsAllTwentyMatches()
     {
@@ -169,6 +194,9 @@ public class FilterPatternPreviewControllerTests(NinlilDnsWebApplicationFactory 
         Assert.Equal(20, result.Matches.Count);
     }
 
+    /// <summary>
+    ///     Checks that a null sample receives a client validation error instead of a server error.
+    /// </summary>
     [Fact]
     public async Task Preview_WithANullSampleDomain_ReturnsBadRequestNotServerError()
     {
@@ -179,6 +207,9 @@ public class FilterPatternPreviewControllerTests(NinlilDnsWebApplicationFactory 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Rejects blank sample names.
+    /// </summary>
     [Fact]
     public async Task Preview_WithABlankSampleDomain_ReturnsBadRequest()
     {
@@ -189,6 +220,9 @@ public class FilterPatternPreviewControllerTests(NinlilDnsWebApplicationFactory 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Rejects a sample name one character past the supported DNS name limit.
+    /// </summary>
     [Fact]
     public async Task Preview_WithA254CharacterSampleDomain_ReturnsBadRequest()
     {
@@ -199,6 +233,9 @@ public class FilterPatternPreviewControllerTests(NinlilDnsWebApplicationFactory 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Checks that a sample at the accepted name length limit can be previewed.
+    /// </summary>
     [Fact]
     public async Task Preview_WithA253CharacterSampleDomain_ReturnsOk()
     {
@@ -209,6 +246,9 @@ public class FilterPatternPreviewControllerTests(NinlilDnsWebApplicationFactory 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Checks that an explicitly empty list uses the built-in sample names.
+    /// </summary>
     [Fact]
     public async Task Preview_WithAnEmptySampleList_UsesTheDefaultSet()
     {
@@ -225,6 +265,9 @@ public class FilterPatternPreviewControllerTests(NinlilDnsWebApplicationFactory 
         );
     }
 
+    /// <summary>
+    ///     Requires authentication to preview a filter pattern.
+    /// </summary>
     [Fact]
     public async Task FilterPatternPreviewEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

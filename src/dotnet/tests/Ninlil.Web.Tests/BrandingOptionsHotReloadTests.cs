@@ -19,6 +19,10 @@ namespace Ninlil.Web.Tests;
 /// </summary>
 public class BrandingOptionsHotReloadTests
 {
+    /// <summary>
+    ///     Checks the existing options monitor picks up a saved title and logo without restarting
+    ///     the host.
+    /// </summary>
     [Fact]
     public async Task AWriteThroughPresetConfigurationFileApplier_IsVisibleOnIOptionsMonitorWithNoRestart()
     {

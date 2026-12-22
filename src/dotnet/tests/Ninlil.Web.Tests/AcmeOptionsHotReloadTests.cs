@@ -24,6 +24,10 @@ namespace Ninlil.Web.Tests;
 /// </summary>
 public class AcmeOptionsHotReloadTests
 {
+    /// <summary>
+    ///     Writes ACME settings through the live configuration file and waits for the existing
+    ///     options monitor to observe them.
+    /// </summary>
     [Fact]
     public async Task AWriteThroughPresetConfigurationFileApplier_IsVisibleOnIOptionsMonitorWithNoRestart()
     {

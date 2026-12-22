@@ -22,6 +22,10 @@ namespace Ninlil.Web.Tests;
 /// </summary>
 public class BackupControllerTests
 {
+    /// <summary>
+    ///     Checks that competing restore requests raise the conflict used for HTTP 409 and identify
+    ///     the in-progress restore.
+    /// </summary>
     [Fact]
     public async Task Restore_WhileAnotherRestoreIsRunning_ThrowsAConflictThatBecomesHttp409()
     {
@@ -38,6 +42,10 @@ public class BackupControllerTests
         Assert.Contains("already running", exception.Message);
     }
 
+    /// <summary>
+    ///     Checks that malformed archive input keeps its validation failure instead of being
+    ///     treated as a concurrent restore.
+    /// </summary>
     [Fact]
     public async Task Restore_OfAnInvalidArchive_StillThrowsAValidationException()
     {
@@ -52,6 +60,10 @@ public class BackupControllerTests
         );
     }
 
+    /// <summary>
+    ///     Checks that a successful restore invalidates the in-process access-token cache exactly
+    ///     once.
+    /// </summary>
     [Fact]
     public async Task Restore_AfterASuccessfulRestore_FlushesTheAccessTokenCache()
     {
@@ -67,6 +79,10 @@ public class BackupControllerTests
         Assert.Equal(1, revalidator.InvalidateCount);
     }
 
+    /// <summary>
+    ///     Checks that a restore failure after work begins still invalidates cached access-token
+    ///     decisions.
+    /// </summary>
     [Fact]
     public async Task Restore_ThatFailsPartWay_StillFlushesTheAccessTokenCache()
     {
@@ -84,6 +100,10 @@ public class BackupControllerTests
         Assert.Equal(1, revalidator.InvalidateCount);
     }
 
+    /// <summary>
+    ///     Checks that a request rejected before restoration starts leaves the access-token cache
+    ///     alone.
+    /// </summary>
     [Fact]
     public async Task Restore_WithoutAnArchive_DoesNotFlushTheAccessTokenCache()
     {
@@ -116,13 +136,23 @@ public class BackupControllerTests
         };
     }
 
+    /// <summary>
+    ///     Supplies a controllable restore operation so controller tests can observe conflicts,
+    ///     failures, and cache invalidation.
+    /// </summary>
     private sealed class FakeBackupService(Exception restoreFailure) : IBackupService
     {
+        /// <summary>
+        ///     Rejects backup creation because the fixture exercises only restores.
+        /// </summary>
         public Task<byte[]> CreateBackupAsync(
             string passphrase,
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException();
 
+        /// <summary>
+        ///     Returns an empty restore summary or raises the exception supplied by the test.
+        /// </summary>
         public Task<BackupRestoreSummary> RestoreBackupAsync(
             Stream archiveStream,
             string passphrase,

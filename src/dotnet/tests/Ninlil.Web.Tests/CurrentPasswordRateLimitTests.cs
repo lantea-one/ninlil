@@ -105,6 +105,10 @@ public class CurrentPasswordRateLimitTests(NinlilDnsWebApplicationFactory factor
         }
     }
 
+    /// <summary>
+    ///     An exhausted password-change attempt budget returns TooManyRequests and Retry-After
+    ///     even for the correct current password.
+    /// </summary>
     [Fact]
     public async Task ChangeMyPassword_PastTheLimit_AnswersTooManyRequestsEvenForTheCorrectPassword()
     {
@@ -126,6 +130,10 @@ public class CurrentPasswordRateLimitTests(NinlilDnsWebApplicationFactory factor
         Assert.Equal(HttpStatusCode.OK, (await ChangeEmailAsync(other, Password)).StatusCode);
     }
 
+    /// <summary>
+    ///     The email-change endpoint also rejects a correct current password while its attempt
+    ///     budget is exhausted.
+    /// </summary>
     [Fact]
     public async Task ChangeMyEmail_PastTheLimit_AnswersTooManyRequestsEvenForTheCorrectPassword()
     {
@@ -146,6 +154,10 @@ public class CurrentPasswordRateLimitTests(NinlilDnsWebApplicationFactory factor
         Assert.Equal(HttpStatusCode.OK, (await ChangeEmailAsync(other, Password)).StatusCode);
     }
 
+    /// <summary>
+    ///     A correct current password before the limit succeeds and resets the email-change
+    ///     failure counter.
+    /// </summary>
     [Fact]
     public async Task ChangeMyEmail_WithinTheLimit_AcceptsTheCorrectPasswordAndClearsTheCount()
     {

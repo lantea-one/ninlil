@@ -32,6 +32,10 @@ public sealed class DhcpScopeRenameRaceTests : IDisposable
 
     private readonly DbContextOptions<NinlilDnsContext> _options;
 
+    /// <summary>
+    ///     Sets up the SQLite and lease-writing fixture so the rename tests can reproduce an
+    ///     interleaved write.
+    /// </summary>
     public DhcpScopeRenameRaceTests()
     {
         DbContextOptionsBuilder<NinlilDnsContext> optionsBuilder = new();
@@ -50,6 +54,10 @@ public sealed class DhcpScopeRenameRaceTests : IDisposable
         TemporaryFiles.DeleteSqliteDatabase(_databasePath);
     }
 
+    /// <summary>
+    ///     Ensures a lease written under the old name during a PATCH moves to the renamed scope
+    ///     with existing leases.
+    /// </summary>
     [Fact]
     public async Task Patch_WhenTheEngineWritesALeaseWithTheOldNameDuringTheRename_RenamesItToo()
     {
@@ -79,6 +87,10 @@ public sealed class DhcpScopeRenameRaceTests : IDisposable
         Assert.All(names, name => Assert.Equal("race-new", name));
     }
 
+    /// <summary>
+    ///     Ensures replacement renames an interleaved lease as well as the lease present at the
+    ///     start of the write.
+    /// </summary>
     [Fact]
     public async Task Replace_WhenTheEngineWritesALeaseWithTheOldNameDuringTheRename_RenamesItToo()
     {

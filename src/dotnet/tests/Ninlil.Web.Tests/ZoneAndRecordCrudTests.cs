@@ -64,6 +64,10 @@ public class ZoneAndRecordCrudTests(NinlilDnsWebApplicationFactory factory)
             ),
         };
 
+    /// <summary>
+    ///     Exercises the zone and record REST lifecycle, including duplicate names and persisted
+    ///     edits.
+    /// </summary>
     [Fact]
     public async Task ZoneAndRecordLifecycle_CreateEditAndDelete_WorksEndToEnd()
     {
@@ -335,6 +339,9 @@ public class ZoneAndRecordCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, afterDeleteZoneResponse.StatusCode);
     }
 
+    /// <summary>
+    ///     Preserves unset zone-level CAA values as null so they can inherit server defaults.
+    /// </summary>
     [Fact]
     public async Task Zone_WithCaaSettingsUnset_RoundTripsNullAndDoesNotInventADefault()
     {
@@ -360,6 +367,9 @@ public class ZoneAndRecordCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Null(fetched.CaaIssuerDomain);
     }
 
+    /// <summary>
+    ///     Checks CAA policy and issuer values through create, replace and patch operations.
+    /// </summary>
     [Fact]
     public async Task Zone_WithCaaSettingsSetOnCreateAndReplaceAndPatch_RoundTripsEachTime()
     {
@@ -428,6 +438,10 @@ public class ZoneAndRecordCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Null(afterClear.CaaIssuerDomain);
     }
 
+    /// <summary>
+    ///     Checks inherited validation is off by default and that all three write operations can
+    ///     change the setting.
+    /// </summary>
     [Fact]
     public async Task Zone_ValidateDnssecSwitch_DefaultsOffAndRoundTripsThroughCreateReplaceAndPatch()
     {
@@ -485,6 +499,9 @@ public class ZoneAndRecordCrudTests(NinlilDnsWebApplicationFactory factory)
         );
     }
 
+    /// <summary>
+    ///     Returns an explicitly enabled secondary validation setting in the created zone.
+    /// </summary>
     [Fact]
     public async Task Zone_ValidateDnssecSwitch_SetOnCreate_IsReturned()
     {
@@ -505,6 +522,7 @@ public class ZoneAndRecordCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.True((await createResponse.Content.ReadFromJsonAsync<ZoneDetail>()).ValidateDnssec);
     }
 
+    /// <summary>Uses zero NSEC3 iterations when the caller does not specify a value.</summary>
     [Fact]
     public async Task Zone_CreatedWithoutNsec3Iterations_StartsAtZero()
     {
@@ -524,6 +542,10 @@ public class ZoneAndRecordCrudTests(NinlilDnsWebApplicationFactory factory)
         );
     }
 
+    /// <summary>
+    ///     Checks the accepted iteration limit and rejects larger values through each zone write
+    ///     path.
+    /// </summary>
     [Fact]
     public async Task Zone_WithMoreThan150Nsec3Iterations_IsRefusedOnCreateReplaceAndPatch()
     {
@@ -579,6 +601,10 @@ public class ZoneAndRecordCrudTests(NinlilDnsWebApplicationFactory factory)
         );
     }
 
+    /// <summary>
+    ///     Rejects an APL address part with redundant trailing bytes and verifies no record is
+    ///     stored.
+    /// </summary>
     [Fact]
     public async Task CreateRecord_WithAnAplPartThatEndsInAZeroOctet_ReturnsBadRequestAndStoresNothing()
     {
@@ -644,6 +670,9 @@ public class ZoneAndRecordCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(1, page.TotalCount);
     }
 
+    /// <summary>
+    ///     Refuses a CNAME target with an empty label and preserves the zone's existing records.
+    /// </summary>
     [Fact]
     public async Task CreateRecord_WithACnameTargetThatHasAnEmptyLabel_ReturnsBadRequestAndStoresNothing()
     {
@@ -884,6 +913,7 @@ public class ZoneAndRecordCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
+    /// <summary>Validates zone names before creating an authoritative zone.</summary>
     [Fact]
     public async Task CreateZone_WithAnInvalidName_ReturnsBadRequest()
     {
@@ -901,6 +931,9 @@ public class ZoneAndRecordCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Enforces the signing policy's permitted algorithm choices on create, replace and patch.
+    /// </summary>
     [Fact]
     public async Task Zone_WithADnssecAlgorithmProhibitedForSigning_IsRejectedOnCreateReplaceAndPatch()
     {
@@ -953,6 +986,7 @@ public class ZoneAndRecordCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(DnssecAlgorithmEnum.EcdsaP256Sha256, after.DnssecAlgorithm);
     }
 
+    /// <summary>Requires authentication before exposing zone information.</summary>
     [Fact]
     public async Task ZoneEndpoints_WithoutAToken_ReturnUnauthorized()
     {
@@ -963,6 +997,9 @@ public class ZoneAndRecordCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Refuses cluster-only key names in the zone TSIG settings, including a case variant.
+    /// </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -1059,6 +1096,9 @@ public class ZoneAndRecordCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.NoContent, patchUnknown.StatusCode);
     }
 
+    /// <summary>
+    ///     Persists each TSIG key binding list through zone creation and subsequent edits.
+    /// </summary>
     [Fact]
     public async Task Zone_KeyBindingLists_RoundTripThroughCreateReplaceAndPatch()
     {
@@ -1107,6 +1147,10 @@ public class ZoneAndRecordCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Empty(fetched.TransferTsigKeyNames);
     }
 
+    /// <summary>
+    ///     Persists dynamic update policies and keeps them when an unrelated replace omits those
+    ///     fields.
+    /// </summary>
     [Fact]
     public async Task Zone_UpdatePolicies_RoundTripAndSurviveAReplaceThatOmitsThem()
     {
@@ -1201,6 +1245,7 @@ public class ZoneAndRecordCrudTests(NinlilDnsWebApplicationFactory factory)
         }
     }
 
+    /// <summary>Rejects an invalid dynamic-update rule at the write boundary.</summary>
     [Theory]
     [InlineData("gssUpdatePrincipals", "  ")]
     [InlineData("gssUpdateProxyPrincipals", "\t")]
@@ -1239,6 +1284,9 @@ public class ZoneAndRecordCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, badPatch.StatusCode);
     }
 
+    /// <summary>
+    ///     Persists aging policy and retains it on a replace that leaves those fields absent.
+    /// </summary>
     [Fact]
     public async Task Zone_AgingSettings_RoundTripAndSurviveAReplaceThatOmitsThem()
     {
@@ -1288,6 +1336,7 @@ public class ZoneAndRecordCrudTests(NinlilDnsWebApplicationFactory factory)
         );
     }
 
+    /// <summary>Rejects an invalid aging duration during zone creation or update.</summary>
     [Theory]
     [InlineData("agingNoRefreshInterval", "00:00:00")]
     [InlineData("agingRefreshInterval", "-1.00:00:00")]
@@ -1328,6 +1377,10 @@ public class ZoneAndRecordCrudTests(NinlilDnsWebApplicationFactory factory)
         );
     }
 
+    /// <summary>
+    ///     Confirms scavenging leaves disabled aging unchanged and, once enabled, deletes expired
+    ///     dynamic data while preserving static records.
+    /// </summary>
     [Fact]
     public async Task Scavenge_ZoneWithExpiredAndStaticRecords_DeletesOnlyTheExpiredRecord()
     {
@@ -1377,6 +1430,10 @@ public class ZoneAndRecordCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
     }
 
+    /// <summary>
+    ///     Requires zone write permissions to trigger scavenging even when the account can view the
+    ///     zone.
+    /// </summary>
     [Fact]
     public async Task Scavenge_CallerOnlyHasZonesRead_ReturnsForbidden()
     {
@@ -1422,6 +1479,10 @@ public class ZoneAndRecordCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
     }
 
+    /// <summary>
+    ///     Clears the dynamic refresh timestamp on an operator edit so the updated record is
+    ///     treated as static.
+    /// </summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -1522,6 +1583,10 @@ public class ZoneAndRecordCrudTests(NinlilDnsWebApplicationFactory factory)
         await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
     }
 
+    /// <summary>
+    ///     Rejects cluster-only and malformed key names while accepting a syntactically valid
+    ///     binding that has no stored key.
+    /// </summary>
     [Fact]
     public async Task Zone_KeyBindingLists_RejectAClusterKeyAndAMalformedName()
     {

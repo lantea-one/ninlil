@@ -30,6 +30,7 @@ namespace Ninlil.Web.Tests;
 /// </summary>
 public class DhcpSettingsControllerLiveReadTests
 {
+    /// <summary>Checks that the RA settings GET reports the live options value.</summary>
     [Fact]
     public void GetRa_ShowsTheValueTheOptionsMonitorHoldsNow()
     {
@@ -47,6 +48,10 @@ public class DhcpSettingsControllerLiveReadTests
         Assert.Equal(TimeSpan.FromHours(1), detail.RouterLifetime);
     }
 
+    /// <summary>
+    ///     Checks that the core settings GET reads the live sweep interval and returns startup values
+    ///     for the remaining fields.
+    /// </summary>
     [Fact]
     public void GetCore_ShowsTheCurrentSweepIntervalAndTheStartupValueOfEveryOtherField()
     {
@@ -76,6 +81,9 @@ public class DhcpSettingsControllerLiveReadTests
         Assert.Equal(TimeSpan.FromMilliseconds(750), detail.AddressConflictProbeTimeout);
     }
 
+    /// <summary>
+    ///     Rejects a relay remote ID that exceeds the available length with the persisted circuit ID.
+    /// </summary>
     [Fact]
     public async Task PatchRelay_RemoteIdThatOverflowsTheSavedCircuitId_IsRefused()
     {
@@ -91,6 +99,9 @@ public class DhcpSettingsControllerLiveReadTests
         );
     }
 
+    /// <summary>
+    ///     Accepts a relay remote ID that fits together with the persisted circuit ID.
+    /// </summary>
     [Fact]
     public async Task PatchRelay_RemoteIdThatFitsTheSavedCircuitId_IsAccepted()
     {
@@ -118,6 +129,7 @@ public class DhcpSettingsControllerLiveReadTests
         }
     }
 
+    /// <summary>Rejects a minimum RA interval incompatible with the persisted maximum.</summary>
     [Fact]
     public async Task PatchRaProtocol_MinimumThatBreaksTheRatioToTheSavedMaximum_IsRefused()
     {
@@ -136,6 +148,9 @@ public class DhcpSettingsControllerLiveReadTests
         );
     }
 
+    /// <summary>
+    ///     Accepts a minimum RA interval that remains valid with the persisted maximum.
+    /// </summary>
     [Fact]
     public async Task PatchRaProtocol_MinimumThatFitsTheSavedMaximum_IsAccepted()
     {
@@ -251,10 +266,13 @@ public class DhcpSettingsControllerLiveReadTests
     /// </summary>
     private sealed class FixedMonitor<T>(T value) : IOptionsMonitor<T>
     {
+        /// <summary>Returns the fixed fixture value used to represent live settings.</summary>
         public T CurrentValue { get; } = value;
 
+        /// <summary>Returns the fixture's current value for every options name.</summary>
         public T Get(string name) => CurrentValue;
 
+        /// <summary>Registers no callback because the fixture always returns a fixed value.</summary>
         public IDisposable OnChange(Action<T, string> listener) => null;
     }
 }

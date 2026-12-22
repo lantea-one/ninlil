@@ -127,6 +127,9 @@ public class SelfUpdateControllerTests(NinlilDnsWebApplicationFactory factory)
         return port;
     }
 
+    /// <summary>
+    ///     Reports that update checking is unconfigured and that no update is currently available.
+    /// </summary>
     [Fact]
     public async Task Get_WhenNoFeedHasEverBeenConfigured_ReportsUnconfigured()
     {
@@ -160,13 +163,22 @@ public class SelfUpdateControllerTests(NinlilDnsWebApplicationFactory factory)
     /// </summary>
     private sealed class FixedOptionsMonitor<TOptions>(TOptions value) : IOptionsMonitor<TOptions>
     {
+        /// <summary>
+        ///     Supplies the synthetic feed options to the service for repeated reads.
+        /// </summary>
         public TOptions CurrentValue { get; } = value;
 
+        /// <summary>Uses the same fixture options for any named request.</summary>
         public TOptions Get(string name) => CurrentValue;
 
+        /// <summary>Has no changing options to subscribe to during the local-feed test.</summary>
         public IDisposable OnChange(Action<TOptions, string> listener) => null;
     }
 
+    /// <summary>
+    ///     Checks the local update feed and exposes the discovered newer version through shared
+    ///     status.
+    /// </summary>
     [Fact]
     public async Task Check_AgainstARealLocalFeedReportingANewerVersion_UpdatesTheSharedStatus()
     {
@@ -222,6 +234,7 @@ public class SelfUpdateControllerTests(NinlilDnsWebApplicationFactory factory)
         }
     }
 
+    /// <summary>Requires authentication before exposing the update service status.</summary>
     [Fact]
     public async Task SelfUpdateEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

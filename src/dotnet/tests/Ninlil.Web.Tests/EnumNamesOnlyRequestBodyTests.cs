@@ -98,6 +98,9 @@ public class EnumNamesOnlyRequestBodyTests(NinlilDnsWebApplicationFactory factor
         Assert.Contains(validName, body);
     }
 
+    /// <summary>
+    ///     Tag rule match modes reject numeric and undefined representations in request JSON.
+    /// </summary>
     [Theory]
     [InlineData("vendorClassIdentifierMatchMode", "\"1\"")]
     [InlineData("vendorClassIdentifierMatchMode", "1")]
@@ -123,6 +126,9 @@ public class EnumNamesOnlyRequestBodyTests(NinlilDnsWebApplicationFactory factor
         await AssertBadRequestNamingAsync(response, field, "Prefix");
     }
 
+    /// <summary>
+    ///     Each named match mode is accepted and echoed by the created rule.
+    /// </summary>
     [Theory]
     [InlineData("Exact", "Exact")]
     [InlineData("Prefix", "Prefix")]
@@ -153,6 +159,10 @@ public class EnumNamesOnlyRequestBodyTests(NinlilDnsWebApplicationFactory factor
         }
     }
 
+    /// <summary>
+    ///     A string of digits cannot substitute for the named zone option expected by the console
+    ///     API.
+    /// </summary>
     [Theory]
     [InlineData("type", "\"0\"", "Primary")]
     [InlineData("type", "\"99\"", "Primary")]
@@ -180,6 +190,9 @@ public class EnumNamesOnlyRequestBodyTests(NinlilDnsWebApplicationFactory factor
         await AssertBadRequestNamingAsync(response, field, validName);
     }
 
+    /// <summary>
+    ///     A numeric JSON token also fails validation for a named zone enum.
+    /// </summary>
     [Theory]
     [InlineData("type", "0")]
     [InlineData("type", "99")]
@@ -204,6 +217,9 @@ public class EnumNamesOnlyRequestBodyTests(NinlilDnsWebApplicationFactory factor
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     The console's declared wire names map to the expected zone and signing options.
+    /// </summary>
     [Fact]
     public async Task CreateZone_WithTheConsoleWireNames_IsCreated()
     {
@@ -231,6 +247,9 @@ public class EnumNamesOnlyRequestBodyTests(NinlilDnsWebApplicationFactory factor
         await client.DeleteAsync($"/api/zones/{zone.Id}");
     }
 
+    /// <summary>
+    ///     Creating a zone key rejects digit strings in both the role and algorithm fields.
+    /// </summary>
     [Theory]
     [InlineData("role", "\"1\"")]
     [InlineData("role", "\"9\"")]
@@ -267,6 +286,9 @@ public class EnumNamesOnlyRequestBodyTests(NinlilDnsWebApplicationFactory factor
         }
     }
 
+    /// <summary>
+    ///     The wire algorithm label used by the console is accepted when generating a zone key.
+    /// </summary>
     [Theory]
     [InlineData("RSASHA256")]
     [InlineData("rsasha256")]
@@ -296,6 +318,9 @@ public class EnumNamesOnlyRequestBodyTests(NinlilDnsWebApplicationFactory factor
         }
     }
 
+    /// <summary>
+    ///     Both resource-record type and class require names on the create path.
+    /// </summary>
     [Theory]
     [InlineData("type", "\"1\"")]
     [InlineData("class", "\"1\"")]
@@ -326,6 +351,9 @@ public class EnumNamesOnlyRequestBodyTests(NinlilDnsWebApplicationFactory factor
         }
     }
 
+    /// <summary>
+    ///     The schedule endpoint rejects both digit strings and numeric flags masks for days.
+    /// </summary>
     [Theory]
     [InlineData("\"3\"")]
     [InlineData("3")]
@@ -345,6 +373,10 @@ public class EnumNamesOnlyRequestBodyTests(NinlilDnsWebApplicationFactory factor
         await AssertBadRequestNamingAsync(response, "daysOfWeek", "Sunday");
     }
 
+    /// <summary>
+    ///     The schedule endpoint accepts named flags and preserves the comma-separated days in its
+    ///     response.
+    /// </summary>
     [Theory]
     [InlineData("Sunday, Monday")]
     [InlineData("Friday")]
@@ -370,6 +402,10 @@ public class EnumNamesOnlyRequestBodyTests(NinlilDnsWebApplicationFactory factor
         Assert.Equal(days, document.RootElement.GetProperty("daysOfWeek").GetString());
     }
 
+    /// <summary>
+    ///     Reset mode must be a declared name rather than a digit string in the administrator's
+    ///     request.
+    /// </summary>
     [Theory]
     [InlineData("\"0\"")]
     [InlineData("\"1\"")]
@@ -393,6 +429,9 @@ public class EnumNamesOnlyRequestBodyTests(NinlilDnsWebApplicationFactory factor
             Content = new StringContent(json, Encoding.UTF8, "application/json"),
         };
 
+    /// <summary>
+    ///     The zone merge-patch path rejects digit strings and advertises accepted enum names.
+    /// </summary>
     [Theory]
     [InlineData("type", "\"0\"", "Primary")]
     [InlineData("type", "\"99\"", "Primary")]
@@ -424,6 +463,9 @@ public class EnumNamesOnlyRequestBodyTests(NinlilDnsWebApplicationFactory factor
         }
     }
 
+    /// <summary>
+    ///     Valid console wire names still work through the zone merge-patch path.
+    /// </summary>
     [Fact]
     public async Task PatchZone_WithTheConsoleWireNames_Succeeds()
     {
@@ -447,6 +489,10 @@ public class EnumNamesOnlyRequestBodyTests(NinlilDnsWebApplicationFactory factor
         }
     }
 
+    /// <summary>
+    ///     The record merge-patch converts the enum inputs under the same name-only rule as
+    ///     creation.
+    /// </summary>
     [Theory]
     [InlineData("type", "\"1\"")]
     [InlineData("class", "\"1\"")]
@@ -500,6 +546,10 @@ public class EnumNamesOnlyRequestBodyTests(NinlilDnsWebApplicationFactory factor
         }
     }
 
+    /// <summary>
+    ///     Numeric spellings for kind, action or source are rejected when updating a stored filter
+    ///     list.
+    /// </summary>
     [Theory]
     [InlineData("kind", "Domain")]
     [InlineData("action", "Block")]
@@ -537,6 +587,9 @@ public class EnumNamesOnlyRequestBodyTests(NinlilDnsWebApplicationFactory factor
         }
     }
 
+    /// <summary>
+    ///     Changing a notification channel cannot submit an authentication mode as numeric text.
+    /// </summary>
     [Fact]
     public async Task PatchNotificationChannel_WithADigitStringAuthMode_ReturnsBadRequest()
     {
@@ -571,6 +624,9 @@ public class EnumNamesOnlyRequestBodyTests(NinlilDnsWebApplicationFactory factor
         }
     }
 
+    /// <summary>
+    ///     The DHCP scope merge-patch requires a named scope kind.
+    /// </summary>
     [Fact]
     public async Task PatchDhcpScope_WithADigitStringKind_ReturnsBadRequest()
     {
@@ -605,6 +661,9 @@ public class EnumNamesOnlyRequestBodyTests(NinlilDnsWebApplicationFactory factor
         }
     }
 
+    /// <summary>
+    ///     The cloud provider merge-patch rejects a numeric provider type encoded as text.
+    /// </summary>
     [Fact]
     public async Task PatchCloudProviderCredential_WithADigitStringProviderType_ReturnsBadRequest()
     {
@@ -639,6 +698,9 @@ public class EnumNamesOnlyRequestBodyTests(NinlilDnsWebApplicationFactory factor
         }
     }
 
+    /// <summary>
+    ///     Each allowed signing algorithm in a policy patch must use its wire name.
+    /// </summary>
     [Fact]
     public async Task PatchDnssecPolicy_WithADigitStringAllowedAlgorithm_ReturnsBadRequest()
     {
@@ -651,6 +713,10 @@ public class EnumNamesOnlyRequestBodyTests(NinlilDnsWebApplicationFactory factor
         await AssertBadRequestNamingAsync(response, "13", "ECDSAP256SHA256");
     }
 
+    /// <summary>
+    ///     The request model inventory checks that enum-valued properties are covered by a
+    ///     name-only JSON converter.
+    /// </summary>
     [Fact]
     public void RequestBodies_EveryEnumPropertyType_IsReadByTheNameOnlyConverter()
     {

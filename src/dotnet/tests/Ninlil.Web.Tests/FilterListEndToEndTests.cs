@@ -38,6 +38,10 @@ public class FilterListEndToEndTests(NinlilDnsWebApplicationFactory factory)
     /// </summary>
     private static readonly IPAddress FilteredAddress = IPAddress.Parse("127.0.0.12");
 
+    /// <summary>
+    ///     Checks that adding and removing a filter entry through the API takes effect on subsequent
+    ///     DNS queries.
+    /// </summary>
     [Fact]
     public async Task AnEntryAddedThroughTheApi_BlocksTheNextQueryAndRemovingItLiftsTheBlock()
     {

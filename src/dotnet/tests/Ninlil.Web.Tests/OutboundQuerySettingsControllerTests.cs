@@ -52,6 +52,10 @@ public class OutboundQuerySettingsControllerTests(NinlilDnsWebApplicationFactory
             ),
         };
 
+    /// <summary>
+    ///     Pins the default disabled pool, the per-family socket count, and the initial excluded
+    ///     port list.
+    /// </summary>
     [Fact]
     public async Task Get_ReturnsTheCompiledInDefaultsWhenNothingHasBeenConfigured()
     {
@@ -68,6 +72,10 @@ public class OutboundQuerySettingsControllerTests(NinlilDnsWebApplicationFactory
         Assert.Empty(detail.ExcludedSourcePorts);
     }
 
+    /// <summary>
+    ///     Checks that changing both pool size and excluded ports persists them and reports mixed
+    ///     reload requirements.
+    /// </summary>
     [Fact]
     public async Task Patch_WithPoolSizeAndExcludedPorts_WritesThemAndReturnsTheMixedNote()
     {
@@ -99,6 +107,10 @@ public class OutboundQuerySettingsControllerTests(NinlilDnsWebApplicationFactory
         }
     }
 
+    /// <summary>
+    ///     Checks that changing the number of pooled sockets requires a restart even without other
+    ///     changes.
+    /// </summary>
     [Fact]
     public async Task Patch_WithOnlyThePoolSize_ReturnsTheRestartRequiredNote()
     {
@@ -124,6 +136,9 @@ public class OutboundQuerySettingsControllerTests(NinlilDnsWebApplicationFactory
         }
     }
 
+    /// <summary>
+    ///     Checks that changing only live outbound-query policy produces a hot-reload result.
+    /// </summary>
     [Fact]
     public async Task Patch_WithOnlyLiveFields_ReturnsTheHotReloadedNote()
     {
@@ -166,6 +181,9 @@ public class OutboundQuerySettingsControllerTests(NinlilDnsWebApplicationFactory
             )
         );
 
+    /// <summary>
+    ///     Requires credentials for outbound query settings access.
+    /// </summary>
     [Fact]
     public async Task OutboundQuerySettingsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

@@ -53,6 +53,9 @@ public class ZoneTransferClientSettingsControllerTests(NinlilDnsWebApplicationFa
             ),
         };
 
+    /// <summary>
+    ///     Checks that transfer client settings return compiled defaults when no values are configured.
+    /// </summary>
     [Fact]
     public async Task Get_ReturnsTheCompiledInDefaultsWhenNothingHasBeenConfigured()
     {
@@ -71,6 +74,9 @@ public class ZoneTransferClientSettingsControllerTests(NinlilDnsWebApplicationFa
         Assert.Equal(TimeSpan.FromSeconds(3), detail.SoaQueryTimeout);
     }
 
+    /// <summary>
+    ///     Checks that valid transfer client changes write the expected configuration values.
+    /// </summary>
     [Fact]
     public async Task Patch_WithNewValues_WritesThemToTheConfigurationFile()
     {
@@ -127,6 +133,7 @@ public class ZoneTransferClientSettingsControllerTests(NinlilDnsWebApplicationFa
         }
     }
 
+    /// <summary>Rejects a transfer client port outside the accepted port range.</summary>
     [Fact]
     public async Task Patch_WithAnOutOfRangePort_ReturnsBadRequest()
     {
@@ -139,6 +146,7 @@ public class ZoneTransferClientSettingsControllerTests(NinlilDnsWebApplicationFa
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Rejects a transfer client duration that cannot be parsed.</summary>
     [Fact]
     public async Task Patch_WithAnUnparseableDuration_ReturnsBadRequest()
     {
@@ -154,6 +162,9 @@ public class ZoneTransferClientSettingsControllerTests(NinlilDnsWebApplicationFa
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Checks that an empty transfer client patch succeeds without modifying configuration.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnEmptyBody_ReturnsOkWithoutWritingAnything()
     {
@@ -169,6 +180,7 @@ public class ZoneTransferClientSettingsControllerTests(NinlilDnsWebApplicationFa
         Assert.Contains("nothing to change", result.Note, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>Requires authentication for the zone transfer client settings endpoint.</summary>
     [Fact]
     public async Task ZoneTransferClientSettingsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

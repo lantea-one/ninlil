@@ -35,6 +35,9 @@ public sealed class StorageHealthCheckTests
             )
             .Build();
 
+    /// <summary>
+    ///     Checks that a failed connection is unhealthy and names MongoDB rather than an EF context.
+    /// </summary>
     [Fact]
     public async Task CheckHealthAsync_OnMongoDbWithUnreachableServer_IsUnhealthyAndNamesMongoDb()
     {
@@ -59,6 +62,9 @@ public sealed class StorageHealthCheckTests
         Assert.DoesNotContain("NinlilDnsContext", result.Description);
     }
 
+    /// <summary>
+    ///     Checks that an accessible SQLite database produces a healthy result identifying SQLite.
+    /// </summary>
     [Fact]
     public async Task CheckHealthAsync_OnSqlite_IsHealthyAndNamesSqlite()
     {
@@ -97,6 +103,10 @@ public sealed class StorageHealthCheckTests
         }
     }
 
+    /// <summary>
+    ///     Checks that health diagnostics identify the actual parent directory when SQLite is
+    ///     stored outside the data directory.
+    /// </summary>
     [Fact]
     public async Task CheckHealthAsync_OnSqliteOutsideTheDataDirectory_ListsThatDirectory()
     {

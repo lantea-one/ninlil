@@ -64,6 +64,9 @@ public partial class EnvironmentVariableDocumentationTests
             "The default is Environment.ProcessorCount, which differs per host; the row describes it in italics.",
     };
 
+    /// <summary>
+    ///     Checks the environment reference lists exactly the registered variables and accurate totals.
+    /// </summary>
     [Fact]
     public void EnvironmentMd_ListsEveryRegisteredVariableAndNothingElse_WithMatchingTotals()
     {
@@ -79,6 +82,7 @@ public partial class EnvironmentVariableDocumentationTests
         );
     }
 
+    /// <summary>Checks that the drift finder names a variable with no documentation row.</summary>
     [Fact]
     public void FindDrift_WhenARowIsMissing_ReportsTheVariable()
     {
@@ -97,6 +101,7 @@ public partial class EnvironmentVariableDocumentationTests
         Assert.Contains(problems, problem => problem.Contains(removed));
     }
 
+    /// <summary>Checks that the drift finder detects an incorrect total count.</summary>
     [Fact]
     public void FindDrift_WhenTheSettingsTotalIsWrong_ReportsTheTotal()
     {
@@ -113,6 +118,9 @@ public partial class EnvironmentVariableDocumentationTests
         Assert.Contains(problems, problem => problem.Contains("1 individual settings"));
     }
 
+    /// <summary>
+    ///     Checks that the drift finder reports the variable whose documented default differs.
+    /// </summary>
     [Fact]
     public void FindDrift_WhenADefaultIsWrong_ReportsTheVariable()
     {

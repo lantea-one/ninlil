@@ -55,6 +55,10 @@ public class DnsPipelineSettingsControllerTests(NinlilDnsWebApplicationFactory f
             ),
         };
 
+    /// <summary>
+    ///     Checks that the default pipeline exposes a positive worker count and the expected queue
+    ///     and concurrency limits.
+    /// </summary>
     [Fact]
     public async Task Get_ReturnsTheCompiledInDefaultsWhenNothingHasBeenConfigured()
     {
@@ -76,6 +80,10 @@ public class DnsPipelineSettingsControllerTests(NinlilDnsWebApplicationFactory f
         Assert.Equal(512, detail.MinUdpAmplificationFloorSizeOctets);
     }
 
+    /// <summary>
+    ///     Checks that worker and channel settings persist while the response reports a worker
+    ///     restart requirement.
+    /// </summary>
     [Fact]
     public async Task Patch_WithOnlyWorkerAndChannelFields_ReturnsTheWorkerRestartRequiredNote()
     {
@@ -112,6 +120,10 @@ public class DnsPipelineSettingsControllerTests(NinlilDnsWebApplicationFactory f
         }
     }
 
+    /// <summary>
+    ///     Checks that the UDP amplification safety limit persists and can change without
+    ///     restarting workers.
+    /// </summary>
     [Fact]
     public async Task Patch_WithOnlyAUdpSafetyField_ReturnsTheHotReloadedNote()
     {
@@ -141,6 +153,10 @@ public class DnsPipelineSettingsControllerTests(NinlilDnsWebApplicationFactory f
         }
     }
 
+    /// <summary>
+    ///     Checks that combining a worker setting with a UDP safety limit reports different reload
+    ///     requirements.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAWorkerFieldAndAUdpSafetyField_ReturnsTheMixedReloadNote()
     {
@@ -171,6 +187,10 @@ public class DnsPipelineSettingsControllerTests(NinlilDnsWebApplicationFactory f
         }
     }
 
+    /// <summary>
+    ///     Checks that changing the concurrent query ceiling persists and reports that workers need
+    ///     a restart.
+    /// </summary>
     [Fact]
     public async Task Patch_WithMaxConcurrentQueries_PersistsItAndReturnsTheWorkerRestartRequiredNote()
     {
@@ -200,6 +220,9 @@ public class DnsPipelineSettingsControllerTests(NinlilDnsWebApplicationFactory f
         }
     }
 
+    /// <summary>
+    ///     Rejects zero as the maximum number of concurrent queries.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAZeroMaxConcurrentQueries_ReturnsBadRequest()
     {
@@ -212,6 +235,9 @@ public class DnsPipelineSettingsControllerTests(NinlilDnsWebApplicationFactory f
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Rejects zero as a pipeline worker count.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAZeroWorkerCount_ReturnsBadRequest()
     {
@@ -224,6 +250,9 @@ public class DnsPipelineSettingsControllerTests(NinlilDnsWebApplicationFactory f
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Rejects a negative UDP amplification safety factor.
+    /// </summary>
     [Fact]
     public async Task Patch_WithANegativeAmplificationFactor_ReturnsBadRequest()
     {
@@ -236,6 +265,9 @@ public class DnsPipelineSettingsControllerTests(NinlilDnsWebApplicationFactory f
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Checks that an empty merge patch reports no setting changes.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnEmptyBody_ReturnsOkWithoutWritingAnything()
     {
@@ -251,6 +283,9 @@ public class DnsPipelineSettingsControllerTests(NinlilDnsWebApplicationFactory f
         Assert.Contains("nothing to change", result.Note, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    ///     Requires credentials for pipeline settings access.
+    /// </summary>
     [Fact]
     public async Task DnsPipelineSettingsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

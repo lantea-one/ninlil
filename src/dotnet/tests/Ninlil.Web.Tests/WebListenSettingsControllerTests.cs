@@ -55,6 +55,10 @@ public class WebListenSettingsControllerTests(NinlilDnsWebApplicationFactory fac
             ),
         };
 
+    /// <summary>
+    ///     Returns the fixture's separately assigned listener ports and the expected default
+    ///     certificate structure.
+    /// </summary>
     [Fact]
     public async Task Get_ReturnsThisTestHostsOwnRandomizedListenerPortsAndTheDefaultCertificateShape()
     {
@@ -82,6 +86,10 @@ public class WebListenSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Empty(detail.Certificate.AllowedProtocols);
     }
 
+    /// <summary>
+    ///     Persists HTTP, HTTPS and certificate options while reporting that the web listener needs
+    ///     a restart.
+    /// </summary>
     [Fact]
     public async Task Patch_WithNewPortsAndCertificateFields_WritesThemToTheConfigurationFileAndAlwaysReturnsTheRestartRequiredNote()
     {
@@ -156,6 +164,7 @@ public class WebListenSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         }
     }
 
+    /// <summary>Rejects an HTTP port outside its allowed range.</summary>
     [Fact]
     public async Task Patch_WithAnOutOfRangeHttpPort_ReturnsBadRequest()
     {
@@ -168,6 +177,7 @@ public class WebListenSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Rejects unknown TLS protocol names in web certificate settings.</summary>
     [Fact]
     public async Task Patch_WithAnInvalidTlsProtocolName_ReturnsBadRequest()
     {
@@ -183,6 +193,7 @@ public class WebListenSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Treats an empty listener settings patch as a no-op.</summary>
     [Fact]
     public async Task Patch_WithAnEmptyBody_ReturnsOkWithoutWritingAnything()
     {
@@ -198,6 +209,7 @@ public class WebListenSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Contains("nothing to change", result.Note, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>Requires authentication before exposing listener configuration.</summary>
     [Fact]
     public async Task WebListenSettingsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {
@@ -208,6 +220,10 @@ public class WebListenSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Persists the accepted address list and rejects a later invalid address without changing
+    ///     that list.
+    /// </summary>
     [Fact]
     public async Task Patch_WithListenAddresses_WritesThemAndRejectsAMalformedOne()
     {

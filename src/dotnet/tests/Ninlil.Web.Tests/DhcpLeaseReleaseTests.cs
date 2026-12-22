@@ -62,6 +62,9 @@ public class DhcpLeaseReleaseTests(NinlilDnsWebApplicationFactory factory)
         return client;
     }
 
+    /// <summary>
+    ///     Releases a granted lease and confirms the allocator can offer the address again.
+    /// </summary>
     [Fact]
     public async Task Release_ForARealGrantedLease_MakesTheAddressGenuinelyAvailableAgain()
     {
@@ -164,6 +167,9 @@ public class DhcpLeaseReleaseTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(IPAddress.Parse("192.168.77.50"), offerAfterRelease.YourIpAddress);
     }
 
+    /// <summary>
+    ///     Checks that repeating release on an already released lease has no additional effect.
+    /// </summary>
     [Fact]
     public async Task Release_ForAnAlreadyReleasedLease_IsAnIdempotentNoOp()
     {
@@ -204,6 +210,7 @@ public class DhcpLeaseReleaseTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(LeaseStateEnum.Released, released.State);
     }
 
+    /// <summary>Reports a missing lease as not found.</summary>
     [Fact]
     public async Task Release_ForANonexistentLease_ReturnsNotFound()
     {
@@ -217,6 +224,7 @@ public class DhcpLeaseReleaseTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, releaseResponse.StatusCode);
     }
 
+    /// <summary>Requires authorization before releasing a lease.</summary>
     [Fact]
     public async Task Release_WithoutAToken_ReturnsUnauthorized()
     {

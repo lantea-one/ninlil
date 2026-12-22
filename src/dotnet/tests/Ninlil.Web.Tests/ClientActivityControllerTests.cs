@@ -214,6 +214,9 @@ public class ClientActivityControllerTests(NinlilDnsWebApplicationFactory factor
         Assert.Equal(0, page.TotalCount);
     }
 
+    /// <summary>
+    ///     An unknown client ID returns NotFound rather than an empty activity page.
+    /// </summary>
     [Fact]
     public async Task List_ForANonexistentClient_ReturnsNotFound()
     {
@@ -226,6 +229,9 @@ public class ClientActivityControllerTests(NinlilDnsWebApplicationFactory factor
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Reading client activity requires an authenticated request.
+    /// </summary>
     [Fact]
     public async Task ClientActivityEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

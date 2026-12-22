@@ -97,6 +97,10 @@ public class AppearanceSettingsControllerTests(NinlilDnsWebApplicationFactory fa
             ),
         };
 
+    /// <summary>
+    ///     The endpoint supplies Teal and System defaults for a host without appearance
+    ///     configuration.
+    /// </summary>
     [Fact]
     public async Task Get_ReturnsTheCompiledInDefaultsWhenNothingHasBeenConfigured()
     {
@@ -115,6 +119,10 @@ public class AppearanceSettingsControllerTests(NinlilDnsWebApplicationFactory fa
         Assert.Equal(UiThemeModeEnum.System, detail.Mode);
     }
 
+    /// <summary>
+    ///     A PATCH persists the chosen appearance options and reports that they take effect
+    ///     immediately.
+    /// </summary>
     [Fact]
     public async Task Patch_WithNewValues_WritesThemToTheConfigurationFileAndReportsNoRestartNeeded()
     {
@@ -143,6 +151,9 @@ public class AppearanceSettingsControllerTests(NinlilDnsWebApplicationFactory fa
         Assert.Equal("Dark", section["Mode"].GetValue<string>());
     }
 
+    /// <summary>
+    ///     An unknown appearance palette is rejected as invalid input.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnInvalidPalette_ReturnsBadRequest()
     {
@@ -155,6 +166,9 @@ public class AppearanceSettingsControllerTests(NinlilDnsWebApplicationFactory fa
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     An unknown appearance mode is rejected as invalid input.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnInvalidMode_ReturnsBadRequest()
     {
@@ -167,6 +181,9 @@ public class AppearanceSettingsControllerTests(NinlilDnsWebApplicationFactory fa
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     An empty patch reports no work without writing the runtime configuration file.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnEmptyBody_ReturnsOkWithoutWritingAnything()
     {
@@ -182,6 +199,9 @@ public class AppearanceSettingsControllerTests(NinlilDnsWebApplicationFactory fa
         Assert.Contains("nothing to change", result.Note, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    ///     The global settings endpoint challenges a request with no access token.
+    /// </summary>
     [Fact]
     public async Task AppearanceSettingsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {
@@ -192,6 +212,10 @@ public class AppearanceSettingsControllerTests(NinlilDnsWebApplicationFactory fa
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    /// <summary>
+    ///     For a user with no override, the optional fields stay null while effective values
+    ///     follow global settings.
+    /// </summary>
     [Fact]
     public async Task SelfService_GetMine_InheritsTheCurrentGlobalDefaultForABrandNewUser()
     {
@@ -216,6 +240,10 @@ public class AppearanceSettingsControllerTests(NinlilDnsWebApplicationFactory fa
         Assert.Equal(globalDefault.Mode, mine.EffectiveMode);
     }
 
+    /// <summary>
+    ///     A saved palette and mode override are returned by both the PATCH and the user's next
+    ///     read.
+    /// </summary>
     [Fact]
     public async Task SelfService_PatchMine_SetsAnOverride_AndGetMineReflectsIt()
     {
@@ -242,6 +270,10 @@ public class AppearanceSettingsControllerTests(NinlilDnsWebApplicationFactory fa
         Assert.Equal(UiThemeModeEnum.Dark, mine.Mode);
     }
 
+    /// <summary>
+    ///     Explicit null removes the saved palette override so the effective value follows the
+    ///     global palette again.
+    /// </summary>
     [Fact]
     public async Task SelfService_PatchMine_WithAnExplicitNull_ClearsTheOverrideBackToTheGlobalDefault()
     {
@@ -281,6 +313,9 @@ public class AppearanceSettingsControllerTests(NinlilDnsWebApplicationFactory fa
         Assert.Equal(globalDefault.Palette, afterClear.EffectivePalette);
     }
 
+    /// <summary>
+    ///     An invalid user theme mode is rejected before an override can be stored.
+    /// </summary>
     [Fact]
     public async Task SelfService_PatchMine_WithAnInvalidMode_ReturnsBadRequest()
     {
@@ -293,6 +328,10 @@ public class AppearanceSettingsControllerTests(NinlilDnsWebApplicationFactory fa
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     A request for personal appearance settings must authenticate before the caller's
+    ///     preferences can be read.
+    /// </summary>
     [Fact]
     public async Task SelfServiceAppearanceEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

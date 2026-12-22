@@ -113,6 +113,10 @@ public class ServicesControllerCrudTests(NinlilDnsWebApplicationFactory factory)
         }
     }
 
+    /// <summary>
+    ///     Checks registered service names and the expected inventory through the authenticated
+    ///     REST endpoint.
+    /// </summary>
     [Fact]
     public async Task List_WithAnAuthenticatedCaller_ReturnsEveryRegisteredService()
     {
@@ -152,6 +156,7 @@ public class ServicesControllerCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.True(pipeline.IsRunning);
     }
 
+    /// <summary>Requires authentication before reporting service state.</summary>
     [Fact]
     public async Task ServicesEndpoint_WithoutAToken_ReturnsUnauthorized()
     {
@@ -162,6 +167,7 @@ public class ServicesControllerCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    /// <summary>Reports an unknown service consistently for start, stop and restart.</summary>
     [Fact]
     public async Task Start_Stop_AndRestart_OnAnUnknownServiceName_AllReturnNotFound()
     {

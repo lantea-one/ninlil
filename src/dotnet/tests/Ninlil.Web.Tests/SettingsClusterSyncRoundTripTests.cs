@@ -43,6 +43,10 @@ public class SettingsClusterSyncRoundTripTests : IDisposable
             File.Delete(peerFilePath);
     }
 
+    /// <summary>
+    ///     Checks the peer file retains JSON value types rather than stringifying numbers, arrays
+    ///     or other settings.
+    /// </summary>
     [Fact]
     public async Task RoundTrip_OfEveryJsonType_ArrivesInThePeerFileUnchanged()
     {
@@ -109,6 +113,10 @@ public class SettingsClusterSyncRoundTripTests : IDisposable
         Assert.Equal(TimeSpan.FromMinutes(2), bound.CleanupInterval);
     }
 
+    /// <summary>
+    ///     Keeps serialized decimal punctuation culture-invariant and binds the numeric value on
+    ///     the receiving peer.
+    /// </summary>
     [Fact]
     public async Task RoundTrip_OfADoubleUnderAGermanCulture_StaysAnInvariantNumber()
     {
@@ -146,6 +154,9 @@ public class SettingsClusterSyncRoundTripTests : IDisposable
         Assert.Equal(2.5, bound.QueriesPerSecond);
     }
 
+    /// <summary>
+    ///     Rebuilds HTTP proxy options from the transmitted address lists and enabled flag.
+    /// </summary>
     [Fact]
     public async Task RoundTrip_OfReverseProxyLists_BindsIntoReverseProxyOptions()
     {
@@ -187,6 +198,9 @@ public class SettingsClusterSyncRoundTripTests : IDisposable
         Assert.True(string.IsNullOrEmpty(bound.SharedSecretEncrypted));
     }
 
+    /// <summary>
+    ///     Keeps accepting a legacy payload that represents typed settings as strings.
+    /// </summary>
     [Fact]
     public async Task Apply_OfAnOldStringOnlyPayload_StillWritesTheValues()
     {
@@ -283,32 +297,50 @@ public class SettingsClusterSyncRoundTripTests : IDisposable
     /// <summary>This class captures the one event the recorder publishes.Internal so ConfigurationSecretReverseProxyTests reuses it.</summary>
     internal sealed class CapturingPublisher : IDnsServerEventPublisher
     {
+        /// <summary>
+        ///     Holds the outbound settings event for assertions about the transmitted payload.
+        /// </summary>
         public ClusterConfigSettingsChangedEvent Published { get; private set; }
 
+        /// <summary>
+        ///     Retains the settings change event in the fixture without sending it over the
+        ///     network.
+        /// </summary>
         public void Publish(IDnsServerEvent domainEvent) =>
             Published = (ClusterConfigSettingsChangedEvent)domainEvent;
     }
 
-    /// <summary>This class is an in-memory state repository holding rows by section name.Internal so ConfigurationSecretReverseProxyTests reuses it.</summary>
+    /// <summary>
+    ///     Holds synchronization state by section for these tests and the reverse proxy secret tests.
+    /// </summary>
     internal sealed class FakeStateRepository : IClusterSyncedSettingsStateRepository
     {
         private readonly List<ClusterSyncedSettingsStateEntity> rows = [];
 
+        /// <summary>
+        ///     Looks up the synchronization state associated with the requested section.
+        /// </summary>
         public Task<ClusterSyncedSettingsStateEntity> FindBySectionNameAsync(
             string sectionName,
             CancellationToken stoppingToken = default
         ) => Task.FromResult(rows.FirstOrDefault(row => row.SectionName == sectionName));
 
+        /// <summary>Looks up the stored fixture state by identifier.</summary>
         public Task<ClusterSyncedSettingsStateEntity> GetByIdAsync(
             Guid id,
             CancellationToken stoppingToken = default
         ) => Task.FromResult(rows.FirstOrDefault(row => row.Id == id));
 
+        /// <summary>
+        ///     Returns a copy of all stored state rows because this fixture does not use
+        ///     predicate-based reads.
+        /// </summary>
         public Task<IReadOnlyList<ClusterSyncedSettingsStateEntity>> ListAsync(
             Expression<Func<ClusterSyncedSettingsStateEntity, bool>> predicate = null,
             CancellationToken stoppingToken = default
         ) => Task.FromResult<IReadOnlyList<ClusterSyncedSettingsStateEntity>>([.. rows]);
 
+        /// <summary>Adds the synchronization state directly to the fixture store.</summary>
         public Task AddAsync(
             ClusterSyncedSettingsStateEntity entity,
             CancellationToken stoppingToken = default
@@ -318,26 +350,45 @@ public class SettingsClusterSyncRoundTripTests : IDisposable
             return Task.CompletedTask;
         }
 
+        /// <summary>
+        ///     Performs no separate write because callers already modify the stored row reference.
+        /// </summary>
         public void Update(ClusterSyncedSettingsStateEntity entity) { }
 
+        /// <summary>Removes the supplied synchronization state from the fixture store.</summary>
         public void Remove(ClusterSyncedSettingsStateEntity entity) => rows.Remove(entity);
     }
 
-    /// <summary>This class is a unit of work whose save does nothing.Internal so ConfigurationSecretReverseProxyTests reuses it.</summary>
+    /// <summary>
+    ///     Satisfies the unit-of-work contract for in-memory settings state, including reverse proxy tests.
+    /// </summary>
     internal sealed class FakeUnitOfWork : IUnitOfWork
     {
+        /// <summary>
+        ///     Completes the save contract because the in-memory repository mutates its data
+        ///     immediately.
+        /// </summary>
         public Task<int> SaveChangesAsync(CancellationToken stoppingToken = default) =>
             Task.FromResult(0);
     }
 
-    /// <summary>This class is an options monitor that always returns one value.Internal so ConfigurationSecretReverseProxyTests reuses it.</summary>
+    /// <summary>
+    ///     Supplies a fixed cluster configuration to the settings and reverse proxy secret fixtures.
+    /// </summary>
     internal sealed class FakeClusterOptionsMonitor(ClusterOptions value)
         : IOptionsMonitor<ClusterOptions>
     {
+        /// <summary>
+        ///     Supplies stable cluster options for the receiving or sending fixture.
+        /// </summary>
         public ClusterOptions CurrentValue => value;
 
+        /// <summary>Returns the same fixture options regardless of the requested name.</summary>
         public ClusterOptions Get(string name) => value;
 
+        /// <summary>
+        ///     Returns no subscription because the fixture never reloads cluster options.
+        /// </summary>
         public IDisposable OnChange(Action<ClusterOptions, string> listener) => null;
     }
 }

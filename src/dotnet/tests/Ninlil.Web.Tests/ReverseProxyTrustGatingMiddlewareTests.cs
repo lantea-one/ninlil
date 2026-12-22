@@ -77,6 +77,7 @@ public class ReverseProxyTrustGatingMiddlewareTests
         return context;
     }
 
+    /// <summary>Preserves forwarded headers from an explicitly trusted proxy address.</summary>
     [Fact]
     public async Task InvokeAsync_FromAKnownProxyAddress_LeavesForwardedHeadersIntact()
     {
@@ -91,6 +92,9 @@ public class ReverseProxyTrustGatingMiddlewareTests
         Assert.True(context.Request.Headers.ContainsKey(ForwardedProtoHeaderName));
     }
 
+    /// <summary>
+    ///     Preserves forwarded headers from an address inside a configured trusted network.
+    /// </summary>
     [Fact]
     public async Task InvokeAsync_FromAKnownNetwork_LeavesForwardedHeadersIntact()
     {
@@ -104,6 +108,9 @@ public class ReverseProxyTrustGatingMiddlewareTests
         Assert.True(context.Request.Headers.ContainsKey(ForwardedForHeaderName));
     }
 
+    /// <summary>
+    ///     Strips forwarded headers when the remote address matches neither trust list.
+    /// </summary>
     [Fact]
     public async Task InvokeAsync_FromAnAddressNotInEitherAllowlist_StripsForwardedHeaders()
     {
@@ -119,6 +126,7 @@ public class ReverseProxyTrustGatingMiddlewareTests
         Assert.False(context.Request.Headers.ContainsKey(ForwardedProtoHeaderName));
     }
 
+    /// <summary>Strips forwarded headers when neither trust list is configured.</summary>
     [Fact]
     public async Task InvokeAsync_WithNoAllowlistConfiguredAtAll_StripsForwardedHeaders()
     {
@@ -133,6 +141,9 @@ public class ReverseProxyTrustGatingMiddlewareTests
         Assert.False(context.Request.Headers.ContainsKey(ForwardedForHeaderName));
     }
 
+    /// <summary>
+    ///     Checks that loopback does not confer trust in the absence of configuration.
+    /// </summary>
     [Fact]
     public async Task InvokeAsync_FromLoopbackWithNoAllowlistConfigured_StripsForwardedHeaders()
     {
@@ -150,6 +161,9 @@ public class ReverseProxyTrustGatingMiddlewareTests
         Assert.False(context.Request.Headers.ContainsKey(ForwardedForHeaderName));
     }
 
+    /// <summary>
+    ///     Strips forwarded headers from loopback if the configured allowlist excludes it.
+    /// </summary>
     [Fact]
     public async Task InvokeAsync_FromLoopbackNotInAnExplicitlyConfiguredAllowlist_StripsForwardedHeaders()
     {
@@ -166,6 +180,7 @@ public class ReverseProxyTrustGatingMiddlewareTests
         Assert.False(context.Request.Headers.ContainsKey(ForwardedForHeaderName));
     }
 
+    /// <summary>Strips forwarded headers when the request has no remote peer address.</summary>
     [Fact]
     public async Task InvokeAsync_WithNoRemoteAddressAtAll_StripsForwardedHeaders()
     {
@@ -179,6 +194,9 @@ public class ReverseProxyTrustGatingMiddlewareTests
         Assert.False(context.Request.Headers.ContainsKey(ForwardedForHeaderName));
     }
 
+    /// <summary>
+    ///     Accepts forwarded headers from a trusted proxy presenting the configured shared secret.
+    /// </summary>
     [Fact]
     public async Task InvokeAsync_FromAKnownProxyWithTheCorrectSharedSecret_LeavesHeadersIntact()
     {
@@ -198,6 +216,9 @@ public class ReverseProxyTrustGatingMiddlewareTests
         Assert.True(context.Request.Headers.ContainsKey(ForwardedForHeaderName));
     }
 
+    /// <summary>
+    ///     Strips forwarded headers when a trusted proxy presents the wrong shared secret.
+    /// </summary>
     [Fact]
     public async Task InvokeAsync_FromAKnownProxyWithAWrongSharedSecret_StripsHeaders()
     {
@@ -217,6 +238,9 @@ public class ReverseProxyTrustGatingMiddlewareTests
         Assert.False(context.Request.Headers.ContainsKey(ForwardedForHeaderName));
     }
 
+    /// <summary>
+    ///     Strips forwarded headers if a trusted proxy omits a required shared secret.
+    /// </summary>
     [Fact]
     public async Task InvokeAsync_FromAKnownProxyWithNoSharedSecretHeaderAtAllWhenOneIsRequired_StripsHeaders()
     {
@@ -231,6 +255,9 @@ public class ReverseProxyTrustGatingMiddlewareTests
         Assert.False(context.Request.Headers.ContainsKey(ForwardedForHeaderName));
     }
 
+    /// <summary>
+    ///     Strips forwarded headers from an untrusted address even if the shared secret matches.
+    /// </summary>
     [Fact]
     public async Task InvokeAsync_FromAnUntrustedAddressEvenWithTheCorrectSharedSecret_StripsHeaders()
     {
@@ -252,6 +279,9 @@ public class ReverseProxyTrustGatingMiddlewareTests
         Assert.False(context.Request.Headers.ContainsKey(ForwardedForHeaderName));
     }
 
+    /// <summary>
+    ///     Matches the mapped remote address against the equivalent IPv4 trusted proxy.
+    /// </summary>
     [Fact]
     public async Task InvokeAsync_FromAnIPv4MappedIPv6AddressMatchingAPlainIPv4KnownProxy_LeavesHeadersIntact()
     {
@@ -267,6 +297,9 @@ public class ReverseProxyTrustGatingMiddlewareTests
         Assert.True(context.Request.Headers.ContainsKey(ForwardedForHeaderName));
     }
 
+    /// <summary>
+    ///     Checks that trust evaluation always passes control to the next middleware delegate.
+    /// </summary>
     [Fact]
     public async Task InvokeAsync_AlwaysCallsTheNextDelegateRegardlessOfTrust()
     {

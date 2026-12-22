@@ -52,6 +52,9 @@ public class TsigSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
             ),
         };
 
+    /// <summary>
+    ///     The unconfigured service reports a 300-second default fudge interval.
+    /// </summary>
     [Fact]
     public async Task Get_ReturnsTheCompiledInDefaultWhenNothingHasBeenConfigured()
     {
@@ -66,6 +69,9 @@ public class TsigSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(300, detail.DefaultFudgeSeconds);
     }
 
+    /// <summary>
+    ///     A new TSIG interval is saved in runtime configuration and reported as hot-reloaded.
+    /// </summary>
     [Fact]
     public async Task Patch_WithANewFudgeSeconds_WritesItToTheConfigurationFile()
     {
@@ -99,6 +105,10 @@ public class TsigSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         }
     }
 
+    /// <summary>
+    ///     A fudge interval outside the accepted bounds is rejected before configuration is
+    ///     written.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnOutOfRangeFudgeSeconds_ReturnsBadRequest()
     {
@@ -111,6 +121,9 @@ public class TsigSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     An empty settings patch reports no change without writing the file.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnEmptyBody_ReturnsOkWithoutWritingAnything()
     {
@@ -126,6 +139,9 @@ public class TsigSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Contains("nothing to change", result.Note, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    ///     The TSIG settings read requires authentication.
+    /// </summary>
     [Fact]
     public async Task TsigSettingsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

@@ -69,6 +69,10 @@ public class CustomFilterEntryTests(NinlilDnsWebApplicationFactory factory)
         }
     }
 
+    /// <summary>
+    ///     Repeating a block request keeps one entry in the managed list, and the stored rule
+    ///     changes the DNS response.
+    /// </summary>
     [Fact]
     public async Task CreateCustomEntry_FirstBlockAndRepeat_CreatesOneEntryAndFiltersDns()
     {
@@ -159,6 +163,10 @@ public class CustomFilterEntryTests(NinlilDnsWebApplicationFactory factory)
         }
     }
 
+    /// <summary>
+    ///     Concurrent custom allow requests converge on one entry, and another request preserves a
+    ///     disabled list.
+    /// </summary>
     [Fact]
     public async Task CreateCustomEntry_ConcurrentRequestsAndDisabledList_PreservesOneEntryAndDisabledState()
     {
@@ -232,6 +240,9 @@ public class CustomFilterEntryTests(NinlilDnsWebApplicationFactory factory)
         }
     }
 
+    /// <summary>
+    ///     An invalid custom entry request fails validation before a list entry is created.
+    /// </summary>
     [Theory]
     [InlineData(" ", "Block")]
     [InlineData("domain.example.test", null)]
@@ -249,6 +260,9 @@ public class CustomFilterEntryTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     A domain that exceeds the DNS name limit is rejected by the API.
+    /// </summary>
     [Fact]
     public async Task CreateCustomEntry_OverlongDomain_ReturnsBadRequest()
     {
@@ -260,6 +274,9 @@ public class CustomFilterEntryTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Sign-in alone does not grant permission to create a custom filtering entry.
+    /// </summary>
     [Fact]
     public async Task CreateCustomEntry_SignedInWithoutWritePermission_ReturnsForbidden()
     {

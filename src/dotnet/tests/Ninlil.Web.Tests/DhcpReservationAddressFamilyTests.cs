@@ -65,6 +65,10 @@ public class DhcpReservationAddressFamilyTests(NinlilDnsWebApplicationFactory fa
         return await response.Content.ReadFromJsonAsync<DhcpScopeDetail>();
     }
 
+    /// <summary>
+    ///     An IPv6 address cannot be reserved in an IPv4 scope, and the error identifies both
+    ///     families.
+    /// </summary>
     [Fact]
     public async Task Create_AnIPv6AddressInADhcpv4Scope_Returns400NamingBothFamilies()
     {
@@ -82,6 +86,10 @@ public class DhcpReservationAddressFamilyTests(NinlilDnsWebApplicationFactory fa
         Assert.Contains("needs an IPv4 address", body);
     }
 
+    /// <summary>
+    ///     An IPv4 address cannot be reserved in an IPv6 scope, and the error identifies both
+    ///     families.
+    /// </summary>
     [Fact]
     public async Task Create_AnIPv4AddressInADhcpv6Scope_Returns400NamingBothFamilies()
     {
@@ -99,6 +107,10 @@ public class DhcpReservationAddressFamilyTests(NinlilDnsWebApplicationFactory fa
         Assert.Contains("needs an IPv6 address", body);
     }
 
+    /// <summary>
+    ///     Replacing a reservation with an address of the other family fails without changing the
+    ///     stored reservation.
+    /// </summary>
     [Fact]
     public async Task Replace_AnAddressOfTheOtherFamily_Returns400AndKeepsTheReservation()
     {
@@ -124,6 +136,9 @@ public class DhcpReservationAddressFamilyTests(NinlilDnsWebApplicationFactory fa
         Assert.Equal(scope.RangeStartAddress, after.IpAddress);
     }
 
+    /// <summary>
+    ///     A reservation using the matching protocol family can be created in both types of scope.
+    /// </summary>
     [Fact]
     public async Task Create_AnAddressOfTheScopesFamily_IsAccepted()
     {

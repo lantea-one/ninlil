@@ -54,6 +54,9 @@ public class DnssecPolicySettingsControllerTests(NinlilDnsWebApplicationFactory 
             ),
         };
 
+    /// <summary>
+    ///     Checks that an unset signing allowlist is returned as an empty collection.
+    /// </summary>
     [Fact]
     public async Task Get_ReturnsTheCompiledInDefaultWhenNothingHasBeenConfigured()
     {
@@ -69,6 +72,9 @@ public class DnssecPolicySettingsControllerTests(NinlilDnsWebApplicationFactory 
         Assert.Empty(detail.AllowedAlgorithms);
     }
 
+    /// <summary>
+    ///     Checks that a supplied algorithm allowlist persists and reports live reload.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAllowedAlgorithms_WritesThemToTheConfigurationFile()
     {
@@ -112,6 +118,9 @@ public class DnssecPolicySettingsControllerTests(NinlilDnsWebApplicationFactory 
         }
     }
 
+    /// <summary>
+    ///     Rejects an unrecognized algorithm name before persisting policy.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnInvalidAlgorithmName_ReturnsBadRequest()
     {
@@ -127,6 +136,10 @@ public class DnssecPolicySettingsControllerTests(NinlilDnsWebApplicationFactory 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Rejects a recognized algorithm that is prohibited for new signing even if an operator
+    ///     explicitly requests it.
+    /// </summary>
     [Theory]
     [InlineData("RSAMD5")]
     [InlineData("DSA")]
@@ -147,6 +160,9 @@ public class DnssecPolicySettingsControllerTests(NinlilDnsWebApplicationFactory 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Checks that an empty DNSSEC policy patch reports no changes.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnEmptyBody_ReturnsOkWithoutWritingAnything()
     {
@@ -162,6 +178,9 @@ public class DnssecPolicySettingsControllerTests(NinlilDnsWebApplicationFactory 
         Assert.Contains("nothing to change", result.Note, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    ///     Requires credentials for signing policy settings.
+    /// </summary>
     [Fact]
     public async Task DnssecPolicySettingsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

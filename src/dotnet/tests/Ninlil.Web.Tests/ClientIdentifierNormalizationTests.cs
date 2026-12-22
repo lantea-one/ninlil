@@ -88,6 +88,10 @@ public class ClientIdentifierNormalizationTests(NinlilDnsWebApplicationFactory f
         return await response.Content.ReadFromJsonAsync<DhcpScopeDetail>();
     }
 
+    /// <summary>
+    ///     DHCP reservation creation stores the canonical identifier rather than the uppercase
+    ///     hyphenated spelling.
+    /// </summary>
     [Fact]
     public async Task ReservationCreate_WithAHyphenatedUppercaseIdentifier_StoresTheNormalForm()
     {
@@ -131,6 +135,9 @@ public class ClientIdentifierNormalizationTests(NinlilDnsWebApplicationFactory f
         await client.DeleteAsync($"/api/dhcp-scopes/{scope.Id}");
     }
 
+    /// <summary>
+    ///     Equivalent spellings cannot create duplicate DHCP reservations.
+    /// </summary>
     [Fact]
     public async Task ReservationCreate_WithAnotherSpellingOfAReservedIdentifier_Conflicts()
     {
@@ -159,6 +166,9 @@ public class ClientIdentifierNormalizationTests(NinlilDnsWebApplicationFactory f
         await client.DeleteAsync($"/api/dhcp-scopes/{scope.Id}");
     }
 
+    /// <summary>
+    ///     The validation error names accepted identifier forms and the identifier length limit.
+    /// </summary>
     [Fact]
     public async Task ReservationCreate_WithAMalformedIdentifier_ReturnsBadRequestNamingTheForms()
     {
@@ -184,6 +194,9 @@ public class ClientIdentifierNormalizationTests(NinlilDnsWebApplicationFactory f
         await client.DeleteAsync($"/api/dhcp-scopes/{scope.Id}");
     }
 
+    /// <summary>
+    ///     Both reservation creation and replacement return a canonical IPv6 address.
+    /// </summary>
     [Fact]
     public async Task ReservationCreateAndReplace_WithAnUnabbreviatedIPv6Address_StoreTheCanonicalForm()
     {
@@ -239,6 +252,10 @@ public class ClientIdentifierNormalizationTests(NinlilDnsWebApplicationFactory f
         await client.DeleteAsync($"/api/dhcp-scopes/{scope.Id}");
     }
 
+    /// <summary>
+    ///     Registering a client normalizes the address and prevents a second registration under a
+    ///     different spelling.
+    /// </summary>
     [Fact]
     public async Task ClientCreate_WithAnUppercaseIdentifier_StoresLowercaseAndConflictsOnAnotherSpelling()
     {
@@ -279,6 +296,10 @@ public class ClientIdentifierNormalizationTests(NinlilDnsWebApplicationFactory f
         await client.DeleteAsync($"/api/clients/{detail.Id}");
     }
 
+    /// <summary>
+    ///     Adding a dotted identifier stores the canonical text and rejects an equivalent
+    ///     duplicate.
+    /// </summary>
     [Fact]
     public async Task ClientAddressCreate_WithADottedIdentifier_StoresTheNormalFormAndConflictsOnAnotherSpelling()
     {
@@ -322,6 +343,10 @@ public class ClientIdentifierNormalizationTests(NinlilDnsWebApplicationFactory f
         await client.DeleteAsync($"/api/clients/{ownerDetail.Id}");
     }
 
+    /// <summary>
+    ///     Static mapping writes normalize a hyphenated identifier both on creation and on
+    ///     replacement.
+    /// </summary>
     [Fact]
     public async Task StaticMappingCreateAndReplace_WithAHyphenatedIdentifier_StoreTheNormalForm()
     {

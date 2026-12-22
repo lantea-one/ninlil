@@ -125,6 +125,9 @@ public class TwoFactorAuthenticatorSetupTests(NinlilDnsWebApplicationFactory fac
         return (secret, await SignInWithTotpAsync(userName, secret));
     }
 
+    /// <summary>
+    ///     A signed-in user without an enrolled authenticator can request an initial setup secret.
+    /// </summary>
     [Fact]
     public async Task FirstTimeSetupNeedsNoCode()
     {
@@ -135,6 +138,10 @@ public class TwoFactorAuthenticatorSetupTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
+    /// <summary>
+    ///     A user can request setup again before enabling the authenticator without a verification
+    ///     code.
+    /// </summary>
     [Fact]
     public async Task SetupBeforeEnablingCanBeRepeatedWithoutACode()
     {
@@ -146,6 +153,10 @@ public class TwoFactorAuthenticatorSetupTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
+    /// <summary>
+    ///     An active authenticator cannot be replaced without a code, and the existing enrollment
+    ///     remains usable.
+    /// </summary>
     [Fact]
     public async Task ReplacingAnActiveAuthenticatorWithoutACodeIsRejectedAndKeepsTheSecret()
     {
@@ -164,6 +175,9 @@ public class TwoFactorAuthenticatorSetupTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(HttpStatusCode.NoContent, disable.StatusCode);
     }
 
+    /// <summary>
+    ///     A mismatched code prevents replacement and leaves the active enrollment usable.
+    /// </summary>
     [Fact]
     public async Task ReplacingAnActiveAuthenticatorWithAWrongCodeIsRejectedAndKeepsTheSecret()
     {
@@ -186,6 +200,9 @@ public class TwoFactorAuthenticatorSetupTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(HttpStatusCode.NoContent, disable.StatusCode);
     }
 
+    /// <summary>
+    ///     Verifying the existing authenticator allows setup to return a different shared key.
+    /// </summary>
     [Fact]
     public async Task ReplacingAnActiveAuthenticatorWithAValidCodeIssuesANewSecret()
     {
@@ -203,6 +220,9 @@ public class TwoFactorAuthenticatorSetupTests(NinlilDnsWebApplicationFactory fac
         Assert.NotEqual(secret, replaced.SharedKey);
     }
 
+    /// <summary>
+    ///     An accepted recovery code also allows setup to proceed for an active enrollment.
+    /// </summary>
     [Fact]
     public async Task ReplacingAnActiveAuthenticatorWithARecoveryCodeIsAccepted()
     {

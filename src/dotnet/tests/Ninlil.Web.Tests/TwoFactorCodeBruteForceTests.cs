@@ -27,6 +27,9 @@ public class TwoFactorCodeBruteForceTests(NinlilDnsWebApplicationFactory factory
 
     private const string Password = "Brute-Force-Password-1234!";
 
+    /// <summary>
+    ///     Holds the enrolled test account and authenticator data shared by these rate-limit cases.
+    /// </summary>
     private sealed record EnrolledUser(
         HttpClient Client,
         string UserName,
@@ -136,6 +139,10 @@ public class TwoFactorCodeBruteForceTests(NinlilDnsWebApplicationFactory factory
                 new TwoFactorLoginRequest(mfaToken, code, "Authenticator")
             );
 
+    /// <summary>
+    ///     Checks the two-factor management endpoint returns a retry delay once the account exceeds
+    ///     its invalid-code budget.
+    /// </summary>
     [Fact]
     public async Task FiveWrongCodesOnDisableThenACorrectCodeAnswers429WithRetryAfter()
     {
@@ -157,6 +164,7 @@ public class TwoFactorCodeBruteForceTests(NinlilDnsWebApplicationFactory factory
         Assert.True(blocked.Headers.RetryAfter?.Delta > TimeSpan.Zero);
     }
 
+    /// <summary>Allows the enrolled user to recover from an isolated incorrect attempt.</summary>
     [Fact]
     public async Task AWrongCodeFollowedByACorrectCodeStillWorks()
     {
@@ -173,6 +181,10 @@ public class TwoFactorCodeBruteForceTests(NinlilDnsWebApplicationFactory factory
         Assert.Equal(HttpStatusCode.NoContent, correct.StatusCode);
     }
 
+    /// <summary>
+    ///     Checks that a successful check clears accumulated failures before later invalid attempts
+    ///     are counted.
+    /// </summary>
     [Fact]
     public async Task ASuccessClearsTheFailuresSoFiveMoreWrongCodesAreNeededToBlock()
     {
@@ -204,6 +216,9 @@ public class TwoFactorCodeBruteForceTests(NinlilDnsWebApplicationFactory factory
         );
     }
 
+    /// <summary>
+    ///     Verifies that the management operations draw from the same account-level attempt budget.
+    /// </summary>
     [Fact]
     public async Task EnableDisableAndReSetupShareOneBudget()
     {
@@ -225,6 +240,10 @@ public class TwoFactorCodeBruteForceTests(NinlilDnsWebApplicationFactory factory
             );
     }
 
+    /// <summary>
+    ///     Keeps the attempt budget scoped to the enrolled account instead of affecting another
+    ///     user.
+    /// </summary>
     [Fact]
     public async Task AnotherUserIsUnaffectedByTheBlock()
     {
@@ -242,6 +261,9 @@ public class TwoFactorCodeBruteForceTests(NinlilDnsWebApplicationFactory factory
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Rate-limits completion of a challenged login while preserving its pending token.
+    /// </summary>
     [Fact]
     public async Task FiveWrongSignInCodesThenTheSixthAnswers429AndKeepsThePendingToken()
     {
@@ -273,6 +295,9 @@ public class TwoFactorCodeBruteForceTests(NinlilDnsWebApplicationFactory factory
         );
     }
 
+    /// <summary>
+    ///     Applies one account's two-factor cooldown to both sign-in and account management.
+    /// </summary>
     [Fact]
     public async Task WrongSignInCodesAlsoBlockTheManagementEndpoints()
     {

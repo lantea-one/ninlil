@@ -77,6 +77,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
             ),
         };
 
+    /// <summary>Reports a missing zone as a 404 problem with the not-found details.</summary>
     [Fact]
     public async Task GetZone_ForANonExistentId_Returns404WithNotFoundProblemDetails()
     {
@@ -94,6 +95,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(missingZoneId.ToString(), body.GetProperty("entityId").GetString());
     }
 
+    /// <summary>Reports a repeated zone name as a 409 conflict problem.</summary>
     [Fact]
     public async Task CreateZone_WithADuplicateName_Returns409WithConflictProblemDetails()
     {
@@ -122,6 +124,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         Assert.Contains(zoneName, body.GetProperty("detail").GetString(), StringComparison.Ordinal);
     }
 
+    /// <summary>Reports an invalid zone name as a field validation problem.</summary>
     [Fact]
     public async Task CreateZone_WithAnInvalidName_Returns400WithValidationProblemDetails()
     {
@@ -145,6 +148,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         Assert.False(string.IsNullOrWhiteSpace(body.GetProperty("detail").GetString()));
     }
 
+    /// <summary>Reports a missing TSIG key as a 404 problem.</summary>
     [Fact]
     public async Task GetTsigKey_ForANonExistentId_Returns404WithNotFoundProblemDetails()
     {
@@ -160,6 +164,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(missingKeyId.ToString(), body.GetProperty("entityId").GetString());
     }
 
+    /// <summary>Reports an already used TSIG key name as a 409 conflict.</summary>
     [Fact]
     public async Task CreateTsigKey_WithADuplicateName_Returns409WithConflictProblemDetails()
     {
@@ -184,6 +189,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         Assert.Contains(keyName, body.GetProperty("detail").GetString(), StringComparison.Ordinal);
     }
 
+    /// <summary>Reports an unsupported TSIG algorithm as a validation error.</summary>
     [Fact]
     public async Task CreateTsigKey_WithAnUnsupportedAlgorithm_Returns400WithValidationProblemDetails()
     {
@@ -223,6 +229,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         return (client, zone);
     }
 
+    /// <summary>Reports a missing parent zone before listing its DNSSEC keys.</summary>
     [Fact]
     public async Task ListDnssecKeys_ForANonExistentZone_Returns404WithNotFoundProblemDetails()
     {
@@ -240,6 +247,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(missingZoneId.ToString(), body.GetProperty("entityId").GetString());
     }
 
+    /// <summary>Reports a missing DNSSEC key as a 404 problem.</summary>
     [Fact]
     public async Task GetDnssecKey_ForANonExistentId_Returns404WithNotFoundProblemDetails()
     {
@@ -257,6 +265,10 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(missingKeyId.ToString(), body.GetProperty("entityId").GetString());
     }
 
+    /// <summary>
+    ///     Reports a validation error when DNSSEC key generation requests an unsupported signing
+    ///     algorithm.
+    /// </summary>
     [Fact]
     public async Task GenerateDnssecKey_WithAnAlgorithmThisServerCannotSignWith_Returns400WithValidationProblemDetails()
     {
@@ -282,6 +294,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         );
     }
 
+    /// <summary>Reports a missing cloud provider credential as a 404 problem.</summary>
     [Fact]
     public async Task GetCloudProviderCredential_ForANonExistentId_Returns404WithNotFoundProblemDetails()
     {
@@ -299,6 +312,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(missingCredentialId.ToString(), body.GetProperty("entityId").GetString());
     }
 
+    /// <summary>Reports a repeated cloud provider credential name as a conflict.</summary>
     [Fact]
     public async Task CreateCloudProviderCredential_WithADuplicateName_Returns409WithConflictProblemDetails()
     {
@@ -333,6 +347,9 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         Assert.Contains(name, body.GetProperty("detail").GetString(), StringComparison.Ordinal);
     }
 
+    /// <summary>
+    ///     Reports an invalid provider credential structure as a validation problem.
+    /// </summary>
     [Fact]
     public async Task CreateCloudProviderCredential_WithAMalformedCredentialShape_Returns400WithValidationProblemDetails()
     {
@@ -389,6 +406,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         return (client, zone);
     }
 
+    /// <summary>Reports a missing parent zone before listing its records.</summary>
     [Fact]
     public async Task ListRecords_ForANonExistentZone_Returns404WithNotFoundProblemDetails()
     {
@@ -404,6 +422,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(missingZoneId.ToString(), body.GetProperty("entityId").GetString());
     }
 
+    /// <summary>Reports an unknown record ID as a 404 problem.</summary>
     [Fact]
     public async Task GetRecord_ForANonExistentId_Returns404WithNotFoundProblemDetails()
     {
@@ -421,6 +440,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(missingRecordId.ToString(), body.GetProperty("entityId").GetString());
     }
 
+    /// <summary>Requires a zone SOA before accepting another record type.</summary>
     [Fact]
     public async Task CreateRecord_BeforeTheZoneHasAnSoaRecord_Returns400WithValidationProblemDetails()
     {
@@ -449,6 +469,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         );
     }
 
+    /// <summary>Reports a conflict when a zone already has its SOA record.</summary>
     [Fact]
     public async Task CreateRecord_ASecondSoaRecord_Returns409WithConflictProblemDetails()
     {
@@ -486,6 +507,9 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         );
     }
 
+    /// <summary>
+    ///     Reports a validation problem when creation data does not fit the declared record type.
+    /// </summary>
     [Fact]
     public async Task CreateRecord_WithDataNotMatchingItsDeclaredType_Returns400WithValidationProblemDetails()
     {
@@ -516,6 +540,9 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         );
     }
 
+    /// <summary>
+    ///     Reports a validation problem when replacement data does not fit the declared record type.
+    /// </summary>
     [Fact]
     public async Task ReplaceRecord_WithDataNotMatchingItsDeclaredType_Returns400WithValidationProblemDetails()
     {
@@ -555,6 +582,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(400, body.GetProperty("status").GetInt32());
     }
 
+    /// <summary>Reports a conflict when a caller tries to delete the zone's SOA.</summary>
     [Fact]
     public async Task DeleteRecord_TheZonesOwnSoaRecord_Returns409WithConflictProblemDetails()
     {
@@ -587,6 +615,9 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         );
     }
 
+    /// <summary>
+    ///     Provides a specific server-error problem when the existing zone SOA is corrupted in storage.
+    /// </summary>
     [Fact]
     public async Task ReplaceRecord_WhenTheZonesOwnSoaRecordIsCorruptedDirectlyInStorage_Returns500WithASpecificProblemDetailsMessage()
     {
@@ -657,6 +688,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         );
     }
 
+    /// <summary>Reports a missing filter list as a 404 problem.</summary>
     [Fact]
     public async Task GetFilterList_ForANonExistentId_Returns404WithNotFoundProblemDetails()
     {
@@ -673,6 +705,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(missingListId.ToString(), body.GetProperty("entityId").GetString());
     }
 
+    /// <summary>Reports a duplicate filter list name as a conflict.</summary>
     [Fact]
     public async Task CreateFilterList_WithADuplicateName_Returns409WithConflictProblemDetails()
     {
@@ -713,6 +746,9 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         Assert.Contains(name, body.GetProperty("detail").GetString(), StringComparison.Ordinal);
     }
 
+    /// <summary>
+    ///     Reports a conflict when an entry is submitted to a subscribed filter list.
+    /// </summary>
     [Fact]
     public async Task CreateFilterListEntry_AgainstASubscribedList_Returns409WithConflictProblemDetails()
     {
@@ -754,6 +790,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         );
     }
 
+    /// <summary>Reports a malformed regular expression as a validation problem.</summary>
     [Fact]
     public async Task CreateFilterListEntry_WithAMalformedRegexPattern_Returns400WithValidationProblemDetails()
     {
@@ -792,6 +829,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         );
     }
 
+    /// <summary>Reports a missing client group as a 404 problem.</summary>
     [Fact]
     public async Task GetClientGroup_ForANonExistentId_Returns404WithNotFoundProblemDetails()
     {
@@ -809,6 +847,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(missingGroupId.ToString(), body.GetProperty("entityId").GetString());
     }
 
+    /// <summary>Reports a duplicate client group name as a conflict.</summary>
     [Fact]
     public async Task CreateClientGroup_WithADuplicateName_Returns409WithConflictProblemDetails()
     {
@@ -833,6 +872,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         Assert.Contains(name, body.GetProperty("detail").GetString(), StringComparison.Ordinal);
     }
 
+    /// <summary>Reports an invalid group network CIDR as a validation problem.</summary>
     [Fact]
     public async Task CreateClientGroupNetwork_WithAMalformedCidr_Returns400WithValidationProblemDetails()
     {
@@ -862,6 +902,9 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         Assert.False(string.IsNullOrWhiteSpace(body.GetProperty("detail").GetString()));
     }
 
+    /// <summary>
+    ///     Reports an existing list assignment as a conflict when creation repeats it.
+    /// </summary>
     [Fact]
     public async Task CreateClientGroupListAssignment_ADuplicate_Returns409WithConflictProblemDetails()
     {
@@ -914,6 +957,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         );
     }
 
+    /// <summary>Reports a missing forwarder as a 404 problem.</summary>
     [Fact]
     public async Task GetForwarder_ForANonExistentId_Returns404WithNotFoundProblemDetails()
     {
@@ -931,6 +975,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(missingForwarderId.ToString(), body.GetProperty("entityId").GetString());
     }
 
+    /// <summary>Reports a duplicate forwarder definition name as a conflict.</summary>
     [Fact]
     public async Task CreateForwarder_WithADuplicateName_Returns409WithConflictProblemDetails()
     {
@@ -955,6 +1000,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         Assert.Contains(name, body.GetProperty("detail").GetString(), StringComparison.Ordinal);
     }
 
+    /// <summary>Reports an invalid forwarder definition as a validation problem.</summary>
     [Fact]
     public async Task CreateForwarder_WithAMalformedDefinitionString_Returns400WithValidationProblemDetails()
     {
@@ -981,6 +1027,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         );
     }
 
+    /// <summary>Reports a missing notification channel as a 404 problem.</summary>
     [Fact]
     public async Task GetNotificationChannel_ForANonExistentId_Returns404WithNotFoundProblemDetails()
     {
@@ -1000,6 +1047,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(missingChannelId.ToString(), body.GetProperty("entityId").GetString());
     }
 
+    /// <summary>Reports a duplicate notification channel name as a conflict.</summary>
     [Fact]
     public async Task CreateNotificationChannel_WithADuplicateName_Returns409WithConflictProblemDetails()
     {
@@ -1042,6 +1090,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         Assert.Contains(name, body.GetProperty("detail").GetString(), StringComparison.Ordinal);
     }
 
+    /// <summary>Reports an invalid notification target URL as a validation problem.</summary>
     [Fact]
     public async Task CreateNotificationChannel_WithAMalformedTargetUrl_Returns400WithValidationProblemDetails()
     {
@@ -1071,6 +1120,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         );
     }
 
+    /// <summary>Reports an unrecognized notification event type as a validation problem.</summary>
     [Fact]
     public async Task CreateNotificationChannel_WithAnUnknownEventTypeName_Returns400WithValidationProblemDetails()
     {
@@ -1099,6 +1149,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         );
     }
 
+    /// <summary>Reports an unknown configuration preset as a 404 problem.</summary>
     [Fact]
     public async Task ApplyPreset_ForAnUnknownName_Returns404WithNotFoundProblemDetails()
     {
@@ -1118,6 +1169,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal("NotARealPresetName", body.GetProperty("entityId").GetString());
     }
 
+    /// <summary>Reports an unsupported event broker transport as a validation problem.</summary>
     [Fact]
     public async Task PatchEventBrokerSettings_WithAnInvalidTransport_Returns400WithValidationProblemDetails()
     {
@@ -1139,6 +1191,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         );
     }
 
+    /// <summary>Reports invalid RabbitMQ duration text as a validation problem.</summary>
     [Fact]
     public async Task PatchEventBrokerSettings_WithAMalformedRabbitMqTimeSpan_Returns400WithValidationProblemDetails()
     {
@@ -1162,6 +1215,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         );
     }
 
+    /// <summary>Reports invalid tracked-client expiry text as a validation problem.</summary>
     [Fact]
     public async Task PatchRateLimitingSettings_WithAMalformedTrackedClientExpiry_Returns400WithValidationProblemDetails()
     {
@@ -1186,6 +1240,9 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         );
     }
 
+    /// <summary>
+    ///     Reports invalid cookie secret rotation interval text as a validation problem.
+    /// </summary>
     [Fact]
     public async Task PatchDnsCookieSettings_WithAMalformedSecretRotationInterval_Returns400WithValidationProblemDetails()
     {
@@ -1210,6 +1267,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         );
     }
 
+    /// <summary>Reports a missing DNS rewrite as a 404 problem.</summary>
     [Fact]
     public async Task GetDnsRewrite_ForANonExistentId_Returns404WithNotFoundProblemDetails()
     {
@@ -1228,6 +1286,9 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(missingRewriteId.ToString(), body.GetProperty("entityId").GetString());
     }
 
+    /// <summary>
+    ///     Reports a conflict when the rewrite's domain and target kind already exist.
+    /// </summary>
     [Fact]
     public async Task CreateDnsRewrite_WithADuplicateDomainAndTargetKind_Returns409WithConflictProblemDetails()
     {
@@ -1256,6 +1317,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         Assert.Contains(domain, body.GetProperty("detail").GetString(), StringComparison.Ordinal);
     }
 
+    /// <summary>Reports an invalid rewrite domain as a validation problem.</summary>
     [Fact]
     public async Task CreateDnsRewrite_WithAMalformedDomain_Returns400WithValidationProblemDetails()
     {
@@ -1281,6 +1343,9 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         );
     }
 
+    /// <summary>
+    ///     Reports an unrecognized DNS response code filter as a validation problem.
+    /// </summary>
     [Fact]
     public async Task SearchQueryLog_WithAMalformedResponseCode_Returns400WithValidationProblemDetails()
     {
@@ -1302,6 +1367,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         );
     }
 
+    /// <summary>Reports a backup passphrase mismatch as a validation problem.</summary>
     [Fact]
     public async Task RestoreBackup_WithTheWrongPassphrase_Returns400WithValidationProblemDetails()
     {
@@ -1340,6 +1406,7 @@ public class AdministrativeErrorResponseTests(NinlilDnsWebApplicationFactory fac
         Assert.False(string.IsNullOrWhiteSpace(body.GetProperty("detail").GetString()));
     }
 
+    /// <summary>Reports invalid trusted proxy address text as a validation problem.</summary>
     [Fact]
     public async Task PatchReverseProxySettings_WithAMalformedKnownProxyAddress_Returns400WithValidationProblemDetails()
     {

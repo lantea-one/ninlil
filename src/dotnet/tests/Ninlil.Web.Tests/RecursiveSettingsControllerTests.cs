@@ -57,6 +57,10 @@ public class RecursiveSettingsControllerTests(NinlilDnsWebApplicationFactory fac
             ),
         };
 
+    /// <summary>
+    ///     The unconfigured resolver exposes the compiled recursion, validation and
+    ///     query-minimization defaults.
+    /// </summary>
     [Fact]
     public async Task Get_ReturnsTheCompiledInDefaultsWhenNothingHasBeenConfigured()
     {
@@ -88,6 +92,9 @@ public class RecursiveSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(TimeSpan.FromMinutes(5), detail.PrefetchRecentAccessWindow);
     }
 
+    /// <summary>
+    ///     Serve-stale and prefetch controls are persisted and marked as active without restart.
+    /// </summary>
     [Fact]
     public async Task Patch_WithServeStaleAndPrefetchValues_WritesThemAndReportsHotReload()
     {
@@ -122,6 +129,9 @@ public class RecursiveSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal("00:10:00", section["PrefetchRecentAccessWindow"].GetValue<string>());
     }
 
+    /// <summary>
+    ///     Scalar recursive settings reach the configured file and return a hot-reload note.
+    /// </summary>
     [Fact]
     public async Task Patch_WithNewScalarValues_WritesThemToTheConfigurationFileAndReportsHotReload()
     {
@@ -152,6 +162,10 @@ public class RecursiveSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal("00:00:02", section["UpstreamQueryTimeout"].GetValue<string>());
     }
 
+    /// <summary>
+    ///     QName minimization and the trust anchor removal hold-down can be changed without a
+    ///     restart.
+    /// </summary>
     [Fact]
     public async Task Patch_WithQnameMinimizationAndRemoveHoldDownValues_WritesThemAndReportsHotReload()
     {
@@ -183,6 +197,10 @@ public class RecursiveSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         );
     }
 
+    /// <summary>
+    ///     Replacing root hints persists the override and reports that it takes effect after
+    ///     restarting.
+    /// </summary>
     [Fact]
     public async Task Patch_WithARootHintsOverride_WritesItAndReportsRestartRequired()
     {
@@ -215,6 +233,9 @@ public class RecursiveSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal("203.0.113.53", overrideArray[0]["Addresses"][0].GetValue<string>());
     }
 
+    /// <summary>
+    ///     A patch combining immediate and restart-only changes returns a mixed-effect notice.
+    /// </summary>
     [Fact]
     public async Task Patch_MixingAHotReloadingFieldAndARestartRequiredField_ReportsTheMixedNote()
     {
@@ -233,6 +254,9 @@ public class RecursiveSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(RuntimeSettingsWriteResult.MixedReloadNote, result.Note);
     }
 
+    /// <summary>
+    ///     Malformed duration text is rejected before recursive settings are written.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnInvalidDuration_ReturnsBadRequest()
     {
@@ -245,6 +269,9 @@ public class RecursiveSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     A trust anchor with an unknown algorithm is refused by the patch validator.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnInvalidTrustAnchorAlgorithm_ReturnsBadRequest()
     {
@@ -272,6 +299,9 @@ public class RecursiveSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     A custom root hint cannot include an invalid address.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnInvalidRootHintAddress_ReturnsBadRequest()
     {
@@ -293,6 +323,10 @@ public class RecursiveSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Without an override, the effective insecure-domain list exposes the built-in
+    ///     exemptions.
+    /// </summary>
     [Fact]
     public async Task Get_ShowsTheBuiltInInsecureDomainsAsTheListInForce()
     {
@@ -327,6 +361,9 @@ public class RecursiveSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         return options.GetEffectiveInsecureDomains();
     }
 
+    /// <summary>
+    ///     The saved override normalizes DNS names and is the effective list after binding.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnInsecureDomainList_StoresItNormalizedAndItBindsAsTheListInForce()
     {
@@ -346,6 +383,9 @@ public class RecursiveSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(["corp.example", "lab.example"], ReadEffectiveInsecureDomainsFromTheFile());
     }
 
+    /// <summary>
+    ///     An explicit empty list disables all insecure-domain exemptions.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnEmptyInsecureDomainList_BindsAsNoExemptions()
     {
@@ -359,6 +399,9 @@ public class RecursiveSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Empty(ReadEffectiveInsecureDomainsFromTheFile());
     }
 
+    /// <summary>
+    ///     A null patch removes the insecure-domain override and restores the built-in exemptions.
+    /// </summary>
     [Fact]
     public async Task Patch_WithANullInsecureDomainList_RestoresTheBuiltInList()
     {
@@ -383,6 +426,9 @@ public class RecursiveSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         );
     }
 
+    /// <summary>
+    ///     The insecure-domain configuration rejects a malformed name.
+    /// </summary>
     [Theory]
     [InlineData("not a domain")]
     [InlineData(".")]
@@ -402,6 +448,9 @@ public class RecursiveSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     The validator refuses an insecure-domain property whose value is not an array.
+    /// </summary>
     [Fact]
     public async Task Patch_WithInsecureDomainsThatAreNotAnArray_ReturnsBadRequest()
     {
@@ -414,6 +463,9 @@ public class RecursiveSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     An empty patch reports no work and leaves the persisted settings alone.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnEmptyBody_ReturnsOkWithoutWritingAnything()
     {
@@ -429,6 +481,9 @@ public class RecursiveSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Contains("nothing to change", result.Note, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    ///     Reading recursive settings requires authentication.
+    /// </summary>
     [Fact]
     public async Task RecursiveSettingsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

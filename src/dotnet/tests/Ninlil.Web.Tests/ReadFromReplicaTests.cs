@@ -32,20 +32,35 @@ namespace Ninlil.Web.Tests;
 [Collection(WebTestCollection.Name)]
 public class ReadFromReplicaTests(NinlilDnsWebApplicationFactory factory)
 {
+    /// <summary>
+    ///     Provides a controllable timestamp for tests of the read-after-write window.
+    /// </summary>
     private sealed class MovableClock : TimeProvider
     {
         private long milliseconds = 1_000;
 
+        /// <summary>Reports the tick frequency used by the fixture timestamp.</summary>
         public override long TimestampFrequency => 1_000;
 
+        /// <summary>Returns the current manually advanced timestamp.</summary>
         public override long GetTimestamp() => Interlocked.Read(ref milliseconds);
 
+        /// <summary>
+        ///     Moves the clock forward to test replica routing around its expiry window.
+        /// </summary>
         public void Advance(TimeSpan by) =>
             Interlocked.Add(ref milliseconds, (long)by.TotalMilliseconds);
     }
 
+    /// <summary>
+    ///     Combines the routing middleware dependencies so a test can run one request and inspect its
+    ///     state.
+    /// </summary>
     private sealed class Probe
     {
+        /// <summary>
+        ///     Wires the request probe, clock and replica router into a scoped service provider.
+        /// </summary>
         public Probe(TimeSpan window)
         {
             Clock = new MovableClock();
@@ -62,12 +77,19 @@ public class ReadFromReplicaTests(NinlilDnsWebApplicationFactory factory)
             Provider = services.BuildServiceProvider(validateScopes: true);
         }
 
+        /// <summary>Controls timing for primary routing after a recorded write.</summary>
         public MovableClock Clock { get; }
 
+        /// <summary>Exposes the replica router whose decisions the test observes.</summary>
         public StorageReadRouter Router { get; }
 
+        /// <summary>Supplies the fixture dependency provider and request scopes.</summary>
         public ServiceProvider Provider { get; }
 
+        /// <summary>
+        ///     Runs a middleware request with the selected endpoint metadata, request method and
+        ///     principal.
+        /// </summary>
         public async Task<(StorageReadIntent Intent, StoragePrincipal Principal)> RunAsync(
             string method,
             bool attributed,
@@ -103,6 +125,7 @@ public class ReadFromReplicaTests(NinlilDnsWebApplicationFactory factory)
         }
     }
 
+    /// <summary>Checks that a marked read asks the router to use the read replica.</summary>
     [Theory]
     [InlineData("GET")]
     [InlineData("HEAD")]
@@ -115,6 +138,7 @@ public class ReadFromReplicaTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(StorageReadTargetEnum.Replica, intent.Target);
     }
 
+    /// <summary>Keeps a write method on the primary even when it has replica metadata.</summary>
     [Theory]
     [InlineData("POST")]
     [InlineData("PUT")]
@@ -129,6 +153,7 @@ public class ReadFromReplicaTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(StorageReadTargetEnum.Primary, intent.Target);
     }
 
+    /// <summary>Keeps an endpoint without replica metadata on the primary.</summary>
     [Fact]
     public async Task Invoke_ForAnEndpointWithoutTheAttribute_StaysOnThePrimary()
     {
@@ -139,6 +164,7 @@ public class ReadFromReplicaTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(StorageReadTargetEnum.Primary, intent.Target);
     }
 
+    /// <summary>Uses the authenticated user key as the routing principal.</summary>
     [Fact]
     public async Task Invoke_ForAnAuthenticatedUser_SetsThePrincipalToTheUserKey()
     {
@@ -150,6 +176,7 @@ public class ReadFromReplicaTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(StoragePrincipal.KeyForUser(userId), principal.Key);
     }
 
+    /// <summary>Supplies no routing principal for anonymous traffic.</summary>
     [Fact]
     public async Task Invoke_ForAnAnonymousRequest_LeavesThePrincipalEmpty()
     {
@@ -160,6 +187,9 @@ public class ReadFromReplicaTests(NinlilDnsWebApplicationFactory factory)
         Assert.Null(principal.Key);
     }
 
+    /// <summary>
+    ///     Rejects routing changes made after the endpoint has already resolved a data context.
+    /// </summary>
     [Fact]
     public async Task Invoke_AfterTheEndpointResolvedAContext_Throws()
     {
@@ -188,6 +218,10 @@ public class ReadFromReplicaTests(NinlilDnsWebApplicationFactory factory)
         );
     }
 
+    /// <summary>
+    ///     Checks that a write pins later reads for that user to the primary based on request
+    ///     completion.
+    /// </summary>
     [Fact]
     public async Task Invoke_ARequestThatWrote_KeepsTheUserOnThePrimaryFromTheEndOfTheRequest()
     {
@@ -219,6 +253,9 @@ public class ReadFromReplicaTests(NinlilDnsWebApplicationFactory factory)
         Assert.True(later.ResolveUseReplica(probe.Router, key));
     }
 
+    /// <summary>
+    ///     Checks that one user's write does not pin another user's reads to the primary.
+    /// </summary>
     [Fact]
     public async Task Invoke_ForAReadAfterAnotherUsersWrite_StillReadsTheReplica()
     {
@@ -258,12 +295,18 @@ public class ReadFromReplicaTests(NinlilDnsWebApplicationFactory factory)
                 .ActionDescriptors.Items.OfType<ControllerActionDescriptor>(),
         ];
 
+    /// <summary>
+    ///     Checks that the live controllers contain no misplaced replica attributes.
+    /// </summary>
     [Fact]
     public void FindMisplacedActions_OnTheRealActions_FindsNone()
     {
         Assert.Empty(ReadFromReplicaEndpointCheck.FindMisplacedActions(Actions()));
     }
 
+    /// <summary>
+    ///     Checks that every marked live action uses GET and that the attribute is used.
+    /// </summary>
     [Fact]
     public void RealActions_WithTheAttribute_AreAllGetActionsAndThereAreSome()
     {
@@ -286,6 +329,9 @@ public class ReadFromReplicaTests(NinlilDnsWebApplicationFactory factory)
         );
     }
 
+    /// <summary>
+    ///     Keeps sign-in, backup and current-user actions outside read-replica routing.
+    /// </summary>
     [Fact]
     public void RealActions_OfSignInBackupAndTheCurrentUser_NeverCarryTheAttribute()
     {
@@ -325,6 +371,9 @@ public class ReadFromReplicaTests(NinlilDnsWebApplicationFactory factory)
             EndpointMetadata = metadata,
         };
 
+    /// <summary>
+    ///     Checks that the analyzer flags replica attributes on writes and unconstrained actions.
+    /// </summary>
     [Fact]
     public void FindMisplacedActions_ForAttributedPostPutPatchDeleteOrUnlimitedActions_ReportsThem()
     {

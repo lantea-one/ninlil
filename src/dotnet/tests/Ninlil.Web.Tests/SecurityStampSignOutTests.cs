@@ -153,6 +153,10 @@ public class SecurityStampSignOutTests(NinlilDnsWebApplicationFactory factory)
         return new Session(client, body.RefreshToken);
     }
 
+    /// <summary>
+    ///     Checks that a password change revokes every existing session, including the caller,
+    ///     while new authentication remains possible.
+    /// </summary>
     [Fact]
     public async Task ChangingThePassword_CutsOffEverySessionIncludingTheCallers_AndANewSignInWorks()
     {
@@ -173,6 +177,10 @@ public class SecurityStampSignOutTests(NinlilDnsWebApplicationFactory factory)
         await AssertWorksAsync(await SignInAsync(userName, NewPassword));
     }
 
+    /// <summary>
+    ///     Checks that an administrator's password reset invalidates all sessions issued for the
+    ///     target account.
+    /// </summary>
     [Fact]
     public async Task AnAdministratorPasswordReset_CutsOffEverySessionOfTheAccount()
     {
@@ -189,6 +197,10 @@ public class SecurityStampSignOutTests(NinlilDnsWebApplicationFactory factory)
         await AssertCutOffAsync(session);
     }
 
+    /// <summary>
+    ///     Checks that using a password reset token invalidates all existing sessions for the
+    ///     account.
+    /// </summary>
     [Fact]
     public async Task AResetWithAPasswordResetToken_CutsOffEverySessionOfTheAccount()
     {
@@ -217,6 +229,10 @@ public class SecurityStampSignOutTests(NinlilDnsWebApplicationFactory factory)
         await AssertCutOffAsync(session);
     }
 
+    /// <summary>
+    ///     Checks that beginning authenticator setup does not invalidate an existing refresh
+    ///     session.
+    /// </summary>
     [Fact]
     public async Task StartingAnAuthenticatorSetup_LeavesTheSessionAlone()
     {
@@ -233,6 +249,10 @@ public class SecurityStampSignOutTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.OK, await RefreshAsync(session));
     }
 
+    /// <summary>
+    ///     Checks that confirming an authenticator revokes existing sessions, including the one
+    ///     used to confirm setup.
+    /// </summary>
     [Fact]
     public async Task ConfirmingAnAuthenticator_CutsOffEverySessionIncludingTheCallers()
     {
@@ -247,6 +267,10 @@ public class SecurityStampSignOutTests(NinlilDnsWebApplicationFactory factory)
         await AssertWorksAsync(await SignInWithTwoFactorAsync(userName, secret));
     }
 
+    /// <summary>
+    ///     Checks that disabling two-factor authentication invalidates the caller and other active
+    ///     sessions.
+    /// </summary>
     [Fact]
     public async Task TurningTwoFactorOff_CutsOffEverySessionIncludingTheCallers()
     {
@@ -266,6 +290,10 @@ public class SecurityStampSignOutTests(NinlilDnsWebApplicationFactory factory)
         await AssertWorksAsync(await SignInAsync(userName, Password));
     }
 
+    /// <summary>
+    ///     Checks that replacing recovery codes returns the new codes and then invalidates existing
+    ///     sessions.
+    /// </summary>
     [Fact]
     public async Task NewRecoveryCodes_CutOffEverySessionAfterReturningTheCodes()
     {
@@ -287,6 +315,10 @@ public class SecurityStampSignOutTests(NinlilDnsWebApplicationFactory factory)
         await AssertCutOffAsync(caller);
     }
 
+    /// <summary>
+    ///     Checks that beginning to replace an active authenticator keeps sessions alive until the
+    ///     new key is confirmed.
+    /// </summary>
     [Fact]
     public async Task ReplacingAnActiveAuthenticator_KeepsTheSessionUntilTheNewKeyIsConfirmed()
     {
@@ -312,6 +344,9 @@ public class SecurityStampSignOutTests(NinlilDnsWebApplicationFactory factory)
         await AssertCutOffAsync(session);
     }
 
+    /// <summary>
+    ///     Checks that an ordinary profile edit leaves the session refreshable.
+    /// </summary>
     [Fact]
     public async Task AnOrdinaryProfileEdit_DoesNotCutOffTheSession()
     {

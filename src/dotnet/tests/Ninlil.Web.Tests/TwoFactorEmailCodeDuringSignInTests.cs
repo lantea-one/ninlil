@@ -35,10 +35,19 @@ public class TwoFactorEmailCodeDuringSignInTests(NinlilDnsWebApplicationFactory 
 {
     private const string EmailCodeUrl = "/api/auth/login/two-factor/email-code";
 
+    /// <summary>
+    ///     Collects messages so the tests can inspect delivery without contacting an SMTP server.
+    /// </summary>
     private sealed class RecordingEmailSender : IEmailSender
     {
+        /// <summary>
+        ///     Contains each recipient and message body sent during the test.
+        /// </summary>
         public List<(string To, string Body)> Sent { get; } = [];
 
+        /// <summary>
+        ///     Records the message for later assertions without opening a mail connection.
+        /// </summary>
         public Task SendAsync(
             string toAddress,
             string subject,
@@ -121,6 +130,9 @@ public class TwoFactorEmailCodeDuringSignInTests(NinlilDnsWebApplicationFactory 
         return challenge.MfaToken;
     }
 
+    /// <summary>
+    ///     The pending sign-in token reaches email code validation without a signed-in principal.
+    /// </summary>
     [Fact]
     public async Task APendingTokenAloneIsEnoughToReachTheAction()
     {
@@ -135,6 +147,9 @@ public class TwoFactorEmailCodeDuringSignInTests(NinlilDnsWebApplicationFactory 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     An unknown pending token receives Unauthorized instead of starting an email delivery.
+    /// </summary>
     [Fact]
     public async Task AnUnknownTokenIsRejected()
     {
@@ -145,6 +160,10 @@ public class TwoFactorEmailCodeDuringSignInTests(NinlilDnsWebApplicationFactory 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Requesting email delivery does not consume the pending challenge needed by the next
+    ///     action.
+    /// </summary>
     [Fact]
     public async Task RequestingTheCodeLeavesThePendingTokenUsable()
     {
@@ -164,6 +183,9 @@ public class TwoFactorEmailCodeDuringSignInTests(NinlilDnsWebApplicationFactory 
         Assert.Equal(HttpStatusCode.BadRequest, second.StatusCode);
     }
 
+    /// <summary>
+    ///     The action accepts the request and sends the code to the confirmed address.
+    /// </summary>
     [Fact]
     public async Task TheCodeIsEmailedToAnAccountWithAConfirmedAddress()
     {
@@ -226,6 +248,9 @@ public class TwoFactorEmailCodeDuringSignInTests(NinlilDnsWebApplicationFactory 
         Assert.Equal(user.Id, cache.Consume(mfaToken));
     }
 
+    /// <summary>
+    ///     The pending email-code endpoint is included in the authentication rate-limit policy.
+    /// </summary>
     [Fact]
     public void TheActionUsesTheAuthenticationRateLimitPolicy()
     {
@@ -241,6 +266,10 @@ public class TwoFactorEmailCodeDuringSignInTests(NinlilDnsWebApplicationFactory 
         );
     }
 
+    /// <summary>
+    ///     An immediate second send request receives a retry interval and does not deliver another
+    ///     message.
+    /// </summary>
     [Fact]
     public async Task ASecondCodeRightAwayAnswers429AndSendsNothingMore()
     {
@@ -263,6 +292,10 @@ public class TwoFactorEmailCodeDuringSignInTests(NinlilDnsWebApplicationFactory 
         Assert.Single(sender.Sent);
     }
 
+    /// <summary>
+    ///     Signed-in and pending sign-in paths share the cooldown rather than allowing two rapid
+    ///     messages.
+    /// </summary>
     [Fact]
     public async Task TheSignedInSendRightAfterThePendingSendAnswers429()
     {
@@ -288,6 +321,10 @@ public class TwoFactorEmailCodeDuringSignInTests(NinlilDnsWebApplicationFactory 
         Assert.Equal(user.Email, sender.Sent[0].To);
     }
 
+    /// <summary>
+    ///     The signed-in email request sends once and then applies a cooldown to immediate
+    ///     retries.
+    /// </summary>
     [Fact]
     public async Task TheSignedInSendIsAcceptedOnceThenLimited()
     {

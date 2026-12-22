@@ -65,6 +65,9 @@ public class NinlilExceptionHandlerTests
         return (httpContext.Response.StatusCode, JsonDocument.Parse(body).RootElement.Clone());
     }
 
+    /// <summary>
+    ///     Maps a missing entity to HTTP 404 and includes the entity type and identifier.
+    /// </summary>
     [Fact]
     public async Task NotFoundException_MapsTo404WithEntityTypeAndId()
     {
@@ -80,6 +83,7 @@ public class NinlilExceptionHandlerTests
         Assert.Contains("abc-123", body.GetProperty("detail").GetString());
     }
 
+    /// <summary>Maps a domain conflict to HTTP 409 and preserves the conflict detail.</summary>
     [Fact]
     public async Task ConflictException_MapsTo409WithItsOwnMessage()
     {
@@ -92,6 +96,7 @@ public class NinlilExceptionHandlerTests
         Assert.Equal(message, body.GetProperty("detail").GetString());
     }
 
+    /// <summary>Maps a general validation message to HTTP 400 without field errors.</summary>
     [Fact]
     public async Task ValidationException_WithASingleMessage_MapsTo400WithNoErrorsDictionary()
     {
@@ -104,6 +109,9 @@ public class NinlilExceptionHandlerTests
         Assert.False(body.TryGetProperty("errors", out _));
     }
 
+    /// <summary>
+    ///     Maps field validation errors to the error dictionary in the HTTP 400 problem.
+    /// </summary>
     [Fact]
     public async Task ValidationException_WithFieldErrors_MapsTo400WithAnErrorsDictionary()
     {
@@ -122,6 +130,7 @@ public class NinlilExceptionHandlerTests
         );
     }
 
+    /// <summary>Returns the safe domain error message in the HTTP 500 problem.</summary>
     [Fact]
     public async Task NinlilException_MapsTo500WithItsOwnSafeMessage()
     {
@@ -133,6 +142,9 @@ public class NinlilExceptionHandlerTests
         Assert.Equal(message, body.GetProperty("detail").GetString());
     }
 
+    /// <summary>
+    ///     Returns a correlation ID for an unexpected error and omits internal failure details.
+    /// </summary>
     [Fact]
     public async Task UnhandledException_MapsTo500WithACorrelationIdAndNoLeakedDetail()
     {

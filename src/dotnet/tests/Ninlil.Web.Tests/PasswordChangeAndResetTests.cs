@@ -122,6 +122,10 @@ public class PasswordChangeAndResetTests(NinlilDnsWebApplicationFactory factory)
                 .PostAsJsonAsync("/api/auth/refresh", new RefreshRequest(refreshToken))
         ).StatusCode;
 
+    /// <summary>
+    ///     A refresh token that works before a self-service password change fails after the change
+    ///     commits.
+    /// </summary>
     [Fact]
     public async Task ChangeMyPassword_RevokesRefreshTokensIssuedBeforeTheChange()
     {
@@ -142,6 +146,9 @@ public class PasswordChangeAndResetTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Unauthorized, await RefreshAsync(refreshToken));
     }
 
+    /// <summary>
+    ///     An administrator reset invalidates the target account's outstanding refresh token.
+    /// </summary>
     [Fact]
     public async Task AdminResetPassword_RevokesRefreshTokensIssuedBeforeTheReset()
     {
@@ -160,6 +167,10 @@ public class PasswordChangeAndResetTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Unauthorized, await RefreshAsync(refreshToken));
     }
 
+    /// <summary>
+    ///     Automatically generated reset credentials respect the configured minimum length and
+    ///     work for sign-in.
+    /// </summary>
     [Fact]
     public async Task AdminResetPassword_AutoGenerate_WithARequiredLengthOf40_ReturnsAPasswordThatMeetsIt()
     {
@@ -202,6 +213,9 @@ public class PasswordChangeAndResetTests(NinlilDnsWebApplicationFactory factory)
         }
     }
 
+    /// <summary>
+    ///     Completing the recovery flow revokes a refresh token issued under the old credential.
+    /// </summary>
     [Fact]
     public async Task ConfirmPasswordReset_RevokesRefreshTokensIssuedBeforeTheReset()
     {
@@ -221,6 +235,10 @@ public class PasswordChangeAndResetTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Unauthorized, await RefreshAsync(refreshToken));
     }
 
+    /// <summary>
+    ///     A valid self-service change allows the new credential to sign in and invalidates the
+    ///     old password.
+    /// </summary>
     [Fact]
     public async Task ChangeMyPassword_WithCorrectCurrentPassword_ChangesIt()
     {
@@ -238,10 +256,13 @@ public class PasswordChangeAndResetTests(NinlilDnsWebApplicationFactory factory)
         // The new password signs in...
         Assert.True(await CanSignInAsAsync(userName, newPassword));
 
-        // ...and the old one no longer does.
         Assert.False(await CanSignInAsAsync(userName, password));
     }
 
+    /// <summary>
+    ///     A wrong current password returns a mismatch validation error and leaves the working
+    ///     credential intact.
+    /// </summary>
     [Fact]
     public async Task ChangeMyPassword_WithWrongCurrentPassword_ReturnsARealValidationErrorAndLeavesPasswordUnchanged()
     {
@@ -264,6 +285,9 @@ public class PasswordChangeAndResetTests(NinlilDnsWebApplicationFactory factory)
         Assert.True(await CanSignInAsAsync(userName, password));
     }
 
+    /// <summary>
+    ///     The self-service password write requires an authenticated account.
+    /// </summary>
     [Fact]
     public async Task ChangeMyPassword_WithoutAToken_ReturnsUnauthorized()
     {
@@ -277,6 +301,9 @@ public class PasswordChangeAndResetTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    /// <summary>
+    ///     The reset response returns a working replacement password and the old password fails sign-in.
+    /// </summary>
     [Fact]
     public async Task AdminResetPassword_AutoGenerate_ReturnsAWorkingPasswordOnceAndInvalidatesTheOldOne()
     {
@@ -297,13 +324,15 @@ public class PasswordChangeAndResetTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(AdminPasswordResetMode.AutoGenerate, result.Mode);
         Assert.False(string.IsNullOrWhiteSpace(result.GeneratedPassword));
 
-        // The generated password signs in...
         Assert.True(await CanSignInAsAsync(userName, result.GeneratedPassword));
 
-        // ...and the old one no longer does.
         Assert.False(await CanSignInAsAsync(userName, oldPassword));
     }
 
+    /// <summary>
+    ///     An ordinary signed-in account cannot use the administrator reset endpoint without the
+    ///     user write grant.
+    /// </summary>
     [Fact]
     public async Task AdminResetPassword_RequiresUsersWritePermission_AnOrdinaryCallerIsForbidden()
     {
@@ -319,6 +348,9 @@ public class PasswordChangeAndResetTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
+    /// <summary>
+    ///     An administrator resetting an unknown account receives NotFound.
+    /// </summary>
     [Fact]
     public async Task AdminResetPassword_ForAnUnknownAccount_ReturnsNotFound()
     {
@@ -332,6 +364,10 @@ public class PasswordChangeAndResetTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    /// <summary>
+    ///     When no outbound mail service is configured, an email-link reset returns an actionable
+    ///     SMTP validation message.
+    /// </summary>
     [Fact]
     public async Task AdminResetPassword_EmailLink_WithNoSmtpConfigured_ReturnsAClearValidationErrorRatherThanARawSmtpFailure()
     {
@@ -380,6 +416,9 @@ public class PasswordChangeAndResetTests(NinlilDnsWebApplicationFactory factory)
         Assert.False(await CanSignInAsAsync(userName, oldPassword));
     }
 
+    /// <summary>
+    ///     An invalid recovery token is refused and leaves the original password usable.
+    /// </summary>
     [Fact]
     public async Task ConfirmPasswordReset_WithATamperedToken_ReturnsAValidationErrorAndLeavesThePasswordUnchanged()
     {
@@ -403,6 +442,10 @@ public class PasswordChangeAndResetTests(NinlilDnsWebApplicationFactory factory)
         Assert.True(await CanSignInAsAsync(userName, oldPassword));
     }
 
+    /// <summary>
+    ///     An unknown account cannot be distinguished through a NotFound response from the
+    ///     anonymous confirmation endpoint.
+    /// </summary>
     [Fact]
     public async Task ConfirmPasswordReset_ForAnUnknownAccount_ReturnsAGenericValidationErrorNotFound()
     {

@@ -68,6 +68,9 @@ public class TwoFactorEmailCodeCancellationTests(NinlilDnsWebApplicationFactory 
         }
     }
 
+    /// <summary>
+    ///     Cancellation reaches the in-flight email sender through the action's request token.
+    /// </summary>
     [Fact]
     public async Task SendEmailCode_WhenTheClientCancels_CancelsTheEmailSend()
     {

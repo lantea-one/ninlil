@@ -19,6 +19,10 @@ namespace Ninlil.Web.Tests;
 [Collection(WebTestCollection.Name)]
 public class StorageStatusReplicaTests(NinlilDnsWebApplicationFactory factory)
 {
+    /// <summary>
+    ///     Checks that a storage configuration without replica settings returns a null replica
+    ///     field and omits secrets.
+    /// </summary>
     [Fact]
     public async Task Status_WithoutASplit_HasNoReadReplicaAndNoSecrets()
     {
@@ -52,6 +56,9 @@ public class StorageStatusReplicaTests(NinlilDnsWebApplicationFactory factory)
         Assert.DoesNotContain("Password", await response.Content.ReadAsStringAsync());
     }
 
+    /// <summary>
+    ///     Checks that the PostgreSQL host lister retains the distinct port of each endpoint.
+    /// </summary>
     [Fact]
     public void List_PostgreSqlWithSeveralHosts_GivesHostAndPortForEach()
     {
@@ -63,6 +70,9 @@ public class StorageStatusReplicaTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(["a.example:5433", "b.example:6432"], hosts);
     }
 
+    /// <summary>
+    ///     Checks that the MySQL host lister returns both configured endpoints with their ports.
+    /// </summary>
     [Fact]
     public void List_MySqlWithSeveralHosts_GivesHostAndPortForEach()
     {
@@ -74,6 +84,10 @@ public class StorageStatusReplicaTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(["m1.example:3306", "m2.example:3306"], hosts);
     }
 
+    /// <summary>
+    ///     Checks that a SQL Server listener address retains its host and port while stripping
+    ///     connection details.
+    /// </summary>
     [Fact]
     public void List_SqlServerListener_GivesTheDataSourceWithoutPrefixOrSecrets()
     {
@@ -85,6 +99,9 @@ public class StorageStatusReplicaTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(["listener.example,1433"], hosts);
     }
 
+    /// <summary>
+    ///     Checks that the MongoDB host list includes every member of the supplied replica set URL.
+    /// </summary>
     [Fact]
     public void List_MongoDbReplicaSetUrl_GivesEveryMember()
     {
@@ -96,6 +113,10 @@ public class StorageStatusReplicaTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(["m1.example:27017", "m2.example:27017"], hosts);
     }
 
+    /// <summary>
+    ///     Checks that SQLite and empty or unparseable connection strings produce no network
+    ///     endpoints.
+    /// </summary>
     [Fact]
     public void List_SqliteOrUnparsableOrEmpty_GivesNoHosts()
     {

@@ -18,11 +18,21 @@ public class TwoFactorEmailCodeCooldownTests
     {
         private DateTimeOffset _now = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
 
+        /// <summary>
+        ///     Returns the simulated UTC instant used to compare cooldown deadlines.
+        /// </summary>
         public override DateTimeOffset GetUtcNow() => _now;
 
+        /// <summary>
+        ///     Advances past the cooldown without delaying the test in wall-clock time.
+        /// </summary>
         public void Advance(TimeSpan by) => _now += by;
     }
 
+    /// <summary>
+    ///     Checks that requests inside one cooldown window are refused and report the remaining
+    ///     wait.
+    /// </summary>
     [Fact]
     public void ASecondSendWithinTheCooldownIsRefusedWithTheRemainingTime()
     {
@@ -37,6 +47,9 @@ public class TwoFactorEmailCodeCooldownTests
         Assert.Equal(TimeSpan.FromSeconds(40), retryAfter);
     }
 
+    /// <summary>
+    ///     Checks that sending can resume when the previous cooldown expires.
+    /// </summary>
     [Fact]
     public void ASendAfterTheCooldownIsAllowed()
     {
@@ -50,6 +63,9 @@ public class TwoFactorEmailCodeCooldownTests
         Assert.True(cooldown.TryAcquire(user, "t", out _));
     }
 
+    /// <summary>
+    ///     Checks that the sign-in token's send cap survives individual cooldown expirations.
+    /// </summary>
     [Fact]
     public void TheFourthSendOnOneTokenIsRefusedEvenAfterTheCooldown()
     {
@@ -69,6 +85,10 @@ public class TwoFactorEmailCodeCooldownTests
         Assert.True(cooldown.TryAcquire(user, "other", out _));
     }
 
+    /// <summary>
+    ///     Checks that the authenticated send flow can omit a sign-in token without inheriting its
+    ///     per-token cap.
+    /// </summary>
     [Fact]
     public void ANullTokenHasNoPerTokenCap()
     {
@@ -83,6 +103,10 @@ public class TwoFactorEmailCodeCooldownTests
         }
     }
 
+    /// <summary>
+    ///     Checks that the same user's cooldown applies across authenticated and pending sign-in
+    ///     requests.
+    /// </summary>
     [Fact]
     public void ASignedInSendStartsTheCooldownForTheSignInStep()
     {
@@ -93,6 +117,10 @@ public class TwoFactorEmailCodeCooldownTests
         Assert.False(cooldown.TryAcquire(user, "t", out _));
     }
 
+    /// <summary>
+    ///     Checks that a request refused by the cooldown does not consume the token's send
+    ///     allowance.
+    /// </summary>
     [Fact]
     public void ARefusedRequestIsNotCounted()
     {
@@ -108,6 +136,9 @@ public class TwoFactorEmailCodeCooldownTests
         Assert.True(cooldown.TryAcquire(user, "t", out _));
     }
 
+    /// <summary>
+    ///     Checks that one account's send decision does not impose a cooldown on another account.
+    /// </summary>
     [Fact]
     public void UsersAreIndependent()
     {
@@ -117,6 +148,9 @@ public class TwoFactorEmailCodeCooldownTests
         Assert.True(cooldown.TryAcquire(Guid.NewGuid(), "b", out _));
     }
 
+    /// <summary>
+    ///     Checks that competing requests for the same account and token admit exactly one send.
+    /// </summary>
     [Fact]
     public async Task OfParallelRequestsExactlyOneWins()
     {

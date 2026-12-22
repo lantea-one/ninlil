@@ -17,6 +17,9 @@ namespace Ninlil.Web.Tests;
 [Collection(WebTestCollection.Name)]
 public sealed class StatisticsRegistrationTests(NinlilDnsWebApplicationFactory factory)
 {
+    /// <summary>
+    ///     Verifies statistics counters identify the same node as the cluster configuration.
+    /// </summary>
     [Fact]
     public void StatisticsNodeIdentity_WhenHostStarts_MatchesClusterNodeId()
     {
@@ -29,6 +32,10 @@ public sealed class StatisticsRegistrationTests(NinlilDnsWebApplicationFactory f
         Assert.Equal(expected, identity.NodeId);
     }
 
+    /// <summary>
+    ///     Sends blocked-answer events through the registered subscriber and checks the flushed
+    ///     counters and domain series.
+    /// </summary>
     [Fact]
     public async Task Flush_WhenLocalSubscriberSeesBlockedAnswers_StoresNodeCountersAndTopDomain()
     {

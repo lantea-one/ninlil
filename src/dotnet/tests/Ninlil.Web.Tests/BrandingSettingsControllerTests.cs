@@ -105,6 +105,9 @@ public class BrandingSettingsControllerTests(NinlilDnsWebApplicationFactory fact
             ),
         };
 
+    /// <summary>
+    ///     Reads the default branding and CHAOS query settings when no branding overrides exist.
+    /// </summary>
     [Fact]
     public async Task Get_ReturnsTheCompiledInDefaultsWhenNothingHasBeenConfigured()
     {
@@ -122,6 +125,9 @@ public class BrandingSettingsControllerTests(NinlilDnsWebApplicationFactory fact
         Assert.Equal("Ninlil", detail.VersionString);
     }
 
+    /// <summary>
+    ///     Writes the title and image data URI to the branding section and reports hot reload.
+    /// </summary>
     [Fact]
     public async Task Patch_WithASiteTitleAndLogo_WritesBothToTheBrandingSection()
     {
@@ -158,6 +164,9 @@ public class BrandingSettingsControllerTests(NinlilDnsWebApplicationFactory fact
         }
     }
 
+    /// <summary>
+    ///     Writes the hostname and version response switch to authoritative DNS settings.
+    /// </summary>
     [Fact]
     public async Task Patch_WithHostnameAndChaosToggle_WritesBothToTheAuthoritativeSection()
     {
@@ -196,6 +205,7 @@ public class BrandingSettingsControllerTests(NinlilDnsWebApplicationFactory fact
         }
     }
 
+    /// <summary>Rejects malformed logo data before writing a setting.</summary>
     [Fact]
     public async Task Patch_WithALogoThatIsNotWellFormed_ReturnsBadRequest()
     {
@@ -208,6 +218,7 @@ public class BrandingSettingsControllerTests(NinlilDnsWebApplicationFactory fact
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Rejects a data URI whose media type is not an image.</summary>
     [Fact]
     public async Task Patch_WithALogoThatIsNotAnImage_ReturnsBadRequest()
     {
@@ -223,6 +234,7 @@ public class BrandingSettingsControllerTests(NinlilDnsWebApplicationFactory fact
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Rejects a hostname that contains no non-whitespace characters.</summary>
     [Fact]
     public async Task Patch_WithABlankHostname_ReturnsBadRequest()
     {
@@ -235,6 +247,7 @@ public class BrandingSettingsControllerTests(NinlilDnsWebApplicationFactory fact
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Returns an explanatory no-op response for an empty patch.</summary>
     [Fact]
     public async Task Patch_WithAnEmptyBody_ReturnsOkWithoutWritingAnything()
     {
@@ -250,6 +263,9 @@ public class BrandingSettingsControllerTests(NinlilDnsWebApplicationFactory fact
         Assert.Contains("nothing to change", result.Note, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    ///     Requires authentication before reading the administrative branding settings.
+    /// </summary>
     [Fact]
     public async Task BrandingSettingsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {
@@ -260,6 +276,10 @@ public class BrandingSettingsControllerTests(NinlilDnsWebApplicationFactory fact
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Allows a signed-in user to read the console's effective branding while keeping the
+    ///     administrative endpoint permission-gated.
+    /// </summary>
     [Fact]
     public async Task GetEffective_AnOrdinaryUserWithNoBrandingPermission_CanStillReadIt()
     {
@@ -306,6 +326,9 @@ public class BrandingSettingsControllerTests(NinlilDnsWebApplicationFactory fact
         }
     }
 
+    /// <summary>
+    ///     Requires the user to be signed in before exposing the effective branding values.
+    /// </summary>
     [Fact]
     public async Task GetEffective_WithoutAToken_ReturnsUnauthorized()
     {

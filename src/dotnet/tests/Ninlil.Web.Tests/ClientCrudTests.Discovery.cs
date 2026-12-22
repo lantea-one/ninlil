@@ -11,6 +11,10 @@ using Ninlil.Web.Models;
 // Define our namespace.
 namespace Ninlil.Web.Tests;
 
+/// <summary>
+///     Covers the discovered-client view of the client API using seeded state to distinguish
+///     eligible, seen, and excluded clients.
+/// </summary>
 public partial class ClientCrudTests
 {
     /// <summary>Discovered clients can be filtered by origin and acknowledgement state, with paging counts.</summary>

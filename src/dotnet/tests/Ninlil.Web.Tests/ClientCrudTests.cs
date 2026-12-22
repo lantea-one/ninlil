@@ -76,6 +76,10 @@ public partial class ClientCrudTests(NinlilDnsWebApplicationFactory factory)
         }
     }
 
+    /// <summary>
+    ///     Exercises registration, editing, and deletion over HTTP and checks the persisted
+    ///     identifier and address data.
+    /// </summary>
     [Fact]
     public async Task ClientLifecycle_CreateEditAndDelete_WorksEndToEnd()
     {
@@ -161,6 +165,9 @@ public partial class ClientCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, afterDeleteResponse.StatusCode);
     }
 
+    /// <summary>
+    ///     Checks that registration preserves the identifier of an existing client group.
+    /// </summary>
     [Fact]
     public async Task CreateClient_AssignedToARealClientGroup_Succeeds()
     {
@@ -189,6 +196,10 @@ public partial class ClientCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(group.Id, created.ClientGroupId);
     }
 
+    /// <summary>
+    ///     Rejects registration with a group reference that cannot resolve to a stored client
+    ///     group.
+    /// </summary>
     [Fact]
     public async Task CreateClient_WithANonexistentClientGroupId_ReturnsBadRequest()
     {
@@ -208,6 +219,9 @@ public partial class ClientCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Rejects registration before persistence when the identifier is missing.
+    /// </summary>
     [Fact]
     public async Task CreateClient_WithAMissingClientIdentifier_ReturnsBadRequest()
     {
@@ -221,6 +235,10 @@ public partial class ClientCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Checks that a duplicate address identifier in the same protocol space returns a conflict
+    ///     after the first registration succeeds.
+    /// </summary>
     [Fact]
     public async Task CreateClient_DuplicateIdentifierAndProtocolVersion_ReturnsConflict()
     {
@@ -249,6 +267,9 @@ public partial class ClientCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Created, otherProtocolResponse.StatusCode);
     }
 
+    /// <summary>
+    ///     Checks that deleting a client releases its identifier for registration again.
+    /// </summary>
     [Fact]
     public async Task DeleteClient_ThenReRegisterTheSameIdentifier_Succeeds()
     {
@@ -275,6 +296,9 @@ public partial class ClientCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Created, secondResponse.StatusCode);
     }
 
+    /// <summary>
+    ///     Checks that replacement cannot assign a client to a nonexistent group.
+    /// </summary>
     [Fact]
     public async Task ReplaceClient_WithANonexistentClientGroupId_ReturnsBadRequest()
     {
@@ -295,6 +319,10 @@ public partial class ClientCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, replaceResponse.StatusCode);
     }
 
+    /// <summary>
+    ///     Checks that paging returns the requested number of clients and that successive pages do
+    ///     not overlap.
+    /// </summary>
     [Fact]
     public async Task Clients_Pagination_ReturnsRealPages()
     {
@@ -332,6 +360,9 @@ public partial class ClientCrudTests(NinlilDnsWebApplicationFactory factory)
         );
     }
 
+    /// <summary>
+    ///     Requires credentials for each tested client management route.
+    /// </summary>
     [Fact]
     public async Task ClientEndpoints_WithoutAToken_ReturnUnauthorized()
     {
@@ -397,6 +428,9 @@ public partial class ClientCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.False(fetchedAfterResume.IsCurrentlyPaused);
     }
 
+    /// <summary>
+    ///     Rejects an unusable per-client pause duration before changing the client's filter state.
+    /// </summary>
     [Theory]
     [InlineData(0)]
     [InlineData(-5)]
@@ -419,6 +453,9 @@ public partial class ClientCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, pauseResponse.StatusCode);
     }
 
+    /// <summary>
+    ///     Returns 404 when the pause operation cannot find the requested client.
+    /// </summary>
     [Fact]
     public async Task ClientPause_ForANonexistentClient_ReturnsNotFound()
     {
@@ -473,6 +510,9 @@ public partial class ClientCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.False(resumed.IsCurrentlyPaused);
     }
 
+    /// <summary>
+    ///     Rejects an unusable group pause duration before changing its filter state.
+    /// </summary>
     [Fact]
     public async Task ClientGroupPause_WithANonPositiveDuration_ReturnsBadRequest()
     {

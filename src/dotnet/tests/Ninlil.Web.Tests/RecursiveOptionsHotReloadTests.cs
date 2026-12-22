@@ -41,6 +41,9 @@ public class RecursiveOptionsHotReloadTests
     /// </summary>
     private sealed class UnreachableIterativeResolutionEngine : IIterativeResolutionEngine
     {
+        /// <summary>
+        ///     Returns SERVFAIL so the test can observe that the resolver attempted recursion.
+        /// </summary>
         public Task<IterativeResolutionResult> ResolveAsync(
             DnsName name,
             DnsResourceRecordTypeEnum type,
@@ -50,6 +53,9 @@ public class RecursiveOptionsHotReloadTests
             CancellationToken stoppingToken = default
         ) => Task.FromResult(IterativeResolutionResult.ServFail());
 
+        /// <summary>
+        ///     Returns the same SERVFAIL when the caller supplies a recursion budget.
+        /// </summary>
         public Task<IterativeResolutionResult> ResolveAsync(
             DnsName name,
             DnsResourceRecordTypeEnum type,
@@ -61,6 +67,9 @@ public class RecursiveOptionsHotReloadTests
             CancellationToken stoppingToken = default
         ) => Task.FromResult(IterativeResolutionResult.ServFail());
 
+        /// <summary>
+        ///     Returns SERVFAIL for prefetch without contacting a real upstream.
+        /// </summary>
         public Task<IterativeResolutionResult> PrefetchAsync(
             DnsName name,
             DnsResourceRecordTypeEnum type,
@@ -76,6 +85,9 @@ public class RecursiveOptionsHotReloadTests
     /// </summary>
     private sealed class UnreachableDnssecValidator : IDnssecValidator
     {
+        /// <summary>
+        ///     Fails the test if recursion calls the validator despite DNSSEC being disabled.
+        /// </summary>
         public Task<DnssecValidationResult> ValidateAsync(
             DnsName queriedName,
             DnsResourceRecordTypeEnum queriedType,
@@ -90,6 +102,10 @@ public class RecursiveOptionsHotReloadTests
             );
     }
 
+    /// <summary>
+    ///     Checks that writing the preset configuration makes the existing resolver attempt
+    ///     recursion without reconstruction.
+    /// </summary>
     [Fact]
     public async Task AWriteThroughPresetConfigurationFileApplier_MakesTheSameResolverInstanceAttemptRecursionWithNoRestart()
     {
@@ -170,8 +186,7 @@ public class RecursiveOptionsHotReloadTests
                 await Task.Delay(50);
             Assert.True(monitor.CurrentValue.EnableRecursion);
 
-            // The resolver built before the write now tries to resolve, reaching the fake engine
-            // (which answers ServerFailure), instead of declining.
+            // Reuse the same resolver. SERVFAIL identifies an attempt through the fake engine.
             DnsQueryResolution after = await resolver.TryResolveAsync(BuildContext());
             Assert.True(after.IsHandled);
             Assert.Equal(DnsResponseCodeEnum.ServerFailure, after.Response.ResponseCode);

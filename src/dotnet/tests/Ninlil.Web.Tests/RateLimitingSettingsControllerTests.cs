@@ -53,6 +53,9 @@ public class RateLimitingSettingsControllerTests(NinlilDnsWebApplicationFactory 
             ),
         };
 
+    /// <summary>
+    ///     An unconfigured host exposes the default disabled state, query rate and burst size.
+    /// </summary>
     [Fact]
     public async Task Get_ReturnsTheCompiledInDefaultsWhenNothingHasBeenConfigured()
     {
@@ -69,6 +72,10 @@ public class RateLimitingSettingsControllerTests(NinlilDnsWebApplicationFactory 
         Assert.Equal(40, detail.BurstSize);
     }
 
+    /// <summary>
+    ///     A rate-limit patch persists the scalar settings and tells the operator that a restart
+    ///     is required.
+    /// </summary>
     [Fact]
     public async Task Patch_WithNewValues_WritesThemToTheConfigurationFile()
     {
@@ -171,6 +178,10 @@ public class RateLimitingSettingsControllerTests(NinlilDnsWebApplicationFactory 
         }
     }
 
+    /// <summary>
+    ///     Subnet controls are written to the rate-limiting section alongside the per-client
+    ///     settings.
+    /// </summary>
     [Fact]
     public async Task Patch_WithSubnetRateLimitingValues_WritesThemToTheConfigurationFile()
     {
@@ -199,6 +210,9 @@ public class RateLimitingSettingsControllerTests(NinlilDnsWebApplicationFactory 
         Assert.Equal("10.0.0.0/8", section["SubnetBypassCidrs"][0].GetValue<string>());
     }
 
+    /// <summary>
+    ///     A truncate percentage outside the accepted range fails before storing the settings.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnInvalidTruncatePercentage_ReturnsBadRequest()
     {
@@ -211,6 +225,9 @@ public class RateLimitingSettingsControllerTests(NinlilDnsWebApplicationFactory 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     An invalid duration cannot be persisted as a rate-limiting interval.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnInvalidDuration_ReturnsBadRequest()
     {
@@ -223,6 +240,9 @@ public class RateLimitingSettingsControllerTests(NinlilDnsWebApplicationFactory 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     An empty patch reports no change instead of writing an empty settings section.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnEmptyBody_ReturnsOkWithoutWritingAnything()
     {
@@ -238,6 +258,9 @@ public class RateLimitingSettingsControllerTests(NinlilDnsWebApplicationFactory 
         Assert.Contains("nothing to change", result.Note, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    ///     Unauthenticated requests cannot read rate-limiting settings.
+    /// </summary>
     [Fact]
     public async Task RateLimitingSettingsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

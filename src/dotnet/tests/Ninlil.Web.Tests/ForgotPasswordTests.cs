@@ -73,6 +73,10 @@ public class ForgotPasswordTests(NinlilDnsWebApplicationFactory factory)
         return (created.Id, userName, email);
     }
 
+    /// <summary>
+    ///     Returns the standard success message for a registered account without exposing any
+    ///     recovery details.
+    /// </summary>
     [Fact]
     public async Task ForgotPassword_WithARegisteredEmail_ReturnsTheGenericOkResponse()
     {
@@ -87,6 +91,9 @@ public class ForgotPasswordTests(NinlilDnsWebApplicationFactory factory)
         Assert.False(string.IsNullOrWhiteSpace(result.Message));
     }
 
+    /// <summary>
+    ///     Checks that an unknown address receives the same status and body as an existing account.
+    /// </summary>
     [Fact]
     public async Task ForgotPassword_WithAnUnregisteredEmail_ReturnsTheIdenticalGenericOkResponse()
     {
@@ -111,6 +118,7 @@ public class ForgotPasswordTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(knownBody, unknownBody);
     }
 
+    /// <summary>Keeps the same outward success response for empty and malformed input.</summary>
     [Fact]
     public async Task ForgotPassword_WithAMalformedOrEmptyEmail_StillReturnsTheGenericOkResponse()
     {
@@ -132,6 +140,9 @@ public class ForgotPasswordTests(NinlilDnsWebApplicationFactory factory)
         );
     }
 
+    /// <summary>
+    ///     Keeps a disabled account indistinguishable in the endpoint's outward response.
+    /// </summary>
     [Fact]
     public async Task ForgotPassword_ForADisabledAccount_StillReturnsTheGenericOkResponse()
     {
@@ -155,6 +166,7 @@ public class ForgotPasswordTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
+    /// <summary>Allows an anonymous caller to request password recovery.</summary>
     [Fact]
     public async Task ForgotPassword_RequiresNoAuthentication_AnAnonymousCallerSucceeds()
     {

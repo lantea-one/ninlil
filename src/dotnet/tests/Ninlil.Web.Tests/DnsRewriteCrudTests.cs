@@ -53,6 +53,10 @@ public class DnsRewriteCrudTests(NinlilDnsWebApplicationFactory factory)
             ),
         };
 
+    /// <summary>
+    ///     The API persists the rewrite across create, list, get and both update styles until
+    ///     deletion.
+    /// </summary>
     [Fact]
     public async Task RewriteLifecycle_CreateListGetReplacePatchAndDelete_WorksEndToEnd()
     {
@@ -162,6 +166,9 @@ public class DnsRewriteCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, afterDeleteResponse.StatusCode);
     }
 
+    /// <summary>
+    ///     A valid wildcard owner is accepted through the create endpoint.
+    /// </summary>
     [Fact]
     public async Task Create_WithAWildcardDomain_IsAccepted()
     {
@@ -175,6 +182,9 @@ public class DnsRewriteCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
+    /// <summary>
+    ///     An invalid query name cannot be stored as a rewrite owner.
+    /// </summary>
     [Fact]
     public async Task Create_WithAnInvalidDomain_ReturnsBadRequest()
     {
@@ -188,6 +198,9 @@ public class DnsRewriteCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     A missing rewrite domain fails creation instead of producing a catch-all record.
+    /// </summary>
     [Fact]
     public async Task Create_WithAnEmptyDomain_ReturnsBadRequest()
     {
@@ -201,6 +214,9 @@ public class DnsRewriteCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     A rewrite with no replacement value is rejected.
+    /// </summary>
     [Fact]
     public async Task Create_WithAnEmptyTarget_ReturnsBadRequest()
     {
@@ -214,6 +230,9 @@ public class DnsRewriteCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     A domain replacement is accepted and the result identifies its target kind as CNAME.
+    /// </summary>
     [Fact]
     public async Task Create_WithADomainTargetForACnameStyleRewrite_IsAcceptedAndClassifiedAsCname()
     {
@@ -233,6 +252,9 @@ public class DnsRewriteCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(DnsRewriteTargetKindEnum.Cname, created.TargetKind);
     }
 
+    /// <summary>
+    ///     The rewrite list requires a bearer token.
+    /// </summary>
     [Fact]
     public async Task RewritesEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

@@ -100,6 +100,9 @@ public class FilterListDeleteCascadeTests(NinlilDnsWebApplicationFactory factory
             ).Count;
     }
 
+    /// <summary>
+    ///     Checks that deleting a filter list removes its entries and the associated client assignment.
+    /// </summary>
     [Fact]
     public async Task Delete_OfAListWithEntriesAndAClientAssignment_RemovesBoth()
     {
@@ -162,6 +165,10 @@ public class FilterListDeleteCascadeTests(NinlilDnsWebApplicationFactory factory
         }
     }
 
+    /// <summary>
+    ///     Checks that disabling without a replacement keeps entries while a client still uses the
+    ///     list.
+    /// </summary>
     [Fact]
     public async Task Disable_WithoutATarget_KeepsAClientsListAndEntries_UntilNoAssignmentIsLeft()
     {

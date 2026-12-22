@@ -60,6 +60,10 @@ public class AcmeSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
             ),
         };
 
+    /// <summary>
+    ///     Reads the baseline ACME, CSR and nested CAA policy values from a host without ACME
+    ///     configuration.
+    /// </summary>
     [Fact]
     public async Task Get_ReturnsTheCompiledInDefaultsWhenNothingHasBeenConfigured()
     {
@@ -81,6 +85,9 @@ public class AcmeSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.True(detail.CaaAutoManagement.DefaultEnabled);
     }
 
+    /// <summary>
+    ///     Persists the changed ACME scalar values and checks the response reports hot reload.
+    /// </summary>
     [Fact]
     public async Task Patch_WithNewScalarValues_WritesThemToTheConfigurationFileAndReportsHotReload()
     {
@@ -114,6 +121,10 @@ public class AcmeSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal("Acme Settings Tests", section["CsrOrganization"].GetValue<string>());
     }
 
+    /// <summary>
+    ///     Persists CAA fields beneath the ACME section and reports that the nested policy applies
+    ///     live.
+    /// </summary>
     [Fact]
     public async Task Patch_WithCaaAutoManagement_WritesTheNestedSectionAndReportsHotReload()
     {
@@ -153,6 +164,7 @@ public class AcmeSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         );
     }
 
+    /// <summary>Reports that reopening the account state file requires a restart.</summary>
     [Fact]
     public async Task Patch_WithAnAccountStateFilePath_ReportsRestartRequired()
     {
@@ -171,6 +183,9 @@ public class AcmeSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(RuntimeSettingsWriteResult.RestartRequiredNote, result.Note);
     }
 
+    /// <summary>
+    ///     Distinguishes fields that update live from the state file path that is read once.
+    /// </summary>
     [Fact]
     public async Task Patch_MixingAHotReloadingFieldAndTheRestartRequiredField_ReportsTheMixedNote()
     {
@@ -193,6 +208,7 @@ public class AcmeSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(RuntimeSettingsWriteResult.ReadOnceMixedReloadNote, result.Note);
     }
 
+    /// <summary>Treats an empty patch as a successful no-op with an explanatory note.</summary>
     [Fact]
     public async Task Patch_WithAnEmptyBody_ReturnsOkWithoutWritingAnything()
     {
@@ -208,6 +224,9 @@ public class AcmeSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Contains("nothing to change", result.Note, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    ///     Refuses an invalid directory URI before it can be used for ACME account requests.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnInvalidDirectoryUri_ReturnsBadRequest()
     {
@@ -220,6 +239,7 @@ public class AcmeSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Rejects a malformed configured certificate domain.</summary>
     [Fact]
     public async Task Patch_WithAnInvalidDomain_ReturnsBadRequest()
     {
@@ -240,6 +260,9 @@ public class AcmeSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Requires the configured DNS name to be usable as a certificate hostname.
+    /// </summary>
     [Theory]
     [InlineData("exa mple.com")]
     [InlineData("_x.example.com")]
@@ -256,6 +279,9 @@ public class AcmeSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Allows a wildcard certificate name and its base name in one configuration.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAWildcardDomainAndItsBaseName_IsAccepted()
     {
@@ -278,6 +304,7 @@ public class AcmeSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
+    /// <summary>Rejects malformed ACME contact information at the settings boundary.</summary>
     [Fact]
     public async Task Patch_WithAnInvalidContactEmail_ReturnsBadRequest()
     {
@@ -290,6 +317,7 @@ public class AcmeSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Rejects renewal lead times that are zero or negative.</summary>
     [Fact]
     public async Task Patch_WithANonPositiveRenewBeforeExpiration_ReturnsBadRequest()
     {
@@ -302,6 +330,7 @@ public class AcmeSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Requires authentication before returning ACME configuration.</summary>
     [Fact]
     public async Task AcmeSettingsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {
@@ -312,6 +341,10 @@ public class AcmeSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Reports a missing target when asked to issue or renew a certificate for an unconfigured
+    ///     name.
+    /// </summary>
     [Fact]
     public async Task IssueOrRenewNow_AgainstAnUnconfiguredDomain_ReturnsNotFound()
     {

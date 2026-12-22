@@ -75,6 +75,10 @@ public class DhcpServiceRegistrationTests
             .ToList();
     }
 
+    /// <summary>
+    ///     Checks that relay toggles leave DNS integration services registered for lease-to-DNS
+    ///     handling.
+    /// </summary>
     [Theory]
     [InlineData(true, false)]
     [InlineData(false, false)]
@@ -101,6 +105,10 @@ public class DhcpServiceRegistrationTests
         );
     }
 
+    /// <summary>
+    ///     Keeps the DHCP lease resolver in the identity chain for every tested relay
+    ///     configuration.
+    /// </summary>
     [Theory]
     [InlineData(true, false)]
     [InlineData(false, false)]

@@ -40,6 +40,10 @@ public class RolesControllerCrudTests(NinlilDnsWebApplicationFactory factory)
         return client;
     }
 
+    /// <summary>
+    ///     Exercises role creation, listing, lookup, editing, and deletion through the
+    ///     authenticated API.
+    /// </summary>
     [Fact]
     public async Task RoleLifecycle_CreateListGetUpdateAndDelete_WorksEndToEnd()
     {
@@ -119,6 +123,10 @@ public class RolesControllerCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, afterDeleteResponse.StatusCode);
     }
 
+    /// <summary>
+    ///     Checks that a one-item page observes the requested size and still reports the full
+    ///     stored total.
+    /// </summary>
     [Fact]
     public async Task ListRoles_WithASmallPageSize_ReturnsOnlyThatManyItemsButReportsTheRealTotal()
     {
@@ -172,6 +180,9 @@ public class RolesControllerCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.NotEqual(smallPage.Items[0].Id, secondPage.Items[0].Id);
     }
 
+    /// <summary>
+    ///     Requires credentials to list roles.
+    /// </summary>
     [Fact]
     public async Task RolesEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

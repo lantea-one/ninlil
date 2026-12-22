@@ -69,6 +69,10 @@ public class DnssecKeyCrudTests(NinlilDnsWebApplicationFactory factory)
         return (client, zone);
     }
 
+    /// <summary>
+    ///     The generation, edit and deletion paths preserve key metadata while keeping protected
+    ///     key material out of API responses.
+    /// </summary>
     [Fact]
     public async Task DnssecKeyLifecycle_GenerateEditAndDelete_WorksEndToEnd()
     {
@@ -158,6 +162,10 @@ public class DnssecKeyCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, afterDeleteResponse.StatusCode);
     }
 
+    /// <summary>
+    ///     Deleting a zone removes its subordinate keys so their records do not survive the
+    ///     parent.
+    /// </summary>
     [Fact]
     public async Task DeleteZone_WithDnssecKeys_RemovesThemToo()
     {
@@ -187,6 +195,10 @@ public class DnssecKeyCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Null(remaining);
     }
 
+    /// <summary>
+    ///     The key response includes the DS digest and record details needed to configure the
+    ///     parent zone.
+    /// </summary>
     [Fact]
     public async Task KeyDetail_CarriesTheRecordsAParentZoneNeeds()
     {
@@ -248,6 +260,9 @@ public class DnssecKeyCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Null(zsk.DsDigest);
     }
 
+    /// <summary>
+    ///     The API rejects algorithms prohibited for signing and identifies the invalid choice.
+    /// </summary>
     [Theory]
     [InlineData("RSAMD5")]
     [InlineData("DSA")]
@@ -275,6 +290,9 @@ public class DnssecKeyCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Contains($"'{algorithm}'", body, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    ///     Key generation for an unknown zone returns NotFound.
+    /// </summary>
     [Fact]
     public async Task CreateDnssecKey_ForANonExistentZone_ReturnsNotFound()
     {
@@ -293,6 +311,9 @@ public class DnssecKeyCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    /// <summary>
+    ///     The generation endpoint rejects an RSA size outside the supported bounds.
+    /// </summary>
     [Theory]
     [InlineData(512)]
     [InlineData(2056)]
@@ -316,6 +337,9 @@ public class DnssecKeyCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Key rollover also rejects a requested RSA size below the supported minimum.
+    /// </summary>
     [Fact]
     public async Task RollDnssecKey_ToAnRsaSizeBelowTheFloor_ReturnsBadRequest()
     {
@@ -337,6 +361,9 @@ public class DnssecKeyCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, rollResponse.StatusCode);
     }
 
+    /// <summary>
+    ///     Unauthenticated clients cannot read the DNSSEC key endpoint.
+    /// </summary>
     [Fact]
     public async Task DnssecKeyEndpoints_WithoutAToken_ReturnUnauthorized()
     {

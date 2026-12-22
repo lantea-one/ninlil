@@ -65,6 +65,10 @@ public class DhcpServiceControlControllerTests(NinlilDnsWebApplicationFactory fa
         return client;
     }
 
+    /// <summary>
+    ///     Checks the endpoint exposes all four distinct DHCP and router advertisement services to
+    ///     an authenticated caller.
+    /// </summary>
     [Fact]
     public async Task List_WithAnAuthenticatedCaller_ReportsAllFourServices()
     {
@@ -88,6 +92,7 @@ public class DhcpServiceControlControllerTests(NinlilDnsWebApplicationFactory fa
         Assert.Contains(services, service => service.Kind == DhcpServiceKindEnum.Tftp);
     }
 
+    /// <summary>Requires authentication before exposing DHCP service state.</summary>
     [Fact]
     public async Task DhcpServicesEndpoint_WithoutAToken_ReturnsUnauthorized()
     {
@@ -98,6 +103,7 @@ public class DhcpServiceControlControllerTests(NinlilDnsWebApplicationFactory fa
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    /// <summary>Rejects unknown service kind names consistently for both operations.</summary>
     [Fact]
     public async Task Start_Stop_OnAnUnknownKind_BothReturnBadRequest()
     {

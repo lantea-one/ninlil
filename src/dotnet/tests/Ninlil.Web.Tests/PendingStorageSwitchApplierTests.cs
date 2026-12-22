@@ -47,6 +47,9 @@ public sealed class PendingStorageSwitchApplierTests : IDisposable
 
     private readonly List<ServiceProvider> _providers = [];
 
+    /// <summary>
+    ///     Removes the temporary configuration and databases used in storage switch tests.
+    /// </summary>
     public void Dispose()
     {
         foreach (ServiceProvider provider in _providers)
@@ -83,21 +86,36 @@ public sealed class PendingStorageSwitchApplierTests : IDisposable
     /// </summary>
     private sealed class CapturingLoggerProvider : ILoggerProvider
     {
+        /// <summary>
+        ///     Exposes the recorded log entries for assertions about startup and recovery decisions.
+        /// </summary>
         public ConcurrentQueue<(LogLevel Level, string Message)> Entries { get; } = new();
 
+        /// <summary>Creates a logger that writes entries to the fixture capture.</summary>
         public ILogger CreateLogger(string categoryName) => new CapturingLogger(Entries);
 
+        /// <summary>
+        ///     Requires no disposal work because the provider owns only in-memory entries.
+        /// </summary>
         public void Dispose() { }
 
+        /// <summary>
+        ///     Captures storage switch log messages for checking warnings and error paths.
+        /// </summary>
         private sealed class CapturingLogger(
             ConcurrentQueue<(LogLevel Level, string Message)> entries
         ) : ILogger
         {
+            /// <summary>Provides no logging scope for this capture fixture.</summary>
             public IDisposable BeginScope<TState>(TState state)
                 where TState : notnull => null;
 
+            /// <summary>
+            ///     Enables log messages so the fixture can inspect the applier's diagnostics.
+            /// </summary>
             public bool IsEnabled(LogLevel logLevel) => true;
 
+            /// <summary>Records the level and formatted message emitted by the applier.</summary>
             public void Log<TState>(
                 LogLevel logLevel,
                 EventId eventId,
@@ -262,6 +280,10 @@ public sealed class PendingStorageSwitchApplierTests : IDisposable
             CancellationToken.None
         );
 
+    /// <summary>
+    ///     Checks that a switch controlled by the runtime file copies source data and selects the
+    ///     target on the next startup.
+    /// </summary>
     [Fact]
     public async Task Apply_WhenTheRuntimeFileDecidesAndTheSourceIsConfigured_CopiesAndTheNextStartReadsTheTarget()
     {
@@ -293,6 +315,9 @@ public sealed class PendingStorageSwitchApplierTests : IDisposable
         Assert.Equal(ConnectionString(b), restarted.Options.ConnectionString);
     }
 
+    /// <summary>
+    ///     Checks that completing a switch writes the destination's shared connection strings.
+    /// </summary>
     [Fact]
     public async Task Apply_AfterTheCopy_ComposesTheSharedConnectionStringsForTheTarget()
     {
@@ -312,6 +337,10 @@ public sealed class PendingStorageSwitchApplierTests : IDisposable
         Assert.Same(rig.Strings, rig.Provider.GetRequiredService<StorageConnectionStrings>());
     }
 
+    /// <summary>
+    ///     Checks that a failed copy preserves the connection strings needed to keep serving the
+    ///     source.
+    /// </summary>
     [Fact]
     public async Task Apply_AfterAFailedCopy_KeepsTheConnectionStringsOfTheSource()
     {
@@ -330,6 +359,9 @@ public sealed class PendingStorageSwitchApplierTests : IDisposable
         Assert.Equal(ConnectionString(a), rig.Strings.Primary);
     }
 
+    /// <summary>
+    ///     Checks that storage cluster settings are restored to the configuration after the copy.
+    /// </summary>
     [Fact]
     public async Task Apply_PutsTheClusterSettingsBackAfterTheCopy()
     {
@@ -350,6 +382,9 @@ public sealed class PendingStorageSwitchApplierTests : IDisposable
         Assert.Equal(3, rig.Options.ReadReplica.MaxLagSeconds);
     }
 
+    /// <summary>
+    ///     Checks that a new read-replica setting blocks the pending switch, retains it and warns.
+    /// </summary>
     [Fact]
     public async Task Apply_WhenAReadReplicaSettingWasAddedSinceTheRequest_KeepsTheRecordAndWarns()
     {
@@ -375,6 +410,10 @@ public sealed class PendingStorageSwitchApplierTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Checks that the applier can complete a copy without rewriting a file that already selects
+    ///     the target.
+    /// </summary>
     [Fact]
     public async Task Apply_WhenTheConfigurationAlreadyPointsAtTheTarget_CopiesAndLeavesTheFileAlone()
     {
@@ -399,6 +438,10 @@ public sealed class PendingStorageSwitchApplierTests : IDisposable
         Assert.True(rig.Outcome.Current.Succeeded);
     }
 
+    /// <summary>
+    ///     Checks that a changed source of configuration blocks the pending switch and leaves a warning
+    ///     and retry record.
+    /// </summary>
     [Fact]
     public async Task Apply_WhenAnotherSourceNowDecidesTheStorage_KeepsTheRecordAndWarns()
     {
@@ -419,6 +462,10 @@ public sealed class PendingStorageSwitchApplierTests : IDisposable
         Assert.Contains(rig.Log.Entries, entry => entry.Level == LogLevel.Warning);
     }
 
+    /// <summary>
+    ///     Checks that a configured engine outside the pending switch blocks it without losing the
+    ///     request.
+    /// </summary>
     [Fact]
     public async Task Apply_WhenTheConfiguredStorageIsNeitherEnd_KeepsTheRecordAndWarns()
     {
@@ -438,6 +485,10 @@ public sealed class PendingStorageSwitchApplierTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Checks that failure to populate the target preserves source operation and discards the
+    ///     pending switch.
+    /// </summary>
     [Fact]
     public async Task Apply_WhenTheTargetCannotBeFilled_KeepsServingTheSourceAndDeletesTheRecord()
     {
@@ -462,6 +513,10 @@ public sealed class PendingStorageSwitchApplierTests : IDisposable
         Assert.Contains("z1.example", await ZoneNamesAsync(rig.Provider));
     }
 
+    /// <summary>
+    ///     Checks that startup stops and retains the pending request if the configured target cannot be
+    ///     populated.
+    /// </summary>
     [Fact]
     public async Task Apply_WhenTheConfiguredTargetCannotBeFilled_RefusesStartupAndKeepsTheRecord()
     {
@@ -479,6 +534,10 @@ public sealed class PendingStorageSwitchApplierTests : IDisposable
         Assert.False(rig.Outcome.Current.Succeeded);
     }
 
+    /// <summary>
+    ///     Checks that the applier discards an unreadable encrypted request without applying the
+    ///     switch.
+    /// </summary>
     [Fact]
     public async Task Apply_WhenTheRecordCannotBeDecrypted_DeletesItAndChangesNothing()
     {

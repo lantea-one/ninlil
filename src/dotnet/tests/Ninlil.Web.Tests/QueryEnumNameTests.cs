@@ -74,6 +74,9 @@ public class QueryEnumNameTests(NinlilDnsWebApplicationFactory factory)
             { "/api/dhcp-option-catalog", "protocolVersion", "IPv5" },
         };
 
+    /// <summary>
+    ///     Refuses numeric text and unknown names and lists the names that clients may send.
+    /// </summary>
     [Theory]
     [MemberData(nameof(RefusedValues))]
     public async Task Get_WithADigitStringOrAnUndefinedName_ReturnsBadRequestListingTheNames(
@@ -100,6 +103,9 @@ public class QueryEnumNameTests(NinlilDnsWebApplicationFactory factory)
         Assert.All(expectedNames, name => Assert.Contains(name, body));
     }
 
+    /// <summary>
+    ///     Reads the same client filter regardless of letter case in a valid enum name.
+    /// </summary>
     [Theory]
     [InlineData("presence", "Online")]
     [InlineData("presence", "online")]
@@ -120,6 +126,7 @@ public class QueryEnumNameTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
+    /// <summary>Allows case variants of option catalog names at the HTTP boundary.</summary>
     [Theory]
     [InlineData("IPv4")]
     [InlineData("ipv6")]
@@ -136,6 +143,9 @@ public class QueryEnumNameTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Keeps the client list callable when optional filters are omitted or empty.
+    /// </summary>
     [Theory]
     [InlineData("/api/clients")]
     [InlineData("/api/clients?presence=&sort=")]
@@ -148,6 +158,7 @@ public class QueryEnumNameTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
+    /// <summary>Rejects an empty value for the required option catalog enum.</summary>
     [Fact]
     public async Task OptionCatalog_WithTheParameterBlank_ReturnsBadRequest()
     {
@@ -160,6 +171,10 @@ public class QueryEnumNameTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Rejects numeric text and undefined service kinds and names the accepted service kinds in
+    ///     its error.
+    /// </summary>
     [Theory]
     [InlineData("0")]
     [InlineData("4")]
@@ -186,6 +201,7 @@ public class QueryEnumNameTests(NinlilDnsWebApplicationFactory factory)
     }
 
     // Stopping TFTP is a no-op on the shared host, where it is never started.
+    /// <summary>Accepts case variants of a known service kind in the control endpoint.</summary>
     [Theory]
     [InlineData("tftp")]
     [InlineData("TFTP")]
@@ -202,6 +218,7 @@ public class QueryEnumNameTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
+    /// <summary>Rejects the complete query when one repeated filter value is invalid.</summary>
     [Theory]
     [InlineData("?sort=LastSeen&sort=Bogus")]
     [InlineData("?sort=Bogus&sort=LastSeen")]
@@ -217,6 +234,7 @@ public class QueryEnumNameTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Accepts several valid values under a repeated client filter name.</summary>
     [Fact]
     public async Task ClientList_WithARepeatedParameterOfValidNames_IsAccepted()
     {
