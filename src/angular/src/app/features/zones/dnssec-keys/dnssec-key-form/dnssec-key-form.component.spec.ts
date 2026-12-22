@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -18,20 +19,20 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('DnssecKeyFormComponent', () => {
   let dnssecKeysApiSpy: {
-    apiZonesZoneIdDnssecKeysIdGet: jasmine.Spy;
-    apiZonesZoneIdDnssecKeysPost: jasmine.Spy;
-    apiZonesZoneIdDnssecKeysIdPut: jasmine.Spy;
+    apiZonesZoneIdDnssecKeysIdGet: Mock;
+    apiZonesZoneIdDnssecKeysPost: Mock;
+    apiZonesZoneIdDnssecKeysIdPut: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
-  let navigateSpy: jasmine.Spy;
+  let notificationSpy: { success: Mock; error: Mock };
+  let navigateSpy: Mock;
 
   async function createComponent(keyId: string | null, configureApis?: () => void) {
-    dnssecKeysApiSpy = jasmine.createSpyObj('DnssecKeysService', [
-      'apiZonesZoneIdDnssecKeysIdGet',
-      'apiZonesZoneIdDnssecKeysPost',
-      'apiZonesZoneIdDnssecKeysIdPut',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    dnssecKeysApiSpy = {
+      apiZonesZoneIdDnssecKeysIdGet: vi.fn(),
+      apiZonesZoneIdDnssecKeysPost: vi.fn(),
+      apiZonesZoneIdDnssecKeysIdPut: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
     configureApis?.();
 
@@ -54,7 +55,7 @@ describe('DnssecKeyFormComponent', () => {
       ],
     }).compileComponents();
 
-    navigateSpy = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     const fixture = TestBed.createComponent(DnssecKeyFormComponent);
     fixture.detectChanges();
@@ -66,7 +67,7 @@ describe('DnssecKeyFormComponent', () => {
   it('generate mode: defaults to ZSK/ECDSAP256SHA256, with no owning key to load', async () => {
     const fixture = await createComponent(null);
 
-    expect(fixture.componentInstance.isEditMode).toBeFalse();
+    expect(fixture.componentInstance.isEditMode).toBe(false);
     expect(dnssecKeysApiSpy.apiZonesZoneIdDnssecKeysIdGet).not.toHaveBeenCalled();
     expect(fixture.componentInstance.form.controls.role.value).toBe(DnssecKeyRoleEnum.Zsk);
   });
@@ -92,7 +93,7 @@ describe('DnssecKeyFormComponent', () => {
 
     for (const size of [512, 2056, 8192]) {
       control.setValue(size);
-      expect(control.valid).withContext(`size ${size}`).toBeFalse();
+      expect(control.valid, `size ${size}`).toBe(false);
     }
   });
 
@@ -103,21 +104,21 @@ describe('DnssecKeyFormComponent', () => {
 
     for (const size of [0, 2048, 4096]) {
       control.setValue(size);
-      expect(control.valid).withContext(`size ${size}`).toBeTrue();
+      expect(control.valid, `size ${size}`).toBe(true);
     }
   });
 
   it('showKeySize() is true only for an RSA-family algorithm', async () => {
     const fixture = await createComponent(null);
 
-    expect(fixture.componentInstance.showKeySize()).toBeFalse();
+    expect(fixture.componentInstance.showKeySize()).toBe(false);
     fixture.componentInstance.form.controls.algorithm.setValue(DnssecAlgorithmEnum.Rsasha256);
-    expect(fixture.componentInstance.showKeySize()).toBeTrue();
+    expect(fixture.componentInstance.showKeySize()).toBe(true);
   });
 
   it("save() in generate mode POSTs the built request and navigates to the zone's own key list", async () => {
     const fixture = await createComponent(null, () => {
-      dnssecKeysApiSpy.apiZonesZoneIdDnssecKeysPost.and.returnValue(of({ id: 'key-1' }));
+      dnssecKeysApiSpy.apiZonesZoneIdDnssecKeysPost.mockReturnValue(of({ id: 'key-1' }));
     });
     fixture.componentInstance.form.patchValue({ role: DnssecKeyRoleEnum.Ksk });
 
@@ -125,7 +126,7 @@ describe('DnssecKeyFormComponent', () => {
 
     expect(dnssecKeysApiSpy.apiZonesZoneIdDnssecKeysPost).toHaveBeenCalledWith({
       zoneId: 'zone-1',
-      body: jasmine.objectContaining({
+      body: expect.objectContaining({
         role: DnssecKeyRoleEnum.Ksk,
         algorithm: DnssecAlgorithmEnum.Ecdsap256Sha256,
         keySizeBits: 0,
@@ -136,7 +137,7 @@ describe('DnssecKeyFormComponent', () => {
 
   it('save() in generate mode includes a non-zero keySizeBits only for an RSA algorithm', async () => {
     const fixture = await createComponent(null, () => {
-      dnssecKeysApiSpy.apiZonesZoneIdDnssecKeysPost.and.returnValue(of({ id: 'key-1' }));
+      dnssecKeysApiSpy.apiZonesZoneIdDnssecKeysPost.mockReturnValue(of({ id: 'key-1' }));
     });
     fixture.componentInstance.form.patchValue({
       algorithm: DnssecAlgorithmEnum.Rsasha256,
@@ -147,13 +148,13 @@ describe('DnssecKeyFormComponent', () => {
 
     expect(dnssecKeysApiSpy.apiZonesZoneIdDnssecKeysPost).toHaveBeenCalledWith({
       zoneId: 'zone-1',
-      body: jasmine.objectContaining({ keySizeBits: 4096 }),
+      body: expect.objectContaining({ keySizeBits: 4096 }),
     });
   });
 
   it('edit mode: loads the existing key as read-only context and only exposes isRetired/comments as writable', async () => {
     const fixture = await createComponent('key-1', () => {
-      dnssecKeysApiSpy.apiZonesZoneIdDnssecKeysIdGet.and.returnValue(
+      dnssecKeysApiSpy.apiZonesZoneIdDnssecKeysIdGet.mockReturnValue(
         of({
           id: 'key-1',
           role: DnssecKeyRoleEnum.Ksk,
@@ -164,21 +165,21 @@ describe('DnssecKeyFormComponent', () => {
       );
     });
 
-    expect(fixture.componentInstance.isEditMode).toBeTrue();
+    expect(fixture.componentInstance.isEditMode).toBe(true);
     expect(fixture.componentInstance.existingRole()).toBe(DnssecKeyRoleEnum.Ksk);
     expect(fixture.componentInstance.existingKeyTag()).toBe(54321);
   });
 
   it('save() in edit mode PUTs only isRetired/comments, then navigates to the key list', async () => {
     const fixture = await createComponent('key-1', () => {
-      dnssecKeysApiSpy.apiZonesZoneIdDnssecKeysIdGet.and.returnValue(
+      dnssecKeysApiSpy.apiZonesZoneIdDnssecKeysIdGet.mockReturnValue(
         of({
           id: 'key-1',
           role: DnssecKeyRoleEnum.Zsk,
           algorithm: DnssecAlgorithmEnum.Ecdsap256Sha256,
         }),
       );
-      dnssecKeysApiSpy.apiZonesZoneIdDnssecKeysIdPut.and.returnValue(of(undefined));
+      dnssecKeysApiSpy.apiZonesZoneIdDnssecKeysIdPut.mockReturnValue(of(undefined));
     });
     fixture.componentInstance.form.patchValue({ isRetired: true, comments: 'superseded' });
 
@@ -194,7 +195,7 @@ describe('DnssecKeyFormComponent', () => {
 
   it('shows an error message and does not navigate when saving fails', async () => {
     const fixture = await createComponent(null, () => {
-      dnssecKeysApiSpy.apiZonesZoneIdDnssecKeysPost.and.returnValue(
+      dnssecKeysApiSpy.apiZonesZoneIdDnssecKeysPost.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 400, error: 'unsupported algorithm' })),
       );
     });

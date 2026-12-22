@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -22,22 +23,22 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('NotificationChannelListComponent', () => {
   let notificationChannelsApiSpy: {
-    apiNotificationChannelsGet: jasmine.Spy;
-    apiNotificationChannelsIdPatch: jasmine.Spy;
-    apiNotificationChannelsIdDelete: jasmine.Spy;
+    apiNotificationChannelsGet: Mock;
+    apiNotificationChannelsIdPatch: Mock;
+    apiNotificationChannelsIdDelete: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   /** Creates the list with sample channels of both kinds. */
   async function createComponent(canWrite = false) {
-    notificationChannelsApiSpy = jasmine.createSpyObj('NotificationChannelsService', [
-      'apiNotificationChannelsGet',
-      'apiNotificationChannelsIdPatch',
-      'apiNotificationChannelsIdDelete',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    notificationChannelsApiSpy = {
+      apiNotificationChannelsGet: vi.fn(),
+      apiNotificationChannelsIdPatch: vi.fn(),
+      apiNotificationChannelsIdDelete: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    notificationChannelsApiSpy.apiNotificationChannelsGet.and.returnValue(
+    notificationChannelsApiSpy.apiNotificationChannelsGet.mockReturnValue(
       of({
         items: [
           {
@@ -98,7 +99,7 @@ describe('NotificationChannelListComponent', () => {
     });
     expect(fixture.componentInstance.channels().length).toBe(2);
     expect(fixture.componentInstance.totalCount()).toBe(2);
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('shows the destination for both webhook and email channels', async () => {
@@ -144,7 +145,7 @@ describe('NotificationChannelListComponent', () => {
 
   it('toggleDisabled() sends a single-field merge patch, then reloads the page', async () => {
     const fixture = await createComponent();
-    notificationChannelsApiSpy.apiNotificationChannelsIdPatch.and.returnValue(of(undefined));
+    notificationChannelsApiSpy.apiNotificationChannelsIdPatch.mockReturnValue(of(undefined));
 
     await fixture.componentInstance.toggleDisabled(fixture.componentInstance.channels()[0]);
 
@@ -170,7 +171,7 @@ describe('NotificationChannelListComponent', () => {
 
   it('deleteChannel() deletes and reloads the page once the confirmation dialog is accepted', async () => {
     const fixture = await createComponent();
-    notificationChannelsApiSpy.apiNotificationChannelsIdDelete.and.returnValue(of(undefined));
+    notificationChannelsApiSpy.apiNotificationChannelsIdDelete.mockReturnValue(of(undefined));
 
     const deletePromise = fixture.componentInstance.deleteChannel(
       fixture.componentInstance.channels()[0],
@@ -187,7 +188,7 @@ describe('NotificationChannelListComponent', () => {
 
   it('shows an error notification when delete fails', async () => {
     const fixture = await createComponent();
-    notificationChannelsApiSpy.apiNotificationChannelsIdDelete.and.returnValue(
+    notificationChannelsApiSpy.apiNotificationChannelsIdDelete.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 409, error: 'in use' })),
     );
 

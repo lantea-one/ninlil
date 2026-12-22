@@ -43,9 +43,9 @@ describe('notification-channel.model', () => {
   });
 
   it('authCredentialsPayloadIsComplete() is true only when every field is non-blank', () => {
-    expect(authCredentialsPayloadIsComplete({ BearerToken: 'value' })).toBeTrue();
-    expect(authCredentialsPayloadIsComplete({ BearerToken: '' })).toBeFalse();
-    expect(authCredentialsPayloadIsComplete({ Username: 'a', Password: '   ' })).toBeFalse();
+    expect(authCredentialsPayloadIsComplete({ BearerToken: 'value' })).toBe(true);
+    expect(authCredentialsPayloadIsComplete({ BearerToken: '' })).toBe(false);
+    expect(authCredentialsPayloadIsComplete({ Username: 'a', Password: '   ' })).toBe(false);
   });
 
   it('summarizeEventTypeNames() joins names with a comma, or reports "(none)"', () => {

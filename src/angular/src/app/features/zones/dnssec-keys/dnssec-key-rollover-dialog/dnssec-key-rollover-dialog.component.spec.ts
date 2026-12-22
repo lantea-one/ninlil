@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -26,10 +27,10 @@ const KSK: DnssecKeyDetail = {
  * spy-backed `DnssecKeysService`.
  */
 describe('DnssecKeyRolloverDialogComponent', () => {
-  let apiSpy: { apiZonesZoneIdDnssecKeysIdRollPost: jasmine.Spy };
+  let apiSpy: { apiZonesZoneIdDnssecKeysIdRollPost: Mock };
 
   async function createComponent(key: DnssecKeyDetail = KSK) {
-    apiSpy = jasmine.createSpyObj('DnssecKeysService', ['apiZonesZoneIdDnssecKeysIdRollPost']);
+    apiSpy = { apiZonesZoneIdDnssecKeysIdRollPost: vi.fn() };
 
     await TestBed.configureTestingModule({
       imports: [DnssecKeyRolloverDialogComponent],
@@ -46,7 +47,7 @@ describe('DnssecKeyRolloverDialogComponent', () => {
 
   it('keeps the current algorithm by default, sending no algorithm at all', async () => {
     const fixture = await createComponent();
-    apiSpy.apiZonesZoneIdDnssecKeysIdRollPost.and.returnValue(of({ id: 'key-2' }));
+    apiSpy.apiZonesZoneIdDnssecKeysIdRollPost.mockReturnValue(of({ id: 'key-2' }));
 
     await fixture.componentInstance.submit();
 
@@ -68,7 +69,7 @@ describe('DnssecKeyRolloverDialogComponent', () => {
 
   it('sends a newly chosen algorithm, performing an algorithm rollover', async () => {
     const fixture = await createComponent();
-    apiSpy.apiZonesZoneIdDnssecKeysIdRollPost.and.returnValue(of({ id: 'key-2' }));
+    apiSpy.apiZonesZoneIdDnssecKeysIdRollPost.mockReturnValue(of({ id: 'key-2' }));
 
     fixture.componentInstance.form.controls.algorithm.setValue(DnssecAlgorithmEnum.Ed25519);
     await fixture.componentInstance.submit();
@@ -84,12 +85,12 @@ describe('DnssecKeyRolloverDialogComponent', () => {
     const fixture = await createComponent();
     const keySizeField = () => fixture.nativeElement.querySelector('#dnssec-rollover-key-size');
 
-    expect(fixture.componentInstance.showKeySize()).toBeFalse();
+    expect(fixture.componentInstance.showKeySize()).toBe(false);
 
     fixture.componentInstance.form.controls.algorithm.setValue(DnssecAlgorithmEnum.Rsasha256);
     fixture.detectChanges();
 
-    expect(fixture.componentInstance.showKeySize()).toBeTrue();
+    expect(fixture.componentInstance.showKeySize()).toBe(true);
     expect(keySizeField()).not.toBeNull();
   });
 
@@ -100,7 +101,7 @@ describe('DnssecKeyRolloverDialogComponent', () => {
 
     for (const size of [512, 2056, 8192]) {
       control.setValue(size);
-      expect(control.valid).withContext(`size ${size}`).toBeFalse();
+      expect(control.valid, `size ${size}`).toBe(false);
     }
   });
 
@@ -111,13 +112,13 @@ describe('DnssecKeyRolloverDialogComponent', () => {
 
     for (const size of [0, 2048, 4096]) {
       control.setValue(size);
-      expect(control.valid).withContext(`size ${size}`).toBeTrue();
+      expect(control.valid, `size ${size}`).toBe(true);
     }
   });
 
   it('sends the key size for an RSA rollover', async () => {
     const fixture = await createComponent();
-    apiSpy.apiZonesZoneIdDnssecKeysIdRollPost.and.returnValue(of({ id: 'key-2' }));
+    apiSpy.apiZonesZoneIdDnssecKeysIdRollPost.mockReturnValue(of({ id: 'key-2' }));
 
     fixture.componentInstance.form.setValue({
       algorithm: DnssecAlgorithmEnum.Rsasha256,
@@ -125,8 +126,8 @@ describe('DnssecKeyRolloverDialogComponent', () => {
     });
     await fixture.componentInstance.submit();
 
-    expect(apiSpy.apiZonesZoneIdDnssecKeysIdRollPost.calls.mostRecent().args[0]).toEqual(
-      jasmine.objectContaining({
+    expect(apiSpy.apiZonesZoneIdDnssecKeysIdRollPost.mock.lastCall![0]).toEqual(
+      expect.objectContaining({
         body: { algorithm: DnssecAlgorithmEnum.Rsasha256, keySizeBits: 4096 },
       }),
     );
@@ -134,9 +135,9 @@ describe('DnssecKeyRolloverDialogComponent', () => {
 
   it('emits the replacement and closes once the rollover has started', async () => {
     const fixture = await createComponent();
-    apiSpy.apiZonesZoneIdDnssecKeysIdRollPost.and.returnValue(of({ id: 'key-2', keyTag: 7 }));
-    const rolled = jasmine.createSpy('rolled');
-    const visibleChange = jasmine.createSpy('visibleChange');
+    apiSpy.apiZonesZoneIdDnssecKeysIdRollPost.mockReturnValue(of({ id: 'key-2', keyTag: 7 }));
+    const rolled = vi.fn();
+    const visibleChange = vi.fn();
     fixture.componentInstance.rolled.subscribe(rolled);
     fixture.componentInstance.visibleChange.subscribe(visibleChange);
 
@@ -148,12 +149,12 @@ describe('DnssecKeyRolloverDialogComponent', () => {
 
   it('stays open and shows the error when the rollover is refused', async () => {
     const fixture = await createComponent();
-    apiSpy.apiZonesZoneIdDnssecKeysIdRollPost.and.returnValue(
+    apiSpy.apiZonesZoneIdDnssecKeysIdRollPost.mockReturnValue(
       throwError(
         () => new HttpErrorResponse({ status: 409, error: 'rollover already in progress' }),
       ),
     );
-    const rolled = jasmine.createSpy('rolled');
+    const rolled = vi.fn();
     fixture.componentInstance.rolled.subscribe(rolled);
 
     await fixture.componentInstance.submit();

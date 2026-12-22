@@ -17,7 +17,7 @@ describe('TxtRecordFormComponent', () => {
   });
 
   it('starts invalid with no text entered', () => {
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('splits one value per textarea line into the values array', () => {

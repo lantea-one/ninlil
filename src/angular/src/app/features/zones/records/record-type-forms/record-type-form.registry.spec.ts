@@ -9,7 +9,7 @@ import { RECORD_TYPE_FORM_REGISTRY, SUPPORTED_RECORD_TYPES } from './record-type
 describe('RECORD_TYPE_FORM_REGISTRY', () => {
   it('has exactly one registered form component for every type SUPPORTED_RECORD_TYPES names', () => {
     for (const type of SUPPORTED_RECORD_TYPES) {
-      expect(RECORD_TYPE_FORM_REGISTRY[type]).withContext(type).toBeDefined();
+      expect(RECORD_TYPE_FORM_REGISTRY[type], type).toBeDefined();
     }
   });
 
@@ -29,7 +29,7 @@ describe('RECORD_TYPE_FORM_REGISTRY', () => {
     () => {
       expect(SUPPORTED_RECORD_TYPES.length).toBe(37);
       expect(SUPPORTED_RECORD_TYPES).toEqual(
-        jasmine.arrayContaining([
+        expect.arrayContaining([
           // The 10 most-common types.
           DnsResourceRecordTypeEnum.A,
           DnsResourceRecordTypeEnum.Aaaa,

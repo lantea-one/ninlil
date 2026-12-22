@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
@@ -8,24 +9,24 @@ import { AdZoneFormComponent } from './ad-zone-form.component';
 
 /** Exercises the template form through its controls and asserts the generated API calls. */
 describe('AdZoneFormComponent', () => {
-  let post: jasmine.Spy;
-  let navigate: jasmine.Spy;
+  let post: Mock;
+  let navigate: Mock;
 
   /** Creates the form with domain and realm entered, plus a spy for the template endpoint. */
   async function createComponent() {
-    post = jasmine
-      .createSpy('apiZonesTemplatesActiveDirectoryPost')
-      .and.returnValue(of({ domainZoneId: 'new-domain', msdcsZoneId: 'new-locator-zone' }));
+    post = vi
+      .fn()
+      .mockReturnValue(of({ domainZoneId: 'new-domain', msdcsZoneId: 'new-locator-zone' }));
     await TestBed.configureTestingModule({
       imports: [AdZoneFormComponent],
       providers: [
         provideRouter([]),
         { provide: ZoneTemplatesService, useValue: { apiZonesTemplatesActiveDirectoryPost: post } },
-        { provide: NotificationService, useValue: { success: jasmine.createSpy('success') } },
+        { provide: NotificationService, useValue: { success: vi.fn() } },
       ],
     }).compileComponents();
 
-    navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const fixture = TestBed.createComponent(AdZoneFormComponent);
     fixture.detectChanges();
     const element: HTMLElement = fixture.nativeElement;
@@ -45,14 +46,14 @@ describe('AdZoneFormComponent', () => {
   it('creates the zone pair without a locator flag or controller list by default', async () => {
     const fixture = await createComponent();
     const element: HTMLElement = fixture.nativeElement;
-    expect(element.querySelector<HTMLInputElement>('#ad-add-locators')?.checked).toBeFalse();
+    expect(element.querySelector<HTMLInputElement>('#ad-add-locators')?.checked).toBe(false);
 
     await fixture.componentInstance.save();
 
-    expect(post).toHaveBeenCalledOnceWith({
+    expect(post).toHaveBeenCalledExactlyOnceWith({
       body: { domain: 'corp.example', realm: 'CORP.EXAMPLE' },
     });
-    expect(navigate).toHaveBeenCalledOnceWith(['/zones', 'new-domain', 'records']);
+    expect(navigate).toHaveBeenCalledExactlyOnceWith(['/zones', 'new-domain', 'records']);
   });
 
   it('requires and sends controller targets when locator records are selected', async () => {
@@ -67,7 +68,7 @@ describe('AdZoneFormComponent', () => {
     enterText(element, 'ad-controller-addresses-0', '192.0.2.10\n\n 2001:db8::10 ');
     await fixture.componentInstance.save();
 
-    expect(post).toHaveBeenCalledOnceWith({
+    expect(post).toHaveBeenCalledExactlyOnceWith({
       body: {
         domain: 'corp.example',
         realm: 'CORP.EXAMPLE',
@@ -90,14 +91,14 @@ describe('AdZoneFormComponent', () => {
 
     await fixture.componentInstance.save();
 
-    expect(post).toHaveBeenCalledOnceWith({
+    expect(post).toHaveBeenCalledExactlyOnceWith({
       body: { domain: 'corp.example', realm: 'CORP.EXAMPLE' },
     });
   });
 
   it('shows a zone conflict and keeps the form open with the entered values', async () => {
     const fixture = await createComponent();
-    post.and.returnValue(
+    post.mockReturnValue(
       throwError(
         () =>
           new HttpErrorResponse({

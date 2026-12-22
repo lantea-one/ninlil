@@ -17,7 +17,7 @@ describe('LocRecordFormComponent', () => {
   });
 
   it('starts valid with its own default values', () => {
-    expect(component.form.valid).toBeTrue();
+    expect(component.form.valid).toBe(true);
   });
 
   it('accepts a full set and round-trips it through getData()', () => {
@@ -30,13 +30,13 @@ describe('LocRecordFormComponent', () => {
       verticalPrecisionMeters: 10,
     };
     component.form.setValue(value);
-    expect(component.form.valid).toBeTrue();
+    expect(component.form.valid).toBe(true);
     expect(component.getData()).toEqual(value);
   });
 
   it('rejects a latitude outside the -90 to 90 range', () => {
     component.form.controls.latitudeDegrees.setValue(200);
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('patches the form from a supplied initialData input', () => {

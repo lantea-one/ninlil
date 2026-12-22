@@ -20,7 +20,7 @@ describe('Nsec3ParamRecordFormComponent', () => {
   });
 
   it('starts valid with its own default values (an empty salt is legitimate)', () => {
-    expect(component.form.valid).toBeTrue();
+    expect(component.form.valid).toBe(true);
   });
 
   it('accepts a full set and round-trips the hex salt as base64 through getData()', () => {
@@ -34,7 +34,7 @@ describe('Nsec3ParamRecordFormComponent', () => {
 
   it('rejects an odd-length hex salt', () => {
     component.form.controls.saltHex.setValue('abc');
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('patches the form from a supplied initialData input, decoding base64 back to hex', () => {

@@ -20,7 +20,7 @@ describe('NsecRecordFormComponent', () => {
   });
 
   it('starts invalid with an empty next domain name', () => {
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('parses a comma/space-separated types field into an array through getData()', () => {
@@ -28,7 +28,7 @@ describe('NsecRecordFormComponent', () => {
       nextDomainName: 'next.example.com.',
       typesText: 'A, AAAA  RRSIG',
     });
-    expect(component.form.valid).toBeTrue();
+    expect(component.form.valid).toBe(true);
     expect(component.getData()).toEqual({
       nextDomainName: 'next.example.com.',
       types: [

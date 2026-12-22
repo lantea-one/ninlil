@@ -32,15 +32,15 @@ describe('record-data-encoding.util', () => {
   });
 
   it('matches EVEN_LENGTH_HEX_PATTERN against valid hex and rejects odd-length/non-hex input', () => {
-    expect(EVEN_LENGTH_HEX_PATTERN.test('')).toBeTrue();
-    expect(EVEN_LENGTH_HEX_PATTERN.test('deadbeef')).toBeTrue();
-    expect(EVEN_LENGTH_HEX_PATTERN.test('abc')).toBeFalse();
-    expect(EVEN_LENGTH_HEX_PATTERN.test('zz')).toBeFalse();
+    expect(EVEN_LENGTH_HEX_PATTERN.test('')).toBe(true);
+    expect(EVEN_LENGTH_HEX_PATTERN.test('deadbeef')).toBe(true);
+    expect(EVEN_LENGTH_HEX_PATTERN.test('abc')).toBe(false);
+    expect(EVEN_LENGTH_HEX_PATTERN.test('zz')).toBe(false);
   });
 
   it('matches MAC48_PATTERN against a well-formed 6-octet address only', () => {
-    expect(MAC48_PATTERN.test('00:1a:2b:3c:4d:5e')).toBeTrue();
-    expect(MAC48_PATTERN.test('00:1a:2b:3c:4d')).toBeFalse();
-    expect(MAC48_PATTERN.test('not-a-mac')).toBeFalse();
+    expect(MAC48_PATTERN.test('00:1a:2b:3c:4d:5e')).toBe(true);
+    expect(MAC48_PATTERN.test('00:1a:2b:3c:4d')).toBe(false);
+    expect(MAC48_PATTERN.test('not-a-mac')).toBe(false);
   });
 });

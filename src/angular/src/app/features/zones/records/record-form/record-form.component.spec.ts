@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -20,16 +21,15 @@ function flushMicrotasks(): Promise<void> {
  * A-record form is mounted for real through NgComponentOutlet.
  */
 describe('RecordFormComponent', () => {
-  // Hand-shaped spy types; see zone-list.component.spec.ts for why not `jasmine.SpyObj`.
   let recordsApiSpy: {
-    apiZonesZoneIdRecordsGet: jasmine.Spy;
-    apiZonesZoneIdRecordsIdGet: jasmine.Spy;
-    apiZonesZoneIdRecordsPost: jasmine.Spy;
-    apiZonesZoneIdRecordsIdPut: jasmine.Spy;
+    apiZonesZoneIdRecordsGet: Mock;
+    apiZonesZoneIdRecordsIdGet: Mock;
+    apiZonesZoneIdRecordsPost: Mock;
+    apiZonesZoneIdRecordsIdPut: Mock;
   };
-  let zonesApiSpy: { apiZonesIdGet: jasmine.Spy };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
-  let navigateSpy: jasmine.Spy;
+  let zonesApiSpy: { apiZonesIdGet: Mock };
+  let notificationSpy: { success: Mock; error: Mock };
+  let navigateSpy: Mock;
 
   /**
    * This helper creates fresh spies with defaults, applies `configureApis` and then creates the
@@ -40,17 +40,17 @@ describe('RecordFormComponent', () => {
     params: { zoneId: string; recordId?: string },
     configureApis?: () => void,
   ) {
-    recordsApiSpy = jasmine.createSpyObj('RecordsService', [
-      'apiZonesZoneIdRecordsGet',
-      'apiZonesZoneIdRecordsIdGet',
-      'apiZonesZoneIdRecordsPost',
-      'apiZonesZoneIdRecordsIdPut',
-    ]);
-    zonesApiSpy = jasmine.createSpyObj('ZonesService', ['apiZonesIdGet']);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    recordsApiSpy = {
+      apiZonesZoneIdRecordsGet: vi.fn(),
+      apiZonesZoneIdRecordsIdGet: vi.fn(),
+      apiZonesZoneIdRecordsPost: vi.fn(),
+      apiZonesZoneIdRecordsIdPut: vi.fn(),
+    };
+    zonesApiSpy = { apiZonesIdGet: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    zonesApiSpy.apiZonesIdGet.and.returnValue(of({ id: params.zoneId, name: 'example.com' }));
-    recordsApiSpy.apiZonesZoneIdRecordsGet.and.returnValue(
+    zonesApiSpy.apiZonesIdGet.mockReturnValue(of({ id: params.zoneId, name: 'example.com' }));
+    recordsApiSpy.apiZonesZoneIdRecordsGet.mockReturnValue(
       of({ items: [], skip: 0, take: 1, totalCount: 3 }),
     );
 
@@ -70,7 +70,7 @@ describe('RecordFormComponent', () => {
       ],
     }).compileComponents();
 
-    navigateSpy = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     const fixture = TestBed.createComponent(RecordFormComponent);
     fixture.detectChanges();
@@ -98,35 +98,35 @@ describe('RecordFormComponent', () => {
     const fixture = await createComponent({ zoneId: 'zone-1' });
 
     fixture.componentInstance.form.controls.timeToLiveSeconds.setValue(4294967296);
-    expect(fixture.componentInstance.form.controls.timeToLiveSeconds.hasError('max')).toBeTrue();
+    expect(fixture.componentInstance.form.controls.timeToLiveSeconds.hasError('max')).toBe(true);
 
     fixture.componentInstance.form.controls.timeToLiveSeconds.setValue(4294967295);
-    expect(fixture.componentInstance.form.controls.timeToLiveSeconds.hasError('max')).toBeFalse();
+    expect(fixture.componentInstance.form.controls.timeToLiveSeconds.hasError('max')).toBe(false);
   });
 
   it('create mode: leaves the type selector open when the zone already has records', async () => {
     const fixture = await createComponent({ zoneId: 'zone-1' });
 
-    expect(fixture.componentInstance.isFirstRecordInZone()).toBeFalse();
-    expect(fixture.componentInstance.form.controls.type.disabled).toBeFalse();
+    expect(fixture.componentInstance.isFirstRecordInZone()).toBe(false);
+    expect(fixture.componentInstance.form.controls.type.disabled).toBe(false);
     expect(fixture.componentInstance.zoneName()).toBe('example.com');
   });
 
   it("create mode: forces and locks the type to SOA when the zone has zero records (RecordsController's own bootstrap rule)", async () => {
     const fixture = await createComponent({ zoneId: 'zone-1' }, () => {
-      recordsApiSpy.apiZonesZoneIdRecordsGet.and.returnValue(
+      recordsApiSpy.apiZonesZoneIdRecordsGet.mockReturnValue(
         of({ items: [], skip: 0, take: 1, totalCount: 0 }),
       );
     });
 
-    expect(fixture.componentInstance.isFirstRecordInZone()).toBeTrue();
+    expect(fixture.componentInstance.isFirstRecordInZone()).toBe(true);
     expect(fixture.componentInstance.form.controls.type.value).toBe(DnsResourceRecordTypeEnum.Soa);
-    expect(fixture.componentInstance.form.controls.type.disabled).toBeTrue();
+    expect(fixture.componentInstance.form.controls.type.disabled).toBe(true);
   });
 
   it('edit mode: populates every common field, the selected type, and the type-specific initial data', async () => {
     const fixture = await createComponent({ zoneId: 'zone-1', recordId: 'record-1' }, () => {
-      recordsApiSpy.apiZonesZoneIdRecordsIdGet.and.returnValue(
+      recordsApiSpy.apiZonesZoneIdRecordsIdGet.mockReturnValue(
         of({
           id: 'record-1',
           zoneId: 'zone-1',
@@ -141,9 +141,9 @@ describe('RecordFormComponent', () => {
       );
     });
 
-    expect(fixture.componentInstance.isEditMode).toBeTrue();
+    expect(fixture.componentInstance.isEditMode).toBe(true);
     expect(fixture.componentInstance.form.getRawValue()).toEqual(
-      jasmine.objectContaining({
+      expect.objectContaining({
         name: 'www',
         type: DnsResourceRecordTypeEnum.A,
         timeToLiveSeconds: 300,
@@ -157,7 +157,7 @@ describe('RecordFormComponent', () => {
 
   it("edit mode: locks the type selector for the zone's own SOA record", async () => {
     const fixture = await createComponent({ zoneId: 'zone-1', recordId: 'record-1' }, () => {
-      recordsApiSpy.apiZonesZoneIdRecordsIdGet.and.returnValue(
+      recordsApiSpy.apiZonesZoneIdRecordsIdGet.mockReturnValue(
         of({
           id: 'record-1',
           zoneId: 'zone-1',
@@ -179,7 +179,7 @@ describe('RecordFormComponent', () => {
       );
     });
 
-    expect(fixture.componentInstance.form.controls.type.disabled).toBeTrue();
+    expect(fixture.componentInstance.form.controls.type.disabled).toBe(true);
   });
 
   it('create mode: does not offer SOA among the types when the zone already has records', async () => {
@@ -195,7 +195,7 @@ describe('RecordFormComponent', () => {
 
   it('edit mode: does not offer SOA among the types when editing an A record', async () => {
     const fixture = await createComponent({ zoneId: 'zone-1', recordId: 'record-1' }, () => {
-      recordsApiSpy.apiZonesZoneIdRecordsIdGet.and.returnValue(
+      recordsApiSpy.apiZonesZoneIdRecordsIdGet.mockReturnValue(
         of({
           id: 'record-1',
           zoneId: 'zone-1',
@@ -215,19 +215,19 @@ describe('RecordFormComponent', () => {
 
   it('create mode: offers only SOA, selected and disabled, for an empty zone', async () => {
     const fixture = await createComponent({ zoneId: 'zone-1' }, () => {
-      recordsApiSpy.apiZonesZoneIdRecordsGet.and.returnValue(
+      recordsApiSpy.apiZonesZoneIdRecordsGet.mockReturnValue(
         of({ items: [], skip: 0, take: 1, totalCount: 0 }),
       );
     });
 
     expect(fixture.componentInstance.typeOptions()).toEqual([DnsResourceRecordTypeEnum.Soa]);
     expect(fixture.componentInstance.form.controls.type.value).toBe(DnsResourceRecordTypeEnum.Soa);
-    expect(fixture.componentInstance.form.controls.type.disabled).toBeTrue();
+    expect(fixture.componentInstance.form.controls.type.disabled).toBe(true);
   });
 
   it('edit mode: offers only SOA, selected and disabled, when editing the SOA', async () => {
     const fixture = await createComponent({ zoneId: 'zone-1', recordId: 'record-1' }, () => {
-      recordsApiSpy.apiZonesZoneIdRecordsIdGet.and.returnValue(
+      recordsApiSpy.apiZonesZoneIdRecordsIdGet.mockReturnValue(
         of({
           id: 'record-1',
           zoneId: 'zone-1',
@@ -243,12 +243,12 @@ describe('RecordFormComponent', () => {
 
     expect(fixture.componentInstance.typeOptions()).toEqual([DnsResourceRecordTypeEnum.Soa]);
     expect(fixture.componentInstance.form.controls.type.value).toBe(DnsResourceRecordTypeEnum.Soa);
-    expect(fixture.componentInstance.form.controls.type.disabled).toBeTrue();
+    expect(fixture.componentInstance.form.controls.type.disabled).toBe(true);
   });
 
   it("save() in create mode POSTs the common fields plus the mounted type form's own data, then navigates to the record list", async () => {
     const fixture = await createComponent({ zoneId: 'zone-1' }, () => {
-      recordsApiSpy.apiZonesZoneIdRecordsPost.and.returnValue(
+      recordsApiSpy.apiZonesZoneIdRecordsPost.mockReturnValue(
         of({ id: 'new-record', zoneId: 'zone-1' }),
       );
     });
@@ -263,7 +263,7 @@ describe('RecordFormComponent', () => {
 
     expect(recordsApiSpy.apiZonesZoneIdRecordsPost).toHaveBeenCalledWith({
       zoneId: 'zone-1',
-      body: jasmine.objectContaining({
+      body: expect.objectContaining({
         name: 'www.example.com',
         type: DnsResourceRecordTypeEnum.A,
         timeToLiveSeconds: 600,
@@ -276,7 +276,7 @@ describe('RecordFormComponent', () => {
 
   it('save() sends a short name with the zone appended and a full name unchanged', async () => {
     const fixture = await createComponent({ zoneId: 'zone-1' }, () => {
-      recordsApiSpy.apiZonesZoneIdRecordsPost.and.returnValue(of({ id: 'r', zoneId: 'zone-1' }));
+      recordsApiSpy.apiZonesZoneIdRecordsPost.mockReturnValue(of({ id: 'r', zoneId: 'zone-1' }));
     });
     addressControlOf(fixture)?.setValue('203.0.113.5');
 
@@ -293,16 +293,16 @@ describe('RecordFormComponent', () => {
     expect(fixture.componentInstance.storedName()).toBe('www.example.com');
     await fixture.componentInstance.save();
 
-    const names = recordsApiSpy.apiZonesZoneIdRecordsPost.calls
-      .allArgs()
-      .map((args) => args[0].body.name);
+    const names = recordsApiSpy.apiZonesZoneIdRecordsPost.mock.calls.map(
+      (args) => args[0].body.name,
+    );
     expect(names).toEqual(['www.example.com', 'www.example.com']);
   });
 
   it('save() shows an error message and does not navigate when the backend rejects the request', async () => {
     const { HttpErrorResponse } = await import('@angular/common/http');
     const fixture = await createComponent({ zoneId: 'zone-1' }, () => {
-      recordsApiSpy.apiZonesZoneIdRecordsPost.and.returnValue(
+      recordsApiSpy.apiZonesZoneIdRecordsPost.mockReturnValue(
         throwError(
           () =>
             new HttpErrorResponse({ error: 'A conflicting record already exists.', status: 409 }),

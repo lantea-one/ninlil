@@ -19,12 +19,12 @@ describe('AfsdbRecordFormComponent', () => {
   });
 
   it('starts invalid with an empty hostname', () => {
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('accepts a subtype/hostname pair and round-trips it through getData()', () => {
     component.form.setValue({ subtype: 2, hostname: 'dce.example.com.' });
-    expect(component.form.valid).toBeTrue();
+    expect(component.form.valid).toBe(true);
     expect(component.getData()).toEqual({ subtype: 2, hostname: 'dce.example.com.' });
   });
 

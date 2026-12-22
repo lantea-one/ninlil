@@ -20,10 +20,10 @@ describe('DnsKeyRecordFormComponent', () => {
   });
 
   it('starts invalid with an empty public key, defaulting isZoneKey true and the rest false', () => {
-    expect(component.form.valid).toBeFalse();
-    expect(component.form.getRawValue().isZoneKey).toBeTrue();
-    expect(component.form.getRawValue().isSecureEntryPoint).toBeFalse();
-    expect(component.form.getRawValue().isRevoked).toBeFalse();
+    expect(component.form.valid).toBe(false);
+    expect(component.form.getRawValue().isZoneKey).toBe(true);
+    expect(component.form.getRawValue().isSecureEntryPoint).toBe(false);
+    expect(component.form.getRawValue().isRevoked).toBe(false);
   });
 
   it('accepts a full set and round-trips it through getData()', () => {
@@ -35,7 +35,7 @@ describe('DnsKeyRecordFormComponent', () => {
       isRevoked: false,
     };
     component.form.setValue(value);
-    expect(component.form.valid).toBeTrue();
+    expect(component.form.valid).toBe(true);
     expect(component.getData()).toEqual(value);
   });
 

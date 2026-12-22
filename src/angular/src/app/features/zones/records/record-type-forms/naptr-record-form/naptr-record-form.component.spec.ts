@@ -20,7 +20,7 @@ describe('NaptrRecordFormComponent', () => {
 
   it('defaults replacement to the root name and starts valid with its own other defaults', () => {
     expect(component.form.controls.replacement.value).toBe('.');
-    expect(component.form.valid).toBeTrue();
+    expect(component.form.valid).toBe(true);
   });
 
   it('accepts a full set and round-trips it through getData()', () => {
@@ -33,13 +33,13 @@ describe('NaptrRecordFormComponent', () => {
       replacement: '.',
     };
     component.form.setValue(value);
-    expect(component.form.valid).toBeTrue();
+    expect(component.form.valid).toBe(true);
     expect(component.getData()).toEqual(value);
   });
 
   it('rejects an order outside the 0-65535 range', () => {
     component.form.controls.order.setValue(-1);
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('patches the form from a supplied initialData input', () => {

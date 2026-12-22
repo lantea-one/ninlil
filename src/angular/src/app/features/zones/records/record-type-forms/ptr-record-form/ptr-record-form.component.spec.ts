@@ -17,12 +17,12 @@ describe('PtrRecordFormComponent', () => {
   });
 
   it('starts invalid with an empty target', () => {
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('accepts a target and round-trips it through getData()', () => {
     component.form.controls.target.setValue('host.example.com.');
-    expect(component.form.valid).toBeTrue();
+    expect(component.form.valid).toBe(true);
     expect(component.getData()).toEqual({ target: 'host.example.com.' });
   });
 

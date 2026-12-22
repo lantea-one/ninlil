@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -22,37 +23,36 @@ function flushMicrotasks(): Promise<void> {
  * ActivatedRoute.
  */
 describe('RecordListComponent', () => {
-  // Hand-shaped spy types; see zone-list.component.spec.ts for why not `jasmine.SpyObj`.
   let recordsApiSpy: {
-    apiZonesZoneIdRecordsGet: jasmine.Spy;
-    apiZonesZoneIdRecordsIdPatch: jasmine.Spy;
-    apiZonesZoneIdRecordsIdDelete: jasmine.Spy;
+    apiZonesZoneIdRecordsGet: Mock;
+    apiZonesZoneIdRecordsIdPatch: Mock;
+    apiZonesZoneIdRecordsIdDelete: Mock;
   };
   let zonesApiSpy: {
-    apiZonesIdGet: jasmine.Spy;
-    apiZonesIdScavengePost: jasmine.Spy;
-    apiZonesIdExportGet: jasmine.Spy;
+    apiZonesIdGet: Mock;
+    apiZonesIdScavengePost: Mock;
+    apiZonesIdExportGet: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   /** Loads an aging-enabled primary zone with one static and one dynamic record. */
   async function createComponent(canWrite = true) {
-    recordsApiSpy = jasmine.createSpyObj('RecordsService', [
-      'apiZonesZoneIdRecordsGet',
-      'apiZonesZoneIdRecordsIdPatch',
-      'apiZonesZoneIdRecordsIdDelete',
-    ]);
-    zonesApiSpy = jasmine.createSpyObj('ZonesService', [
-      'apiZonesIdGet',
-      'apiZonesIdScavengePost',
-      'apiZonesIdExportGet',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    recordsApiSpy = {
+      apiZonesZoneIdRecordsGet: vi.fn(),
+      apiZonesZoneIdRecordsIdPatch: vi.fn(),
+      apiZonesZoneIdRecordsIdDelete: vi.fn(),
+    };
+    zonesApiSpy = {
+      apiZonesIdGet: vi.fn(),
+      apiZonesIdScavengePost: vi.fn(),
+      apiZonesIdExportGet: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    zonesApiSpy.apiZonesIdGet.and.returnValue(
+    zonesApiSpy.apiZonesIdGet.mockReturnValue(
       of({ id: 'zone-1', name: 'example.com', agingEnabled: true, type: ZoneTypeEnum.Primary }),
     );
-    recordsApiSpy.apiZonesZoneIdRecordsGet.and.returnValue(
+    recordsApiSpy.apiZonesZoneIdRecordsGet.mockReturnValue(
       of({
         items: [
           {
@@ -93,7 +93,7 @@ describe('RecordListComponent', () => {
       ],
     }).compileComponents();
 
-    spyOn(TestBed.inject(AuthService), 'hasPermission').and.callFake(
+    vi.spyOn(TestBed.inject(AuthService), 'hasPermission').mockImplementation(
       (permission) => permission !== 'zones:write' || canWrite,
     );
     const fixture = TestBed.createComponent(RecordListComponent);
@@ -119,13 +119,13 @@ describe('RecordListComponent', () => {
     expect(element.querySelector('#zone-file-import')).toBeNull();
     expect(exportButton).not.toBeNull();
     const text = '$ORIGIN example.com.\nwww 60 IN A 192.0.2.1';
-    zonesApiSpy.apiZonesIdExportGet.and.returnValue(of(text));
-    const objectUrl = spyOn(URL, 'createObjectURL').and.returnValue('blob:zone-file');
-    spyOn(URL, 'revokeObjectURL');
-    const download = spyOn(HTMLAnchorElement.prototype, 'click');
+    zonesApiSpy.apiZonesIdExportGet.mockReturnValue(of(text));
+    const objectUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:zone-file');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    const download = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     await fixture.componentInstance.exportZoneFile();
-    expect(zonesApiSpy.apiZonesIdExportGet).toHaveBeenCalledOnceWith({ id: 'zone-1' });
-    const file = objectUrl.calls.mostRecent().args[0] as Blob;
+    expect(zonesApiSpy.apiZonesIdExportGet).toHaveBeenCalledExactlyOnceWith({ id: 'zone-1' });
+    const file = objectUrl.mock.lastCall![0] as Blob;
     expect(await file.text()).toBe(text);
     expect(file.type).toBe('text/dns');
     expect(download).toHaveBeenCalledTimes(1);
@@ -143,15 +143,15 @@ describe('RecordListComponent', () => {
     const fixture = await createComponent();
     const element: HTMLElement = fixture.nativeElement;
     expect(element.textContent).toContain('Scavenge now');
-    zonesApiSpy.apiZonesIdScavengePost.and.returnValue(of({ deletedRecords: 1 }));
-    recordsApiSpy.apiZonesZoneIdRecordsGet.calls.reset();
+    zonesApiSpy.apiZonesIdScavengePost.mockReturnValue(of({ deletedRecords: 1 }));
+    recordsApiSpy.apiZonesZoneIdRecordsGet.mockClear();
 
     const request = fixture.componentInstance.scavenge();
     expect(zonesApiSpy.apiZonesIdScavengePost).not.toHaveBeenCalled();
     fixture.componentInstance.onConfirmDialogResolved(true);
     await request;
 
-    expect(zonesApiSpy.apiZonesIdScavengePost).toHaveBeenCalledOnceWith({ id: 'zone-1' });
+    expect(zonesApiSpy.apiZonesIdScavengePost).toHaveBeenCalledExactlyOnceWith({ id: 'zone-1' });
     expect(recordsApiSpy.apiZonesZoneIdRecordsGet).toHaveBeenCalledTimes(1);
     expect(notificationSpy.success).toHaveBeenCalledWith('Removed 1 stale record.');
   });
@@ -181,13 +181,13 @@ describe('RecordListComponent', () => {
 
     await fixture.componentInstance.deleteRecord(fixture.componentInstance.records()[0]);
 
-    expect(fixture.componentInstance.confirmDialogVisible()).toBeFalse();
+    expect(fixture.componentInstance.confirmDialogVisible()).toBe(false);
     expect(recordsApiSpy.apiZonesZoneIdRecordsIdDelete).not.toHaveBeenCalled();
   });
 
   it('deleteRecord() deletes a non-SOA record once confirmed, then reloads the page', async () => {
     const fixture = await createComponent();
-    recordsApiSpy.apiZonesZoneIdRecordsIdDelete.and.returnValue(of(undefined));
+    recordsApiSpy.apiZonesZoneIdRecordsIdDelete.mockReturnValue(of(undefined));
 
     const deletePromise = fixture.componentInstance.deleteRecord(
       fixture.componentInstance.records()[1],
@@ -204,7 +204,7 @@ describe('RecordListComponent', () => {
 
   it('toggleDisabled() sends a single-field merge patch, then reloads the page', async () => {
     const fixture = await createComponent();
-    recordsApiSpy.apiZonesZoneIdRecordsIdPatch.and.returnValue(of(undefined));
+    recordsApiSpy.apiZonesZoneIdRecordsIdPatch.mockReturnValue(of(undefined));
 
     await fixture.componentInstance.toggleDisabled(fixture.componentInstance.records()[1]);
 

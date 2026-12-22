@@ -19,18 +19,18 @@ describe('AaaaRecordFormComponent', () => {
   });
 
   it('starts invalid with an empty address', () => {
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('accepts a well-formed IPv6 address and round-trips it through getData()', () => {
     component.form.controls.address.setValue('2001:db8::1');
-    expect(component.form.valid).toBeTrue();
+    expect(component.form.valid).toBe(true);
     expect(component.getData()).toEqual({ address: '2001:db8::1' });
   });
 
   it('rejects a value containing characters no IPv6 address can have', () => {
     component.form.controls.address.setValue('not-an-address!');
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('patches the form from a supplied initialData input', () => {
@@ -41,12 +41,12 @@ describe('AaaaRecordFormComponent', () => {
 
   it('accepts an address with an embedded IPv4 tail', () => {
     component.form.controls.address.setValue('::ffff:192.0.2.1');
-    expect(component.form.valid).toBeTrue();
+    expect(component.form.valid).toBe(true);
     expect(component.getData()).toEqual({ address: '::ffff:192.0.2.1' });
   });
 
   it('rejects a well-shaped but invalid address with the invalidIpv6 error', () => {
     component.form.controls.address.setValue('1::2::3');
-    expect(component.form.controls.address.hasError('invalidIpv6')).toBeTrue();
+    expect(component.form.controls.address.hasError('invalidIpv6')).toBe(true);
   });
 });

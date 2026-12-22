@@ -20,7 +20,7 @@ describe('TlsaRecordFormComponent', () => {
   });
 
   it('starts invalid with empty certificate association data', () => {
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('accepts a full set and round-trips the hex data as base64 through getData()', () => {
@@ -30,7 +30,7 @@ describe('TlsaRecordFormComponent', () => {
       matchingType: 1,
       certificateAssociationDataHex: 'deadbeefcafe',
     });
-    expect(component.form.valid).toBeTrue();
+    expect(component.form.valid).toBe(true);
     expect(component.getData()).toEqual({
       certificateUsage: 3,
       selector: 1,
@@ -41,7 +41,7 @@ describe('TlsaRecordFormComponent', () => {
 
   it('rejects an odd-length hex value', () => {
     component.form.controls.certificateAssociationDataHex.setValue('abc');
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('patches the form from a supplied initialData input, decoding base64 back to hex', () => {

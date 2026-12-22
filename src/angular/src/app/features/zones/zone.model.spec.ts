@@ -18,30 +18,30 @@ describe('zone.model', () => {
   });
 
   it('requiresPrimaryServerAddresses() is true for every transfer-in zone type', () => {
-    expect(requiresPrimaryServerAddresses(ZoneTypeEnum.Secondary)).toBeTrue();
-    expect(requiresPrimaryServerAddresses(ZoneTypeEnum.Stub)).toBeTrue();
-    expect(requiresPrimaryServerAddresses(ZoneTypeEnum.SecondaryForwarder)).toBeTrue();
-    expect(requiresPrimaryServerAddresses(ZoneTypeEnum.SecondaryCatalog)).toBeTrue();
-    expect(requiresPrimaryServerAddresses(ZoneTypeEnum.Primary)).toBeFalse();
+    expect(requiresPrimaryServerAddresses(ZoneTypeEnum.Secondary)).toBe(true);
+    expect(requiresPrimaryServerAddresses(ZoneTypeEnum.Stub)).toBe(true);
+    expect(requiresPrimaryServerAddresses(ZoneTypeEnum.SecondaryForwarder)).toBe(true);
+    expect(requiresPrimaryServerAddresses(ZoneTypeEnum.SecondaryCatalog)).toBe(true);
+    expect(requiresPrimaryServerAddresses(ZoneTypeEnum.Primary)).toBe(false);
   });
 
   it('requiresForwarderAddresses() is true only for Forwarder/SecondaryForwarder', () => {
-    expect(requiresForwarderAddresses(ZoneTypeEnum.Forwarder)).toBeTrue();
-    expect(requiresForwarderAddresses(ZoneTypeEnum.SecondaryForwarder)).toBeTrue();
-    expect(requiresForwarderAddresses(ZoneTypeEnum.Primary)).toBeFalse();
+    expect(requiresForwarderAddresses(ZoneTypeEnum.Forwarder)).toBe(true);
+    expect(requiresForwarderAddresses(ZoneTypeEnum.SecondaryForwarder)).toBe(true);
+    expect(requiresForwarderAddresses(ZoneTypeEnum.Primary)).toBe(false);
   });
 
   it('isCloudZoneType() is true only for CloudPrimary/CloudSecondary', () => {
-    expect(isCloudZoneType(ZoneTypeEnum.CloudPrimary)).toBeTrue();
-    expect(isCloudZoneType(ZoneTypeEnum.CloudSecondary)).toBeTrue();
-    expect(isCloudZoneType(ZoneTypeEnum.Secondary)).toBeFalse();
+    expect(isCloudZoneType(ZoneTypeEnum.CloudPrimary)).toBe(true);
+    expect(isCloudZoneType(ZoneTypeEnum.CloudSecondary)).toBe(true);
+    expect(isCloudZoneType(ZoneTypeEnum.Secondary)).toBe(false);
   });
 
   it('isLocallyOriginatedZoneType() is true only for Primary/CloudPrimary', () => {
-    expect(isLocallyOriginatedZoneType(ZoneTypeEnum.Primary)).toBeTrue();
-    expect(isLocallyOriginatedZoneType(ZoneTypeEnum.CloudPrimary)).toBeTrue();
-    expect(isLocallyOriginatedZoneType(ZoneTypeEnum.Secondary)).toBeFalse();
-    expect(isLocallyOriginatedZoneType(ZoneTypeEnum.CloudSecondary)).toBeFalse();
+    expect(isLocallyOriginatedZoneType(ZoneTypeEnum.Primary)).toBe(true);
+    expect(isLocallyOriginatedZoneType(ZoneTypeEnum.CloudPrimary)).toBe(true);
+    expect(isLocallyOriginatedZoneType(ZoneTypeEnum.Secondary)).toBe(false);
+    expect(isLocallyOriginatedZoneType(ZoneTypeEnum.CloudSecondary)).toBe(false);
   });
 
   it('supportsDynamicUpdate() is true only for Primary and CloudPrimary', () => {

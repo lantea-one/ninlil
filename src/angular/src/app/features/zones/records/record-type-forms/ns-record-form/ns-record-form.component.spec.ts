@@ -17,12 +17,12 @@ describe('NsRecordFormComponent', () => {
   });
 
   it('starts invalid with an empty name server', () => {
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('accepts a name server and round-trips it through getData()', () => {
     component.form.controls.nameServer.setValue('ns1.example.com.');
-    expect(component.form.valid).toBeTrue();
+    expect(component.form.valid).toBe(true);
     expect(component.getData()).toEqual({ nameServer: 'ns1.example.com.' });
   });
 

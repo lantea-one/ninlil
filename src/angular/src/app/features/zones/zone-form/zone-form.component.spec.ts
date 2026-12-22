@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -31,22 +32,21 @@ describe('ZoneFormComponent', () => {
   let deniedPermissions: string[] = [];
   beforeEach(() => (deniedPermissions = []));
 
-  // Hand-shaped spy types; see zone-list.component.spec.ts for why not `jasmine.SpyObj`.
   let zonesApiSpy: {
-    apiZonesIdGet: jasmine.Spy;
-    apiZonesPost: jasmine.Spy;
-    apiZonesIdPut: jasmine.Spy;
-    apiZonesGet: jasmine.Spy;
-    apiZonesIdCatalogMembersGet: jasmine.Spy;
-    apiZonesIdCatalogMembershipPost: jasmine.Spy;
-    apiZonesIdCatalogMembershipDelete: jasmine.Spy;
-    apiZonesIdReconcileCaaPost: jasmine.Spy;
-    apiZonesIdReconcilePtrPost: jasmine.Spy;
+    apiZonesIdGet: Mock;
+    apiZonesPost: Mock;
+    apiZonesIdPut: Mock;
+    apiZonesGet: Mock;
+    apiZonesIdCatalogMembersGet: Mock;
+    apiZonesIdCatalogMembershipPost: Mock;
+    apiZonesIdCatalogMembershipDelete: Mock;
+    apiZonesIdReconcileCaaPost: Mock;
+    apiZonesIdReconcilePtrPost: Mock;
   };
-  let tsigKeysApiSpy: { apiTsigKeysGet: jasmine.Spy };
-  let cloudCredentialsApiSpy: { apiCloudProviderCredentialsGet: jasmine.Spy };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
-  let navigateSpy: jasmine.Spy;
+  let tsigKeysApiSpy: { apiTsigKeysGet: Mock };
+  let cloudCredentialsApiSpy: { apiCloudProviderCredentialsGet: Mock };
+  let notificationSpy: { success: Mock; error: Mock };
+  let navigateSpy: Mock;
 
   /**
    * This helper builds fresh spies, applies `configureApis` and then creates the component.
@@ -54,36 +54,34 @@ describe('ZoneFormComponent', () => {
    * from an earlier call is discarded.
    */
   async function createComponent(zoneId: string | null, configureApis?: () => void) {
-    zonesApiSpy = jasmine.createSpyObj('ZonesService', [
-      'apiZonesIdGet',
-      'apiZonesPost',
-      'apiZonesIdPut',
-      'apiZonesGet',
-      'apiZonesIdCatalogMembersGet',
-      'apiZonesIdCatalogMembershipPost',
-      'apiZonesIdCatalogMembershipDelete',
-      'apiZonesIdReconcileCaaPost',
-      'apiZonesIdReconcilePtrPost',
-    ]);
-    tsigKeysApiSpy = jasmine.createSpyObj('TsigKeysService', ['apiTsigKeysGet']);
-    cloudCredentialsApiSpy = jasmine.createSpyObj('CloudProviderCredentialsService', [
-      'apiCloudProviderCredentialsGet',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    zonesApiSpy = {
+      apiZonesIdGet: vi.fn(),
+      apiZonesPost: vi.fn(),
+      apiZonesIdPut: vi.fn(),
+      apiZonesGet: vi.fn(),
+      apiZonesIdCatalogMembersGet: vi.fn(),
+      apiZonesIdCatalogMembershipPost: vi.fn(),
+      apiZonesIdCatalogMembershipDelete: vi.fn(),
+      apiZonesIdReconcileCaaPost: vi.fn(),
+      apiZonesIdReconcilePtrPost: vi.fn(),
+    };
+    tsigKeysApiSpy = { apiTsigKeysGet: vi.fn() };
+    cloudCredentialsApiSpy = { apiCloudProviderCredentialsGet: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
     // Empty picker lists by default; tests that need options set them in configureApis.
-    tsigKeysApiSpy.apiTsigKeysGet.and.returnValue(
+    tsigKeysApiSpy.apiTsigKeysGet.mockReturnValue(
       of({ items: [], skip: 0, take: 500, totalCount: 0 }),
     );
-    cloudCredentialsApiSpy.apiCloudProviderCredentialsGet.and.returnValue(
+    cloudCredentialsApiSpy.apiCloudProviderCredentialsGet.mockReturnValue(
       of({ items: [], skip: 0, take: 500, totalCount: 0 }),
     );
     // Empty catalog data by default; tests that need catalogs or members set them in
     // configureApis.
-    zonesApiSpy.apiZonesGet.and.returnValue(of({ items: [], skip: 0, take: 500, totalCount: 0 }));
-    zonesApiSpy.apiZonesIdCatalogMembersGet.and.returnValue(of({ memberZoneNames: [] }));
-    zonesApiSpy.apiZonesIdCatalogMembershipPost.and.returnValue(of({}));
-    zonesApiSpy.apiZonesIdCatalogMembershipDelete.and.returnValue(of({}));
+    zonesApiSpy.apiZonesGet.mockReturnValue(of({ items: [], skip: 0, take: 500, totalCount: 0 }));
+    zonesApiSpy.apiZonesIdCatalogMembersGet.mockReturnValue(of({ memberZoneNames: [] }));
+    zonesApiSpy.apiZonesIdCatalogMembershipPost.mockReturnValue(of({}));
+    zonesApiSpy.apiZonesIdCatalogMembershipDelete.mockReturnValue(of({}));
 
     configureApis?.();
 
@@ -104,9 +102,9 @@ describe('ZoneFormComponent', () => {
       ],
     }).compileComponents();
 
-    navigateSpy = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
-    spyOn(TestBed.inject(AuthService), 'hasPermission').and.callFake(
+    vi.spyOn(TestBed.inject(AuthService), 'hasPermission').mockImplementation(
       (permission: string) => !deniedPermissions.includes(permission),
     );
     const fixture = TestBed.createComponent(ZoneFormComponent);
@@ -120,16 +118,16 @@ describe('ZoneFormComponent', () => {
     const fixture = await createComponent(null);
 
     fixture.componentInstance.form.controls.nsec3Iterations.setValue(151);
-    expect(fixture.componentInstance.form.controls.nsec3Iterations.hasError('max')).toBeTrue();
+    expect(fixture.componentInstance.form.controls.nsec3Iterations.hasError('max')).toBe(true);
 
     fixture.componentInstance.form.controls.nsec3Iterations.setValue(150);
-    expect(fixture.componentInstance.form.controls.nsec3Iterations.hasError('max')).toBeFalse();
+    expect(fixture.componentInstance.form.controls.nsec3Iterations.hasError('max')).toBe(false);
   });
 
   it('sends the secure update rules and age intervals for a new zone', async () => {
     const fixture = await createComponent(null);
     const element: HTMLElement = fixture.nativeElement;
-    zonesApiSpy.apiZonesPost.and.returnValue(of({ id: 'new-zone' }));
+    zonesApiSpy.apiZonesPost.mockReturnValue(of({ id: 'new-zone' }));
     fixture.componentInstance.form.controls.name.setValue('example.test');
 
     const toggle = (id: string) => element.querySelector<HTMLInputElement>(`#${id}`)?.click();
@@ -149,7 +147,7 @@ describe('ZoneFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(zonesApiSpy.apiZonesPost).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({
+      body: expect.objectContaining({
         gssUpdateEnabled: true,
         gssUpdatePrincipals: ['*@EXAMPLE.TEST', ' DC1@EXAMPLE.TEST '],
         gssUpdateProxyPrincipals: ['DNS/dhcp.example.test@EXAMPLE.TEST'],
@@ -172,17 +170,17 @@ describe('ZoneFormComponent', () => {
       agingRefreshInterval: '00:20:00.5000000',
     };
     const fixture = await createComponent('zone-1', () => {
-      zonesApiSpy.apiZonesIdGet.and.returnValue(
+      zonesApiSpy.apiZonesIdGet.mockReturnValue(
         of({ ...settings, name: 'example.test', type: ZoneTypeEnum.Primary }),
       );
     });
-    zonesApiSpy.apiZonesIdPut.and.returnValue(of(undefined));
+    zonesApiSpy.apiZonesIdPut.mockReturnValue(of(undefined));
     fixture.componentInstance.form.controls.comments.setValue('Edited');
     await fixture.componentInstance.save();
 
     expect(zonesApiSpy.apiZonesIdPut).toHaveBeenCalledWith({
       id: 'zone-1',
-      body: jasmine.objectContaining(settings),
+      body: expect.objectContaining(settings),
     });
   });
 
@@ -190,11 +188,11 @@ describe('ZoneFormComponent', () => {
     it(`${mode} mode ignores hidden aging controls and restores validation on return to Primary`, async () => {
       const zoneId = mode === 'edit' ? 'zone-1' : null;
       const fixture = await createComponent(zoneId, () => {
-        zonesApiSpy.apiZonesIdGet.and.returnValue(
+        zonesApiSpy.apiZonesIdGet.mockReturnValue(
           of({ name: 'example.test', type: ZoneTypeEnum.Primary, gssUpdateEnabled: true }),
         );
-        zonesApiSpy.apiZonesPost.and.returnValue(of({ id: 'zone-1' }));
-        zonesApiSpy.apiZonesIdPut.and.returnValue(of(undefined));
+        zonesApiSpy.apiZonesPost.mockReturnValue(of({ id: 'zone-1' }));
+        zonesApiSpy.apiZonesIdPut.mockReturnValue(of(undefined));
       });
       const { form } = fixture.componentInstance;
       form.patchValue({
@@ -203,20 +201,20 @@ describe('ZoneFormComponent', () => {
         agingNoRefreshInterval: '',
         agingRefreshInterval: '3651.00:00:00',
       });
-      expect(form.invalid).toBeTrue();
+      expect(form.invalid).toBe(true);
 
       form.controls.type.setValue(ZoneTypeEnum.Secondary);
-      expect(form.valid).toBeTrue();
+      expect(form.valid).toBe(true);
       form.controls.type.setValue(ZoneTypeEnum.Primary);
       expect(form.controls.agingNoRefreshInterval.value).toBe('');
-      expect(form.invalid).toBeTrue();
+      expect(form.invalid).toBe(true);
 
       form.controls.type.setValue(ZoneTypeEnum.Secondary);
       await fixture.componentInstance.save();
       const write = mode === 'edit' ? zonesApiSpy.apiZonesIdPut : zonesApiSpy.apiZonesPost;
       expect(write).toHaveBeenCalledTimes(1);
-      const request = write.calls.mostRecent()?.args[0].body;
-      expect(request).toEqual(jasmine.objectContaining({ type: ZoneTypeEnum.Secondary }));
+      const request = write.mock.lastCall?.[0].body;
+      expect(request).toEqual(expect.objectContaining({ type: ZoneTypeEnum.Secondary }));
       for (const field of [
         'gssUpdateEnabled',
         'gssUpdatePrincipals',
@@ -239,7 +237,7 @@ describe('ZoneFormComponent', () => {
 
   it('edit mode: a zone loaded without an NSEC3 iteration count shows 0', async () => {
     const fixture = await createComponent('zone-1', () => {
-      zonesApiSpy.apiZonesIdGet.and.returnValue(
+      zonesApiSpy.apiZonesIdGet.mockReturnValue(
         of({
           id: 'zone-1',
           name: 'example.com',
@@ -258,9 +256,9 @@ describe('ZoneFormComponent', () => {
     const fixture = await createComponent(null);
 
     fixture.componentInstance.form.controls.cloudSyncIntervalText.setValue('1.00:05:00');
-    expect(
-      fixture.componentInstance.form.controls.cloudSyncIntervalText.hasError('pattern'),
-    ).toBeFalse();
+    expect(fixture.componentInstance.form.controls.cloudSyncIntervalText.hasError('pattern')).toBe(
+      false,
+    );
   });
 
   it('names both interval forms in the sync interval label and in its error', async () => {
@@ -294,7 +292,7 @@ describe('ZoneFormComponent', () => {
   it('create mode: defaults to type Primary, with no owning zone to load', async () => {
     const fixture = await createComponent(null);
 
-    expect(fixture.componentInstance.isEditMode).toBeFalse();
+    expect(fixture.componentInstance.isEditMode).toBe(false);
     expect(fixture.componentInstance.selectedType()).toBe(ZoneTypeEnum.Primary);
     expect(zonesApiSpy.apiZonesIdGet).not.toHaveBeenCalled();
   });
@@ -302,15 +300,15 @@ describe('ZoneFormComponent', () => {
   it('showTransferSection() is true only for a transfer-in zone type', async () => {
     const fixture = await createComponent(null);
 
-    expect(fixture.componentInstance.showTransferSection()).toBeFalse();
+    expect(fixture.componentInstance.showTransferSection()).toBe(false);
     fixture.componentInstance.form.controls.type.setValue(ZoneTypeEnum.Secondary);
-    expect(fixture.componentInstance.showTransferSection()).toBeTrue();
-    expect(fixture.componentInstance.showOriginationSections()).toBeFalse();
+    expect(fixture.componentInstance.showTransferSection()).toBe(true);
+    expect(fixture.componentInstance.showOriginationSections()).toBe(false);
   });
 
   it('edit mode: loads the existing zone and populates every field, including array fields as newline text', async () => {
     const fixture = await createComponent('zone-1', () => {
-      zonesApiSpy.apiZonesIdGet.and.returnValue(
+      zonesApiSpy.apiZonesIdGet.mockReturnValue(
         of({
           id: 'zone-1',
           name: 'example.com',
@@ -328,7 +326,7 @@ describe('ZoneFormComponent', () => {
       );
     });
 
-    expect(fixture.componentInstance.isEditMode).toBeTrue();
+    expect(fixture.componentInstance.isEditMode).toBe(true);
     expect(fixture.componentInstance.selectedType()).toBe(ZoneTypeEnum.Secondary);
     expect(fixture.componentInstance.form.controls.primaryServerAddressesText.value).toBe(
       '192.0.2.1\n192.0.2.2',
@@ -337,7 +335,7 @@ describe('ZoneFormComponent', () => {
 
   it('edit mode: shows the default algorithm for a zone stored with one the server no longer signs with', async () => {
     const fixture = await createComponent('zone-1', () => {
-      zonesApiSpy.apiZonesIdGet.and.returnValue(
+      zonesApiSpy.apiZonesIdGet.mockReturnValue(
         of({
           id: 'zone-1',
           name: 'example.com',
@@ -363,14 +361,14 @@ describe('ZoneFormComponent', () => {
 
   it("save() in create mode POSTs the built request and navigates to the new zone's own records", async () => {
     const fixture = await createComponent(null, () => {
-      zonesApiSpy.apiZonesPost.and.returnValue(of({ id: 'new-zone', name: 'example.com' }));
+      zonesApiSpy.apiZonesPost.mockReturnValue(of({ id: 'new-zone', name: 'example.com' }));
     });
 
     fixture.componentInstance.form.patchValue({ name: 'example.com' });
     await fixture.componentInstance.save();
 
     expect(zonesApiSpy.apiZonesPost).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({
+      body: expect.objectContaining({
         name: 'example.com',
         type: ZoneTypeEnum.Primary,
       }),
@@ -380,7 +378,7 @@ describe('ZoneFormComponent', () => {
 
   it('save() splits a multi-line address textarea into a trimmed array, dropping blank lines', async () => {
     const fixture = await createComponent(null, () => {
-      zonesApiSpy.apiZonesPost.and.returnValue(of({ id: 'new-zone' }));
+      zonesApiSpy.apiZonesPost.mockReturnValue(of({ id: 'new-zone' }));
     });
 
     fixture.componentInstance.form.patchValue({
@@ -391,7 +389,7 @@ describe('ZoneFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(zonesApiSpy.apiZonesPost).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({
+      body: expect.objectContaining({
         primaryServerAddresses: ['192.0.2.1', '192.0.2.2'],
       }),
     });
@@ -399,7 +397,7 @@ describe('ZoneFormComponent', () => {
 
   it('forwarder zone: the validate-DNSSEC switch is shown, off by default, and submitted', async () => {
     const fixture = await createComponent(null, () => {
-      zonesApiSpy.apiZonesPost.and.returnValue(of({ id: 'new-zone' }));
+      zonesApiSpy.apiZonesPost.mockReturnValue(of({ id: 'new-zone' }));
     });
     const component = fixture.componentInstance;
     const element: HTMLElement = fixture.nativeElement;
@@ -415,29 +413,29 @@ describe('ZoneFormComponent', () => {
 
     const checkbox: HTMLInputElement | null = element.querySelector('#zone-validate-dnssec');
     expect(checkbox).not.toBeNull();
-    expect(checkbox?.checked).toBeFalse();
+    expect(checkbox?.checked).toBe(false);
     expect(element.querySelector('#zone-validate-dnssec-hint')?.textContent).toContain(
       'Insecure domains',
     );
 
     await component.save();
     expect(zonesApiSpy.apiZonesPost).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({ validateDnssec: false }),
+      body: expect.objectContaining({ validateDnssec: false }),
     });
 
     checkbox?.click();
     fixture.detectChanges();
-    expect(component.form.controls.validateDnssec.value).toBeTrue();
+    expect(component.form.controls.validateDnssec.value).toBe(true);
 
     await component.save();
     expect(zonesApiSpy.apiZonesPost).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({ validateDnssec: true }),
+      body: expect.objectContaining({ validateDnssec: true }),
     });
   });
 
   it('forwarder zone: edit mode loads the switch and keeps it on a PUT', async () => {
     const fixture = await createComponent('zone-1', () => {
-      zonesApiSpy.apiZonesIdGet.and.returnValue(
+      zonesApiSpy.apiZonesIdGet.mockReturnValue(
         of({
           id: 'zone-1',
           name: 'signed.example',
@@ -447,49 +445,49 @@ describe('ZoneFormComponent', () => {
           cloudSyncInterval: '00:05:00',
         }),
       );
-      zonesApiSpy.apiZonesIdPut.and.returnValue(of(undefined));
+      zonesApiSpy.apiZonesIdPut.mockReturnValue(of(undefined));
     });
 
-    expect(fixture.componentInstance.form.controls.validateDnssec.value).toBeTrue();
+    expect(fixture.componentInstance.form.controls.validateDnssec.value).toBe(true);
 
     await fixture.componentInstance.save();
 
     expect(zonesApiSpy.apiZonesIdPut).toHaveBeenCalledWith({
       id: 'zone-1',
-      body: jasmine.objectContaining({ validateDnssec: true }),
+      body: expect.objectContaining({ validateDnssec: true }),
     });
   });
 
   it('forwarder zone: a zone without the field loads with the switch off', async () => {
     const fixture = await createComponent('zone-1', () => {
-      zonesApiSpy.apiZonesIdGet.and.returnValue(
+      zonesApiSpy.apiZonesIdGet.mockReturnValue(
         of({ id: 'zone-1', name: 'old.example', type: ZoneTypeEnum.Forwarder }),
       );
     });
 
-    expect(fixture.componentInstance.form.controls.validateDnssec.value).toBeFalse();
+    expect(fixture.componentInstance.form.controls.validateDnssec.value).toBe(false);
   });
 
   it('save() in edit mode PUTs the built request and navigates back to the zone list', async () => {
     const fixture = await createComponent('zone-1', () => {
-      zonesApiSpy.apiZonesIdGet.and.returnValue(
+      zonesApiSpy.apiZonesIdGet.mockReturnValue(
         of({ id: 'zone-1', name: 'example.com', type: ZoneTypeEnum.Primary }),
       );
-      zonesApiSpy.apiZonesIdPut.and.returnValue(of(undefined));
+      zonesApiSpy.apiZonesIdPut.mockReturnValue(of(undefined));
     });
 
     await fixture.componentInstance.save();
 
     expect(zonesApiSpy.apiZonesIdPut).toHaveBeenCalledWith({
       id: 'zone-1',
-      body: jasmine.objectContaining({ name: 'example.com' }),
+      body: expect.objectContaining({ name: 'example.com' }),
     });
     expect(navigateSpy).toHaveBeenCalledWith(['/zones']);
   });
 
   it('shows an error message and does not navigate when saving fails', async () => {
     const fixture = await createComponent(null, () => {
-      zonesApiSpy.apiZonesPost.and.returnValue(
+      zonesApiSpy.apiZonesPost.mockReturnValue(
         throwError(
           () =>
             new HttpErrorResponse({
@@ -520,7 +518,7 @@ describe('ZoneFormComponent', () => {
 
   it('TSIG key dropdown: loads the live key list and offers it as select options', async () => {
     const fixture = await createComponent(null, () => {
-      tsigKeysApiSpy.apiTsigKeysGet.and.returnValue(
+      tsigKeysApiSpy.apiTsigKeysGet.mockReturnValue(
         of({
           items: [
             { id: 'key-1', name: 'transfer-key' },
@@ -542,7 +540,7 @@ describe('ZoneFormComponent', () => {
 
   it('TSIG key dropdown: leaves cluster keys out of the options', async () => {
     const fixture = await createComponent(null, () => {
-      tsigKeysApiSpy.apiTsigKeysGet.and.returnValue(
+      tsigKeysApiSpy.apiTsigKeysGet.mockReturnValue(
         of({
           items: [
             { id: 'key-1', name: 'transfer-key', isClusterKey: false },
@@ -560,7 +558,7 @@ describe('ZoneFormComponent', () => {
 
   it('TSIG key dropdown: selecting a known key writes its name into tsigKeyName and hides the custom field', async () => {
     const fixture = await createComponent(null, () => {
-      tsigKeysApiSpy.apiTsigKeysGet.and.returnValue(
+      tsigKeysApiSpy.apiTsigKeysGet.mockReturnValue(
         of({
           items: [{ id: 'key-1', name: 'transfer-key' }],
           skip: 0,
@@ -573,7 +571,7 @@ describe('ZoneFormComponent', () => {
     fixture.componentInstance.form.controls.tsigKeySelection.setValue('transfer-key');
 
     expect(fixture.componentInstance.form.controls.tsigKeyName.value).toBe('transfer-key');
-    expect(fixture.componentInstance.showCustomTsigKeyField()).toBeFalse();
+    expect(fixture.componentInstance.showCustomTsigKeyField()).toBe(false);
   });
 
   it('TSIG key dropdown: selecting "enter a custom name" reveals the free-text field without clobbering it', async () => {
@@ -584,13 +582,13 @@ describe('ZoneFormComponent', () => {
     );
     fixture.componentInstance.form.controls.tsigKeyName.setValue('not-yet-created-key');
 
-    expect(fixture.componentInstance.showCustomTsigKeyField()).toBeTrue();
+    expect(fixture.componentInstance.showCustomTsigKeyField()).toBe(true);
     expect(fixture.componentInstance.form.controls.tsigKeyName.value).toBe('not-yet-created-key');
   });
 
   it('TSIG key dropdown: edit mode selects the matching key from the list when the zone already references one', async () => {
     const fixture = await createComponent('zone-1', () => {
-      tsigKeysApiSpy.apiTsigKeysGet.and.returnValue(
+      tsigKeysApiSpy.apiTsigKeysGet.mockReturnValue(
         of({
           items: [{ id: 'key-1', name: 'transfer-key' }],
           skip: 0,
@@ -598,7 +596,7 @@ describe('ZoneFormComponent', () => {
           totalCount: 1,
         }),
       );
-      zonesApiSpy.apiZonesIdGet.and.returnValue(
+      zonesApiSpy.apiZonesIdGet.mockReturnValue(
         of({
           id: 'zone-1',
           name: 'example.com',
@@ -609,13 +607,13 @@ describe('ZoneFormComponent', () => {
     });
 
     expect(fixture.componentInstance.form.controls.tsigKeySelection.value).toBe('transfer-key');
-    expect(fixture.componentInstance.showCustomTsigKeyField()).toBeFalse();
+    expect(fixture.componentInstance.showCustomTsigKeyField()).toBe(false);
   });
 
   it('still loads the zone without tsigkeys:read or cloudprovidercredentials:read, skipping both lists', async () => {
     deniedPermissions = ['tsigkeys:read', 'cloudprovidercredentials:read'];
     const fixture = await createComponent('zone-1', () => {
-      zonesApiSpy.apiZonesIdGet.and.returnValue(
+      zonesApiSpy.apiZonesIdGet.mockReturnValue(
         of({
           id: 'zone-1',
           name: 'example.com',
@@ -629,32 +627,32 @@ describe('ZoneFormComponent', () => {
     expect(cloudCredentialsApiSpy.apiCloudProviderCredentialsGet).not.toHaveBeenCalled();
     expect(fixture.componentInstance.errorMessage()).toBeNull();
     expect(fixture.componentInstance.form.controls.name.value).toBe('example.com');
-    expect(fixture.componentInstance.tsigKeysUnavailable()).toBeTrue();
-    expect(fixture.componentInstance.cloudCredentialsUnavailable()).toBeTrue();
+    expect(fixture.componentInstance.tsigKeysUnavailable()).toBe(true);
+    expect(fixture.componentInstance.cloudCredentialsUnavailable()).toBe(true);
     // The existing key is kept through the picker's custom-name entry.
     expect(fixture.componentInstance.form.controls.tsigKeyName.value).toBe('transfer-key');
-    expect(fixture.componentInstance.showCustomTsigKeyField()).toBeTrue();
+    expect(fixture.componentInstance.showCustomTsigKeyField()).toBe(true);
   });
 
   it('still loads the zone when the TSIG key list request itself fails', async () => {
     const fixture = await createComponent('zone-1', () => {
-      tsigKeysApiSpy.apiTsigKeysGet.and.returnValue(throwError(() => new Error('forbidden')));
-      zonesApiSpy.apiZonesIdGet.and.returnValue(
+      tsigKeysApiSpy.apiTsigKeysGet.mockReturnValue(throwError(() => new Error('forbidden')));
+      zonesApiSpy.apiZonesIdGet.mockReturnValue(
         of({ id: 'zone-1', name: 'example.com', type: ZoneTypeEnum.Primary }),
       );
     });
 
     expect(fixture.componentInstance.errorMessage()).toBeNull();
-    expect(fixture.componentInstance.tsigKeysUnavailable()).toBeTrue();
-    expect(fixture.componentInstance.cloudCredentialsUnavailable()).toBeFalse();
+    expect(fixture.componentInstance.tsigKeysUnavailable()).toBe(true);
+    expect(fixture.componentInstance.cloudCredentialsUnavailable()).toBe(false);
   });
 
   it('TSIG key dropdown: edit mode falls back to the custom field when the zone references a key not in the visible list', async () => {
     const fixture = await createComponent('zone-1', () => {
-      tsigKeysApiSpy.apiTsigKeysGet.and.returnValue(
+      tsigKeysApiSpy.apiTsigKeysGet.mockReturnValue(
         of({ items: [], skip: 0, take: 500, totalCount: 0 }),
       );
-      zonesApiSpy.apiZonesIdGet.and.returnValue(
+      zonesApiSpy.apiZonesIdGet.mockReturnValue(
         of({
           id: 'zone-1',
           name: 'example.com',
@@ -664,13 +662,13 @@ describe('ZoneFormComponent', () => {
       );
     });
 
-    expect(fixture.componentInstance.showCustomTsigKeyField()).toBeTrue();
+    expect(fixture.componentInstance.showCustomTsigKeyField()).toBe(true);
     expect(fixture.componentInstance.form.controls.tsigKeyName.value).toBe('deleted-key');
   });
 
   it('save() submits the selected known TSIG key name', async () => {
     const fixture = await createComponent(null, () => {
-      tsigKeysApiSpy.apiTsigKeysGet.and.returnValue(
+      tsigKeysApiSpy.apiTsigKeysGet.mockReturnValue(
         of({
           items: [{ id: 'key-1', name: 'transfer-key' }],
           skip: 0,
@@ -678,7 +676,7 @@ describe('ZoneFormComponent', () => {
           totalCount: 1,
         }),
       );
-      zonesApiSpy.apiZonesPost.and.returnValue(of({ id: 'new-zone' }));
+      zonesApiSpy.apiZonesPost.mockReturnValue(of({ id: 'new-zone' }));
     });
 
     fixture.componentInstance.form.patchValue({ name: 'example.com' });
@@ -686,13 +684,13 @@ describe('ZoneFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(zonesApiSpy.apiZonesPost).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({ tsigKeyName: 'transfer-key' }),
+      body: expect.objectContaining({ tsigKeyName: 'transfer-key' }),
     });
   });
 
   it('key lists: ticking keys is submitted as updateTsigKeyNames and transferTsigKeyNames', async () => {
     const fixture = await createComponent(null, () => {
-      tsigKeysApiSpy.apiTsigKeysGet.and.returnValue(
+      tsigKeysApiSpy.apiTsigKeysGet.mockReturnValue(
         of({
           items: [
             { id: 'key-1', name: 'update-key' },
@@ -703,7 +701,7 @@ describe('ZoneFormComponent', () => {
           totalCount: 2,
         }),
       );
-      zonesApiSpy.apiZonesPost.and.returnValue(of({ id: 'new-zone' }));
+      zonesApiSpy.apiZonesPost.mockReturnValue(of({ id: 'new-zone' }));
     });
 
     fixture.componentInstance.form.patchValue({ name: 'example.com' });
@@ -714,7 +712,7 @@ describe('ZoneFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(zonesApiSpy.apiZonesPost).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({
+      body: expect.objectContaining({
         updateTsigKeyNames: ['update-key'],
         transferTsigKeyNames: ['transfer-key'],
       }),
@@ -723,10 +721,10 @@ describe('ZoneFormComponent', () => {
 
   it('key lists: edit mode loads the bound names and keeps one the session cannot list', async () => {
     const fixture = await createComponent('zone-1', () => {
-      tsigKeysApiSpy.apiTsigKeysGet.and.returnValue(
+      tsigKeysApiSpy.apiTsigKeysGet.mockReturnValue(
         of({ items: [{ id: 'key-1', name: 'listed-key' }], skip: 0, take: 500, totalCount: 1 }),
       );
-      zonesApiSpy.apiZonesIdGet.and.returnValue(
+      zonesApiSpy.apiZonesIdGet.mockReturnValue(
         of({
           id: 'zone-1',
           name: 'example.com',
@@ -739,7 +737,7 @@ describe('ZoneFormComponent', () => {
           cloudSyncInterval: '00:05:00',
         }),
       );
-      zonesApiSpy.apiZonesIdPut.and.returnValue(of(undefined));
+      zonesApiSpy.apiZonesIdPut.mockReturnValue(of(undefined));
     });
 
     expect(fixture.componentInstance.updateKeyNames()).toEqual(['listed-key']);
@@ -751,7 +749,7 @@ describe('ZoneFormComponent', () => {
 
     expect(zonesApiSpy.apiZonesIdPut).toHaveBeenCalledWith({
       id: 'zone-1',
-      body: jasmine.objectContaining({
+      body: expect.objectContaining({
         updateTsigKeyNames: ['listed-key'],
         transferTsigKeyNames: ['hidden-key'],
       }),
@@ -760,7 +758,7 @@ describe('ZoneFormComponent', () => {
 
   it('save() submits a custom-entered TSIG key name', async () => {
     const fixture = await createComponent(null, () => {
-      zonesApiSpy.apiZonesPost.and.returnValue(of({ id: 'new-zone' }));
+      zonesApiSpy.apiZonesPost.mockReturnValue(of({ id: 'new-zone' }));
     });
 
     fixture.componentInstance.form.patchValue({ name: 'example.com' });
@@ -771,13 +769,13 @@ describe('ZoneFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(zonesApiSpy.apiZonesPost).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({ tsigKeyName: 'not-yet-created-key' }),
+      body: expect.objectContaining({ tsigKeyName: 'not-yet-created-key' }),
     });
   });
 
   it('cloud provider credential dropdown: loads the live credential list and offers it as select options', async () => {
     const fixture = await createComponent(null, () => {
-      cloudCredentialsApiSpy.apiCloudProviderCredentialsGet.and.returnValue(
+      cloudCredentialsApiSpy.apiCloudProviderCredentialsGet.mockReturnValue(
         of({
           items: [
             { id: 'cred-1', name: 'Cloudflare prod' },
@@ -801,7 +799,7 @@ describe('ZoneFormComponent', () => {
 
   it('cloud provider credential dropdown: selecting a known credential writes its ID into cloudProviderCredentialId and hides the custom field', async () => {
     const fixture = await createComponent(null, () => {
-      cloudCredentialsApiSpy.apiCloudProviderCredentialsGet.and.returnValue(
+      cloudCredentialsApiSpy.apiCloudProviderCredentialsGet.mockReturnValue(
         of({
           items: [{ id: 'cred-1', name: 'Cloudflare prod' }],
           skip: 0,
@@ -814,7 +812,7 @@ describe('ZoneFormComponent', () => {
     fixture.componentInstance.form.controls.cloudProviderCredentialSelection.setValue('cred-1');
 
     expect(fixture.componentInstance.form.controls.cloudProviderCredentialId.value).toBe('cred-1');
-    expect(fixture.componentInstance.showCustomCloudCredentialField()).toBeFalse();
+    expect(fixture.componentInstance.showCustomCloudCredentialField()).toBe(false);
   });
 
   it('cloud provider credential dropdown: selecting "enter a custom ID" reveals the free-text field without clobbering it', async () => {
@@ -827,7 +825,7 @@ describe('ZoneFormComponent', () => {
       'not-yet-created-cred',
     );
 
-    expect(fixture.componentInstance.showCustomCloudCredentialField()).toBeTrue();
+    expect(fixture.componentInstance.showCustomCloudCredentialField()).toBe(true);
     expect(fixture.componentInstance.form.controls.cloudProviderCredentialId.value).toBe(
       'not-yet-created-cred',
     );
@@ -835,7 +833,7 @@ describe('ZoneFormComponent', () => {
 
   it('cloud provider credential dropdown: edit mode selects the matching credential from the list when the zone already references one', async () => {
     const fixture = await createComponent('zone-1', () => {
-      cloudCredentialsApiSpy.apiCloudProviderCredentialsGet.and.returnValue(
+      cloudCredentialsApiSpy.apiCloudProviderCredentialsGet.mockReturnValue(
         of({
           items: [{ id: 'cred-1', name: 'Cloudflare prod' }],
           skip: 0,
@@ -843,7 +841,7 @@ describe('ZoneFormComponent', () => {
           totalCount: 1,
         }),
       );
-      zonesApiSpy.apiZonesIdGet.and.returnValue(
+      zonesApiSpy.apiZonesIdGet.mockReturnValue(
         of({
           id: 'zone-1',
           name: 'example.com',
@@ -856,15 +854,15 @@ describe('ZoneFormComponent', () => {
     expect(fixture.componentInstance.form.controls.cloudProviderCredentialSelection.value).toBe(
       'cred-1',
     );
-    expect(fixture.componentInstance.showCustomCloudCredentialField()).toBeFalse();
+    expect(fixture.componentInstance.showCustomCloudCredentialField()).toBe(false);
   });
 
   it('cloud provider credential dropdown: edit mode falls back to the custom field when the zone references a credential not in the visible list', async () => {
     const fixture = await createComponent('zone-1', () => {
-      cloudCredentialsApiSpy.apiCloudProviderCredentialsGet.and.returnValue(
+      cloudCredentialsApiSpy.apiCloudProviderCredentialsGet.mockReturnValue(
         of({ items: [], skip: 0, take: 500, totalCount: 0 }),
       );
-      zonesApiSpy.apiZonesIdGet.and.returnValue(
+      zonesApiSpy.apiZonesIdGet.mockReturnValue(
         of({
           id: 'zone-1',
           name: 'example.com',
@@ -874,7 +872,7 @@ describe('ZoneFormComponent', () => {
       );
     });
 
-    expect(fixture.componentInstance.showCustomCloudCredentialField()).toBeTrue();
+    expect(fixture.componentInstance.showCustomCloudCredentialField()).toBe(true);
     expect(fixture.componentInstance.form.controls.cloudProviderCredentialId.value).toBe(
       'deleted-cred',
     );
@@ -882,7 +880,7 @@ describe('ZoneFormComponent', () => {
 
   it('save() submits the selected known cloud provider credential ID', async () => {
     const fixture = await createComponent(null, () => {
-      cloudCredentialsApiSpy.apiCloudProviderCredentialsGet.and.returnValue(
+      cloudCredentialsApiSpy.apiCloudProviderCredentialsGet.mockReturnValue(
         of({
           items: [{ id: 'cred-1', name: 'Cloudflare prod' }],
           skip: 0,
@@ -890,7 +888,7 @@ describe('ZoneFormComponent', () => {
           totalCount: 1,
         }),
       );
-      zonesApiSpy.apiZonesPost.and.returnValue(of({ id: 'new-zone' }));
+      zonesApiSpy.apiZonesPost.mockReturnValue(of({ id: 'new-zone' }));
     });
 
     fixture.componentInstance.form.patchValue({ name: 'example.com' });
@@ -898,13 +896,13 @@ describe('ZoneFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(zonesApiSpy.apiZonesPost).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({ cloudProviderCredentialId: 'cred-1' }),
+      body: expect.objectContaining({ cloudProviderCredentialId: 'cred-1' }),
     });
   });
 
   it('save() submits a custom-entered cloud provider credential ID', async () => {
     const fixture = await createComponent(null, () => {
-      zonesApiSpy.apiZonesPost.and.returnValue(of({ id: 'new-zone' }));
+      zonesApiSpy.apiZonesPost.mockReturnValue(of({ id: 'new-zone' }));
     });
 
     fixture.componentInstance.form.patchValue({ name: 'example.com' });
@@ -917,7 +915,7 @@ describe('ZoneFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(zonesApiSpy.apiZonesPost).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({
+      body: expect.objectContaining({
         cloudProviderCredentialId: 'not-yet-created-cred',
       }),
     });
@@ -926,15 +924,15 @@ describe('ZoneFormComponent', () => {
   it('showCatalogMembershipSection() is false in create mode, even for a locally-originated type', async () => {
     const fixture = await createComponent(null);
 
-    expect(fixture.componentInstance.showCatalogMembershipSection()).toBeFalse();
+    expect(fixture.componentInstance.showCatalogMembershipSection()).toBe(false);
   });
 
   it('showCatalogMembershipSection() is true in edit mode for a Primary zone, and loads the live Catalog zone list', async () => {
     const fixture = await createComponent('zone-1', () => {
-      zonesApiSpy.apiZonesIdGet.and.returnValue(
+      zonesApiSpy.apiZonesIdGet.mockReturnValue(
         of({ id: 'zone-1', name: 'example.com', type: ZoneTypeEnum.Primary }),
       );
-      zonesApiSpy.apiZonesGet.and.returnValue(
+      zonesApiSpy.apiZonesGet.mockReturnValue(
         of({
           items: [
             { id: 'catalog-1', name: 'catalog.invalid', type: ZoneTypeEnum.Catalog },
@@ -947,8 +945,8 @@ describe('ZoneFormComponent', () => {
       );
     });
 
-    expect(fixture.componentInstance.showCatalogMembershipSection()).toBeTrue();
-    expect(fixture.componentInstance.showCatalogMembersListSection()).toBeFalse();
+    expect(fixture.componentInstance.showCatalogMembershipSection()).toBe(true);
+    expect(fixture.componentInstance.showCatalogMembersListSection()).toBe(false);
     // Only the Catalog zone is offered, not the Secondary zone in the same response.
     expect(fixture.componentInstance.catalogOptions().map((zone) => zone.id)).toEqual([
       'catalog-1',
@@ -958,7 +956,7 @@ describe('ZoneFormComponent', () => {
 
   it('edit mode: an already-joined Primary zone shows its own current catalog membership', async () => {
     const fixture = await createComponent('zone-1', () => {
-      zonesApiSpy.apiZonesIdGet.and.returnValue(
+      zonesApiSpy.apiZonesIdGet.mockReturnValue(
         of({
           id: 'zone-1',
           name: 'example.com',
@@ -966,7 +964,7 @@ describe('ZoneFormComponent', () => {
           memberOfCatalogZoneId: 'catalog-1',
         }),
       );
-      zonesApiSpy.apiZonesGet.and.returnValue(
+      zonesApiSpy.apiZonesGet.mockReturnValue(
         of({
           items: [{ id: 'catalog-1', name: 'catalog.invalid', type: ZoneTypeEnum.Catalog }],
           skip: 0,
@@ -982,7 +980,7 @@ describe('ZoneFormComponent', () => {
 
   it('joinCatalog() POSTs the selected catalog and updates memberOfCatalogZoneId on success', async () => {
     const fixture = await createComponent('zone-1', () => {
-      zonesApiSpy.apiZonesIdGet.and.returnValue(
+      zonesApiSpy.apiZonesIdGet.mockReturnValue(
         of({ id: 'zone-1', name: 'example.com', type: ZoneTypeEnum.Primary }),
       );
     });
@@ -1000,10 +998,10 @@ describe('ZoneFormComponent', () => {
 
   it('joinCatalog() surfaces a failure via catalogActionError rather than throwing', async () => {
     const fixture = await createComponent('zone-1', () => {
-      zonesApiSpy.apiZonesIdGet.and.returnValue(
+      zonesApiSpy.apiZonesIdGet.mockReturnValue(
         of({ id: 'zone-1', name: 'example.com', type: ZoneTypeEnum.Primary }),
       );
-      zonesApiSpy.apiZonesIdCatalogMembershipPost.and.returnValue(
+      zonesApiSpy.apiZonesIdCatalogMembershipPost.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 400, error: 'not a catalog zone' })),
       );
     });
@@ -1017,7 +1015,7 @@ describe('ZoneFormComponent', () => {
 
   it('leaveCatalog() DELETEs the membership and clears memberOfCatalogZoneId on success', async () => {
     const fixture = await createComponent('zone-1', () => {
-      zonesApiSpy.apiZonesIdGet.and.returnValue(
+      zonesApiSpy.apiZonesIdGet.mockReturnValue(
         of({
           id: 'zone-1',
           name: 'example.com',
@@ -1038,16 +1036,16 @@ describe('ZoneFormComponent', () => {
 
   it('showCatalogMembersListSection() is true for a Catalog zone in edit mode, and loads its own member list', async () => {
     const fixture = await createComponent('catalog-1', () => {
-      zonesApiSpy.apiZonesIdGet.and.returnValue(
+      zonesApiSpy.apiZonesIdGet.mockReturnValue(
         of({ id: 'catalog-1', name: 'catalog.invalid', type: ZoneTypeEnum.Catalog }),
       );
-      zonesApiSpy.apiZonesIdCatalogMembersGet.and.returnValue(
+      zonesApiSpy.apiZonesIdCatalogMembersGet.mockReturnValue(
         of({ memberZoneNames: ['branch-office.example.com', 'example.net'] }),
       );
     });
 
-    expect(fixture.componentInstance.showCatalogMembersListSection()).toBeTrue();
-    expect(fixture.componentInstance.showCatalogMembershipSection()).toBeFalse();
+    expect(fixture.componentInstance.showCatalogMembersListSection()).toBe(true);
+    expect(fixture.componentInstance.showCatalogMembershipSection()).toBe(false);
     expect(fixture.componentInstance.catalogMembers()).toEqual([
       'branch-office.example.com',
       'example.net',
@@ -1057,25 +1055,25 @@ describe('ZoneFormComponent', () => {
 
   it('showCatalogMembersListSection() is also true for a SecondaryCatalog zone in edit mode', async () => {
     const fixture = await createComponent('catalog-2', () => {
-      zonesApiSpy.apiZonesIdGet.and.returnValue(
+      zonesApiSpy.apiZonesIdGet.mockReturnValue(
         of({ id: 'catalog-2', name: 'catalog.invalid', type: ZoneTypeEnum.SecondaryCatalog }),
       );
     });
 
-    expect(fixture.componentInstance.showCatalogMembersListSection()).toBeTrue();
+    expect(fixture.componentInstance.showCatalogMembersListSection()).toBe(true);
   });
 
   it('rejects a ptrIpv4PrefixLength value outside 24-30', async () => {
     const fixture = await createComponent(null);
 
     fixture.componentInstance.form.controls.ptrIpv4PrefixLength.setValue(31);
-    expect(fixture.componentInstance.form.controls.ptrIpv4PrefixLength.hasError('max')).toBeTrue();
+    expect(fixture.componentInstance.form.controls.ptrIpv4PrefixLength.hasError('max')).toBe(true);
 
     fixture.componentInstance.form.controls.ptrIpv4PrefixLength.setValue(23);
-    expect(fixture.componentInstance.form.controls.ptrIpv4PrefixLength.hasError('min')).toBeTrue();
+    expect(fixture.componentInstance.form.controls.ptrIpv4PrefixLength.hasError('min')).toBe(true);
 
     fixture.componentInstance.form.controls.ptrIpv4PrefixLength.setValue(26);
-    expect(fixture.componentInstance.form.controls.ptrIpv4PrefixLength.valid).toBeTrue();
+    expect(fixture.componentInstance.form.controls.ptrIpv4PrefixLength.valid).toBe(true);
   });
 
   it('rejects a ptrIpv6PrefixLength value outside 16-124 or not a multiple of 4, and shows the error', async () => {
@@ -1085,9 +1083,9 @@ describe('ZoneFormComponent', () => {
 
     for (const value of [8, 128, 18]) {
       control.setValue(value);
-      expect(control.hasError('ptrIpv6PrefixLength')).toBeTrue();
+      expect(control.hasError('ptrIpv6PrefixLength')).toBe(true);
     }
-    expect(fixture.componentInstance.form.valid).toBeFalse();
+    expect(fixture.componentInstance.form.valid).toBe(false);
 
     control.markAsTouched();
     fixture.detectChanges();
@@ -1099,9 +1097,9 @@ describe('ZoneFormComponent', () => {
     const control = fixture.componentInstance.form.controls.ptrIpv6PrefixLength;
 
     control.setValue(64);
-    expect(control.valid).toBeTrue();
+    expect(control.valid).toBe(true);
     control.setValue(null);
-    expect(control.valid).toBeTrue();
+    expect(control.valid).toBe(true);
   });
 
   it('CloudPrimary zone: shows the dynamic-update checkbox, the update keys and the cloud hint', async () => {
@@ -1129,7 +1127,7 @@ describe('ZoneFormComponent', () => {
 
   it('save() sends dynamicUpdateEnabled false for a type without dynamic updates, even when the control is ticked', async () => {
     const fixture = await createComponent(null, () => {
-      zonesApiSpy.apiZonesPost.and.returnValue(of({ id: 'new-zone' }));
+      zonesApiSpy.apiZonesPost.mockReturnValue(of({ id: 'new-zone' }));
     });
 
     fixture.componentInstance.form.patchValue({
@@ -1141,13 +1139,13 @@ describe('ZoneFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(zonesApiSpy.apiZonesPost).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({ dynamicUpdateEnabled: false }),
+      body: expect.objectContaining({ dynamicUpdateEnabled: false }),
     });
   });
 
   it('save() sends dynamicUpdateEnabled true for a CloudPrimary zone with the box ticked', async () => {
     const fixture = await createComponent(null, () => {
-      zonesApiSpy.apiZonesPost.and.returnValue(of({ id: 'new-zone' }));
+      zonesApiSpy.apiZonesPost.mockReturnValue(of({ id: 'new-zone' }));
     });
 
     fixture.componentInstance.form.patchValue({
@@ -1158,32 +1156,32 @@ describe('ZoneFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(zonesApiSpy.apiZonesPost).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({ dynamicUpdateEnabled: true }),
+      body: expect.objectContaining({ dynamicUpdateEnabled: true }),
     });
   });
 
   it('showReconcileNowSection() is false in create mode (no saved zone id to act on)', async () => {
     const fixture = await createComponent(null);
 
-    expect(fixture.componentInstance.showReconcileNowSection()).toBeFalse();
+    expect(fixture.componentInstance.showReconcileNowSection()).toBe(false);
   });
 
   it('showReconcileNowSection() is true in edit mode for an origination-eligible zone type', async () => {
     const fixture = await createComponent('zone-1', () => {
-      zonesApiSpy.apiZonesIdGet.and.returnValue(
+      zonesApiSpy.apiZonesIdGet.mockReturnValue(
         of({ id: 'zone-1', name: 'example.com', type: ZoneTypeEnum.Primary }),
       );
     });
 
-    expect(fixture.componentInstance.showReconcileNowSection()).toBeTrue();
+    expect(fixture.componentInstance.showReconcileNowSection()).toBe(true);
   });
 
   it('reconcileCaaNow() posts to the reconcile-caa endpoint and summarizes a real change', async () => {
     const fixture = await createComponent('zone-1', () => {
-      zonesApiSpy.apiZonesIdGet.and.returnValue(
+      zonesApiSpy.apiZonesIdGet.mockReturnValue(
         of({ id: 'zone-1', name: 'example.com', type: ZoneTypeEnum.Primary }),
       );
-      zonesApiSpy.apiZonesIdReconcileCaaPost.and.returnValue(
+      zonesApiSpy.apiZonesIdReconcileCaaPost.mockReturnValue(
         of({ recordsAdded: 1, recordsRemoved: 0, skipped: false, skipReason: null }),
       );
     });
@@ -1194,15 +1192,15 @@ describe('ZoneFormComponent', () => {
     expect(fixture.componentInstance.reconcileCaaResult()).toBe(
       'Reconciled: 1 record(s) added, 0 removed.',
     );
-    expect(fixture.componentInstance.reconcileCaaPending()).toBeFalse();
+    expect(fixture.componentInstance.reconcileCaaPending()).toBe(false);
   });
 
   it('reconcileCaaNow() surfaces a skip reason without treating it as an error', async () => {
     const fixture = await createComponent('zone-1', () => {
-      zonesApiSpy.apiZonesIdGet.and.returnValue(
+      zonesApiSpy.apiZonesIdGet.mockReturnValue(
         of({ id: 'zone-1', name: 'example.com', type: ZoneTypeEnum.Primary }),
       );
-      zonesApiSpy.apiZonesIdReconcileCaaPost.and.returnValue(
+      zonesApiSpy.apiZonesIdReconcileCaaPost.mockReturnValue(
         of({
           recordsAdded: 0,
           recordsRemoved: 0,
@@ -1221,10 +1219,10 @@ describe('ZoneFormComponent', () => {
 
   it('reconcilePtrNow() posts to the reconcile-ptr endpoint and summarizes a real change', async () => {
     const fixture = await createComponent('zone-1', () => {
-      zonesApiSpy.apiZonesIdGet.and.returnValue(
+      zonesApiSpy.apiZonesIdGet.mockReturnValue(
         of({ id: 'zone-1', name: 'example.com', type: ZoneTypeEnum.Primary }),
       );
-      zonesApiSpy.apiZonesIdReconcilePtrPost.and.returnValue(
+      zonesApiSpy.apiZonesIdReconcilePtrPost.mockReturnValue(
         of({ recordsAdded: 2, recordsRemoved: 0, reverseZonesTouched: 2, skipped: false }),
       );
     });
@@ -1235,15 +1233,15 @@ describe('ZoneFormComponent', () => {
     expect(fixture.componentInstance.reconcilePtrResult()).toBe(
       'Reconciled: 2 record(s) added, 0 removed, across 2 reverse zone(s).',
     );
-    expect(fixture.componentInstance.reconcilePtrPending()).toBeFalse();
+    expect(fixture.componentInstance.reconcilePtrPending()).toBe(false);
   });
 
   it('reconcilePtrNow() surfaces an error message when the call fails', async () => {
     const fixture = await createComponent('zone-1', () => {
-      zonesApiSpy.apiZonesIdGet.and.returnValue(
+      zonesApiSpy.apiZonesIdGet.mockReturnValue(
         of({ id: 'zone-1', name: 'example.com', type: ZoneTypeEnum.Primary }),
       );
-      zonesApiSpy.apiZonesIdReconcilePtrPost.and.returnValue(
+      zonesApiSpy.apiZonesIdReconcilePtrPost.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 500, error: 'boom' })),
       );
     });
@@ -1251,6 +1249,6 @@ describe('ZoneFormComponent', () => {
     await fixture.componentInstance.reconcilePtrNow();
 
     expect(fixture.componentInstance.reconcilePtrResult()).toBe('boom');
-    expect(fixture.componentInstance.reconcilePtrPending()).toBeFalse();
+    expect(fixture.componentInstance.reconcilePtrPending()).toBe(false);
   });
 });

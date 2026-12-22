@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -19,21 +20,21 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('TsigKeyListComponent', () => {
   let tsigKeysApiSpy: {
-    apiTsigKeysGet: jasmine.Spy;
-    apiTsigKeysIdPatch: jasmine.Spy;
-    apiTsigKeysIdDelete: jasmine.Spy;
+    apiTsigKeysGet: Mock;
+    apiTsigKeysIdPatch: Mock;
+    apiTsigKeysIdDelete: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent() {
-    tsigKeysApiSpy = jasmine.createSpyObj('TsigKeysService', [
-      'apiTsigKeysGet',
-      'apiTsigKeysIdPatch',
-      'apiTsigKeysIdDelete',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    tsigKeysApiSpy = {
+      apiTsigKeysGet: vi.fn(),
+      apiTsigKeysIdPatch: vi.fn(),
+      apiTsigKeysIdDelete: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    tsigKeysApiSpy.apiTsigKeysGet.and.returnValue(
+    tsigKeysApiSpy.apiTsigKeysGet.mockReturnValue(
       of({
         items: [
           { id: 'key-1', name: 'secondary1', algorithmName: 'hmac-sha256', isDisabled: false },
@@ -60,7 +61,7 @@ describe('TsigKeyListComponent', () => {
       ],
     }).compileComponents();
 
-    spyOn(TestBed.inject(AuthService), 'hasPermission').and.returnValue(true);
+    vi.spyOn(TestBed.inject(AuthService), 'hasPermission').mockReturnValue(true);
     const fixture = TestBed.createComponent(TsigKeyListComponent);
     fixture.detectChanges();
     await flushMicrotasks();
@@ -74,7 +75,7 @@ describe('TsigKeyListComponent', () => {
     expect(tsigKeysApiSpy.apiTsigKeysGet).toHaveBeenCalledWith({ skip: 0, take: 25 });
     expect(fixture.componentInstance.keys().length).toBe(2);
     expect(fixture.componentInstance.totalCount()).toBe(2);
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('shows a Cluster badge and no edit or delete button for a cluster key only', async () => {
@@ -103,7 +104,7 @@ describe('TsigKeyListComponent', () => {
 
   it('toggleDisabled() sends a single-field merge patch, then reloads the page', async () => {
     const fixture = await createComponent();
-    tsigKeysApiSpy.apiTsigKeysIdPatch.and.returnValue(of(undefined));
+    tsigKeysApiSpy.apiTsigKeysIdPatch.mockReturnValue(of(undefined));
 
     await fixture.componentInstance.toggleDisabled(fixture.componentInstance.keys()[0]);
 
@@ -127,7 +128,7 @@ describe('TsigKeyListComponent', () => {
 
   it('deleteKey() deletes and reloads the page once the confirmation dialog is accepted', async () => {
     const fixture = await createComponent();
-    tsigKeysApiSpy.apiTsigKeysIdDelete.and.returnValue(of(undefined));
+    tsigKeysApiSpy.apiTsigKeysIdDelete.mockReturnValue(of(undefined));
 
     const deletePromise = fixture.componentInstance.deleteKey(fixture.componentInstance.keys()[0]);
     fixture.componentInstance.onConfirmDialogResolved(true);
@@ -140,7 +141,7 @@ describe('TsigKeyListComponent', () => {
 
   it('shows an error notification when delete fails', async () => {
     const fixture = await createComponent();
-    tsigKeysApiSpy.apiTsigKeysIdDelete.and.returnValue(
+    tsigKeysApiSpy.apiTsigKeysIdDelete.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 409, error: 'in use' })),
     );
 

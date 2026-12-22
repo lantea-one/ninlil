@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -17,26 +18,26 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('CloudProviderCredentialFormComponent', () => {
   let credentialsApiSpy: {
-    apiCloudProviderCredentialsIdGet: jasmine.Spy;
-    apiCloudProviderCredentialsPost: jasmine.Spy;
-    apiCloudProviderCredentialsIdPut: jasmine.Spy;
-    apiCloudProviderCredentialsIdPatch: jasmine.Spy;
+    apiCloudProviderCredentialsIdGet: Mock;
+    apiCloudProviderCredentialsPost: Mock;
+    apiCloudProviderCredentialsIdPut: Mock;
+    apiCloudProviderCredentialsIdPatch: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
-  let navigateSpy: jasmine.Spy;
+  let notificationSpy: { success: Mock; error: Mock };
+  let navigateSpy: Mock;
 
   /**
    * This helper builds fresh spies, applies `configureApis` and creates the component.
    * `configureApis` must run first because `ngOnInit` calls the API at once.
    */
   async function createComponent(credentialId: string | null, configureApis?: () => void) {
-    credentialsApiSpy = jasmine.createSpyObj('CloudProviderCredentialsService', [
-      'apiCloudProviderCredentialsIdGet',
-      'apiCloudProviderCredentialsPost',
-      'apiCloudProviderCredentialsIdPut',
-      'apiCloudProviderCredentialsIdPatch',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    credentialsApiSpy = {
+      apiCloudProviderCredentialsIdGet: vi.fn(),
+      apiCloudProviderCredentialsPost: vi.fn(),
+      apiCloudProviderCredentialsIdPut: vi.fn(),
+      apiCloudProviderCredentialsIdPatch: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
     configureApis?.();
 
@@ -55,7 +56,7 @@ describe('CloudProviderCredentialFormComponent', () => {
       ],
     }).compileComponents();
 
-    navigateSpy = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     const fixture = TestBed.createComponent(CloudProviderCredentialFormComponent);
     fixture.detectChanges();
@@ -67,8 +68,8 @@ describe('CloudProviderCredentialFormComponent', () => {
   it('create mode: credential fields start editable, defaulting to Cloudflare', async () => {
     const fixture = await createComponent(null);
 
-    expect(fixture.componentInstance.isEditMode).toBeFalse();
-    expect(fixture.componentInstance.credentialsEditable()).toBeTrue();
+    expect(fixture.componentInstance.isEditMode).toBe(false);
+    expect(fixture.componentInstance.credentialsEditable()).toBe(true);
     expect(fixture.componentInstance.selectedProviderType()).toBe(
       CloudDnsProviderTypeEnum.Cloudflare,
     );
@@ -79,7 +80,7 @@ describe('CloudProviderCredentialFormComponent', () => {
 
   it('edit mode: loads the existing credential set and starts with credentials non-editable', async () => {
     const fixture = await createComponent('cred-1', () => {
-      credentialsApiSpy.apiCloudProviderCredentialsIdGet.and.returnValue(
+      credentialsApiSpy.apiCloudProviderCredentialsIdGet.mockReturnValue(
         of({
           id: 'cred-1',
           name: 'prod-cloudflare',
@@ -89,30 +90,30 @@ describe('CloudProviderCredentialFormComponent', () => {
       );
     });
 
-    expect(fixture.componentInstance.isEditMode).toBeTrue();
-    expect(fixture.componentInstance.credentialsEditable()).toBeFalse();
-    expect(fixture.componentInstance.form.controls.providerType.disabled).toBeTrue();
+    expect(fixture.componentInstance.isEditMode).toBe(true);
+    expect(fixture.componentInstance.credentialsEditable()).toBe(false);
+    expect(fixture.componentInstance.form.controls.providerType.disabled).toBe(true);
     expect(fixture.componentInstance.form.controls.name.value).toBe('prod-cloudflare');
   });
 
   it('startRotatingCredentials() re-enables the provider-type select and every credential field', async () => {
     const fixture = await createComponent('cred-1', () => {
-      credentialsApiSpy.apiCloudProviderCredentialsIdGet.and.returnValue(
+      credentialsApiSpy.apiCloudProviderCredentialsIdGet.mockReturnValue(
         of({ id: 'cred-1', name: 'prod', providerType: CloudDnsProviderTypeEnum.Route53 }),
       );
     });
 
     fixture.componentInstance.startRotatingCredentials();
 
-    expect(fixture.componentInstance.credentialsEditable()).toBeTrue();
-    expect(fixture.componentInstance.form.controls.providerType.disabled).toBeFalse();
-    expect(fixture.componentInstance.form.controls.accessKeyId.disabled).toBeFalse();
-    expect(fixture.componentInstance.form.controls.secretAccessKey.disabled).toBeFalse();
+    expect(fixture.componentInstance.credentialsEditable()).toBe(true);
+    expect(fixture.componentInstance.form.controls.providerType.disabled).toBe(false);
+    expect(fixture.componentInstance.form.controls.accessKeyId.disabled).toBe(false);
+    expect(fixture.componentInstance.form.controls.secretAccessKey.disabled).toBe(false);
   });
 
   it('save() in create mode POSTs a full credentials payload and shows the reveal-once dialog without navigating yet', async () => {
     const fixture = await createComponent(null, () => {
-      credentialsApiSpy.apiCloudProviderCredentialsPost.and.returnValue(
+      credentialsApiSpy.apiCloudProviderCredentialsPost.mockReturnValue(
         of({ credential: { id: 'cred-1' }, secrets: { ApiToken: 'cf-token-value' } }),
       );
     });
@@ -124,15 +125,15 @@ describe('CloudProviderCredentialFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(credentialsApiSpy.apiCloudProviderCredentialsPost).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({
+      body: expect.objectContaining({
         name: 'prod-cloudflare',
         providerType: CloudDnsProviderTypeEnum.Cloudflare,
         credentials: { ApiToken: 'cf-token-value' },
       }),
     });
-    expect(fixture.componentInstance.revealDialogVisible()).toBeTrue();
+    expect(fixture.componentInstance.revealDialogVisible()).toBe(true);
     expect(fixture.componentInstance.revealDialogData()).toEqual(
-      jasmine.objectContaining({
+      expect.objectContaining({
         secrets: [{ label: 'API token', value: 'cf-token-value' }],
       }),
     );
@@ -141,7 +142,7 @@ describe('CloudProviderCredentialFormComponent', () => {
 
   it('onSecretDialogClosed() hides the dialog and navigates to the list, once dismissed', async () => {
     const fixture = await createComponent(null, () => {
-      credentialsApiSpy.apiCloudProviderCredentialsPost.and.returnValue(
+      credentialsApiSpy.apiCloudProviderCredentialsPost.mockReturnValue(
         of({ credential: { id: 'cred-1' }, secrets: { ApiToken: 'cf-token-value' } }),
       );
     });
@@ -153,7 +154,7 @@ describe('CloudProviderCredentialFormComponent', () => {
 
     fixture.componentInstance.onSecretDialogClosed();
 
-    expect(fixture.componentInstance.revealDialogVisible()).toBeFalse();
+    expect(fixture.componentInstance.revealDialogVisible()).toBe(false);
     expect(navigateSpy).toHaveBeenCalledWith(['/cloud-provider-credentials']);
   });
 
@@ -174,7 +175,7 @@ describe('CloudProviderCredentialFormComponent', () => {
 
   it('save() in edit mode, metadata-only, PATCHes without providerType/credentials, never reveals anything, and navigates immediately', async () => {
     const fixture = await createComponent('cred-1', () => {
-      credentialsApiSpy.apiCloudProviderCredentialsIdGet.and.returnValue(
+      credentialsApiSpy.apiCloudProviderCredentialsIdGet.mockReturnValue(
         of({
           id: 'cred-1',
           name: 'prod',
@@ -182,7 +183,7 @@ describe('CloudProviderCredentialFormComponent', () => {
           isDisabled: false,
         }),
       );
-      credentialsApiSpy.apiCloudProviderCredentialsIdPatch.and.returnValue(of(undefined));
+      credentialsApiSpy.apiCloudProviderCredentialsIdPatch.mockReturnValue(of(undefined));
     });
     fixture.componentInstance.form.patchValue({ isDisabled: true, comments: 'paused' });
 
@@ -193,13 +194,13 @@ describe('CloudProviderCredentialFormComponent', () => {
       body: { name: 'prod', isDisabled: true, comments: 'paused' },
     });
     expect(credentialsApiSpy.apiCloudProviderCredentialsIdPut).not.toHaveBeenCalled();
-    expect(fixture.componentInstance.revealDialogVisible()).toBeFalse();
+    expect(fixture.componentInstance.revealDialogVisible()).toBe(false);
     expect(navigateSpy).toHaveBeenCalledWith(['/cloud-provider-credentials']);
   });
 
   it('save() in edit mode, while rotating, PUTs the full replacement including the newly typed credentials, without revealing anything, and navigates immediately', async () => {
     const fixture = await createComponent('cred-1', () => {
-      credentialsApiSpy.apiCloudProviderCredentialsIdGet.and.returnValue(
+      credentialsApiSpy.apiCloudProviderCredentialsIdGet.mockReturnValue(
         of({
           id: 'cred-1',
           name: 'prod',
@@ -207,7 +208,7 @@ describe('CloudProviderCredentialFormComponent', () => {
           isDisabled: false,
         }),
       );
-      credentialsApiSpy.apiCloudProviderCredentialsIdPut.and.returnValue(of(undefined));
+      credentialsApiSpy.apiCloudProviderCredentialsIdPut.mockReturnValue(of(undefined));
     });
     fixture.componentInstance.startRotatingCredentials();
     fixture.componentInstance.form.patchValue({ apiToken: 'brand-new-token' });
@@ -216,17 +217,17 @@ describe('CloudProviderCredentialFormComponent', () => {
 
     expect(credentialsApiSpy.apiCloudProviderCredentialsIdPut).toHaveBeenCalledWith({
       id: 'cred-1',
-      body: jasmine.objectContaining({
+      body: expect.objectContaining({
         credentials: { ApiToken: 'brand-new-token' },
       }),
     });
-    expect(fixture.componentInstance.revealDialogVisible()).toBeFalse();
+    expect(fixture.componentInstance.revealDialogVisible()).toBe(false);
     expect(navigateSpy).toHaveBeenCalledWith(['/cloud-provider-credentials']);
   });
 
   it('shows an error message and does not navigate when saving fails', async () => {
     const fixture = await createComponent(null, () => {
-      credentialsApiSpy.apiCloudProviderCredentialsPost.and.returnValue(
+      credentialsApiSpy.apiCloudProviderCredentialsPost.mockReturnValue(
         throwError(
           () =>
             new HttpErrorResponse({

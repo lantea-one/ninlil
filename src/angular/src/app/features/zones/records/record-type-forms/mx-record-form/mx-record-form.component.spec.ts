@@ -17,18 +17,18 @@ describe('MxRecordFormComponent', () => {
   });
 
   it('starts invalid with an empty exchange host', () => {
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('accepts a preference/exchange pair and round-trips it through getData()', () => {
     component.form.setValue({ preference: 10, exchange: 'mail.example.com.' });
-    expect(component.form.valid).toBeTrue();
+    expect(component.form.valid).toBe(true);
     expect(component.getData()).toEqual({ preference: 10, exchange: 'mail.example.com.' });
   });
 
   it('rejects a preference outside the 0-65535 range', () => {
     component.form.setValue({ preference: 70000, exchange: 'mail.example.com.' });
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('patches the form from a supplied initialData input', () => {

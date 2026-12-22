@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -17,20 +18,20 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('AccessControlRuleFormComponent', () => {
   let apiSpy: {
-    apiAccessControlRulesIdGet: jasmine.Spy;
-    apiAccessControlRulesPost: jasmine.Spy;
-    apiAccessControlRulesIdPut: jasmine.Spy;
+    apiAccessControlRulesIdGet: Mock;
+    apiAccessControlRulesPost: Mock;
+    apiAccessControlRulesIdPut: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
-  let navigateSpy: jasmine.Spy;
+  let notificationSpy: { success: Mock; error: Mock };
+  let navigateSpy: Mock;
 
   async function createComponent(ruleId: string | null, configureApis?: () => void) {
-    apiSpy = jasmine.createSpyObj('DnsAccessControlRulesService', [
-      'apiAccessControlRulesIdGet',
-      'apiAccessControlRulesPost',
-      'apiAccessControlRulesIdPut',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    apiSpy = {
+      apiAccessControlRulesIdGet: vi.fn(),
+      apiAccessControlRulesPost: vi.fn(),
+      apiAccessControlRulesIdPut: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
     configureApis?.();
 
@@ -47,7 +48,7 @@ describe('AccessControlRuleFormComponent', () => {
       ],
     }).compileComponents();
 
-    navigateSpy = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     const fixture = TestBed.createComponent(AccessControlRuleFormComponent);
     fixture.detectChanges();
@@ -59,13 +60,13 @@ describe('AccessControlRuleFormComponent', () => {
   it('create mode: does not load any rule', async () => {
     const fixture = await createComponent(null);
 
-    expect(fixture.componentInstance.isEditMode).toBeFalse();
+    expect(fixture.componentInstance.isEditMode).toBe(false);
     expect(apiSpy.apiAccessControlRulesIdGet).not.toHaveBeenCalled();
   });
 
   it('edit mode: loads the existing rule and expands its capabilities array back into the two checkboxes', async () => {
     const fixture = await createComponent('rule-1', () => {
-      apiSpy.apiAccessControlRulesIdGet.and.returnValue(
+      apiSpy.apiAccessControlRulesIdGet.mockReturnValue(
         of({
           id: 'rule-1',
           name: 'Trusted LAN',
@@ -78,13 +79,13 @@ describe('AccessControlRuleFormComponent', () => {
 
     expect(fixture.componentInstance.form.controls.name.value).toBe('Trusted LAN');
     expect(fixture.componentInstance.form.controls.cidr.value).toBe('192.168.1.0/24');
-    expect(fixture.componentInstance.form.controls.grantsRecursionAccess.value).toBeTrue();
-    expect(fixture.componentInstance.form.controls.grantsRateLimitBypass.value).toBeFalse();
+    expect(fixture.componentInstance.form.controls.grantsRecursionAccess.value).toBe(true);
+    expect(fixture.componentInstance.form.controls.grantsRateLimitBypass.value).toBe(false);
   });
 
   it('save() in create mode collapses both checkboxes into the capabilities array and POSTs it', async () => {
     const fixture = await createComponent(null, () => {
-      apiSpy.apiAccessControlRulesPost.and.returnValue(of({ id: 'new-rule' }));
+      apiSpy.apiAccessControlRulesPost.mockReturnValue(of({ id: 'new-rule' }));
     });
     fixture.componentInstance.form.patchValue({
       name: 'Trusted LAN',
@@ -108,7 +109,7 @@ describe('AccessControlRuleFormComponent', () => {
 
   it('save() with neither checkbox checked sends an empty capabilities array', async () => {
     const fixture = await createComponent(null, () => {
-      apiSpy.apiAccessControlRulesPost.and.returnValue(of({ id: 'new-rule' }));
+      apiSpy.apiAccessControlRulesPost.mockReturnValue(of({ id: 'new-rule' }));
     });
     fixture.componentInstance.form.patchValue({ name: 'Nothing granted', cidr: '10.0.0.0/8' });
 
@@ -126,7 +127,7 @@ describe('AccessControlRuleFormComponent', () => {
 
   it('save() in edit mode PUTs the built request', async () => {
     const fixture = await createComponent('rule-1', () => {
-      apiSpy.apiAccessControlRulesIdGet.and.returnValue(
+      apiSpy.apiAccessControlRulesIdGet.mockReturnValue(
         of({
           id: 'rule-1',
           name: 'Trusted LAN',
@@ -135,7 +136,7 @@ describe('AccessControlRuleFormComponent', () => {
           isDisabled: false,
         }),
       );
-      apiSpy.apiAccessControlRulesIdPut.and.returnValue(of(undefined));
+      apiSpy.apiAccessControlRulesIdPut.mockReturnValue(of(undefined));
     });
 
     await fixture.componentInstance.save();
@@ -154,7 +155,7 @@ describe('AccessControlRuleFormComponent', () => {
 
   it('shows an error message and does not navigate when saving fails', async () => {
     const fixture = await createComponent(null, () => {
-      apiSpy.apiAccessControlRulesPost.and.returnValue(
+      apiSpy.apiAccessControlRulesPost.mockReturnValue(
         throwError(
           () =>
             new HttpErrorResponse({ status: 400, error: "'10.0.0.0/33' is not a valid network." }),

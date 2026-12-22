@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -17,21 +18,21 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('AccessControlRuleListComponent', () => {
   let apiSpy: {
-    apiAccessControlRulesGet: jasmine.Spy;
-    apiAccessControlRulesIdPut: jasmine.Spy;
-    apiAccessControlRulesIdDelete: jasmine.Spy;
+    apiAccessControlRulesGet: Mock;
+    apiAccessControlRulesIdPut: Mock;
+    apiAccessControlRulesIdDelete: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent() {
-    apiSpy = jasmine.createSpyObj('DnsAccessControlRulesService', [
-      'apiAccessControlRulesGet',
-      'apiAccessControlRulesIdPut',
-      'apiAccessControlRulesIdDelete',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    apiSpy = {
+      apiAccessControlRulesGet: vi.fn(),
+      apiAccessControlRulesIdPut: vi.fn(),
+      apiAccessControlRulesIdDelete: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    apiSpy.apiAccessControlRulesGet.and.returnValue(
+    apiSpy.apiAccessControlRulesGet.mockReturnValue(
       of({
         items: [
           {
@@ -76,7 +77,7 @@ describe('AccessControlRuleListComponent', () => {
 
   it('toggleDisabled() sends a full PUT preserving every other field, then reloads the page', async () => {
     const fixture = await createComponent();
-    apiSpy.apiAccessControlRulesIdPut.and.returnValue(of(undefined));
+    apiSpy.apiAccessControlRulesIdPut.mockReturnValue(of(undefined));
 
     await fixture.componentInstance.toggleDisabled(fixture.componentInstance.rules()[0]);
 
@@ -94,7 +95,7 @@ describe('AccessControlRuleListComponent', () => {
 
   it('deleteRule() deletes and reloads the page once the confirmation dialog is accepted', async () => {
     const fixture = await createComponent();
-    apiSpy.apiAccessControlRulesIdDelete.and.returnValue(of(undefined));
+    apiSpy.apiAccessControlRulesIdDelete.mockReturnValue(of(undefined));
 
     const deletePromise = fixture.componentInstance.deleteRule(
       fixture.componentInstance.rules()[0],
@@ -120,7 +121,7 @@ describe('AccessControlRuleListComponent', () => {
 
   it('shows an error notification when delete fails', async () => {
     const fixture = await createComponent();
-    apiSpy.apiAccessControlRulesIdDelete.and.returnValue(
+    apiSpy.apiAccessControlRulesIdDelete.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 409, error: 'in use' })),
     );
 

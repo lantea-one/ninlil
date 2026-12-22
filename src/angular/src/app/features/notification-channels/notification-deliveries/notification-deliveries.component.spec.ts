@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -26,8 +27,8 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('NotificationDeliveriesComponent', () => {
   let notificationChannelsApiSpy: {
-    apiNotificationChannelsIdGet: jasmine.Spy;
-    apiNotificationChannelsIdDeliveriesGet: jasmine.Spy;
+    apiNotificationChannelsIdGet: Mock;
+    apiNotificationChannelsIdDeliveriesGet: Mock;
   };
 
   /** Creates the delivery page for the requested channel kind. */
@@ -35,12 +36,12 @@ describe('NotificationDeliveriesComponent', () => {
     channelId: string | null = 'hook-1',
     kind: NotificationChannelKindEnum = NotificationChannelKindEnum.Webhook,
   ) {
-    notificationChannelsApiSpy = jasmine.createSpyObj('NotificationChannelsService', [
-      'apiNotificationChannelsIdGet',
-      'apiNotificationChannelsIdDeliveriesGet',
-    ]);
+    notificationChannelsApiSpy = {
+      apiNotificationChannelsIdGet: vi.fn(),
+      apiNotificationChannelsIdDeliveriesGet: vi.fn(),
+    };
 
-    notificationChannelsApiSpy.apiNotificationChannelsIdGet.and.returnValue(
+    notificationChannelsApiSpy.apiNotificationChannelsIdGet.mockReturnValue(
       of({
         id: 'hook-1',
         name: 'zone-change-notifier',
@@ -53,7 +54,7 @@ describe('NotificationDeliveriesComponent', () => {
         isDisabled: false,
       }),
     );
-    notificationChannelsApiSpy.apiNotificationChannelsIdDeliveriesGet.and.returnValue(
+    notificationChannelsApiSpy.apiNotificationChannelsIdDeliveriesGet.mockReturnValue(
       of({
         items: [
           {
@@ -114,7 +115,7 @@ describe('NotificationDeliveriesComponent', () => {
     expect(fixture.componentInstance.channel()?.name).toBe('zone-change-notifier');
     expect(fixture.componentInstance.attempts().length).toBe(1);
     expect(fixture.componentInstance.totalCount()).toBe(1);
-    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('onPageChange() requests the correctly offset skip/take, per the chosen page size', async () => {
@@ -144,12 +145,12 @@ describe('NotificationDeliveriesComponent', () => {
   });
 
   it('shows an error message when loading the delivery history fails', async () => {
-    notificationChannelsApiSpy = jasmine.createSpyObj('NotificationChannelsService', [
-      'apiNotificationChannelsIdGet',
-      'apiNotificationChannelsIdDeliveriesGet',
-    ]);
-    notificationChannelsApiSpy.apiNotificationChannelsIdGet.and.returnValue(of(null));
-    notificationChannelsApiSpy.apiNotificationChannelsIdDeliveriesGet.and.returnValue(
+    notificationChannelsApiSpy = {
+      apiNotificationChannelsIdGet: vi.fn(),
+      apiNotificationChannelsIdDeliveriesGet: vi.fn(),
+    };
+    notificationChannelsApiSpy.apiNotificationChannelsIdGet.mockReturnValue(of(null));
+    notificationChannelsApiSpy.apiNotificationChannelsIdDeliveriesGet.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 404, error: 'not found' })),
     );
 
@@ -192,13 +193,13 @@ describe('NotificationDeliveriesComponent', () => {
   it('copies the payload exactly as sent, not the pretty-printed form', async () => {
     const fixture = await createComponent();
     const component = fixture.componentInstance;
-    const copySpy = spyOn(TestBed.inject(Clipboard), 'copy').and.returnValue(true);
+    const copySpy = vi.spyOn(TestBed.inject(Clipboard), 'copy').mockReturnValue(true);
 
     component.showPayload(component.attempts()[0]);
     component.copyPayload();
 
     expect(copySpy).toHaveBeenCalledWith('{"zoneId":"z-1","changeKind":"Updated"}');
-    expect(component.payloadCopied()).toBeTrue();
+    expect(component.payloadCopied()).toBe(true);
   });
 
   it('shows when each delivery completed', async () => {

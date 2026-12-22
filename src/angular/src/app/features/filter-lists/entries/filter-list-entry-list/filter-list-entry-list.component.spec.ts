@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -19,27 +20,27 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('FilterListEntryListComponent', () => {
   let entriesApiSpy: {
-    apiFilterListsListIdEntriesGet: jasmine.Spy;
-    apiFilterListsListIdEntriesIdDelete: jasmine.Spy;
+    apiFilterListsListIdEntriesGet: Mock;
+    apiFilterListsListIdEntriesIdDelete: Mock;
   };
-  let filterListsApiSpy: { apiFilterListsIdGet: jasmine.Spy };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
+  let filterListsApiSpy: { apiFilterListsIdGet: Mock };
+  let notificationSpy: { success: Mock; error: Mock };
 
   async function createComponent(
     source: DnsFilterListSourceEnum,
     items: object[] = [{ id: 'entry-1', listId: 'list-1', value: 'bad.example', comment: null }],
   ) {
-    entriesApiSpy = jasmine.createSpyObj('FilterListEntriesService', [
-      'apiFilterListsListIdEntriesGet',
-      'apiFilterListsListIdEntriesIdDelete',
-    ]);
-    filterListsApiSpy = jasmine.createSpyObj('FilterListsService', ['apiFilterListsIdGet']);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    entriesApiSpy = {
+      apiFilterListsListIdEntriesGet: vi.fn(),
+      apiFilterListsListIdEntriesIdDelete: vi.fn(),
+    };
+    filterListsApiSpy = { apiFilterListsIdGet: vi.fn() };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    filterListsApiSpy.apiFilterListsIdGet.and.returnValue(
+    filterListsApiSpy.apiFilterListsIdGet.mockReturnValue(
       of({ id: 'list-1', name: 'threat-intel', source }),
     );
-    entriesApiSpy.apiFilterListsListIdEntriesGet.and.returnValue(
+    entriesApiSpy.apiFilterListsListIdEntriesGet.mockReturnValue(
       of({
         items,
         skip: 0,
@@ -84,13 +85,13 @@ describe('FilterListEntryListComponent', () => {
   it('isReadOnly() is true for a Subscribed list', async () => {
     const fixture = await createComponent(DnsFilterListSourceEnum.Subscribed);
 
-    expect(fixture.componentInstance.isReadOnly()).toBeTrue();
+    expect(fixture.componentInstance.isReadOnly()).toBe(true);
   });
 
   it('isReadOnly() is false for a Local list', async () => {
     const fixture = await createComponent(DnsFilterListSourceEnum.Local);
 
-    expect(fixture.componentInstance.isReadOnly()).toBeFalse();
+    expect(fixture.componentInstance.isReadOnly()).toBe(false);
   });
 
   it('deleteEntry() does nothing at all for a Subscribed (read-only) list, without even opening the confirmation dialog', async () => {
@@ -98,13 +99,13 @@ describe('FilterListEntryListComponent', () => {
 
     await fixture.componentInstance.deleteEntry(fixture.componentInstance.entries()[0]);
 
-    expect(fixture.componentInstance.confirmDialogVisible()).toBeFalse();
+    expect(fixture.componentInstance.confirmDialogVisible()).toBe(false);
     expect(entriesApiSpy.apiFilterListsListIdEntriesIdDelete).not.toHaveBeenCalled();
   });
 
   it('deleteEntry() deletes and reloads once confirmed, for a Local list', async () => {
     const fixture = await createComponent(DnsFilterListSourceEnum.Local);
-    entriesApiSpy.apiFilterListsListIdEntriesIdDelete.and.returnValue(of(undefined));
+    entriesApiSpy.apiFilterListsListIdEntriesIdDelete.mockReturnValue(of(undefined));
 
     const deletePromise = fixture.componentInstance.deleteEntry(
       fixture.componentInstance.entries()[0],

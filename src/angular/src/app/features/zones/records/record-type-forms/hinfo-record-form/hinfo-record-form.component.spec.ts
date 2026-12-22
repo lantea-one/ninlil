@@ -19,12 +19,12 @@ describe('HinfoRecordFormComponent', () => {
   });
 
   it('starts invalid with empty fields', () => {
-    expect(component.form.valid).toBeFalse();
+    expect(component.form.valid).toBe(false);
   });
 
   it('accepts a cpu/operatingSystem pair and round-trips it through getData()', () => {
     component.form.setValue({ cpu: 'ARM64', operatingSystem: 'Linux' });
-    expect(component.form.valid).toBeTrue();
+    expect(component.form.valid).toBe(true);
     expect(component.getData()).toEqual({ cpu: 'ARM64', operatingSystem: 'Linux' });
   });
 

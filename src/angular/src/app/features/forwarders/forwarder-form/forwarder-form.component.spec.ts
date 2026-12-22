@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -17,20 +18,20 @@ function flushMicrotasks(): Promise<void> {
  */
 describe('ForwarderFormComponent', () => {
   let forwardersApiSpy: {
-    apiForwardersIdGet: jasmine.Spy;
-    apiForwardersPost: jasmine.Spy;
-    apiForwardersIdPut: jasmine.Spy;
+    apiForwardersIdGet: Mock;
+    apiForwardersPost: Mock;
+    apiForwardersIdPut: Mock;
   };
-  let notificationSpy: { success: jasmine.Spy; error: jasmine.Spy };
-  let navigateSpy: jasmine.Spy;
+  let notificationSpy: { success: Mock; error: Mock };
+  let navigateSpy: Mock;
 
   async function createComponent(forwarderId: string | null, configureApis?: () => void) {
-    forwardersApiSpy = jasmine.createSpyObj('ForwardersService', [
-      'apiForwardersIdGet',
-      'apiForwardersPost',
-      'apiForwardersIdPut',
-    ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error']);
+    forwardersApiSpy = {
+      apiForwardersIdGet: vi.fn(),
+      apiForwardersPost: vi.fn(),
+      apiForwardersIdPut: vi.fn(),
+    };
+    notificationSpy = { success: vi.fn(), error: vi.fn() };
 
     configureApis?.();
 
@@ -49,7 +50,7 @@ describe('ForwarderFormComponent', () => {
       ],
     }).compileComponents();
 
-    navigateSpy = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     const fixture = TestBed.createComponent(ForwarderFormComponent);
     fixture.detectChanges();
@@ -61,13 +62,13 @@ describe('ForwarderFormComponent', () => {
   it('create mode: does not load any forwarder', async () => {
     const fixture = await createComponent(null);
 
-    expect(fixture.componentInstance.isEditMode).toBeFalse();
+    expect(fixture.componentInstance.isEditMode).toBe(false);
     expect(forwardersApiSpy.apiForwardersIdGet).not.toHaveBeenCalled();
   });
 
   it('edit mode: loads the existing forwarder and populates every field', async () => {
     const fixture = await createComponent('forwarder-1', () => {
-      forwardersApiSpy.apiForwardersIdGet.and.returnValue(
+      forwardersApiSpy.apiForwardersIdGet.mockReturnValue(
         of({
           id: 'forwarder-1',
           name: 'cloudflare',
@@ -87,7 +88,7 @@ describe('ForwarderFormComponent', () => {
     // typed single-line path, which uses the 'name' field. The known-resolver naming has its own
     // test below.
     const fixture = await createComponent(null, () => {
-      forwardersApiSpy.apiForwardersPost.and.returnValue(of({ id: 'new-forwarder' }));
+      forwardersApiSpy.apiForwardersPost.mockReturnValue(of({ id: 'new-forwarder' }));
     });
     fixture.componentInstance.form.patchValue({
       name: 'cloudflare',
@@ -97,7 +98,7 @@ describe('ForwarderFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(forwardersApiSpy.apiForwardersPost).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({
+      body: expect.objectContaining({
         name: 'cloudflare',
         definitionString: '203.0.113.5',
       }),
@@ -107,7 +108,7 @@ describe('ForwarderFormComponent', () => {
 
   it("save() in create mode with a line matching a known resolver derives that resolver's own name, regardless of how the line was entered", async () => {
     const fixture = await createComponent(null, () => {
-      forwardersApiSpy.apiForwardersPost.and.returnValue(of({ id: 'new-forwarder' }));
+      forwardersApiSpy.apiForwardersPost.mockReturnValue(of({ id: 'new-forwarder' }));
     });
     // A typed line equal to Cloudflare's plain endpoint looks the same as a picked one, so it
     // takes the known option's name; the 'name' field is filled in only to show it is ignored.
@@ -116,7 +117,7 @@ describe('ForwarderFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(forwardersApiSpy.apiForwardersPost).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({
+      body: expect.objectContaining({
         name: 'Cloudflare (Plain)',
         definitionString: '1.1.1.1',
       }),
@@ -146,7 +147,7 @@ describe('ForwarderFormComponent', () => {
 
   it('save() in create mode with multiple lines POSTs one forwarder per non-blank line, deriving a numbered name for each unmatched line', async () => {
     const fixture = await createComponent(null, () => {
-      forwardersApiSpy.apiForwardersPost.and.returnValue(of({ id: 'created' }));
+      forwardersApiSpy.apiForwardersPost.mockReturnValue(of({ id: 'created' }));
     });
     fixture.componentInstance.form.patchValue({
       name: 'custom',
@@ -156,21 +157,21 @@ describe('ForwarderFormComponent', () => {
     await fixture.componentInstance.save();
 
     expect(forwardersApiSpy.apiForwardersPost).toHaveBeenCalledTimes(3);
-    expect(forwardersApiSpy.apiForwardersPost.calls.argsFor(0)[0].body).toEqual(
-      jasmine.objectContaining({ name: 'Cloudflare (Plain)', definitionString: '1.1.1.1' }),
+    expect(forwardersApiSpy.apiForwardersPost.mock.calls[0][0].body).toEqual(
+      expect.objectContaining({ name: 'Cloudflare (Plain)', definitionString: '1.1.1.1' }),
     );
-    expect(forwardersApiSpy.apiForwardersPost.calls.argsFor(1)[0].body).toEqual(
-      jasmine.objectContaining({ name: 'custom 2', definitionString: '203.0.113.5' }),
+    expect(forwardersApiSpy.apiForwardersPost.mock.calls[1][0].body).toEqual(
+      expect.objectContaining({ name: 'custom 2', definitionString: '203.0.113.5' }),
     );
-    expect(forwardersApiSpy.apiForwardersPost.calls.argsFor(2)[0].body).toEqual(
-      jasmine.objectContaining({ name: 'custom 3', definitionString: '203.0.113.6' }),
+    expect(forwardersApiSpy.apiForwardersPost.mock.calls[2][0].body).toEqual(
+      expect.objectContaining({ name: 'custom 3', definitionString: '203.0.113.6' }),
     );
     expect(navigateSpy).toHaveBeenCalledWith(['/forwarders']);
   });
 
   it('save() in create mode with multiple lines reports a partial failure clearly and keeps only the failed lines for retry', async () => {
     const fixture = await createComponent(null, () => {
-      forwardersApiSpy.apiForwardersPost.and.callFake(
+      forwardersApiSpy.apiForwardersPost.mockImplementation(
         (args: { body: { definitionString: string } }) =>
           args.body.definitionString === '203.0.113.5'
             ? throwError(
@@ -203,24 +204,24 @@ describe('ForwarderFormComponent', () => {
 
   it('save() in edit mode PUTs the built request', async () => {
     const fixture = await createComponent('forwarder-1', () => {
-      forwardersApiSpy.apiForwardersIdGet.and.returnValue(
+      forwardersApiSpy.apiForwardersIdGet.mockReturnValue(
         of({ id: 'forwarder-1', name: 'cloudflare', definitionString: '1.1.1.1' }),
       );
-      forwardersApiSpy.apiForwardersIdPut.and.returnValue(of(undefined));
+      forwardersApiSpy.apiForwardersIdPut.mockReturnValue(of(undefined));
     });
 
     await fixture.componentInstance.save();
 
     expect(forwardersApiSpy.apiForwardersIdPut).toHaveBeenCalledWith({
       id: 'forwarder-1',
-      body: jasmine.objectContaining({ name: 'cloudflare' }),
+      body: expect.objectContaining({ name: 'cloudflare' }),
     });
     expect(navigateSpy).toHaveBeenCalledWith(['/forwarders']);
   });
 
   it('shows an error message and does not navigate when saving fails', async () => {
     const fixture = await createComponent(null, () => {
-      forwardersApiSpy.apiForwardersPost.and.returnValue(
+      forwardersApiSpy.apiForwardersPost.mockReturnValue(
         throwError(
           () =>
             new HttpErrorResponse({
@@ -252,7 +253,7 @@ describe('ForwarderFormComponent', () => {
   it('save() retrying the failed line of a three-line bulk create reuses the number the line had, not its new position', async () => {
     let failSecond = true;
     const fixture = await createComponent(null, () => {
-      forwardersApiSpy.apiForwardersPost.and.callFake(
+      forwardersApiSpy.apiForwardersPost.mockImplementation(
         (args: { body: { definitionString: string } }) =>
           args.body.definitionString === '203.0.113.2' && failSecond
             ? throwError(() => new HttpErrorResponse({ status: 500, error: 'boom' }))
@@ -267,12 +268,12 @@ describe('ForwarderFormComponent', () => {
     expect(fixture.componentInstance.form.controls.definitionString.value).toBe('203.0.113.2');
 
     failSecond = false;
-    forwardersApiSpy.apiForwardersPost.calls.reset();
+    forwardersApiSpy.apiForwardersPost.mockClear();
     await fixture.componentInstance.save();
 
     expect(forwardersApiSpy.apiForwardersPost).toHaveBeenCalledTimes(1);
     expect(forwardersApiSpy.apiForwardersPost).toHaveBeenCalledWith({
-      body: jasmine.objectContaining({
+      body: expect.objectContaining({
         name: 'custom 2',
         definitionString: '203.0.113.2',
       }),
@@ -281,7 +282,7 @@ describe('ForwarderFormComponent', () => {
 
   it('save() gives a line added before a retry the next unused number', async () => {
     const fixture = await createComponent(null, () => {
-      forwardersApiSpy.apiForwardersPost.and.callFake(
+      forwardersApiSpy.apiForwardersPost.mockImplementation(
         (args: { body: { definitionString: string } }) =>
           args.body.definitionString === '203.0.113.2'
             ? throwError(() => new HttpErrorResponse({ status: 500, error: 'boom' }))
@@ -295,12 +296,12 @@ describe('ForwarderFormComponent', () => {
     await fixture.componentInstance.save();
 
     fixture.componentInstance.form.patchValue({ definitionString: '203.0.113.2\n203.0.113.9' });
-    forwardersApiSpy.apiForwardersPost.calls.reset();
+    forwardersApiSpy.apiForwardersPost.mockClear();
     await fixture.componentInstance.save();
 
-    const names = forwardersApiSpy.apiForwardersPost.calls
-      .allArgs()
-      .map((args: unknown[]) => (args[0] as { body: { name: string } }).body.name);
+    const names = forwardersApiSpy.apiForwardersPost.mock.calls.map(
+      (args: unknown[]) => (args[0] as { body: { name: string } }).body.name,
+    );
     expect(names).toEqual(['custom 2', 'custom 3']);
   });
 });
