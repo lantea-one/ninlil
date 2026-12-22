@@ -575,7 +575,7 @@ export class DhcpSettingsService extends BaseService implements DhcpSettingsServ
     }
 
     /**
-     * This action returns the Router Advertisement content settings, with routes and interface overrides but without the advertised prefixes, which are set only in the configuration file. Requires &#x60;dhcpsettings:read&#x60;.
+     * Returns the live advertisement content, including shared and per-interface prefixes. Requires &#x60;dhcpsettings:read&#x60;.
      * @endpoint get /api/dhcp-settings/ra
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
@@ -633,7 +633,7 @@ export class DhcpSettingsService extends BaseService implements DhcpSettingsServ
     }
 
     /**
-     * This action merges a partial update into &#x60;DhcpServer:Ra&#x60; as an RFC 7396 merge patch, written to the configuration file; &#x60;routes&#x60; and &#x60;interfaceOverrides&#x60; each replace the whole list. The change applies at the next advertisement, with no restart. Returns 400 for an invalid value, including more than 75 RDNSS addresses or a search list that encodes to more than 1208 octets, the sizes that fit one advertisement. Requires &#x60;dhcpsettings:write&#x60;.
+     * This action merges a partial update into &#x60;DhcpServer:Ra&#x60; as an RFC 7396 merge patch. The shared &#x60;prefixes&#x60; list syncs to cluster peers. It, &#x60;routes&#x60; and &#x60;interfaceOverrides&#x60; each replace the whole list. The change applies at the next advertisement, with no restart. Returns 400 for an invalid value, including more than 75 RDNSS addresses or a search list that encodes to more than 1208 octets, the sizes that fit one advertisement. Requires &#x60;dhcpsettings:write&#x60;.
      * @endpoint patch /api/dhcp-settings/ra
      * @param requestParameters
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.

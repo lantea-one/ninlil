@@ -280,6 +280,7 @@ model/dhcpOptionValueSourceEnum.ts
 model/dhcpOptionValueTypeEnum.ts
 model/dhcpProtocolSettingsDetail.ts
 model/dhcpRaInterfaceOverrideDetail.ts
+model/dhcpRaPrefixDetail.ts
 model/dhcpRaProtocolSettingsDetail.ts
 model/dhcpRaRouteDetail.ts
 model/dhcpRaSettingsDetail.ts
