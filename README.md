@@ -6403,6 +6403,7 @@ only needs to know where to read.
 6. Open **Settings**, then **Storage**. The **Primary and read replica** card shows the replica as
    *Eligible* once its first check passes (within `NINLIL_STORAGE_READ_REPLICA_LAG_CHECK_INTERVAL_SECONDS`,
    5 seconds by default), together with its lag and how many database scopes went to each side.
+   On phones, each value appears below its label and long host names wrap.
    The same data is in `GET /api/storage` (the `primary` and `readReplica` objects).
 
 **PostgreSQL**

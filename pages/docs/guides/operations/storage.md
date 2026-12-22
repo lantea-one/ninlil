@@ -226,6 +226,7 @@ and key lookups. The full table is in the
     ```
 
     The console's **Primary and read replica** card on **Settings**, **Storage** shows the same.
+    On phones, look below each label for its value. Long host names wrap to fit the screen.
 
 ### How a replica is used
 
