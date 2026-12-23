@@ -13,6 +13,11 @@ outside Forgejo.
 
 ### Added
 
+**[Local DNS policy signals](./README.md#signal-local-dns-policy-to-firefox-and-icloud-private-relay).**
+Operators can return NXDOMAIN for the Firefox canary and the two iCloud Private Relay probe
+names independently. Both presets are off by default. A third preset restores normal
+resolution without changing other settings ([#240](https://git.lantea.one/lantea-one/ninlil/issues/240)).
+
 **[Client groups for DNS over TLS and QUIC](./README.md#match-client-groups-by-tls-server-name).**
 Set a ClientID base name per listener to use the first label of a matching TLS server name
 for filtering and forwarding. Leave it empty to keep matching disabled

@@ -60,10 +60,10 @@ mapping, not from hand arithmetic.
 
 <!-- EnvironmentVariableDocumentationTests matches the "Total:" sentence with a regular expression
 (TotalsPattern). Keep its wording and change only the numbers. -->
-Total: **365 individual settings** across 65 bound configuration classes, plus **4 standalone**
+Total: **367 individual settings** across 65 bound configuration classes, plus **4 standalone**
 variables read directly by configuration key (the two bootstrap administrator credentials,
 `NINLIL_DATA_DIRECTORY` and `NINLIL_ALLOWED_HOSTS`), plus **7 framework-level** variables that redirect onto .NET's unprefixed
-equivalents, giving **376 environment variables in total**. The `NINLIL_DOTNET_*` runtime settings
+equivalents, giving **378 environment variables in total**. The `NINLIL_DOTNET_*` runtime settings
 in the [.NET runtime settings](#net-runtime-settings) section are recognized names, not part of that
 total.
 
@@ -316,6 +316,8 @@ to global forwarding and iterative recursion.
 
 | Variable | Controls | Default |
 |---|---|---|
+| `NINLIL_DNS_SERVER_PIPELINE_ENABLE_FIREFOX_CANARY` | Return NXDOMAIN for the Firefox default DNS-over-HTTPS probe `use-application-dns.net`. | `false` |
+| `NINLIL_DNS_SERVER_PIPELINE_DISABLE_PRIVATE_RELAY` | Return NXDOMAIN for the iCloud Private Relay probes `mask.icloud.com` and `mask-h2.icloud.com`. | `false` |
 | `NINLIL_DNS_SERVER_PIPELINE_WORKER_COUNT` | How many tasks take queries off the queue. | *(the number of processors)* |
 | `NINLIL_DNS_SERVER_PIPELINE_MAX_CONCURRENT_QUERIES` | How many queries are answered at once. When all slots are busy, queries wait in the queue (and transports wait to enqueue). | `1000` |
 | `NINLIL_DNS_SERVER_PIPELINE_CHANNEL_CAPACITY` | The bounded channel capacity queries wait in before a worker picks them up. | `4096` |

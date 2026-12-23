@@ -16,6 +16,37 @@ A **client** is a device Ninlil knows by a MAC address (IPv4) or a DHCP unique i
 not by an address that can change. A **client group** is a set of clients and networks that share
 lists, schedules and rewrites.
 
+## Signal local DNS policy to Firefox and iCloud Private Relay
+
+Both signals are **off by default**. Enable only the ones your network requires. They
+apply to every client using this resolver and can reduce privacy. Tell users which
+services are unavailable and why.
+
+In **Presets & Settings → DNS Security Presets**, choose **Apply** on one of these
+cards and confirm. You can also send `POST /api/presets/{name}/apply` with
+`presets:write`. Use `GET /api/presets` with `presets:read` to list the choices.
+
+| Preset name | What changes |
+|---|---|
+| `FirefoxCanary` | Answers `use-application-dns.net` with NXDOMAIN. [Firefox in default mode](https://support.mozilla.org/en-US/kb/canary-domain-use-application-dnsnet) can use this signal to keep using local DNS. A user who explicitly enables DNS over HTTPS can still use it. |
+| `DisablePrivateRelay` | Answers `mask.icloud.com` and `mask-h2.icloud.com` with NXDOMAIN. [Apple devices](https://developer.apple.com/icloud/prepare-your-network-for-icloud-private-relay/) may ask users to disable Private Relay on this network or switch networks. |
+| `RestoreProbeResolution` | Turns off both signals. The usual filtering, rewrites and resolution rules apply again. |
+
+The first two presets are independent. Apply both for both signals. To keep just one,
+restore normal resolution and reapply the one you want. Other presets leave these
+settings alone. Each change takes effect after the settings file reloads.
+
+Ninlil matches only the exact names above, ignoring case. It answers locally before
+domain lists, rewrites and upstream lookups, even with list filtering disabled. It
+still enforces client access, cookies, pauses and schedules. To check a response,
+run `dig @<server> use-application-dns.net A` or `dig @<server> mask.icloud.com AAAA`
+against Ninlil and look for `status: NXDOMAIN`.
+
+For file configuration, set `EnableFirefoxCanary` or `DisablePrivateRelay` under
+`DnsServer:Pipeline`. The corresponding environment variables
+`NINLIL_DNS_SERVER_PIPELINE_ENABLE_FIREFOX_CANARY` and
+`NINLIL_DNS_SERVER_PIPELINE_DISABLE_PRIVATE_RELAY` override saved presets.
+
 ## Client registry and passive discovery
 
 Device discovery is **on by default**, including after an upgrade. On Linux, Ninlil samples
