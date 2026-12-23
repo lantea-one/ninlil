@@ -60,10 +60,10 @@ mapping, not from hand arithmetic.
 
 <!-- EnvironmentVariableDocumentationTests matches the "Total:" sentence with a regular expression
 (TotalsPattern). Keep its wording and change only the numbers. -->
-Total: **367 individual settings** across 65 bound configuration classes, plus **4 standalone**
+Total: **368 individual settings** across 66 bound configuration classes, plus **4 standalone**
 variables read directly by configuration key (the two bootstrap administrator credentials,
 `NINLIL_DATA_DIRECTORY` and `NINLIL_ALLOWED_HOSTS`), plus **7 framework-level** variables that redirect onto .NET's unprefixed
-equivalents, giving **378 environment variables in total**. The `NINLIL_DOTNET_*` runtime settings
+equivalents, giving **379 environment variables in total**. The `NINLIL_DOTNET_*` runtime settings
 in the [.NET runtime settings](#net-runtime-settings) section are recognized names, not part of that
 total.
 
@@ -87,6 +87,7 @@ total.
 - [Filtering, rewrites, rate limiting & query log](#filtering-rewrites-rate-limiting--query-log)
 - [Statistics](#statistics)
 - [Hosts files](#hosts-files)
+- [Linux nftables](#linux-nftables)
 - [Forwarding](#forwarding)
 - [Client presence & MAC vendor lookup](#client-presence--mac-vendor-lookup)
 - [Webhooks, backup, self-update & clustering](#webhooks-backup-self-update--clustering)
@@ -489,6 +490,15 @@ to empty. Choose the files or directories on each node in [Hosts files](./README
 | `NINLIL_DNS_SERVER_HOSTS_FILES_EXPAND_DOMAIN` | Domain suffix for additional answers to bare names in the files. Empty disables expansion. | *(empty)* |
 | `NINLIL_DNS_SERVER_HOSTS_FILES_POLL_INTERVAL` | How often to check file sizes and modification times, from one second to one day. | `00:00:30` |
 | `NINLIL_DNS_SERVER_HOSTS_FILES_TIME_TO_LIVE_SECONDS` | TTL of positive hosts-file answers, in seconds from 1 to 86400. | `60` |
+
+## Linux nftables
+
+Set the node-local `DnsServer:Nftables:Rules` list in JSON and restart Ninlil. The list has no
+environment variable. See [Populate Linux nftables sets from DNS answers](./README.md#populate-linux-nftables-sets-from-dns-answers).
+
+| Variable | Controls | Default |
+|---|---|---|
+| `NINLIL_DNS_SERVER_NFTABLES_ENABLE` | Add addresses from matching answers to existing sets on 64-bit Linux. Requires at least one valid rule when enabled there. | `false` |
 
 ## Forwarding
 

@@ -86,6 +86,7 @@ using Ninlil.Dns.Server.Forwarding;
 using Ninlil.Dns.Server.Forwarding.Caching;
 using Ninlil.Dns.Server.Forwarding.Extension;
 using Ninlil.Dns.Server.HostsFiles.Extension;
+using Ninlil.Dns.Server.Nftables.Extension;
 using Ninlil.Dns.Server.Notifications.Extension;
 using Ninlil.Dns.Server.Presets.Extension;
 using Ninlil.Dns.Server.QueryLog.Extension;
@@ -680,6 +681,7 @@ builder.Services.AddNinlilDnsServerClientSchedule();
 builder.Services.AddNinlilDnsServerRewrites(builder.Configuration);
 builder.Services.AddNinlilDnsServerRateLimiting(builder.Configuration);
 builder.Services.AddNinlilDnsServerQueryLog(builder.Configuration);
+builder.Services.AddNinlilDnsServerNftables(builder.Configuration);
 builder.Services.AddNinlilDnsServerDnsCrypt(builder.Configuration);
 
 // PresetsController applies settings and subscriptions from the built-in catalog.
