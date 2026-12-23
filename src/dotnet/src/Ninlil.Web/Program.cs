@@ -682,8 +682,7 @@ builder.Services.AddNinlilDnsServerRateLimiting(builder.Configuration);
 builder.Services.AddNinlilDnsServerQueryLog(builder.Configuration);
 builder.Services.AddNinlilDnsServerDnsCrypt(builder.Configuration);
 
-// The configuration-preset engine (Open, Baseline, Protective, Family, FIPS);
-// PresetsController is the only way to apply a preset.
+// PresetsController applies settings and subscriptions from the built-in catalog.
 builder.Services.AddNinlilDnsServerPresets();
 
 // The self-update checker: a periodic, check-only comparison of the running version with an
