@@ -20,8 +20,8 @@ import { IfPermissionDirective } from '../../../shared/if-permission/if-permissi
 
 /**
  * This component is the "DNS Security Presets" page, the settings landing page (`/settings`). It
- * lists the five built-in presets (`Open`, `Baseline`, `Protective`, `Family`, `FIPS`) from
- * `GET /api/presets` (`presets:read`). With `presets:write` the operator can apply one through
+ * lists the catalog returned by `GET /api/presets` (`presets:read`). With `presets:write` the
+ * operator can apply any listed preset through
  * `POST /api/presets/{name}/apply`, after a confirmation, since applying overwrites the settings
  * and filter-list subscriptions the preset names. The response note, which says which settings
  * need a restart, is shown in the success notification.
