@@ -13,6 +13,11 @@ outside Forgejo.
 
 ### Added
 
+**[Populate Linux nftables sets from DNS answers](./README.md#populate-linux-nftables-sets-from-dns-answers).**
+Routers can add resolved IPv4 and IPv6 addresses for selected names to existing sets on
+64-bit Linux. Enable the feature per node and configure the target sets in JSON.
+([#242](https://git.lantea.one/lantea-one/ninlil/issues/242))
+
 **[Filter by DNS query type](./README.md#block-queries-by-record-type).** Select record types
 such as AAAA to return NODATA before domain lists and rewrites. The selection starts empty
 and follows the filtering pause ([#241](https://git.lantea.one/lantea-one/ninlil/issues/241)).

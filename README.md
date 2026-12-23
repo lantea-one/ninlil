@@ -3384,6 +3384,55 @@ order: a static address mapping you wrote, then the lease table of Ninlil's own 
 the host's ARP and neighbor table. A **client group** is a set of clients and networks that share
 lists, schedules and rewrites.
 
+#### Populate Linux nftables sets from DNS answers
+
+On a 64-bit Linux router, Ninlil can add addresses from local DNS answers to existing nftables
+sets. This is off by default and inactive on other platforms. It works with query logging off.
+
+1. Create dedicated sets in the same network namespace as Ninlil. For the example below,
+   table `inet routes` needs `destinations4` of type `ipv4_addr` and `destinations6` of type
+   `ipv6_addr`. Give each set a size limit and a default timeout. The kernel controls expiry
+   independently of DNS TTLs. Ninlil never creates, clears or deletes sets or removes entries.
+2. Check the service permissions. Writing over netlink requires `CAP_NET_ADMIN` in that
+   namespace. This grants broad control over networking. Ninlil does not grant itself
+   privileges or invoke the `nft` command.
+3. Add the following section to the node's JSON configuration and restart Ninlil.
+
+```json
+{
+  "DnsServer": {
+    "Nftables": {
+      "Enable": true,
+      "Rules": [
+        {
+          "Domain": "router.example",
+          "Family": "inet",
+          "Table": "routes",
+          "IPv4Set": "destinations4",
+          "IPv6Set": "destinations6"
+        }
+      ]
+    }
+  }
+}
+```
+
+Use the exact queried name in ASCII. Case and a final dot are optional. Subdomains need
+separate rules. Table and set names accept 1–255 ASCII letters, digits, dots, underscores or
+hyphens. The default family `inet` accepts either or both sets. For `ip` specify only
+`IPv4Set`, and for `ip6` only `IPv6Set`. Each set can hold only one address family across
+all rules. If several files define `Rules`, the highest priority
+list replaces the others. Invalid mappings prevent startup when the feature is active.
+
+For successful A, AAAA or ANY queries, Ninlil follows up to 16 CNAME links in the answer
+and queues up to 64 distinct matching addresses. It ignores blocked and truncated replies
+and unrelated records. Updates run asynchronously. A missing set, insufficient privileges
+or a full queue can lose updates without interrupting DNS. Check the service log for
+rate-limited warnings and inspect the sets after a test query.
+
+All clients contribute to the same sets. Several domains can share an IP address, so avoid
+using membership alone to authorize access.
+
 #### Signal local DNS policy to Firefox and iCloud Private Relay
 
 Both signals are **off by default**. Enable only the ones your network requires. They
