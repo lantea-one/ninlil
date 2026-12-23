@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -103,6 +104,36 @@ public sealed class StorageHealthCheckTests
         }
     }
 
+    /// <summary>SQLite treats a semicolon in a data directory as part of the path.</summary>
+    [Fact]
+    public async Task GeneratedSqliteDatabase_UsesTheHostsDataDirectoryForStorageAndHealth()
+    {
+        DirectoryInfo parent = Directory.CreateTempSubdirectory("ninlil-data-");
+        try
+        {
+            string path = Path.Combine(parent.FullName, "data;files");
+            ServiceCollection services = new();
+            services.AddNinlilDnsEntityFrameworkCore(BuildConfiguration("Sqlite", ""), path);
+            using ServiceProvider provider = services.BuildServiceProvider();
+            StorageOptions options = provider.GetRequiredService<StorageOptions>();
+            Assert.Equal(
+                Path.Combine(path, "ninlil-dns.sqlite3"),
+                new SqliteConnectionStringBuilder(options.ConnectionString).DataSource
+            );
+            DiskSpaceHealthCheck check = new(
+                options,
+                new() { DataProtectionKeyRingDirectory = path }
+            );
+            HealthCheckResult result = await check.CheckHealthAsync(new HealthCheckContext());
+            Assert.Contains(path, result.Description);
+            Assert.DoesNotContain(AppContext.BaseDirectory, result.Description);
+        }
+        finally
+        {
+            TemporaryFiles.DeleteDirectory(parent.FullName);
+        }
+    }
+
     /// <summary>
     ///     Checks that health diagnostics identify the actual parent directory when SQLite is
     ///     stored outside the data directory.
@@ -120,7 +151,7 @@ public sealed class StorageHealthCheckTests
                 ConnectionString = $"Data Source={Path.Combine(directory, "disk.sqlite3")}",
             };
 
-            DiskSpaceHealthCheck check = new(options);
+            DiskSpaceHealthCheck check = new(options, new());
 
             HealthCheckResult result = await check.CheckHealthAsync(new HealthCheckContext());
 

@@ -957,6 +957,17 @@ installed Ninlil:
 | Windows service | the `data` folder next to the executable, such as `C:\Ninlil\data` |
 | A downloaded binary or `dotnet run` | the `data` folder next to the executable or the built program |
 
+To choose a different folder, set `NINLIL_DATA_DIRECTORY` (JSON key `DataDirectory`) to an
+absolute path such as `C:\ProgramData\Ninlil` before starting the service. Use a dedicated
+folder the service account can write to. Ninlil creates it if missing. On Windows, restrict
+access to the service account and administrators. On Linux and macOS, an existing custom
+folder must have mode 0700.
+
+To move an existing installation, stop Ninlil, copy the whole data directory including its
+keys and node identity, set the new path and restart. An empty directory starts with new
+state. Explicit file paths, database connection strings and the runtime settings file keep
+their own locations.
+
 On Linux and macOS the folder is readable by its owner only (mode 0700). Back it up with
 [Backup and restore](#backup-and-restore) or by copying all of it while Ninlil is stopped.
 

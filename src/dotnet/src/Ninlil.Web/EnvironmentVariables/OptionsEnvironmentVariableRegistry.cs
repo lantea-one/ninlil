@@ -176,7 +176,7 @@ public static class OptionsEnvironmentVariableRegistry
     /// <summary>
     ///     This property lists the configuration paths read by key through the
     ///     <see cref="Microsoft.Extensions.Configuration.IConfiguration" /> indexer rather than an
-    ///     options class: the two bootstrap administrator settings, and ASP.NET Core's
+    ///     options class: the data directory, the two bootstrap administrator settings and ASP.NET Core's
     ///     <c>AllowedHosts</c>, which host filtering reads (see <see cref="AllowedHostsConfigurationKey" />). The
     ///     <c>standaloneConfigurationPaths</c> parameter of
     ///     <see cref="OptionsEnvironmentVariableMap.BuildMappings" /> explains why they are an
@@ -187,6 +187,7 @@ public static class OptionsEnvironmentVariableRegistry
         AdministratorBootstrapper.UserNameConfigurationKey,
         AdministratorBootstrapper.PasswordConfigurationKey,
         AllowedHostsConfigurationKey,
+        HostDataDirectory.ConfigurationKey,
     ];
 
     /// <summary>

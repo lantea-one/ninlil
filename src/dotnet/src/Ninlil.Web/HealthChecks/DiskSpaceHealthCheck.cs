@@ -1,6 +1,8 @@
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Data.Abstractions.Options;
+using Ninlil.Dns.Server.Backup.Options;
 
 // Define our namespace.
 namespace Ninlil.Web.HealthChecks;
@@ -8,7 +10,7 @@ namespace Ninlil.Web.HealthChecks;
 /// <summary>
 ///     This class implements the <c>diskSpace</c> health check of <c>GET /status</c>, which
 ///     warns before a full disk starts failing writes. It checks the volume holding the
-///     <c>data</c> directory under <c>AppContext.BaseDirectory</c>, where the SQLite database,
+///     host data directory, where the SQLite database,
 ///     Data Protection key ring, JWT signing key, self-signed TLS certificate, DNSCrypt
 ///     certificates and other state files live by default, and the volume of a SQLite database
 ///     file placed elsewhere through <see cref="StorageOptions.ConnectionString" />. Below 10% free it reports Degraded, below 5% Unhealthy.
@@ -18,7 +20,9 @@ namespace Ninlil.Web.HealthChecks;
 ///     </para>
 /// </summary>
 /// <param name="storageOptions">The storage engine and connection string in use, as registered by the storage extension.</param>
-public sealed class DiskSpaceHealthCheck(StorageOptions storageOptions) : IHealthCheck
+/// <param name="paths">The data directory used by the running host and its backups.</param>
+public sealed class DiskSpaceHealthCheck(StorageOptions storageOptions, BackupPathSettings paths)
+    : IHealthCheck
 {
     /// <summary>
     ///     This constant contains the fraction of a volume's total space that must remain free
@@ -39,7 +43,7 @@ public sealed class DiskSpaceHealthCheck(StorageOptions storageOptions) : IHealt
         CancellationToken cancellationToken = default
     )
     {
-        List<string> pathsToCheck = [Path.Combine(AppContext.BaseDirectory, "data")];
+        List<string> pathsToCheck = [paths.DataProtectionKeyRingDirectory];
 
         if (
             storageOptions.Engine == StorageEngineEnum.Sqlite
@@ -96,32 +100,22 @@ public sealed class DiskSpaceHealthCheck(StorageOptions storageOptions) : IHealt
         return Task.FromResult(HealthCheckResult.Healthy(string.Join(" ", descriptions)));
     }
 
-    /// <summary>
-    ///     This method extracts the <c>Data Source</c> value of a SQLite connection string with
-    ///     simple splitting; it does not handle quoted values. Other key spellings, such as
-    ///     <c>Filename</c>, are not recognized.
-    /// </summary>
+    /// <summary>Reads quoted paths, including directories containing semicolons, as SQLite does.</summary>
     private static bool TryExtractSqliteDataSource(string connectionString, out string dataSource)
     {
         dataSource = null;
-
         if (string.IsNullOrWhiteSpace(connectionString))
             return false;
 
-        foreach (string part in connectionString.Split(';', StringSplitOptions.RemoveEmptyEntries))
+        try
         {
-            string[] keyValue = part.Split('=', 2);
-
-            if (keyValue.Length != 2)
-                continue;
-
-            if (!keyValue[0].Trim().Equals("Data Source", StringComparison.OrdinalIgnoreCase))
-                continue;
-
-            dataSource = keyValue[1].Trim();
-            return !string.IsNullOrWhiteSpace(dataSource);
+            dataSource = new SqliteConnectionStringBuilder(connectionString).DataSource;
+            return !string.IsNullOrWhiteSpace(dataSource) && dataSource != ":memory:";
         }
-
-        return false;
+        catch (ArgumentException)
+        {
+            // Storage diagnostics handle malformed connection strings separately.
+            return false;
+        }
     }
 }
