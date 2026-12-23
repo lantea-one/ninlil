@@ -3,10 +3,20 @@
 
 
 /**
- * This class carries the fields used to create or fully replace a global upstream forwarder
+ * This class carries the fields used to create or fully replace an upstream forwarder
  * (`POST /api/forwarders`, `PUT /api/forwarders/{id}`).
  */
 export interface ForwarderWriteRequest {
+
+  /**
+   * The client group ID. Only one ID may be set.
+   */
+  clientGroupId?: string | null;
+
+  /**
+   * The registered client ID. Omit both IDs for a global forwarder.
+   */
+  clientId?: string | null;
 
   /**
    * Free-form operator notes about the forwarder.
@@ -35,7 +45,7 @@ export interface ForwarderWriteRequest {
   name?: string | null;
 
   /**
-   * The forwarder's position among the global forwarders; lower values are tried first. Defaults to 0.
+   * The forwarder's position within its scope. Lower values are tried first. Defaults to 0.
    */
   sortOrder?: number;
 }

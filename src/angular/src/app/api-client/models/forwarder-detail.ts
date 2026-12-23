@@ -4,12 +4,22 @@
 import { UpstreamForwarderProtocolEnum } from '../models/upstream-forwarder-protocol-enum';
 
 /**
- * This class carries a global upstream forwarder, as returned by the list, get and write
+ * This class carries an upstream forwarder, as returned by the list, get and write
  * endpoints of `/api/forwarders`. A definition string is not a credential, so there is
  * no reveal-once handling as with `TsigKeyDetail` or
  * `CloudProviderCredentialDetail`.
  */
 export interface ForwarderDetail {
+
+  /**
+   * The client group ID. Only one ID may be set.
+   */
+  clientGroupId?: string | null;
+
+  /**
+   * The registered client ID. Omit both IDs for a global forwarder.
+   */
+  clientId?: string | null;
 
   /**
    * Free-form operator notes about the forwarder.
@@ -49,7 +59,7 @@ export interface ForwarderDetail {
   protocol?: UpstreamForwarderProtocolEnum;
 
   /**
-   * The forwarder's position among the global forwarders; lower values are tried first.
+   * The forwarder's position within its scope. Lower values are tried first.
    */
   sortOrder?: number;
 

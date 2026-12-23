@@ -35,7 +35,7 @@ export class ForwardersService extends BaseService {
   static readonly ApiForwardersGetPath = '/api/forwarders';
 
   /**
-   * This action lists the server-wide forwarders, one page at a time, each with the protocol
+   * This action lists global and scoped forwarders, one page at a time, each with the protocol
    * parsed from its definition. Requires `forwarders:read`.
    *
    *
@@ -51,7 +51,7 @@ export class ForwardersService extends BaseService {
   }
 
   /**
-   * This action lists the server-wide forwarders, one page at a time, each with the protocol
+   * This action lists global and scoped forwarders, one page at a time, each with the protocol
    * parsed from its definition. Requires `forwarders:read`.
    *
    *
@@ -72,7 +72,8 @@ export class ForwardersService extends BaseService {
   static readonly ApiForwardersPostPath = '/api/forwarders';
 
   /**
-   * This action creates a server-wide forwarder. Returns 400 for a missing name or a
+   * This action creates a forwarder. Specify at most one existing client or group.
+   * Returns 400 for an invalid scope, a missing name or a
    * definition string whose syntax the forwarder parser rejects, and 409 when the name is
    * taken. A host name is not looked up when the forwarder is saved, so one that does not
    * resolve is accepted. Requires `forwarders:write`.
@@ -90,7 +91,8 @@ export class ForwardersService extends BaseService {
   }
 
   /**
-   * This action creates a server-wide forwarder. Returns 400 for a missing name or a
+   * This action creates a forwarder. Specify at most one existing client or group.
+   * Returns 400 for an invalid scope, a missing name or a
    * definition string whose syntax the forwarder parser rejects, and 409 when the name is
    * taken. A host name is not looked up when the forwarder is saved, so one that does not
    * resolve is accepted. Requires `forwarders:write`.
@@ -150,7 +152,7 @@ export class ForwardersService extends BaseService {
   static readonly ApiForwardersIdPutPath = '/api/forwarders/{id}';
 
   /**
-   * This action replaces a forwarder's fields. Validation and errors are as for
+   * This action replaces a forwarder's fields. Omitting both IDs makes it global. Validation and errors are as for
    * `POST /api/forwarders`, plus 404 for an unknown id. Requires `forwarders:write`.
    *
    *
@@ -166,7 +168,7 @@ export class ForwardersService extends BaseService {
   }
 
   /**
-   * This action replaces a forwarder's fields. Validation and errors are as for
+   * This action replaces a forwarder's fields. Omitting both IDs makes it global. Validation and errors are as for
    * `POST /api/forwarders`, plus 404 for an unknown id. Requires `forwarders:write`.
    *
    *
@@ -227,7 +229,8 @@ export class ForwardersService extends BaseService {
 
   /**
    * This action updates a forwarder as an RFC 7396 merge patch: an absent field is
-   * unchanged, a JSON `null` clears the comments, and any other value replaces it.
+   * unchanged, a JSON `null` clears comments or a scope ID. To switch scope,
+   * clear the old ID and set the new ID in the same patch.
    * Validation and errors are as for `PUT /api/forwarders/{id}`. Requires
    * `forwarders:write`.
    *
@@ -245,7 +248,8 @@ export class ForwardersService extends BaseService {
 
   /**
    * This action updates a forwarder as an RFC 7396 merge patch: an absent field is
-   * unchanged, a JSON `null` clears the comments, and any other value replaces it.
+   * unchanged, a JSON `null` clears comments or a scope ID. To switch scope,
+   * clear the old ID and set the new ID in the same patch.
    * Validation and errors are as for `PUT /api/forwarders/{id}`. Requires
    * `forwarders:write`.
    *
