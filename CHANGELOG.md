@@ -13,6 +13,10 @@ outside Forgejo.
 
 ### Added
 
+**[Filter by DNS query type](./README.md#block-queries-by-record-type).** Select record types
+such as AAAA to return NODATA before domain lists and rewrites. The selection starts empty
+and follows the filtering pause ([#241](https://git.lantea.one/lantea-one/ninlil/issues/241)).
+
 **[Local DNS policy signals](./README.md#signal-local-dns-policy-to-firefox-and-icloud-private-relay).**
 Operators can return NXDOMAIN for the Firefox canary and the two iCloud Private Relay probe
 names independently. Both presets are off by default. A third preset restores normal

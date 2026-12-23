@@ -438,10 +438,10 @@ query log.
 
 | Variable | Controls | Default |
 |---|---|---|
-| `NINLIL_DNS_SERVER_FILTERING_ENABLE` | Whether block/allow-list filtering is applied to queries. | `false` |
-| `NINLIL_DNS_SERVER_FILTERING_PAUSED_UNTIL_UTC` | UTC deadline for suspending domain and response list checks on this server. Leave unset to control the pause from the console. | *(none)* |
+| `NINLIL_DNS_SERVER_FILTERING_ENABLE` | Whether query type and list filtering are enabled. | `false` |
+| `NINLIL_DNS_SERVER_FILTERING_PAUSED_UNTIL_UTC` | UTC deadline for suspending query type, domain and response checks on this server. Leave unset to control the pause from the console. | *(none)* |
 | `NINLIL_DNS_SERVER_FILTERING_PRECEDENCE` | When a domain matches both a block and an allow list, which wins: `AllowWins` or `BlockWins`. | `AllowWins` |
-| `NINLIL_DNS_SERVER_FILTERING_BLOCK_RESPONSE_MODE` | How to answer blocked queries. Choose `NxDomain`, `NoData`, `Refused` or `SinkholeAddress`. | `NxDomain` |
+| `NINLIL_DNS_SERVER_FILTERING_BLOCK_RESPONSE_MODE` | How to answer domain and response list matches. Choose `NxDomain`, `NoData`, `Refused` or `SinkholeAddress`. | `NxDomain` |
 | `NINLIL_DNS_SERVER_FILTERING_SINKHOLE_ADDRESS_V4` | The IPv4 address returned for a blocked A query when sinkhole mode is active. | `0.0.0.0` |
 | `NINLIL_DNS_SERVER_FILTERING_SINKHOLE_ADDRESS_V6` | The IPv6 address returned for a blocked AAAA query when sinkhole mode is active. | `::` |
 | `NINLIL_DNS_SERVER_FILTERING_SINKHOLE_TIME_TO_LIVE_SECONDS` | TTL of blocked answers in seconds. Applies to sinkhole addresses and negative NXDOMAIN and NODATA answers. | `60` |

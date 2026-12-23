@@ -3603,6 +3603,40 @@ is independent of whether new discoveries are enabled.
    To change the addresses or TTL, include `sinkholeAddressV4`, `sinkholeAddressV6`
    or `sinkholeTimeToLiveSeconds` in the same request.
 
+#### Block queries by record type
+
+In **Presets & Settings → Filtering**, enable filtering and choose `AAAA` under
+**Blocked query types**. Select **Add**, then save. This suppresses ordinary IPv6
+address lookups while A queries for the same name still follow the normal rules.
+Use **Remove** for one type or **Clear all** for the whole list and save again.
+The list starts empty.
+
+With `filteringsettings:write`, send this body to `PATCH /api/filtering-settings`.
+
+```json
+{"enable":true,"blockedQueryTypes":["AAAA"]}
+```
+
+The array replaces the selection after configuration reload. Omit it to keep the
+selection or send `{"blockedQueryTypes":[]}` to clear it. Use DNS names for types,
+such as `AAAA` and `HTTPS`. Names ignore case. `ANY` matches only an ANY query.
+Protocol types `OPT`, `TKEY`, `TSIG`, `AXFR` and `IXFR` are excluded. In the settings
+file use `DnsServer:Filtering:BlockedQueryTypes`. The highest-priority file that
+defines this list supplies the entire selection, including an empty list. Lists
+have no environment variable.
+
+The policy applies to Internet-class queries on every transport. Client restrictions,
+schedules and local Firefox and Private Relay signals take priority. A selected type
+gets [NODATA](https://www.rfc-editor.org/rfc/rfc2308#section-2.2) before domain lists,
+rewrites or resolution, even for an allowed name or a hosted zone. The usual list
+response mode does not change this result. The query log records `QueryType` as the
+block kind.
+
+Check with `dig @<server> example.org AAAA`. Expect NOERROR, no answers and an SOA
+in the authority section. **TTL of blocked answers (seconds)** controls how long the
+negative answer can be cached, even with REFUSED selected for list matches. Type
+filtering leaves records carried in responses to other questions intact.
+
 **Pause filter lists temporarily.**
 
 On the **Dashboard** or in **Presets & Settings** → **Filtering**, choose **Pause 15 min**
@@ -3610,7 +3644,7 @@ or enter a custom duration of 1 to 1440 whole minutes. The countdown shows how l
 has left. Choosing another duration replaces the deadline. Choose **Resume filter lists** to end
 it early. These controls require `filteringsettings:write`.
 
-The pause covers filter lists on **this server only**. It suspends domain checks, including
+The pause covers **this server only**. It suspends query type and domain checks, including
 blocked services, and checks of CNAME targets and response addresses. Client-source lists,
 client and group internet pauses, parental schedules, rewrites and Safe Search still apply.
 Query logging continues as configured. Clients may reuse cached replies until their TTL expires.
