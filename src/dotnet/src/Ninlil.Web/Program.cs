@@ -118,6 +118,7 @@ using Swashbuckle.AspNetCore.Filters;
 // DOTNET_* names set. That happens first, before any other startup work (see
 // NativeRuntimeSettingsRelaunch).
 NativeRuntimeSettingsRelaunch.Apply();
+WindowsMsQuicPlacement msQuic = WindowsMsQuicPlacement.Apply();
 
 // This must run before WebApplication.CreateBuilder(args), which is what reads the framework
 // environment variables this step fills in (ASPNETCORE_ENVIRONMENT, ASPNETCORE_URLS and so on).
@@ -987,6 +988,8 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 WebApplication app = builder.Build();
+if (!msQuic.CanLoad)
+    app.Logger.LogWarning("{PlacementWarning}", msQuic.Warning);
 
 NotificationDeliverySettingsMigration.LogStartup(
     app.Services.GetRequiredService<ILoggerFactory>()

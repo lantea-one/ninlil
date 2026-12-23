@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Common.Wire;
+using Ninlil.Dns.Server.Core.Transport;
 using Ninlil.Dns.Server.Tsig;
 
 // Define our namespace.
@@ -67,7 +68,7 @@ public class QuicZoneTransferClient(
     )
     {
         stoppingToken.ThrowIfCancellationRequested();
-        if (!QuicConnection.IsSupported)
+        if (QuicRuntime.IsBlocked || !QuicConnection.IsSupported)
             return null;
         ZoneTransferClientOptions settings = options.CurrentValue;
         DnsMessage query = await ZoneTransferPullCodec.BuildSoaQueryAsync(
@@ -182,7 +183,7 @@ public class QuicZoneTransferClient(
         CancellationToken stoppingToken = default
     )
     {
-        if (!QuicConnection.IsSupported)
+        if (QuicRuntime.IsBlocked || !QuicConnection.IsSupported)
             return ZoneTransferPullResult.Failure(
                 "QUIC is not supported on this platform -- libmsquic (and, on Linux, OpenSSL) must be installed."
             );
