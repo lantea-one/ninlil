@@ -13,8 +13,7 @@ namespace Ninlil.Web.Examples.IdentitySettings;
 public class IdentitySettingsPatchRequestExample : IExamplesProvider<JsonElement>
 {
     /// <summary>
-    ///     This method returns a patch that raises the minimum password length and shortens the
-    ///     lockout and keeps e-mail change confirmation on, leaving every other field as it is.
+    ///     This method raises the minimum password length and keeps e-mail confirmation on.
     /// </summary>
     public JsonElement GetExamples() =>
         JsonDocument
@@ -22,7 +21,6 @@ public class IdentitySettingsPatchRequestExample : IExamplesProvider<JsonElement
                 """
                 {
                   "requiredLength": 16,
-                  "defaultLockoutTimeSpan": "00:10:00",
                   "requireEmailChangeConfirmation": true
                 }
                 """

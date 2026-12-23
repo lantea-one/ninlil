@@ -71,6 +71,12 @@ outside Forgejo.
 
 ### Removed
 
+**The [identity settings API](./README.md#security) drops three deprecated fields.**
+Remove `defaultLockoutTimeSpan`, `maxFailedAccessAttempts` and `allowedForNewUsers` from clients.
+`GET /api/identity-settings` omits them and `PATCH` ignores them. Existing `Identity:Lockout`
+configuration and `NINLIL_IDENTITY_LOCKOUT_*` variables remain readable by ASP.NET Core Identity.
+([#234](https://git.lantea.one/lantea-one/ninlil/issues/234)).
+
 **Building the admin console from source no longer requires Java.** Node.js and npm
 generate the TypeScript client from the committed OpenAPI snapshot. The development
 Arch package also drops its Java build dependency.

@@ -154,7 +154,7 @@ Restart Ninlil after changing these settings. Cache invalidation requires a shar
 
 ## Identity, authentication & SSO
 
-User accounts, password/lockout policy, JWT bearer tokens, outbound email (used for 2FA codes and
+User accounts, password policy, JWT bearer tokens, outbound email (used for 2FA codes and
 password-reset links), admin-login brute-force protection, and OpenID Connect single sign-on.
 
 | Variable | Controls | Default |
@@ -167,9 +167,9 @@ password-reset links), admin-login brute-force protection, and OpenID Connect si
 | `NINLIL_IDENTITY_PASSWORD_REQUIRE_LOWERCASE` | Whether a password must contain a lowercase letter. | `true` |
 | `NINLIL_IDENTITY_PASSWORD_REQUIRE_UPPERCASE` | Whether a password must contain an uppercase letter. | `true` |
 | `NINLIL_IDENTITY_PASSWORD_REQUIRE_NON_ALPHANUMERIC` | Whether a password must contain a non-alphanumeric character. | `true` |
-| `NINLIL_IDENTITY_LOCKOUT_ALLOWED_FOR_NEW_USERS` | Deprecated, no effect; a later release removes it. Sign-in does not count failed passwords and nothing else starts a lockout, so this flag is never acted on. The admin console does not show it; the identity settings API still accepts it. | `true` |
-| `NINLIL_IDENTITY_LOCKOUT_MAX_FAILED_ACCESS_ATTEMPTS` | Deprecated, no effect; a later release removes it. Sign-in does not count failed passwords, so no account reaches this limit. The admin console does not show it; the identity settings API still accepts it. | `5` |
-| `NINLIL_IDENTITY_LOCKOUT_DEFAULT_LOCKOUT_TIME_SPAN` | Deprecated, no effect; a later release removes it. Sign-in does not count failed passwords, so no account is locked out for this time. The admin console does not show it; the identity settings API still accepts it. To slow password guessing, use the admin login rate limit below. Ninlil sets this to 15 minutes at startup before it reads your configuration. | `00:15:00` |
+| `NINLIL_IDENTITY_LOCKOUT_ALLOWED_FOR_NEW_USERS` | Deprecated. ASP.NET Core Identity still reads this flag for new accounts. Ninlil does not start a lockout after failed sign-ins. | `true` |
+| `NINLIL_IDENTITY_LOCKOUT_MAX_FAILED_ACCESS_ATTEMPTS` | Deprecated. Identity still reads this value, but sign-in does not count failed passwords. Use the admin login rate limit below to limit repeated attempts. | `5` |
+| `NINLIL_IDENTITY_LOCKOUT_DEFAULT_LOCKOUT_TIME_SPAN` | Deprecated. Ninlil sets this duration to 15 minutes before reading configuration. Failed passwords never start a lockout. | `00:15:00` |
 | `NINLIL_IDENTITY_SIGN_IN_REQUIRE_CONFIRMED_ACCOUNT` | Whether sign-in is blocked until the account is confirmed. | `false` |
 | `NINLIL_IDENTITY_SIGN_IN_REQUIRE_CONFIRMED_EMAIL` | Whether sign-in is blocked until the account's email is confirmed. | `false` |
 | `NINLIL_IDENTITY_SIGN_IN_REQUIRE_CONFIRMED_PHONE_NUMBER` | Whether sign-in is blocked until the account's phone number is confirmed. | `false` |

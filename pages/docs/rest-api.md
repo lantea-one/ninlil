@@ -126,6 +126,12 @@ That is safe only on the machine that runs Ninlil; see [Self-signed certificate]
     A live change reaches the running server within about a second. A `GET` straight after the
     `PATCH` can still return the old values, so read again after a moment.
 
+`GET /api/identity-settings` returns the password rules and e-mail change confirmation policy.
+Remove `defaultLockoutTimeSpan`, `maxFailedAccessAttempts` and `allowedForNewUsers` from clients.
+A `PATCH` ignores these fields and applies any supported changes in the same request. With only
+unknown fields it returns `200` and a note that there is nothing to change. The settings file
+stays untouched. To limit sign-in attempts, use `/api/admin-login-rate-limit-settings`.
+
 An enum field, such as `type` here, takes one of the names the OpenAPI document lists. Case does not
 matter. A number, a digit string or an unknown name answers `400` and the message lists the valid
 names.

@@ -11,12 +11,7 @@ namespace Ninlil.Web.Examples.IdentitySettings;
 public class IdentitySettingsDetailExample : IExamplesProvider<IdentitySettingsDetail>
 {
     /// <summary>
-    ///     This method returns the policy
-    ///     <c>ServiceCollectionIdentityExtension.AddNinlilDnsIdentity</c> sets: 12 characters with
-    ///     every character class, one unique character (the ASP.NET Core default), and a 15-minute
-    ///     lockout after 5 failures, new accounts included, and a confirmation link for a
-    ///     changed e-mail address.
+    ///     This method gives the default password rules and e-mail confirmation policy.
     /// </summary>
-    public IdentitySettingsDetail GetExamples() =>
-        new(12, 1, true, true, true, true, TimeSpan.FromMinutes(15), 5, true, true);
+    public IdentitySettingsDetail GetExamples() => new(12, 1, true, true, true, true, true);
 }

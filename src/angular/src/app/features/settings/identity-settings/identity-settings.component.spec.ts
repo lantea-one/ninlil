@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { IdentitySettingsService } from '../../../api-client';
+import { type IdentitySettingsDetail, IdentitySettingsService } from '../../../api-client';
 import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { IdentitySettingsComponent } from './identity-settings.component';
@@ -36,11 +36,8 @@ describe('IdentitySettingsComponent', () => {
         requireLowercase: true,
         requireUppercase: true,
         requireNonAlphanumeric: true,
-        defaultLockoutTimeSpan: '00:15:00',
-        maxFailedAccessAttempts: 5,
         requireEmailChangeConfirmation: true,
-        allowedForNewUsers: true, // the API still sends them; the page ignores them
-      }),
+      } satisfies Required<IdentitySettingsDetail>),
     );
     configureApi?.();
 
@@ -103,7 +100,15 @@ describe('IdentitySettingsComponent', () => {
     expect(Object.keys(body)).not.toContain('defaultLockoutTimeSpan');
     expect(Object.keys(body)).not.toContain('maxFailedAccessAttempts');
     expect(Object.keys(body)).not.toContain('allowedForNewUsers');
-    expect(body.requiredLength).toBe(12);
+    expect(body).toEqual({
+      requiredLength: 12,
+      requiredUniqueChars: 1,
+      requireDigit: true,
+      requireLowercase: true,
+      requireUppercase: true,
+      requireNonAlphanumeric: true,
+      requireEmailChangeConfirmation: true,
+    });
   });
 
   it('shows the require e-mail confirmation switch on, as loaded, and saves a switch-off', async () => {
