@@ -2891,11 +2891,12 @@ stub resolver sets, and the client is **permitted recursion**. A client is permi
 when an access rule gives its address the `RecursionAccess` capability. Ninlil answers any other
 client's query for a name it does not host with `REFUSED`.
 
-There are two kinds of forwarder:
+The forwarder selection depends on the name and the client.
 
-- **Global forwarders** are a list. Ninlil tries them in order for every name.
+- **Global forwarders** serve queries without a matching zone or scoped set.
+- **Scoped forwarders** serve one registered client or client group.
 - **Conditional forwarder zones** are zones of the type `Forwarder`. A zone sends the names at and
-  below its own name to its own list of servers instead of the global list. Use one to send a
+  below its own name to its own list of servers in place of global and scoped forwarders. Use one to send a
   private domain, such as `corp.example`, to the servers that know it. The closest enabled zone
   above the queried name wins.
 
@@ -2904,7 +2905,7 @@ Ninlil validates DNSSEC for recursive and forwarded answers. See "Behaviour wort
 #### Home network defaults
 
 Two protections are on by default **including after an upgrade**. They apply to clients allowed
-to use recursive service, before Ninlil uses a global forwarder or starts iterative resolution.
+to use recursive service, before Ninlil uses a global or scoped forwarder or starts iterative resolution.
 Hosted zones and matching conditional forwarders take priority. For example, to use a separate
 DNS server for a private network, add a forwarder zone for `168.192.in-addr.arpa` pointing to it.
 
@@ -3079,6 +3080,44 @@ an upstream ([RFC 9619 §4](https://www.rfc-editor.org/rfc/rfc9619.html#section-
    address` for `[2620:fe::fe`, or `is not a valid IPv6 address; an IPv6 address with a port must be
    written as [address]:port` for `2620:fe::fe::53`.
 
+**Forward for a client or group.**
+
+In **Forwarders → New forwarder**, choose **Global**, **Client** or **Client group** under
+**Scope**. The selection applies to every server you add in that form. Use a unique name or
+name prefix, even when another scope uses the same server. Browsing the selectors requires
+`clients:read` or `clientgroups:read`. A saved target stays selected even if you cannot browse it.
+
+For example, to send an office group's queries to its own resolver, replace the group ID below
+with the ID from **Client groups** and submit this body to `POST /api/forwarders`.
+
+```json
+{
+  "name": "Office DNS",
+  "definitionString": "192.0.2.53",
+  "clientGroupId": "ae9bd5e9-4bfe-4fd0-8b56-34c87fc76039"
+}
+```
+
+For a registered device, use `clientId` with its registry UUID. Supply at most one ID.
+Omitting both on creation or full replacement (`PUT`) makes the forwarder global. A `PATCH`
+preserves omitted IDs. To switch from a group to a client in a single patch, send
+`clientGroupId` as `null` and set `clientId`. Deleting or disabling the owner leaves its
+forwarders out of the global set. Clear the scope explicitly to make them global.
+
+Ninlil chooses **one set** before looking up a cached answer.
+
+- The closest matching conditional forwarder zone wins.
+- Otherwise, an enabled registered client's servers win, followed by its enabled group's servers.
+- Other enabled groups match by source network or a case-insensitive DoH ClientID label.
+   For overlapping matches, the set with the lowest first `sortOrder` wins. The group UUID
+   breaks ties. The default group applies when no enabled group matches.
+- If no applicable set has enabled forwarders, Ninlil uses the global set.
+
+A DoH ClientID is a client-supplied label, so keep recursion access rules in place.
+Failover stays within the chosen set. If every server in it fails, the normal stale-answer
+and recursive fallback rules apply. The query log shows the selected forwarder on an
+upstream answer. Configure scoped forwarders separately on each cluster node.
+
 **Forward one domain to its own servers (conditional forwarder zone).**
 
 5. Create a zone of the type `Forwarder`. This example sends `corp.example` and every name below it
@@ -3189,7 +3228,7 @@ an upstream ([RFC 9619 §4](https://www.rfc-editor.org/rfc/rfc9619.html#section-
   that forwarder is skipped and the next one is tried. A failed lookup keeps the last good address.
   On a server whose own system resolver is Ninlil, the lookup can succeed only through recursion or
   another forwarder. Give the forwarders as addresses, or keep recursion on.
-- **A conditional forwarder zone replaces the global list.** The addresses of the closest enabled
+- **A conditional forwarder zone overrides client, group and global forwarders.** The addresses of the closest enabled
   zone are the only forwarders for a name below it. Zone names ignore case and a trailing dot:
   `Corp.Example`, `corp.example` and `corp.example.` are the same zone. A zone of the type
   `SecondaryForwarder` gets its list of addresses from a primary by zone transfer. Its
@@ -5107,14 +5146,14 @@ knowing](#behaviour-worth-knowing-12)). The backfill covers these items, and no 
 |---|---|
 | Users and roles | Including password hashes and two-factor secrets. See [Security](#security). |
 | Filter lists and their entries | Includes the setting that makes a [blocked service apply to every client](#filtering-rewrites-and-parental-controls). The assignment of a list to a client or group stays on its node. A backfill sends every list and the entries of local lists only: a node fetches the entries of a subscribed list from its source itself. |
-| Access control rules and forwarders | |
+| Access control rules and global forwarders | Moving a global forwarder into a client or group scope removes the global copy on peers. |
 | Global rewrites | A rewrite scoped to a client or group stays on its node. |
 | Settings | Event broker, Rate limiting, DNS Cookies, Reverse proxy, DNS Rewrites and the shared Router Advertisement prefix list. The shared list syncs independently of other RA fields. Interface overrides stay local to each node. Turning on a Safe Search rewrite also turns the rewrite engine on for every node. A backfill sends the values in the inviting node's runtime configuration file, for each section that was saved on it at least once. |
 | Deletions | A backfill also sends the records of deleted users, roles, lists, rules, rewrites and forwarders, so a deletion is not undone on the joining node. |
 
 **What a cluster does not copy:** zones and records (use zone transfers or catalog zones, see
 [Secondary zones and transfers](#secondary-zones-and-transfers)), refresh tokens and API tokens,
-notification channels, DHCP scopes and leases, clients and client groups, rewrites scoped to a client or group,
+notification channels, DHCP scopes and leases, clients and client groups, rewrites and forwarders scoped to a client or group,
 the entries of subscribed filter lists, TLS certificates and the JWT signing key. A backfill does
 not copy them either.
 
