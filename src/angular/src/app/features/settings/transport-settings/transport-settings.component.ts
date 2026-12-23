@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, OnInit, Signal, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -27,6 +28,7 @@ import {
 } from '../../../shared/settings-patch/changed-fields.util';
 import {
   buildPfxPasswordPatchField,
+  clientIdBaseNameValidator,
   joinLines,
   splitLines,
   splitListenAddresses,
@@ -49,9 +51,8 @@ interface ChangeTracker<TValue extends object, TBody extends object> {
 
 /**
  * This function tracks one card's form against the `PATCH` body it last loaded or saved. The
- * transport controllers pick the note by which fields a `PATCH` holds (the `enable` switch applies
- * at once, the rest needs a listener or process restart), so a card sends only the fields the user
- * changed. It must run in an injection context (a field initializer), because `toSignal` needs one.
+ * transport controllers choose reload or restart guidance from the fields in a `PATCH`, so a
+ * card sends only edited fields. This function runs in an injection context for `toSignal`.
  *
  * @param form The card's form.
  * @param toBody Turns a form value into the request-shaped body, so lists are arrays on both sides
@@ -113,6 +114,7 @@ function certificateBody(value: CertificateFormValue) {
  *
  * <p>Each transport's `enable` switch applies at once: the backend starts or stops the listener
  * through the service registry behind `/api/services`. Plain DNS has no switch; it always runs.
+ * DoT and DoQ read the ClientID base name on new connections after configuration reload.
  * Other fields (port, certificate, protocol tuning) apply when that transport's service restarts
  * (from the Services page) or the server restarts. The backend's note in the success notification
  * says which applies.
@@ -122,14 +124,14 @@ function certificateBody(value: CertificateFormValue) {
  * never returned, so a blank field means "keep the stored one" (see `buildPfxPasswordPatchField`).
  *
  * <p>The DNS-over-TLS, DNS-over-HTTPS, DNS-over-QUIC and DNSCrypt cards send only the fields that
- * changed, because their controller actions pick the note by which fields a `PATCH` holds (the
- * `enable` switch applies at once, the rest needs a restart). Save stays disabled while nothing
- * changed. The Plain DNS card sends its whole form: every one of its fields needs a restart, so its
- * note never depends on the fields present.
+ * changed, because their controller actions pick the note by which fields a `PATCH` holds.
+ * Save stays disabled while nothing changed. The Plain DNS card sends its whole form because
+ * every one of its fields needs a restart.
  */
 @Component({
   selector: 'app-transport-settings',
   imports: [
+    NgTemplateOutlet,
     IfPermissionDirective,
     ReactiveFormsModule,
     AlertComponent,
@@ -186,6 +188,7 @@ export class TransportSettingsComponent implements OnInit {
     enable: [false],
     port: [853, [Validators.required, Validators.min(1), Validators.max(65535)]],
     listenAddresses: [''],
+    clientIdBaseName: ['', [clientIdBaseNameValidator]],
     idleTimeout: ['00:00:30', [Validators.required]],
     maxConcurrentConnections: [512, [Validators.required, Validators.min(1)]],
     pfxPath: [''],
@@ -206,6 +209,7 @@ export class TransportSettingsComponent implements OnInit {
     enable: [false],
     port: [853, [Validators.required, Validators.min(1), Validators.max(65535)]],
     listenAddresses: [''],
+    clientIdBaseName: ['', [clientIdBaseNameValidator]],
     idleTimeout: ['00:00:30', [Validators.required]],
     maxConcurrentBidirectionalStreams: [100, [Validators.required, Validators.min(1)]],
     maxConcurrentConnections: [512, [Validators.required, Validators.min(1)]],
@@ -414,6 +418,7 @@ export class TransportSettingsComponent implements OnInit {
       enable: value.enable,
       port: value.port,
       listenAddresses: splitListenAddresses(value.listenAddresses),
+      clientIdBaseName: value.clientIdBaseName.trim(),
       idleTimeout: value.idleTimeout,
       maxConcurrentConnections: value.maxConcurrentConnections,
       certificate: certificateBody(value),
@@ -426,6 +431,7 @@ export class TransportSettingsComponent implements OnInit {
       enable: value.enable,
       port: value.port,
       listenAddresses: splitListenAddresses(value.listenAddresses),
+      clientIdBaseName: value.clientIdBaseName.trim(),
       idleTimeout: value.idleTimeout,
       maxConcurrentBidirectionalStreams: value.maxConcurrentBidirectionalStreams,
       maxConcurrentConnections: value.maxConcurrentConnections,
@@ -479,6 +485,7 @@ export class TransportSettingsComponent implements OnInit {
         enable: dnsOverTls.enable ?? false,
         port: dnsOverTls.port ?? 853,
         listenAddresses: joinLines(dnsOverTls.listenAddresses),
+        clientIdBaseName: dnsOverTls.clientIdBaseName ?? '',
         idleTimeout: dnsOverTls.idleTimeout ?? '00:00:30',
         maxConcurrentConnections: dnsOverTls.maxConcurrentConnections ?? 512,
         pfxPath: dnsOverTls.certificate?.pfxPath ?? '',
@@ -506,6 +513,7 @@ export class TransportSettingsComponent implements OnInit {
         enable: dnsOverQuic.enable ?? false,
         port: dnsOverQuic.port ?? 853,
         listenAddresses: joinLines(dnsOverQuic.listenAddresses),
+        clientIdBaseName: dnsOverQuic.clientIdBaseName ?? '',
         idleTimeout: dnsOverQuic.idleTimeout ?? '00:00:30',
         maxConcurrentBidirectionalStreams: dnsOverQuic.maxConcurrentBidirectionalStreams ?? 100,
         maxConcurrentConnections: dnsOverQuic.maxConcurrentConnections ?? 512,

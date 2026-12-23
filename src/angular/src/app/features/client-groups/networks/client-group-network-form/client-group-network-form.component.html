@@ -16,7 +16,7 @@
           <label cLabel for="client-group-network-match-kind">Match by</label>
           <select cSelect id="client-group-network-match-kind" formControlName="matchKind">
             <option value="cidr">CIDR / IP address</option>
-            <option value="clientId">DNS-over-HTTPS ClientID</option>
+            <option value="clientId">ClientID (DoH, DoT or DoQ)</option>
           </select>
         </div>
 
@@ -46,14 +46,17 @@
               cFormControl
               id="client-group-network-client-id"
               formControlName="clientId"
-              placeholder="laptop-1"
+              placeholder="kid1"
+              aria-describedby="client-group-network-client-id-help"
             />
             @if (form.controls.clientId.hasError('required')) {
               <div class="field-error">A ClientID is required.</div>
             }
-            <div class="field-hint">
-              Matches a DNS-over-HTTPS client that queried through
-              <code>/dns-query/&#123;clientid&#125;</code> with this exact ClientID.
+            <div class="field-hint" id="client-group-network-client-id-help">
+              Enter the ClientID alone. For example, <code>kid1</code> matches the DoH path
+              <code>/dns-query/kid1</code> or the DoT or DoQ server name
+              <code>kid1.dns.example</code> when the base name is <code>dns.example</code>. Clients
+              can choose this label freely.
             </div>
           </div>
         }

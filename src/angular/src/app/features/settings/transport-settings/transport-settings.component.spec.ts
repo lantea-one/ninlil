@@ -7,6 +7,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { TransportSettingsComponent } from './transport-settings.component';
 
+/** Wait for the transport GET calls to populate the cards. */
 function flushMicrotasks(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
@@ -31,6 +32,7 @@ describe('TransportSettingsComponent', () => {
   };
   let notificationSpy: { success: Mock; error: Mock };
 
+  /** Prepare an administrator view with optional transport responses. */
   async function createComponent(configureApi?: () => void) {
     apiSpy = {
       apiTransportSettingsPlainGet: vi.fn(),
@@ -153,6 +155,103 @@ describe('TransportSettingsComponent', () => {
     expect(notificationSpy.success).toHaveBeenCalledWith(
       expect.stringContaining('restart is required'),
     );
+  });
+
+  it('starts with ClientID labels off and saves each base name on its own card', async () => {
+    const fixture = await createComponent(() => {
+      apiSpy.apiTransportSettingsDnsOverTlsPatch.mockReturnValue(of({ note: 'saved' }));
+      apiSpy.apiTransportSettingsDnsOverQuicPatch.mockReturnValue(of({ note: 'saved' }));
+    });
+    const page: HTMLElement = fixture.nativeElement;
+    const tls = page.querySelector<HTMLInputElement>('#dot-client-id-base-name')!;
+    const quic = page.querySelector<HTMLInputElement>('#doq-client-id-base-name')!;
+    expect(tls?.value).toBe('');
+    expect(quic?.value).toBe('');
+    tls.value = '  Dot.Example  ';
+    tls.dispatchEvent(new Event('input', { bubbles: true }));
+    quic.value = 'doq-1.example.';
+    quic.dispatchEvent(new Event('input', { bubbles: true }));
+
+    await fixture.componentInstance.saveDnsOverTls();
+    expect(apiSpy.apiTransportSettingsDnsOverTlsPatch).toHaveBeenCalledExactlyOnceWith({
+      body: { clientIdBaseName: 'Dot.Example' },
+    });
+    expect(fixture.componentInstance.dnsOverTlsHasChanges()).toBe(false);
+    expect(fixture.componentInstance.dnsOverQuicHasChanges()).toBe(true);
+
+    await fixture.componentInstance.saveDnsOverQuic();
+    expect(apiSpy.apiTransportSettingsDnsOverQuicPatch).toHaveBeenCalledExactlyOnceWith({
+      body: { clientIdBaseName: 'doq-1.example.' },
+    });
+    expect(fixture.componentInstance.dnsOverQuicHasChanges()).toBe(false);
+  });
+
+  it('loads existing ClientID base names and sends an empty value to disable them', async () => {
+    const fixture = await createComponent(() => {
+      apiSpy.apiTransportSettingsDnsOverTlsGet.mockReturnValue(
+        of({ clientIdBaseName: 'tls.example' }),
+      );
+      apiSpy.apiTransportSettingsDnsOverQuicGet.mockReturnValue(
+        of({ clientIdBaseName: 'quic.example' }),
+      );
+      apiSpy.apiTransportSettingsDnsOverTlsPatch.mockReturnValue(of({ note: 'saved' }));
+      apiSpy.apiTransportSettingsDnsOverQuicPatch.mockReturnValue(of({ note: 'saved' }));
+    });
+    const page: HTMLElement = fixture.nativeElement;
+    for (const [id, name] of [
+      ['dot', 'tls.example'],
+      ['doq', 'quic.example'],
+    ]) {
+      const input = page.querySelector<HTMLInputElement>('#' + id + '-client-id-base-name')!;
+      expect(input?.value).toBe(name);
+      input.value = '';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    await fixture.componentInstance.saveDnsOverTls();
+    await fixture.componentInstance.saveDnsOverQuic();
+    const patch = { body: { clientIdBaseName: '' } };
+    expect(apiSpy.apiTransportSettingsDnsOverTlsPatch).toHaveBeenCalledExactlyOnceWith(patch);
+    expect(apiSpy.apiTransportSettingsDnsOverQuicPatch).toHaveBeenCalledExactlyOnceWith(patch);
+  });
+
+  it('blocks invalid ClientID base names on both cards', async () => {
+    const fixture = await createComponent();
+    const page: HTMLElement = fixture.nativeElement;
+    for (const id of ['dot', 'doq']) {
+      const input = page.querySelector<HTMLInputElement>('#' + id + '-client-id-base-name')!;
+      expect(input?.labels?.length).toBe(1);
+      const longest = ['a'.repeat(63), 'a'.repeat(63), 'a'.repeat(63), 'a'.repeat(59)].join('.');
+      input.value = longest + '.';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      fixture.detectChanges();
+      expect(input.getAttribute('aria-invalid')).toBe('false');
+
+      for (const name of [
+        '*.example',
+        '192.0.2.1',
+        '127.1.',
+        '0x7f000001',
+        '::1',
+        'é.example',
+        'a..b',
+        '-a.b',
+        'a.b-',
+        'a.b..',
+        'a'.repeat(64),
+        longest + 'z',
+      ]) {
+        input.value = name;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        fixture.detectChanges();
+        expect(input.getAttribute('aria-invalid'), name).toBe('true');
+      }
+    }
+
+    await fixture.componentInstance.saveDnsOverTls();
+    await fixture.componentInstance.saveDnsOverQuic();
+    expect(apiSpy.apiTransportSettingsDnsOverTlsPatch).not.toHaveBeenCalled();
+    expect(apiSpy.apiTransportSettingsDnsOverQuicPatch).not.toHaveBeenCalled();
   });
 
   it('saveDnsOverTls() PATCHes only enable when it alone changed, and shows the hot note', async () => {

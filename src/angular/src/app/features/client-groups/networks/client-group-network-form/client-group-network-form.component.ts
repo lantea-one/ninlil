@@ -28,8 +28,8 @@ type NetworkMatchKind = 'cidr' | 'clientId';
  * `clientgroups:write`); edit mode is chosen by the `networkId` route parameter. It saves with
  * `POST` or `PUT /api/client-groups/{groupId}/networks/{id}`.
  *
- * <p>A row matches clients either by source address (a CIDR) or by the ClientID a DNS-over-HTTPS
- * client sends in the `/dns-query/{clientid}` path, never both. The form has a kind select and
+ * <p>A row matches either a source address (CIDR) or a ClientID supplied in a DoH path
+ * or a configured DoT or DoQ server name. The form has a kind select and
  * shows only the field that kind needs. Fields are only checked as required here; the backend
  * parses the CIDR (`IPNetwork.TryParse`) and a ClientID is free text.
  */
