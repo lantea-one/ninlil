@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Microsoft.Extensions.Options;
 using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Common.Wire;
@@ -111,147 +112,20 @@ public class RecursiveQueryResolver(
             request
         );
 
-        QueryBudget budget = new(currentOptions);
-        IterativeResolutionResult result = await engine.ResolveAsync(
-            question.Name,
-            question.Type,
-            question.Class,
-            currentOptions.EnableDnssecValidation,
-            budget,
-            forceRootStart: false,
+        FlightKey key = new(
+            question,
+            clientRequestedDnssec,
+            request.CheckingDisabled,
             clientSubnetOption,
-            stoppingToken
+            currentOptions
         );
-
-        // RFC 4035 §3.2.2 lets a server skip validation when the client set CD (§4.6 covers the
-        // CD and AD bits). This resolver validates either way, so CD only decides whether a
-        // Bogus result becomes SERVFAIL or is returned to the client.
-        DnssecValidationResult validation =
-            currentOptions.EnableDnssecValidation
-            && result.Status
-                is RecursiveResolutionStatusEnum.Success
-                    or RecursiveResolutionStatusEnum.NxDomain
-                    or RecursiveResolutionStatusEnum.NoData
-                ? await validator.ValidateAsync(
-                    question.Name,
-                    question.Type,
-                    question.Class,
-                    result,
-                    budget,
-                    stoppingToken
-                )
-                : DnssecValidationResult.Indeterminate("DNSSEC validation is disabled.");
-
-        bool isBogus = validation.State == DnssecValidationStateEnum.Bogus;
-        bool enforceBogus = isBogus && !request.CheckingDisabled;
-
-        // RFC 6147 §5.5 item 3: a client that set DO and CD wants the DNSSEC data itself, so the
-        // resolver does not synthesize and returns the data as a regular resolver would. The
-        // §5.1.4 exclusion is skipped too, so the answer stays unedited.
-        bool dns64Applies =
-            !enforceBogus
-            && dns64Service is { IsEnabled: true }
-            && question.Type == DnsResourceRecordTypeEnum.Aaaa
-            && !(clientRequestedDnssec && request.CheckingDisabled);
-
-        // RFC 6147 §5.1.4: an AAAA record inside ::ffff:0:0/96 is not usable by an IPv6-only
-        // client and counts as absent. An answer with only such records is treated as NoData
-        // (MUST). An answer with other records too keeps only those (the default SHOULD) and
-        // loses the RRSIGs over the AAAA RRset, which no longer match it. Either way the answer
-        // was edited here, so it never carries AD.
-        bool dns64FilteredAnswer = false;
-
-        if (dns64Applies && result.Status == RecursiveResolutionStatusEnum.Success)
-        {
-            (IterativeResolutionResult filtered, bool changed) = ExcludeMappedAaaaRecords(result);
-
-            if (changed)
-            {
-                result = filtered;
-                dns64FilteredAnswer = true;
-            }
-        }
-
-        // RFC 6147 §5.1.2: an AAAA lookup that ends in NXDOMAIN is returned as it is. Any other
-        // RCODE is treated as RCODE 0 with an empty answer, and §5.1.3 treats a timeout as
-        // SERVFAIL, so NoData (including an answer whose AAAA records were all excluded above)
-        // and a failed lookup both lead to synthesis. A failed lookup here is
-        // RecursiveResolutionStatusEnum.ServFail: every upstream or transport error, which the
-        // engine does not tell apart by RCODE. A bogus result never reaches this branch as
-        // ServFail: validation only runs on Success, NxDomain and NoData, and an enforced Bogus
-        // result clears dns64Applies above (RFC 6147 §5.5).
-        IReadOnlyList<DnsResourceRecord> synthesizedAaaa = [];
-        bool dns64SourceBogus = false;
-        bool filteredDns64Source = false;
-        bool answerFromCache = result.AnswerFromCache;
-
-        bool aaaaLookupFailed = result.Status == RecursiveResolutionStatusEnum.ServFail;
-
-        if (
-            dns64Applies
-            && result.Status
-                is RecursiveResolutionStatusEnum.NoData
-                    or RecursiveResolutionStatusEnum.ServFail
-        )
-        {
-            IterativeResolutionResult aResult = await engine.ResolveAsync(
-                question.Name,
-                DnsResourceRecordTypeEnum.A,
-                question.Class,
-                currentOptions.EnableDnssecValidation,
-                budget,
-                forceRootStart: false,
-                clientSubnetOption,
-                stoppingToken
-            );
-
-            if (aResult.Status == RecursiveResolutionStatusEnum.Success)
-            {
-                // RFC 6147 §5.5: do not synthesize from an A answer that failed validation.
-                // Secure, Insecure and Indeterminate answers are used.
-                DnssecValidationResult aValidation = currentOptions.EnableDnssecValidation
-                    ? await validator.ValidateAsync(
-                        question.Name,
-                        DnsResourceRecordTypeEnum.A,
-                        question.Class,
-                        aResult,
-                        budget,
-                        stoppingToken
-                    )
-                    : DnssecValidationResult.Indeterminate("DNSSEC validation is disabled.");
-                dns64SourceBogus = aValidation.State == DnssecValidationStateEnum.Bogus;
-
-                if (!dns64SourceBogus)
-                {
-                    IReadOnlyList<DnsResourceRecord> source = (
-                        localNetworkGuard ?? LocalNetworkGuard.Default
-                    ).FilterDns64Source(question.Name, aResult.Answer);
-                    filteredDns64Source = source.Count != aResult.Answer.Count;
-                    synthesizedAaaa = dns64Service.SynthesizeAaaaRecords(source, result.Soa);
-                    if (synthesizedAaaa.Count > 0 || filteredDns64Source)
-                        answerFromCache &= aResult.AnswerFromCache;
-                }
-            }
-        }
-
-        // A Bogus A answer is SERVFAIL for a client that did not set CD; a CD client gets the
-        // plain NODATA of the AAAA lookup.
-        bool dns64Servfail = dns64SourceBogus && !request.CheckingDisabled;
-        enforceBogus |= dns64Servfail;
-
+        Answer answer = await ResolveOnceAsync(key, stoppingToken);
+        IterativeResolutionResult result = answer.Result;
+        bool enforceBogus = answer.EnforceBogus;
+        IReadOnlyList<DnsResourceRecord> synthesizedAaaa = answer.SynthesizedAaaa;
         bool didSynthesizeDns64Answer = synthesizedAaaa.Count > 0;
-
-        // RFC 6147 §5.1.2: a synthesized answer after a failed AAAA lookup is a NOERROR answer.
-        // If policy removes the source addresses, the result is NODATA. If the A lookup fails or
-        // finds nothing, the client sees the AAAA error it would have seen without DNS64.
-        if (aaaaLookupFailed && (didSynthesizeDns64Answer || filteredDns64Source))
-            result = new IterativeResolutionResult(
-                RecursiveResolutionStatusEnum.NoData,
-                [],
-                [],
-                null,
-                result.ZoneCutsTraversed
-            );
+        bool filteredDns64Source = answer.FilteredDns64Source;
+        bool answerFromCache = answer.FromCache;
 
         DnsMessage response = new()
         {
@@ -268,13 +142,7 @@ public class RecursiveQueryResolver(
             // so a client that never asked for DNSSEC never sees it. A synthesized DNS64 answer
             // is never marked authenticated, whatever the NoData answer's validation state: the
             // records were made here and signed by no one (see Dns64SynthesisService).
-            AuthenticData =
-                !enforceBogus
-                && !didSynthesizeDns64Answer
-                && !filteredDns64Source
-                && !dns64FilteredAnswer
-                && validation.State == DnssecValidationStateEnum.Secure
-                && (clientRequestedDnssec || request.AuthenticData),
+            AuthenticData = answer.Secure && (clientRequestedDnssec || request.AuthenticData),
             ResponseCode = enforceBogus
                 ? DnsResponseCodeEnum.ServerFailure
                 : result.Status switch
@@ -340,6 +208,243 @@ public class RecursiveQueryResolver(
                 response,
                 filteredDns64Source
             )
+        );
+    }
+
+    /// <summary>
+    ///     The question compares names case-insensitively. The effective outbound subnet compares
+    ///     by value. A settings reload starts a separate group even for the same question.
+    /// </summary>
+    private readonly record struct FlightKey(
+        DnsQuestion Question,
+        bool DnssecOk,
+        bool CheckingDisabled,
+        DnsEdnsOption ClientSubnet,
+        RecursiveServerOptions Options
+    );
+
+    /// <summary>
+    ///     Only the lookup, validation and synthesis are shared. Every client gets its own
+    ///     message, question spelling, AD decision, policy checks and outcome.
+    /// </summary>
+    private sealed record Answer(
+        IterativeResolutionResult Result,
+        bool EnforceBogus,
+        bool Secure,
+        IReadOnlyList<DnsResourceRecord> SynthesizedAaaa,
+        bool FilteredDns64Source,
+        bool FromCache
+    );
+
+    private readonly ConcurrentDictionary<FlightKey, TaskCompletionSource<Answer>> _inFlight =
+        new();
+
+    /// <summary>Counts active lookup groups for the concurrency tests.</summary>
+    internal int InFlightCount => _inFlight.Count;
+
+    private async ValueTask<Answer> ResolveOnceAsync(FlightKey key, CancellationToken stoppingToken)
+    {
+        stoppingToken.ThrowIfCancellationRequested();
+        TaskCompletionSource<Answer> candidate = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        TaskCompletionSource<Answer> flight = _inFlight.GetOrAdd(key, candidate);
+        if (flight != candidate)
+            return await flight.Task.WaitAsync(stoppingToken);
+
+        Answer answer = null;
+        try
+        {
+            Answer resolved = await ResolveAnswerAsync(key, stoppingToken);
+            // A cancelled transport can report no response, allowing a stale result. Do not
+            // publish that fallback on behalf of a leader whose request has ended.
+            stoppingToken.ThrowIfCancellationRequested();
+            answer = resolved;
+            return answer;
+        }
+        finally
+        {
+            // The leader keeps its own exception or cancellation. Wake all remaining clients
+            // with SERVFAIL on that path rather than sending a burst of replacement queries.
+            _inFlight.TryRemove(
+                new KeyValuePair<FlightKey, TaskCompletionSource<Answer>>(key, flight)
+            );
+            flight.SetResult(
+                answer
+                    ?? new Answer(
+                        IterativeResolutionResult.ServFail(),
+                        false,
+                        false,
+                        [],
+                        false,
+                        false
+                    )
+            );
+        }
+    }
+
+    private async ValueTask<Answer> ResolveAnswerAsync(
+        FlightKey key,
+        CancellationToken stoppingToken
+    )
+    {
+        DnsQuestion question = key.Question;
+        RecursiveServerOptions currentOptions = key.Options;
+        QueryBudget budget = new(currentOptions);
+        IterativeResolutionResult result = await engine.ResolveAsync(
+            question.Name,
+            question.Type,
+            question.Class,
+            currentOptions.EnableDnssecValidation,
+            budget,
+            forceRootStart: false,
+            key.ClientSubnet,
+            stoppingToken
+        );
+
+        // RFC 4035 §3.2.2 lets a server skip validation when the client set CD (§4.6 covers the
+        // CD and AD bits). This resolver validates either way, so CD only decides whether a
+        // Bogus result becomes SERVFAIL or is returned to the client.
+        DnssecValidationResult validation =
+            currentOptions.EnableDnssecValidation
+            && result.Status
+                is RecursiveResolutionStatusEnum.Success
+                    or RecursiveResolutionStatusEnum.NxDomain
+                    or RecursiveResolutionStatusEnum.NoData
+                ? await validator.ValidateAsync(
+                    question.Name,
+                    question.Type,
+                    question.Class,
+                    result,
+                    budget,
+                    stoppingToken
+                )
+                : DnssecValidationResult.Indeterminate("DNSSEC validation is disabled.");
+
+        bool isBogus = validation.State == DnssecValidationStateEnum.Bogus;
+        bool enforceBogus = isBogus && !key.CheckingDisabled;
+
+        // RFC 6147 §5.5 item 3: a client that set DO and CD wants the DNSSEC data itself, so the
+        // resolver does not synthesize and returns the data as a regular resolver would. The
+        // §5.1.4 exclusion is skipped too, so the answer stays unedited.
+        bool dns64Applies =
+            !enforceBogus
+            && dns64Service is { IsEnabled: true }
+            && question.Type == DnsResourceRecordTypeEnum.Aaaa
+            && !(key.DnssecOk && key.CheckingDisabled);
+
+        // RFC 6147 §5.1.4: an AAAA record inside ::ffff:0:0/96 is not usable by an IPv6-only
+        // client and counts as absent. An answer with only such records is treated as NoData
+        // (MUST). An answer with other records too keeps only those (the default SHOULD) and
+        // loses the RRSIGs over the AAAA RRset, which no longer match it. Either way the answer
+        // was edited here, so it never carries AD.
+        bool dns64FilteredAnswer = false;
+
+        if (dns64Applies && result.Status == RecursiveResolutionStatusEnum.Success)
+        {
+            (IterativeResolutionResult filtered, bool changed) = ExcludeMappedAaaaRecords(result);
+
+            if (changed)
+            {
+                result = filtered;
+                dns64FilteredAnswer = true;
+            }
+        }
+
+        // RFC 6147 §5.1.2: an AAAA lookup that ends in NXDOMAIN is returned as it is. Any other
+        // RCODE is treated as RCODE 0 with an empty answer, and §5.1.3 treats a timeout as
+        // SERVFAIL, so NoData (including an answer whose AAAA records were all excluded above)
+        // and a failed lookup both lead to synthesis. A failed lookup here is
+        // RecursiveResolutionStatusEnum.ServFail: every upstream or transport error, which the
+        // engine does not tell apart by RCODE. A bogus result never reaches this branch as
+        // ServFail: validation only runs on Success, NxDomain and NoData, and an enforced Bogus
+        // result clears dns64Applies above (RFC 6147 §5.5).
+        IReadOnlyList<DnsResourceRecord> synthesizedAaaa = [];
+        bool dns64SourceBogus = false;
+        bool filteredDns64Source = false;
+        bool answerFromCache = result.AnswerFromCache;
+
+        bool aaaaLookupFailed = result.Status == RecursiveResolutionStatusEnum.ServFail;
+
+        if (
+            dns64Applies
+            && result.Status
+                is RecursiveResolutionStatusEnum.NoData
+                    or RecursiveResolutionStatusEnum.ServFail
+        )
+        {
+            IterativeResolutionResult aResult = await engine.ResolveAsync(
+                question.Name,
+                DnsResourceRecordTypeEnum.A,
+                question.Class,
+                currentOptions.EnableDnssecValidation,
+                budget,
+                forceRootStart: false,
+                key.ClientSubnet,
+                stoppingToken
+            );
+
+            if (aResult.Status == RecursiveResolutionStatusEnum.Success)
+            {
+                // RFC 6147 §5.5: do not synthesize from an A answer that failed validation.
+                // Secure, Insecure and Indeterminate answers are used.
+                DnssecValidationResult aValidation = currentOptions.EnableDnssecValidation
+                    ? await validator.ValidateAsync(
+                        question.Name,
+                        DnsResourceRecordTypeEnum.A,
+                        question.Class,
+                        aResult,
+                        budget,
+                        stoppingToken
+                    )
+                    : DnssecValidationResult.Indeterminate("DNSSEC validation is disabled.");
+                dns64SourceBogus = aValidation.State == DnssecValidationStateEnum.Bogus;
+
+                if (!dns64SourceBogus)
+                {
+                    IReadOnlyList<DnsResourceRecord> source = (
+                        localNetworkGuard ?? LocalNetworkGuard.Default
+                    ).FilterDns64Source(question.Name, aResult.Answer);
+                    filteredDns64Source = source.Count != aResult.Answer.Count;
+                    synthesizedAaaa = dns64Service.SynthesizeAaaaRecords(source, result.Soa);
+                    if (synthesizedAaaa.Count > 0 || filteredDns64Source)
+                        answerFromCache &= aResult.AnswerFromCache;
+                }
+            }
+        }
+
+        // A Bogus A answer is SERVFAIL for a client that did not set CD; a CD client gets the
+        // plain NODATA of the AAAA lookup.
+        bool dns64Servfail = dns64SourceBogus && !key.CheckingDisabled;
+        enforceBogus |= dns64Servfail;
+
+        bool didSynthesizeDns64Answer = synthesizedAaaa.Count > 0;
+
+        // RFC 6147 §5.1.2: a synthesized answer after a failed AAAA lookup is a NOERROR answer.
+        // If policy removes the source addresses, the result is NODATA. If the A lookup fails or
+        // finds nothing, the client sees the AAAA error it would have seen without DNS64.
+        if (aaaaLookupFailed && (didSynthesizeDns64Answer || filteredDns64Source))
+            result = new IterativeResolutionResult(
+                RecursiveResolutionStatusEnum.NoData,
+                [],
+                [],
+                null,
+                result.ZoneCutsTraversed
+            );
+
+        bool secure =
+            !enforceBogus
+            && !didSynthesizeDns64Answer
+            && !filteredDns64Source
+            && !dns64FilteredAnswer
+            && validation.State == DnssecValidationStateEnum.Secure;
+        return new Answer(
+            result,
+            enforceBogus,
+            secure,
+            synthesizedAaaa,
+            filteredDns64Source,
+            answerFromCache
         );
     }
 
