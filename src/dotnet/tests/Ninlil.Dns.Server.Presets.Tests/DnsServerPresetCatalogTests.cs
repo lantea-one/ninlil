@@ -10,12 +10,52 @@ public class DnsServerPresetCatalogTests
 {
     /// <summary>Checks the complete roster of built-in names exposed by the catalog.</summary>
     [Fact]
-    public void AllContainsExactlyTheFiveConfirmedPresets()
+    public void All_ListsTheBuiltInPresetsInDisplayOrder()
     {
         Assert.Equal(
-            ["Open", "Baseline", "Protective", "Family", "FIPS"],
+            [
+                "Open",
+                "Baseline",
+                "Protective",
+                "Family",
+                "FIPS",
+                "FirefoxCanary",
+                "DisablePrivateRelay",
+                "RestoreProbeResolution",
+            ],
             DnsServerPresetCatalog.All.Select(preset => preset.Name)
         );
+    }
+
+    /// <summary>
+    ///     Probe policies are explicit choices. No hardening tier changes either signal,
+    ///     and the reset leaves all unrelated settings in place.
+    /// </summary>
+    [Fact]
+    public void ProbePresets_ChangeOnlyTheRequestedPipelineFlags()
+    {
+        PresetConfigurationSetting firefox = new("DnsServer:Pipeline", "EnableFirefoxCanary", true);
+        PresetConfigurationSetting relay = new("DnsServer:Pipeline", "DisablePrivateRelay", true);
+        Assert.Equal([firefox], DnsServerPresetCatalog.FirefoxCanary.ConfigurationSettings);
+        Assert.Equal([relay], DnsServerPresetCatalog.DisablePrivateRelay.ConfigurationSettings);
+        Assert.Equal(
+            [firefox with { Value = false }, relay with { Value = false }],
+            DnsServerPresetCatalog.RestoreProbeResolution.ConfigurationSettings
+        );
+        foreach (PresetDefinition preset in DnsServerPresetCatalog.All)
+        {
+            if (
+                preset == DnsServerPresetCatalog.FirefoxCanary
+                || preset == DnsServerPresetCatalog.DisablePrivateRelay
+                || preset == DnsServerPresetCatalog.RestoreProbeResolution
+            )
+                Assert.Empty(preset.FilterListSubscriptions);
+            else
+                Assert.DoesNotContain(
+                    preset.ConfigurationSettings,
+                    setting => setting.Key == firefox.Key || setting.Key == relay.Key
+                );
+        }
     }
 
     /// <summary>Resolves case variants to the same Family definition instance.</summary>

@@ -10,7 +10,7 @@ namespace Ninlil.Dns.Server.Presets;
 ///     <para>
 ///         Layering: <see cref="Protective" /> is <see cref="Baseline" /> plus a threat list,
 ///         and <see cref="Family" /> is <see cref="Protective" /> plus a content list.
-///         <see cref="Open" /> turns off what the others turn on and clears the crypto
+///         <see cref="Open" /> reverts the hardening tiers and clears the crypto
 ///         restrictions <see cref="Fips" /> sets. <see cref="Fips" /> is a separate crypto-policy
 ///         preset: it hardens like <see cref="Baseline" />, more strictly, and restricts
 ///         DNSSEC, TLS and DNSCrypt instead of adding block lists, so it does not build on
@@ -196,10 +196,54 @@ public static class DnsServerPresetCatalog
     );
 
     /// <summary>
+    ///     Signals local DNS policy to Firefox when it selects its default resolver.
+    ///     An explicit user choice to enable DNS over HTTPS takes precedence.
+    /// </summary>
+    public static readonly PresetDefinition FirefoxCanary = new(
+        "FirefoxCanary",
+        "Return NXDOMAIN for use-application-dns.net to ask Firefox to use local DNS in its default mode. Explicit user choices still apply.",
+        [new PresetConfigurationSetting("DnsServer:Pipeline", "EnableFirefoxCanary", true)],
+        []
+    );
+
+    /// <summary>
+    ///     Signals that this network cannot support iCloud Private Relay. Clients may
+    ///     prompt users to turn off the service for this network or change networks.
+    /// </summary>
+    public static readonly PresetDefinition DisablePrivateRelay = new(
+        "DisablePrivateRelay",
+        "Return NXDOMAIN for mask.icloud.com and mask-h2.icloud.com. This prevents iCloud Private Relay on this network for clients using this resolver.",
+        [new PresetConfigurationSetting("DnsServer:Pipeline", "DisablePrivateRelay", true)],
+        []
+    );
+
+    /// <summary>
+    ///     Removes both probe responses without changing the operator's other DNS policies.
+    /// </summary>
+    public static readonly PresetDefinition RestoreProbeResolution = new(
+        "RestoreProbeResolution",
+        "Resume normal resolution for the Firefox and iCloud Private Relay probes. Existing filters and rewrites still apply.",
+        [
+            new PresetConfigurationSetting("DnsServer:Pipeline", "EnableFirefoxCanary", false),
+            new PresetConfigurationSetting("DnsServer:Pipeline", "DisablePrivateRelay", false),
+        ],
+        []
+    );
+
+    /// <summary>
     ///     This property contains every built-in preset, in the order they are documented.
     /// </summary>
     public static IReadOnlyList<PresetDefinition> All { get; } =
-    [Open, Baseline, Protective, Family, Fips];
+    [
+        Open,
+        Baseline,
+        Protective,
+        Family,
+        Fips,
+        FirefoxCanary,
+        DisablePrivateRelay,
+        RestoreProbeResolution,
+    ];
 
     /// <summary>
     ///     This method looks up a built-in preset by name, ignoring case.

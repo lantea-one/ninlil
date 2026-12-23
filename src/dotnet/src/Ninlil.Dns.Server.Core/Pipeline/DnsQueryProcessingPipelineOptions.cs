@@ -2,11 +2,10 @@
 namespace Ninlil.Dns.Server.Core.Pipeline;
 
 /// <summary>
-///     This class binds to the <c>DnsServer:Pipeline</c> section of the application's
-///     configuration and controls <see cref="DnsQueryProcessingPipeline" />: its queue readers,
-///     the number of queries answered at once, the queue size and the UDP response limits. The
-///     DNS pipeline settings endpoint edits it. The UDP limits apply at once; the worker count,
-///     concurrency cap and queue size apply when the pipeline restarts.
+///     Controls query handling through <c>DnsServer:Pipeline</c>. The pipeline settings
+///     endpoint edits queue, concurrency and UDP limits. The probe presets control local
+///     responses for Firefox and iCloud Private Relay. Probe policies and UDP limits apply
+///     on reload. Worker count, concurrency and queue capacity apply on pipeline restart.
 /// </summary>
 public class DnsQueryProcessingPipelineOptions
 {
@@ -14,6 +13,18 @@ public class DnsQueryProcessingPipelineOptions
     ///     This constant contains the configuration section name this class binds to.
     /// </summary>
     public const string SectionName = "DnsServer:Pipeline";
+
+    /// <summary>
+    ///     Answers the Firefox default DNS-over-HTTPS canary with NXDOMAIN when enabled.
+    ///     The FirefoxCanary preset sets this independently of list filtering.
+    /// </summary>
+    public bool EnableFirefoxCanary { get; set; }
+
+    /// <summary>
+    ///     Answers the two iCloud Private Relay probe names with NXDOMAIN when enabled.
+    ///     The DisablePrivateRelay preset leaves other iCloud names alone.
+    /// </summary>
+    public bool DisablePrivateRelay { get; set; }
 
     /// <summary>
     ///     This property contains how many tasks take queries off the queue. The default is one

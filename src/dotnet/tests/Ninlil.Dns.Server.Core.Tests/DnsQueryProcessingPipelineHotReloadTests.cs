@@ -8,6 +8,7 @@ using Ninlil.Dns.Common.Wire;
 using Ninlil.Dns.Server.Core.Events;
 using Ninlil.Dns.Server.Core.Pipeline;
 using Ninlil.Dns.Server.Core.Resolution;
+using Ninlil.Dns.Server.Presets;
 
 // Define our namespace.
 namespace Ninlil.Dns.Server.Core.Tests;
@@ -145,6 +146,143 @@ public sealed class DnsQueryProcessingPipelineHotReloadTests
     {
         tcs.TrySetResult(bytes.ToArray());
         return ValueTask.CompletedTask;
+    }
+
+    /// <summary>
+    ///     Applies the catalog presets to a running pipeline. Its resolver answers NOERROR
+    ///     and counts dispatches so a local NXDOMAIN cannot hide a forwarded query.
+    /// </summary>
+    [Fact]
+    public async Task ProbePresets_AfterReload_AnswerOnlyTheSelectedNamesWithNxDomain()
+    {
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("ninlil-probes-");
+        string path = Path.Combine(directory.FullName, "settings.json");
+        try
+        {
+            using ConfigurationManager configuration = new();
+            configuration.AddJsonFile(path, optional: true, reloadOnChange: false);
+            ServiceCollection services = new();
+            services.Configure<DnsQueryProcessingPipelineOptions>(
+                configuration.GetSection(DnsQueryProcessingPipelineOptions.SectionName)
+            );
+            await using ServiceProvider provider = services.BuildServiceProvider();
+            int dispatches = 0;
+            AlwaysAnswerResolver resolver = new(context =>
+            {
+                Interlocked.Increment(ref dispatches);
+                return BuildAnswerWithManyRecords(context, 0);
+            });
+            await using DnsQueryProcessingPipeline pipeline = new(
+                new DnsQueryDispatcher([resolver], new NoOpEventPublisher()),
+                provider.GetRequiredService<IOptionsMonitor<DnsQueryProcessingPipelineOptions>>(),
+                NullLogger<DnsQueryProcessingPipeline>.Instance
+            );
+            await pipeline.StartAsync(CancellationToken.None);
+
+            async Task ApplyAsync(PresetDefinition preset)
+            {
+                await PresetConfigurationFileApplier.ApplyAsync(preset, path);
+                ((IConfigurationRoot)configuration).Reload();
+            }
+
+            async Task CheckAsync(
+                string name,
+                DnsResponseCodeEnum expected,
+                DnsResourceRecordTypeEnum type = DnsResourceRecordTypeEnum.A,
+                DnsClassEnum queryClass = DnsClassEnum.Internet,
+                Action<DnsMessage> configure = null
+            )
+            {
+                DnsMessage query = BuildQuery(withEdns: true);
+                query.Questions[0] = new DnsQuestion(DnsName.Parse(name), type, queryClass);
+                configure?.Invoke(query);
+                int before = dispatches;
+                TaskCompletionSource<byte[]> reply = new(
+                    TaskCreationOptions.RunContinuationsAsynchronously
+                );
+                await pipeline.EnqueueAsync(
+                    new DnsInboundMessage(
+                        DnsMessageWriter.Write(query),
+                        DnsTransportProtocolEnum.Udp,
+                        RemoteAddress,
+                        (bytes, token) => Capture(reply, bytes, token)
+                    )
+                );
+                byte[] bytes = await reply.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                DnsMessage answer = DnsMessageReader.Read(bytes, out _);
+                Assert.Equal(expected, answer.ResponseCode);
+                Assert.Equal(
+                    before + (expected == DnsResponseCodeEnum.NoError ? 1 : 0),
+                    dispatches
+                );
+                if (expected == DnsResponseCodeEnum.NxDomain)
+                {
+                    Assert.True(answer.IsResponse);
+                    Assert.True(answer.RecursionDesired);
+                    Assert.Equal(query.Id, answer.Id);
+                    Assert.Equal(query.Questions, answer.Questions);
+                    Assert.Empty(answer.Answers);
+                    Assert.NotNull(answer.Edns);
+                }
+            }
+
+            try
+            {
+                const string firefox = "use-application-dns.net";
+                const string relay = "mask.icloud.com";
+                const string relayH2 = "mask-h2.icloud.com";
+                const DnsResponseCodeEnum normal = DnsResponseCodeEnum.NoError;
+                const DnsResponseCodeEnum blocked = DnsResponseCodeEnum.NxDomain;
+                await CheckAsync(firefox, normal);
+                await CheckAsync(relay, normal);
+                await CheckAsync(relayH2, normal);
+                await ApplyAsync(DnsServerPresetCatalog.FirefoxCanary);
+                await CheckAsync(firefox, blocked);
+                await CheckAsync(
+                    "Use-Application-Dns.NET.",
+                    blocked,
+                    DnsResourceRecordTypeEnum.Aaaa
+                );
+                await CheckAsync(
+                    firefox,
+                    DnsResponseCodeEnum.FormatError,
+                    configure: request => request.Questions.Add(request.Questions[0])
+                );
+                await CheckAsync(
+                    firefox,
+                    DnsResponseCodeEnum.BadVersionOrBadSignature,
+                    configure: request => request.Edns = new DnsEdnsOptions(1, 1232, false, [])
+                );
+                await CheckAsync(
+                    firefox,
+                    normal,
+                    configure: request => request.Opcode = DnsOpcodeEnum.Notify
+                );
+                await CheckAsync("www." + firefox, normal);
+                await CheckAsync(firefox, normal, queryClass: DnsClassEnum.Chaos);
+                await CheckAsync(relay, normal);
+                await CheckAsync(relayH2, normal);
+                await ApplyAsync(DnsServerPresetCatalog.DisablePrivateRelay);
+                await CheckAsync(firefox, blocked);
+                await CheckAsync(relay, blocked, DnsResourceRecordTypeEnum.Https);
+                await CheckAsync(relayH2, blocked, DnsResourceRecordTypeEnum.Aaaa);
+                await CheckAsync("icloud.com", normal);
+                await CheckAsync("mask.icloud.com.example", normal);
+                await CheckAsync("other.mask-h2.icloud.com", normal);
+                await ApplyAsync(DnsServerPresetCatalog.RestoreProbeResolution);
+                await CheckAsync(firefox, normal);
+                await CheckAsync(relay, normal);
+                await CheckAsync(relayH2, normal);
+            }
+            finally
+            {
+                await pipeline.StopAsync(CancellationToken.None);
+            }
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
     }
 
     /// <summary>
