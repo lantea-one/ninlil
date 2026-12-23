@@ -14,6 +14,14 @@ export interface DnsOverTlsSettingsDetail {
   certificate?: TlsCertificateSettingsDetail;
 
   /**
+   * The DNS suffix for ClientID matching in the TLS server name. For example, with
+   * `dns.example`, a client can supply `laptop.dns.example` to select the
+   * `laptop` label. The server does not authenticate this claim. An empty string
+   * disables matching. Changes apply to new connections after configuration reload.
+   */
+  clientIdBaseName?: string | null;
+
+  /**
    * Whether the transport listens. A change applies at once:
    * `PATCH /api/transport-settings/dns-over-tls` starts or stops the
    * `dns-over-tls` service listed by `GET /api/services`.

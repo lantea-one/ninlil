@@ -161,11 +161,13 @@ export class TransportSettingsService extends BaseService {
 
   /**
    * This action merges a partial update into `DnsServer:Protocol:DnsOverTls` as an
-   * RFC 7396 merge patch. `enable` starts or stops the listener at once; every other
-   * field needs a listener restart. The response note says which applies. Returns 400 for
-   * a field of the wrong JSON type, a port outside 0-65535, a connection or stream limit
-   * below 1, an idle timeout outside 1 second to 1 day, a certificate poll interval that is not positive or exceeds the
-   * timer limit, or an invalid listen address or TLS protocol name. Requires
+   * RFC 7396 merge patch. `enable` starts or stops the listener at once.
+   * `clientIdBaseName` takes an ASCII hostname, optionally with a final dot.
+   * Null or empty disables ClientID matching. Changes apply to new connections after
+   * reload. Other fields need a listener restart. Returns 400 for a wrong JSON type,
+   * a port outside 0-65535, a connection or stream limit below 1, an idle timeout outside
+   * 1 second to 1 day, a certificate poll interval outside the positive timer range,
+   * or an invalid listen address, ClientID base name or TLS protocol name. Requires
    * `transportsettings:write`.
    *
    *
@@ -182,11 +184,13 @@ export class TransportSettingsService extends BaseService {
 
   /**
    * This action merges a partial update into `DnsServer:Protocol:DnsOverTls` as an
-   * RFC 7396 merge patch. `enable` starts or stops the listener at once; every other
-   * field needs a listener restart. The response note says which applies. Returns 400 for
-   * a field of the wrong JSON type, a port outside 0-65535, a connection or stream limit
-   * below 1, an idle timeout outside 1 second to 1 day, a certificate poll interval that is not positive or exceeds the
-   * timer limit, or an invalid listen address or TLS protocol name. Requires
+   * RFC 7396 merge patch. `enable` starts or stops the listener at once.
+   * `clientIdBaseName` takes an ASCII hostname, optionally with a final dot.
+   * Null or empty disables ClientID matching. Changes apply to new connections after
+   * reload. Other fields need a listener restart. Returns 400 for a wrong JSON type,
+   * a port outside 0-65535, a connection or stream limit below 1, an idle timeout outside
+   * 1 second to 1 day, a certificate poll interval outside the positive timer range,
+   * or an invalid listen address, ClientID base name or TLS protocol name. Requires
    * `transportsettings:write`.
    *
    *
@@ -323,11 +327,13 @@ export class TransportSettingsService extends BaseService {
 
   /**
    * This action merges a partial update into `DnsServer:Protocol:DnsOverQuic` as an
-   * RFC 7396 merge patch. `enable` starts or stops the listener at once; every other
-   * field needs a listener restart. Returns 400 for
-   * a field of the wrong JSON type, a port outside 0-65535, a connection or stream limit
-   * below 1, an idle timeout outside 1 second to 1 day, a certificate poll interval that is not positive or exceeds the
-   * timer limit, or an invalid listen address or TLS protocol name. Requires
+   * RFC 7396 merge patch. `enable` starts or stops the listener at once.
+   * `clientIdBaseName` takes an ASCII hostname, optionally with a final dot.
+   * Null or empty disables ClientID matching. Changes apply to new connections after
+   * reload. Other fields need a listener restart. Returns 400 for a wrong JSON type,
+   * a port outside 0-65535, a connection or stream limit below 1, an idle timeout outside
+   * 1 second to 1 day, a certificate poll interval outside the positive timer range,
+   * or an invalid listen address, ClientID base name or TLS protocol name. Requires
    * `transportsettings:write`.
    *
    *
@@ -344,11 +350,13 @@ export class TransportSettingsService extends BaseService {
 
   /**
    * This action merges a partial update into `DnsServer:Protocol:DnsOverQuic` as an
-   * RFC 7396 merge patch. `enable` starts or stops the listener at once; every other
-   * field needs a listener restart. Returns 400 for
-   * a field of the wrong JSON type, a port outside 0-65535, a connection or stream limit
-   * below 1, an idle timeout outside 1 second to 1 day, a certificate poll interval that is not positive or exceeds the
-   * timer limit, or an invalid listen address or TLS protocol name. Requires
+   * RFC 7396 merge patch. `enable` starts or stops the listener at once.
+   * `clientIdBaseName` takes an ASCII hostname, optionally with a final dot.
+   * Null or empty disables ClientID matching. Changes apply to new connections after
+   * reload. Other fields need a listener restart. Returns 400 for a wrong JSON type,
+   * a port outside 0-65535, a connection or stream limit below 1, an idle timeout outside
+   * 1 second to 1 day, a certificate poll interval outside the positive timer range,
+   * or an invalid listen address, ClientID base name or TLS protocol name. Requires
    * `transportsettings:write`.
    *
    *
