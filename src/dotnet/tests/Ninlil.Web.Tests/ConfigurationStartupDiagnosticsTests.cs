@@ -15,6 +15,10 @@ namespace Ninlil.Web.Tests;
 /// </summary>
 public class ConfigurationStartupDiagnosticsTests
 {
+    /// <summary>
+    ///     Checks that a disabled insecure-domain feature explains the ignored entries and names
+    ///     both the relevant setting and environment variable.
+    /// </summary>
     [Fact]
     public void DescribeIgnoredInsecureDomains_EntriesWithoutTheFlag_NamesBothSettingsAndTheVariable()
     {
@@ -28,6 +32,10 @@ public class ConfigurationStartupDiagnosticsTests
         Assert.Contains("NINLIL_DNS_SERVER_RECURSIVE_USE_CUSTOM_INSECURE_DOMAINS", message);
     }
 
+    /// <summary>
+    ///     Checks that enabling private-zone exclusions with an empty domain list produces no
+    ///     ignored-domain diagnostic.
+    /// </summary>
     [Fact]
     public void DescribeIgnoredInsecureDomains_FlagOnWithAnEmptyList_ReturnsNull()
     {
@@ -36,6 +44,10 @@ public class ConfigurationStartupDiagnosticsTests
         Assert.Null(ConfigurationStartupDiagnostics.DescribeIgnoredInsecureDomains(options));
     }
 
+    /// <summary>
+    ///     Checks that configured private domains need no warning when the feature that uses them
+    ///     is enabled.
+    /// </summary>
     [Fact]
     public void DescribeIgnoredInsecureDomains_FlagOnWithEntries_ReturnsNull()
     {
@@ -48,6 +60,10 @@ public class ConfigurationStartupDiagnosticsTests
         Assert.Null(ConfigurationStartupDiagnostics.DescribeIgnoredInsecureDomains(options));
     }
 
+    /// <summary>
+    ///     Checks that blank entries alone do not constitute an ignored insecure-domain
+    ///     configuration.
+    /// </summary>
     [Theory]
     [InlineData(null)]
     [InlineData("")]
@@ -59,6 +75,10 @@ public class ConfigurationStartupDiagnosticsTests
         Assert.Null(ConfigurationStartupDiagnostics.DescribeIgnoredInsecureDomains(options));
     }
 
+    /// <summary>
+    ///     Checks that a username without an available SMTP password identifies the inconsistent
+    ///     settings and explains the delivery impact.
+    /// </summary>
     [Fact]
     public void DescribeSmtpUsernameWithoutPassword_UsernameOnly_SaysEverySendFails()
     {
@@ -74,6 +94,9 @@ public class ConfigurationStartupDiagnosticsTests
         Assert.Contains("every e-mail send fails", message);
     }
 
+    /// <summary>
+    ///     Checks that consistent SMTP credential combinations produce no username-only diagnostic.
+    /// </summary>
     [Theory]
     [InlineData(null, null, null)]
     [InlineData("", null, null)]
@@ -106,6 +129,10 @@ public class ConfigurationStartupDiagnosticsTests
             ClientSecretEncrypted = encrypted,
         };
 
+    /// <summary>
+    ///     Checks that protected SSO data that cannot be read yields recovery guidance without
+    ///     copying ciphertext to the diagnostic.
+    /// </summary>
     [Fact]
     public void DescribeUnreadableSsoClientSecret_ForeignCiphertext_NamesTheFixAndNotTheSecret()
     {
@@ -125,6 +152,10 @@ public class ConfigurationStartupDiagnosticsTests
         Assert.DoesNotContain("old-secret", message);
     }
 
+    /// <summary>
+    ///     Checks that a supplied plaintext SSO secret takes precedence over unreadable protected
+    ///     data.
+    /// </summary>
     [Fact]
     public void DescribeUnreadableSsoClientSecret_PlaintextSecretOverridesAnUnreadableOne_ReturnsNull()
     {
@@ -138,6 +169,10 @@ public class ConfigurationStartupDiagnosticsTests
         );
     }
 
+    /// <summary>
+    ///     Checks that valid, empty, and absent SSO credentials do not trigger the
+    ///     unreadable-secret diagnostic.
+    /// </summary>
     [Fact]
     public void DescribeUnreadableSsoClientSecret_ReadableEmptyOrUnconfiguredSso_ReturnsNull()
     {
@@ -163,6 +198,10 @@ public class ConfigurationStartupDiagnosticsTests
         );
     }
 
+    /// <summary>
+    ///     Checks that an unreadable SSO client secret is logged once at error level without
+    ///     disclosing its contents.
+    /// </summary>
     [Fact]
     public void LogWarnings_AnUnreadableSsoSecret_LogsOneErrorWithoutTheSecret()
     {
@@ -181,6 +220,10 @@ public class ConfigurationStartupDiagnosticsTests
         Assert.DoesNotContain("not-decryptable-ciphertext", message);
     }
 
+    /// <summary>
+    ///     Checks that both independent configuration problems are recorded exactly once at warning
+    ///     level.
+    /// </summary>
     [Fact]
     public void LogWarnings_BothFindings_LogsEachOnceAtWarning()
     {
@@ -202,6 +245,9 @@ public class ConfigurationStartupDiagnosticsTests
         Assert.Single(logger.Entries, entry => entry.Message.Contains("Email:Username"));
     }
 
+    /// <summary>
+    ///     Checks that the default configuration produces no startup findings.
+    /// </summary>
     [Fact]
     public void LogWarnings_DefaultSettings_LogsNothing()
     {

@@ -16,6 +16,9 @@ public sealed class StorageConfigurationOriginTests : IDisposable
         .CreateDirectory(Path.Combine(Path.GetTempPath(), $"ninlil-origin-{Guid.NewGuid():N}"))
         .FullName;
 
+    /// <summary>
+    ///     Removes the temporary JSON inputs after each origin test.
+    /// </summary>
     public void Dispose() => TemporaryFiles.DeleteDirectory(_directory);
 
     private string WriteFile(string name, string json)
@@ -25,6 +28,9 @@ public sealed class StorageConfigurationOriginTests : IDisposable
         return path;
     }
 
+    /// <summary>
+    ///     When only runtime configuration specifies the engine, it owns the storage selection.
+    /// </summary>
     [Fact]
     public void Resolve_WhenOnlyTheRuntimeFileSetsTheEngine_IsTheRuntimeFile()
     {
@@ -36,6 +42,10 @@ public sealed class StorageConfigurationOriginTests : IDisposable
         Assert.True(origin.IsRuntimeFile);
     }
 
+    /// <summary>
+    ///     A later source setting the same engine option makes the runtime file cease to own the
+    ///     selection.
+    /// </summary>
     [Fact]
     public void Resolve_WhenALaterSourceSetsTheEngine_IsExternal()
     {
@@ -50,6 +60,10 @@ public sealed class StorageConfigurationOriginTests : IDisposable
         Assert.False(origin.IsRuntimeFile);
     }
 
+    /// <summary>
+    ///     An environment variable taking precedence for the connection string is reported as an
+    ///     external source.
+    /// </summary>
     [Fact]
     public void Resolve_WhenAnEnvironmentVariableSetsTheConnectionString_NamesTheEnvironment()
     {
@@ -78,6 +92,9 @@ public sealed class StorageConfigurationOriginTests : IDisposable
         }
     }
 
+    /// <summary>
+    ///     An engine from another JSON provider is identified by that provider's file name.
+    /// </summary>
     [Fact]
     public void Resolve_WhenAnotherJsonFileSetsTheEngine_IsExternalAndNamesTheFile()
     {
@@ -97,6 +114,10 @@ public sealed class StorageConfigurationOriginTests : IDisposable
         Assert.Contains("appsettings.Production.json", origin.SourceName, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    ///     With no overrides, the presence of the runtime configuration provider permits runtime
+    ///     ownership.
+    /// </summary>
     [Fact]
     public void Resolve_WhenNothingSetsStorageAndTheRuntimeFileIsLoaded_IsTheRuntimeFile()
     {
@@ -106,6 +127,10 @@ public sealed class StorageConfigurationOriginTests : IDisposable
         Assert.True(StorageConfigurationOrigin.Resolve(root, runtime).IsRuntimeFile);
     }
 
+    /// <summary>
+    ///     Without a runtime provider, even unset storage options cannot be attributed to the
+    ///     runtime file.
+    /// </summary>
     [Fact]
     public void Resolve_WhenNothingSetsStorageAndTheRuntimeFileIsNotASource_IsExternal()
     {

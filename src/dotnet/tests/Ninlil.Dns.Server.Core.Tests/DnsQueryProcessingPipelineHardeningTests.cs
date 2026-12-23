@@ -23,11 +23,20 @@ public sealed class DnsQueryProcessingPipelineHardeningTests
 {
     private static readonly IPAddress RemoteAddress = IPAddress.Parse("203.0.113.77");
 
+    /// <summary>
+    ///     Counts resolver calls and supplies a predetermined response to pipeline tests.
+    /// </summary>
     private sealed class AlwaysAnswerResolver(Func<DnsQueryContext, DnsMessage> buildAnswer)
         : IDnsQueryResolver
     {
+        /// <summary>
+        ///     Shows whether the request passed the early checks and reached resolution.
+        /// </summary>
         public int CallCount { get; private set; }
 
+        /// <summary>
+        ///     Records the call and answers with the configured fixture message.
+        /// </summary>
         public ValueTask<DnsQueryResolution> TryResolveAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default
@@ -38,21 +47,36 @@ public sealed class DnsQueryProcessingPipelineHardeningTests
         }
     }
 
+    /// <summary>
+    ///     Discards events to keep these tests focused on response bytes and dispatch.
+    /// </summary>
     private sealed class NoOpEventPublisher : IDnsServerEventPublisher
     {
+        /// <summary>
+        ///     Consumes events without invoking other services.
+        /// </summary>
         public void Publish(IDnsServerEvent domainEvent) { }
     }
 
+    /// <summary>
+    ///     Supplies independent per-address and subnet decisions for the fixture.
+    /// </summary>
     private sealed class FixedDecisionRateLimiter(
         bool allow,
         DnsSubnetRateLimitDecisionEnum subnetDecision = DnsSubnetRateLimitDecisionEnum.Allow
     ) : IDnsRateLimiter
     {
+        /// <summary>
+        ///     Returns the configured allow or drop decision without maintaining counters.
+        /// </summary>
         public ValueTask<bool> TryAcquireAsync(
             IPAddress remoteAddress,
             CancellationToken stoppingToken = default
         ) => ValueTask.FromResult(allow);
 
+        /// <summary>
+        ///     Returns the configured subnet outcome for the request.
+        /// </summary>
         public ValueTask<DnsSubnetRateLimitDecisionEnum> CheckSubnetLimitAsync(
             IPAddress remoteAddress,
             bool isUdp,
@@ -145,6 +169,9 @@ public sealed class DnsQueryProcessingPipelineHardeningTests
         return ValueTask.CompletedTask;
     }
 
+    /// <summary>
+    ///     A denied address never reaches dispatch or completes the response callback.
+    /// </summary>
     [Fact]
     public async Task RateLimiterDenialDropsTheQueryWithNoResponseSentAtAll()
     {
@@ -171,6 +198,9 @@ public sealed class DnsQueryProcessingPipelineHardeningTests
         await pipeline.DisposeAsync();
     }
 
+    /// <summary>
+    ///     Dropping at the subnet check also leaves the resolver and response callback untouched.
+    /// </summary>
     [Fact]
     public async Task SubnetRateLimitDropDropsTheQueryWithNoResponseSentAtAll()
     {
@@ -199,6 +229,10 @@ public sealed class DnsQueryProcessingPipelineHardeningTests
         await pipeline.DisposeAsync();
     }
 
+    /// <summary>
+    ///     A subnet decision to truncate can answer from the request header, preserving its ID
+    ///     without reaching the resolver.
+    /// </summary>
     [Fact]
     public async Task SubnetRateLimitRespondTruncatedSendsARealTruncatedResponseMatchingTheRequestsOwnIdWithoutEverDecodingOrDispatching()
     {
@@ -235,6 +269,10 @@ public sealed class DnsQueryProcessingPipelineHardeningTests
         await pipeline.DisposeAsync();
     }
 
+    /// <summary>
+    ///     With cookies mandatory, a request that supplies no EDNS section is refused before
+    ///     resolution.
+    /// </summary>
     [Fact]
     public async Task RequiredCookiesRefuseAQueryThatNeverSpeaksEdnsAtAll()
     {
@@ -264,6 +302,10 @@ public sealed class DnsQueryProcessingPipelineHardeningTests
         await pipeline.DisposeAsync();
     }
 
+    /// <summary>
+    ///     When cookies are optional, the resolver answer can still carry the response cookie
+    ///     option.
+    /// </summary>
     [Fact]
     public async Task SupportedButNotRequiredCookiesAreEchoedBackOnAnOrdinaryAnswer()
     {
@@ -308,6 +350,10 @@ public sealed class DnsQueryProcessingPipelineHardeningTests
         await pipeline.DisposeAsync();
     }
 
+    /// <summary>
+    ///     Without EDNS, an oversized answer is reduced to a truncated message no larger than 512
+    ///     bytes.
+    /// </summary>
     [Fact]
     public async Task AmplificationCapTruncatesAHugeAnswerToATinyNoEdnsQuery()
     {
@@ -337,6 +383,10 @@ public sealed class DnsQueryProcessingPipelineHardeningTests
         await pipeline.DisposeAsync();
     }
 
+    /// <summary>
+    ///     A larger advertised EDNS response size allows the answer to fit without setting
+    ///     truncation.
+    /// </summary>
     [Fact]
     public async Task AmplificationCapAllowsALargerResponseForALargerEdnsQuery()
     {

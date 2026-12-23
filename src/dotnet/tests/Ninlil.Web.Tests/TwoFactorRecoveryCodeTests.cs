@@ -129,6 +129,9 @@ public class TwoFactorRecoveryCodeTests(NinlilDnsWebApplicationFactory factory)
         );
     }
 
+    /// <summary>
+    ///     Refuses recovery-code issuance until authenticator enrollment has finished.
+    /// </summary>
     [Fact]
     public async Task GeneratingRecoveryCodesRequiresTwoFactorAlreadyEnabled()
     {
@@ -180,6 +183,10 @@ public class TwoFactorRecoveryCodeTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, generateResponse.StatusCode);
     }
 
+    /// <summary>
+    ///     Returns a batch of ten distinct nonempty codes and keeps the values out of subsequent
+    ///     status responses.
+    /// </summary>
     [Fact]
     public async Task GeneratingRecoveryCodesReturnsExactlyTenAndTheyNeverReappearInAStatusCheck()
     {
@@ -211,6 +218,9 @@ public class TwoFactorRecoveryCodeTests(NinlilDnsWebApplicationFactory factory)
             Assert.DoesNotContain(code, rawStatusBody);
     }
 
+    /// <summary>
+    ///     Replaces the usable recovery-code batch and rejects a code from the retired batch.
+    /// </summary>
     [Fact]
     public async Task RegeneratingRecoveryCodesInvalidatesEveryCodeFromThePreviousBatch()
     {
@@ -262,6 +272,10 @@ public class TwoFactorRecoveryCodeTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Unauthorized, oldCodeResponse.StatusCode);
     }
 
+    /// <summary>
+    ///     Completes two-factor sign-in with a recovery code and refuses to redeem that same code
+    ///     again.
+    /// </summary>
     [Fact]
     public async Task AValidRecoveryCodeCompletesAChallengedLoginAndIsThenSingleUse()
     {
@@ -325,6 +339,10 @@ public class TwoFactorRecoveryCodeTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Unauthorized, reuseResponse.StatusCode);
     }
 
+    /// <summary>
+    ///     Rejects a malformed or unknown recovery code while keeping the remaining count
+    ///     unchanged.
+    /// </summary>
     [Fact]
     public async Task AnInvalidRecoveryCodeIsRejected()
     {
@@ -361,6 +379,9 @@ public class TwoFactorRecoveryCodeTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(10, status.RecoveryCodesRemaining);
     }
 
+    /// <summary>
+    ///     Reports no available recovery codes when the account has never generated a batch.
+    /// </summary>
     [Fact]
     public async Task StatusReportsZeroRecoveryCodesRemainingBeforeAnyBatchIsGenerated()
     {

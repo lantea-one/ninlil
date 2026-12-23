@@ -88,6 +88,7 @@ public sealed class TrustAnchorRolloverBehaviourTests
         TrustAnchor shape
     ) => harness.Store.Current.Single(anchor => anchor.KeyTag == shape.KeyTag);
 
+    /// <summary>Schedules the initial trust anchor refresh one minute after startup.</summary>
     [Fact]
     public async Task FirstCheck_RunsOneMinuteAfterStart()
     {
@@ -109,6 +110,7 @@ public sealed class TrustAnchorRolloverBehaviourTests
         Assert.Equal(1, harness.Checks);
     }
 
+    /// <summary>Schedules the next successful refresh at half the DNSKEY original TTL.</summary>
     [Fact]
     public async Task NextCheck_AfterASuccess_IsHalfTheOriginalTtl()
     {
@@ -139,6 +141,7 @@ public sealed class TrustAnchorRolloverBehaviourTests
         Assert.Equal(2, harness.Checks);
     }
 
+    /// <summary>Caps the successful refresh delay at the configured interval.</summary>
     [Fact]
     public async Task NextCheck_AfterASuccess_NeverExceedsTheConfiguredInterval()
     {
@@ -171,6 +174,9 @@ public sealed class TrustAnchorRolloverBehaviourTests
         Assert.Equal(2, harness.Checks);
     }
 
+    /// <summary>
+    ///     Uses an hour for failure retries until a DNSKEY TTL enables the regular retry calculation.
+    /// </summary>
     [Fact]
     public async Task NextCheck_AfterAFailure_IsOneHourUntilATtlIsKnownThenTheRetryFormula()
     {
@@ -212,6 +218,9 @@ public sealed class TrustAnchorRolloverBehaviourTests
         Assert.Equal(4, harness.Checks);
     }
 
+    /// <summary>
+    ///     Keeps existing state and warns if only a pending key signs the candidate set.
+    /// </summary>
     [Fact]
     public async Task AnRrsetSignedOnlyByAnAddPendKey_ChangesNothingAndWarns()
     {
@@ -237,6 +246,7 @@ public sealed class TrustAnchorRolloverBehaviourTests
         Assert.Contains(LogLevel.Warning, harness.Logger.Levels);
     }
 
+    /// <summary>Keeps existing state if only removed or revoked anchors sign the set.</summary>
     [Theory]
     [InlineData(TrustAnchorStateEnum.Removed)]
     [InlineData(TrustAnchorStateEnum.Revoked)]
@@ -263,6 +273,9 @@ public sealed class TrustAnchorRolloverBehaviourTests
         Assert.Contains(LogLevel.Warning, harness.Logger.Levels);
     }
 
+    /// <summary>
+    ///     Restores a reappearing missing anchor to valid when it signs the refreshed set.
+    /// </summary>
     [Fact]
     public async Task AMissingAnchorThatReappearsAndSignsTheRrset_ReturnsToValid()
     {
@@ -291,6 +304,9 @@ public sealed class TrustAnchorRolloverBehaviourTests
         Assert.Null(saved.MissingSinceUtc);
     }
 
+    /// <summary>
+    ///     Keeps the anchor valid when it does not sign the record carrying its revocation.
+    /// </summary>
     [Fact]
     public async Task ARevokedKeyThatDidNotSignItsOwnRevocation_StaysValid()
     {
@@ -322,6 +338,9 @@ public sealed class TrustAnchorRolloverBehaviourTests
         );
     }
 
+    /// <summary>
+    ///     Revokes the anchor and publishes its event when the key signs its own revocation.
+    /// </summary>
     [Fact]
     public async Task ASelfSignedRevocation_RevokesTheAnchorAndPublishesTheEvent()
     {
@@ -353,6 +372,9 @@ public sealed class TrustAnchorRolloverBehaviourTests
         );
     }
 
+    /// <summary>
+    ///     Recognizes a revocation signed by the revoked key and leaves the other anchors alone.
+    /// </summary>
     [Fact]
     public async Task ARevocationSignedOnlyByTheRevokedKey_IsRecognisedAndNothingElseChanges()
     {
@@ -395,6 +417,7 @@ public sealed class TrustAnchorRolloverBehaviourTests
         Assert.Equal(2, harness.Store.Current.Count);
     }
 
+    /// <summary>Starts checking within an hour of enabling rollover at runtime.</summary>
     [Fact]
     public async Task TurningTheUpdateOnAtRuntime_StartsCheckingWithinAnHourWithoutARestart()
     {

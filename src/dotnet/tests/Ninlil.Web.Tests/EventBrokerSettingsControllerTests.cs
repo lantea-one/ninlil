@@ -54,6 +54,10 @@ public class EventBrokerSettingsControllerTests(NinlilDnsWebApplicationFactory f
             ),
         };
 
+    /// <summary>
+    ///     Checks that default in-memory transport has neither broker configuration and makes no
+    ///     connected-state claim.
+    /// </summary>
     [Fact]
     public async Task Get_WithNoBrokerConfigured_ReturnsInMemoryWithNeitherBrokerSection()
     {
@@ -71,6 +75,10 @@ public class EventBrokerSettingsControllerTests(NinlilDnsWebApplicationFactory f
         Assert.Null(detail.ActiveMq);
     }
 
+    /// <summary>
+    ///     Checks that RabbitMQ settings persist selectively without inventing an omitted password
+    ///     or unsupplied fields.
+    /// </summary>
     [Fact]
     public async Task Patch_WithRabbitMqSettings_WritesThemToTheConfigurationFileWithoutTheNeverSuppliedPasswordAndOmitsUnsuppliedFields()
     {
@@ -96,6 +104,9 @@ public class EventBrokerSettingsControllerTests(NinlilDnsWebApplicationFactory f
         Assert.False(rabbitMqSection.ContainsKey("Password"));
     }
 
+    /// <summary>
+    ///     Rejects a transport name outside the supported event broker types.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnInvalidTransportName_ReturnsBadRequest()
     {
@@ -108,6 +119,10 @@ public class EventBrokerSettingsControllerTests(NinlilDnsWebApplicationFactory f
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Checks that an invalid reconnect delay rejects the complete update without persisting
+    ///     other supplied changes.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnInvalidReconnectDelay_ReturnsBadRequestAndWritesNothing()
     {
@@ -136,6 +151,9 @@ public class EventBrokerSettingsControllerTests(NinlilDnsWebApplicationFactory f
         }
     }
 
+    /// <summary>
+    ///     Requires credentials for event broker settings access.
+    /// </summary>
     [Fact]
     public async Task EventBrokerSettingsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

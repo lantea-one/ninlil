@@ -23,8 +23,14 @@ public sealed class SmtpPasswordMigrationTests : IDisposable
 
     private readonly SmtpPasswordProtector _protector = new(new EphemeralDataProtectionProvider());
 
+    /// <summary>
+    ///     Creates an isolated directory for the migration input file.
+    /// </summary>
     public SmtpPasswordMigrationTests() => Directory.CreateDirectory(_directory);
 
+    /// <summary>
+    ///     Deletes the temporary migration directory after the case.
+    /// </summary>
     public void Dispose()
     {
         Directory.Delete(_directory, recursive: true);
@@ -37,6 +43,10 @@ public sealed class SmtpPasswordMigrationTests : IDisposable
         return path;
     }
 
+    /// <summary>
+    ///     A plaintext password becomes a protected value while unrelated settings remain in the
+    ///     file.
+    /// </summary>
     [Fact]
     public async Task APlaintextPasswordIsMovedToPasswordEncryptedAndOtherKeysAreKept()
     {
@@ -60,6 +70,10 @@ public sealed class SmtpPasswordMigrationTests : IDisposable
         Assert.Equal("v", root["Other"]["Key"].GetValue<string>());
     }
 
+    /// <summary>
+    ///     An empty plaintext field or absent plaintext needing migration does not trigger a file
+    ///     rewrite.
+    /// </summary>
     [Theory]
     [InlineData("""{"Email":{"Password":"","PasswordEncrypted":"abc"}}""")]
     [InlineData("""{"Email":{"PasswordEncrypted":"abc"}}""")]
@@ -75,6 +89,9 @@ public sealed class SmtpPasswordMigrationTests : IDisposable
         Assert.Equal(json, await File.ReadAllTextAsync(path));
     }
 
+    /// <summary>
+    ///     The migration skips a missing configuration path instead of creating a new file.
+    /// </summary>
     [Fact]
     public async Task AMissingFileIsNotCreated()
     {
@@ -85,6 +102,10 @@ public sealed class SmtpPasswordMigrationTests : IDisposable
         Assert.False(File.Exists(path));
     }
 
+    /// <summary>
+    ///     An unwritable destination preserves the source and reports a warning without escaping
+    ///     as an exception.
+    /// </summary>
     [Fact]
     public async Task AFileThatCannotBeWrittenLogsAWarningAndDoesNotThrow()
     {
@@ -136,13 +157,25 @@ public sealed class SmtpPasswordMigrationTests : IDisposable
     /// </summary>
     private sealed class RecordingLogger : ILogger
     {
+        /// <summary>
+        ///     Captures log levels that let the fixture assert migration failure is a warning.
+        /// </summary>
         public List<LogLevel> Levels { get; } = [];
 
+        /// <summary>
+        ///     Scope state is unnecessary for the captured diagnostics.
+        /// </summary>
         public IDisposable BeginScope<TState>(TState state)
             where TState : notnull => null;
 
+        /// <summary>
+        ///     Allows all severities to reach the recording logger.
+        /// </summary>
         public bool IsEnabled(LogLevel logLevel) => true;
 
+        /// <summary>
+        ///     Records severity without needing formatted messages.
+        /// </summary>
         public void Log<TState>(
             LogLevel logLevel,
             EventId eventId,

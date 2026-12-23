@@ -168,6 +168,10 @@ public sealed class AuthoritativeZoneCacheDelegationTests : IAsyncLifetime
         return Task.CompletedTask;
     }
 
+    /// <summary>
+    ///     Routes an NS query at a locally hosted child's cut to the parent that owns the
+    ///     delegation.
+    /// </summary>
     [Fact]
     public void NsQueryAtALocallyHostedDelegationPointResolvesToTheParentZone()
     {
@@ -179,6 +183,9 @@ public sealed class AuthoritativeZoneCacheDelegationTests : IAsyncLifetime
         Assert.Equal(_parentZoneId, zone.Zone.Id);
     }
 
+    /// <summary>
+    ///     Routes a DS query at the cut to the parent that owns the child's DS record.
+    /// </summary>
     [Fact]
     public void DsQueryAtALocallyHostedDelegationPointResolvesToTheParentZone()
     {
@@ -190,6 +197,7 @@ public sealed class AuthoritativeZoneCacheDelegationTests : IAsyncLifetime
         Assert.Equal(_parentZoneId, zone.Zone.Id);
     }
 
+    /// <summary>Uses the child view at the delegation owner for an ordinary query type.</summary>
     [Fact]
     public void OrdinaryQueryAtTheDelegationPointStillResolvesToTheChildZoneItself()
     {
@@ -201,6 +209,9 @@ public sealed class AuthoritativeZoneCacheDelegationTests : IAsyncLifetime
         Assert.Equal(_childZoneId, zone.Zone.Id);
     }
 
+    /// <summary>
+    ///     Keeps a lookup without a query type on the longest matching hosted child.
+    /// </summary>
     [Fact]
     public void OrdinaryQueryWithNoTypeAtAllStillResolvesToTheChildZoneItself()
     {
@@ -209,6 +220,7 @@ public sealed class AuthoritativeZoneCacheDelegationTests : IAsyncLifetime
         Assert.Equal(_childZoneId, zone.Zone.Id);
     }
 
+    /// <summary>Uses the child snapshot for names inside the hosted child.</summary>
     [Fact]
     public void QueryUnderneathTheDelegationResolvesToTheChildZone()
     {
@@ -220,6 +232,7 @@ public sealed class AuthoritativeZoneCacheDelegationTests : IAsyncLifetime
         Assert.Equal(_childZoneId, zone.Zone.Id);
     }
 
+    /// <summary>Uses the parent snapshot for names it hosts outside its child zone.</summary>
     [Fact]
     public void OrdinaryQueryUnderTheParentResolvesToTheParentZone()
     {

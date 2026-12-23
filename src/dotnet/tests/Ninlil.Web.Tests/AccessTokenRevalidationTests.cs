@@ -63,6 +63,10 @@ public class AccessTokenRevalidationTests(NinlilDnsWebApplicationFactory factory
     private static async Task<HttpStatusCode> GetStatusAsync(HttpClient client, string url) =>
         (await client.GetAsync(url)).StatusCode;
 
+    /// <summary>
+    ///     The same access token loses access when the account is disabled and works again when
+    ///     the administrator reenables it.
+    /// </summary>
     [Fact]
     public async Task DisablingTheAccount_RejectsTheIssuedAccessTokenAtOnce_AndReEnablingRestoresIt()
     {
@@ -89,6 +93,9 @@ public class AccessTokenRevalidationTests(NinlilDnsWebApplicationFactory factory
         Assert.Equal(HttpStatusCode.OK, await GetStatusAsync(user, AuthenticatedProbe));
     }
 
+    /// <summary>
+    ///     Deleting the account makes its issued access token unauthorized on the next request.
+    /// </summary>
     [Fact]
     public async Task DeletingTheAccount_RejectsTheIssuedAccessTokenAtOnce()
     {
@@ -108,6 +115,9 @@ public class AccessTokenRevalidationTests(NinlilDnsWebApplicationFactory factory
         Assert.Equal(HttpStatusCode.Unauthorized, await GetStatusAsync(user, AuthenticatedProbe));
     }
 
+    /// <summary>
+    ///     Removing a direct grant takes effect before the bearer token expires.
+    /// </summary>
     [Fact]
     public async Task RevokingADirectPermission_StopsTheIssuedAccessTokenFromUsingIt()
     {
@@ -133,6 +143,9 @@ public class AccessTokenRevalidationTests(NinlilDnsWebApplicationFactory factory
         Assert.Equal(HttpStatusCode.OK, await GetStatusAsync(user, AuthenticatedProbe));
     }
 
+    /// <summary>
+    ///     An already-issued token can use a new direct grant without a fresh sign-in.
+    /// </summary>
     [Fact]
     public async Task GrantingADirectPermission_AppliesToAnAccessTokenIssuedBeforeTheGrant()
     {
@@ -154,6 +167,9 @@ public class AccessTokenRevalidationTests(NinlilDnsWebApplicationFactory factory
         Assert.Equal(HttpStatusCode.OK, await GetStatusAsync(user, PermissionProbe));
     }
 
+    /// <summary>
+    ///     An existing token for a role member stops satisfying the permission when it is revoked.
+    /// </summary>
     [Fact]
     public async Task RevokingARolePermission_StopsTheIssuedAccessTokenOfEveryMemberFromUsingIt()
     {
@@ -193,6 +209,10 @@ public class AccessTokenRevalidationTests(NinlilDnsWebApplicationFactory factory
         Assert.Equal(HttpStatusCode.Forbidden, await GetStatusAsync(user, PermissionProbe));
     }
 
+    /// <summary>
+    ///     Removing the user's role assignment prevents an existing token from using inherited
+    ///     permissions.
+    /// </summary>
     [Fact]
     public async Task RemovingTheUserFromARole_StopsTheIssuedAccessTokenFromUsingItsPermissions()
     {
@@ -233,6 +253,9 @@ public class AccessTokenRevalidationTests(NinlilDnsWebApplicationFactory factory
         Assert.Equal(HttpStatusCode.Forbidden, await GetStatusAsync(user, PermissionProbe));
     }
 
+    /// <summary>
+    ///     An enabled account can refresh its session and still authenticate protected requests.
+    /// </summary>
     [Fact]
     public async Task ARefreshedSession_StillWorksForAnEnabledAccount()
     {

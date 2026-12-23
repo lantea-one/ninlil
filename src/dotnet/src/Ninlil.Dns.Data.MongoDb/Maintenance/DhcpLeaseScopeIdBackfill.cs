@@ -5,20 +5,14 @@ using MongoDB.Driver;
 namespace Ninlil.Dns.Data.MongoDb.Maintenance;
 
 /// <summary>
-///     This class gives each existing DHCP lease document the identifier of its scope, the
-///     MongoDB counterpart of the data step in the relational <c>AddDhcpLeaseScopeId</c>
-///     migration. A lease linked to its scope by name only until
-///     <see cref="Ninlil.Dhcp.Data.Abstractions.Entity.LeaseEntity.ScopeId" /> existed; the
-///     allocation services, the DNS registration and the lease list now find a scope's leases by
-///     that identifier, so without this backfill every upgraded lease would be unreachable.
+///     Gives MongoDB lease documents a scope identifier, as the relational
+///     <c>AddDhcpLeaseScopeId</c> migration does. Address allocation, DNS registration and
+///     lease listings use <see cref="Ninlil.Dhcp.Data.Abstractions.Entity.LeaseEntity.ScopeId" />
+///     to find a scope's leases.
 ///     <para>
-///         MongoDB has no migrations, so this runs at every startup. It only looks at lease
-///         documents that have no <c>ScopeId</c> field at all, which only documents written
-///         before the upgrade lack (the class map writes the field on every save). For each
-///         such document it copies the <c>_id</c> of the scope whose name equals the lease's
-///         <c>ScopeName</c>. A document whose name matches no scope belonged to a deleted scope
-///         and is deleted, as in the relational migration: nothing could use it, and leaving it
-///         without an identifier would let it match a lookup for an empty identifier.
+///         At startup, the backfill selects only leases without a <c>ScopeId</c> field. It copies
+///         the <c>_id</c> of the scope whose name matches the lease's <c>ScopeName</c>. It deletes
+///         unmatched leases so a lookup for an empty identifier cannot return an orphan.
 ///     </para>
 /// </summary>
 public static class DhcpLeaseScopeIdBackfill

@@ -124,6 +124,10 @@ public class DnsCacheControllerTests(NinlilDnsWebApplicationFactory factory)
         return Assert.Single(caches, cache => cache.Name == "forwarded");
     }
 
+    /// <summary>
+    ///     The cache list exposes the DNSSEC, forwarded and recursive stores with capacity
+    ///     statistics.
+    /// </summary>
     [Fact]
     public async Task List_ReportsTheDnssecForwardedAndRecursiveCaches()
     {
@@ -141,6 +145,9 @@ public class DnsCacheControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(100000, caches.Single(cache => cache.Name == "recursive").MaxEntries);
     }
 
+    /// <summary>
+    ///     Removing one name leaves other names in place, and a subsequent flush clears the cache.
+    /// </summary>
     [Fact]
     public async Task RemoveName_ForgetsOneNameOnly_ThenFlushEmptiesTheCache()
     {
@@ -171,6 +178,9 @@ public class DnsCacheControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(0, (await GetForwardedAsync(client)).EntryCount);
     }
 
+    /// <summary>
+    ///     The unnamed flush acts on every store and resets hit and miss statistics.
+    /// </summary>
     [Fact]
     public async Task Flush_WithNoCacheNamed_FlushesEveryCache()
     {
@@ -187,6 +197,9 @@ public class DnsCacheControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(0, caches.Single(cache => cache.Name == "forwarded").EntryCount);
     }
 
+    /// <summary>
+    ///     A flush targeting an unknown cache cannot select a store to clear.
+    /// </summary>
     [Fact]
     public async Task Flush_OfAnUnknownCache_ReturnsNotFound()
     {
@@ -197,6 +210,9 @@ public class DnsCacheControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    /// <summary>
+    ///     An invalid DNS name is refused before cache removal can run.
+    /// </summary>
     [Fact]
     public async Task RemoveName_WithAnInvalidName_ReturnsBadRequest()
     {
@@ -209,6 +225,9 @@ public class DnsCacheControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Both inspection and mutation require the recursive settings permissions.
+    /// </summary>
     [Fact]
     public async Task EveryAction_WithoutTheRecursiveSettingsPermissions_IsForbidden()
     {
@@ -228,6 +247,9 @@ public class DnsCacheControllerTests(NinlilDnsWebApplicationFactory factory)
         );
     }
 
+    /// <summary>
+    ///     Unauthenticated requests cannot read cache statistics.
+    /// </summary>
     [Fact]
     public async Task List_WithoutAToken_ReturnsUnauthorized()
     {

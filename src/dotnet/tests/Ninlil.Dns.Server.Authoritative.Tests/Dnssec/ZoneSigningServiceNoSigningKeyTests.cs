@@ -144,6 +144,7 @@ public sealed class ZoneSigningServiceNoSigningKeyTests
         return zoneId;
     }
 
+    /// <summary>Returns no signed data when policy leaves no usable signing key.</summary>
     [Fact]
     public async Task SignZoneAsync_WithOnlyProhibitedKeys_ReturnsNull()
     {
@@ -161,6 +162,9 @@ public sealed class ZoneSigningServiceNoSigningKeyTests
         Assert.Null(await signingService.SignZoneAsync(zoneId));
     }
 
+    /// <summary>
+    ///     Keeps ordinary data answerable without DNSSEC records when no key can sign.
+    /// </summary>
     [Fact]
     public async Task Queries_ForAZoneWithOnlyProhibitedKeys_AreServedUnsigned()
     {
@@ -204,6 +208,9 @@ public sealed class ZoneSigningServiceNoSigningKeyTests
         Assert.Contains(zoneId, cache.CachedZoneIds);
     }
 
+    /// <summary>
+    ///     Reports the unsigned zone once at startup when its keys are all prohibited.
+    /// </summary>
     [Fact]
     public async Task Start_ForAZoneWithOnlyProhibitedKeys_LogsOneWarningNamingTheZone()
     {
@@ -222,6 +229,10 @@ public sealed class ZoneSigningServiceNoSigningKeyTests
         Assert.Contains("unsigned", warning, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    ///     Keeps the parent from generating a DS for a child that cannot sign under the active
+    ///     policy.
+    /// </summary>
     [Fact]
     public async Task Start_ForAParentOfAChildWithOnlyProhibitedKeys_GeneratesNoDsForIt()
     {
@@ -256,6 +267,7 @@ public sealed class ZoneSigningServiceNoSigningKeyTests
         );
     }
 
+    /// <summary>Returns a signed denial of DS data at the parent's insecure delegation.</summary>
     [Theory]
     [InlineData(TestZoneSigningKind.Nsec)]
     [InlineData(TestZoneSigningKind.Nsec3)]
@@ -338,6 +350,7 @@ public sealed class ZoneSigningServiceNoSigningKeyTests
         Assert.Equal(DenialOfExistenceOutcomeEnum.Proven, outcome);
     }
 
+    /// <summary>Restores signed data on reload when a permitted key is added.</summary>
     [Fact]
     public async Task Reload_AfterAKeyWithAPermittedAlgorithmIsAdded_ServesTheZoneSignedAgain()
     {

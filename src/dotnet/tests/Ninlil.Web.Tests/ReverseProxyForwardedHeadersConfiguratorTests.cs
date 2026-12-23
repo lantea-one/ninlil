@@ -15,6 +15,9 @@ namespace Ninlil.Web.Tests;
 /// </summary>
 public class ReverseProxyForwardedHeadersConfiguratorTests
 {
+    /// <summary>
+    ///     Clears the framework's proxy and network defaults when the operator configures neither.
+    /// </summary>
     [Fact]
     public void Configure_WithNothingConfigured_LeavesBothCollectionsCompletelyEmpty()
     {
@@ -35,6 +38,10 @@ public class ReverseProxyForwardedHeadersConfiguratorTests
         Assert.Empty(forwardedHeadersOptions.KnownIPNetworks);
     }
 
+    /// <summary>
+    ///     Allows only the explicit proxy and network entries in the resulting middleware
+    ///     configuration.
+    /// </summary>
     [Fact]
     public void Configure_WithEntriesConfigured_ContainsOnlyThoseEntriesNotTheFrameworkDefaults()
     {
@@ -60,6 +67,9 @@ public class ReverseProxyForwardedHeadersConfiguratorTests
         );
     }
 
+    /// <summary>
+    ///     Skips the malformed entry and retains the parseable trusted proxy without throwing.
+    /// </summary>
     [Fact]
     public void Configure_WithAMalformedEntry_SkipsItWithoutThrowing()
     {

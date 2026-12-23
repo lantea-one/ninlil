@@ -128,6 +128,11 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
     private const string DnsCrypt = "/api/transport-settings/dnscrypt";
     private const string WebListen = "/api/web-listen-settings";
 
+    /// <summary>
+    ///     Rejects invalid values including <c>heartbeatInterval</c>, <c>heartbeatTimeout</c>,
+    ///     <c>addressReconcileInterval</c> in the cluster settings and preserves the runtime
+    ///     configuration.
+    /// </summary>
     [Theory]
     [InlineData(Cluster, "{\"heartbeatInterval\":\"00:00:00\"}", "heartbeatInterval")]
     [InlineData(Cluster, "{\"heartbeatInterval\":\"-00:00:01\"}", "heartbeatInterval")]
@@ -153,6 +158,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values including <c>heartbeatInterval</c>, <c>heartbeatTimeout</c>,
+    ///     <c>addressReconcileInterval</c> in the cluster settings.
+    /// </summary>
     [Theory]
     [InlineData(Cluster, "{\"heartbeatInterval\":\"00:00:01\"}")]
     [InlineData(Cluster, "{\"heartbeatInterval\":\"1.00:00:00\"}")]
@@ -164,6 +173,11 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
     public async Task Patch_OnClusterSettingsAtABoundary_IsAccepted(string url, string body) =>
         await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values including <c>healthCheckInterval</c>,
+    ///     <c>perForwarderTimeout</c>, <c>maxCacheEntries</c> in the forwarding settings and
+    ///     preserves the runtime configuration.
+    /// </summary>
     [Theory]
     [InlineData(Forwarding, "{\"healthCheckInterval\":\"-00:00:05\"}", "healthCheckInterval")]
     [InlineData(Forwarding, "{\"healthCheckInterval\":\"00:00:00\"}", "healthCheckInterval")]
@@ -183,6 +197,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values for <c>healthCheckInterval</c>, <c>perForwarderTimeout</c> in
+    ///     the forwarding settings.
+    /// </summary>
     [Theory]
     [InlineData(Forwarding, "{\"healthCheckInterval\":\"00:00:01\"}")]
     [InlineData(Forwarding, "{\"healthCheckInterval\":\"1.00:00:00\"}")]
@@ -191,6 +209,11 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
     public async Task Patch_OnForwardingSettingsAtABoundary_IsAccepted(string url, string body) =>
         await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values including <c>sourcePrefixLengthIPv4</c>,
+    ///     <c>sourcePrefixLengthIPv6</c>, <c>overrideAddress</c> in the client subnet settings
+    ///     and preserves the runtime configuration.
+    /// </summary>
     [Theory]
     [InlineData(ClientSubnet, "{\"sourcePrefixLengthIPv4\":33}", "sourcePrefixLengthIPv4")]
     [InlineData(ClientSubnet, "{\"sourcePrefixLengthIPv4\":300}", "sourcePrefixLengthIPv4")]
@@ -206,6 +229,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values for <c>sourcePrefixLengthIPv4</c>,
+    ///     <c>sourcePrefixLengthIPv6</c> in the client subnet settings.
+    /// </summary>
     [Theory]
     [InlineData(ClientSubnet, "{\"sourcePrefixLengthIPv4\":0}")]
     [InlineData(ClientSubnet, "{\"sourcePrefixLengthIPv4\":32}")]
@@ -214,6 +241,11 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
     public async Task Patch_OnClientSubnetSettingsAtABoundary_IsAccepted(string url, string body) =>
         await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values including <c>subnetPrefixLengthIPv4</c>,
+    ///     <c>subnetPrefixLengthIPv6</c>, <c>subnetBypassCidrs</c> in the rate limiting settings
+    ///     and preserves the runtime configuration.
+    /// </summary>
     [Theory]
     [InlineData(RateLimiting, "{\"subnetPrefixLengthIPv4\":0}", "subnetPrefixLengthIPv4")]
     [InlineData(RateLimiting, "{\"subnetPrefixLengthIPv4\":33}", "subnetPrefixLengthIPv4")]
@@ -246,6 +278,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values including <c>subnetPrefixLengthIPv4</c>,
+    ///     <c>subnetPrefixLengthIPv6</c>, <c>subnetBypassCidrs</c> in the rate limiting settings.
+    /// </summary>
     [Theory]
     [InlineData(RateLimiting, "{\"subnetPrefixLengthIPv4\":1}")]
     [InlineData(RateLimiting, "{\"subnetPrefixLengthIPv4\":32}")]
@@ -261,6 +297,11 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
     public async Task Patch_OnRateLimitingSettingsAtABoundary_IsAccepted(string url, string body) =>
         await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values including <c>cleanupInterval</c>, <c>retentionPeriod</c>,
+    ///     <c>maxRetainedEntries</c> in the query logging settings and preserves the runtime
+    ///     configuration.
+    /// </summary>
     [Theory]
     [InlineData(QueryLogging, "{\"cleanupInterval\":\"-00:01:00\"}", "cleanupInterval")]
     [InlineData(QueryLogging, "{\"cleanupInterval\":\"00:00:00\"}", "cleanupInterval")]
@@ -278,6 +319,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values for <c>cleanupInterval</c>, <c>retentionPeriod</c>,
+    ///     <c>maxRetainedEntries</c> in the query logging settings.
+    /// </summary>
     [Theory]
     [InlineData(QueryLogging, "{\"cleanupInterval\":\"49.17:02:47.294\"}")]
     [InlineData(QueryLogging, "{\"cleanupInterval\":\"00:00:00.001\"}")]
@@ -287,6 +332,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
     public async Task Patch_OnQueryLoggingSettingsAtABoundary_IsAccepted(string url, string body) =>
         await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values for <c>secretRotationInterval</c>, <c>enable</c>,
+    ///     <c>require</c> in the DNS cookie settings and preserves the runtime configuration.
+    /// </summary>
     [Theory]
     [InlineData(DnsCookies, "{\"secretRotationInterval\":\"00:00:59\"}", "secretRotationInterval")]
     [InlineData(DnsCookies, "{\"secretRotationInterval\":\"-00:01:00\"}", "secretRotationInterval")]
@@ -305,12 +354,20 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values for <c>secretRotationInterval</c> in the DNS cookie settings.
+    /// </summary>
     [Theory]
     [InlineData(DnsCookies, "{\"secretRotationInterval\":\"00:01:00\"}")]
     [InlineData(DnsCookies, "{\"secretRotationInterval\":\"49.17:02:47.294\"}")]
     public async Task Patch_OnDnsCookieSettingsAtABoundary_IsAccepted(string url, string body) =>
         await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values including <c>rabbitMq</c>, <c>initialReconnectDelay</c>,
+    ///     <c>maxReconnectDelay</c> in the event broker settings and preserves the runtime
+    ///     configuration.
+    /// </summary>
     [Theory]
     [InlineData(
         EventBroker,
@@ -359,6 +416,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values including <c>rabbitMq</c>, <c>initialReconnectDelay</c>,
+    ///     <c>maxReconnectDelay</c> in the event broker settings.
+    /// </summary>
     [Theory]
     [InlineData(EventBroker, "{\"rabbitMq\":{\"initialReconnectDelay\":\"00:00:00.001\"}}")]
     [InlineData(EventBroker, "{\"rabbitMq\":{\"maxReconnectDelay\":\"49.17:02:47.294\"}}")]
@@ -372,6 +433,11 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
     public async Task Patch_OnEventBrokerSettingsAtABoundary_IsAccepted(string url, string body) =>
         await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values including <c>defaultLockoutTimeSpan</c>,
+    ///     <c>maxFailedAccessAttempts</c>, <c>requiredLength</c> in the identity settings and
+    ///     preserves the runtime configuration.
+    /// </summary>
     [Theory]
     [InlineData(Identity, "{\"defaultLockoutTimeSpan\":\"-00:00:01\"}", "defaultLockoutTimeSpan")]
     [InlineData(
@@ -399,6 +465,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values including <c>defaultLockoutTimeSpan</c>,
+    ///     <c>maxFailedAccessAttempts</c>, <c>requiredLength</c> in the identity settings.
+    /// </summary>
     [Theory]
     [InlineData(Identity, "{\"defaultLockoutTimeSpan\":\"00:00:00\"}")]
     [InlineData(Identity, "{\"defaultLockoutTimeSpan\":\"36500.00:00:00\"}")]
@@ -409,6 +479,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
     public async Task Patch_OnIdentitySettingsAtABoundary_IsAccepted(string url, string body) =>
         await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects a password length below the effective minimum number of unique characters and leaves
+    ///     configuration unchanged.
+    /// </summary>
     [Fact]
     public async Task Patch_OnIdentitySettingsWithALengthBelowTheLiveUniqueChars_ReturnsBadRequestAndWritesNothing()
     {
@@ -435,6 +509,11 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         }
     }
 
+    /// <summary>
+    ///     Rejects invalid values including <c>upstreamQueryTimeout</c>,
+    ///     <c>overallQueryTimeout</c>, <c>trustAnchorRefreshInterval</c> in the recursive
+    ///     settings and preserves the runtime configuration.
+    /// </summary>
     [Theory]
     [InlineData(Recursive, "{\"upstreamQueryTimeout\":\"00:00:00\"}", "upstreamQueryTimeout")]
     [InlineData(Recursive, "{\"upstreamQueryTimeout\":\"-00:00:03\"}", "upstreamQueryTimeout")]
@@ -497,6 +576,11 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values including <c>upstreamQueryTimeout</c>,
+    ///     <c>overallQueryTimeout</c>, <c>trustAnchorRefreshInterval</c> in the recursive
+    ///     settings.
+    /// </summary>
     [Theory]
     [InlineData(Recursive, "{\"upstreamQueryTimeout\":\"00:00:00.100\"}")]
     [InlineData(
@@ -515,6 +599,11 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
     public async Task Patch_OnRecursiveSettingsAtABoundary_IsAccepted(string url, string body) =>
         await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values including <c>tcpIdleTimeout</c>, <c>port</c>,
+    ///     <c>maxConcurrentTcpConnections</c> in the transport settings and preserves the runtime
+    ///     configuration.
+    /// </summary>
     [Theory]
     [InlineData(Plain, "{\"tcpIdleTimeout\":\"00:00:00\"}", "tcpIdleTimeout")]
     [InlineData(Plain, "{\"tcpIdleTimeout\":\"-00:00:01\"}", "tcpIdleTimeout")]
@@ -606,6 +695,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values including <c>tcpIdleTimeout</c>, <c>port</c>,
+    ///     <c>idleTimeout</c> in the transport settings.
+    /// </summary>
     [Theory]
     [InlineData(Plain, "{\"tcpIdleTimeout\":\"00:00:01\"}")]
     [InlineData(Plain, "{\"tcpIdleTimeout\":\"1.00:00:00\"}")]
@@ -628,6 +721,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
     public async Task Patch_OnTransportSettingsAtABoundary_IsAccepted(string url, string body) =>
         await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values including <c>httpPort</c>, <c>httpsPort</c>, <c>certificate</c>
+    ///     in the web listener settings and preserves the runtime configuration.
+    /// </summary>
     [Theory]
     [InlineData(WebListen, "{\"httpPort\":0}", "httpPort")]
     [InlineData(WebListen, "{\"httpPort\":65536}", "httpPort")]
@@ -660,6 +757,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values including <c>httpPort</c>, <c>httpsPort</c>,
+    ///     <c>certificate</c> in the web listener settings.
+    /// </summary>
     [Theory]
     [InlineData(WebListen, "{\"httpPort\":1}")]
     [InlineData(WebListen, "{\"httpsPort\":65535}")]
@@ -697,6 +798,11 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
     private const string Tsig = "/api/tsig-settings";
     private const string SelfUpdate = "/api/self-update-settings";
 
+    /// <summary>
+    ///     Rejects invalid values including <c>siteTitle</c>, <c>logoDataUri</c>,
+    ///     <c>hostnameString</c> in the branding settings and preserves the runtime
+    ///     configuration.
+    /// </summary>
     [Theory]
     [InlineData(Branding, "{\"siteTitle\":5}", "siteTitle")]
     [InlineData(Branding, "{\"logoDataUri\":5}", "logoDataUri")]
@@ -710,12 +816,21 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values for <c>siteTitle</c>, <c>enableChaosVersionQueries</c> in the
+    ///     branding settings.
+    /// </summary>
     [Theory]
     [InlineData(Branding, "{\"siteTitle\":null}")]
     [InlineData(Branding, "{\"enableChaosVersionQueries\":false}")]
     public async Task Patch_OnBrandingSettingsAtABoundary_IsAccepted(string url, string body) =>
         await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values for <c>propagationDelay</c>, <c>externalParentDsTtl</c>,
+    ///     <c>pollInterval</c> in the dnssec key rollover settings and preserves the runtime
+    ///     configuration.
+    /// </summary>
     [Theory]
     [InlineData(DnssecKeyRollover, "{\"propagationDelay\":\"-00:00:01\"}", "propagationDelay")]
     [InlineData(DnssecKeyRollover, "{\"propagationDelay\":\"36500.00:00:01\"}", "propagationDelay")]
@@ -729,6 +844,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values for <c>propagationDelay</c>, <c>pollInterval</c> in the
+    ///     dnssec key rollover settings.
+    /// </summary>
     [Theory]
     [InlineData(DnssecKeyRollover, "{\"propagationDelay\":\"00:00:00\"}")]
     [InlineData(DnssecKeyRollover, "{\"propagationDelay\":\"36500.00:00:00\"}")]
@@ -738,6 +857,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string body
     ) => await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values for <c>enable</c>, <c>synthesisPrefix</c> in the DNS64 settings
+    ///     and preserves the runtime configuration.
+    /// </summary>
     [Theory]
     [InlineData(Dns64, "{\"enable\":\"yes\"}", "enable")]
     [InlineData(Dns64, "{\"synthesisPrefix\":5}", "synthesisPrefix")]
@@ -748,11 +871,18 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values for <c>enable</c> in the DNS64 settings.
+    /// </summary>
     [Theory]
     [InlineData(Dns64, "{\"enable\":true}")]
     public async Task Patch_OnDns64SettingsAtABoundary_IsAccepted(string url, string body) =>
         await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values for <c>palette</c>, <c>mode</c> in the appearance settings and
+    ///     preserves the runtime configuration.
+    /// </summary>
     [Theory]
     [InlineData(Appearance, "{\"palette\":5}", "palette")]
     [InlineData(Appearance, "{\"mode\":5}", "mode")]
@@ -764,11 +894,18 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values for <c>palette</c>, <c>mode</c> in the appearance settings.
+    /// </summary>
     [Theory]
     [InlineData(Appearance, "{\"palette\":\"Amber\",\"mode\":\"Dark\"}")]
     public async Task Patch_OnAppearanceSettingsAtABoundary_IsAccepted(string url, string body) =>
         await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values for <c>palette</c>, <c>mode</c> in the appearance mine settings
+    ///     and preserves the runtime configuration.
+    /// </summary>
     [Theory]
     [InlineData(AppearanceMine, "{\"palette\":5}", "palette")]
     [InlineData(AppearanceMine, "{\"mode\":true}", "mode")]
@@ -779,6 +916,11 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Rejects invalid values including <c>onlineWindow</c>, <c>flushInterval</c>,
+    ///     <c>neighborTablePollInterval</c> in the client presence settings and preserves the
+    ///     runtime configuration.
+    /// </summary>
     [Theory]
     [InlineData(ClientPresence, "{\"onlineWindow\":\"00:00:00\"}", "onlineWindow")]
     [InlineData(ClientPresence, "{\"onlineWindow\":\"36500.00:00:01\"}", "onlineWindow")]
@@ -800,6 +942,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values for <c>onlineWindow</c>, <c>flushInterval</c>,
+    ///     <c>neighborTablePollInterval</c> in the client presence settings.
+    /// </summary>
     [Theory]
     [InlineData(ClientPresence, "{\"onlineWindow\":\"36500.00:00:00\"}")]
     [InlineData(ClientPresence, "{\"flushInterval\":\"49.17:02:47.294\"}")]
@@ -809,6 +955,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string body
     ) => await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values for <c>enable</c>, <c>permitLimit</c>, <c>window</c> in the
+    ///     admin login rate limit settings and preserves the runtime configuration.
+    /// </summary>
     [Theory]
     [InlineData(AdminLoginRateLimit, "{\"enable\":1}", "enable")]
     [InlineData(AdminLoginRateLimit, "{\"permitLimit\":0}", "permitLimit")]
@@ -823,6 +973,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values for <c>permitLimit</c>, <c>window</c> in the admin login rate
+    ///     limit settings.
+    /// </summary>
     [Theory]
     [InlineData(AdminLoginRateLimit, "{\"permitLimit\":1}")]
     [InlineData(AdminLoginRateLimit, "{\"window\":\"49.17:02:47.294\"}")]
@@ -831,6 +985,11 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string body
     ) => await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values including <c>workerCount</c>, <c>maxConcurrentQueries</c>,
+    ///     <c>channelCapacity</c> in the DNS pipeline settings and preserves the runtime
+    ///     configuration.
+    /// </summary>
     [Theory]
     [InlineData(DnsPipeline, "{\"workerCount\":0}", "workerCount")]
     [InlineData(DnsPipeline, "{\"workerCount\":\"4\"}", "workerCount")]
@@ -856,6 +1015,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values including <c>workerCount</c>, <c>maxUdpPayloadSizeOctets</c>,
+    ///     <c>maxUdpAmplificationFactor</c> in the DNS pipeline settings.
+    /// </summary>
     [Theory]
     [InlineData(DnsPipeline, "{\"workerCount\":1}")]
     [InlineData(DnsPipeline, "{\"maxUdpPayloadSizeOctets\":65535}")]
@@ -864,6 +1027,11 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
     public async Task Patch_OnDnsPipelineSettingsAtABoundary_IsAccepted(string url, string body) =>
         await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values including <c>enable</c>, <c>blockResponseMode</c>,
+    ///     <c>sinkholeAddressV4</c> in the filtering settings and preserves the runtime
+    ///     configuration.
+    /// </summary>
     [Theory]
     [InlineData(Filtering, "{\"enable\":\"yes\"}", "enable")]
     [InlineData(Filtering, "{\"blockResponseMode\":5}", "blockResponseMode")]
@@ -886,6 +1054,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values for <c>sinkholeTimeToLiveSeconds</c>, <c>precedence</c> in
+    ///     the filtering settings.
+    /// </summary>
     [Theory]
     [InlineData(Filtering, "{\"sinkholeTimeToLiveSeconds\":0}")]
     [InlineData(Filtering, "{\"sinkholeTimeToLiveSeconds\":2147483647}")]
@@ -893,6 +1065,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
     public async Task Patch_OnFilteringSettingsAtABoundary_IsAccepted(string url, string body) =>
         await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values including <c>enable</c>, <c>directoryUri</c>,
+    ///     <c>contactEmails</c> in the ACME settings and preserves the runtime configuration.
+    /// </summary>
     [Theory]
     [InlineData(Acme, "{\"enable\":\"yes\"}", "enable")]
     [InlineData(Acme, "{\"directoryUri\":5}", "directoryUri")]
@@ -923,6 +1099,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values for <c>pollInterval</c>, <c>renewBeforeExpiration</c> in the
+    ///     ACME settings.
+    /// </summary>
     [Theory]
     [InlineData(Acme, "{\"pollInterval\":\"49.17:02:47.294\"}")]
     [InlineData(Acme, "{\"renewBeforeExpiration\":\"36500.00:00:00\"}")]
@@ -930,6 +1110,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
     public async Task Patch_OnAcmeSettingsAtABoundary_IsAccepted(string url, string body) =>
         await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values including <c>maxAttempts</c>, <c>responseTimeout</c>,
+    ///     <c>retryDelay</c> in the notify settings and preserves the runtime configuration.
+    /// </summary>
     [Theory]
     [InlineData(Notify, "{\"maxAttempts\":0}", "maxAttempts")]
     [InlineData(Notify, "{\"maxAttempts\":\"3\"}", "maxAttempts")]
@@ -945,6 +1129,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values for <c>maxAttempts</c>, <c>secondaryPort</c>,
+    ///     <c>responseTimeout</c> in the notify settings.
+    /// </summary>
     [Theory]
     [InlineData(Notify, "{\"maxAttempts\":1}")]
     [InlineData(Notify, "{\"secondaryPort\":1}")]
@@ -953,6 +1141,11 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
     public async Task Patch_OnNotifySettingsAtABoundary_IsAccepted(string url, string body) =>
         await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values including <c>enableAutomaticRefresh</c>,
+    ///     <c>refreshInterval</c>, <c>maLRegistryUrl</c> in the MAC vendor settings and preserves
+    ///     the runtime configuration.
+    /// </summary>
     [Theory]
     [InlineData(MacVendor, "{\"enableAutomaticRefresh\":\"yes\"}", "enableAutomaticRefresh")]
     [InlineData(MacVendor, "{\"refreshInterval\":\"23:59:59\"}", "refreshInterval")]
@@ -967,12 +1160,20 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values for <c>refreshInterval</c> in the MAC vendor settings.
+    /// </summary>
     [Theory]
     [InlineData(MacVendor, "{\"refreshInterval\":\"1.00:00:00\"}")]
     [InlineData(MacVendor, "{\"refreshInterval\":\"36500.00:00:00\"}")]
     public async Task Patch_OnMacVendorSettingsAtABoundary_IsAccepted(string url, string body) =>
         await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values for <c>defaultEnabled</c>,
+    ///     <c>defaultIpv4ReverseZonePrefixBits</c>, <c>defaultIpv6ReverseZonePrefixBits</c> in
+    ///     the PTR sync settings and preserves the runtime configuration.
+    /// </summary>
     [Theory]
     [InlineData(PtrSync, "{\"defaultEnabled\":\"yes\"}", "defaultEnabled")]
     [InlineData(
@@ -1016,6 +1217,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values for <c>defaultIpv4ReverseZonePrefixBits</c>,
+    ///     <c>defaultIpv6ReverseZonePrefixBits</c> in the PTR sync settings.
+    /// </summary>
     [Theory]
     [InlineData(PtrSync, "{\"defaultIpv4ReverseZonePrefixBits\":24}")]
     [InlineData(PtrSync, "{\"defaultIpv4ReverseZonePrefixBits\":30}")]
@@ -1024,6 +1229,11 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
     public async Task Patch_OnPtrSyncSettingsAtABoundary_IsAccepted(string url, string body) =>
         await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values for <c>enableSourcePortPool</c>,
+    ///     <c>poolSizePerAddressFamily</c>, <c>excludedSourcePorts</c> in the outbound query
+    ///     settings and preserves the runtime configuration.
+    /// </summary>
     [Theory]
     [InlineData(OutboundQuery, "{\"enableSourcePortPool\":\"x\"}", "enableSourcePortPool")]
     [InlineData(OutboundQuery, "{\"poolSizePerAddressFamily\":0}", "poolSizePerAddressFamily")]
@@ -1044,6 +1254,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values for <c>poolSizePerAddressFamily</c>,
+    ///     <c>excludedSourcePorts</c> in the outbound query settings.
+    /// </summary>
     [Theory]
     [InlineData(OutboundQuery, "{\"poolSizePerAddressFamily\":1}")]
     [InlineData(OutboundQuery, "{\"poolSizePerAddressFamily\":65535}")]
@@ -1054,6 +1268,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string body
     ) => await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values for <c>enable</c>, <c>timeToLiveSeconds</c> in the rewrite
+    ///     settings and preserves the runtime configuration.
+    /// </summary>
     [Theory]
     [InlineData(Rewrite, "{\"enable\":\"yes\"}", "enable")]
     [InlineData(Rewrite, "{\"timeToLiveSeconds\":-1}", "timeToLiveSeconds")]
@@ -1065,12 +1283,19 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values for <c>timeToLiveSeconds</c> in the rewrite settings.
+    /// </summary>
     [Theory]
     [InlineData(Rewrite, "{\"timeToLiveSeconds\":0}")]
     [InlineData(Rewrite, "{\"timeToLiveSeconds\":2147483647}")]
     public async Task Patch_OnRewriteSettingsAtABoundary_IsAccepted(string url, string body) =>
         await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values for <c>pollInterval</c>, <c>defaultRetryInterval</c> in the
+    ///     secondary zone refresh settings and preserves the runtime configuration.
+    /// </summary>
     [Theory]
     [InlineData(SecondaryZoneRefresh, "{\"pollInterval\":\"00:00:00\"}", "pollInterval")]
     [InlineData(SecondaryZoneRefresh, "{\"pollInterval\":\"49.17:02:47.295\"}", "pollInterval")]
@@ -1091,6 +1316,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values for <c>pollInterval</c>, <c>defaultRetryInterval</c> in the
+    ///     secondary zone refresh settings.
+    /// </summary>
     [Theory]
     [InlineData(SecondaryZoneRefresh, "{\"pollInterval\":\"49.17:02:47.294\"}")]
     [InlineData(SecondaryZoneRefresh, "{\"defaultRetryInterval\":\"00:00:00.001\"}")]
@@ -1099,6 +1328,11 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string body
     ) => await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values including <c>enable</c>, <c>knownProxies</c>,
+    ///     <c>knownNetworks</c> in the reverse proxy settings and preserves the runtime
+    ///     configuration.
+    /// </summary>
     [Theory]
     [InlineData(ReverseProxy, "{\"enable\":\"yes\"}", "enable")]
     [InlineData(ReverseProxy, "{\"knownProxies\":\"10.0.0.1\"}", "knownProxies")]
@@ -1123,12 +1357,21 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values for <c>knownProxies</c>, <c>knownNetworks</c> in the reverse
+    ///     proxy settings.
+    /// </summary>
     [Theory]
     [InlineData(ReverseProxy, "{\"knownProxies\":[]}")]
     [InlineData(ReverseProxy, "{\"knownNetworks\":[\"10.0.0.0/24\"]}")]
     public async Task Patch_OnReverseProxySettingsAtABoundary_IsAccepted(string url, string body) =>
         await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values for <c>initialRetryDelay</c>, <c>maxRetryDelay</c>,
+    ///     <c>requestTimeout</c> in the notification delivery settings and preserves the runtime
+    ///     configuration.
+    /// </summary>
     [Theory]
     [InlineData(NotificationDelivery, "{\"initialRetryDelay\":\"00:00:00\"}", "initialRetryDelay")]
     [InlineData(
@@ -1146,6 +1389,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values for <c>initialRetryDelay</c>, <c>requestTimeout</c> in the
+    ///     notification delivery settings.
+    /// </summary>
     [Theory]
     [InlineData(NotificationDelivery, "{\"initialRetryDelay\":\"49.17:02:47.294\"}")]
     [InlineData(NotificationDelivery, "{\"requestTimeout\":\"24.20:31:23.647\"}")]
@@ -1154,6 +1401,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string body
     ) => await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values for <c>allowedAlgorithms</c> in the dnssec policy settings and
+    ///     preserves the runtime configuration.
+    /// </summary>
     [Theory]
     [InlineData(DnssecPolicy, "{\"allowedAlgorithms\":\"ED25519\"}", "allowedAlgorithms")]
     [InlineData(DnssecPolicy, "{\"allowedAlgorithms\":[5]}", "allowedAlgorithms")]
@@ -1165,12 +1416,20 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values for <c>allowedAlgorithms</c> in the dnssec policy settings.
+    /// </summary>
     [Theory]
     [InlineData(DnssecPolicy, "{\"allowedAlgorithms\":[\"ECDSAP256SHA256\"]}")]
     [InlineData(DnssecPolicy, "{\"allowedAlgorithms\":[]}")]
     public async Task Patch_OnDnssecPolicySettingsAtABoundary_IsAccepted(string url, string body) =>
         await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values including <c>signatureValidityPeriod</c>,
+    ///     <c>inceptionOffset</c>, <c>refreshBeforeExpiration</c> in the zone signing settings
+    ///     and preserves the runtime configuration.
+    /// </summary>
     [Theory]
     [InlineData(
         ZoneSigning,
@@ -1196,6 +1455,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values for <c>inceptionOffset</c>, <c>signatureValidityPeriod</c>,
+    ///     <c>pollInterval</c> in the zone signing settings.
+    /// </summary>
     [Theory]
     [InlineData(ZoneSigning, "{\"inceptionOffset\":\"00:00:00\"}")]
     [InlineData(ZoneSigning, "{\"signatureValidityPeriod\":\"36500.00:00:00\"}")]
@@ -1203,6 +1466,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
     public async Task Patch_OnZoneSigningSettingsAtABoundary_IsAccepted(string url, string body) =>
         await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values including <c>enable</c>, <c>displayName</c>, <c>authority</c>
+    ///     in the OIDC sso settings and preserves the runtime configuration.
+    /// </summary>
     [Theory]
     [InlineData(OidcSso, "{\"enable\":\"yes\"}", "enable")]
     [InlineData(OidcSso, "{\"displayName\":5}", "displayName")]
@@ -1219,6 +1486,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Rejects invalid values for <c>recordsPerMessage</c> in the zone transfer settings and
+    ///     preserves the runtime configuration.
+    /// </summary>
     [Theory]
     [InlineData(ZoneTransfer, "{\"recordsPerMessage\":0}", "recordsPerMessage")]
     [InlineData(ZoneTransfer, "{\"recordsPerMessage\":\"10\"}", "recordsPerMessage")]
@@ -1229,11 +1500,19 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values for <c>recordsPerMessage</c> in the zone transfer settings.
+    /// </summary>
     [Theory]
     [InlineData(ZoneTransfer, "{\"recordsPerMessage\":1}")]
     public async Task Patch_OnZoneTransferSettingsAtABoundary_IsAccepted(string url, string body) =>
         await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values including <c>primaryPort</c>, <c>connectTimeout</c>,
+    ///     <c>readTimeout</c> in the zone transfer client settings and preserves the runtime
+    ///     configuration.
+    /// </summary>
     [Theory]
     [InlineData(ZoneTransferClient, "{\"primaryPort\":0}", "primaryPort")]
     [InlineData(ZoneTransferClient, "{\"primaryPort\":65536}", "primaryPort")]
@@ -1247,6 +1526,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values for <c>primaryPort</c>, <c>readTimeout</c> in the zone
+    ///     transfer client settings.
+    /// </summary>
     [Theory]
     [InlineData(ZoneTransferClient, "{\"primaryPort\":1}")]
     [InlineData(ZoneTransferClient, "{\"primaryPort\":65535}")]
@@ -1256,6 +1539,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string body
     ) => await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values including <c>smtpHost</c>, <c>smtpPort</c>, <c>useTls</c> in
+    ///     the SMTP settings and preserves the runtime configuration.
+    /// </summary>
     [Theory]
     [InlineData(Smtp, "{\"smtpHost\":5}", "smtpHost")]
     [InlineData(Smtp, "{\"smtpHost\":null}", "smtpHost")]
@@ -1274,6 +1561,9 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values for <c>smtpPort</c>, <c>username</c> in the SMTP settings.
+    /// </summary>
     [Theory]
     [InlineData(Smtp, "{\"smtpPort\":1}")]
     [InlineData(Smtp, "{\"smtpPort\":65535}")]
@@ -1281,6 +1571,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
     public async Task Patch_OnSmtpSettingsAtABoundary_IsAccepted(string url, string body) =>
         await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values for <c>defaultFudgeSeconds</c> in the TSIG settings and
+    ///     preserves the runtime configuration.
+    /// </summary>
     [Theory]
     [InlineData(Tsig, "{\"defaultFudgeSeconds\":-1}", "defaultFudgeSeconds")]
     [InlineData(Tsig, "{\"defaultFudgeSeconds\":65536}", "defaultFudgeSeconds")]
@@ -1291,12 +1585,20 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values for <c>defaultFudgeSeconds</c> in the TSIG settings.
+    /// </summary>
     [Theory]
     [InlineData(Tsig, "{\"defaultFudgeSeconds\":0}")]
     [InlineData(Tsig, "{\"defaultFudgeSeconds\":65535}")]
     public async Task Patch_OnTsigSettingsAtABoundary_IsAccepted(string url, string body) =>
         await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values for <c>enableAutomaticCheck</c>, <c>releaseFeedUrl</c>,
+    ///     <c>checkInterval</c> in the self update settings and preserves the runtime
+    ///     configuration.
+    /// </summary>
     [Theory]
     [InlineData(SelfUpdate, "{\"enableAutomaticCheck\":\"yes\"}", "enableAutomaticCheck")]
     [InlineData(SelfUpdate, "{\"releaseFeedUrl\":5}", "releaseFeedUrl")]
@@ -1309,6 +1611,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values for <c>releaseFeedUrl</c>, <c>checkInterval</c> in the self
+    ///     update settings.
+    /// </summary>
     [Theory]
     [InlineData(SelfUpdate, "{\"releaseFeedUrl\":null}")]
     [InlineData(SelfUpdate, "{\"checkInterval\":\"36500.00:00:00\"}")]
@@ -1324,6 +1630,11 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
     private const string DhcpRaProtocol = "/api/dhcp-settings/ra-protocol";
     private const string DhcpRa = "/api/dhcp-settings/ra";
 
+    /// <summary>
+    ///     Rejects invalid values for <c>serverIdentifierAddress</c>, <c>offerHoldDuration</c>,
+    ///     <c>declinedAddressQuarantineDuration</c> in the DHCP core settings and preserves the
+    ///     runtime configuration.
+    /// </summary>
     [Theory]
     [InlineData(DhcpCore, "{\"serverIdentifierAddress\":5}", "serverIdentifierAddress")]
     [InlineData(DhcpCore, "{\"serverIdentifierAddress\":\"nope\"}", "not a valid IP address")]
@@ -1347,6 +1658,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values for <c>serverIdentifierAddress</c>, <c>offerHoldDuration</c>,
+    ///     <c>declinedAddressQuarantineDuration</c> in the DHCP core settings.
+    /// </summary>
     [Theory]
     [InlineData(DhcpCore, "{\"serverIdentifierAddress\":null}")]
     [InlineData(DhcpCore, "{\"offerHoldDuration\":\"00:00:00.001\"}")]
@@ -1354,6 +1669,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
     public async Task Patch_OnDhcpCoreSettingsAtABoundary_IsAccepted(string url, string body) =>
         await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values for <c>serverPort</c>, <c>clientPort</c>, <c>enable</c> in the
+    ///     DHCP protocol settings and preserves the runtime configuration.
+    /// </summary>
     [Theory]
     [InlineData(DhcpProtocol, "{\"serverPort\":0}", "serverPort")]
     [InlineData(DhcpProtocol, "{\"serverPort\":65536}", "serverPort")]
@@ -1367,6 +1686,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values for <c>serverPort</c>, <c>clientPort</c> in the DHCP protocol
+    ///     settings.
+    /// </summary>
     [Theory]
     [InlineData(DhcpProtocol, "{\"serverPort\":1}")]
     [InlineData(DhcpProtocol, "{\"serverPort\":65535}")]
@@ -1374,6 +1697,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
     public async Task Patch_OnDhcpProtocolSettingsAtABoundary_IsAccepted(string url, string body) =>
         await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values for <c>serverPort</c>, <c>clientPort</c>, <c>enable</c> in the
+    ///     DHCPv6 protocol settings and preserves the runtime configuration.
+    /// </summary>
     [Theory]
     [InlineData(DhcpV6Protocol, "{\"serverPort\":0}", "serverPort")]
     [InlineData(DhcpV6Protocol, "{\"serverPort\":65536}", "serverPort")]
@@ -1387,6 +1714,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values for <c>serverPort</c>, <c>clientPort</c> in the DHCPv6
+    ///     protocol settings.
+    /// </summary>
     [Theory]
     [InlineData(DhcpV6Protocol, "{\"serverPort\":1}")]
     [InlineData(DhcpV6Protocol, "{\"serverPort\":65535}")]
@@ -1396,6 +1727,11 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string body
     ) => await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values including <c>enable</c>, <c>upstreamServerAddresses</c>,
+    ///     <c>upstreamServerPort</c> in the DHCP relay settings and preserves the runtime
+    ///     configuration.
+    /// </summary>
     [Theory]
     [InlineData(DhcpRelay, "{\"enable\":1}", "enable")]
     [InlineData(DhcpRelay, "{\"upstreamServerAddresses\":\"10.0.0.1\"}", "upstreamServerAddresses")]
@@ -1414,6 +1750,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values for <c>upstreamServerAddresses</c>,
+    ///     <c>upstreamServerPort</c>, <c>relayAgentAddress</c> in the DHCP relay settings.
+    /// </summary>
     [Theory]
     [InlineData(DhcpRelay, "{\"upstreamServerAddresses\":[]}")]
     [InlineData(DhcpRelay, "{\"upstreamServerPort\":1}")]
@@ -1422,6 +1762,11 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
     public async Task Patch_OnDhcpRelaySettingsAtABoundary_IsAccepted(string url, string body) =>
         await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values including <c>enable</c>, <c>upstreamServerAddresses</c>,
+    ///     <c>upstreamServerPort</c> in the DHCPv6 relay settings and preserves the runtime
+    ///     configuration.
+    /// </summary>
     [Theory]
     [InlineData(DhcpV6Relay, "{\"enable\":1}", "enable")]
     [InlineData(DhcpV6Relay, "{\"upstreamServerAddresses\":\"::1\"}", "upstreamServerAddresses")]
@@ -1438,6 +1783,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values including <c>upstreamServerAddresses</c>,
+    ///     <c>upstreamServerPort</c>, <c>relayLinkAddress</c> in the DHCPv6 relay settings.
+    /// </summary>
     [Theory]
     [InlineData(DhcpV6Relay, "{\"upstreamServerAddresses\":[]}")]
     [InlineData(DhcpV6Relay, "{\"upstreamServerPort\":65535}")]
@@ -1446,6 +1795,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
     public async Task Patch_OnDhcpV6RelaySettingsAtABoundary_IsAccepted(string url, string body) =>
         await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values including <c>enable</c>, <c>port</c>, <c>rootDirectory</c> in
+    ///     the DHCP TFTP settings and preserves the runtime configuration.
+    /// </summary>
     [Theory]
     [InlineData(DhcpTftp, "{\"enable\":\"yes\"}", "enable")]
     [InlineData(DhcpTftp, "{\"port\":0}", "port")]
@@ -1464,6 +1817,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values including <c>port</c>, <c>rootDirectory</c>,
+    ///     <c>retransmitTimeoutSeconds</c> in the DHCP TFTP settings.
+    /// </summary>
     [Theory]
     [InlineData(DhcpTftp, "{\"port\":1}")]
     [InlineData(DhcpTftp, "{\"port\":65535}")]
@@ -1475,6 +1832,11 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
     public async Task Patch_OnDhcpTftpSettingsAtABoundary_IsAccepted(string url, string body) =>
         await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values for <c>enable</c>, <c>minRouterAdvertisementInterval</c>,
+    ///     <c>maxRouterAdvertisementInterval</c> in the DHCP RA protocol settings and preserves
+    ///     the runtime configuration.
+    /// </summary>
     [Theory]
     [InlineData(DhcpRaProtocol, "{\"enable\":\"yes\"}", "enable")]
     [InlineData(
@@ -1523,6 +1885,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values for <c>minRouterAdvertisementInterval</c>,
+    ///     <c>maxRouterAdvertisementInterval</c> in the DHCP RA protocol settings.
+    /// </summary>
     [Theory]
     [InlineData(
         DhcpRaProtocol,
@@ -1534,6 +1900,11 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string body
     ) => await AssertAcceptedAsync(url, body);
 
+    /// <summary>
+    ///     Rejects invalid values including <c>managedAddressConfiguration</c>,
+    ///     <c>otherConfiguration</c>, <c>routerLifetime</c> in the DHCP RA settings and preserves
+    ///     the runtime configuration.
+    /// </summary>
     [Theory]
     [InlineData(DhcpRa, "{\"managedAddressConfiguration\":1}", "managedAddressConfiguration")]
     [InlineData(DhcpRa, "{\"otherConfiguration\":\"x\"}", "otherConfiguration")]
@@ -1663,6 +2034,10 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         string fieldName
     ) => await AssertRejectedAsync(url, body, fieldName);
 
+    /// <summary>
+    ///     Accepts supported values including <c>routerLifetime</c>, <c>currentHopLimit</c>,
+    ///     <c>reachableTime</c> in the DHCP RA settings.
+    /// </summary>
     [Theory]
     [InlineData(DhcpRa, "{\"routerLifetime\":\"00:00:00\"}")]
     [InlineData(DhcpRa, "{\"routerLifetime\":\"18:12:15\"}")]

@@ -35,6 +35,9 @@ public class Dns64SynthesisServiceTests
             )
         );
 
+    /// <summary>
+    ///     The IPv4 bits appear at the RFC 6052 positions for each supported prefix width.
+    /// </summary>
     [Theory]
     // The Well-Known Prefix (/96): the IPv4 address fills the last four octets.
     [InlineData("64:ff9b::/96", "192.0.2.1", "64:ff9b::c000:201")]
@@ -67,6 +70,10 @@ public class Dns64SynthesisServiceTests
         Assert.Equal(IPAddress.Parse(expectedIPv6Address), new IPAddress(embedded));
     }
 
+    /// <summary>
+    ///     The parser accepts the RFC 6052 prefix widths and rejects other lengths and malformed
+    ///     input.
+    /// </summary>
     [Theory]
     [InlineData("64:ff9b::/96", true)]
     [InlineData("2001:db8::/32", true)]
@@ -97,6 +104,10 @@ public class Dns64SynthesisServiceTests
         Assert.Equal(expected, actual);
     }
 
+    /// <summary>
+    ///     Non-prefix bits in the supplied IPv6 address are cleared before embedding an IPv4
+    ///     address.
+    /// </summary>
     [Fact]
     public void TryParsePrefixMasksHostBitsBeyondThePrefixLength()
     {
@@ -114,6 +125,9 @@ public class Dns64SynthesisServiceTests
         Assert.Equal(IPAddress.Parse("2001:db8::"), new IPAddress(prefixBytes));
     }
 
+    /// <summary>
+    ///     Disabled synthesis leaves an A answer without any synthesized records.
+    /// </summary>
     [Fact]
     public void SynthesizeAaaaRecordsReturnsNothingWhenDisabled()
     {
@@ -126,6 +140,9 @@ public class Dns64SynthesisServiceTests
         Assert.Empty(synthesized);
     }
 
+    /// <summary>
+    ///     An empty A answer provides no address to embed in an AAAA result.
+    /// </summary>
     [Fact]
     public void SynthesizeAaaaRecordsReturnsNothingForAnEmptyAAnswer()
     {
@@ -134,6 +151,9 @@ public class Dns64SynthesisServiceTests
         Assert.Empty(service.SynthesizeAaaaRecords([]));
     }
 
+    /// <summary>
+    ///     Invalid configured prefixes do not create synthesized records.
+    /// </summary>
     [Fact]
     public void SynthesizeAaaaRecordsReturnsNothingWhenThePrefixIsMisconfigured()
     {
@@ -145,6 +165,10 @@ public class Dns64SynthesisServiceTests
         Assert.Empty(service.SynthesizeAaaaRecords([ARecord("192.0.2.1")]));
     }
 
+    /// <summary>
+    ///     An enabled synthesis preserves the source owner, class and lifetime in the synthesized
+    ///     AAAA answer.
+    /// </summary>
     [Fact]
     public void SynthesizeAaaaRecordsBuildsARealAaaaAnswerWhenEnabled()
     {
@@ -172,6 +196,10 @@ public class Dns64SynthesisServiceTests
         Assert.Equal(IPAddress.Parse("64:ff9b::c629:4"), data.Address);
     }
 
+    /// <summary>
+    ///     The returned record lives no longer than either the source A record or the negative
+    ///     answer's SOA.
+    /// </summary>
     [Theory]
     // RFC 6147 §5.1.7: the smaller of the A record's TTL and the SOA TTL of the negative answer.
     [InlineData(300u, 60u, 60u)]
@@ -216,6 +244,9 @@ public class Dns64SynthesisServiceTests
         Assert.Equal(expected, record.TimeToLive);
     }
 
+    /// <summary>
+    ///     A CNAME remains in place before the synthesized answer for its target.
+    /// </summary>
     [Fact]
     public void SynthesizeAaaaRecordsPreservesALeadingCnameHopUnchanged()
     {
@@ -255,6 +286,9 @@ public class Dns64SynthesisServiceTests
         Assert.Equal(DnsName.Parse("target.example.com."), synthesized[1].Name);
     }
 
+    /// <summary>
+    ///     The well-known prefix is reserved for globally reachable IPv4 addresses.
+    /// </summary>
     [Theory]
     [InlineData("10.1.2.3")]
     [InlineData("192.168.0.1")]
@@ -272,6 +306,10 @@ public class Dns64SynthesisServiceTests
         Assert.Empty(service.SynthesizeAaaaRecords([ARecord(address)]));
     }
 
+    /// <summary>
+    ///     Mixing global and non-global A records under the well-known prefix yields only the
+    ///     global result.
+    /// </summary>
     [Fact]
     public void SynthesizeAaaaRecordsUnderTheWellKnownPrefixKeepsOnlyTheGlobalAddresses()
     {
@@ -290,6 +328,9 @@ public class Dns64SynthesisServiceTests
         Assert.Equal(IPAddress.Parse("64:ff9b::c629:4"), data.Address);
     }
 
+    /// <summary>
+    ///     A network-specific prefix permits an address from the local IPv4 network.
+    /// </summary>
     [Fact]
     public void SynthesizeAaaaRecordsUnderANetworkSpecificPrefixEmbedsEveryAddress()
     {
@@ -306,6 +347,10 @@ public class Dns64SynthesisServiceTests
         Assert.Equal(IPAddress.Parse("2001:db8:64::a01:203"), data.Address);
     }
 
+    /// <summary>
+    ///     Representative special-purpose addresses verify the reachability boundary used by the
+    ///     well-known prefix.
+    /// </summary>
     [Theory]
     [InlineData("0.1.2.3", false)]
     [InlineData("10.0.0.1", false)]
@@ -349,6 +394,9 @@ public class Dns64SynthesisServiceTests
         );
     }
 
+    /// <summary>
+    ///     The default exclusion distinguishes IPv4-mapped addresses from other IPv6 addresses.
+    /// </summary>
     [Theory]
     [InlineData("::ffff:192.0.2.1", true)]
     [InlineData("::ffff:0:0", true)]

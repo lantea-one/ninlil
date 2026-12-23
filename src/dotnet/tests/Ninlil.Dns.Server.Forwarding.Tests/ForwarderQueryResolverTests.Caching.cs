@@ -73,6 +73,10 @@ public sealed partial class ForwarderQueryResolverTests
                 )
         ).Address;
 
+    /// <summary>
+    ///     Checks that a warm lookup sends no outbound query and uses the new caller's ID and the
+    ///     aged TTL.
+    /// </summary>
     [Fact]
     public async Task Cache_ASecondIdenticalQuery_IsAnsweredWithoutGoingUpstream()
     {
@@ -105,6 +109,9 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Null(secondQuery.Outcome.Upstream);
     }
 
+    /// <summary>
+    ///     Checks that an answer past its freshness lifetime is fetched again with a fresh TTL.
+    /// </summary>
     [Fact]
     public async Task Cache_AnExpiredEntry_GoesUpstreamAgain()
     {
@@ -124,6 +131,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(300u, FirstAnswerTtl(afterExpiry));
     }
 
+    /// <summary>
+    ///     Checks that disabling the response cache makes repeated requests send separate upstream
+    ///     exchanges.
+    /// </summary>
     [Fact]
     public async Task Cache_WhenSwitchedOff_EveryQueryGoesUpstream()
     {
@@ -140,6 +151,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(2, upstream.QueryCount);
     }
 
+    /// <summary>
+    ///     Checks that an upstream SERVFAIL counts as a failed attempt and does not enter the
+    ///     response cache.
+    /// </summary>
     [Fact]
     public async Task Cache_AServfail_IsNotCachedAndIsAFailedAttempt()
     {
@@ -162,6 +177,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(2, upstream.QueryCount);
     }
 
+    /// <summary>
+    ///     Checks that failed upstream attempts can return an expired answer only when stale
+    ///     serving is enabled.
+    /// </summary>
     [Fact]
     public async Task Cache_WhenEveryForwarderFails_ServesStaleOnlyIfServeStaleIsOn()
     {
@@ -194,6 +213,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(ForwardedResponseCache.StaleAnswerTtlSeconds, FirstAnswerTtl(withServeStale));
     }
 
+    /// <summary>
+    ///     Checks that a response from a conditional forwarder cannot satisfy a lookup routed
+    ///     through the global set.
+    /// </summary>
     [Fact]
     public async Task Cache_ConditionalForwarderAnswers_DoNotLeakIntoTheGlobalView()
     {
@@ -228,6 +251,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(1, globalUpstream.QueryCount);
     }
 
+    /// <summary>
+    ///     Checks that the pipeline applies current client filtering even when an allowed upstream
+    ///     answer is already cached.
+    /// </summary>
     [Fact]
     public async Task Cache_OnAHit_EachClientsOwnBlockListStillApplies()
     {
@@ -281,6 +308,9 @@ public sealed partial class ForwarderQueryResolverTests
         );
     }
 
+    /// <summary>
+    ///     Checks that a client-specific denial is not stored as the shared upstream answer.
+    /// </summary>
     [Fact]
     public async Task Cache_ABlockedClientsQuery_NeverPutsABlockResponseInTheCache()
     {
@@ -305,6 +335,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(1, upstream.QueryCount);
     }
 
+    /// <summary>
+    ///     Checks that a local rewrite takes precedence when an upstream response for the same
+    ///     question is cached.
+    /// </summary>
     [Fact]
     public async Task Cache_OnAHit_AClientsRewriteStillWins()
     {
@@ -431,6 +465,10 @@ public sealed partial class ForwarderQueryResolverTests
         public IEnumerable<DnsQueryAnsweredEvent> PublishedAnswers =>
             _events.Published.OfType<DnsQueryAnsweredEvent>();
 
+        /// <summary>
+        ///     Starts a fixture that combines filtering and rewriting with the forwarded-response
+        ///     cache.
+        /// </summary>
         public static async Task<CachingPipeline> StartAsync(
             ForwarderQueryResolverTests fixture,
             DnsFilterOptions filterOptions,
@@ -466,6 +504,9 @@ public sealed partial class ForwarderQueryResolverTests
             return new CachingPipeline(pipeline, events);
         }
 
+        /// <summary>
+        ///     Runs a query through the fixture's full request pipeline.
+        /// </summary>
         public async Task<DnsMessage> QueryAsync(string clientAddress, string name)
         {
             TaskCompletionSource<byte[]> received = new();
@@ -486,6 +527,9 @@ public sealed partial class ForwarderQueryResolverTests
             return DnsMessageReader.Read(await received.Task.WaitAsync(TimeSpan.FromSeconds(10)));
         }
 
+        /// <summary>
+        ///     Stops and releases the fixture's processing services.
+        /// </summary>
         public async ValueTask DisposeAsync()
         {
             await _pipeline.StopAsync(CancellationToken.None);
@@ -501,6 +545,9 @@ public sealed partial class ForwarderQueryResolverTests
     private sealed class SingleClientRewriteEngine(IPAddress client, IPAddress rewrittenTo)
         : IDnsRewriteEngine
     {
+        /// <summary>
+        ///     Supplies the fixture's configured response for requests that match its rewrite.
+        /// </summary>
         public ValueTask<DnsMessage> TryBuildResponseAsync(
             DnsMessage request,
             IPAddress remoteAddress = null,

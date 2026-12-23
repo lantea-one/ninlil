@@ -51,6 +51,9 @@ public class MergePatchBodyFilterTests(NinlilDnsWebApplicationFactory factory)
             ? await File.ReadAllTextAsync(factory.RuntimeConfigurationFilePath)
             : string.Empty;
 
+    /// <summary>
+    ///     Requires an object body for a settings merge patch.
+    /// </summary>
     [Theory]
     [InlineData("[]")]
     [InlineData("\"x\"")]
@@ -70,6 +73,9 @@ public class MergePatchBodyFilterTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(before, await ReadSettingsFileAsync());
     }
 
+    /// <summary>
+    ///     Checks that a value with the wrong JSON type identifies the field in a 400 response.
+    /// </summary>
     [Fact]
     public async Task Patch_OnASettingsEndpointWithAWrongTypedField_ReturnsBadRequestNotServerError()
     {
@@ -87,6 +93,10 @@ public class MergePatchBodyFilterTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(before, await ReadSettingsFileAsync());
     }
 
+    /// <summary>
+    ///     Checks that fractional input for a whole-number setting is rejected without writing the
+    ///     file.
+    /// </summary>
     [Fact]
     public async Task Patch_OnASettingsEndpointWithAFractionalWholeNumber_ReturnsBadRequest()
     {
@@ -102,6 +112,10 @@ public class MergePatchBodyFilterTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(before, await ReadSettingsFileAsync());
     }
 
+    /// <summary>
+    ///     Checks that typed JSON validation also rejects an invalid profile field without changing
+    ///     settings.
+    /// </summary>
     [Fact]
     public async Task Patch_OnANonSettingsEndpointWithAWrongTypedField_ReturnsBadRequest()
     {
@@ -116,6 +130,9 @@ public class MergePatchBodyFilterTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(before, await ReadSettingsFileAsync());
     }
 
+    /// <summary>
+    ///     Requires an object body for a profile patch as well as a settings patch.
+    /// </summary>
     [Fact]
     public async Task Patch_OnANonSettingsEndpointWithANonObjectBody_ReturnsBadRequest()
     {
@@ -126,6 +143,9 @@ public class MergePatchBodyFilterTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Checks that valid settings and profile merge patches still reach their actions.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAValidBody_StillSucceeds()
     {
@@ -143,6 +163,10 @@ public class MergePatchBodyFilterTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.OK, profile.StatusCode);
     }
 
+    /// <summary>
+    ///     Checks that a rejected merge patch uses the configured Problem Details type URI and HTTP
+    ///     status.
+    /// </summary>
     [Fact]
     public async Task Patch_BadRequestBody_IsAProblemDetailsWithTheHandlersTypeUri()
     {

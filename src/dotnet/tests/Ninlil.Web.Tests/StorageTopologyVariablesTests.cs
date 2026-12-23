@@ -48,6 +48,10 @@ public class StorageTopologyVariablesTests(NinlilDnsWebApplicationFactory factor
         ];
     }
 
+    /// <summary>
+    ///     Checks that status exposes exactly the environment variables generated from the topology
+    ///     configuration paths.
+    /// </summary>
     [Fact]
     public async Task Status_ListsExactlyTheVariablesTheMappingHoldsForTheTopologySections()
     {
@@ -76,6 +80,10 @@ public class StorageTopologyVariablesTests(NinlilDnsWebApplicationFactory factor
         Assert.Equal(actual.Count, actual.Distinct().Count());
     }
 
+    /// <summary>
+    ///     Pins the current sixteen topology variables, including the read-replica connection
+    ///     string variable.
+    /// </summary>
     [Fact]
     public async Task Status_ListsSixteenVariablesIncludingTheReplicaConnectionString()
     {

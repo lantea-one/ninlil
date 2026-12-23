@@ -24,8 +24,15 @@ public class ZoneTransferPullCodecTests
 {
     private static readonly DnsName Zone = DnsName.Parse("example.test.");
 
+    /// <summary>
+    ///     Supplies the TSIG dependency for an unsigned transfer fixture and fails if the test
+    ///     invokes a signed path.
+    /// </summary>
     private sealed class NoOpTsigService : ITsigService
     {
+        /// <summary>
+        ///     Fails if an unsigned test unexpectedly asks the fixture to sign a request.
+        /// </summary>
         public Task<DnsMessage> SignAsync(
             DnsMessage message,
             string keyName,
@@ -33,6 +40,7 @@ public class ZoneTransferPullCodecTests
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException("Not exercised -- every test here uses no TSIG key.");
 
+        /// <summary>Fails if the test uses the authenticated error-response path.</summary>
         public Task<DnsMessage> SignErrorResponseAsync(
             DnsMessage response,
             DnsTsigOptions requestTsig,
@@ -40,6 +48,7 @@ public class ZoneTransferPullCodecTests
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException("Not exercised -- every test here uses no TSIG key.");
 
+        /// <summary>Fails if the fixture is asked to verify an incoming signed request.</summary>
         public Task<TsigVerificationResult> VerifyAsync(
             byte[] rawMessage,
             int tsigRecordStartOffset,
@@ -47,6 +56,9 @@ public class ZoneTransferPullCodecTests
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException("Not exercised -- every test here uses no TSIG key.");
 
+        /// <summary>
+        ///     Fails if the fixture is asked to sign the opening transfer response.
+        /// </summary>
         public Task<DnsMessage> SignResponseAsync(
             DnsMessage message,
             string keyName,
@@ -55,6 +67,9 @@ public class ZoneTransferPullCodecTests
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException("Not exercised -- every test here uses no TSIG key.");
 
+        /// <summary>
+        ///     Fails if the fixture is asked to sign a later frame in an authenticated transfer.
+        /// </summary>
         public Task<DnsMessage> SignContinuationAsync(
             DnsMessage message,
             string keyName,
@@ -63,6 +78,9 @@ public class ZoneTransferPullCodecTests
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException("Not exercised -- every test here uses no TSIG key.");
 
+        /// <summary>
+        ///     Fails if verification of an authenticated opening response becomes necessary.
+        /// </summary>
         public Task<TsigVerificationResult> VerifyResponseAsync(
             byte[] rawMessage,
             int tsigRecordStartOffset,
@@ -72,6 +90,7 @@ public class ZoneTransferPullCodecTests
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException("Not exercised -- every test here uses no TSIG key.");
 
+        /// <summary>Fails if verification of a signed continuation becomes necessary.</summary>
         public Task<TsigVerificationResult> VerifyContinuationAsync(
             byte[] rawMessage,
             int tsigRecordStartOffset,
@@ -234,6 +253,9 @@ public class ZoneTransferPullCodecTests
         await stream.WriteAsync(bytes, stoppingToken);
     }
 
+    /// <summary>
+    ///     Returns the full content of a successful AXFR while omitting the closing SOA delimiter.
+    /// </summary>
     [Fact]
     public async Task PullAsync_AFullAxfrResponse_ReturnsEveryRecordExceptTheCompletionBookend()
     {
@@ -266,6 +288,9 @@ public class ZoneTransferPullCodecTests
         Assert.Equal(DnsResourceRecordTypeEnum.Soa, result.FullRecordSet[0].Type);
     }
 
+    /// <summary>
+    ///     Extracts the incremental removal and addition steps and their final serial from an IXFR.
+    /// </summary>
     [Fact]
     public async Task PullAsync_AnIncrementalIxfrResponse_ReturnsTheDiffSteps()
     {
@@ -299,6 +324,10 @@ public class ZoneTransferPullCodecTests
         Assert.Single(step.Added);
     }
 
+    /// <summary>
+    ///     Reports an already-current secondary when the response contains only its requested
+    ///     serial.
+    /// </summary>
     [Fact]
     public async Task PullAsync_ASingleSoaMatchingTheRequestedSerial_ReportsAlreadyCurrent()
     {
@@ -313,6 +342,7 @@ public class ZoneTransferPullCodecTests
         Assert.Equal((uint)10, result.FinalSerial);
     }
 
+    /// <summary>Rejects a connected primary's response when it lacks the opening SOA.</summary>
     [Fact]
     public async Task PullAsync_AResponseNotStartingWithAnSoa_Fails()
     {
@@ -336,6 +366,10 @@ public class ZoneTransferPullCodecTests
     private static TcpZoneTransferClient CreateKeptOpenClient(int port) =>
         CreateClient(port, TimeSpan.FromSeconds(30));
 
+    /// <summary>
+    ///     Stops consuming a full response at its closing SOA even though the TCP connection
+    ///     remains open.
+    /// </summary>
     [Fact]
     public async Task PullAsync_AnAxfrInOneMessageOnAConnectionKeptOpen_StopsAtTheClosingSoa()
     {
@@ -365,6 +399,10 @@ public class ZoneTransferPullCodecTests
         Assert.Equal(DnsResourceRecordTypeEnum.A, result.FullRecordSet[^1].Type);
     }
 
+    /// <summary>
+    ///     Returns the completed change steps from one response frame on a persistent TCP
+    ///     connection.
+    /// </summary>
     [Fact]
     public async Task PullAsync_AnIncrementalIxfrInOneMessageOnAConnectionKeptOpen_ReturnsItsSteps()
     {
@@ -392,6 +430,9 @@ public class ZoneTransferPullCodecTests
         Assert.Single(step.Added);
     }
 
+    /// <summary>
+    ///     Recognizes the requested serial in a one-SOA response without waiting for EOF.
+    /// </summary>
     [Fact]
     public async Task PullAsync_AnIxfrSingleSoaEqualToTheRequestedSerialOnAConnectionKeptOpen_ReportsAlreadyCurrent()
     {
@@ -405,6 +446,9 @@ public class ZoneTransferPullCodecTests
         Assert.True(result.IsAlreadyCurrent);
     }
 
+    /// <summary>
+    ///     Returns one SOA as the content of a zone whose transfer carries only the SOA bookends.
+    /// </summary>
     [Fact]
     public async Task PullAsync_AnSoaOnlyZoneAxfr_ReturnsTheSoaAlone()
     {
@@ -417,6 +461,9 @@ public class ZoneTransferPullCodecTests
         Assert.Single(result.FullRecordSet);
     }
 
+    /// <summary>
+    ///     Rejects an incomplete AXFR and supplies no partial record set for storage.
+    /// </summary>
     [Fact]
     public async Task PullAsync_AnAxfrWithoutAClosingSoaThenClose_FailsAndAppliesNothing()
     {
@@ -433,6 +480,9 @@ public class ZoneTransferPullCodecTests
         Assert.Empty(result.FullRecordSet);
     }
 
+    /// <summary>
+    ///     Rejects an interrupted multi-frame transfer when the closing SOA never arrives.
+    /// </summary>
     [Fact]
     public async Task PullAsync_ATwoMessageAxfrCutAfterTheFirstMessage_Fails()
     {
@@ -454,6 +504,9 @@ public class ZoneTransferPullCodecTests
         Assert.Contains("closing SOA", result.FailureReason);
     }
 
+    /// <summary>
+    ///     Treats a primary with an older serial and no transfer data as offering no update.
+    /// </summary>
     [Fact]
     public async Task PullAsync_AnIxfrSingleSoaOlderThanRequestedThenClose_ReportsAlreadyCurrent()
     {
@@ -468,6 +521,10 @@ public class ZoneTransferPullCodecTests
         Assert.Empty(result.FullRecordSet);
     }
 
+    /// <summary>
+    ///     Rejects EOF after an initial SOA that advertises a newer version without supplying its
+    ///     data.
+    /// </summary>
     [Fact]
     public async Task PullAsync_AnIxfrSingleSoaNewerThanRequestedThenClose_Fails()
     {
@@ -480,6 +537,7 @@ public class ZoneTransferPullCodecTests
         Assert.Empty(result.FullRecordSet);
     }
 
+    /// <summary>Rejects records that follow the terminal SOA in the same frame.</summary>
     [Fact]
     public async Task PullAsync_RecordsAfterTheClosingSoaInTheSameMessage_Fails()
     {
@@ -506,6 +564,7 @@ public class ZoneTransferPullCodecTests
         Assert.Contains("after its closing SOA", result.FailureReason);
     }
 
+    /// <summary>Requires the closing SOA serial to agree with the opening one.</summary>
     [Fact]
     public async Task PullAsync_AnAxfrWhoseClosingSoaHasAnotherSerial_Fails()
     {
@@ -527,6 +586,9 @@ public class ZoneTransferPullCodecTests
         Assert.Contains("different serial", result.FailureReason);
     }
 
+    /// <summary>
+    ///     Rejects an incremental response to a request that explicitly asks for AXFR.
+    /// </summary>
     [Fact]
     public async Task PullAsync_AnAxfrAnsweredInTheIncrementalForm_Fails()
     {
@@ -548,6 +610,10 @@ public class ZoneTransferPullCodecTests
         Assert.Contains("incremental", result.FailureReason);
     }
 
+    /// <summary>
+    ///     Reports decoding failure for an invalid continuation frame without throwing to the
+    ///     caller.
+    /// </summary>
     [Fact]
     public async Task PullAsync_AFrameOfRandomBytesAfterAValidMessage_FailsWithoutAnException()
     {
@@ -571,18 +637,14 @@ public class ZoneTransferPullCodecTests
         Assert.Contains("could not be decoded", result.FailureReason);
     }
 
+    /// <summary>Reports a connection failure when the test primary has no listener.</summary>
     [Fact]
     public async Task PullAsync_NoPrimaryListeningAtAll_ReturnsAConnectFailure()
     {
         using CancellationTokenSource cts = new(TimeSpan.FromSeconds(10));
 
-        // A real loopback port nothing is listening on: bind, read the port, then immediately
-        // close, guaranteeing the connect attempt below is refused rather than racing a real
-        // primary's bind.
-        using TcpListener probe = new(IPAddress.Loopback, 0);
-        probe.Start();
-        int unusedPort = ((IPEndPoint)probe.LocalEndpoint).Port;
-        probe.Stop();
+        using Socket probe = LoopbackPorts.BindWithoutListening();
+        int unusedPort = ((IPEndPoint)probe.LocalEndPoint).Port;
 
         TcpZoneTransferClient client = CreateClient(unusedPort);
         ZoneTransferPullResult result = await SendAsync(client, null, cts.Token);

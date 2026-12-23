@@ -19,8 +19,10 @@ public sealed class DnsFilterListEntryRepositorySearchTests : IAsyncLifetime
 {
     private readonly RepositorySearchTestHost _testHost = new();
 
+    /// <summary>Starts the repository fixture with an isolated SQLite database.</summary>
     public Task InitializeAsync() => _testHost.InitializeAsync();
 
+    /// <summary>Disposes the repository fixture and removes its temporary store.</summary>
     public Task DisposeAsync() => _testHost.DisposeAsync().AsTask();
 
     /// <summary>
@@ -75,6 +77,9 @@ public sealed class DnsFilterListEntryRepositorySearchTests : IAsyncLifetime
         return targetListId;
     }
 
+    /// <summary>
+    ///     Uses the parent identifier to restrict the result and sorts by entry value.
+    /// </summary>
     [Fact]
     public async Task SearchByListIdAsync_ReturnsOnlyTheTargetListsEntries_OrderedByValue()
     {
@@ -104,6 +109,10 @@ public sealed class DnsFilterListEntryRepositorySearchTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Checks that consecutive pages contain their expected ordered slices without sharing
+    ///     rows.
+    /// </summary>
     [Fact]
     public async Task SearchByListIdAsync_Paginated_ReturnsTheCorrectSliceForEachPage()
     {
@@ -129,6 +138,9 @@ public sealed class DnsFilterListEntryRepositorySearchTests : IAsyncLifetime
         Assert.DoesNotContain(thirdPage, entry => firstPage.Any(first => first.Id == entry.Id));
     }
 
+    /// <summary>
+    ///     Checks the total number of matching seeded rows independently of page size.
+    /// </summary>
     [Fact]
     public async Task CountByListIdAsync_ReflectsOnlyTheTargetListsEntryCount()
     {
@@ -143,6 +155,9 @@ public sealed class DnsFilterListEntryRepositorySearchTests : IAsyncLifetime
         Assert.Equal(5, count);
     }
 
+    /// <summary>
+    ///     Returns no rows when the requested offset falls beyond the seeded result set.
+    /// </summary>
     [Fact]
     public async Task SearchByListIdAsync_WithSkipBeyondTheEnd_ReturnsAnEmptyPage()
     {

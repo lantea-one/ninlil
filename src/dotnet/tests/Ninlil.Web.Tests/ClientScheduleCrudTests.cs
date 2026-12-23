@@ -64,6 +64,10 @@ public class ClientScheduleCrudTests(NinlilDnsWebApplicationFactory factory)
         return created.Id;
     }
 
+    /// <summary>
+    ///     A client schedule can be created, read, replaced and deleted through its owner-scoped
+    ///     endpoint.
+    /// </summary>
     [Fact]
     public async Task ClientScheduleLifecycle_CreateReplaceAndDelete_WorksEndToEnd()
     {
@@ -148,6 +152,9 @@ public class ClientScheduleCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, afterDeleteResponse.StatusCode);
     }
 
+    /// <summary>
+    ///     A client schedule cannot be attached to an unknown client ID.
+    /// </summary>
     [Fact]
     public async Task CreateClientSchedule_ForANonexistentClient_ReturnsNotFound()
     {
@@ -167,6 +174,9 @@ public class ClientScheduleCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    /// <summary>
+    ///     The client schedule endpoint requires at least one day for a rule to match.
+    /// </summary>
     [Fact]
     public async Task CreateClientSchedule_WithNoDaysOfWeek_ReturnsBadRequest()
     {
@@ -187,6 +197,9 @@ public class ClientScheduleCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     An invalid time-zone name fails schedule validation.
+    /// </summary>
     [Fact]
     public async Task CreateClientSchedule_WithAnUnrecognizedTimeZone_ReturnsBadRequest()
     {
@@ -207,6 +220,10 @@ public class ClientScheduleCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     An interval with equal start and end times is rejected instead of saving an ambiguous
+    ///     schedule.
+    /// </summary>
     [Fact]
     public async Task CreateClientSchedule_WithEqualStartAndEndTimes_ReturnsBadRequest()
     {
@@ -253,6 +270,9 @@ public class ClientScheduleCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
+    /// <summary>
+    ///     The client schedule API requires authentication before exposing the rules.
+    /// </summary>
     [Fact]
     public async Task ClientScheduleEndpoints_WithoutAToken_ReturnUnauthorized()
     {
@@ -265,6 +285,9 @@ public class ClientScheduleCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    /// <summary>
+    ///     A group schedule retains its owner through create, list, replace and delete.
+    /// </summary>
     [Fact]
     public async Task ClientGroupScheduleLifecycle_CreateReplaceAndDelete_WorksEndToEnd()
     {
@@ -327,6 +350,9 @@ public class ClientScheduleCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, afterDeleteResponse.StatusCode);
     }
 
+    /// <summary>
+    ///     The group schedule create route returns NotFound for an unknown group.
+    /// </summary>
     [Fact]
     public async Task CreateClientGroupSchedule_ForANonexistentGroup_ReturnsNotFound()
     {
@@ -346,6 +372,9 @@ public class ClientScheduleCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    /// <summary>
+    ///     A group schedule with no matching days is invalid.
+    /// </summary>
     [Fact]
     public async Task CreateClientGroupSchedule_WithNoDaysOfWeek_ReturnsBadRequest()
     {

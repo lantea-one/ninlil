@@ -52,6 +52,9 @@ public class NotifySettingsControllerTests(NinlilDnsWebApplicationFactory factor
             ),
         };
 
+    /// <summary>
+    ///     Pins compiled defaults for retry count, reply timeout, and notification scheduling.
+    /// </summary>
     [Fact]
     public async Task Get_ReturnsTheCompiledInDefaultsWhenNothingHasBeenConfigured()
     {
@@ -69,6 +72,10 @@ public class NotifySettingsControllerTests(NinlilDnsWebApplicationFactory factor
         Assert.Equal(53, detail.SecondaryPort);
     }
 
+    /// <summary>
+    ///     Checks that notification settings persist and the write result explains that no restart
+    ///     is needed.
+    /// </summary>
     [Fact]
     public async Task Patch_WithNewValues_WritesThemToTheConfigurationFile()
     {
@@ -101,6 +108,10 @@ public class NotifySettingsControllerTests(NinlilDnsWebApplicationFactory factor
         Assert.Equal(5353, section["SecondaryPort"].GetValue<int>());
     }
 
+    /// <summary>
+    ///     Checks that submitting no notification changes reports an explanatory result without a
+    ///     write.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnEmptyBody_ReturnsAnExplanatoryNoteAndNoChange()
     {
@@ -116,6 +127,9 @@ public class NotifySettingsControllerTests(NinlilDnsWebApplicationFactory factor
         Assert.Contains("nothing to change", result.Note, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    ///     Rejects a retry configuration that allows zero notification attempts.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAZeroMaxAttempts_ReturnsBadRequest()
     {
@@ -128,6 +142,9 @@ public class NotifySettingsControllerTests(NinlilDnsWebApplicationFactory factor
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Rejects a secondary notification port outside the valid range.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnOutOfRangeSecondaryPort_ReturnsBadRequest()
     {
@@ -140,6 +157,9 @@ public class NotifySettingsControllerTests(NinlilDnsWebApplicationFactory factor
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Rejects a zero or negative interval between notification retries.
+    /// </summary>
     [Fact]
     public async Task Patch_WithANonPositiveRetryDelay_ReturnsBadRequest()
     {
@@ -152,6 +172,9 @@ public class NotifySettingsControllerTests(NinlilDnsWebApplicationFactory factor
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Requires credentials for Notify settings access.
+    /// </summary>
     [Fact]
     public async Task NotifySettingsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

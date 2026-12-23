@@ -76,6 +76,10 @@ public class CatalogZoneMembershipEndpointTests(NinlilDnsWebApplicationFactory f
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
+    /// <summary>
+    ///     The catalog initially has no members, lists the joined zone and removes it again when
+    ///     the zone leaves.
+    /// </summary>
     [Fact]
     public async Task CatalogMembershipLifecycle_JoinListAndLeave_WorksEndToEnd()
     {
@@ -143,6 +147,9 @@ public class CatalogZoneMembershipEndpointTests(NinlilDnsWebApplicationFactory f
         Assert.Empty(membersAfterLeave.MemberZoneNames);
     }
 
+    /// <summary>
+    ///     An ordinary zone cannot serve as the target of a catalog membership assignment.
+    /// </summary>
     [Fact]
     public async Task JoiningAZoneToANonCatalogTargetReturnsBadRequest()
     {
@@ -171,6 +178,9 @@ public class CatalogZoneMembershipEndpointTests(NinlilDnsWebApplicationFactory f
         Assert.Equal(HttpStatusCode.BadRequest, joinResponse.StatusCode);
     }
 
+    /// <summary>
+    ///     The member listing endpoint validates that the requested zone is a catalog.
+    /// </summary>
     [Fact]
     public async Task ListingMembersOfAZoneThatIsNotACatalogReturnsBadRequest()
     {

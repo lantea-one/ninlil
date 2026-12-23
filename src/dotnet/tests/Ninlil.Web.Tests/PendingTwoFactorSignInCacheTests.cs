@@ -14,6 +14,9 @@ public class PendingTwoFactorSignInCacheTests
     private static PendingTwoFactorSignInCache CreateCache() =>
         new(new MemoryCache(new MemoryCacheOptions()));
 
+    /// <summary>
+    ///     Checks that the first redemption returns the user and removes the pending sign-in.
+    /// </summary>
     [Fact]
     public void ATokenRedeemsOnce()
     {
@@ -25,6 +28,9 @@ public class PendingTwoFactorSignInCacheTests
         Assert.Null(cache.Consume(token));
     }
 
+    /// <summary>
+    ///     Checks that repeated inspection leaves the pending sign-in usable for later redemption.
+    /// </summary>
     [Fact]
     public void PeekDoesNotRedeemTheToken()
     {
@@ -37,6 +43,9 @@ public class PendingTwoFactorSignInCacheTests
         Assert.Equal(userId, cache.Consume(token));
     }
 
+    /// <summary>
+    ///     Checks that blank and unknown tokens never produce an account during redemption.
+    /// </summary>
     [Theory]
     [InlineData(null)]
     [InlineData("")]
@@ -50,6 +59,9 @@ public class PendingTwoFactorSignInCacheTests
         Assert.Null(cache.Peek(token));
     }
 
+    /// <summary>
+    ///     Checks that concurrent requests redeem a pending sign-in at most once.
+    /// </summary>
     [Fact]
     public async Task ConcurrentConsumesOfOneTokenYieldExactlyOneSuccess()
     {

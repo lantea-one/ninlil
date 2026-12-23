@@ -24,8 +24,15 @@ public sealed class RecursiveQueryResolverDnssecTests
 {
     private const DnsResourceRecordTypeEnum A = DnsResourceRecordTypeEnum.A;
 
+    /// <summary>
+    ///     Bundles a scripted signed hierarchy and recursive resolver to inspect client-visible DNSSEC
+    ///     responses.
+    /// </summary>
     private sealed class Environment
     {
+        /// <summary>
+        ///     Builds the engine, validator and cache over one fixed clock and test hierarchy.
+        /// </summary>
         public Environment(SignedHierarchy hierarchy = null, ILogger<DnssecValidator> logger = null)
         {
             Clock = new ManualTimeProvider(DateTimeOffset.UtcNow);
@@ -45,12 +52,27 @@ public sealed class RecursiveQueryResolverDnssecTests
             Resolver = new RecursiveQueryResolver(Engine, Validator, monitor);
         }
 
+        /// <summary>Controls the time used for DNSSEC and cache checks.</summary>
         public ManualTimeProvider Clock { get; }
+
+        /// <summary>Supplies signed and unsigned fixture zones to the iterative engine.</summary>
         public SignedHierarchy Hierarchy { get; }
+
+        /// <summary>Holds the recursive server settings used for resolver cases.</summary>
         public RecursiveServerOptions Options { get; }
+
+        /// <summary>Stores recursive responses for checks on repeated lookups.</summary>
         public RecursiveCache Cache { get; }
+
+        /// <summary>Performs iterative resolution against the fixture upstream.</summary>
         public IterativeResolutionEngine Engine { get; }
+
+        /// <summary>Validates the records against the signed fixture hierarchy.</summary>
         public DnssecValidator Validator { get; }
+
+        /// <summary>
+        ///     Exposes the recursive entry point whose client replies the tests assert.
+        /// </summary>
         public RecursiveQueryResolver Resolver { get; }
 
         /// <summary>
@@ -129,6 +151,7 @@ public sealed class RecursiveQueryResolverDnssecTests
         Assert.Equal(warmCache ? null : "recursive", outcome.Upstream);
     }
 
+    /// <summary>Returns a successful authenticated answer for valid wildcard expansion.</summary>
     [Fact]
     public async Task TryResolveAsync_AWildcardAnswerFromASignedZone_IsSecureAndNotServFail()
     {
@@ -141,6 +164,9 @@ public sealed class RecursiveQueryResolverDnssecTests
         Assert.Contains(response.Answers, record => record.Type == A);
     }
 
+    /// <summary>
+    ///     Places the wildcard denial proof in authority records for a DNSSEC-aware client.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_AWildcardAnswerForADoClient_PutsTheNsecProofInAuthorityNotAnswers()
     {
@@ -170,6 +196,7 @@ public sealed class RecursiveQueryResolverDnssecTests
         );
     }
 
+    /// <summary>Omits DNSSEC records when the client does not request them.</summary>
     [Fact]
     public async Task TryResolveAsync_AWildcardAnswerForANonDoClient_CarriesNoDnssecRecords()
     {
@@ -182,6 +209,9 @@ public sealed class RecursiveQueryResolverDnssecTests
         Assert.Empty(response.AuthorityRecords);
     }
 
+    /// <summary>
+    ///     Keeps the wildcard answer verifiable after caching by retaining its proof.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_ACachedWildcardAnswer_IsStillSecureWithItsProof()
     {
@@ -198,6 +228,7 @@ public sealed class RecursiveQueryResolverDnssecTests
         );
     }
 
+    /// <summary>Leaves AD clear when the client requests neither AD nor DNSSEC records.</summary>
     [Fact]
     public async Task TryResolveAsync_ASecureAnswerForAClientWithoutDoOrAd_LeavesAdClear()
     {
@@ -209,6 +240,7 @@ public sealed class RecursiveQueryResolverDnssecTests
         Assert.False(response.AuthenticData);
     }
 
+    /// <summary>Sets AD for a secure answer when the client requests DNSSEC records.</summary>
     [Fact]
     public async Task TryResolveAsync_ASecureAnswerForADoClient_SetsAd()
     {
@@ -219,6 +251,7 @@ public sealed class RecursiveQueryResolverDnssecTests
         Assert.True(response.AuthenticData);
     }
 
+    /// <summary>Sets AD for a secure answer if the client requests AD without DO.</summary>
     [Fact]
     public async Task TryResolveAsync_ASecureAnswerForAnAdClientWithoutDo_SetsAd()
     {
@@ -230,6 +263,9 @@ public sealed class RecursiveQueryResolverDnssecTests
         Assert.All(response.Answers, record => Assert.Equal(A, record.Type));
     }
 
+    /// <summary>
+    ///     Leaves AD clear for insecure data even if the client requests DNSSEC records.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_AnInsecureAnswerForADoClient_LeavesAdClear()
     {
@@ -246,13 +282,19 @@ public sealed class RecursiveQueryResolverDnssecTests
     /// </summary>
     private sealed class WarningLogger : ILogger<DnssecValidator>
     {
+        /// <summary>
+        ///     Records DNSSEC warning messages so the fixture can check repetition and detail.
+        /// </summary>
         public List<string> Warnings { get; } = [];
 
+        /// <summary>Provides no logging scope for the recording logger.</summary>
         public IDisposable BeginScope<TState>(TState state)
             where TState : notnull => null;
 
+        /// <summary>Enables log calls so warnings can be recorded by the fixture.</summary>
         public bool IsEnabled(LogLevel logLevel) => true;
 
+        /// <summary>Captures warning messages for the test to inspect.</summary>
         public void Log<TState>(
             LogLevel logLevel,
             EventId eventId,
@@ -266,6 +308,10 @@ public sealed class RecursiveQueryResolverDnssecTests
         }
     }
 
+    /// <summary>
+    ///     Checks that a bogus answer records a warning with the reason and coalesces repeated warnings
+    ///     within an hour.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_ABogusZone_IsLoggedWithItsReasonOncePerHour()
     {

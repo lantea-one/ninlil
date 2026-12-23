@@ -77,6 +77,9 @@ public sealed class StorageReplicaHealthCheckTests
         }
     }
 
+    /// <summary>
+    ///     A single-endpoint configuration reports healthy without attaching replica diagnostics.
+    /// </summary>
     [Fact]
     public async Task CheckHealthAsync_WithoutASplit_ReportsOnlyThePrimary()
     {
@@ -87,6 +90,10 @@ public sealed class StorageReplicaHealthCheckTests
         Assert.Empty(result.Data);
     }
 
+    /// <summary>
+    ///     Before the replica monitor has checked, a healthy primary still reports healthy and the
+    ///     pending check is named.
+    /// </summary>
     [Fact]
     public async Task CheckHealthAsync_BeforeTheFirstReplicaCheck_IsHealthyAndSaysNotChecked()
     {
@@ -96,6 +103,10 @@ public sealed class StorageReplicaHealthCheckTests
         Assert.Contains("has not been checked yet", result.Description);
     }
 
+    /// <summary>
+    ///     An eligible replica serves reads and its measured lag appears in the healthy
+    ///     description.
+    /// </summary>
     [Fact]
     public async Task CheckHealthAsync_WithAnEligibleReplica_IsHealthyAndNamesTheLag()
     {
@@ -110,6 +121,10 @@ public sealed class StorageReplicaHealthCheckTests
         Assert.Equal(true, result.Data["readReplicaEligible"]);
     }
 
+    /// <summary>
+    ///     Excess replica lag degrades the aggregate result and the description includes both
+    ///     delay and reason.
+    /// </summary>
     [Fact]
     public async Task CheckHealthAsync_WithAReplicaPastTheLagLimit_IsDegradedWithTheLagAndReason()
     {
@@ -130,6 +145,9 @@ public sealed class StorageReplicaHealthCheckTests
         Assert.Equal(false, result.Data["readReplicaEligible"]);
     }
 
+    /// <summary>
+    ///     An unknown lag degrades overall health rather than treating the replica as caught up.
+    /// </summary>
     [Fact]
     public async Task CheckHealthAsync_WithAReplicaOfUnknownLag_IsDegraded()
     {
@@ -142,6 +160,9 @@ public sealed class StorageReplicaHealthCheckTests
         Assert.Contains("lag unknown", result.Description);
     }
 
+    /// <summary>
+    ///     A healthy replica cannot make an unreachable primary pass the storage health check.
+    /// </summary>
     [Fact]
     public async Task CheckHealthAsync_WhenThePrimaryIsDownAndTheReplicaIsFine_IsUnhealthy()
     {

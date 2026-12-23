@@ -86,6 +86,10 @@ public class DhcpCrudTests(NinlilDnsWebApplicationFactory factory)
         return await response.Content.ReadFromJsonAsync<DhcpScopeDetail>();
     }
 
+    /// <summary>
+    ///     Exercises scope creation, duplicate detection, lease reservations and custom options
+    ///     before removing the scope.
+    /// </summary>
     [Fact]
     public async Task ScopeLifecycle_CreateEditReservationsCustomOptionsAndDelete_WorksEndToEnd()
     {
@@ -239,6 +243,10 @@ public class DhcpCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, reservationAfterDeleteResponse.StatusCode);
     }
 
+    /// <summary>
+    ///     Rejects invalid PXE boot settings and verifies supported boot fields persist across a
+    ///     patch.
+    /// </summary>
     [Fact]
     public async Task ScopePxeBootFields_ValidateOnWriteAndPersistThroughPatch()
     {
@@ -321,6 +329,10 @@ public class DhcpCrudTests(NinlilDnsWebApplicationFactory factory)
         await client.DeleteAsync($"/api/dhcp-scopes/{created.Id}");
     }
 
+    /// <summary>
+    ///     Restricts prefix delegation to valid IPv6 settings and verifies the scope kind and
+    ///     delegated length round-trip.
+    /// </summary>
     [Fact]
     public async Task ScopeKindAndDelegatedPrefixLength_ValidateOnWriteAndPersistThroughPatch()
     {
@@ -434,6 +446,10 @@ public class DhcpCrudTests(NinlilDnsWebApplicationFactory factory)
         await client.DeleteAsync($"/api/dhcp-scopes/{ordinaryScope.Id}");
     }
 
+    /// <summary>
+    ///     Keeps individual address reservations out of prefix delegation scopes through both
+    ///     create and replacement.
+    /// </summary>
     [Fact]
     public async Task ReservationCreateAndReplace_AgainstAPrefixDelegationScope_AreRejected()
     {
@@ -502,6 +518,9 @@ public class DhcpCrudTests(NinlilDnsWebApplicationFactory factory)
         await client.DeleteAsync($"/api/dhcp-scopes/{pdScope.Id}");
     }
 
+    /// <summary>
+    ///     Exercises the tag rule lifecycle and verifies scope association and option persistence.
+    /// </summary>
     [Fact]
     public async Task TagRuleLifecycle_CreateEditOptionsAndDelete_WorksEndToEnd()
     {
@@ -576,6 +595,9 @@ public class DhcpCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, optionAfterDeleteResponse.StatusCode);
     }
 
+    /// <summary>
+    ///     Applies reserved-tag and payload-length checks in both raw option entry points.
+    /// </summary>
     [Fact]
     public async Task RawOptionRules_OnScopeCustomOptionsAndTagRuleOptions_RejectBadTagsAndLengths()
     {
@@ -705,6 +727,10 @@ public class DhcpCrudTests(NinlilDnsWebApplicationFactory factory)
         return await response.Content.ReadFromJsonAsync<DhcpScopeDetail>();
     }
 
+    /// <summary>
+    ///     Uses the IPv6 option code and length constraints for custom options attached to a DHCPv6
+    ///     scope.
+    /// </summary>
     [Fact]
     public async Task CustomOptions_OnADhcpv6Scope_GetTheDhcpv6Rules()
     {
@@ -771,6 +797,9 @@ public class DhcpCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, replaceResponse.StatusCode);
     }
 
+    /// <summary>
+    ///     Requires scope addresses to match the protocol family selected for that scope.
+    /// </summary>
     [Fact]
     public async Task ScopeWrites_WithAddressesOfTheWrongFamily_AreRejected()
     {
@@ -885,6 +914,10 @@ public class DhcpCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.NoContent, patchOkResponse.StatusCode);
     }
 
+    /// <summary>
+    ///     Applies semantic checks to text-based TFTP and DNS search list option values based on
+    ///     their declared types.
+    /// </summary>
     [Fact]
     public async Task RawOptionValues_OnTftpServerNameAndDomainSearchList_AreCheckedByType()
     {
@@ -971,6 +1004,10 @@ public class DhcpCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Created, preferenceResponse.StatusCode);
     }
 
+    /// <summary>
+    ///     Rejects relay or other match criteria when their protocol differs from the tag rule's
+    ///     scope.
+    /// </summary>
     [Fact]
     public async Task TagRuleCriteria_ThatDoNotFitTheRulesProtocol_AreRejected()
     {
@@ -1240,6 +1277,7 @@ public class DhcpCrudTests(NinlilDnsWebApplicationFactory factory)
         return await response.Content.ReadFromJsonAsync<DhcpTagRuleDetail>();
     }
 
+    /// <summary>Requires authentication before returning DHCP resources.</summary>
     [Fact]
     public async Task DhcpEndpoints_WithoutAToken_ReturnUnauthorized()
     {

@@ -19,6 +19,9 @@ public sealed class TlsCertificateStoreCleanupTests : IDisposable
         .CreateTempSubdirectory("ninlil-tls-cleanup-tests-")
         .FullName;
 
+    /// <summary>
+    ///     Deletes the fixture directory after each cleanup test.
+    /// </summary>
     public void Dispose()
     {
         TemporaryFiles.DeleteDirectory(_directory);

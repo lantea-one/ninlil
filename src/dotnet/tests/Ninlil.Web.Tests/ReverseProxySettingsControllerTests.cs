@@ -91,6 +91,10 @@ public class ReverseProxySettingsControllerTests(NinlilDnsWebApplicationFactory 
             ),
         };
 
+    /// <summary>
+    ///     Reads the default disabled state and empty trusted peers while reporting only whether a
+    ///     secret is configured.
+    /// </summary>
     [Fact]
     public async Task Get_ReturnsTheCompiledInDefaultsWhenNothingHasBeenConfigured()
     {
@@ -112,6 +116,10 @@ public class ReverseProxySettingsControllerTests(NinlilDnsWebApplicationFactory 
         Assert.Empty(detail.DnsOverTls.KnownNetworks);
     }
 
+    /// <summary>
+    ///     Persists the HTTP proxy settings and reports that middleware configuration requires a
+    ///     restart.
+    /// </summary>
     [Fact]
     public async Task Patch_WithNewValues_WritesThemToTheConfigurationFile()
     {
@@ -150,6 +158,9 @@ public class ReverseProxySettingsControllerTests(NinlilDnsWebApplicationFactory 
         );
     }
 
+    /// <summary>
+    ///     Writes the DNS-over-TLS PROXY protocol policy to its own transport configuration.
+    /// </summary>
     [Fact]
     public async Task Patch_WithDnsOverTlsValues_WritesThemToTheSeparateProxyProtocolSection()
     {
@@ -189,6 +200,9 @@ public class ReverseProxySettingsControllerTests(NinlilDnsWebApplicationFactory 
         );
     }
 
+    /// <summary>
+    ///     Rejects an unparsable PROXY protocol source address without persisting the patch.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAMalformedDnsOverTlsKnownProxyAddress_ReturnsBadRequestAndWritesNothing()
     {
@@ -204,6 +218,7 @@ public class ReverseProxySettingsControllerTests(NinlilDnsWebApplicationFactory 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Rejects a malformed network in the DNS-over-TLS trust list.</summary>
     [Fact]
     public async Task Patch_WithAMalformedDnsOverTlsKnownNetwork_ReturnsBadRequest()
     {
@@ -219,6 +234,9 @@ public class ReverseProxySettingsControllerTests(NinlilDnsWebApplicationFactory 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Exposes the fact that a secret is configured without returning its contents.
+    /// </summary>
     [Fact]
     public async Task Get_NeverReturnsTheConfiguredSharedSecretItself()
     {
@@ -253,6 +271,9 @@ public class ReverseProxySettingsControllerTests(NinlilDnsWebApplicationFactory 
         Assert.DoesNotContain(secret, JsonSerializer.Serialize(detail));
     }
 
+    /// <summary>
+    ///     Keeps the stored secret unchanged when the request only renames the header.
+    /// </summary>
     [Fact]
     public async Task Patch_OmittingSharedSecret_LeavesTheStoredValueUntouched()
     {
@@ -280,6 +301,9 @@ public class ReverseProxySettingsControllerTests(NinlilDnsWebApplicationFactory 
         Assert.Equal("X-Renamed", section["SharedSecretHeaderName"].GetValue<string>());
     }
 
+    /// <summary>
+    ///     Rejects an unparsable HTTP proxy address without changing the configuration file.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAMalformedKnownProxyAddress_ReturnsBadRequestAndWritesNothing()
     {
@@ -295,6 +319,7 @@ public class ReverseProxySettingsControllerTests(NinlilDnsWebApplicationFactory 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Rejects a malformed CIDR in the HTTP trusted network list.</summary>
     [Fact]
     public async Task Patch_WithAMalformedKnownNetwork_ReturnsBadRequest()
     {
@@ -310,6 +335,7 @@ public class ReverseProxySettingsControllerTests(NinlilDnsWebApplicationFactory 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Returns a no-op result when the patch has no fields.</summary>
     [Fact]
     public async Task Patch_WithAnEmptyBody_ReturnsOkWithoutWritingAnything()
     {
@@ -325,6 +351,7 @@ public class ReverseProxySettingsControllerTests(NinlilDnsWebApplicationFactory 
         Assert.Contains("nothing to change", result.Note, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>Requires authentication before reading reverse proxy settings.</summary>
     [Fact]
     public async Task ReverseProxySettingsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

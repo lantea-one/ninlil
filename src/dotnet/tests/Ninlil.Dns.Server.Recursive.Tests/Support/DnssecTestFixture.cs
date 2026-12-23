@@ -16,11 +16,13 @@ public sealed class DnssecTestFixture
 {
     private readonly IDnssecSigningAlgorithm _algorithm;
 
+    /// <summary>Selects the registry's Ed25519 implementation for fixture signing.</summary>
     public DnssecTestFixture()
     {
         DnssecAlgorithmRegistry.TryGetAlgorithm(DnssecAlgorithmEnum.Ed25519, out _algorithm);
     }
 
+    /// <summary>Bundles the fixture key pair, DNSKEY resource record and key tag.</summary>
     public sealed record ZoneKey(
         DnssecKeyPair KeyPair,
         DnsResourceRecord DnsKeyRecord,

@@ -39,15 +39,26 @@ public sealed class ZoneTransferServiceUnwritableRecordTests
         /// </summary>
         public readonly List<string> Warnings = [];
 
+        /// <summary>
+        ///     Uses the capture only for authoritative service categories to isolate transfer
+        ///     warnings.
+        /// </summary>
         public ILogger CreateLogger(string categoryName) =>
             categoryName.Contains("Authoritative", StringComparison.Ordinal)
                 ? this
                 : Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
 
+        /// <summary>
+        ///     Returns no scope because warnings are retained without scope metadata.
+        /// </summary>
         public IDisposable BeginScope<TState>(TState state) => null;
 
+        /// <summary>Allows entries to reach the fixture's warning filter.</summary>
         public bool IsEnabled(LogLevel logLevel) => true;
 
+        /// <summary>
+        ///     Appends each rendered warning under the collection lock for assertions.
+        /// </summary>
         public void Log<TState>(
             LogLevel logLevel,
             EventId eventId,
@@ -61,9 +72,14 @@ public sealed class ZoneTransferServiceUnwritableRecordTests
                     Warnings.Add(formatter(state, exception));
         }
 
+        /// <summary>Requires no cleanup because the logger stores warnings in memory.</summary>
         public void Dispose() { }
     }
 
+    /// <summary>
+    ///     Keeps valid names answerable and the unwritable owner out of ordinary authoritative
+    ///     answers.
+    /// </summary>
     [Fact]
     public async Task Query_ForAnotherNameInAZoneWithAnUnwritableRecord_IsAnswered()
     {
@@ -94,6 +110,10 @@ public sealed class ZoneTransferServiceUnwritableRecordTests
         Assert.Single(warnings.Warnings);
     }
 
+    /// <summary>
+    ///     Completes a full transfer with writable records and its closing delimiter despite one
+    ///     invalid row.
+    /// </summary>
     [Fact]
     public async Task CreateAxfrResponseAsync_ForAZoneWithAnUnwritableRecord_CompletesWithoutThatRecord()
     {
@@ -126,6 +146,10 @@ public sealed class ZoneTransferServiceUnwritableRecordTests
         Assert.Contains(BadName, warnings.Warnings[0], StringComparison.Ordinal);
     }
 
+    /// <summary>
+    ///     Omits the unwritable row during full fallback and checks that skipping it produces one
+    ///     warning.
+    /// </summary>
     [Fact]
     public async Task CreateIxfrResponseAsync_ForAZoneWithAnUnwritableRecord_FullAnswerLeavesItOut()
     {
@@ -147,6 +171,9 @@ public sealed class ZoneTransferServiceUnwritableRecordTests
         Assert.Single(warnings.Warnings);
     }
 
+    /// <summary>
+    ///     Fails the transfer if the zone cannot emit the SOA required to frame it.
+    /// </summary>
     [Fact]
     public async Task CreateAxfrResponseAsync_ForAZoneWhoseSoaCannotBeWritten_AnswersServerFailure()
     {
@@ -170,6 +197,9 @@ public sealed class ZoneTransferServiceUnwritableRecordTests
         Assert.Single(warnings.Warnings);
     }
 
+    /// <summary>
+    ///     Falls back to a full answer when the journal delta contains unwritable record data.
+    /// </summary>
     [Fact]
     public async Task CreateIxfrResponseAsync_WithAJournalHoldingAnUnwritableRecord_FallsBackToAFullTransfer()
     {
@@ -208,6 +238,10 @@ public sealed class ZoneTransferServiceUnwritableRecordTests
         Assert.Single(warnings.Warnings);
     }
 
+    /// <summary>
+    ///     Keeps valid data queryable and logs one warning for a record type without a registered
+    ///     codec.
+    /// </summary>
     [Fact]
     public async Task Query_ForAZoneWithARecordOfATypeWithNoCodec_IsAnsweredWithOneWarning()
     {
@@ -234,6 +268,9 @@ public sealed class ZoneTransferServiceUnwritableRecordTests
         Assert.Contains(BadName, warnings.Warnings[0], StringComparison.Ordinal);
     }
 
+    /// <summary>
+    ///     Sends a complete transfer of supported data and omits the unregistered record type.
+    /// </summary>
     [Fact]
     public async Task CreateAxfrResponseAsync_ForAZoneWithARecordOfATypeWithNoCodec_CompletesWithoutThatRecord()
     {

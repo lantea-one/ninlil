@@ -75,6 +75,10 @@ public sealed class SoaSerialQueryTests(TsigTransferFixture fixture)
         private readonly UdpClient _socket = new(new IPEndPoint(IPAddress.Loopback, 0));
         private readonly CancellationTokenSource _cts = new(TimeSpan.FromSeconds(20));
 
+        /// <summary>
+        ///     Starts the loopback UDP handler that each test uses to shape replies to the client's
+        ///     SOA query.
+        /// </summary>
         public FakeUdpPrimary(Func<UdpClient, DnsMessage, IPEndPoint, Task> handler)
         {
             _ = Task.Run(async () =>
@@ -93,6 +97,9 @@ public sealed class SoaSerialQueryTests(TsigTransferFixture fixture)
         /// <summary>The port the primary listens on.</summary>
         public int Port => ((IPEndPoint)_socket.Client.LocalEndPoint).Port;
 
+        /// <summary>
+        ///     Cancels the UDP primary and closes its socket after the query completes.
+        /// </summary>
         public void Dispose()
         {
             _cts.Cancel();
@@ -165,6 +172,10 @@ public sealed class SoaSerialQueryTests(TsigTransferFixture fixture)
         Assert.Null(await QueryAsync(primary.Port, null));
     }
 
+    /// <summary>
+    ///     Rejects an unsigned response when the primary requires TSIG and reports the affected
+    ///     zone once.
+    /// </summary>
     [Fact]
     public async Task QuerySoaSerial_WithAKeyAndAnUnsignedAnswer_ReturnsNullAndLogsOneWarning()
     {
@@ -182,6 +193,10 @@ public sealed class SoaSerialQueryTests(TsigTransferFixture fixture)
         Assert.Contains(key, warning);
     }
 
+    /// <summary>
+    ///     Returns no serial and logs the failed key verification when the response signer differs
+    ///     from the configured key.
+    /// </summary>
     [Fact]
     public async Task QuerySoaSerial_WithAnAnswerSignedByAnotherKey_ReturnsNullAndLogsTheTsigError()
     {
@@ -206,6 +221,9 @@ public sealed class SoaSerialQueryTests(TsigTransferFixture fixture)
         Assert.Contains(key, warning);
     }
 
+    /// <summary>
+    ///     Recovers the serial from a valid authenticated response without recording a warning.
+    /// </summary>
     [Fact]
     public async Task QuerySoaSerial_WithACorrectlySignedAnswer_ReturnsTheSerialAndLogsNoWarning()
     {
@@ -224,6 +242,10 @@ public sealed class SoaSerialQueryTests(TsigTransferFixture fixture)
         Assert.Empty(_logger.At(LogLevel.Warning));
     }
 
+    /// <summary>
+    ///     Keeps listening for the configured endpoint's response when another socket sends a reply
+    ///     with the same identifier.
+    /// </summary>
     [Fact]
     public async Task QuerySoaSerial_ARightIdReplyFromAnotherSocket_IsIgnoredInFavourOfThePrimary()
     {
@@ -241,6 +263,7 @@ public sealed class SoaSerialQueryTests(TsigTransferFixture fixture)
         Assert.Equal(42u, await QueryAsync(primary.Port, null));
     }
 
+    /// <summary>Continues waiting when an earlier reply has the wrong DNS identifier.</summary>
     [Fact]
     public async Task QuerySoaSerial_AReplyWithAWrongIdBeforeTheRightOne_KeepsWaiting()
     {
@@ -255,6 +278,9 @@ public sealed class SoaSerialQueryTests(TsigTransferFixture fixture)
         Assert.Equal(42u, await QueryAsync(primary.Port, null));
     }
 
+    /// <summary>
+    ///     Returns no serial when the primary stays silent through the query timeout.
+    /// </summary>
     [Fact]
     public async Task QuerySoaSerial_WithNoReply_ReturnsNullAfterTheTimeout()
     {

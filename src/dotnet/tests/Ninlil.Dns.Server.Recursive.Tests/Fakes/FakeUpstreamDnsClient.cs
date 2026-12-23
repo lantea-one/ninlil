@@ -16,6 +16,7 @@ public sealed class FakeUpstreamDnsClient : IUpstreamDnsClient
         DnsMessage
     > _responses = [];
 
+    /// <summary>Counts calls that reach the fake upstream transport.</summary>
     public int QueryCount { get; private set; }
 
     /// <summary>
@@ -37,6 +38,9 @@ public sealed class FakeUpstreamDnsClient : IUpstreamDnsClient
         DnsEdnsOption ClientSubnetOption
     )> Queries { get; } = [];
 
+    /// <summary>
+    ///     Registers a reply for the combination of upstream address, question name and record type.
+    /// </summary>
     public void AddResponse(
         IPAddress address,
         DnsName name,
@@ -44,6 +48,10 @@ public sealed class FakeUpstreamDnsClient : IUpstreamDnsClient
         DnsMessage response
     ) => _responses[(address, name, type)] = response;
 
+    /// <summary>
+    ///     Records the upstream request and returns its configured response or uses the fallback
+    ///     responder.
+    /// </summary>
     public Task<DnsMessage> QueryAsync(
         IPAddress serverAddress,
         DnsName name,

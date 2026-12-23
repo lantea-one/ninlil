@@ -37,6 +37,9 @@ public class RequestEnumNameJsonConverterTests
 
     private static T Read<T>(string json) => JsonSerializer.Deserialize<T>(json, requestOptions);
 
+    /// <summary>
+    ///     Requires a declared member name rather than a quoted numeric enum value.
+    /// </summary>
     [Theory]
     [InlineData("\"1\"")]
     [InlineData("\"99\"")]
@@ -48,6 +51,9 @@ public class RequestEnumNameJsonConverterTests
         Assert.Throws<JsonException>(() => Read<DnsScheduleDayOfWeekEnum>(json));
     }
 
+    /// <summary>
+    ///     Rejects a JSON number at a request field that requires an enum name.
+    /// </summary>
     [Theory]
     [InlineData("1")]
     [InlineData("99")]
@@ -57,6 +63,9 @@ public class RequestEnumNameJsonConverterTests
         Assert.Throws<JsonException>(() => Read<SecondEnum>(json));
     }
 
+    /// <summary>
+    ///     Checks that null for a required enum produces a diagnostic that a value is needed.
+    /// </summary>
     [Fact]
     public void Read_ForNullOnANonNullableEnum_ThrowsJsonExceptionSayingAValueIsRequired()
     {
@@ -66,6 +75,9 @@ public class RequestEnumNameJsonConverterTests
         Assert.Contains("Primary", exception.Message);
     }
 
+    /// <summary>
+    ///     Checks that numeric enum rejection identifies the submitted number in the error.
+    /// </summary>
     [Fact]
     public void Read_ForAJsonNumber_QuotesTheNumberInTheMessage()
     {
@@ -74,10 +86,17 @@ public class RequestEnumNameJsonConverterTests
         Assert.Contains("'99' is not a valid value for ZoneTypeEnum", exception.Message);
     }
 
+    /// <summary>
+    ///     Checks that enum name validation still rejects unsupported numeric text when the type
+    ///     declares a converter.
+    /// </summary>
     [Fact]
     public void Read_ForAnUndefinedNumberOnABuiltInConverterEnum_ThrowsJsonException() =>
         Assert.Throws<JsonException>(() => Read<SecondEnum>("5"));
 
+    /// <summary>
+    ///     Checks case-insensitive binding of a declared enum member name.
+    /// </summary>
     [Theory]
     [InlineData("\"Primary\"", ZoneTypeEnum.Primary)]
     [InlineData("\"primary\"", ZoneTypeEnum.Primary)]
@@ -85,10 +104,17 @@ public class RequestEnumNameJsonConverterTests
     public void Read_ForAMemberNameInAnyCase_ReturnsTheMember(string json, ZoneTypeEnum expected) =>
         Assert.Equal(expected, Read<ZoneTypeEnum>(json));
 
+    /// <summary>
+    ///     Checks that case-insensitive member names still bind through the built-in converter
+    ///     case.
+    /// </summary>
     [Fact]
     public void Read_ForAMemberNameOfABuiltInConverterEnum_ReturnsTheMember() =>
         Assert.Equal(SecondEnum.B, Read<SecondEnum>("\"b\""));
 
+    /// <summary>
+    ///     Checks that request parsing also accepts the declared wire-format name.
+    /// </summary>
     [Theory]
     [InlineData("\"RSASHA256\"", DnssecAlgorithmEnum.RsaSha256)]
     [InlineData("\"rsasha256\"", DnssecAlgorithmEnum.RsaSha256)]
@@ -100,6 +126,10 @@ public class RequestEnumNameJsonConverterTests
         DnssecAlgorithmEnum expected
     ) => Assert.Equal(expected, Read<DnssecAlgorithmEnum>(json));
 
+    /// <summary>
+    ///     Checks that a comma-separated list of valid flag names combines the corresponding flag
+    ///     bits.
+    /// </summary>
     [Theory]
     [InlineData(
         "\"Sunday, Monday\"",
@@ -115,6 +145,9 @@ public class RequestEnumNameJsonConverterTests
         DnsScheduleDayOfWeekEnum expected
     ) => Assert.Equal(expected, Read<DnsScheduleDayOfWeekEnum>(json));
 
+    /// <summary>
+    ///     Rejects the entire flag value if any supplied part is unknown.
+    /// </summary>
     [Theory]
     [InlineData("\"Sunday, 3\"")]
     [InlineData("\"Sunday,,Monday\"")]
@@ -123,14 +156,24 @@ public class RequestEnumNameJsonConverterTests
     public void Read_ForAFlagsListWithABadPart_ThrowsJsonException(string json) =>
         Assert.Throws<JsonException>(() => Read<DnsScheduleDayOfWeekEnum>(json));
 
+    /// <summary>
+    ///     Checks that allowing named flag combinations does not permit a numeric flag component.
+    /// </summary>
     [Fact]
     public void Read_ForAFlagsListWithADigitPart_ThrowsJsonException() =>
         Assert.Throws<JsonException>(() => Read<DnsScheduleDayOfWeekEnum>("\"Monday,4\""));
 
+    /// <summary>
+    ///     Rejects multiple comma-separated names for a non-flags enum.
+    /// </summary>
     [Fact]
     public void Read_ForACommaListOnANonFlagsEnum_ThrowsJsonException() =>
         Assert.Throws<JsonException>(() => Read<SecondEnum>("\"A,B\""));
 
+    /// <summary>
+    ///     Checks that an invalid name is identified and accompanied by a list of valid input
+    ///     names.
+    /// </summary>
     [Fact]
     public void Read_ForAnUnknownName_ThrowsJsonExceptionListingTheValidNames()
     {
@@ -143,10 +186,16 @@ public class RequestEnumNameJsonConverterTests
         Assert.Contains("Primary", RequestEnumNameJsonConverter<ZoneTypeEnum>.ValidNames);
     }
 
+    /// <summary>
+    ///     Allows JSON null for a nullable enum request field.
+    /// </summary>
     [Fact]
     public void Read_ForANullableEnumWithNull_ReturnsNull() =>
         Assert.Null(Read<DnssecAlgorithmEnum?>("null"));
 
+    /// <summary>
+    ///     Checks that the advertised valid names include the declared DNSSEC wire spellings.
+    /// </summary>
     [Fact]
     public void ValidNames_ForAnEnumWithWireNames_ListsTheWrittenNames()
     {
@@ -156,6 +205,10 @@ public class RequestEnumNameJsonConverterTests
         Assert.Contains("ECDSAP256SHA256", names);
     }
 
+    /// <summary>
+    ///     Checks that output remains byte-equivalent to the original converter, including for an
+    ///     unnamed numeric code.
+    /// </summary>
     [Fact]
     public void Write_ForEveryValueIncludingAnUnnamedCode_MatchesTheAttributeConverter()
     {
@@ -189,6 +242,10 @@ public class RequestEnumNameJsonConverterTests
             );
     }
 
+    /// <summary>
+    ///     Checks that the request converter leaves types without the string-converter attribute to
+    ///     normal handling.
+    /// </summary>
     [Fact]
     public void CanConvert_ForAnEnumWithoutAStringConverterAttribute_ReturnsFalse()
     {
@@ -200,10 +257,17 @@ public class RequestEnumNameJsonConverterTests
         Assert.True(factory.CanConvert(typeof(DnsScheduleDayOfWeekEnum)));
     }
 
+    /// <summary>
+    ///     Checks that a plain enum still accepts numeric JSON using the default converter.
+    /// </summary>
     [Fact]
     public void Read_ForAnEnumWithoutAStringConverterAttribute_KeepsDefaultHandling() =>
         Assert.Equal(PlainEnum.One, Read<PlainEnum>("1"));
 
+    /// <summary>
+    ///     Checks that using a type's own converter directly retains its existing numeric-string
+    ///     handling.
+    /// </summary>
     [Fact]
     public void Read_ThroughTheOwnConverterOfAType_StillAcceptsADigitString()
     {

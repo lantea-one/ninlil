@@ -91,6 +91,10 @@ public class UserProfileControllerTests(NinlilDnsWebApplicationFactory factory)
             ),
         };
 
+    /// <summary>
+    ///     Checks that the profile GET identifies the calling account and includes its stored
+    ///     contact details.
+    /// </summary>
     [Fact]
     public async Task GetMine_ReturnsTheCallersOwnProfile()
     {
@@ -109,6 +113,10 @@ public class UserProfileControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Null(profile.PhoneNumber);
     }
 
+    /// <summary>
+    ///     Checks that updates to display name and phone number appear both in the patch result and
+    ///     in a subsequent read.
+    /// </summary>
     [Fact]
     public async Task PatchMine_SetsDisplayNameAndPhoneNumber_AndGetMineReflectsIt()
     {
@@ -138,6 +146,10 @@ public class UserProfileControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal("+1-555-0199", fetched.PhoneNumber);
     }
 
+    /// <summary>
+    ///     Checks that omitting a profile property from a merge patch leaves its existing value
+    ///     intact.
+    /// </summary>
     [Fact]
     public async Task PatchMine_LeavesAnAbsentFieldUntouched()
     {
@@ -166,6 +178,9 @@ public class UserProfileControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal("+1-555-0200", patched.PhoneNumber);
     }
 
+    /// <summary>
+    ///     Checks that an explicitly null phone field clears the stored value.
+    /// </summary>
     [Fact]
     public async Task PatchMine_WithAnExplicitNull_ClearsThatField()
     {
@@ -195,6 +210,10 @@ public class UserProfileControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Null(cleared.PhoneNumber);
     }
 
+    /// <summary>
+    ///     Checks that ordinary profile editing ignores an email field, which must use its separate
+    ///     change workflow.
+    /// </summary>
     [Fact]
     public async Task PatchMine_CannotChangeEmail_TheFieldIsSimplyIgnoredIfSent()
     {
@@ -218,6 +237,9 @@ public class UserProfileControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal("Still Me", patched.DisplayName);
     }
 
+    /// <summary>
+    ///     Requires credentials for access to a self-service profile.
+    /// </summary>
     [Fact]
     public async Task ProfileEndpoint_WithoutAToken_ReturnsUnauthorized()
     {
@@ -228,6 +250,10 @@ public class UserProfileControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Checks that the self-service profile route resolves independently of the administrative
+    ///     GUID route.
+    /// </summary>
     [Fact]
     public async Task GetMe_DoesNotCollideWithTheAdministrativeGetByGuidRoute()
     {

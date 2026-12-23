@@ -18,6 +18,9 @@ public sealed class AuthoritativeDelegationTests : IAsyncLifetime
 
     private AuthoritativeTestZoneHost _host;
 
+    /// <summary>
+    ///     Creates a hosted zone with nested and separate delegation cuts for referral tests.
+    /// </summary>
     public async Task InitializeAsync()
     {
         _host = await AuthoritativeTestZoneHost.CreateAsync();
@@ -43,6 +46,7 @@ public sealed class AuthoritativeDelegationTests : IAsyncLifetime
         await _host.StartAsync();
     }
 
+    /// <summary>Releases the authoritative fixture and its zone store after each case.</summary>
     public Task DisposeAsync() => _host.DisposeAsync().AsTask();
 
     /// <summary>
@@ -64,6 +68,10 @@ public sealed class AuthoritativeDelegationTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Returns the outer delegation when an ancestor cut hides a deeper delegation from the
+    ///     parent.
+    /// </summary>
     [Fact]
     public async Task Query_BelowNestedCuts_IsReferredToTheTopmostCut()
     {
@@ -73,6 +81,9 @@ public sealed class AuthoritativeDelegationTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Returns a referral for an NS query at a nested cut hidden by an outer delegation.
+    /// </summary>
     [Fact]
     public async Task NsQuery_AtANestedCut_IsReferredToTheTopmostCut()
     {
@@ -82,6 +93,7 @@ public sealed class AuthoritativeDelegationTests : IAsyncLifetime
         );
     }
 
+    /// <summary>Keeps a DS query at the nested owner behind the outer cut.</summary>
     [Fact]
     public async Task DsQuery_AtANestedCut_IsReferredToTheTopmostCut()
     {
@@ -91,6 +103,10 @@ public sealed class AuthoritativeDelegationTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Keeps the CNAME and avoids appending data from below a delegation to the authoritative
+    ///     answer.
+    /// </summary>
     [Fact]
     public async Task Query_ForTheCnameTargetBelowACut_ReturnsTheCnameOnly()
     {
@@ -101,6 +117,7 @@ public sealed class AuthoritativeDelegationTests : IAsyncLifetime
         Assert.Equal(DnsResourceRecordTypeEnum.Cname, cname.Type);
     }
 
+    /// <summary>Returns the referral for the one cut above the queried name.</summary>
     [Fact]
     public async Task Query_BelowASingleCut_IsReferredToThatCut()
     {
@@ -110,6 +127,7 @@ public sealed class AuthoritativeDelegationTests : IAsyncLifetime
         );
     }
 
+    /// <summary>Answers NS authoritatively at the visible cut owner.</summary>
     [Fact]
     public async Task NsQuery_AtTheTopmostCut_IsAnsweredAuthoritatively()
     {
@@ -119,6 +137,9 @@ public sealed class AuthoritativeDelegationTests : IAsyncLifetime
         Assert.Single(response.Answers);
     }
 
+    /// <summary>
+    ///     Returns an authoritative empty successful reply for an owner that only has descendants.
+    /// </summary>
     [Fact]
     public async Task Query_ForAnEmptyNonTerminal_IsNoDataNotNxDomain()
     {
@@ -129,6 +150,7 @@ public sealed class AuthoritativeDelegationTests : IAsyncLifetime
         Assert.True(response.IsAuthoritativeAnswer);
     }
 
+    /// <summary>Returns NXDOMAIN for a name absent from the zone.</summary>
     [Fact]
     public async Task Query_ForAnUnknownName_IsNxDomain()
     {

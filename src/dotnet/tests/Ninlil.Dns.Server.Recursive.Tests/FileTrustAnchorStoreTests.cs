@@ -16,12 +16,16 @@ public sealed class FileTrustAnchorStoreTests : IDisposable
         $"ninlil-dns-trust-anchor-tests-{Guid.NewGuid():N}.json"
     );
 
+    /// <summary>Deletes the fixture directory and its state files.</summary>
     public void Dispose()
     {
         if (File.Exists(_statePath))
             File.Delete(_statePath);
     }
 
+    /// <summary>
+    ///     Checks that an invalid state file falls back to the built-in root trust anchors.
+    /// </summary>
     [Fact]
     public void ACorruptStateFileIsReseededFromTheRootTrustAnchors()
     {
@@ -45,6 +49,7 @@ public sealed class FileTrustAnchorStoreTests : IDisposable
         );
     }
 
+    /// <summary>Saves and reloads anchor state without leaving a temporary file.</summary>
     [Fact]
     public void ASavedStateRoundTripsAndLeavesNoTempFile()
     {
@@ -71,6 +76,7 @@ public sealed class FileTrustAnchorStoreTests : IDisposable
         );
     }
 
+    /// <summary>Checks that validation sees only anchors in the valid or missing states.</summary>
     [Fact]
     public void GetValidAnchors_ReturnsValidAndMissingAnchorsOnly()
     {

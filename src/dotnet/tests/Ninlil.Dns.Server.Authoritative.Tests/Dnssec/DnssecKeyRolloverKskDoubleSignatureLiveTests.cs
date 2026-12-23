@@ -46,6 +46,10 @@ public sealed class DnssecKeyRolloverKskDoubleSignatureLiveTests : IAsyncLifetim
     private Guid _zoneId;
     private Guid _originalKskId;
 
+    /// <summary>
+    ///     Creates the signed zone and starts the hosted rollover workers with an isolated
+    ///     database.
+    /// </summary>
     public async Task InitializeAsync()
     {
         HostApplicationBuilder builder = Host.CreateApplicationBuilder();
@@ -154,6 +158,7 @@ public sealed class DnssecKeyRolloverKskDoubleSignatureLiveTests : IAsyncLifetim
         await _host.StartAsync();
     }
 
+    /// <summary>Stops the rollover host and releases its temporary store.</summary>
     public async Task DisposeAsync()
     {
         await _host.StopAsync();
@@ -162,6 +167,10 @@ public sealed class DnssecKeyRolloverKskDoubleSignatureLiveTests : IAsyncLifetim
         TemporaryFiles.DeleteSqliteDatabase(_databasePath);
     }
 
+    /// <summary>
+    ///     Checks publication, operator confirmation, promotion and retirement against the live
+    ///     DNSKEY and signature sets.
+    /// </summary>
     [Fact]
     public async Task AnExternalKskRolloverWaitsForOperatorConfirmationBeforePromotingAndThenCoSignsThroughout()
     {

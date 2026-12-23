@@ -18,8 +18,10 @@ public sealed class ClientGroupListAssignmentRepositorySearchTests : IAsyncLifet
 {
     private readonly RepositorySearchTestHost _testHost = new();
 
+    /// <summary>Starts the repository fixture with an isolated SQLite database.</summary>
     public Task InitializeAsync() => _testHost.InitializeAsync();
 
+    /// <summary>Disposes the repository fixture and removes its temporary store.</summary>
     public Task DisposeAsync() => _testHost.DisposeAsync().AsTask();
 
     /// <summary>
@@ -68,6 +70,9 @@ public sealed class ClientGroupListAssignmentRepositorySearchTests : IAsyncLifet
         return targetGroupId;
     }
 
+    /// <summary>
+    ///     Uses the parent identifier to restrict the result and sorts by creation time.
+    /// </summary>
     [Fact]
     public async Task SearchByGroupIdAsync_ReturnsOnlyTheTargetGroupsAssignments_OrderedByCreatedAt()
     {
@@ -91,6 +96,10 @@ public sealed class ClientGroupListAssignmentRepositorySearchTests : IAsyncLifet
             Assert.True(results[i - 1].CreatedAtUtc < results[i].CreatedAtUtc);
     }
 
+    /// <summary>
+    ///     Checks that consecutive pages contain their expected ordered slices without sharing
+    ///     rows.
+    /// </summary>
     [Fact]
     public async Task SearchByGroupIdAsync_Paginated_ReturnsTheCorrectSliceForEachPage()
     {
@@ -113,6 +122,9 @@ public sealed class ClientGroupListAssignmentRepositorySearchTests : IAsyncLifet
         );
     }
 
+    /// <summary>
+    ///     Checks the total number of matching seeded rows independently of page size.
+    /// </summary>
     [Fact]
     public async Task CountByGroupIdAsync_ReflectsOnlyTheTargetGroupsAssignmentCount()
     {
@@ -127,6 +139,9 @@ public sealed class ClientGroupListAssignmentRepositorySearchTests : IAsyncLifet
         Assert.Equal(5, count);
     }
 
+    /// <summary>
+    ///     Returns no rows when the requested offset falls beyond the seeded result set.
+    /// </summary>
     [Fact]
     public async Task SearchByGroupIdAsync_WithSkipBeyondTheEnd_ReturnsAnEmptyPage()
     {

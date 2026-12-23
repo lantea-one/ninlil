@@ -68,6 +68,10 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
             ),
         };
 
+    /// <summary>
+    ///     Reads the default unassigned server identifier and the standard core lease timing
+    ///     values.
+    /// </summary>
     [Fact]
     public async Task GetCore_ReturnsTheCompiledInDefaultsWhenNothingHasBeenConfigured()
     {
@@ -87,6 +91,10 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(TimeSpan.FromMilliseconds(500), detail.AddressConflictProbeTimeout);
     }
 
+    /// <summary>
+    ///     Writes the sweep interval by itself and reports that the running sweeper picks it up
+    ///     live.
+    /// </summary>
     [Fact]
     public async Task PatchCore_WithOnlyTheLeaseExpirySweepInterval_WritesItAndReportsItAppliesAtOnce()
     {
@@ -107,6 +115,7 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal("00:02:00", section["LeaseExpirySweepInterval"].GetValue<string>());
     }
 
+    /// <summary>Identifies the live sweep interval in the mixed settings response.</summary>
     [Fact]
     public async Task PatchCore_WithTheSweepIntervalAndAnotherField_NamesTheFieldThatAppliesAtOnce()
     {
@@ -126,6 +135,9 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Contains("leaseExpirySweepInterval", result.Note);
     }
 
+    /// <summary>
+    ///     Rejects a sweep interval that cannot advance the periodic lease cleanup timer.
+    /// </summary>
     [Fact]
     public async Task PatchCore_WithANonPositiveSweepInterval_ReturnsBadRequest()
     {
@@ -138,6 +150,10 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Persists the core server settings and reports that the affected engine fields require a
+    ///     restart.
+    /// </summary>
     [Fact]
     public async Task PatchCore_WithNewValues_WritesThemToTheConfigurationFileAndWarnsRestartRequired()
     {
@@ -211,6 +227,7 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Rejects a server identifier that cannot be parsed as an address.</summary>
     [Fact]
     public async Task PatchCore_WithAnInvalidAddress_ReturnsBadRequest()
     {
@@ -223,6 +240,9 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Reports ports 67 and 68 for the default DHCPv4 server and client configuration.
+    /// </summary>
     [Fact]
     public async Task GetProtocol_ReturnsTheCompiledInDefaults()
     {
@@ -238,6 +258,7 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(68, detail.ClientPort);
     }
 
+    /// <summary>Rejects a port outside the allowed DHCPv4 transport range.</summary>
     [Fact]
     public async Task PatchProtocol_WithAnInvalidPort_ReturnsBadRequest()
     {
@@ -250,6 +271,7 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Reads the disabled DHCPv4 relay state and the default upstream port.</summary>
     [Fact]
     public async Task GetRelay_ReturnsTheCompiledInDefaults()
     {
@@ -265,6 +287,9 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(67, detail.UpstreamServerPort);
     }
 
+    /// <summary>
+    ///     Persists the enabled state and the configured DHCPv4 upstream list in its own section.
+    /// </summary>
     [Fact]
     public async Task PatchRelay_WithNewUpstreamAddresses_WritesThemToTheConfigurationFile()
     {
@@ -286,6 +311,7 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal("10.0.0.53", addresses[0].GetValue<string>());
     }
 
+    /// <summary>Rejects a relay upstream that is not a parseable IP address.</summary>
     [Fact]
     public async Task PatchRelay_WithAnInvalidUpstreamAddress_ReturnsBadRequest()
     {
@@ -301,6 +327,9 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Applies the relay option's constraints to the supplied agent identifiers.
+    /// </summary>
     [Theory]
     [InlineData("circuit254")]
     [InlineData("nonAscii")]
@@ -327,6 +356,10 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Accepts valid circuit and remote identifiers that fit together in the relay agent
+    ///     option.
+    /// </summary>
     [Fact]
     public async Task PatchRelay_WithValidRelayAgentIds_ReturnsOk()
     {
@@ -346,6 +379,10 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         response.EnsureSuccessStatusCode();
     }
 
+    /// <summary>
+    ///     Requires both the upstream server and relay addresses to use IPv4 in DHCPv4 relay
+    ///     settings.
+    /// </summary>
     [Fact]
     public async Task PatchRelay_WithAnIpv6UpstreamOrRelayAddress_ReturnsBadRequest()
     {
@@ -365,6 +402,7 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, address.StatusCode);
     }
 
+    /// <summary>Requires IPv6 upstream and link addresses in DHCPv6 relay settings.</summary>
     [Fact]
     public async Task PatchDhcpv6Relay_WithAnIpv4UpstreamOrLinkAddress_ReturnsBadRequest()
     {
@@ -384,6 +422,7 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, link.StatusCode);
     }
 
+    /// <summary>Reports disabled DHCPv6 with ports 547 and 546 for server and client.</summary>
     [Fact]
     public async Task GetDhcpv6Protocol_ReturnsTheCompiledInDefaults()
     {
@@ -400,6 +439,7 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(546, detail.ClientPort);
     }
 
+    /// <summary>Writes DHCPv6 transport values and reports a restart requirement.</summary>
     [Fact]
     public async Task PatchDhcpv6Protocol_WithNewValues_WritesThemToTheConfigurationFileAndWarnsRestartRequired()
     {
@@ -420,6 +460,7 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.True(section["Enable"].GetValue<bool>());
     }
 
+    /// <summary>Rejects an invalid port in the DHCPv6 transport settings.</summary>
     [Fact]
     public async Task PatchDhcpv6Protocol_WithAnInvalidPort_ReturnsBadRequest()
     {
@@ -432,6 +473,9 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Reads the disabled DHCPv6 relay state and default port 547 for upstream servers.
+    /// </summary>
     [Fact]
     public async Task GetDhcpv6Relay_ReturnsTheCompiledInDefaults()
     {
@@ -447,6 +491,10 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(547, detail.UpstreamServerPort);
     }
 
+    /// <summary>
+    ///     Persists the enabled state and configured IPv6 upstream addresses in the DHCPv6 relay
+    ///     section.
+    /// </summary>
     [Fact]
     public async Task PatchDhcpv6Relay_WithNewUpstreamAddresses_WritesThemToTheConfigurationFile()
     {
@@ -468,6 +516,7 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal("2001:db8::53", addresses[0].GetValue<string>());
     }
 
+    /// <summary>Rejects a DHCPv6 upstream that cannot be parsed as an address.</summary>
     [Fact]
     public async Task PatchDhcpv6Relay_WithAnInvalidUpstreamAddress_ReturnsBadRequest()
     {
@@ -483,6 +532,7 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Rejects a configured DHCPv6 relay link address that cannot be parsed.</summary>
     [Fact]
     public async Task PatchDhcpv6Relay_WithAnInvalidRelayLinkAddress_ReturnsBadRequest()
     {
@@ -495,6 +545,9 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Checks the disabled TFTP defaults for port, retry count and transfer limit.
+    /// </summary>
     [Fact]
     public async Task GetTftp_ReturnsTheCompiledInDefaults()
     {
@@ -512,6 +565,10 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(50, detail.MaxConcurrentTransfers);
     }
 
+    /// <summary>
+    ///     Persists the new TFTP transport and file root settings and reports the restart
+    ///     requirement.
+    /// </summary>
     [Fact]
     public async Task PatchTftp_WithNewValues_WritesThemToTheConfigurationFileAndWarnsRestartRequired()
     {
@@ -536,6 +593,7 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal("/var/lib/ninlil/tftp", section["RootDirectory"].GetValue<string>());
     }
 
+    /// <summary>Rejects a TFTP port outside the network port range.</summary>
     [Fact]
     public async Task PatchTftp_WithAnInvalidPort_ReturnsBadRequest()
     {
@@ -548,6 +606,7 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Requires a valid bound on simultaneous TFTP transfers.</summary>
     [Fact]
     public async Task PatchTftp_WithAnInvalidMaxConcurrentTransfers_ReturnsBadRequest()
     {
@@ -560,6 +619,7 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Writes the requested TFTP concurrency limit into the runtime file.</summary>
     [Fact]
     public async Task PatchTftp_WithMaxConcurrentTransfers_WritesItToTheConfigurationFile()
     {
@@ -576,6 +636,7 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(10, section["MaxConcurrentTransfers"].GetValue<int>());
     }
 
+    /// <summary>Rejects a TFTP retransmission count beyond the supported range.</summary>
     [Fact]
     public async Task PatchTftp_WithAnInvalidMaxRetransmissions_ReturnsBadRequest()
     {
@@ -588,6 +649,10 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Reads the disabled router advertisement transport and its default minimum and maximum
+    ///     intervals.
+    /// </summary>
     [Fact]
     public async Task GetRaProtocol_ReturnsTheCompiledInDefaults()
     {
@@ -604,6 +669,9 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(TimeSpan.FromSeconds(600), detail.MaxRouterAdvertisementInterval);
     }
 
+    /// <summary>
+    ///     Persists the new advertisement transport values and reports a restart requirement.
+    /// </summary>
     [Fact]
     public async Task PatchRaProtocol_WithNewValues_WritesThemToTheConfigurationFileAndWarnsRestartRequired()
     {
@@ -624,6 +692,7 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.True(section["Enable"].GetValue<bool>());
     }
 
+    /// <summary>Rejects a router advertisement interval that is zero or negative.</summary>
     [Fact]
     public async Task PatchRaProtocol_WithANonPositiveInterval_ReturnsBadRequest()
     {
@@ -639,6 +708,9 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Rejects a router advertisement interval pair that violates the timing constraints.
+    /// </summary>
     [Theory]
     [InlineData(1, 2)]
     [InlineData(500, 600)]
@@ -670,6 +742,9 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Accepts a valid minimum and maximum advertisement interval in the same patch.
+    /// </summary>
     [Fact]
     public async Task PatchRaProtocol_WithAValidIntervalPair_Succeeds()
     {
@@ -689,6 +764,9 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         response.EnsureSuccessStatusCode();
     }
 
+    /// <summary>
+    ///     Rejects router advertisement fields whose values do not fit their wire representation.
+    /// </summary>
     [Theory]
     [InlineData("routerLifetime", "1.00:00:00")]
     [InlineData("reachableTime", "02:00:00")]
@@ -711,6 +789,7 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Requires an IPv6 prefix for the router advertisement route option.</summary>
     [Fact]
     public async Task PatchRa_WithAnIpv4RoutePrefix_ReturnsBadRequest()
     {
@@ -726,6 +805,10 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Applies the IPv6 DNS server requirement to per-interface overrides as well as global
+    ///     settings.
+    /// </summary>
     [Fact]
     public async Task PatchRa_WithAnOverrideHoldingAnIpv4RdnssAddress_ReturnsBadRequest()
     {
@@ -747,6 +830,10 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Accepts representable boundary values and an IPv6 route, DNS server and interface
+    ///     override in the same patch.
+    /// </summary>
     [Fact]
     public async Task PatchRa_WithValuesInsideTheLimits_Succeeds()
     {
@@ -777,6 +864,9 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         response.EnsureSuccessStatusCode();
     }
 
+    /// <summary>
+    ///     Reads the zero router lifetime and clear configuration flags in the default content.
+    /// </summary>
     [Fact]
     public async Task GetRa_ReturnsTheCompiledInDefaults()
     {
@@ -800,6 +890,10 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Empty(detail.InterfaceOverrides);
     }
 
+    /// <summary>
+    ///     Rejects a recursive DNS server list beyond the supported total and reports the limit of
+    ///     75 addresses.
+    /// </summary>
     [Fact]
     public async Task PatchRa_WithMoreRdnssAddressesThanFitOneAdvertisement_ReturnsBadRequest()
     {
@@ -817,6 +911,9 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Contains("75", await overTheLimit.Content.ReadAsStringAsync());
     }
 
+    /// <summary>
+    ///     Enforces the recursive DNS server list limit inside an interface override.
+    /// </summary>
     [Fact]
     public async Task PatchRa_WithAnOverrideHoldingMoreRdnssAddressesThanFitOneAdvertisement_ReturnsBadRequest()
     {
@@ -838,6 +935,10 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Rejects a DNS search list beyond the encoded option budget both globally and within an
+    ///     interface override.
+    /// </summary>
     [Fact]
     public async Task PatchRa_WithASearchListThatEncodesLargerThanOneAdvertisementAllows_ReturnsBadRequest()
     {
@@ -868,6 +969,9 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, overrideTooLarge.StatusCode);
     }
 
+    /// <summary>
+    ///     Reports that valid advertisement content changes apply to the running service.
+    /// </summary>
     [Fact]
     public async Task PatchRa_WithValidContent_ReportsThatItAppliesAtOnce()
     {
@@ -896,6 +1000,10 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
     private static string[] SearchNames(int count) =>
         [.. Enumerable.Range(10, count).Select(index => new string('a', 60) + "." + index)];
 
+    /// <summary>
+    ///     Replaces the entire configured route list and preserves the fields of both supplied
+    ///     routes.
+    /// </summary>
     [Fact]
     public async Task PatchRa_WithRoutes_WritesThemToTheConfigurationFileAsAWholeArrayReplace()
     {
@@ -947,6 +1055,9 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal("00:05:00", routes[1]["RouteLifetime"].GetValue<string>());
     }
 
+    /// <summary>
+    ///     Maps stored IPv6 route prefixes, lengths, preferences and lifetimes to the REST model.
+    /// </summary>
     [Fact]
     public void GetRa_MapsEveryConfiguredRouteFieldOntoItsOwnRestRepresentation()
     {
@@ -1032,6 +1143,7 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         public IDisposable OnChange(Action<T, string> listener) => null;
     }
 
+    /// <summary>Requires each route to provide a prefix width.</summary>
     [Fact]
     public async Task PatchRa_WithARouteMissingAPrefixLength_ReturnsBadRequest()
     {
@@ -1047,6 +1159,7 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Rejects a route prefix width outside the IPv6 range.</summary>
     [Fact]
     public async Task PatchRa_WithARouteWhosePrefixLengthIsOutOfRange_ReturnsBadRequest()
     {
@@ -1065,6 +1178,7 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Requires an address when a route prefix width is greater than zero.</summary>
     [Fact]
     public async Task PatchRa_WithARouteWhoseNonZeroPrefixLengthHasNoPrefixAddress_ReturnsBadRequest()
     {
@@ -1080,6 +1194,9 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Rejects an unrecognized route preference instead of choosing an implicit default.
+    /// </summary>
     [Fact]
     public async Task PatchRa_WithARouteUsingAnUnrecognizedPreferenceName_ReturnsBadRequest()
     {
@@ -1106,6 +1223,7 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Requires a JSON array when the caller patches the route list.</summary>
     [Fact]
     public async Task PatchRa_WithRoutesNotAnArray_ReturnsBadRequest()
     {
@@ -1118,6 +1236,10 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Replaces the whole interface override list and verifies that both supplied objects
+    ///     persist.
+    /// </summary>
     [Fact]
     public async Task PatchRa_WithInterfaceOverrides_WritesThemToTheConfigurationFileAsAWholeArrayReplace()
     {
@@ -1170,6 +1292,10 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Null(overrides[1]["RouterLifetime"]);
     }
 
+    /// <summary>
+    ///     Returns the configured per-interface values in the REST representation, including the
+    ///     exclusion flag.
+    /// </summary>
     [Fact]
     public void GetRa_MapsEveryConfiguredInterfaceOverrideFieldOntoItsOwnRestRepresentation()
     {
@@ -1235,6 +1361,10 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Null(second.DnsSearchListLifetime);
     }
 
+    /// <summary>
+    ///     Requires an interface name so the service can associate the override with one listener
+    ///     interface.
+    /// </summary>
     [Fact]
     public async Task PatchRa_WithAnInterfaceOverrideMissingAnInterfaceName_ReturnsBadRequest()
     {
@@ -1250,6 +1380,7 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Rejects a per-interface hop limit outside the unsigned octet range.</summary>
     [Fact]
     public async Task PatchRa_WithAnInterfaceOverrideCurrentHopLimitOutOfRange_ReturnsBadRequest()
     {
@@ -1271,6 +1402,9 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Rejects an invalid recursive DNS server address in an interface-level configuration.
+    /// </summary>
     [Fact]
     public async Task PatchRa_WithAnInterfaceOverrideInvalidRecursiveDnsServerAddress_ReturnsBadRequest()
     {
@@ -1292,6 +1426,7 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Validates interface-level DNS search names before saving the override.</summary>
     [Fact]
     public async Task PatchRa_WithAnInterfaceOverrideMalformedDnsSearchListDomain_ReturnsBadRequest()
     {
@@ -1317,6 +1452,7 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Requires the interface override list to be a JSON array.</summary>
     [Fact]
     public async Task PatchRa_WithInterfaceOverridesNotAnArray_ReturnsBadRequest()
     {
@@ -1329,6 +1465,9 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Persists the DNS suffix list and reports live application of the advertisement content.
+    /// </summary>
     [Fact]
     public async Task PatchRa_WithADnsSearchList_WritesItToTheConfigurationFileAndReportsItAppliesAtOnce()
     {
@@ -1359,6 +1498,7 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal("00:20:00", section["DnsSearchListLifetime"].GetValue<string>());
     }
 
+    /// <summary>Rejects a malformed name in the default DNS search list.</summary>
     [Fact]
     public async Task PatchRa_WithAMalformedDnsSearchListDomain_ReturnsBadRequest()
     {
@@ -1374,6 +1514,7 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Rejects an invalid address in the default recursive DNS server list.</summary>
     [Fact]
     public async Task PatchRa_WithAnInvalidRecursiveDnsServerAddress_ReturnsBadRequest()
     {
@@ -1389,6 +1530,7 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Rejects a default hop limit outside the single-octet range.</summary>
     [Fact]
     public async Task PatchRa_WithACurrentHopLimitOutOfRange_ReturnsBadRequest()
     {
@@ -1401,6 +1543,9 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Rejects negative durations and malformed text for the router lifetime setting.
+    /// </summary>
     [Fact]
     public async Task PatchRa_WithANegativeRouterLifetime_ReturnsBadRequest()
     {
@@ -1420,6 +1565,7 @@ public class DhcpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, malformedResponse.StatusCode);
     }
 
+    /// <summary>Requires authentication before returning DHCP settings.</summary>
     [Fact]
     public async Task DhcpSettingsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

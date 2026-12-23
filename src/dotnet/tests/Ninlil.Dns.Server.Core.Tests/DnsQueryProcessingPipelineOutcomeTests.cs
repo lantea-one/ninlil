@@ -297,7 +297,6 @@ public sealed class DnsQueryProcessingPipelineOutcomeTests
     private sealed class FixedFilter(DnsFilterMatchKindEnum kind) : IDnsFilterEngine
     {
         /// <inheritdoc />
-        /// <inheritdoc />
         public ValueTask<DnsDomainExplanation> ExplainDomainAsync(
             DnsName name,
             IPAddress client,
@@ -306,6 +305,9 @@ public sealed class DnsQueryProcessingPipelineOutcomeTests
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException();
 
+        /// <summary>
+        ///     Allows client-level evaluation through so the case can exercise domain or response filtering.
+        /// </summary>
         public ValueTask<DnsFilterDecision> EvaluateClientAsync(
             IPAddress remoteAddress,
             CancellationToken stoppingToken = default,

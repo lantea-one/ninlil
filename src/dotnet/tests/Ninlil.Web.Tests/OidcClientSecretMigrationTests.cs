@@ -28,8 +28,12 @@ public sealed class OidcClientSecretMigrationTests : IDisposable
         new EphemeralDataProtectionProvider()
     );
 
+    /// <summary>
+    ///     Creates an isolated directory for testing startup migration of OIDC client credentials.
+    /// </summary>
     public OidcClientSecretMigrationTests() => Directory.CreateDirectory(_directory);
 
+    /// <summary>Removes the fixture directory and its generated configuration files.</summary>
     public void Dispose() => Directory.Delete(_directory, recursive: true);
 
     private string WriteFile(string json)
@@ -39,6 +43,10 @@ public sealed class OidcClientSecretMigrationTests : IDisposable
         return path;
     }
 
+    /// <summary>
+    ///     Checks that startup migrates plaintext client secret into the encrypted field without
+    ///     leaving plaintext.
+    /// </summary>
     [Fact]
     public async Task APlaintextSecretIsMovedToClientSecretEncryptedAndNoPlaintextRemains()
     {
@@ -63,6 +71,10 @@ public sealed class OidcClientSecretMigrationTests : IDisposable
         Assert.Equal("v", JsonNode.Parse(text)["Other"]["Key"].GetValue<string>());
     }
 
+    /// <summary>
+    ///     Checks that migration leaves the file unchanged for already encrypted, empty or absent
+    ///     credentials.
+    /// </summary>
     [Theory]
     [InlineData("""{"Identity":{"Sso":{"ClientSecret":"","ClientSecretEncrypted":"abc"}}}""")]
     [InlineData("""{"Identity":{"Sso":{"ClientSecretEncrypted":"abc"}}}""")]
@@ -79,6 +91,7 @@ public sealed class OidcClientSecretMigrationTests : IDisposable
         Assert.Equal(json, await File.ReadAllTextAsync(path));
     }
 
+    /// <summary>Checks that migration leaves an absent runtime file absent.</summary>
     [Fact]
     public async Task AMissingFileIsNotCreated()
     {
@@ -94,13 +107,17 @@ public sealed class OidcClientSecretMigrationTests : IDisposable
     /// </summary>
     private sealed class RecordingLogger : ILogger
     {
+        /// <summary>Exposes logged messages so tests can inspect migration diagnostics.</summary>
         public List<string> Messages { get; } = [];
 
+        /// <summary>Provides no scope because the fixture captures only message text.</summary>
         public IDisposable BeginScope<TState>(TState state)
             where TState : notnull => null;
 
+        /// <summary>Enables log calls so the fixture can collect migration messages.</summary>
         public bool IsEnabled(LogLevel logLevel) => true;
 
+        /// <summary>Formats and records the log message for test assertions.</summary>
         public void Log<TState>(
             LogLevel logLevel,
             EventId eventId,

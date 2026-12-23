@@ -22,43 +22,67 @@ public class PasswordGeneratorTests
     /// </summary>
     private sealed class EmptyUserStore : IUserStore<UserEntity>
     {
+        /// <summary>
+        ///     Disposes no resources because the password validator fixture holds no persistent
+        ///     store.
+        /// </summary>
         public void Dispose() { }
 
+        /// <summary>Supplies the model's identifier to Identity's validation path.</summary>
         public Task<string> GetUserIdAsync(UserEntity user, CancellationToken stoppingToken) =>
             Task.FromResult(user.Id.ToString());
 
+        /// <summary>Uses the fixture model's username when Identity reads it.</summary>
         public Task<string> GetUserNameAsync(UserEntity user, CancellationToken stoppingToken) =>
             Task.FromResult(user.UserName);
 
+        /// <summary>
+        ///     Accepts a username assignment without mutating the validation-only fixture's model.
+        /// </summary>
         public Task SetUserNameAsync(
             UserEntity user,
             string userName,
             CancellationToken stoppingToken
         ) => Task.CompletedTask;
 
+        /// <summary>
+        ///     Returns the model's username for normalized-name reads in the validation-only
+        ///     fixture.
+        /// </summary>
         public Task<string> GetNormalizedUserNameAsync(
             UserEntity user,
             CancellationToken stoppingToken
         ) => Task.FromResult(user.UserName);
 
+        /// <summary>Accepts normalized-name writes without storing state in the fake.</summary>
         public Task SetNormalizedUserNameAsync(
             UserEntity user,
             string normalizedName,
             CancellationToken stoppingToken
         ) => Task.CompletedTask;
 
+        /// <summary>
+        ///     Returns success for create calls because this validator fixture stores no user rows.
+        /// </summary>
         public Task<IdentityResult> CreateAsync(UserEntity user, CancellationToken stoppingToken) =>
             Task.FromResult(IdentityResult.Success);
 
+        /// <summary>Returns success for update calls without touching storage.</summary>
         public Task<IdentityResult> UpdateAsync(UserEntity user, CancellationToken stoppingToken) =>
             Task.FromResult(IdentityResult.Success);
 
+        /// <summary>Returns success for delete calls without touching storage.</summary>
         public Task<IdentityResult> DeleteAsync(UserEntity user, CancellationToken stoppingToken) =>
             Task.FromResult(IdentityResult.Success);
 
+        /// <summary>
+        ///     Reports no matching account for an identifier because the validator fixture stores
+        ///     no users.
+        /// </summary>
         public Task<UserEntity> FindByIdAsync(string userId, CancellationToken stoppingToken) =>
             Task.FromResult<UserEntity>(null);
 
+        /// <summary>Reports no matching account for a normalized name.</summary>
         public Task<UserEntity> FindByNameAsync(
             string normalizedUserName,
             CancellationToken stoppingToken
@@ -109,6 +133,10 @@ public class PasswordGeneratorTests
         }
     }
 
+    /// <summary>
+    ///     Checks generated length, character diversity and every required category through
+    ///     Identity's configured validator.
+    /// </summary>
     [Theory]
     [InlineData(1, 1)]
     [InlineData(12, 1)]
@@ -128,6 +156,10 @@ public class PasswordGeneratorTests
         int unique
     ) => await AssertPoliciesAcceptedAsync(Policy(length, unique));
 
+    /// <summary>
+    ///     Exercises the validator with policies that allow all character categories to be
+    ///     optional.
+    /// </summary>
     [Theory]
     [InlineData(6, 1)]
     [InlineData(30, 25)]
@@ -137,6 +169,10 @@ public class PasswordGeneratorTests
         int unique
     ) => await AssertPoliciesAcceptedAsync(Policy(length, unique, requireAll: false));
 
+    /// <summary>
+    ///     Checks the built-in fallback policy and generated minimum length when no policy is
+    ///     supplied.
+    /// </summary>
     [Fact]
     public async Task GenerateStrongRandomPassword_WithoutAPolicy_PassesTheDefaultPolicy()
     {
@@ -146,6 +182,7 @@ public class PasswordGeneratorTests
         await AssertPoliciesAcceptedAsync(new PasswordOptions());
     }
 
+    /// <summary>Checks that successive generated values differ under the same policy.</summary>
     [Fact]
     public void GenerateStrongRandomPassword_TwiceInARow_ReturnsDifferentPasswords() =>
         Assert.NotEqual(

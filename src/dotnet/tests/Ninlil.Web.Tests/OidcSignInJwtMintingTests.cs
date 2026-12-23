@@ -28,6 +28,10 @@ namespace Ninlil.Web.Tests;
 [Collection(WebTestCollection.Name)]
 public class OidcSignInJwtMintingTests(NinlilDnsWebApplicationFactory factory)
 {
+    /// <summary>
+    ///     Checks that a synthetic OIDC identity provisions the expected account and receives a
+    ///     token accepted by the app.
+    /// </summary>
     [Fact]
     public async Task AHandCraftedOidcPrincipalProvisionsAnAccountAndMintsAWorkingAccessToken()
     {

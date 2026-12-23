@@ -49,6 +49,10 @@ public sealed class BlockedServicesAndSafeSearchClusterEventTests : IDisposable
         new ClusterOptions { NodeId = NodeId }
     );
 
+    /// <summary>
+    ///     Creates a persisted fixture with cluster identity and captures emitted configuration
+    ///     changes for assertion.
+    /// </summary>
     public BlockedServicesAndSafeSearchClusterEventTests()
     {
         DbContextOptionsBuilder<NinlilDnsContext> optionsBuilder = new();
@@ -135,6 +139,10 @@ public sealed class BlockedServicesAndSafeSearchClusterEventTests : IDisposable
         return client.Id;
     }
 
+    /// <summary>
+    ///     Checks that creating a blocked-service list stamps the local node and publishes one list
+    ///     event.
+    /// </summary>
     [Fact]
     public async Task BlockedServicesEnable_ForANewList_PublishesOneEventAndStampsTheNode()
     {
@@ -152,6 +160,10 @@ public sealed class BlockedServicesAndSafeSearchClusterEventTests : IDisposable
         Assert.False(published.IsDeleted);
     }
 
+    /// <summary>
+    ///     Checks that assigning an already enabled list to an individual client produces no extra
+    ///     shared list event.
+    /// </summary>
     [Fact]
     public async Task BlockedServicesEnable_ForAnEnabledListAndAClient_PublishesNothingMore()
     {
@@ -165,6 +177,9 @@ public sealed class BlockedServicesAndSafeSearchClusterEventTests : IDisposable
         Assert.Empty(_publisher.Events);
     }
 
+    /// <summary>
+    ///     Checks that re-enabling a disabled list emits one shared update.
+    /// </summary>
     [Fact]
     public async Task BlockedServicesEnable_ForADisabledList_PublishesOneEvent()
     {
@@ -183,6 +198,10 @@ public sealed class BlockedServicesAndSafeSearchClusterEventTests : IDisposable
         Assert.Equal(NodeId, (await _lists.GetByIdAsync(list.Id)).OriginatingNodeId);
     }
 
+    /// <summary>
+    ///     Checks that globally disabling a list with no remaining usage publishes a deletion for
+    ///     its identifier.
+    /// </summary>
     [Fact]
     public async Task BlockedServicesDisable_WithoutATarget_PublishesOneDeleteEvent()
     {
@@ -201,6 +220,10 @@ public sealed class BlockedServicesAndSafeSearchClusterEventTests : IDisposable
         Assert.Empty(await _lists.ListAsync());
     }
 
+    /// <summary>
+    ///     Checks that enabling the service globally stores the all-clients flag on the replicated
+    ///     list.
+    /// </summary>
     [Fact]
     public async Task BlockedServicesEnable_WithoutATarget_SetsTheFlagThatReplicatesWithTheList()
     {
@@ -225,6 +248,10 @@ public sealed class BlockedServicesAndSafeSearchClusterEventTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Checks that removing global activation while a client still uses the list publishes an
+    ///     update and retains the list.
+    /// </summary>
     [Fact]
     public async Task BlockedServicesDisable_WithoutATargetWhileAClientUsesTheList_PublishesAChangeNotADelete()
     {
@@ -243,6 +270,10 @@ public sealed class BlockedServicesAndSafeSearchClusterEventTests : IDisposable
         Assert.False(Assert.Single(await _lists.ListAsync()).AppliesToAllClients);
     }
 
+    /// <summary>
+    ///     Checks that removing an individual client's assignment leaves the shared list and emits
+    ///     no cluster event.
+    /// </summary>
     [Fact]
     public async Task BlockedServicesDisable_ForAClient_PublishesNothing()
     {
@@ -257,6 +288,10 @@ public sealed class BlockedServicesAndSafeSearchClusterEventTests : IDisposable
         Assert.Single(await _lists.ListAsync());
     }
 
+    /// <summary>
+    ///     Checks that enabling global Safe Search creates the expected rewrites with the local
+    ///     node as origin and an event per rewrite.
+    /// </summary>
     [Fact]
     public async Task SafeSearchEnable_Globally_PublishesOneEventPerRewriteWithTheNodeStamped()
     {
@@ -280,6 +315,10 @@ public sealed class BlockedServicesAndSafeSearchClusterEventTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Checks that turning off global Safe Search removes the managed rewrites and publishes
+    ///     corresponding deletions.
+    /// </summary>
     [Fact]
     public async Task SafeSearchDisable_Globally_PublishesDeleteEventsForTheRemovedRewrites()
     {
@@ -305,6 +344,10 @@ public sealed class BlockedServicesAndSafeSearchClusterEventTests : IDisposable
         Assert.Empty(await _rewrites.ListAsync());
     }
 
+    /// <summary>
+    ///     Checks that per-client Safe Search changes leave rewrite origin unset and produce no
+    ///     shared events.
+    /// </summary>
     [Fact]
     public async Task SafeSearchEnableAndDisable_ForAClient_PublishNothingAndStampNoNode()
     {
@@ -328,18 +371,33 @@ public sealed class BlockedServicesAndSafeSearchClusterEventTests : IDisposable
     /// <summary>This class is an options monitor that always returns one value.</summary>
     private sealed class FixedOptionsMonitor<TOptions>(TOptions value) : IOptionsMonitor<TOptions>
     {
+        /// <summary>
+        ///     Provides the fixed cluster settings with the test node identity.
+        /// </summary>
         public TOptions CurrentValue => value;
 
+        /// <summary>
+        ///     Returns the fixture's settings for any requested options name.
+        /// </summary>
         public TOptions Get(string name) => value;
 
+        /// <summary>
+        ///     Leaves change callbacks inert because this monitor exposes a fixed configuration.
+        /// </summary>
         public IDisposable OnChange(Action<TOptions, string> listener) => null;
     }
 
     /// <summary>This class collects every event published to it.</summary>
     private sealed class CapturingPublisher : IDnsServerEventPublisher
     {
+        /// <summary>
+        ///     Collects the events emitted by the controller operations for assertions.
+        /// </summary>
         public List<IDnsServerEvent> Events { get; } = [];
 
+        /// <summary>
+        ///     Records each event instead of sending it to a cluster peer.
+        /// </summary>
         public void Publish(IDnsServerEvent domainEvent) => Events.Add(domainEvent);
     }
 }

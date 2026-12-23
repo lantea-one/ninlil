@@ -167,6 +167,9 @@ public class IterativeResolutionEngineReferralCacheTests
     private static int RootQueries(Harness harness) =>
         harness.Client.Queries.Count(query => query.Address.Equals(RootAddress));
 
+    /// <summary>
+    ///     Checks that expiration of a short-lived referral causes a fresh query for its delegation.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_AfterAShortReferralTtlExpires_AsksTheRootAgainForTheCut()
     {
@@ -181,6 +184,9 @@ public class IterativeResolutionEngineReferralCacheTests
         Assert.Equal(2, RootQueries(harness));
     }
 
+    /// <summary>
+    ///     Checks that a referral still within its lifetime avoids a repeat query to the root.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_BeforeALongReferralTtlExpires_DoesNotAskTheRootAgain()
     {
@@ -193,6 +199,9 @@ public class IterativeResolutionEngineReferralCacheTests
         Assert.Equal(1, RootQueries(harness));
     }
 
+    /// <summary>
+    ///     Checks that even a longer-lived referral must be obtained again after it expires.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_AfterALongReferralTtlExpires_AsksTheRootAgain()
     {
@@ -205,6 +214,9 @@ public class IterativeResolutionEngineReferralCacheTests
         Assert.Equal(2, RootQueries(harness));
     }
 
+    /// <summary>
+    ///     Expires the cached delegation set at the shortest TTL among its nameservers.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_WithDifferingNsTtls_CachesTheWholeSetWithTheLowest()
     {
@@ -228,6 +240,9 @@ public class IterativeResolutionEngineReferralCacheTests
         Assert.All(cached.Records, record => Assert.Equal(60u, record.TimeToLive));
     }
 
+    /// <summary>
+    ///     Uses zero-TTL referral data for the current walk without leaving a cache entry.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_WithAZeroTtlReferral_ResolvesButCachesNothingForTheCut()
     {
@@ -239,6 +254,9 @@ public class IterativeResolutionEngineReferralCacheTests
         Assert.Null(harness.Cache.TryGet(Com, DnsResourceRecordTypeEnum.NS, DnsClassEnum.Internet));
     }
 
+    /// <summary>
+    ///     Retains the cached child nameservers when the walk begins explicitly from a root server.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_FromTheRootWithACachedChildNsSet_KeepsTheChildNsSet()
     {

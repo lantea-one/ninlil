@@ -10,18 +10,23 @@ namespace Ninlil.Dns.Server.Authoritative.Tests.Cache;
 /// </summary>
 public class ZoneTsigKeyBindingTests
 {
+    /// <summary>Treats an explicitly empty allowlist as authorizing no signer.</summary>
     [Fact]
     public void IsAllowed_WithAnEmptyList_AcceptsNoKey()
     {
         Assert.False(ZoneTsigKeyBinding.IsAllowed([], "any-key"));
     }
 
+    /// <summary>Treats an absent allowlist as authorizing no signer.</summary>
     [Fact]
     public void IsAllowed_WithANullList_AcceptsNoKey()
     {
         Assert.False(ZoneTsigKeyBinding.IsAllowed(null, "any-key"));
     }
 
+    /// <summary>
+    ///     Normalizes case and the absolute-name suffix when matching a permitted key.
+    /// </summary>
     [Theory]
     [InlineData("Secondary-Key", "secondary-key")]
     [InlineData("secondary-key", "SECONDARY-KEY")]
@@ -35,6 +40,9 @@ public class ZoneTsigKeyBindingTests
         Assert.True(ZoneTsigKeyBinding.IsAllowed([listed], signer));
     }
 
+    /// <summary>
+    ///     Refuses an absent signer identity and a signer outside the zone's allowed set.
+    /// </summary>
     [Fact]
     public void IsAllowed_ForAnUnlistedKeyOrAMissingName_Refuses()
     {

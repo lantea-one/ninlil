@@ -41,6 +41,10 @@ public sealed class FramedDnsStreamSessionTests
         }
     }
 
+    /// <summary>
+    ///     The session stops admitting frames once sixteen requests are outstanding on a stalled
+    ///     connection.
+    /// </summary>
     [Fact]
     public async Task APeerThatNeverReads_CannotHoldMoreThanSixteenQueriesInFlight()
     {
@@ -61,6 +65,10 @@ public sealed class FramedDnsStreamSessionTests
         Assert.Equal(16, harness.Session.InFlightQueries);
     }
 
+    /// <summary>
+    ///     Reporting a dropped request frees room to admit the seventeenth frame without exceeding
+    ///     the limit.
+    /// </summary>
     [Fact]
     public async Task ADroppedQuery_ReleasesItsSlotAndTheNextFrameIsRead()
     {
@@ -81,6 +89,10 @@ public sealed class FramedDnsStreamSessionTests
         Assert.Equal(16, harness.Session.InFlightQueries);
     }
 
+    /// <summary>
+    ///     A blocked response write eventually cancels the session and releases its admission
+    ///     slots.
+    /// </summary>
     [Fact]
     public async Task APeerThatStopsReading_HitsTheWriteDeadline_AndFreesEverySlot()
     {
@@ -118,6 +130,9 @@ public sealed class FramedDnsStreamSessionTests
         Assert.True(harness.Session.Lifetime.IsCancellationRequested);
     }
 
+    /// <summary>
+    ///     One blocked writer cannot prevent a separate connection from delivering its reply.
+    /// </summary>
     [Fact]
     public async Task AStalledConnection_DoesNotStopAnotherConnectionFromBeingAnswered()
     {
@@ -143,6 +158,10 @@ public sealed class FramedDnsStreamSessionTests
         Assert.Equal([1, 2, 3], await healthy.ReadFrameAsync());
     }
 
+    /// <summary>
+    ///     Replies can finish in a different order from requests without interleaving their frame
+    ///     bytes.
+    /// </summary>
     [Fact]
     public async Task RepliesFinishedOutOfOrder_AreEachFramedCorrectly()
     {
@@ -169,6 +188,10 @@ public sealed class FramedDnsStreamSessionTests
         Assert.Equal(0, harness.Session.InFlightQueries);
     }
 
+    /// <summary>
+    ///     The idle deadline stops reading, but an admitted response still reaches the client
+    ///     before closure.
+    /// </summary>
     [Fact]
     public async Task AnIdleConnectionWithAQueryInFlight_StillDeliversTheAnswer_ThenCloses()
     {
@@ -195,6 +218,10 @@ public sealed class FramedDnsStreamSessionTests
         Assert.Null(await harness.ReadFrameOrEndAsync());
     }
 
+    /// <summary>
+    ///     An unanswered request cannot keep the session alive indefinitely after the drain
+    ///     starts.
+    /// </summary>
     [Fact]
     public async Task AQueryThatNeverAnswers_DoesNotHoldTheConnectionPastTheDrainBound()
     {
@@ -220,6 +247,9 @@ public sealed class FramedDnsStreamSessionTests
         Assert.Null(await harness.ReadFrameOrEndAsync());
     }
 
+    /// <summary>
+    ///     A client that closes its send side can still receive the answer to an admitted request.
+    /// </summary>
     [Fact]
     public async Task AClientThatClosesItsSide_StillGetsTheOutstandingAnswer()
     {
@@ -235,6 +265,10 @@ public sealed class FramedDnsStreamSessionTests
         await harness.RunTask.WaitAsync(SafetyTimeout);
     }
 
+    /// <summary>
+    ///     Abort clears every outstanding slot and late reply callbacks cannot resurrect the
+    ///     session or create unobserved failures.
+    /// </summary>
     [Fact]
     public async Task AbortWithQueriesInFlight_ReleasesEverySlot_AndLateRepliesAreIgnoredQuietly()
     {
@@ -289,6 +323,9 @@ public sealed class FramedDnsStreamSessionTests
         }
     }
 
+    /// <summary>
+    ///     Canceling the host token ends the session and clears outstanding query slots.
+    /// </summary>
     [Fact]
     public async Task HostShutdown_EndsTheSession_AndReleasesEverySlot()
     {
@@ -310,6 +347,10 @@ public sealed class FramedDnsStreamSessionTests
         Assert.Equal(0, harness.Session.InFlightQueries);
     }
 
+    /// <summary>
+    ///     A reply larger than the frame format accepts increments the dropped-response count and
+    ///     releases its slot.
+    /// </summary>
     [Fact]
     public async Task AReplyThatDoesNotFitAFrame_IsDiscardedAndCounted()
     {
@@ -324,6 +365,10 @@ public sealed class FramedDnsStreamSessionTests
         Assert.Equal(0, harness.Session.InFlightQueries);
     }
 
+    /// <summary>
+    ///     Explicitly queued replies appear in order and reach the client before the handler
+    ///     closes the session.
+    /// </summary>
     [Fact]
     public async Task SendAsync_WritesFramesInOrder_AndCloseAfterDrainFlushesThemBeforeClosing()
     {
@@ -347,6 +392,10 @@ public sealed class FramedDnsStreamSessionTests
         await harness.RunTask.WaitAsync(SafetyTimeout);
     }
 
+    /// <summary>
+    ///     The close marker distinguishes an explicit drain request from peer closure and an idle
+    ///     deadline.
+    /// </summary>
     [Fact]
     public async Task ClosedAfterDrain_IsFalseAfterAPeerCloseAndAnIdleTimeout_TrueAfterAHandlerClose()
     {
@@ -380,6 +429,10 @@ public sealed class FramedDnsStreamSessionTests
         }
     }
 
+    /// <summary>
+    ///     The handler's drain request preserves the accepted reply and suppresses reading another
+    ///     frame.
+    /// </summary>
     [Fact]
     public async Task EnqueuedAndCloseAfterDrain_WaitsForTheReplyThenClosesWithoutReadingFurther()
     {
@@ -413,6 +466,10 @@ public sealed class FramedDnsStreamSessionTests
         Assert.Equal(1, Volatile.Read(ref handled));
     }
 
+    /// <summary>
+    ///     Transfer cancellation respects the separate duration limit and an explicit connection
+    ///     abort.
+    /// </summary>
     [Fact]
     public async Task TheTransferToken_IsCancelledAtItsLimit_AndByAnAbort()
     {
@@ -448,8 +505,14 @@ public sealed class FramedDnsStreamSessionTests
             TaskCreationOptions.RunContinuationsAsynchronously
         );
 
+        /// <summary>
+        ///     Completes when the stream observes the fixture's idle signal.
+        /// </summary>
         public Task Idle => _idle.Task;
 
+        /// <summary>
+        ///     Notifies the harness that the session's idle condition has been observed.
+        /// </summary>
         public void SignalIdle() => _idle.TrySetResult();
     }
 
@@ -462,20 +525,39 @@ public sealed class FramedDnsStreamSessionTests
     /// </summary>
     private sealed class IdleSignalStream(Stream inner, IdleReadWatcher watcher) : Stream
     {
+        /// <summary>
+        ///     Reports whether the decorated stream can read.
+        /// </summary>
         public override bool CanRead => inner.CanRead;
 
+        /// <summary>
+        ///     The network stream cannot seek to a previously read frame.
+        /// </summary>
         public override bool CanSeek => false;
 
+        /// <summary>
+        ///     Reports whether the decorated stream can write.
+        /// </summary>
         public override bool CanWrite => inner.CanWrite;
 
+        /// <summary>
+        ///     The transport has no fixed length to report.
+        /// </summary>
         public override long Length => throw new NotSupportedException();
 
+        /// <summary>
+        ///     The transport exposes no seek position to read or set.
+        /// </summary>
         public override long Position
         {
             get => throw new NotSupportedException();
             set => throw new NotSupportedException();
         }
 
+        /// <summary>
+        ///     Reads from the underlying transport while exposing the fixture's observation of
+        ///     idle cancellation.
+        /// </summary>
         public override async ValueTask<int> ReadAsync(
             Memory<byte> buffer,
             CancellationToken cancellationToken = default
@@ -492,27 +574,51 @@ public sealed class FramedDnsStreamSessionTests
             }
         }
 
+        /// <summary>
+        ///     Delegates a synchronous read to the decorated transport.
+        /// </summary>
         public override int Read(byte[] buffer, int offset, int count) =>
             inner.Read(buffer, offset, count);
 
+        /// <summary>
+        ///     Asynchronously forwards response bytes to the actual loopback stream.
+        /// </summary>
         public override ValueTask WriteAsync(
             ReadOnlyMemory<byte> buffer,
             CancellationToken cancellationToken = default
         ) => inner.WriteAsync(buffer, cancellationToken);
 
+        /// <summary>
+        ///     Delegates a synchronous write to the decorated transport.
+        /// </summary>
         public override void Write(byte[] buffer, int offset, int count) =>
             inner.Write(buffer, offset, count);
 
+        /// <summary>
+        ///     Flushes the underlying transport asynchronously.
+        /// </summary>
         public override Task FlushAsync(CancellationToken cancellationToken) =>
             inner.FlushAsync(cancellationToken);
 
+        /// <summary>
+        ///     Flushes the underlying transport synchronously.
+        /// </summary>
         public override void Flush() => inner.Flush();
 
+        /// <summary>
+        ///     Rejects seek because the fixture wraps a sequential network stream.
+        /// </summary>
         public override long Seek(long offset, SeekOrigin origin) =>
             throw new NotSupportedException();
 
+        /// <summary>
+        ///     Rejects resizing because the fixture wraps a live connection.
+        /// </summary>
         public override void SetLength(long value) => throw new NotSupportedException();
 
+        /// <summary>
+        ///     Disposes the wrapped stream when the fixture releases the wrapper.
+        /// </summary>
         protected override void Dispose(bool disposing)
         {
             if (disposing)
@@ -532,6 +638,9 @@ public sealed class FramedDnsStreamSessionTests
         DnsQueryDropNotifier Drop
     )
     {
+        /// <summary>
+        ///     Feeds the supplied bytes to this request's response callback.
+        /// </summary>
         public ValueTask Respond(byte[] responseBytes) => Responder(responseBytes, default);
     }
 
@@ -546,12 +655,25 @@ public sealed class FramedDnsStreamSessionTests
         private Socket _serverSocket;
         private NetworkStream _clientStream;
 
+        /// <summary>
+        ///     The loopback peer that sends requests and reads framed replies.
+        /// </summary>
         public TcpClient Client { get; private set; }
 
+        /// <summary>
+        ///     The server-side session whose progress and lifetime the test observes.
+        /// </summary>
         public FramedDnsStreamSession Session { get; private set; }
 
+        /// <summary>
+        ///     The task that completes when the frame reader and response writer finish.
+        /// </summary>
         public Task RunTask { get; private set; }
 
+        /// <summary>
+        ///     Establishes the loopback stream pair and starts a session with the requested idle
+        ///     and buffer behavior.
+        /// </summary>
         public static async Task<Harness> StartAsync(
             TimeSpan idleTimeout,
             bool shrinkBuffers = false,
@@ -629,14 +751,23 @@ public sealed class FramedDnsStreamSessionTests
             await _clientStream.WriteAsync(frame);
         }
 
+        /// <summary>
+        ///     Waits for the dispatch callback to deliver a query before the fixture deadline.
+        /// </summary>
         public async Task<ReceivedQuery> ReceiveAsync()
         {
             using CancellationTokenSource timeout = new(SafetyTimeout);
             return await _received.Reader.ReadAsync(timeout.Token);
         }
 
+        /// <summary>
+        ///     Inspects the dispatch queue without waiting for another request to arrive.
+        /// </summary>
         public bool TryReceiveNow(out ReceivedQuery query) => _received.Reader.TryRead(out query);
 
+        /// <summary>
+        ///     Reads a complete client-side response frame and treats early EOF as a test failure.
+        /// </summary>
         public async Task<byte[]> ReadFrameAsync() =>
             await ReadFrameOrEndAsync() ?? throw new EndOfStreamException();
 
@@ -695,6 +826,10 @@ public sealed class FramedDnsStreamSessionTests
             }
         }
 
+        /// <summary>
+        ///     Aborts the session and gives its processing task time to finish before releasing
+        ///     resources.
+        /// </summary>
         public async ValueTask DisposeAsync()
         {
             Session.Abort();

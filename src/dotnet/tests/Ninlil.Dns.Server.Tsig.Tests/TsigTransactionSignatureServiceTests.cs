@@ -110,6 +110,10 @@ public class TsigTransactionSignatureServiceTests(TsigServiceTestFixture fixture
         return DnsMessageWriter.Write(signed).Length - without;
     }
 
+    /// <summary>
+    ///     Checks that the space reserved for a verified request's response signature matches the
+    ///     emitted record length.
+    /// </summary>
     [Theory]
     [InlineData("hmac-sha1")]
     [InlineData("hmac-sha256")]
@@ -136,6 +140,9 @@ public class TsigTransactionSignatureServiceTests(TsigServiceTestFixture fixture
         Assert.Equal(TsigWireLength(signed), service.GetSignatureLength(signature));
     }
 
+    /// <summary>
+    ///     Checks that the size estimate for a bad signature matches its unsigned TSIG error record.
+    /// </summary>
     [Fact]
     public async Task SignAsync_ForABadSignature_AnnouncesTheLengthOfTheUnsignedErrorRecord()
     {
@@ -175,6 +182,9 @@ public class TsigTransactionSignatureServiceTests(TsigServiceTestFixture fixture
         Assert.Equal(TsigWireLength(signed), service.GetSignatureLength(signature));
     }
 
+    /// <summary>
+    ///     Checks that the size estimate for a stale request matches its signed time-error record.
+    /// </summary>
     [Fact]
     public async Task SignAsync_ForAStaleRequest_AnnouncesTheLengthOfTheSignedBadTimeRecord()
     {
@@ -199,6 +209,7 @@ public class TsigTransactionSignatureServiceTests(TsigServiceTestFixture fixture
         Assert.Equal(TsigWireLength(signed), service.GetSignatureLength(signature));
     }
 
+    /// <summary>Checks that a format error needs zero bytes of TSIG record space.</summary>
     [Fact]
     public void GetSignatureLength_ForAFormatError_IsZero()
     {

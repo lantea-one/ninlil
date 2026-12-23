@@ -52,6 +52,9 @@ public class ClusterSettingsControllerTests(NinlilDnsWebApplicationFactory facto
             ),
         };
 
+    /// <summary>
+    ///     Checks default cluster settings and requires an initialized nonempty node identity.
+    /// </summary>
     [Fact]
     public async Task Get_ReturnsTheCompiledInDefaultsWhenNothingHasBeenConfigured()
     {
@@ -76,6 +79,10 @@ public class ClusterSettingsControllerTests(NinlilDnsWebApplicationFactory facto
         Assert.Equal(TimeSpan.FromMinutes(1), detail.AddressReconcileInterval);
     }
 
+    /// <summary>
+    ///     Checks that a mixed set of saved cluster changes persists and reports read-once values
+    ///     alongside reloadable settings.
+    /// </summary>
     [Fact]
     public async Task Patch_WithNewValues_WritesThemToTheConfigurationFile()
     {
@@ -116,6 +123,9 @@ public class ClusterSettingsControllerTests(NinlilDnsWebApplicationFactory facto
         Assert.Equal("00:02:00", catalogSyncSection["AddressReconcileInterval"].GetValue<string>());
     }
 
+    /// <summary>
+    ///     Rejects a missed-heartbeat threshold outside the accepted range.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnInvalidMissedHeartbeatThreshold_ReturnsBadRequest()
     {
@@ -128,6 +138,9 @@ public class ClusterSettingsControllerTests(NinlilDnsWebApplicationFactory facto
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Rejects a heartbeat interval that cannot be parsed as a duration.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAMalformedHeartbeatInterval_ReturnsBadRequest()
     {
@@ -140,6 +153,9 @@ public class ClusterSettingsControllerTests(NinlilDnsWebApplicationFactory facto
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Rejects a zero duration for reconciling advertised addresses.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAZeroAddressReconcileInterval_ReturnsBadRequest()
     {
@@ -152,6 +168,9 @@ public class ClusterSettingsControllerTests(NinlilDnsWebApplicationFactory facto
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Reports a restart requirement when the sole change affects address reconciliation.
+    /// </summary>
     [Fact]
     public async Task Patch_WithOnlyAnAddressReconcileInterval_ReturnsARestartRequiredNote()
     {
@@ -167,6 +186,9 @@ public class ClusterSettingsControllerTests(NinlilDnsWebApplicationFactory facto
         Assert.Equal(RuntimeSettingsWriteResult.RestartRequiredNote, result.Note);
     }
 
+    /// <summary>
+    ///     Requires credentials for access to cluster runtime settings.
+    /// </summary>
     [Fact]
     public async Task ClusterSettingsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

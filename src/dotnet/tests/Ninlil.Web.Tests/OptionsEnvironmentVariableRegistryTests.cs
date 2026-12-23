@@ -19,6 +19,9 @@ namespace Ninlil.Web.Tests;
 /// </summary>
 public class OptionsEnvironmentVariableRegistryTests
 {
+    /// <summary>
+    ///     Checks that every options type with a registered section is a root for environment mapping.
+    /// </summary>
     [Fact]
     public void Roots_ListEveryOptionsClassWithASectionName()
     {
@@ -41,6 +44,9 @@ public class OptionsEnvironmentVariableRegistryTests
         );
     }
 
+    /// <summary>
+    ///     Checks that Identity options are mapped through their explicitly registered section.
+    /// </summary>
     [Fact]
     public void Roots_ListIdentityOptionsWithItsExplicitSection()
     {
@@ -55,6 +61,7 @@ public class OptionsEnvironmentVariableRegistryTests
         );
     }
 
+    /// <summary>Checks that the upstream DHCPv6 relay port has an environment mapping.</summary>
     [Fact]
     public void Roots_MapTheDhcpv6RelayUpstreamServerPort()
     {
@@ -72,6 +79,7 @@ public class OptionsEnvironmentVariableRegistryTests
         Assert.Equal(Dhcpv6RelayOptions.SectionName + ":UpstreamServerPort", path);
     }
 
+    /// <summary>Checks that storage cluster options have environment mappings.</summary>
     [Theory]
     [InlineData(
         "NINLIL_STORAGE_READ_REPLICA_CONNECTION_STRING",

@@ -53,6 +53,9 @@ public sealed class DnsFilterListRefreshEndToEndTests : IAsyncLifetime
     /// </summary>
     private Action _onFetch;
 
+    /// <summary>
+    ///     Starts the local source fixture that serves test subscription content.
+    /// </summary>
     public async Task InitializeAsync()
     {
         WebApplicationBuilder builder = WebApplication.CreateBuilder();
@@ -71,6 +74,9 @@ public sealed class DnsFilterListRefreshEndToEndTests : IAsyncLifetime
         await _fakeServer.StartAsync();
     }
 
+    /// <summary>
+    ///     Releases the local source fixture at the end of the case.
+    /// </summary>
     public async Task DisposeAsync()
     {
         await _fakeServer.StopAsync();
@@ -85,16 +91,55 @@ public sealed class DnsFilterListRefreshEndToEndTests : IAsyncLifetime
     /// </summary>
     private sealed class Harness
     {
+        /// <summary>
+        ///     Stores the subscription definitions consumed by the refresh service.
+        /// </summary>
         public readonly InMemoryDnsFilterListRepository Lists = new();
+
+        /// <summary>
+        ///     Exposes entries produced by parsing and applying a refreshed subscription.
+        /// </summary>
         public readonly InMemoryDnsFilterListEntryRepository Entries = new();
+
+        /// <summary>
+        ///     Stores client groups used to attach the subscription to DNS requests.
+        /// </summary>
         public readonly InMemoryDnsClientGroupRepository Groups = new();
+
+        /// <summary>
+        ///     Associates the test subscriptions with the group selected by the engine.
+        /// </summary>
         public readonly InMemoryDnsClientGroupListAssignmentRepository Assignments = new();
+
+        /// <summary>
+        ///     Supplies enabled filter options that tests can modify for each subscription case.
+        /// </summary>
         public readonly DnsFilterOptions Options = new() { Enable = true };
+
+        /// <summary>
+        ///     Captures refresh diagnostics so the test can inspect entry and exception counts.
+        /// </summary>
         public readonly CapturingLogger<DnsFilterListExternalRefreshService> RefreshLog = new();
+
+        /// <summary>
+        ///     Provides dependencies for the refresher and request pipeline.
+        /// </summary>
         public readonly ServiceProvider Provider;
+
+        /// <summary>
+        ///     Signals list changes to the cache after subscription contents update.
+        /// </summary>
         public readonly EntityChangeNotifier Notifier = new();
+
+        /// <summary>
+        ///     Supplies cached list configuration for the end-to-end filter decision.
+        /// </summary>
         public readonly DnsFilterConfigurationCache Cache;
 
+        /// <summary>
+        ///     Wires the in-memory repositories, notification source, and refresh dependencies into
+        ///     one fixture.
+        /// </summary>
         public Harness(IUnitOfWorkTransactionFactory transactionFactory = null)
         {
             ServiceCollection services = new();
@@ -119,6 +164,9 @@ public sealed class DnsFilterListRefreshEndToEndTests : IAsyncLifetime
             );
         }
 
+        /// <summary>
+        ///     Adds a list subscription and assigns it to the group used for query tests.
+        /// </summary>
         public DnsFilterListEntity Subscribe(string url, DnsFilterListActionEnum action)
         {
             DnsClientGroupEntity group = new()
@@ -249,6 +297,10 @@ public sealed class DnsFilterListRefreshEndToEndTests : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    ///     Checks that imported domain rules block descendants, their exceptions permit selected
+    ///     names, and refresh logs account for the parsed inputs.
+    /// </summary>
     [Fact]
     public async Task SubscribedAdblockList_BlocksSubdomainsOfARuleAndHonoursItsException()
     {
@@ -318,6 +370,10 @@ public sealed class DnsFilterListRefreshEndToEndTests : IAsyncLifetime
         Assert.Contains("3 unsupported rules skipped", logLine);
     }
 
+    /// <summary>
+    ///     Checks that an Adblock exception line imported into an allow list produces a normal
+    ///     allowed entry.
+    /// </summary>
     [Fact]
     public async Task SubscribedAdblockAllowList_TreatsItsExceptionLinesAsAllowEntries()
     {
@@ -333,6 +389,10 @@ public sealed class DnsFilterListRefreshEndToEndTests : IAsyncLifetime
         Assert.False(entry.IsException);
     }
 
+    /// <summary>
+    ///     Checks that refreshing changed source content drops all stale entries and keeps only the
+    ///     new imported value.
+    /// </summary>
     [Fact]
     public async Task Refresh_ReplacesThePreviousEntriesWholesale()
     {
@@ -485,22 +545,42 @@ public sealed class DnsFilterListRefreshEndToEndTests : IAsyncLifetime
     /// </summary>
     private sealed class CommitProbe : IUnitOfWorkTransactionFactory, IUnitOfWorkTransaction
     {
+        /// <summary>
+        ///     Records whether the refresh transaction has committed at the time the relay callback
+        ///     runs.
+        /// </summary>
         public bool Committed { get; private set; }
 
+        /// <summary>
+        ///     Supplies the recorder itself as the transaction whose commit the test observes.
+        /// </summary>
         public Task<IUnitOfWorkTransaction> BeginAsync(CancellationToken stoppingToken = default) =>
             Task.FromResult<IUnitOfWorkTransaction>(this);
 
+        /// <summary>
+        ///     Marks the commit point so notification ordering can be asserted.
+        /// </summary>
         public Task CommitAsync(CancellationToken stoppingToken = default)
         {
             Committed = true;
             return Task.CompletedTask;
         }
 
+        /// <summary>
+        ///     Completes disposal without touching storage because the transaction is a probe.
+        /// </summary>
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
+    /// <summary>
+    ///     Supplies a positive DNS answer so the end-to-end test can distinguish normal resolution
+    ///     from a filtering denial.
+    /// </summary>
     private sealed class AnsweringResolver : IDnsQueryResolver
     {
+        /// <summary>
+        ///     Echoes the question and transaction ID with a fixed IPv4 answer.
+        /// </summary>
         public ValueTask<DnsQueryResolution> TryResolveAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default
@@ -530,8 +610,15 @@ public sealed class DnsFilterListRefreshEndToEndTests : IAsyncLifetime
             );
     }
 
+    /// <summary>
+    ///     Keeps DNS event dispatch outside the subscription test fixture.
+    /// </summary>
     private sealed class NoOpEventPublisher : IDnsServerEventPublisher
     {
+        /// <summary>
+        ///     Ignores pipeline events because the tests inspect responses and refresh
+        ///     notifications directly.
+        /// </summary>
         public void Publish(IDnsServerEvent domainEvent) { }
     }
 }

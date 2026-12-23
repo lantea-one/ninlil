@@ -47,6 +47,10 @@ public sealed partial class ForwarderQueryResolverTests : IDisposable
     private readonly CommandCounter _commands = new();
     private readonly ServiceProvider _provider;
 
+    /// <summary>
+    ///     Configures an isolated SQLite fixture for forwarding settings, zones, and endpoint
+    ///     selection.
+    /// </summary>
     public ForwarderQueryResolverTests()
     {
         _connection = new SqliteConnection("Data Source=:memory:");
@@ -92,12 +96,19 @@ public sealed partial class ForwarderQueryResolverTests : IDisposable
         scope.ServiceProvider.GetRequiredService<NinlilDnsContext>().Database.EnsureCreated();
     }
 
+    /// <summary>
+    ///     Disposes the service provider and closes the in-memory SQLite connection.
+    /// </summary>
     public void Dispose()
     {
         _provider.Dispose();
         _connection.Dispose();
     }
 
+    /// <summary>
+    ///     Checks that an empty forwarder configuration leaves the DNS request available to later
+    ///     resolvers.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_WithNoForwardersConfigured_ReturnsNotHandled()
     {
@@ -110,6 +121,9 @@ public sealed partial class ForwarderQueryResolverTests : IDisposable
         Assert.False(resolution.IsHandled);
     }
 
+    /// <summary>
+    ///     Checks that failure to contact configured endpoints leaves forwarding unhandled.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_WithEveryForwarderUnreachable_ReturnsNotHandled()
     {
@@ -131,6 +145,10 @@ public sealed partial class ForwarderQueryResolverTests : IDisposable
         Assert.False(resolution.IsHandled);
     }
 
+    /// <summary>
+    ///     Checks that a loopback global forwarder supplies the returned address and response code,
+    ///     with the client's transaction ID restored.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_WithAGlobalForwarderAnsweringForReal_ReturnsHandledWithTheRealAnswer()
     {
@@ -187,7 +205,6 @@ public sealed partial class ForwarderQueryResolverTests : IDisposable
 
         sharedOptions.Enable = true;
 
-        // The same instance now reaches the upstream.
         DnsQueryResolution after = await resolver.TryResolveAsync(
             BuildContext(BuildQuery(7, "example.com."))
         );
@@ -195,6 +212,10 @@ public sealed partial class ForwarderQueryResolverTests : IDisposable
         Assert.Equal(DnsResponseCodeEnum.NoError, after.Response.ResponseCode);
     }
 
+    /// <summary>
+    ///     Checks that a matching Forwarder zone takes precedence over the global endpoint and is
+    ///     recorded on the query outcome.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_WithAForwarderTypeZone_PrefersItOverTheGlobalSet()
     {
@@ -491,6 +512,10 @@ public sealed partial class ForwarderQueryResolverTests : IDisposable
     /// </summary>
     private sealed class AlwaysInsecureDnssecValidatorStub : IDnssecValidator
     {
+        /// <summary>
+        ///     Returns the insecure validation result for cases that exercise forwarding without a
+        ///     signed hierarchy.
+        /// </summary>
         public Task<DnssecValidationResult> ValidateAsync(
             DnsName queriedName,
             DnsResourceRecordTypeEnum queriedType,
@@ -559,6 +584,9 @@ public sealed partial class ForwarderQueryResolverTests : IDisposable
             _loop = RunAsync(responseBytes, _cts.Token);
         }
 
+        /// <summary>
+        ///     Provides the bound port so the test can register this socket as an upstream.
+        /// </summary>
         public int Port => ((IPEndPoint)_socket.LocalEndPoint).Port;
 
         /// <summary>
@@ -573,6 +601,10 @@ public sealed partial class ForwarderQueryResolverTests : IDisposable
         /// </summary>
         public byte[] LastQuery => Volatile.Read(ref _lastQuery);
 
+        /// <summary>
+        ///     Binds a UDP socket to an ephemeral loopback port and serves the configured response
+        ///     bytes.
+        /// </summary>
         public static FakeUdpUpstream Start(byte[] responseBytes)
         {
             Socket socket = new(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
@@ -624,6 +656,9 @@ public sealed partial class ForwarderQueryResolverTests : IDisposable
             }
         }
 
+        /// <summary>
+        ///     Stops the fake upstream and releases its socket before the fixture ends.
+        /// </summary>
         public void Dispose()
         {
             _cts.Cancel();

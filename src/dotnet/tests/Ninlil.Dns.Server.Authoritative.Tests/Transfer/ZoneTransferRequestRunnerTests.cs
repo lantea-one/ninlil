@@ -20,6 +20,10 @@ public sealed class ZoneTransferRequestRunnerTests
 {
     private static readonly IPAddress Client = IPAddress.Parse("192.0.2.7");
 
+    /// <summary>
+    ///     Confirms a per-address or subnet rate limit short-circuits the transfer before writing
+    ///     or publishing an answer.
+    /// </summary>
     [Fact]
     public async Task ADeniedRateLimit_NeverCallsTheTransferServiceAndWritesNothing()
     {
@@ -52,6 +56,10 @@ public sealed class ZoneTransferRequestRunnerTests
         Assert.Equal(1, service.Calls);
     }
 
+    /// <summary>
+    ///     Summarizes the total record count from both successful transfer messages in one answered
+    ///     event.
+    /// </summary>
     [Fact]
     public async Task ASuccessfulAxfr_PublishesOneEventWithTheTotalRecordCount()
     {
@@ -79,6 +87,10 @@ public sealed class ZoneTransferRequestRunnerTests
         Assert.Equal(Client, answered.RemoteAddress);
     }
 
+    /// <summary>
+    ///     Emits an answered event carrying the refused response code even though no zone data is
+    ///     sent.
+    /// </summary>
     [Fact]
     public async Task ARefusedTransfer_PublishesAnEventWithTheRefusedCode()
     {
@@ -96,6 +108,7 @@ public sealed class ZoneTransferRequestRunnerTests
         Assert.True(answered.ElapsedMicroseconds > 0);
     }
 
+    /// <summary>Streams the transfer with the optional limiter and publisher absent.</summary>
     [Fact]
     public async Task WithoutALimiterOrPublisher_TheTransferStillRuns()
     {
@@ -175,16 +188,26 @@ public sealed class ZoneTransferRequestRunnerTests
         return message;
     }
 
+    /// <summary>
+    ///     Returns configurable address and subnet limit decisions for the runner's early-exit
+    ///     tests.
+    /// </summary>
     private sealed class FakeLimiter(
         bool allow,
         DnsSubnetRateLimitDecisionEnum subnet = DnsSubnetRateLimitDecisionEnum.Allow
     ) : IDnsRateLimiter
     {
+        /// <summary>
+        ///     Uses the fixture's decision for the source address's request budget.
+        /// </summary>
         public ValueTask<bool> TryAcquireAsync(
             IPAddress remoteAddress,
             CancellationToken stoppingToken = default
         ) => ValueTask.FromResult(allow);
 
+        /// <summary>
+        ///     Supplies the fixture's subnet decision for this transfer authorization check.
+        /// </summary>
         public ValueTask<DnsSubnetRateLimitDecisionEnum> CheckSubnetLimitAsync(
             IPAddress remoteAddress,
             bool isUdp,
@@ -192,10 +215,17 @@ public sealed class ZoneTransferRequestRunnerTests
         ) => ValueTask.FromResult(subnet);
     }
 
+    /// <summary>
+    ///     Collects query-answered events so tests can inspect transfer codes and totals.
+    /// </summary>
     private sealed class RecordingPublisher : IDnsServerEventPublisher
     {
+        /// <summary>Holds the captured events in the sequence the runner emits them.</summary>
         public List<DnsQueryAnsweredEvent> Events { get; } = [];
 
+        /// <summary>
+        ///     Records answered events while ignoring unrelated domain notifications.
+        /// </summary>
         public void Publish(IDnsServerEvent domainEvent)
         {
             if (domainEvent is DnsQueryAnsweredEvent answered)
@@ -203,12 +233,22 @@ public sealed class ZoneTransferRequestRunnerTests
         }
     }
 
+    /// <summary>
+    ///     Provides the supplied transfer messages and counts enumeration to show whether the
+    ///     service ran.
+    /// </summary>
     private sealed class FakeTransferService(params DnsMessage[] messages) : IZoneTransferService
     {
         private int _calls;
 
+        /// <summary>
+        ///     Returns the number of times the transfer response sequence was entered.
+        /// </summary>
         public int Calls => Volatile.Read(ref _calls);
 
+        /// <summary>
+        ///     Counts one invocation and yields the fixture's configured response frames.
+        /// </summary>
         public async IAsyncEnumerable<DnsMessage> CreateAxfrResponseAsync(
             DnsQueryContext context,
             [EnumeratorCancellation] CancellationToken stoppingToken = default
@@ -221,6 +261,10 @@ public sealed class ZoneTransferRequestRunnerTests
                 yield return message;
         }
 
+        /// <summary>
+        ///     Uses the same configured response stream so either transfer request can be
+        ///     exercised.
+        /// </summary>
         public IAsyncEnumerable<DnsMessage> CreateIxfrResponseAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default

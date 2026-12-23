@@ -37,6 +37,9 @@ public sealed class SecretOverrideAndUnreadableTests(NinlilDnsWebApplicationFact
 
     private readonly IDataProtectionProvider _hostKeyRing = new EphemeralDataProtectionProvider();
 
+    /// <summary>
+    ///     Deletes the temporary files used by controller-level settings tests.
+    /// </summary>
     public void Dispose()
     {
         if (Directory.Exists(_directory))
@@ -75,6 +78,10 @@ public sealed class SecretOverrideAndUnreadableTests(NinlilDnsWebApplicationFact
 
     private static T Detail<T>(ActionResult<T> result) => (T)((OkObjectResult)result.Result).Value;
 
+    /// <summary>
+    ///     A plain SSO secret reports an environment override and does not set the unreadable
+    ///     flag.
+    /// </summary>
     [Fact]
     public void SsoGet_WithAPlaintextSecret_ReportsItAsFromTheEnvironmentAndConfigured()
     {
@@ -95,6 +102,10 @@ public sealed class SecretOverrideAndUnreadableTests(NinlilDnsWebApplicationFact
         Assert.False(detail.ClientSecretUnreadable);
     }
 
+    /// <summary>
+    ///     An unreadable protected SSO value still counts as configured and is identified as
+    ///     unreadable.
+    /// </summary>
     [Fact]
     public void SsoGet_WithAnUnreadableStoredSecret_ReportsItAsUnreadable()
     {
@@ -108,6 +119,10 @@ public sealed class SecretOverrideAndUnreadableTests(NinlilDnsWebApplicationFact
         Assert.True(detail.ClientSecretUnreadable);
     }
 
+    /// <summary>
+    ///     A usable protected secret and an absent secret both leave the override and unreadable
+    ///     flags clear.
+    /// </summary>
     [Fact]
     public void SsoGet_WithAReadableStoredSecretOrNone_ReportsNeitherFlag()
     {
@@ -131,6 +146,10 @@ public sealed class SecretOverrideAndUnreadableTests(NinlilDnsWebApplicationFact
         Assert.False(none.ClientSecretUnreadable);
     }
 
+    /// <summary>
+    ///     Saving a console secret clears residual plaintext from the file while keeping the new
+    ///     value protected.
+    /// </summary>
     [Fact]
     public async Task SsoPatch_WithAClientSecret_BlanksAPlaintextKeyLeftInTheFile()
     {
@@ -158,6 +177,9 @@ public sealed class SecretOverrideAndUnreadableTests(NinlilDnsWebApplicationFact
         );
     }
 
+    /// <summary>
+    ///     An SMTP password supplied as plaintext activates the environment override status.
+    /// </summary>
     [Fact]
     public void SmtpGet_WithAPlaintextPassword_ReportsItAsFromTheEnvironmentAndConfigured()
     {
@@ -177,6 +199,9 @@ public sealed class SecretOverrideAndUnreadableTests(NinlilDnsWebApplicationFact
         Assert.False(detail.PasswordUnreadable);
     }
 
+    /// <summary>
+    ///     An SMTP password that cannot be unprotected is reported as configured but unreadable.
+    /// </summary>
     [Fact]
     public void SmtpGet_WithAnUnreadableStoredPassword_ReportsItAsUnreadable()
     {
@@ -190,6 +215,10 @@ public sealed class SecretOverrideAndUnreadableTests(NinlilDnsWebApplicationFact
         Assert.True(detail.PasswordUnreadable);
     }
 
+    /// <summary>
+    ///     The SMTP status leaves both source and error flags clear for a readable stored password
+    ///     or no password.
+    /// </summary>
     [Fact]
     public void SmtpGet_WithAReadableStoredPasswordOrNone_ReportsNeitherFlag()
     {
@@ -211,6 +240,10 @@ public sealed class SecretOverrideAndUnreadableTests(NinlilDnsWebApplicationFact
         Assert.False(none.PasswordUnreadable);
     }
 
+    /// <summary>
+    ///     Adding an SMTP username without usable password material fails and preserves the
+    ///     configuration.
+    /// </summary>
     [Fact]
     public async Task SmtpPatch_WithAUsernameAndNoPasswordFromAnySource_Throws400AndLeavesTheFile()
     {
@@ -225,6 +258,9 @@ public sealed class SecretOverrideAndUnreadableTests(NinlilDnsWebApplicationFact
         Assert.Equal("{}", await File.ReadAllTextAsync(file.ConfigurationFilePath));
     }
 
+    /// <summary>
+    ///     Clearing the password while SMTP authentication still has a username is rejected.
+    /// </summary>
     [Fact]
     public async Task SmtpPatch_ClearingThePasswordWhileAUsernameIsSet_Throws400()
     {
@@ -242,6 +278,9 @@ public sealed class SecretOverrideAndUnreadableTests(NinlilDnsWebApplicationFact
         );
     }
 
+    /// <summary>
+    ///     A single patch can supply both SMTP credentials for authentication.
+    /// </summary>
     [Fact]
     public async Task SmtpPatch_WithAUsernameAndAPasswordInTheSamePatch_Succeeds()
     {
@@ -257,6 +296,9 @@ public sealed class SecretOverrideAndUnreadableTests(NinlilDnsWebApplicationFact
         Assert.IsType<OkObjectResult>(result.Result);
     }
 
+    /// <summary>
+    ///     A patch can omit the password when stored or externally supplied credentials remain usable.
+    /// </summary>
     [Theory]
     [InlineData("stored")]
     [InlineData("plaintext")]
@@ -281,6 +323,9 @@ public sealed class SecretOverrideAndUnreadableTests(NinlilDnsWebApplicationFact
         );
     }
 
+    /// <summary>
+    ///     Removing the SMTP username allows saving without a password.
+    /// </summary>
     [Fact]
     public async Task SmtpPatch_ClearingTheUsernameWithoutAPassword_Succeeds()
     {
@@ -296,6 +341,10 @@ public sealed class SecretOverrideAndUnreadableTests(NinlilDnsWebApplicationFact
         Assert.IsType<OkObjectResult>(result.Result);
     }
 
+    /// <summary>
+    ///     The HTTP SMTP route returns BadRequest for a username with no password and keeps the
+    ///     runtime file untouched.
+    /// </summary>
     [Fact]
     public async Task SmtpPatch_OverHttpWithAUsernameAndNoPassword_ReturnsBadRequestAndLeavesTheFile()
     {

@@ -26,6 +26,9 @@ public sealed class AuthoritativeWildcardTests : IAsyncLifetime
     /// </summary>
     private readonly Dictionary<TestZoneSigningKind, AuthoritativeTestZoneHost> _hosts = [];
 
+    /// <summary>
+    ///     Creates the zone fixtures for the unsigned and signed variants used by these cases.
+    /// </summary>
     public async Task InitializeAsync()
     {
         foreach (
@@ -69,6 +72,7 @@ public sealed class AuthoritativeWildcardTests : IAsyncLifetime
         }
     }
 
+    /// <summary>Disposes each authoritative fixture and its temporary store.</summary>
     public async Task DisposeAsync()
     {
         foreach (AuthoritativeTestZoneHost host in _hosts.Values)
@@ -125,6 +129,7 @@ public sealed class AuthoritativeWildcardTests : IAsyncLifetime
             ),
         ];
 
+    /// <summary>Synthesizes the wildcard record under the queried owner name.</summary>
     [Theory]
     [InlineData(TestZoneSigningKind.None, "host3.example", DnsResourceRecordTypeEnum.MX)]
     [InlineData(TestZoneSigningKind.Nsec, "host3.example", DnsResourceRecordTypeEnum.MX)]
@@ -146,6 +151,10 @@ public sealed class AuthoritativeWildcardTests : IAsyncLifetime
         Assert.Equal(type, answer.Type);
     }
 
+    /// <summary>
+    ///     Returns an empty successful response when the matching wildcard has no record of the
+    ///     requested type.
+    /// </summary>
     [Theory]
     [InlineData(TestZoneSigningKind.None)]
     [InlineData(TestZoneSigningKind.Nsec)]
@@ -157,6 +166,10 @@ public sealed class AuthoritativeWildcardTests : IAsyncLifetime
         AssertNoData(await _hosts[kind].QueryAsync("sub.*.example", DnsResourceRecordTypeEnum.MX));
     }
 
+    /// <summary>
+    ///     Returns a referral below the cut even when a parent wildcard could otherwise match the
+    ///     name.
+    /// </summary>
     [Theory]
     [InlineData(TestZoneSigningKind.None)]
     [InlineData(TestZoneSigningKind.Nsec)]
@@ -174,6 +187,9 @@ public sealed class AuthoritativeWildcardTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Uses the closest existing ancestor to decide that no applicable wildcard exists.
+    /// </summary>
     [Theory]
     [InlineData(
         TestZoneSigningKind.None,
@@ -205,6 +221,10 @@ public sealed class AuthoritativeWildcardTests : IAsyncLifetime
         AssertNxDomain(await _hosts[kind].QueryAsync(name, type));
     }
 
+    /// <summary>
+    ///     Returns an empty successful answer from the closer wildcard without falling back to a
+    ///     higher wildcard.
+    /// </summary>
     [Theory]
     [InlineData(TestZoneSigningKind.None)]
     [InlineData(TestZoneSigningKind.Nsec)]
@@ -217,6 +237,9 @@ public sealed class AuthoritativeWildcardTests : IAsyncLifetime
         AssertNoData(await _hosts[kind].QueryAsync("x.w.example", DnsResourceRecordTypeEnum.Txt));
     }
 
+    /// <summary>
+    ///     Applies the closest-encloser rule to ANY as well as to ordinary record types.
+    /// </summary>
     [Theory]
     [InlineData(TestZoneSigningKind.None)]
     [InlineData(TestZoneSigningKind.Nsec)]
@@ -230,6 +253,7 @@ public sealed class AuthoritativeWildcardTests : IAsyncLifetime
         );
     }
 
+    /// <summary>Synthesizes the CNAME under the query name for each tested query type.</summary>
     [Theory]
     [InlineData(TestZoneSigningKind.None, DnsResourceRecordTypeEnum.A)]
     [InlineData(TestZoneSigningKind.Nsec, DnsResourceRecordTypeEnum.A)]
@@ -259,6 +283,10 @@ public sealed class AuthoritativeWildcardTests : IAsyncLifetime
         Assert.Equal(type == DnsResourceRecordTypeEnum.A, hasTargetAddress);
     }
 
+    /// <summary>
+    ///     Keeps the wildcard signature's labels field and supplies its denial proof while changing
+    ///     the answer owner to the query name.
+    /// </summary>
     [Theory]
     [InlineData(TestZoneSigningKind.Nsec)]
     [InlineData(TestZoneSigningKind.Nsec3)]
@@ -291,6 +319,9 @@ public sealed class AuthoritativeWildcardTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Includes the wildcard proof when a synthesized owner lacks the requested type.
+    /// </summary>
     [Theory]
     [InlineData(TestZoneSigningKind.Nsec)]
     [InlineData(TestZoneSigningKind.Nsec3)]
@@ -324,6 +355,10 @@ public sealed class AuthoritativeWildcardTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Supplies the NSEC at the wildcard owner as authenticated evidence that the requested
+    ///     type is absent.
+    /// </summary>
     [Fact]
     public async Task NoData_ForAWildcardNameLackingTheType_IncludesTheNsecOwnedByTheWildcard()
     {

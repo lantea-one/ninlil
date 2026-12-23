@@ -71,6 +71,10 @@ public class ClientDeviceIconFavoriteVendorTests(NinlilDnsWebApplicationFactory 
         return $"{hex[..2]}:{hex[2..4]}:{hex[4..]}";
     }
 
+    /// <summary>
+    ///     Reads vendor metadata and a suggested device icon for a globally assigned fixture MAC
+    ///     address.
+    /// </summary>
     [Fact]
     public async Task ARealVendorMac_ResolvesItsVendorAndSuggestsAnIconAtReadTime()
     {
@@ -101,6 +105,10 @@ public class ClientDeviceIconFavoriteVendorTests(NinlilDnsWebApplicationFactory 
         Assert.Contains("Raspberry Pi", fetched.Vendor);
     }
 
+    /// <summary>
+    ///     Uses the hardware address embedded in a DUID-LL to look up a vendor and suggest a server
+    ///     icon.
+    /// </summary>
     [Fact]
     public async Task ADuidLlIdentifier_ResolvesTheVendorOfItsEmbeddedMac()
     {
@@ -121,6 +129,9 @@ public class ClientDeviceIconFavoriteVendorTests(NinlilDnsWebApplicationFactory 
         Assert.Equal(DnsClientDeviceIconEnum.Server, created.SuggestedDeviceIconKey);
     }
 
+    /// <summary>
+    ///     Reports the locally administered address as randomized and leaves vendor metadata unset.
+    /// </summary>
     [Fact]
     public async Task ARandomizedMac_IsReportedAsRandomizedRatherThanLookedUp()
     {
@@ -138,6 +149,10 @@ public class ClientDeviceIconFavoriteVendorTests(NinlilDnsWebApplicationFactory 
         Assert.Null(created.SuggestedDeviceIconKey);
     }
 
+    /// <summary>
+    ///     Preserves device icon and favorite settings through the three write operations and
+    ///     subsequent reads.
+    /// </summary>
     [Fact]
     public async Task DeviceIconAndFavorite_RoundTripThroughCreateReplaceAndPatch()
     {
@@ -195,6 +210,9 @@ public class ClientDeviceIconFavoriteVendorTests(NinlilDnsWebApplicationFactory 
         Assert.Equal("Media box", patched.DisplayName);
     }
 
+    /// <summary>
+    ///     Rejects an icon key outside the published catalog on create, replace and patch.
+    /// </summary>
     [Theory]
     [InlineData("Toaster")]
     [InlineData("3")]
@@ -232,6 +250,9 @@ public class ClientDeviceIconFavoriteVendorTests(NinlilDnsWebApplicationFactory 
         Assert.Equal(HttpStatusCode.BadRequest, replaceResponse.StatusCode);
     }
 
+    /// <summary>
+    ///     Checks the starred-client page and its total against the same favorite criterion.
+    /// </summary>
     [Fact]
     public async Task TheFavoritesFilter_ListsOnlyStarredClientsWithAMatchingTotal()
     {

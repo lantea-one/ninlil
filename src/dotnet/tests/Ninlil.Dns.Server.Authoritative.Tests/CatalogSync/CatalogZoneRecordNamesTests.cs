@@ -13,6 +13,7 @@ namespace Ninlil.Dns.Server.Authoritative.Tests.CatalogSync;
 /// </summary>
 public sealed class CatalogZoneRecordNamesTests
 {
+    /// <summary>Places the catalog version marker directly under the apex.</summary>
     [Fact]
     public void VersionRecordOwnerNameIsVersionDotCatalogApex()
     {
@@ -22,6 +23,10 @@ public sealed class CatalogZoneRecordNamesTests
         );
     }
 
+    /// <summary>
+    ///     Produces the same lowercase forty-character label for repeated calls with the same
+    ///     member.
+    /// </summary>
     [Fact]
     public void ComputeUniqueLabelIsDeterministicForTheSameName()
     {
@@ -34,6 +39,9 @@ public sealed class CatalogZoneRecordNamesTests
         Assert.Equal(first.ToLowerInvariant(), first);
     }
 
+    /// <summary>
+    ///     Treats DNS case variants as the same input when computing a member label.
+    /// </summary>
     [Fact]
     public void ComputeUniqueLabelIsCaseInsensitiveOnTheMemberName()
     {
@@ -43,6 +51,7 @@ public sealed class CatalogZoneRecordNamesTests
         );
     }
 
+    /// <summary>Distinguishes two different fixture names in their generated labels.</summary>
     [Fact]
     public void ComputeUniqueLabelDiffersForDifferentNames()
     {
@@ -52,6 +61,9 @@ public sealed class CatalogZoneRecordNamesTests
         );
     }
 
+    /// <summary>
+    ///     Builds a direct child of the catalog's zones container from the unique label.
+    /// </summary>
     [Fact]
     public void MemberRecordOwnerNamePlacesTheUniqueLabelUnderTheZonesContainer()
     {
@@ -63,6 +75,9 @@ public sealed class CatalogZoneRecordNamesTests
         );
     }
 
+    /// <summary>
+    ///     Reads the member zone name from a PTR record at the expected catalog owner.
+    /// </summary>
     [Fact]
     public void TryGetMemberZoneNameRecognizesAGenuineMemberPtrRecord()
     {
@@ -82,6 +97,9 @@ public sealed class CatalogZoneRecordNamesTests
         Assert.Equal("example.com", memberZoneName);
     }
 
+    /// <summary>
+    ///     Ignores a PTR below a grouping subentry because it is not the direct membership record.
+    /// </summary>
     [Fact]
     public void TryGetMemberZoneNameRejectsAGroupSubEntryDespiteBeingAPtrRecordUnderTheSameContainer()
     {
@@ -103,6 +121,7 @@ public sealed class CatalogZoneRecordNamesTests
         Assert.Null(memberZoneName);
     }
 
+    /// <summary>Rejects PTR owners from outside the zones container.</summary>
     [Fact]
     public void TryGetMemberZoneNameRejectsARecordOutsideTheZonesContainerEntirely()
     {
@@ -116,6 +135,7 @@ public sealed class CatalogZoneRecordNamesTests
         );
     }
 
+    /// <summary>Requires PTR RDATA even when the owner has the correct catalog shape.</summary>
     [Fact]
     public void TryGetMemberZoneNameRejectsANonPtrRecordAtAnOtherwiseMatchingOwnerName()
     {

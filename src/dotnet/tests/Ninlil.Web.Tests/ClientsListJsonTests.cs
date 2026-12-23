@@ -163,6 +163,10 @@ public class ClientsListJsonTests(NinlilDnsWebApplicationFactory factory)
         await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
     }
 
+    /// <summary>
+    ///     Compares the serialized client results for zero, one, and three address associations
+    ///     with the expected JSON field shape.
+    /// </summary>
     [Fact]
     public async Task List_ForClientsWithZeroOneAndThreeAddresses_ReturnsTheExpectedClientAndAddressFields()
     {

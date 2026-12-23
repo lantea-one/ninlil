@@ -146,6 +146,10 @@ public class BlockedServicesGlobalScopeTests(NinlilDnsWebApplicationFactory fact
             .Value;
     }
 
+    /// <summary>
+    ///     A global toggle affects even an unassigned client, and removing it clears that
+    ///     decision.
+    /// </summary>
     [Fact]
     public async Task GlobalToggle_BlocksAnUnassignedClient_AndTurningItOffUnblocksIt()
     {
@@ -174,6 +178,10 @@ public class BlockedServicesGlobalScopeTests(NinlilDnsWebApplicationFactory fact
         }
     }
 
+    /// <summary>
+    ///     With no global block, only clients in the targeted group receive the group's
+    ///     restriction.
+    /// </summary>
     [Fact]
     public async Task GroupToggle_BlocksOnlyThatGroup_WhileNoGlobalToggleIsOn()
     {
@@ -207,6 +215,9 @@ public class BlockedServicesGlobalScopeTests(NinlilDnsWebApplicationFactory fact
         }
     }
 
+    /// <summary>
+    ///     A group restriction remains in force after a global restriction is removed.
+    /// </summary>
     [Fact]
     public async Task GlobalAndGroupToggles_Compose_ByAddingAndTheGlobalOffKeepsTheGroupsBlock()
     {

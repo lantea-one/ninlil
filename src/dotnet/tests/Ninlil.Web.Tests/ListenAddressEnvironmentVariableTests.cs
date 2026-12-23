@@ -13,6 +13,10 @@ namespace Ninlil.Web.Tests;
 /// </summary>
 public class ListenAddressEnvironmentVariableTests
 {
+    /// <summary>
+    ///     Checks the documented environment variable for each listener resolves to the expected
+    ///     configuration path.
+    /// </summary>
     [Theory]
     [InlineData(
         "NINLIL_DNS_SERVER_PROTOCOL_PLAIN_LISTEN_ADDRESSES",

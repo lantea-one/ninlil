@@ -30,13 +30,41 @@ public sealed class DnsFilterListRefreshScheduleTests
     /// </summary>
     private sealed class Harness
     {
+        /// <summary>
+        ///     Holds subscription settings and fetch timestamps for assertions across refresh
+        ///     passes.
+        /// </summary>
         public readonly InMemoryDnsFilterListRepository Lists = new();
+
+        /// <summary>
+        ///     Holds the list entries so failed downloads can be checked for unintended changes.
+        /// </summary>
         public readonly InMemoryDnsFilterListEntryRepository Entries = new();
+
+        /// <summary>
+        ///     Advances the refresh clock deterministically without sleeping.
+        /// </summary>
         public readonly ManualTimeProvider Clock = new();
+
+        /// <summary>
+        ///     Serves controlled subscription responses and records when each request occurred.
+        /// </summary>
         public readonly FakeListHandler Handler;
+
+        /// <summary>
+        ///     Captures warnings and recovery messages for refresh scheduling assertions.
+        /// </summary>
         public readonly LevelLogger Log = new();
+
+        /// <summary>
+        ///     Runs refresh passes against the in-memory data and controlled HTTP handler.
+        /// </summary>
         public readonly DnsFilterListExternalRefreshService Service;
 
+        /// <summary>
+        ///     Connects the injected HTTP responses, clock, and fake repositories to the refresh
+        ///     service.
+        /// </summary>
         public Harness()
         {
             Handler = new FakeListHandler(Clock);
@@ -105,6 +133,10 @@ public sealed class DnsFilterListRefreshScheduleTests
         }
     }
 
+    /// <summary>
+    ///     Checks that a list without an override is refreshed only after the default 24-hour
+    ///     interval.
+    /// </summary>
     [Fact]
     public async Task Pass_ForAListWithNoInterval_WaitsTwentyFourHours()
     {
@@ -121,6 +153,10 @@ public sealed class DnsFilterListRefreshScheduleTests
         Assert.Equal(1, harness.Handler.RequestCount);
     }
 
+    /// <summary>
+    ///     Checks that consecutive failures increase retry delays, retain the installed entries,
+    ///     and log just one warning.
+    /// </summary>
     [Fact]
     public async Task Pass_ForAFailingUrl_AttemptsAtGrowingGapsAndWarnsOnce()
     {
@@ -140,6 +176,10 @@ public sealed class DnsFilterListRefreshScheduleTests
         Assert.Null(list.LastFetchedAtUtc);
     }
 
+    /// <summary>
+    ///     Checks that recovery replaces the entries and resumes the usual interval with a single
+    ///     recovery message.
+    /// </summary>
     [Fact]
     public async Task Pass_AfterFailures_ARecoveryIsLoggedOnceAndTheNextFetchWaitsTheInterval()
     {
@@ -172,6 +212,9 @@ public sealed class DnsFilterListRefreshScheduleTests
         Assert.Equal(5, harness.Handler.RequestCount);
     }
 
+    /// <summary>
+    ///     Checks that a stored interval below the floor is treated as one hour and reported once.
+    /// </summary>
     [Fact]
     public async Task Pass_ForAStoredIntervalUnderAnHour_UsesOneHourAndLogsItOnce()
     {
@@ -197,6 +240,10 @@ public sealed class DnsFilterListRefreshScheduleTests
         Assert.Equal(1, harness.Log.Count(LogLevel.Information, "below the minimum"));
     }
 
+    /// <summary>
+    ///     Checks that an oversized declared body is rejected before reading bytes and preserves
+    ///     the existing entries and timestamp.
+    /// </summary>
     [Fact]
     public async Task Pass_ForADeclaredLengthOverTheCap_FailsWithoutReadingTheBody()
     {
@@ -215,6 +262,10 @@ public sealed class DnsFilterListRefreshScheduleTests
         Assert.Equal(1, harness.Log.Count(LogLevel.Warning));
     }
 
+    /// <summary>
+    ///     Stops reading a chunked response within one buffer of the size limit and
+    ///     keeps the installed entries.
+    /// </summary>
     [Fact]
     public async Task Pass_ForAChunkedBodyPastTheCap_StopsReadingAndKeepsTheEntries()
     {
@@ -236,6 +287,10 @@ public sealed class DnsFilterListRefreshScheduleTests
         );
     }
 
+    /// <summary>
+    ///     Checks that a subscription larger than one mebibyte can refresh to 40,000 entries and
+    ///     records the fetch time.
+    /// </summary>
     [Fact]
     public async Task Pass_ForAOneMebibyteList_ReplacesTheEntries()
     {
@@ -337,20 +392,46 @@ public sealed class DnsFilterListRefreshScheduleTests
         /// <summary>This property is how many octets readers have taken so far.</summary>
         public long OctetsServed => _position;
 
+        /// <summary>
+        ///     Reports that the generated payload can be read.
+        /// </summary>
         public override bool CanRead => true;
+
+        /// <summary>
+        ///     Reports a known-length body when configured to model one.
+        /// </summary>
         public override bool CanSeek => _seekable;
+
+        /// <summary>
+        ///     Reports that the fixture body cannot accept writes.
+        /// </summary>
         public override bool CanWrite => false;
+
+        /// <summary>
+        ///     Returns the payload length only for the known-length form.
+        /// </summary>
         public override long Length =>
             _seekable ? _length : throw new NotSupportedException("No length.");
+
+        /// <summary>
+        ///     Tracks how many generated bytes have been delivered to the reader.
+        /// </summary>
         public override long Position
         {
             get => _position;
             set => throw new NotSupportedException();
         }
 
+        /// <summary>
+        ///     Routes array reads through the same byte counter as span reads.
+        /// </summary>
         public override int Read(byte[] buffer, int offset, int count) =>
             Read(buffer.AsSpan(offset, count));
 
+        /// <summary>
+        ///     Generates up to the requested number of bytes and advances the counter without
+        ///     storing the entire body.
+        /// </summary>
         public override int Read(Span<byte> buffer)
         {
             int count = (int)Math.Min(buffer.Length, _length - _position);
@@ -360,18 +441,33 @@ public sealed class DnsFilterListRefreshScheduleTests
             return count;
         }
 
+        /// <summary>
+        ///     Uses the same generator for asynchronous reads by the refresh service.
+        /// </summary>
         public override ValueTask<int> ReadAsync(
             Memory<byte> buffer,
             CancellationToken stoppingToken = default
         ) => ValueTask.FromResult(Read(buffer.Span));
 
+        /// <summary>
+        ///     Completes a flush without doing work because the body has no writable buffer.
+        /// </summary>
         public override void Flush() { }
 
+        /// <summary>
+        ///     Rejects seeking because the fixture is consumed sequentially.
+        /// </summary>
         public override long Seek(long offset, SeekOrigin origin) =>
             throw new NotSupportedException();
 
+        /// <summary>
+        ///     Rejects size changes because the fixture's byte count is set at construction.
+        /// </summary>
         public override void SetLength(long value) => throw new NotSupportedException();
 
+        /// <summary>
+        ///     Rejects writes to the read-only response body.
+        /// </summary>
         public override void Write(byte[] buffer, int offset, int count) =>
             throw new NotSupportedException();
     }

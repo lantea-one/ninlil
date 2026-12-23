@@ -32,6 +32,10 @@ public class DnsEventsHubBroadcasterTests
     /// </summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(20);
 
+    /// <summary>
+    ///     Checks that a blocked SignalR send leaves event dispatch responsive and query logging
+    ///     intact.
+    /// </summary>
     [Fact]
     public async Task AViewerWhoseSendNeverCompletesDoesNotSlowTheDispatcherOrCostQueryLogEntries()
     {
@@ -52,6 +56,9 @@ public class DnsEventsHubBroadcasterTests
         Assert.Equal(0, harness.QueryLogQueue.DroppedCount);
     }
 
+    /// <summary>
+    ///     Checks that a responsive viewer receives the full query event stream in publish order.
+    /// </summary>
     [Fact]
     public async Task AHealthyViewerReceivesEveryQueryEventInOrder()
     {
@@ -74,6 +81,10 @@ public class DnsEventsHubBroadcasterTests
         );
     }
 
+    /// <summary>
+    ///     Checks that the broadcaster drops the oldest queued events and counts drops while a send is
+    ///     blocked.
+    /// </summary>
     [Fact]
     public async Task EventsBeyondTheBoundAreDroppedOldestFirstAndCountedWhileAViewerIsStuck()
     {
@@ -128,6 +139,9 @@ public class DnsEventsHubBroadcasterTests
         Assert.Equal(expected, viewer.DeliveredNames());
     }
 
+    /// <summary>
+    ///     Checks that shutdown completes when a pending send observes transport closure.
+    /// </summary>
     [Fact]
     public async Task StopAsync_WhenTheTransportClosesDuringASend_CompletesTheSenderLoop()
     {
@@ -159,6 +173,7 @@ public class DnsEventsHubBroadcasterTests
         }
     }
 
+    /// <summary>Checks that an event is sent to its designated permission group only.</summary>
     [Fact]
     public async Task AnEventIsSentOnlyToTheGroupOfItsPermission()
     {
@@ -203,6 +218,7 @@ public class DnsEventsHubBroadcasterTests
     {
         private readonly List<string> _warnings = [];
 
+        /// <summary>Exposes the captured warning messages for assertions.</summary>
         public List<string> Warnings
         {
             get
@@ -212,11 +228,16 @@ public class DnsEventsHubBroadcasterTests
             }
         }
 
+        /// <summary>
+        ///     Provides no scope because the fixture observes only warning messages.
+        /// </summary>
         public IDisposable BeginScope<TState>(TState state)
             where TState : notnull => null;
 
+        /// <summary>Accepts logging calls so warnings reach the capture method.</summary>
         public bool IsEnabled(LogLevel logLevel) => true;
 
+        /// <summary>Records formatted warnings for later assertions.</summary>
         public void Log<TState>(
             LogLevel logLevel,
             EventId eventId,
@@ -249,16 +270,25 @@ public class DnsEventsHubBroadcasterTests
             _hubContext = hubContext;
         }
 
+        /// <summary>Exposes the SignalR viewer in the query events permission group.</summary>
         public FakeViewer QueryViewer =>
             _hubContext.Fake.Viewer(DnsEventsHub.GroupName(DnsEventsHub.QueryEventsPermission));
 
+        /// <summary>Resolves the event publisher wired to the test dispatcher.</summary>
         public DnsServerEventPublisher Publisher =>
             _provider.GetRequiredService<DnsServerEventPublisher>();
 
+        /// <summary>Exposes the subscriber that observes completion of event dispatch.</summary>
         public CountingSubscriber Counter => _provider.GetRequiredService<CountingSubscriber>();
 
+        /// <summary>
+        ///     Exposes the query log queue so tests can check that events reach logging.
+        /// </summary>
         public DnsQueryLogQueue QueryLogQueue => _provider.GetRequiredService<DnsQueryLogQueue>();
 
+        /// <summary>
+        ///     Starts the isolated event dispatcher and broadcaster with query logging enabled.
+        /// </summary>
         public static async Task<Harness> StartAsync(int publisherCapacity)
         {
             IConfiguration configuration = new ConfigurationBuilder()
@@ -324,6 +354,9 @@ public class DnsEventsHubBroadcasterTests
             return harness;
         }
 
+        /// <summary>
+        ///     Creates a query-answered event for testing the delivery of a named question.
+        /// </summary>
         public static DnsQueryAnsweredEvent CreateAnsweredEvent(string queriedName) =>
             new(
                 DateTimeOffset.UtcNow,
@@ -335,6 +368,9 @@ public class DnsEventsHubBroadcasterTests
                 1
             );
 
+        /// <summary>
+        ///     Releases blocked sends, stops the started services and disposes the service provider.
+        /// </summary>
         public async ValueTask DisposeAsync()
         {
             // Release a stuck viewer first, so no send outlives the test.
@@ -357,6 +393,9 @@ public class DnsEventsHubBroadcasterTests
         private int _expected;
         private int _count;
 
+        /// <summary>
+        ///     Sets the target event count and returns a task that completes when it is reached.
+        /// </summary>
         public Task ExpectAsync(int expected)
         {
             _completion = new TaskCompletionSource(
@@ -367,6 +406,9 @@ public class DnsEventsHubBroadcasterTests
             return _completion.Task;
         }
 
+        /// <summary>
+        ///     Counts handled events and completes the test's wait at the expected count.
+        /// </summary>
         public ValueTask HandleAsync(
             DnsQueryAnsweredEvent domainEvent,
             CancellationToken stoppingToken
@@ -386,10 +428,19 @@ public class DnsEventsHubBroadcasterTests
     /// </summary>
     internal sealed class FakeHubContext : IHubContext<DnsEventsHub>
     {
+        /// <summary>
+        ///     Exposes the fake client collection so the test can inspect groups directly.
+        /// </summary>
         public FakeHubClients Fake { get; } = new();
 
+        /// <summary>
+        ///     Supplies the collection that the broadcaster uses for group delivery.
+        /// </summary>
         public IHubClients Clients => Fake;
 
+        /// <summary>
+        ///     Rejects group membership management because the fixture models clients only.
+        /// </summary>
         public IGroupManager Groups => throw new NotSupportedException();
     }
 
@@ -402,8 +453,12 @@ public class DnsEventsHubBroadcasterTests
     {
         private readonly Dictionary<string, FakeViewer> _viewers = [];
 
+        /// <summary>
+        ///     Rejects global broadcast because the fixture expects permission groups.
+        /// </summary>
         public IClientProxy All => throw new NotSupportedException();
 
+        /// <summary>Gets or creates a recording viewer for the supplied group.</summary>
         public FakeViewer Viewer(string groupName)
         {
             lock (_viewers)
@@ -415,6 +470,7 @@ public class DnsEventsHubBroadcasterTests
             }
         }
 
+        /// <summary>Unblocks the sends of every viewer created by the fixture.</summary>
         public void ReleaseAll()
         {
             lock (_viewers)
@@ -422,26 +478,50 @@ public class DnsEventsHubBroadcasterTests
                     viewer.Release();
         }
 
+        /// <summary>
+        ///     Rejects broadcast with exclusions because the fixture supports delivery to a single
+        ///     group.
+        /// </summary>
         public IClientProxy AllExcept(IReadOnlyList<string> excludedConnectionIds) =>
             throw new NotSupportedException();
 
+        /// <summary>
+        ///     Rejects connection-specific delivery because the fixture models group sends only.
+        /// </summary>
         public IClientProxy Client(string connectionId) => throw new NotSupportedException();
 
+        /// <summary>
+        ///     Rejects sends to a list of connection IDs because the fixture models group sends only.
+        /// </summary>
         public IClientProxy Clients(IReadOnlyList<string> connectionIds) =>
             throw new NotSupportedException();
 
+        /// <summary>Routes a permission group send to its recording viewer.</summary>
         public IClientProxy Group(string groupName) => Viewer(groupName);
 
+        /// <summary>
+        ///     Rejects group delivery with exclusions because the fixture models whole groups.
+        /// </summary>
         public IClientProxy GroupExcept(
             string groupName,
             IReadOnlyList<string> excludedConnectionIds
         ) => throw new NotSupportedException();
 
+        /// <summary>
+        ///     Rejects delivery to multiple groups in one call because the fixture expects one
+        ///     permission group.
+        /// </summary>
         public IClientProxy Groups(IReadOnlyList<string> groupNames) =>
             throw new NotSupportedException();
 
+        /// <summary>
+        ///     Rejects user-specific delivery because the fixture models group sends only.
+        /// </summary>
         public IClientProxy User(string userId) => throw new NotSupportedException();
 
+        /// <summary>
+        ///     Rejects delivery to multiple user IDs because the fixture models group sends only.
+        /// </summary>
         public IClientProxy Users(IReadOnlyList<string> userIds) =>
             throw new NotSupportedException();
     }
@@ -464,8 +544,15 @@ public class DnsEventsHubBroadcasterTests
             TaskCreationOptions.RunContinuationsAsynchronously
         );
 
+        /// <summary>
+        ///     Completes when the first send enters the fake viewer, even if delivery is blocked.
+        /// </summary>
         public Task FirstSendEntered => _firstEntered.Task;
 
+        /// <summary>
+        ///     Prevents sends from completing until release or cancellation, with optional transport
+        ///     failure on cancel.
+        /// </summary>
         public void Block(bool transportClosesOnCancellation = false)
         {
             lock (_gate)
@@ -477,12 +564,14 @@ public class DnsEventsHubBroadcasterTests
             }
         }
 
+        /// <summary>Lets blocked sends complete and be recorded.</summary>
         public void Release()
         {
             lock (_gate)
                 _release?.TrySetResult();
         }
 
+        /// <summary>Completes after the indicated number of sends have been recorded.</summary>
         public Task WaitForDeliveredAsync(int count)
         {
             lock (_gate)
@@ -498,18 +587,25 @@ public class DnsEventsHubBroadcasterTests
             }
         }
 
+        /// <summary>
+        ///     Returns delivered query names in the order the fixture recorded them.
+        /// </summary>
         public List<string> DeliveredNames()
         {
             lock (_gate)
                 return _delivered.Select(item => item.Name).ToList();
         }
 
+        /// <summary>Returns delivered SignalR method names in delivery order.</summary>
         public List<string> DeliveredMethods()
         {
             lock (_gate)
                 return _delivered.Select(item => item.Method).ToList();
         }
 
+        /// <summary>
+        ///     Records the send or waits for release while simulating a blocked transport.
+        /// </summary>
         public async Task SendCoreAsync(
             string method,
             object[] args,

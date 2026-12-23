@@ -18,8 +18,14 @@ public class TwoFactorCodeAttemptLimiterTests
     {
         private DateTimeOffset _now = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
 
+        /// <summary>
+        ///     Returns the controllable UTC instant used to evaluate the retry window.
+        /// </summary>
         public override DateTimeOffset GetUtcNow() => _now;
 
+        /// <summary>
+        ///     Moves the clock forward deterministically to test budget expiration.
+        /// </summary>
         public void Advance(TimeSpan by) => _now += by;
     }
 
@@ -29,6 +35,10 @@ public class TwoFactorCodeAttemptLimiterTests
             limiter.RecordFailure(userId);
     }
 
+    /// <summary>
+    ///     Checks that five recorded failures leave the next attempt blocked with a positive retry
+    ///     delay.
+    /// </summary>
     [Fact]
     public void TheSixthAttemptAfterFiveFailuresIsBlockedWithAPositiveWait()
     {
@@ -44,6 +54,9 @@ public class TwoFactorCodeAttemptLimiterTests
         Assert.True(retryAfter <= TwoFactorCodeAttemptLimiter.Window);
     }
 
+    /// <summary>
+    ///     Checks that an exhausted budget resets after the configured window elapses.
+    /// </summary>
     [Fact]
     public void TheUserIsUnblockedOnceTheWindowRollsOver()
     {
@@ -64,6 +77,9 @@ public class TwoFactorCodeAttemptLimiterTests
         Assert.False(limiter.IsBlocked(userId, out _));
     }
 
+    /// <summary>
+    ///     Checks that a successful attempt clears the user's accumulated failures.
+    /// </summary>
     [Fact]
     public void ASuccessClearsTheFailureCount()
     {
@@ -77,6 +93,9 @@ public class TwoFactorCodeAttemptLimiterTests
         Assert.False(limiter.IsBlocked(userId, out _));
     }
 
+    /// <summary>
+    ///     Checks that exhausting one user's attempts does not block another account.
+    /// </summary>
     [Fact]
     public void UsersHaveIndependentBudgets()
     {

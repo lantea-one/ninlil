@@ -88,33 +88,22 @@ public class TsigBindInteropTests(TsigServiceTestFixture fixture)
         private readonly UdpClient _udp;
         private readonly CancellationTokenSource _cts = new(TimeSpan.FromSeconds(60));
 
+        /// <summary>
+        ///     Starts a loopback interop responder on TCP and UDP using the same assigned port number.
+        /// </summary>
         public Responder(TsigServiceTestFixture fixture)
         {
             _fixture = fixture;
 
-            while (true)
-            {
-                TcpListener tcp = new(IPAddress.Loopback, 0);
-                tcp.Start();
-                int candidate = ((IPEndPoint)tcp.LocalEndpoint).Port;
-
-                try
-                {
-                    _udp = new UdpClient(new IPEndPoint(IPAddress.Loopback, candidate));
-                    _tcp = tcp;
-                    Port = candidate;
-                    break;
-                }
-                catch (SocketException)
-                {
-                    tcp.Stop();
-                }
-            }
+            (_tcp, _udp, Port) = LoopbackPorts.BindPair();
 
             _ = Task.Run(UdpLoopAsync);
             _ = Task.Run(TcpLoopAsync);
         }
 
+        /// <summary>
+        ///     Reports the shared port passed to the external interoperability clients.
+        /// </summary>
         public int Port { get; }
 
         private async Task UdpLoopAsync()
@@ -304,6 +293,7 @@ public class TsigBindInteropTests(TsigServiceTestFixture fixture)
             return [m1, m2, m3, m4];
         }
 
+        /// <summary>Cancels the receive loops and disposes their sockets.</summary>
         public void Dispose()
         {
             _cts.Cancel();
@@ -356,6 +346,7 @@ public class TsigBindInteropTests(TsigServiceTestFixture fixture)
         return (process.ExitCode, await output + await error);
     }
 
+    /// <summary>Confirms that dig accepts the signed SOA answer to its signed request.</summary>
     [Fact]
     public async Task Dig_SoaQuerySignedByBind_GetsASignedAnswerBindAccepts()
     {
@@ -391,6 +382,10 @@ public class TsigBindInteropTests(TsigServiceTestFixture fixture)
         Assert.Contains("ns1.interop.example.", output);
     }
 
+    /// <summary>
+    ///     Confirms that dig reads every AXFR record across four messages with one unsigned
+    ///     intermediate.
+    /// </summary>
     [Fact]
     public async Task Dig_AxfrOverFourMessagesWithOneUnsigned_PrintsEveryRecordAndNoError()
     {
@@ -424,6 +419,9 @@ public class TsigBindInteropTests(TsigServiceTestFixture fixture)
         Assert.DoesNotContain("TSIG error", output, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    ///     Confirms that nsupdate accepts the signed successful reply and reports success.
+    /// </summary>
     [Fact]
     public async Task Nsupdate_SignedUpdate_GetsASignedNoErrorReplyAndExitsZero()
     {
@@ -442,6 +440,9 @@ public class TsigBindInteropTests(TsigServiceTestFixture fixture)
         Assert.True(exitCode == 0, $"nsupdate exited {exitCode}: {output}");
     }
 
+    /// <summary>
+    ///     Confirms that dig reports NOTAUTH for a query signed with the wrong key secret.
+    /// </summary>
     [Fact]
     public async Task Dig_WithAWrongSecret_GetsNotAuth()
     {

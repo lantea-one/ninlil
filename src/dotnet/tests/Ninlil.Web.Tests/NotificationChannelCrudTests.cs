@@ -85,6 +85,10 @@ public class NotificationChannelCrudTests(NinlilDnsWebApplicationFactory factory
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Exercises the webhook channel lifecycle and checks stored metadata and the REST response
+    ///     at each write.
+    /// </summary>
     [Fact]
     public async Task WebhookLifecycle_CreateListGetReplacePatchAndDelete_WorksEndToEnd()
     {
@@ -230,6 +234,10 @@ public class NotificationChannelCrudTests(NinlilDnsWebApplicationFactory factory
         Assert.Equal(HttpStatusCode.NotFound, afterDeleteResponse.StatusCode);
     }
 
+    /// <summary>
+    ///     Keeps both secret fields absent when neither webhook authentication nor signing is
+    ///     enabled.
+    /// </summary>
     [Fact]
     public async Task Create_WithNoAuthAndNoHmacSigning_NeverRevealsEitherSecretField()
     {
@@ -257,6 +265,9 @@ public class NotificationChannelCrudTests(NinlilDnsWebApplicationFactory factory
         await client.DeleteAsync($"/api/notification-channels/{created.Channel.Id}");
     }
 
+    /// <summary>
+    ///     Refuses channel creation when an event name is outside the event catalog.
+    /// </summary>
     [Fact]
     public async Task Create_WithAnUnknownEventTypeName_ReturnsBadRequest()
     {
@@ -283,6 +294,10 @@ public class NotificationChannelCrudTests(NinlilDnsWebApplicationFactory factory
     public static TheoryData<string> UndeliverableEventTypeNames =>
         ["DnsQueryAnswered", "DnsQueryReceived", "UserAccountChanged"];
 
+    /// <summary>
+    ///     Lists deliverable event names when the caller selects a registered event unavailable for
+    ///     delivery.
+    /// </summary>
     [Theory]
     [MemberData(nameof(UndeliverableEventTypeNames))]
     public async Task Create_WithARegisteredButUndeliverableEventTypeName_ReturnsBadRequestListingTheAcceptedNames(
@@ -309,6 +324,10 @@ public class NotificationChannelCrudTests(NinlilDnsWebApplicationFactory factory
         Assert.Contains("TrustAnchorRollover", body);
     }
 
+    /// <summary>
+    ///     Rejects invalid delivery events on replace and patch and verifies the live channel
+    ///     remains unchanged.
+    /// </summary>
     [Theory]
     [MemberData(nameof(UndeliverableEventTypeNames))]
     public async Task ReplaceAndPatch_WithAnUndeliverableEventTypeName_ReturnBadRequestAndKeepTheChannel(
@@ -368,6 +387,9 @@ public class NotificationChannelCrudTests(NinlilDnsWebApplicationFactory factory
         }
     }
 
+    /// <summary>
+    ///     Allows channel creation with the complete list of event names supported for delivery.
+    /// </summary>
     [Fact]
     public async Task Create_WithEveryDeliverableEventTypeName_ReturnsCreated()
     {
@@ -401,6 +423,7 @@ public class NotificationChannelCrudTests(NinlilDnsWebApplicationFactory factory
         await client.DeleteAsync($"/api/notification-channels/{created.Channel.Id}");
     }
 
+    /// <summary>Limits webhook targets to HTTP or HTTPS URLs.</summary>
     [Fact]
     public async Task Create_WithANonHttpTargetUrl_ReturnsBadRequest()
     {
@@ -420,6 +443,7 @@ public class NotificationChannelCrudTests(NinlilDnsWebApplicationFactory factory
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Requires a bearer token when that authentication mode is selected.</summary>
     [Fact]
     public async Task Create_WithBearerAuthModeAndNoBearerToken_ReturnsBadRequest()
     {
@@ -440,6 +464,7 @@ public class NotificationChannelCrudTests(NinlilDnsWebApplicationFactory factory
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Requires authentication before enumerating notification channels.</summary>
     [Fact]
     public async Task List_WithoutAToken_ReturnsUnauthorized()
     {
@@ -450,6 +475,10 @@ public class NotificationChannelCrudTests(NinlilDnsWebApplicationFactory factory
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Retrieves persisted delivery attempts for the selected channel and checks the page
+    ///     ordering.
+    /// </summary>
     [Fact]
     public async Task ListDeliveries_ForAnExistingChannel_ReturnsItsPersistedHistory()
     {
@@ -558,6 +587,7 @@ public class NotificationChannelCrudTests(NinlilDnsWebApplicationFactory factory
         Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
     }
 
+    /// <summary>Reports a missing channel before providing delivery history.</summary>
     [Fact]
     public async Task ListDeliveries_ForAMissingChannel_ReturnsNotFound()
     {
@@ -570,6 +600,7 @@ public class NotificationChannelCrudTests(NinlilDnsWebApplicationFactory factory
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    /// <summary>Requires authentication before returning delivery history.</summary>
     [Fact]
     public async Task ListDeliveries_WithoutAToken_ReturnsUnauthorized()
     {

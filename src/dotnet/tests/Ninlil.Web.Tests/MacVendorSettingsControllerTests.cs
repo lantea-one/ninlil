@@ -59,6 +59,10 @@ public class MacVendorSettingsControllerTests(NinlilDnsWebApplicationFactory fac
             ),
         };
 
+    /// <summary>
+    ///     Reports the loaded embedded registry, its status and the disabled automatic refresh
+    ///     setting.
+    /// </summary>
     [Fact]
     public async Task Get_ReportsTheSettingsAndTheLoadedEmbeddedSnapshot()
     {
@@ -89,6 +93,10 @@ public class MacVendorSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         );
     }
 
+    /// <summary>
+    ///     Persists the refresh values accepted by the settings endpoint in the active runtime
+    ///     file.
+    /// </summary>
     [Fact]
     public async Task Patch_WritesEveryAcceptedFieldToTheRuntimeConfigurationFile()
     {
@@ -115,6 +123,7 @@ public class MacVendorSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         );
     }
 
+    /// <summary>Rejects a refresh setting that violates the configuration constraints.</summary>
     [Theory]
     [InlineData("refreshInterval", "01:00:00")] // under the one-day minimum
     [InlineData("refreshInterval", "soon")]
@@ -131,6 +140,7 @@ public class MacVendorSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Requires the refresh enable flag to be a JSON Boolean.</summary>
     [Fact]
     public async Task Patch_RejectsANonBooleanEnableFlag()
     {
@@ -143,6 +153,9 @@ public class MacVendorSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Reports provider failure without dropping the vendor data already available for lookups.
+    /// </summary>
     [Fact]
     public async Task Refresh_AgainstUnreachableRegistries_ReportsFailureAndKeepsTheLoadedData()
     {
@@ -167,6 +180,9 @@ public class MacVendorSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(before.Status.TotalEntryCount, status.TotalEntryCount);
     }
 
+    /// <summary>
+    ///     Requires authentication for both settings reads and explicit refresh requests.
+    /// </summary>
     [Fact]
     public async Task Endpoints_WithoutAToken_ReturnUnauthorized()
     {

@@ -13,6 +13,10 @@ namespace Ninlil.Dns.Server.Authoritative.Tests.CloudSync;
 /// </summary>
 public sealed class CloudCredentialProtectorTests
 {
+    /// <summary>
+    ///     Recovers each named credential field by unprotecting a payload with its originating key
+    ///     ring.
+    /// </summary>
     [Fact]
     public void ProtectThenUnprotectRecoversTheOriginalCredentialFields()
     {
@@ -32,6 +36,7 @@ public sealed class CloudCredentialProtectorTests
         Assert.Equal(credentials["AccessKeyId"], decrypted["AccessKeyId"]);
     }
 
+    /// <summary>Keeps cleartext secret values out of the persisted protected payload.</summary>
     [Fact]
     public void EncryptedPayloadIsNotThePlaintextItself()
     {
@@ -45,6 +50,9 @@ public sealed class CloudCredentialProtectorTests
         Assert.DoesNotContain("super-secret", encrypted);
     }
 
+    /// <summary>
+    ///     Checks that credentials remain isolated between independent protection providers.
+    /// </summary>
     [Fact]
     public void TwoIndependentProviderInstancesCannotDecryptEachOthersPayloads()
     {

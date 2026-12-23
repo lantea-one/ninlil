@@ -21,6 +21,10 @@ public sealed class FramedDnsStreamSessionBatchTests
 {
     private static readonly TimeSpan SafetyTimeout = TimeSpan.FromSeconds(30);
 
+    /// <summary>
+    ///     Fifty replies retain exact framing and queue order while batching reduces the number of
+    ///     transport writes.
+    /// </summary>
     [Fact]
     public async Task FiftyRepliesQueuedInGroups_ArriveAsFiftyCorrectFramesInQueueOrder_WithFewerWrites()
     {
@@ -73,6 +77,9 @@ public sealed class FramedDnsStreamSessionBatchTests
         Assert.Equal(expected.Sum(reply => 2 + reply.Length), harness.Stream.WriteSizes.Sum());
     }
 
+    /// <summary>
+    ///     Frames that can fit in a capped batch never produce a larger combined write.
+    /// </summary>
     [Fact]
     public async Task ABatch_NeverExceedsTheCap_ExceptForOneFrameThatIsLargerOnItsOwn()
     {
@@ -110,6 +117,9 @@ public sealed class FramedDnsStreamSessionBatchTests
         Assert.Equal([20_002, 60_006, 60_006, 20_002], harness.Stream.WriteSizes);
     }
 
+    /// <summary>
+    ///     One frame larger than the batching budget is still sent intact in a single write.
+    /// </summary>
     [Fact]
     public async Task AFrameLargerThanTheCapAlone_IsWrittenWhole()
     {
@@ -124,6 +134,10 @@ public sealed class FramedDnsStreamSessionBatchTests
         Assert.Equal([65_537], harness.Stream.WriteSizes);
     }
 
+    /// <summary>
+    ///     A batch waiting behind a stalled write shares the write deadline, then releases all
+    ///     in-flight slots on cancellation.
+    /// </summary>
     [Fact]
     public async Task ABatchQueuedBehindAStalledPeer_MissesTheDeadlineOnce_AndFreesEverySlot()
     {
@@ -170,6 +184,9 @@ public sealed class FramedDnsStreamSessionBatchTests
     /// </summary>
     private sealed record ReceivedQuery(DnsResponseSenderAsync Responder)
     {
+        /// <summary>
+        ///     Queues the provided reply bytes by invoking the admitted query's response hook.
+        /// </summary>
         public ValueTask Respond(byte[] responseBytes) => Responder(responseBytes, default);
     }
 
@@ -188,6 +205,9 @@ public sealed class FramedDnsStreamSessionBatchTests
         private bool _stall;
         private int _flushCount;
 
+        /// <summary>
+        ///     Returns a snapshot of transport write lengths so the test can inspect batching.
+        /// </summary>
         public IReadOnlyList<int> WriteSizes
         {
             get
@@ -197,6 +217,9 @@ public sealed class FramedDnsStreamSessionBatchTests
             }
         }
 
+        /// <summary>
+        ///     Counts the flush operations issued by the framing session.
+        /// </summary>
         public int FlushCount => Volatile.Read(ref _flushCount);
 
         /// <summary>
@@ -238,6 +261,10 @@ public sealed class FramedDnsStreamSessionBatchTests
                 _stall = true;
         }
 
+        /// <summary>
+        ///     Records the buffer size and writes it to the loopback stream, subject to the
+        ///     fixture's gates.
+        /// </summary>
         public override async ValueTask WriteAsync(
             ReadOnlyMemory<byte> buffer,
             CancellationToken cancellationToken = default
@@ -268,41 +295,78 @@ public sealed class FramedDnsStreamSessionBatchTests
             await inner.WriteAsync(buffer, cancellationToken);
         }
 
+        /// <summary>
+        ///     Counts and forwards asynchronous flushes to the loopback stream.
+        /// </summary>
         public override async Task FlushAsync(CancellationToken cancellationToken)
         {
             Interlocked.Increment(ref _flushCount);
             await inner.FlushAsync(cancellationToken);
         }
 
+        /// <summary>
+        ///     Forwards frame reads to the network stream.
+        /// </summary>
         public override ValueTask<int> ReadAsync(
             Memory<byte> buffer,
             CancellationToken cancellationToken = default
         ) => inner.ReadAsync(buffer, cancellationToken);
 
+        /// <summary>
+        ///     Advertises reading since the session can receive frames through the wrapper.
+        /// </summary>
         public override bool CanRead => true;
 
+        /// <summary>
+        ///     Advertises a sequential transport without seek support.
+        /// </summary>
         public override bool CanSeek => false;
 
+        /// <summary>
+        ///     Advertises writing since the session can send frames through the wrapper.
+        /// </summary>
         public override bool CanWrite => true;
 
+        /// <summary>
+        ///     Throws instead of reporting a file-style size for a network stream.
+        /// </summary>
         public override long Length => throw new NotSupportedException();
 
+        /// <summary>
+        ///     Throws on position access because a live connection has no seek offset.
+        /// </summary>
         public override long Position
         {
             get => throw new NotSupportedException();
             set => throw new NotSupportedException();
         }
 
+        /// <summary>
+        ///     Rejects synchronous flush so the fixture measures the session's asynchronous path.
+        /// </summary>
         public override void Flush() => throw new NotSupportedException();
 
+        /// <summary>
+        ///     Rejects synchronous reading so unexpected blocking operations surface in the
+        ///     fixture.
+        /// </summary>
         public override int Read(byte[] buffer, int offset, int count) =>
             throw new NotSupportedException();
 
+        /// <summary>
+        ///     Rejects seeking on the sequential transport.
+        /// </summary>
         public override long Seek(long offset, SeekOrigin origin) =>
             throw new NotSupportedException();
 
+        /// <summary>
+        ///     Rejects resizing a live connection.
+        /// </summary>
         public override void SetLength(long value) => throw new NotSupportedException();
 
+        /// <summary>
+        ///     Rejects synchronous writing so the suite exercises asynchronous batching.
+        /// </summary>
         public override void Write(byte[] buffer, int offset, int count) =>
             throw new NotSupportedException();
     }
@@ -318,14 +382,30 @@ public sealed class FramedDnsStreamSessionBatchTests
         private Socket _serverSocket;
         private NetworkStream _clientStream;
 
+        /// <summary>
+        ///     The client socket used to send and read DNS frames across the loopback connection.
+        /// </summary>
         public TcpClient Client { get; private set; }
 
+        /// <summary>
+        ///     The wrapped server stream that measures writes and flushes.
+        /// </summary>
         public CountingStream Stream { get; private set; }
 
+        /// <summary>
+        ///     The server session whose lifetime, budget and in-flight queries the tests inspect.
+        /// </summary>
         public FramedDnsStreamSession Session { get; private set; }
 
+        /// <summary>
+        ///     The task that tracks the server session through connection shutdown.
+        /// </summary>
         public Task RunTask { get; private set; }
 
+        /// <summary>
+        ///     Creates loopback peers and runs the server over an instrumented stream with the
+        ///     specified timeout.
+        /// </summary>
         public static async Task<Harness> StartAsync(TimeSpan idleTimeout)
         {
             Harness harness = new();
@@ -432,6 +512,10 @@ public sealed class FramedDnsStreamSessionBatchTests
             }
         }
 
+        /// <summary>
+        ///     Aborts the session and finishes its background processing before releasing the
+        ///     connection.
+        /// </summary>
         public async ValueTask DisposeAsync()
         {
             Session.Abort();

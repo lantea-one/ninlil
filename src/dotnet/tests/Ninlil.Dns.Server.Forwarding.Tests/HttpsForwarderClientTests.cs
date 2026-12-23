@@ -27,6 +27,10 @@ public class HttpsForwarderClientTests
         /// </summary>
         public DnsMessage LastQuery { get; private set; }
 
+        /// <summary>
+        ///     Parses and records the outbound DNS message, then supplies the synthetic HTTPS
+        ///     response.
+        /// </summary>
         protected override async Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request,
             CancellationToken stoppingToken
@@ -81,6 +85,10 @@ public class HttpsForwarderClientTests
         return reply;
     }
 
+    /// <summary>
+    ///     Checks that the HTTP exchange uses DNS ID zero and translates back to the caller's
+    ///     transaction ID without modifying the caller's query.
+    /// </summary>
     [Fact]
     public async Task ForwardAsync_Always_SendsMessageIdZeroAndRestoresTheClientsIdOnTheReply()
     {
@@ -95,6 +103,9 @@ public class HttpsForwarderClientTests
         Assert.Equal(0x1234, reply.Id);
     }
 
+    /// <summary>
+    ///     Checks that a DoH response with mismatched question data is rejected.
+    /// </summary>
     [Fact]
     public async Task ForwardAsync_ForAReplyToAnotherQuestion_Throws()
     {
@@ -112,6 +123,9 @@ public class HttpsForwarderClientTests
         );
     }
 
+    /// <summary>
+    ///     Checks that matching a DoH question ignores differences in DNS name letter casing.
+    /// </summary>
     [Fact]
     public async Task ForwardAsync_ForAReplyWithTheQuestionInAnotherCase_Succeeds()
     {

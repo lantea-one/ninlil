@@ -24,6 +24,10 @@ namespace Ninlil.Web.Tests;
 [Collection(WebTestCollection.Name)]
 public class RewriteCnameChaseEndToEndTests(NinlilDnsWebApplicationFactory factory)
 {
+    /// <summary>
+    ///     A client DNS request receives the configured CNAME together with an address found by
+    ///     following the target.
+    /// </summary>
     [Fact]
     public async Task ACnameRewrite_AnswersTheCnameAndTheTargetsAddress()
     {

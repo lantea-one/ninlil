@@ -24,8 +24,15 @@ public sealed class RecursiveInsecureDomainsTests
 {
     private const DnsResourceRecordTypeEnum A = DnsResourceRecordTypeEnum.A;
 
+    /// <summary>
+    ///     Builds a DNSSEC-validating resolver over a scripted split-horizon hierarchy with replaceable
+    ///     options.
+    /// </summary>
     private sealed class Environment
     {
+        /// <summary>
+        ///     Connects the resolver, policy and caches to the same options monitor.
+        /// </summary>
         public Environment()
         {
             Clock = new ManualTimeProvider(DateTimeOffset.UtcNow);
@@ -44,13 +51,32 @@ public sealed class RecursiveInsecureDomainsTests
             Resolver = new RecursiveQueryResolver(Engine, Validator, Monitor);
         }
 
+        /// <summary>Provides the fixed clock used by validation and both caches.</summary>
         public ManualTimeProvider Clock { get; }
+
+        /// <summary>
+        ///     Supplies signed public records and private referrals to the fake engine.
+        /// </summary>
         public SignedHierarchy Hierarchy { get; }
+
+        /// <summary>Exposes the current recursion and insecure-domain settings.</summary>
         public RecursiveServerOptions Options { get; private set; }
+
+        /// <summary>Lets tests replace recursion options during a resolver's lifetime.</summary>
         public SwappableOptionsMonitor<RecursiveServerOptions> Monitor { get; }
+
+        /// <summary>Caches iterative answers and delegation information for the fixture.</summary>
         public RecursiveCache Cache { get; }
+
+        /// <summary>Walks DNS referrals through the scripted upstream.</summary>
         public IterativeResolutionEngine Engine { get; }
+
+        /// <summary>
+        ///     Checks answers using the configured trust anchors and insecure-domain policy.
+        /// </summary>
         public DnssecValidator Validator { get; }
+
+        /// <summary>Exposes the recursive entry point exercised by each query.</summary>
         public RecursiveQueryResolver Resolver { get; }
 
         private RecursiveServerOptions CreateOptions()
@@ -73,6 +99,9 @@ public sealed class RecursiveInsecureDomainsTests
             Monitor.CurrentValue = Options;
         }
 
+        /// <summary>
+        ///     Sends an A query that requests DNSSEC records and returns the resolver's response.
+        /// </summary>
         public async Task<DnsMessage> AskAsync(string name)
         {
             DnsMessage request = new()
@@ -97,6 +126,9 @@ public sealed class RecursiveInsecureDomainsTests
         }
     }
 
+    /// <summary>
+    ///     Checks that a private built-in exemption can be answered without setting AD.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_APrivateNameOnTheDefaultList_IsServedWithoutAd()
     {
@@ -109,6 +141,9 @@ public sealed class RecursiveInsecureDomainsTests
         Assert.False(response.AuthenticData);
     }
 
+    /// <summary>
+    ///     Checks that a private name outside the configured exemptions fails public DNSSEC validation.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_APrivateNameOffTheList_IsServFail()
     {
@@ -119,6 +154,9 @@ public sealed class RecursiveInsecureDomainsTests
         Assert.Equal(DnsResponseCodeEnum.ServerFailure, response.ResponseCode);
     }
 
+    /// <summary>
+    ///     Checks that adding an exemption at runtime allows the private answer without setting AD.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_AnEntryAddedToTheList_ServesTheNameWithoutAd()
     {
@@ -135,6 +173,9 @@ public sealed class RecursiveInsecureDomainsTests
         Assert.False(response.AuthenticData);
     }
 
+    /// <summary>
+    ///     Checks that removing an exemption restores validation failure for the private name.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_AnEntryRemovedFromTheList_MakesTheNameBogusAgain()
     {
@@ -152,6 +193,9 @@ public sealed class RecursiveInsecureDomainsTests
         );
     }
 
+    /// <summary>
+    ///     Checks that normal public signatures still validate with private exemptions enabled.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_APublicSignedName_IsStillSecure()
     {
@@ -163,6 +207,9 @@ public sealed class RecursiveInsecureDomainsTests
         Assert.True(response.AuthenticData);
     }
 
+    /// <summary>
+    ///     Checks that an unsigned version of the public answer still fails validation.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_AStrippedSignatureOnAPublicSignedName_IsStillServFail()
     {
@@ -185,6 +232,9 @@ public sealed class RecursiveInsecureDomainsTests
         Assert.Equal(DnsResponseCodeEnum.ServerFailure, response.ResponseCode);
     }
 
+    /// <summary>
+    ///     Checks that a public alias is authenticated even when its target is exempt.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_ACnameFromAPublicNameIntoAListedDomain_IsStillValidated()
     {

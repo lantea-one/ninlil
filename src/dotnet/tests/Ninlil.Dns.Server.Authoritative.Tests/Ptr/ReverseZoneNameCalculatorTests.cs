@@ -13,6 +13,10 @@ namespace Ninlil.Dns.Server.Authoritative.Tests.Ptr;
 /// </summary>
 public sealed class ReverseZoneNameCalculatorTests
 {
+    /// <summary>
+    ///     Uses the IPv4 /24 network for the reverse zone and includes the remaining octet in the
+    ///     PTR owner.
+    /// </summary>
     [Fact]
     public void ComputeForAnIpv4AddressReturnsTheEnclosingSlash24ZoneAndOwnerName()
     {
@@ -24,6 +28,9 @@ public sealed class ReverseZoneNameCalculatorTests
         Assert.Equal("5.2.0.192.in-addr.arpa", ownerName);
     }
 
+    /// <summary>
+    ///     Uses the first sixty-four IPv6 bits for the zone suffix and every nibble for the owner.
+    /// </summary>
     [Fact]
     public void ComputeForAnIpv6AddressReturnsTheEnclosingSlash64ZoneAndOwnerName()
     {
@@ -38,6 +45,7 @@ public sealed class ReverseZoneNameCalculatorTests
         );
     }
 
+    /// <summary>Maps two hosts in one IPv6 subnet to the same enclosing reverse zone.</summary>
     [Fact]
     public void ComputeForTwoAddressesInTheSameSlash64ReturnsTheSameZoneName()
     {
@@ -49,6 +57,7 @@ public sealed class ReverseZoneNameCalculatorTests
         Assert.Equal(zoneNameA, zoneNameB);
     }
 
+    /// <summary>Keeps distinct IPv4 /24 networks in separate reverse zones.</summary>
     [Fact]
     public void ComputeForTwoAddressesInDifferentSlash24sReturnsDifferentZoneNames()
     {
@@ -58,6 +67,7 @@ public sealed class ReverseZoneNameCalculatorTests
         Assert.NotEqual(zoneNameA, zoneNameB);
     }
 
+    /// <summary>Omits classless delegation metadata for an ordinary /24 reverse zone.</summary>
     [Fact]
     public void ComputeAtASlash24PrefixHasNoDelegationGlue()
     {
@@ -128,6 +138,9 @@ public sealed class ReverseZoneNameCalculatorTests
         Assert.Equal("37.2.0.192.in-addr.arpa", computation.DelegationParentOwnerName);
     }
 
+    /// <summary>
+    ///     Leaves classless IPv4 delegation metadata unset when deriving an IPv6 reverse zone.
+    /// </summary>
     [Fact]
     public void ComputeForAnIpv6AddressAtACustomPrefixNeverReturnsDelegationGlue()
     {
@@ -140,6 +153,9 @@ public sealed class ReverseZoneNameCalculatorTests
         Assert.Null(computation.DelegationParentOwnerName);
     }
 
+    /// <summary>
+    ///     Uses the configured IPv6 prefix width instead of the default /64 boundary.
+    /// </summary>
     [Fact]
     public void ComputeForAnIpv6AddressAtACustomPrefixUsesThatPrefix()
     {
@@ -152,6 +168,9 @@ public sealed class ReverseZoneNameCalculatorTests
         Assert.Equal("0.0.0.0.8.b.d.0.1.0.0.2.ip6.arpa", zoneName);
     }
 
+    /// <summary>
+    ///     Recovers the parent zone and owner from the classless delegation owner format.
+    /// </summary>
     [Theory]
     [InlineData("5.0/25.2.0.192.in-addr.arpa", "2.0.192.in-addr.arpa", "5.2.0.192.in-addr.arpa")]
     [InlineData("37.32/28.2.0.192.in-addr.arpa", "2.0.192.in-addr.arpa", "37.2.0.192.in-addr.arpa")]
@@ -172,6 +191,7 @@ public sealed class ReverseZoneNameCalculatorTests
         Assert.Equal(expectedParentOwnerName, parentOwnerName);
     }
 
+    /// <summary>Leaves both outputs absent when the owner has no classless range label.</summary>
     [Theory]
     [InlineData("5.2.0.192.in-addr.arpa")]
     [InlineData("1.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.8.b.d.0.1.0.0.2.ip6.arpa")]

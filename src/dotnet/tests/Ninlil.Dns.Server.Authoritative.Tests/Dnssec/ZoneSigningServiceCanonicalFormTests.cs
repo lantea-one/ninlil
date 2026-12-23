@@ -40,6 +40,9 @@ public sealed class ZoneSigningServiceCanonicalFormTests : IAsyncLifetime
     private IHost _host;
     private Guid _zoneId;
 
+    /// <summary>
+    ///     Builds and seeds the signed zone fixture for interoperability verification.
+    /// </summary>
     public async Task InitializeAsync()
     {
         HostApplicationBuilder builder = Host.CreateApplicationBuilder();
@@ -140,6 +143,7 @@ public sealed class ZoneSigningServiceCanonicalFormTests : IAsyncLifetime
         );
     }
 
+    /// <summary>Stops the signed zone host and releases its database.</summary>
     public async Task DisposeAsync()
     {
         await _host.StopAsync();
@@ -148,6 +152,10 @@ public sealed class ZoneSigningServiceCanonicalFormTests : IAsyncLifetime
         TemporaryFiles.DeleteSqliteDatabase(_databasePath);
     }
 
+    /// <summary>
+    ///     Verifies stored denial and address signatures when owner and embedded DNS names use
+    ///     mixed case.
+    /// </summary>
     [Fact]
     public async Task ASignedZoneWithMixedCaseNamesHasEveryNsecAndAddressRrsetVerifying()
     {
@@ -191,6 +199,9 @@ public sealed class ZoneSigningServiceCanonicalFormTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Verifies that a synthesized owner still validates the wildcard RRset's signature.
+    /// </summary>
     [Fact]
     public async Task AWildcardRecordOfASignedZoneVerifiesWhenPresentedAsAnExpansion()
     {

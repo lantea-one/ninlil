@@ -21,6 +21,10 @@ public sealed class DigitalOceanDnsProviderTests : IAsyncLifetime
     private HttpClient _httpClient;
     private readonly List<object> _createRequests = [];
 
+    /// <summary>
+    ///     Starts a fake domain-record endpoint and captures the bodies sent by the provider
+    ///     client.
+    /// </summary>
     public async Task InitializeAsync()
     {
         WebApplicationBuilder builder = WebApplication.CreateBuilder();
@@ -114,6 +118,7 @@ public sealed class DigitalOceanDnsProviderTests : IAsyncLifetime
         _httpClient = new HttpClient { BaseAddress = new Uri(_fakeServer.Urls.First()) };
     }
 
+    /// <summary>Disposes the HTTP client and stops the fake domain service.</summary>
     public async Task DisposeAsync()
     {
         _httpClient.Dispose();
@@ -123,6 +128,9 @@ public sealed class DigitalOceanDnsProviderTests : IAsyncLifetime
 
     private static Dictionary<string, string> Credentials => new() { ["ApiToken"] = "fake-token" };
 
+    /// <summary>
+    ///     Expands DigitalOcean's relative domain record owners beneath the configured apex.
+    /// </summary>
     [Fact]
     public async Task ListRecordsConvertsRelativeNamesToFullyQualifiedNames()
     {
@@ -138,6 +146,10 @@ public sealed class DigitalOceanDnsProviderTests : IAsyncLifetime
         Assert.Contains(records, r => r.Record.Name.ToString().TrimEnd('.') == "example.com");
     }
 
+    /// <summary>
+    ///     Reads SRV priority, weight, port and target from the provider's flat record
+    ///     representation.
+    /// </summary>
     [Fact]
     public async Task ListRecordsParsesTheSrvTopLevelFields()
     {
@@ -162,6 +174,7 @@ public sealed class DigitalOceanDnsProviderTests : IAsyncLifetime
         Assert.Equal("sipserver.example.com", target);
     }
 
+    /// <summary>Reads CAA flags, tag and value alongside the relative owner fields.</summary>
     [Fact]
     public async Task ListRecordsParsesTheCaaTopLevelFields()
     {
@@ -186,6 +199,9 @@ public sealed class DigitalOceanDnsProviderTests : IAsyncLifetime
         Assert.Equal("letsencrypt.org", value);
     }
 
+    /// <summary>
+    ///     Sends SRV fields at the top level and supplies the provider with an absolute target.
+    /// </summary>
     [Fact]
     public async Task CreateRecordForSrvSendsTheTopLevelFieldsAndATrailingDotTarget()
     {
@@ -208,6 +224,9 @@ public sealed class DigitalOceanDnsProviderTests : IAsyncLifetime
         Assert.Equal(5060, body.GetProperty("port").GetInt32());
     }
 
+    /// <summary>
+    ///     Supplies separate CAA flags and tag fields while leaving the data value unquoted.
+    /// </summary>
     [Fact]
     public async Task CreateRecordForCaaSendsTheFlagsAndTagFieldsWithAnUnquotedValue()
     {
@@ -228,6 +247,7 @@ public sealed class DigitalOceanDnsProviderTests : IAsyncLifetime
         Assert.Equal("issue", body.GetProperty("tag").GetString());
     }
 
+    /// <summary>Uses a relative owner name in the outgoing domain-record request.</summary>
     [Fact]
     public async Task CreateRecordConvertsFullyQualifiedNamesToRelativeNames()
     {
@@ -244,6 +264,7 @@ public sealed class DigitalOceanDnsProviderTests : IAsyncLifetime
         Assert.Single(_createRequests);
     }
 
+    /// <summary>Accepts the fake provider's successful delete status.</summary>
     [Fact]
     public async Task DeleteRecordCompletesSuccessfully()
     {

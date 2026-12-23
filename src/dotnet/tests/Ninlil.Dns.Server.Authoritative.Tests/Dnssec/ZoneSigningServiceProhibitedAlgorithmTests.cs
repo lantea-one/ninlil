@@ -38,18 +38,28 @@ public sealed class ZoneSigningServiceProhibitedAlgorithmTests : IAsyncLifetime
     /// </summary>
     private sealed class WarningCollector : ILoggerProvider, ILogger
     {
+        /// <summary>Collects signing policy warnings for count and message assertions.</summary>
         public readonly List<string> Warnings = [];
 
+        /// <summary>
+        ///     Captures records only from the signing service so unrelated startup logs do not
+        ///     affect the test.
+        /// </summary>
         public ILogger CreateLogger(string categoryName) =>
             categoryName == typeof(ZoneSigningService).FullName ? this : NullLogger();
 
         private static ILogger NullLogger() =>
             Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
 
+        /// <summary>
+        ///     Returns no scope because the fixture records warnings independently of scope.
+        /// </summary>
         public IDisposable BeginScope<TState>(TState state) => null;
 
+        /// <summary>Lets log entries reach the fixture's warning filter.</summary>
         public bool IsEnabled(LogLevel logLevel) => true;
 
+        /// <summary>Stores the rendered message when its severity is Warning.</summary>
         public void Log<TState>(
             LogLevel logLevel,
             EventId eventId,
@@ -63,6 +73,9 @@ public sealed class ZoneSigningServiceProhibitedAlgorithmTests : IAsyncLifetime
                     Warnings.Add(formatter(state, exception));
         }
 
+        /// <summary>
+        ///     Requires no disposal because the fixture stores warning text in memory.
+        /// </summary>
         public void Dispose() { }
     }
 
@@ -77,6 +90,10 @@ public sealed class ZoneSigningServiceProhibitedAlgorithmTests : IAsyncLifetime
     private ushort _rsaSha1KeyTag;
     private ushort _ecdsaKeyTag;
 
+    /// <summary>
+    ///     Seeds the signed zone with keys of both allowed and prohibited algorithms for the
+    ///     mixed-policy case.
+    /// </summary>
     public async Task InitializeAsync()
     {
         HostApplicationBuilder builder = Host.CreateApplicationBuilder();
@@ -186,6 +203,7 @@ public sealed class ZoneSigningServiceProhibitedAlgorithmTests : IAsyncLifetime
         await unitOfWork.SaveChangesAsync();
     }
 
+    /// <summary>Stops the signing host and disposes its private database.</summary>
     public async Task DisposeAsync()
     {
         await _host.StopAsync();
@@ -194,6 +212,10 @@ public sealed class ZoneSigningServiceProhibitedAlgorithmTests : IAsyncLifetime
         TemporaryFiles.DeleteSqliteDatabase(_databasePath);
     }
 
+    /// <summary>
+    ///     Checks that signing and key publication both enforce the configured algorithm
+    ///     restriction and emit one warning.
+    /// </summary>
     [Fact]
     public async Task SignZoneAsync_WithAnRsaSha1KeyAndAnEcdsaKey_PublishesAndSignsWithEcdsaOnlyAndWarnsOnce()
     {

@@ -54,6 +54,10 @@ public class OidcSsoSettingsControllerTests(NinlilDnsWebApplicationFactory facto
             ),
         };
 
+    /// <summary>
+    ///     Checks that unset SSO configuration is disabled with the default label and empty
+    ///     connection settings.
+    /// </summary>
     [Fact]
     public async Task Get_ReturnsTheCompiledInDefaultsWhenNothingHasBeenConfigured()
     {
@@ -73,6 +77,10 @@ public class OidcSsoSettingsControllerTests(NinlilDnsWebApplicationFactory facto
         Assert.Equal(new[] { "openid", "profile", "email" }, detail.Scopes);
     }
 
+    /// <summary>
+    ///     Checks that configuration changes persist the new authority and client settings, protect
+    ///     the supplied secret, and report a restart.
+    /// </summary>
     [Fact]
     public async Task Patch_WithNewValues_WritesThemToTheConfigurationFileAndEncryptsTheSecret()
     {
@@ -121,6 +129,10 @@ public class OidcSsoSettingsControllerTests(NinlilDnsWebApplicationFactory facto
         );
     }
 
+    /// <summary>
+    ///     Checks that changing only the sign-in label does not require rebuilding the
+    ///     authentication scheme.
+    /// </summary>
     [Fact]
     public async Task Patch_WithOnlyADisplayName_ReportsTheHotReloadedNote()
     {
@@ -136,6 +148,10 @@ public class OidcSsoSettingsControllerTests(NinlilDnsWebApplicationFactory facto
         Assert.Equal(RuntimeSettingsWriteResult.HotReloadedNote, result.Note);
     }
 
+    /// <summary>
+    ///     Checks that changing a setting captured at scheme construction reports that SSO needs a
+    ///     restart.
+    /// </summary>
     [Theory]
     [InlineData("clientSecret")]
     [InlineData("scopes")]
@@ -161,6 +177,9 @@ public class OidcSsoSettingsControllerTests(NinlilDnsWebApplicationFactory facto
         Assert.Equal(RuntimeSettingsWriteResult.SsoRestartRequiredNote, result.Note);
     }
 
+    /// <summary>
+    ///     Rejects an authority without an absolute URI.
+    /// </summary>
     [Fact]
     public async Task Patch_WithANonAbsoluteAuthority_ReturnsBadRequest()
     {
@@ -173,6 +192,9 @@ public class OidcSsoSettingsControllerTests(NinlilDnsWebApplicationFactory facto
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Rejects scope selections missing the required OpenID scope.
+    /// </summary>
     [Fact]
     public async Task Patch_WithScopesMissingOpenId_ReturnsBadRequest()
     {
@@ -185,6 +207,9 @@ public class OidcSsoSettingsControllerTests(NinlilDnsWebApplicationFactory facto
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Requires credentials for SSO settings access.
+    /// </summary>
     [Fact]
     public async Task OidcSsoSettingsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

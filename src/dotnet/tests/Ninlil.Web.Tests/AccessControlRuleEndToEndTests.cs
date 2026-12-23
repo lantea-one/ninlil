@@ -50,6 +50,10 @@ public class AccessControlRuleEndToEndTests(NinlilDnsWebApplicationFactory facto
     /// </summary>
     private static readonly IPAddress MatchingAddress = IPAddress.Parse("127.0.0.9");
 
+    /// <summary>
+    ///     Checks over DNS that a client-specific recursion grant permits the matching source while
+    ///     a different source receives REFUSED.
+    /// </summary>
     [Fact]
     public async Task ARuleGrantingRecursionAccess_LetsOnlyItsMatchingClientRecurseWhileRecursionStaysGloballyOff()
     {

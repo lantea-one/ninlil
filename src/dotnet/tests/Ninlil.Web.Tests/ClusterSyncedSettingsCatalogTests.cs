@@ -15,6 +15,9 @@ namespace Ninlil.Web.Tests;
 /// </summary>
 public class ClusterSyncedSettingsCatalogTests
 {
+    /// <summary>
+    ///     A section outside the sync allowlist cannot produce a published settings change.
+    /// </summary>
     [Fact]
     public async Task RecordAndPublishAsync_ForASectionMissingFromTheCatalog_Throws()
     {
@@ -34,6 +37,10 @@ public class ClusterSyncedSettingsCatalogTests
         Assert.Null(publisher.Published);
     }
 
+    /// <summary>
+    ///     A valid section cannot publish a new unchecked key, and the exception identifies the
+    ///     complete setting path.
+    /// </summary>
     [Fact]
     public async Task RecordAndPublishAsync_ForAKeyMissingFromTheCatalog_Throws()
     {
@@ -62,6 +69,9 @@ public class ClusterSyncedSettingsCatalogTests
         Assert.Null(publisher.Published);
     }
 
+    /// <summary>
+    ///     An allowed section name does not make a matching setting valid under an unrelated path.
+    /// </summary>
     [Fact]
     public async Task RecordAndPublishAsync_ForAKeyOfTheRightSectionUnderAnotherPath_Throws()
     {
@@ -77,6 +87,10 @@ public class ClusterSyncedSettingsCatalogTests
         );
     }
 
+    /// <summary>
+    ///     Case differences in cataloged keys do not keep a legitimate settings change from
+    ///     publishing.
+    /// </summary>
     [Fact]
     public async Task RecordAndPublishAsync_ForCataloguedKeysInAnyCase_Publishes()
     {
@@ -95,6 +109,9 @@ public class ClusterSyncedSettingsCatalogTests
         Assert.NotNull(publisher.Published);
     }
 
+    /// <summary>
+    ///     Receiving a key outside the allowlist leaves the runtime configuration bytes unchanged.
+    /// </summary>
     [Fact]
     public async Task ApplyAndRecordAsync_ForAnUncataloguedKey_LeavesTheFileUntouched()
     {
@@ -130,6 +147,9 @@ public class ClusterSyncedSettingsCatalogTests
         }
     }
 
+    /// <summary>
+    ///     Applying an allowed setting persists the value and publishes the accepted change.
+    /// </summary>
     [Fact]
     public async Task ApplyAndRecordAsync_ForCataloguedKeys_WritesTheFileAndPublishes()
     {
@@ -163,6 +183,9 @@ public class ClusterSyncedSettingsCatalogTests
         }
     }
 
+    /// <summary>
+    ///     The sync catalog omits keys that contain node-local protected values.
+    /// </summary>
     [Fact]
     public void Sections_NeverListAnEncryptedSecretKey()
     {
@@ -184,6 +207,9 @@ public class ClusterSyncedSettingsCatalogTests
             );
     }
 
+    /// <summary>
+    ///     Every cataloged secret has its permitted peer payload property represented.
+    /// </summary>
     [Fact]
     public void Sections_ListThePlainKeyOfEveryCataloguedSecret()
     {
@@ -201,6 +227,9 @@ public class ClusterSyncedSettingsCatalogTests
             );
     }
 
+    /// <summary>
+    ///     Enumerating the catalog yields no repeated section names.
+    /// </summary>
     [Fact]
     public void Sections_NameEachSectionOnce()
     {

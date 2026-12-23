@@ -41,6 +41,9 @@ public sealed class DnsQueryProcessingPipelineConcurrencyTests
         private int _current;
         private int _peak;
 
+        /// <summary>
+        ///     Reports the largest number of simultaneous queries inside the gated resolver.
+        /// </summary>
         public int Peak => Volatile.Read(ref _peak);
 
         /// <summary>
@@ -48,12 +51,19 @@ public sealed class DnsQueryProcessingPipelineConcurrencyTests
         /// </summary>
         public Task CancelObserved => _cancelObserved.Task;
 
+        /// <summary>
+        ///     Gets the per-query gate that the assertion can hold open or release independently.
+        /// </summary>
         public TaskCompletionSource Gate(ushort id) =>
             _gates.GetOrAdd(
                 id,
                 _ => new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously)
             );
 
+        /// <summary>
+        ///     Completes when the selected query reaches the resolver, before the test releases
+        ///     it.
+        /// </summary>
         public Task Started(ushort id) =>
             _started
                 .GetOrAdd(
@@ -64,6 +74,10 @@ public sealed class DnsQueryProcessingPipelineConcurrencyTests
                 )
                 .Task.WaitAsync(WaitLimit);
 
+        /// <summary>
+        ///     Signals the query's entry and waits on its gate so tests can observe concurrent
+        ///     execution.
+        /// </summary>
         public async ValueTask<DnsQueryResolution> TryResolveAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default
@@ -117,13 +131,23 @@ public sealed class DnsQueryProcessingPipelineConcurrencyTests
         }
     }
 
+    /// <summary>
+    ///     Forces the rate check to fail so a query can take the exception path before dispatch.
+    /// </summary>
     private sealed class ThrowingRateLimiter : IDnsRateLimiter
     {
+        /// <summary>
+        ///     Throws from the per-address decision to model an unexpected dependency failure.
+        /// </summary>
         public ValueTask<bool> TryAcquireAsync(
             IPAddress remoteAddress,
             CancellationToken stoppingToken = default
         ) => throw new InvalidOperationException("limiter failure");
 
+        /// <summary>
+        ///     Returns a neutral subnet decision because the fixture fails the per-address check
+        ///     instead.
+        /// </summary>
         public ValueTask<DnsSubnetRateLimitDecisionEnum> CheckSubnetLimitAsync(
             IPAddress remoteAddress,
             bool isUdp,
@@ -131,8 +155,15 @@ public sealed class DnsQueryProcessingPipelineConcurrencyTests
         ) => ValueTask.FromResult(DnsSubnetRateLimitDecisionEnum.Allow);
     }
 
+    /// <summary>
+    ///     Discards pipeline events so assertions can count delivery through the outcome callbacks
+    ///     alone.
+    /// </summary>
     private sealed class NoOpPublisher : IDnsServerEventPublisher
     {
+        /// <summary>
+        ///     Ignores the event without forwarding it to subscribers.
+        /// </summary>
         public void Publish(IDnsServerEvent domainEvent) { }
     }
 
@@ -149,16 +180,34 @@ public sealed class DnsQueryProcessingPipelineConcurrencyTests
         private int _drops;
         private DnsQueryDropReasonEnum _reason;
 
+        /// <summary>
+        ///     Counts responses delivered through the fixture callback.
+        /// </summary>
         public int Responses => Volatile.Read(ref _responses);
 
+        /// <summary>
+        ///     Counts drops delivered through the fixture callback.
+        /// </summary>
         public int Drops => Volatile.Read(ref _drops);
 
+        /// <summary>
+        ///     Exposes the last drop reason recorded for this query.
+        /// </summary>
         public DnsQueryDropReasonEnum Reason => _reason;
 
+        /// <summary>
+        ///     Shows whether either completion callback has run.
+        /// </summary>
         public bool IsSettled => _settled.Task.IsCompleted;
 
+        /// <summary>
+        ///     Lets the assertion wait for response or drop within the fixture timeout.
+        /// </summary>
         public Task Settled => _settled.Task.WaitAsync(WaitLimit);
 
+        /// <summary>
+        ///     Records a response and signals that the pipeline has settled the query.
+        /// </summary>
         public ValueTask Respond(ReadOnlyMemory<byte> bytes, CancellationToken _)
         {
             Interlocked.Increment(ref _responses);
@@ -166,6 +215,9 @@ public sealed class DnsQueryProcessingPipelineConcurrencyTests
             return ValueTask.CompletedTask;
         }
 
+        /// <summary>
+        ///     Records the reason and signals that the pipeline has settled the query.
+        /// </summary>
         public void Drop(DnsQueryDropReasonEnum reason)
         {
             _reason = reason;
@@ -235,6 +287,10 @@ public sealed class DnsQueryProcessingPipelineConcurrencyTests
         return outcome;
     }
 
+    /// <summary>
+    ///     Releasing a fast query before the blocked query confirms that a single queue worker
+    ///     does not serialize resolution.
+    /// </summary>
     [Fact]
     public async Task OneSlowQueryDoesNotBlockOthersWhenThereIsASingleWorker()
     {
@@ -261,6 +317,10 @@ public sealed class DnsQueryProcessingPipelineConcurrencyTests
         await pipeline.DisposeAsync();
     }
 
+    /// <summary>
+    ///     Two occupied execution slots hold later requests out of the resolver until a slot
+    ///     opens.
+    /// </summary>
     [Fact]
     public async Task NoMoreThanMaxConcurrentQueriesRunAtOnceAndTheRestWaitForASlot()
     {
@@ -304,6 +364,10 @@ public sealed class DnsQueryProcessingPipelineConcurrencyTests
         await pipeline.DisposeAsync();
     }
 
+    /// <summary>
+    ///     A full queue prevents another enqueue while an admitted execution still owns the only
+    ///     slot.
+    /// </summary>
     [Fact]
     public async Task AFullPipelineLeavesWaitingQueriesInTheQueueSoTheQueueBoundsThem()
     {
@@ -331,6 +395,10 @@ public sealed class DnsQueryProcessingPipelineConcurrencyTests
         await pipeline.DisposeAsync();
     }
 
+    /// <summary>
+    ///     Shutdown waits for a cancellation-insensitive resolver and delivers exactly one
+    ///     terminal outcome.
+    /// </summary>
     [Fact]
     public async Task StopAsyncWaitsForAQueryThatIgnoresCancellationAndThenDelivers()
     {
@@ -358,6 +426,10 @@ public sealed class DnsQueryProcessingPipelineConcurrencyTests
         await pipeline.DisposeAsync();
     }
 
+    /// <summary>
+    ///     Every admitted or queued query receives one failed outcome and no response when
+    ///     shutdown interrupts processing.
+    /// </summary>
     [Fact]
     public async Task ShutdownReportsFailedForEveryQueryInProgressAndEveryQueryStillQueued()
     {
@@ -388,6 +460,10 @@ public sealed class DnsQueryProcessingPipelineConcurrencyTests
         await pipeline.DisposeAsync();
     }
 
+    /// <summary>
+    ///     A drop callback that throws cannot prevent another query from reaching its terminal
+    ///     outcome.
+    /// </summary>
     [Fact]
     public async Task AThrowingDropNotifierDoesNotStopOtherQueries()
     {
@@ -414,6 +490,10 @@ public sealed class DnsQueryProcessingPipelineConcurrencyTests
         await pipeline.DisposeAsync();
     }
 
+    /// <summary>
+    ///     A resolution exception reports one failed outcome while permitting later work to use
+    ///     the execution slot.
+    /// </summary>
     [Fact]
     public async Task AThrowingResolverReportsFailedOnceAndFreesItsSlot()
     {
@@ -437,10 +517,18 @@ public sealed class DnsQueryProcessingPipelineConcurrencyTests
         await pipeline.DisposeAsync();
     }
 
+    /// <summary>
+    ///     Injects a resolution failure on the first call so subsequent dispatch can exercise the
+    ///     same slot.
+    /// </summary>
     private sealed class ThrowOnceResolver(IDnsQueryResolver inner) : IDnsQueryResolver
     {
         private int _calls;
 
+        /// <summary>
+        ///     Throws for the first resolution and delegates subsequent queries to the wrapped
+        ///     resolver.
+        /// </summary>
         public ValueTask<DnsQueryResolution> TryResolveAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default

@@ -55,6 +55,9 @@ public class FilteringCrudTests(NinlilDnsWebApplicationFactory factory)
             ),
         };
 
+    /// <summary>
+    ///     Exercises creating a list, editing its entries and deleting it through the API.
+    /// </summary>
     [Fact]
     public async Task FilterListLifecycle_CreateEditEntriesAndDelete_WorksEndToEnd()
     {
@@ -181,6 +184,7 @@ public class FilteringCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, afterDeleteResponse.StatusCode);
     }
 
+    /// <summary>Rejects attempts to mutate subscribed list entries manually.</summary>
     [Fact]
     public async Task SubscribedFilterList_RejectsManualEntryWrites_WithConflict()
     {
@@ -284,6 +288,9 @@ public class FilteringCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.NoContent, cleared.StatusCode);
     }
 
+    /// <summary>
+    ///     Checks that wildcard and regular-expression entries round-trip with their respective kinds.
+    /// </summary>
     [Fact]
     public async Task FilterListEntry_WildcardAndRegexKinds_CreateAndRoundTripCorrectly()
     {
@@ -353,6 +360,7 @@ public class FilteringCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(wildcardEntry.Id, afterReplace.Id);
     }
 
+    /// <summary>Rejects an invalid regular expression without persisting the entry.</summary>
     [Fact]
     public async Task FilterListEntry_MalformedRegex_IsRejectedWithBadRequestAndNeverPersisted()
     {
@@ -389,6 +397,9 @@ public class FilteringCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Empty(entriesAfterMalformed.Items);
     }
 
+    /// <summary>
+    ///     Rejects domain pattern kinds for a list intended for another kind of match.
+    /// </summary>
     [Fact]
     public async Task FilterListEntry_WildcardOrRegexKind_IsRejectedAgainstANonDomainList()
     {
@@ -420,6 +431,9 @@ public class FilteringCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Created, domainKindOnNetworkListResponse.StatusCode);
     }
 
+    /// <summary>
+    ///     Checks that filter list deletion removes the client-group assignments for that list.
+    /// </summary>
     [Fact]
     public async Task DeletingFilterList_RemovesItsOwnClientGroupAssignments()
     {
@@ -464,6 +478,7 @@ public class FilteringCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, assignmentAfterDeleteResponse.StatusCode);
     }
 
+    /// <summary>Exercises the client-group lifecycle with network and list assignments.</summary>
     [Fact]
     public async Task ClientGroupLifecycle_CreateNetworksAssignmentsAndDelete_WorksEndToEnd()
     {
@@ -590,6 +605,7 @@ public class FilteringCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, afterDeleteResponse.StatusCode);
     }
 
+    /// <summary>Checks that promoting a new default group demotes the former default.</summary>
     [Fact]
     public async Task PromotingAClientGroupToDefault_DemotesTheExistingDefault()
     {
@@ -736,6 +752,9 @@ public class FilteringCrudTests(NinlilDnsWebApplicationFactory factory)
         }
     }
 
+    /// <summary>
+    ///     Checks that deleting a client group removes its networks and list assignments.
+    /// </summary>
     [Fact]
     public async Task DeletingAClientGroup_RemovesItsOwnNetworksAndListAssignments()
     {
@@ -792,6 +811,7 @@ public class FilteringCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, assignmentAfterDeleteResponse.StatusCode);
     }
 
+    /// <summary>Checks that the filtering management endpoints require authentication.</summary>
     [Theory]
     [InlineData("/api/filter-lists")]
     [InlineData("/api/client-groups")]

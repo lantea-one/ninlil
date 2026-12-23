@@ -18,6 +18,10 @@ namespace Ninlil.Web.Tests;
 [Collection(WebTestCollection.Name)]
 public class DnsWiringTests(NinlilDnsWebApplicationFactory factory)
 {
+    /// <summary>
+    ///     Exercises the shared host's UDP listener and checks that a refused query returns a
+    ///     parseable response with its original transaction ID and question.
+    /// </summary>
     [Fact]
     public async Task ARealUdpQueryAgainstTheSharedHostReceivesAWellFormedRefusedAnswer()
     {

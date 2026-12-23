@@ -25,13 +25,7 @@ public class PlainForwarderClientTests
     /// </summary>
     private sealed class ScriptedUpstream : IDisposable
     {
-        /// <summary>
-        ///     This constant is how many TCP and UDP port pairs the constructor tries before the
-        ///     last UDP bind failure is thrown.
-        /// </summary>
-        private const int PortSearchLimit = 2000;
-
-        private readonly Socket udpSocket;
+        private readonly UdpClient udpClient;
         private readonly TcpListener tcpListener;
         private readonly CancellationTokenSource cts = new();
         private readonly Func<DnsMessage, bool, DnsMessage[]> script;
@@ -39,12 +33,7 @@ public class PlainForwarderClientTests
         private readonly List<DnsMessage> tcpQueries = [];
 
         /// <summary>
-        ///     This constructor binds a TCP listener on an OS-assigned port, then binds UDP to
-        ///     the same number. When the UDP bind fails, it moves on to the next TCP port, up to
-        ///     <see cref="PortSearchLimit" /> times: another program can hold that number for UDP,
-        ///     and Windows excludes some ranges for UDP only (WSAEACCES). The OS hands out port-0
-        ///     ports in sequence, so one excluded range of several hundred ports makes every
-        ///     attempt inside it fail, and the limit has to be above its size.
+        ///     Starts a scripted DNS server with both transports on the same loopback port.
         /// </summary>
         /// <param name="script">
         ///     Called with each decoded query and <see langword="true" /> for UDP; returns the
@@ -54,34 +43,16 @@ public class PlainForwarderClientTests
         {
             this.script = script;
 
-            for (int attempt = 0; ; attempt++)
-            {
-                TcpListener candidate = new(IPAddress.Loopback, 0);
-                candidate.Start();
-                int port = ((IPEndPoint)candidate.LocalEndpoint).Port;
-                Socket socket = new(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
-
-                try
-                {
-                    socket.Bind(new IPEndPoint(IPAddress.Loopback, port));
-                }
-                catch (SocketException) when (attempt < PortSearchLimit)
-                {
-                    socket.Dispose();
-                    candidate.Stop();
-                    continue;
-                }
-
-                tcpListener = candidate;
-                udpSocket = socket;
-                break;
-            }
+            (tcpListener, udpClient, Port) = LoopbackPorts.BindPair();
 
             _ = RunUdpAsync(cts.Token);
             _ = RunTcpAsync(cts.Token);
         }
 
-        public int Port => ((IPEndPoint)udpSocket.LocalEndPoint).Port;
+        /// <summary>
+        ///     Provides the common port owned by the UDP and TCP fake.
+        /// </summary>
+        public int Port { get; }
 
         /// <summary>
         ///     This property contains a snapshot of the queries received over UDP.
@@ -109,6 +80,7 @@ public class PlainForwarderClientTests
 
         private async Task RunUdpAsync(CancellationToken stoppingToken)
         {
+            Socket udpSocket = udpClient.Client;
             byte[] buffer = new byte[4096];
 
             try
@@ -182,10 +154,13 @@ public class PlainForwarderClientTests
             }
         }
 
+        /// <summary>
+        ///     Closes both upstream sockets and stops the fixture's request loops.
+        /// </summary>
         public void Dispose()
         {
             cts.Cancel();
-            udpSocket.Close();
+            udpClient.Dispose();
             tcpListener.Stop();
             cts.Dispose();
         }
@@ -240,6 +215,10 @@ public class PlainForwarderClientTests
         return () => ids[Math.Min(Interlocked.Increment(ref next), ids.Length - 1)];
     }
 
+    /// <summary>
+    ///     Checks that the generated ID is sent upstream while the original message and
+    ///     caller-visible ID remain intact.
+    /// </summary>
     [Fact]
     public async Task ForwardAsync_Always_SendsTheGeneratedIdAndRestoresTheClientsIdOnTheReply()
     {
@@ -254,6 +233,10 @@ public class PlainForwarderClientTests
         Assert.Equal(0x1234, reply.Id);
     }
 
+    /// <summary>
+    ///     Checks that an unrelated UDP question does not end the receive loop before a matching
+    ///     response arrives.
+    /// </summary>
     [Fact]
     public async Task ForwardAsync_ForAReplyToAnotherQuestionFirst_KeepsWaitingForTheRightReply()
     {
@@ -270,6 +253,10 @@ public class PlainForwarderClientTests
         Assert.Equal("www.example.com", reply.Questions[0].Name.ToString().TrimEnd('.'));
     }
 
+    /// <summary>
+    ///     Checks that an unrelated UDP transaction ID does not prevent receiving the matching
+    ///     response.
+    /// </summary>
     [Fact]
     public async Task ForwardAsync_ForAReplyWithAnotherIdFirst_KeepsWaitingForTheRightReply()
     {
@@ -290,6 +277,10 @@ public class PlainForwarderClientTests
         Assert.True(reply.IsResponse);
     }
 
+    /// <summary>
+    ///     Checks that UDP responses that never match leave the operation pending until its
+    ///     caller's deadline.
+    /// </summary>
     [Fact]
     public async Task ForwardAsync_ForARepliesThatNeverMatch_EndsWithTheCallersTimeout()
     {
@@ -302,6 +293,10 @@ public class PlainForwarderClientTests
         );
     }
 
+    /// <summary>
+    ///     Checks that truncation starts a TCP exchange with a new ID and the full answer uses the
+    ///     original caller ID.
+    /// </summary>
     [Fact]
     public async Task ForwardAsync_ForATruncatedUdpReply_RetriesOverTcpWithAFreshId()
     {
@@ -319,6 +314,9 @@ public class PlainForwarderClientTests
         Assert.Equal(0x1234, reply.Id);
     }
 
+    /// <summary>
+    ///     Checks that an unrelated TCP response ID is rejected rather than treated as an answer.
+    /// </summary>
     [Fact]
     public async Task ForwardAsync_ForATcpReplyWithAnotherId_Throws()
     {
@@ -333,6 +331,10 @@ public class PlainForwarderClientTests
         );
     }
 
+    /// <summary>
+    ///     Checks that a TCP response to another question is rejected even on the expected
+    ///     connection.
+    /// </summary>
     [Fact]
     public async Task ForwardAsync_ForATcpReplyToAnotherQuestion_Throws()
     {

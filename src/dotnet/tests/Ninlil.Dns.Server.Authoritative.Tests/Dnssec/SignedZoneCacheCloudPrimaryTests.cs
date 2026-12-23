@@ -39,6 +39,9 @@ public sealed class SignedZoneCacheCloudPrimaryTests : IAsyncLifetime
     private RecordingEventPublisher _publisher;
     private Guid _zoneId;
 
+    /// <summary>
+    ///     Seeds a signed cloud primary and registers a publisher to capture signing completion.
+    /// </summary>
     public async Task InitializeAsync()
     {
         HostApplicationBuilder builder = Host.CreateApplicationBuilder();
@@ -129,6 +132,7 @@ public sealed class SignedZoneCacheCloudPrimaryTests : IAsyncLifetime
         );
     }
 
+    /// <summary>Stops the signing host and removes the test database.</summary>
     public async Task DisposeAsync()
     {
         await _host.StopAsync();
@@ -137,6 +141,10 @@ public sealed class SignedZoneCacheCloudPrimaryTests : IAsyncLifetime
         TemporaryFiles.DeleteSqliteDatabase(_databasePath);
     }
 
+    /// <summary>
+    ///     Waits for the startup signer to populate the cache and checks the completion event names
+    ///     the cloud primary.
+    /// </summary>
     [Fact]
     public async Task StartingTheHostSignsACloudPrimaryZoneAndPublishesTheResigningCompletedEvent()
     {
@@ -155,6 +163,9 @@ public sealed class SignedZoneCacheCloudPrimaryTests : IAsyncLifetime
         Assert.NotNull(cache.GetSignedData(_zoneId));
     }
 
+    /// <summary>
+    ///     Confirms the cloud primary survives cache reload while remaining signed.
+    /// </summary>
     [Fact]
     public async Task ReloadingAStillSignedCloudPrimaryZoneKeepsItInTheCache()
     {

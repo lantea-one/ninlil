@@ -122,6 +122,10 @@ public sealed class SecondaryZoneNsec3OwnerNameTests : IAsyncLifetime
         await _secondary.DisposeAsync();
     }
 
+    /// <summary>
+    ///     Checks a secondary treats a hashed-only owner as nonexistent for an address query and
+    ///     sends a validated denial proof.
+    /// </summary>
     [Fact]
     public async Task A_ForAHashedOwnerNameAtASecondary_IsNxDomainWithAProvenNsec3Proof()
     {
@@ -150,6 +154,9 @@ public sealed class SecondaryZoneNsec3OwnerNameTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Keeps a direct NSEC3 query at a hashed-only owner from returning a positive answer.
+    /// </summary>
     [Fact]
     public async Task Nsec3_ForAHashedOwnerNameAtASecondary_IsNxDomainWithNoNsec3Answer()
     {
@@ -166,6 +173,9 @@ public sealed class SecondaryZoneNsec3OwnerNameTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Checks the primary agrees with the secondary about hashed-only names being nonexistent.
+    /// </summary>
     [Fact]
     public async Task A_ForAHashedOwnerNameAtThePrimary_IsNxDomain()
     {
@@ -178,6 +188,10 @@ public sealed class SecondaryZoneNsec3OwnerNameTests : IAsyncLifetime
         Assert.Equal(DnsResponseCodeEnum.NxDomain, response.ResponseCode);
     }
 
+    /// <summary>
+    ///     Compares the transferred denial records and signatures for equal content and no
+    ///     duplicate rows.
+    /// </summary>
     [Fact]
     public async Task Axfr_OfTheSecondary_CarriesEveryNsec3RowAndItsSignatureOnce()
     {
@@ -199,6 +213,9 @@ public sealed class SecondaryZoneNsec3OwnerNameTests : IAsyncLifetime
         Assert.Equal(secondaryChain.Count, secondaryChain.Distinct().Count());
     }
 
+    /// <summary>
+    ///     Preserves the affirmative address answer for an ordinary existing owner.
+    /// </summary>
     [Fact]
     public async Task A_ForAnExistingNameAtASecondary_StillAnswers()
     {
@@ -212,6 +229,9 @@ public sealed class SecondaryZoneNsec3OwnerNameTests : IAsyncLifetime
         Assert.Contains(response.Answers, record => record.Type == DnsResourceRecordTypeEnum.A);
     }
 
+    /// <summary>
+    ///     Treats an empty nonterminal as existing without supplying an address record.
+    /// </summary>
     [Fact]
     public async Task A_ForAnEmptyNonTerminalAtASecondary_StillAnswersNoData()
     {

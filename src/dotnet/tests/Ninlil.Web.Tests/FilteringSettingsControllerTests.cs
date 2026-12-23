@@ -53,6 +53,10 @@ public class FilteringSettingsControllerTests(NinlilDnsWebApplicationFactory fac
             ),
         };
 
+    /// <summary>
+    ///     An unconfigured host reports the compiled filter behavior and the default IPv4 and IPv6
+    ///     sinkhole values.
+    /// </summary>
     [Fact]
     public async Task Get_ReturnsTheCompiledInDefaultsWhenNothingHasBeenConfigured()
     {
@@ -75,6 +79,10 @@ public class FilteringSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.True(detail.BlockCnameCloaking);
     }
 
+    /// <summary>
+    ///     The CNAME cloaking flag persists in the runtime filtering section and is reported as
+    ///     hot-reloaded.
+    /// </summary>
     [Fact]
     public async Task Patch_BlockCnameCloaking_IsWrittenToTheConfigurationFile()
     {
@@ -104,6 +112,10 @@ public class FilteringSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         }
     }
 
+    /// <summary>
+    ///     Scalar filtering changes are written to their settings section and take effect without
+    ///     a restart.
+    /// </summary>
     [Fact]
     public async Task Patch_WithNewScalarValues_WritesThemToTheConfigurationFileAndReportsHotReload()
     {
@@ -183,6 +195,9 @@ public class FilteringSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         }
     }
 
+    /// <summary>
+    ///     An undefined blocked response mode fails validation before it is saved.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnInvalidBlockResponseMode_ReturnsBadRequest()
     {
@@ -195,6 +210,9 @@ public class FilteringSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Text that cannot be parsed as a sinkhole address is rejected.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnInvalidSinkholeAddressV4_ReturnsBadRequest()
     {
@@ -207,6 +225,9 @@ public class FilteringSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     A valid IPv6 address is still rejected when submitted in the IPv4 sinkhole field.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnIpv6AddressForTheV4Field_ReturnsBadRequest()
     {
@@ -219,6 +240,9 @@ public class FilteringSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     An empty filtering patch reports that there was nothing to write.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnEmptyBody_ReturnsOkWithoutWritingAnything()
     {
@@ -234,6 +258,9 @@ public class FilteringSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Contains("nothing to change", result.Note, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    ///     Filtering settings cannot be read without authentication.
+    /// </summary>
     [Fact]
     public async Task FilteringSettingsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

@@ -52,6 +52,10 @@ public class ZoneSigningSettingsControllerTests(NinlilDnsWebApplicationFactory f
             ),
         };
 
+    /// <summary>
+    ///     The compiled defaults include a thirty-day signature lifetime and a one-hour inception
+    ///     offset.
+    /// </summary>
     [Fact]
     public async Task Get_ReturnsTheCompiledInDefaultsWhenNothingHasBeenConfigured()
     {
@@ -70,6 +74,10 @@ public class ZoneSigningSettingsControllerTests(NinlilDnsWebApplicationFactory f
         Assert.Equal(TimeSpan.FromHours(6), detail.PollInterval);
     }
 
+    /// <summary>
+    ///     Duration changes persist under the signing configuration section and return the
+    ///     hot-reload result.
+    /// </summary>
     [Fact]
     public async Task Patch_WithNewDurations_WritesThemToTheConfigurationFile()
     {
@@ -125,6 +133,9 @@ public class ZoneSigningSettingsControllerTests(NinlilDnsWebApplicationFactory f
         }
     }
 
+    /// <summary>
+    ///     A zero signature validity cannot be applied as a signing duration.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAZeroSignatureValidityPeriod_ReturnsBadRequest()
     {
@@ -137,6 +148,9 @@ public class ZoneSigningSettingsControllerTests(NinlilDnsWebApplicationFactory f
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     The API rejects a duration that it cannot parse.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnUnparseableDuration_ReturnsBadRequest()
     {
@@ -149,6 +163,9 @@ public class ZoneSigningSettingsControllerTests(NinlilDnsWebApplicationFactory f
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     An empty signing patch reports no changes and leaves the runtime file untouched.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnEmptyBody_ReturnsOkWithoutWritingAnything()
     {
@@ -164,6 +181,9 @@ public class ZoneSigningSettingsControllerTests(NinlilDnsWebApplicationFactory f
         Assert.Contains("nothing to change", result.Note, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    ///     The zone signing settings read requires authentication.
+    /// </summary>
     [Fact]
     public async Task ZoneSigningSettingsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

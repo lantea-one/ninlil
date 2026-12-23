@@ -21,6 +21,10 @@ public sealed class StorageTopologyDescriptionTests
             ConnectionString = "Host=primary;Database=ninlil;Username=u;Password=hunter2",
         };
 
+    /// <summary>
+    ///     Lists primary and replica endpoints and the configured limits without exposing
+    ///     connection secrets.
+    /// </summary>
     [Fact]
     public void Describe_WithAReadReplica_NamesTheHostsAndLimitsButNoSecret()
     {
@@ -43,6 +47,7 @@ public sealed class StorageTopologyDescriptionTests
         Assert.DoesNotContain("Username", text);
     }
 
+    /// <summary>Reports the absence of replicas without leaking the primary password.</summary>
     [Fact]
     public void Describe_WithoutAReplica_SaysSo()
     {
@@ -57,6 +62,7 @@ public sealed class StorageTopologyDescriptionTests
         Assert.DoesNotContain("hunter2", text);
     }
 
+    /// <summary>Describes SQLite as a local file without returning its configured path.</summary>
     [Fact]
     public void Describe_ForSqlite_NamesALocalFile()
     {
@@ -75,6 +81,9 @@ public sealed class StorageTopologyDescriptionTests
         Assert.DoesNotContain("secret-name", text);
     }
 
+    /// <summary>
+    ///     Reports MongoDB members and read preference without exposing authentication data.
+    /// </summary>
     [Fact]
     public void Describe_ForMongoDb_NamesTheMembersAndTheReadPreferenceButNoSecret()
     {

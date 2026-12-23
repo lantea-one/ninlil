@@ -99,6 +99,10 @@ public partial class DnsFilterEngineTests
         return fixture;
     }
 
+    /// <summary>
+    ///     Checks that an exception excludes matching names from its own list while the broader
+    ///     rule still blocks other names.
+    /// </summary>
     [Fact]
     public async Task EvaluateDomainAsync_ExceptionEntryCarvesANameOutOfItsOwnListsRule()
     {
@@ -139,6 +143,9 @@ public partial class DnsFilterEngineTests
         );
     }
 
+    /// <summary>
+    ///     Checks that a separate blocking list still denies a name exempted by another list.
+    /// </summary>
     [Fact]
     public async Task EvaluateDomainAsync_ExceptionInOneListDoesNotUnblockAnotherListsMatch()
     {
@@ -166,6 +173,9 @@ public partial class DnsFilterEngineTests
         );
     }
 
+    /// <summary>
+    ///     Checks that an exception alone produces no blocking decision.
+    /// </summary>
     [Fact]
     public async Task EvaluateDomainAsync_ExceptionEntryAloneNeverBlocksOrAllowsAnything()
     {
@@ -180,6 +190,10 @@ public partial class DnsFilterEngineTests
         Assert.False(decision.IsDenied);
     }
 
+    /// <summary>
+    ///     Checks that a blocked final alias target causes denial even when the query name itself
+    ///     has no match.
+    /// </summary>
     [Theory]
     [InlineData("b.tracker.example")]
     [InlineData("tracker.example")]
@@ -201,6 +215,10 @@ public partial class DnsFilterEngineTests
         Assert.Contains(target, decision.Reason);
     }
 
+    /// <summary>
+    ///     Checks that denial identifies the blocked intermediate target before reaching the end of
+    ///     the chain.
+    /// </summary>
     [Fact]
     public async Task EvaluateResponseAsync_BlockedTargetInTheMiddleOfTheChainDeniesTheAnswer()
     {
@@ -215,6 +233,9 @@ public partial class DnsFilterEngineTests
         Assert.Contains("edge.shop-cdn.example", decision.Reason);
     }
 
+    /// <summary>
+    ///     Checks that targets beyond the first few aliases still participate in the decision.
+    /// </summary>
     [Fact]
     public async Task EvaluateResponseAsync_LongChainIsCheckedToTheEnd()
     {
@@ -237,6 +258,9 @@ public partial class DnsFilterEngineTests
         Assert.True(decision.IsDenied);
     }
 
+    /// <summary>
+    ///     Checks that a chain whose targets match no blocking rule leaves the response allowed.
+    /// </summary>
     [Fact]
     public async Task EvaluateResponseAsync_ChainWithNoBlockedTargetIsAllowed()
     {
@@ -250,6 +274,9 @@ public partial class DnsFilterEngineTests
         Assert.False(decision.IsDenied);
     }
 
+    /// <summary>
+    ///     Checks that alias-target filtering does not change answers without any aliases.
+    /// </summary>
     [Fact]
     public async Task EvaluateResponseAsync_AnswerWithoutAnyCnameIsUnaffected()
     {
@@ -265,6 +292,9 @@ public partial class DnsFilterEngineTests
         Assert.False(decision.IsDenied);
     }
 
+    /// <summary>
+    ///     Checks that an allow match at the alias target takes priority under AllowWins.
+    /// </summary>
     [Fact]
     public async Task EvaluateResponseAsync_TargetOnAnAllowListIsNotBlockedUnderAllowWins()
     {
@@ -285,6 +315,9 @@ public partial class DnsFilterEngineTests
         Assert.False(decision.IsDenied);
     }
 
+    /// <summary>
+    ///     Checks that a simultaneous target allow and block is denied under BlockWins.
+    /// </summary>
     [Fact]
     public async Task EvaluateResponseAsync_TargetOnBothListsIsBlockedUnderBlockWins()
     {
@@ -306,6 +339,9 @@ public partial class DnsFilterEngineTests
         Assert.True(decision.IsDenied);
     }
 
+    /// <summary>
+    ///     Checks that a list exception also applies when the candidate name comes from a CNAME.
+    /// </summary>
     [Fact]
     public async Task EvaluateResponseAsync_TargetCoveredByItsListsOwnExceptionIsNotBlocked()
     {
@@ -320,6 +356,10 @@ public partial class DnsFilterEngineTests
         Assert.False(decision.IsDenied);
     }
 
+    /// <summary>
+    ///     Checks that explicitly allowing the queried name suppresses blocking based on its alias
+    ///     targets.
+    /// </summary>
     [Fact]
     public async Task EvaluateResponseAsync_QueriedNameOnAnAllowListSkipsTheChainCheck()
     {
@@ -340,6 +380,10 @@ public partial class DnsFilterEngineTests
         Assert.False(decision.IsDenied);
     }
 
+    /// <summary>
+    ///     Checks that the same response is denied only for clients assigned the blocking list
+    ///     through their group.
+    /// </summary>
     [Fact]
     public async Task EvaluateResponseAsync_OnlyClientsWhoseGroupHasTheListAreBlocked()
     {
@@ -368,6 +412,9 @@ public partial class DnsFilterEngineTests
         Assert.False(otherDecision.IsDenied);
     }
 
+    /// <summary>
+    ///     Checks that a list attached directly to an identified client can deny a CNAME target.
+    /// </summary>
     [Fact]
     public async Task EvaluateResponseAsync_ClientsOwnDirectListAssignmentAppliesToTheChain()
     {
@@ -390,6 +437,10 @@ public partial class DnsFilterEngineTests
         Assert.True(decision.IsDenied);
     }
 
+    /// <summary>
+    ///     Checks that disabling the alias-specific check leaves the otherwise blocked response
+    ///     allowed.
+    /// </summary>
     [Fact]
     public async Task EvaluateResponseAsync_SettingOffLetsTheCloakedAnswerThrough()
     {
@@ -404,10 +455,17 @@ public partial class DnsFilterEngineTests
         Assert.False(decision.IsDenied);
     }
 
+    /// <summary>
+    ///     Pins the default that enables alias-target filtering.
+    /// </summary>
     [Fact]
     public void BlockCnameCloaking_IsOnByDefault() =>
         Assert.True(new DnsFilterOptions().BlockCnameCloaking);
 
+    /// <summary>
+    ///     Checks that disabling filtering permits the response even when its canonical name is
+    ///     listed.
+    /// </summary>
     [Fact]
     public async Task EvaluateResponseAsync_FilteringOffLetsTheCloakedAnswerThrough()
     {
@@ -422,6 +480,10 @@ public partial class DnsFilterEngineTests
         Assert.False(decision.IsDenied);
     }
 
+    /// <summary>
+    ///     Checks that invalid alias record data does not abort evaluation or by itself cause
+    ///     denial.
+    /// </summary>
     [Fact]
     public async Task EvaluateResponseAsync_MalformedCnameDataIsIgnoredNotThrown()
     {
@@ -447,6 +509,9 @@ public partial class DnsFilterEngineTests
         Assert.False(decision.IsDenied);
     }
 
+    /// <summary>
+    ///     Checks that a response address list can still deny an address when an alias is present.
+    /// </summary>
     [Fact]
     public async Task EvaluateResponseAsync_ResponseIpListsStillApplyToAnAnswerWithACname()
     {
@@ -473,6 +538,10 @@ public partial class DnsFilterEngineTests
     private sealed class StaticClientIdentityResolver(string identifier)
         : Ninlil.Dns.Server.Core.ClientIdentity.IClientIdentityResolver
     {
+        /// <summary>
+        ///     Supplies the configured lookup response to the engine's test without sending a
+        ///     network query.
+        /// </summary>
         public ValueTask<Ninlil.Dns.Server.Core.ClientIdentity.ClientIdentityResolution> ResolveAsync(
             IPAddress remoteAddress,
             CancellationToken stoppingToken = default

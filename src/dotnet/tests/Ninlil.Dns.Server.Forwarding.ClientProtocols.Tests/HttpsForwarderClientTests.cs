@@ -31,6 +31,10 @@ public sealed class HttpsForwarderClientTests
             },
         };
 
+    /// <summary>
+    ///     Checks that a configured public DoH resolver returns a successful parsed response with
+    ///     answers and the caller's transaction ID.
+    /// </summary>
     [Fact]
     public async Task ForwardAsync_AgainstCloudflaresRealDohResolver_ReturnsARealValidatedAnswer()
     {

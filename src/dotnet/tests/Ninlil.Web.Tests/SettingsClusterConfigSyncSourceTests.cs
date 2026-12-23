@@ -49,6 +49,10 @@ public sealed class SettingsClusterConfigSyncSourceTests : IDisposable
                 File.Delete(path);
     }
 
+    /// <summary>
+    ///     Checks that backfill for a tracked section includes every catalogued property present in
+    ///     the file.
+    /// </summary>
     [Fact]
     public async Task ReadBackfillAsync_ForASectionWithAStateRow_SendsEveryCataloguedKeyTheFileHolds()
     {
@@ -89,6 +93,10 @@ public sealed class SettingsClusterConfigSyncSourceTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Checks that a backfill envelope falls back to the local node identifier when the stored
+    ///     origin is absent.
+    /// </summary>
     [Fact]
     public async Task ReadBackfillAsync_ForARowWithoutAnOriginatingNode_StampsThisNodesId()
     {
@@ -102,6 +110,10 @@ public sealed class SettingsClusterConfigSyncSourceTests : IDisposable
         Assert.Equal(ownNodeId, envelope.OriginatingNodeId);
     }
 
+    /// <summary>
+    ///     Checks that untracked sections are omitted even when their values appear in the settings
+    ///     file.
+    /// </summary>
     [Fact]
     public async Task ReadBackfillAsync_ForASectionWithoutAStateRow_SendsNothing()
     {
@@ -119,6 +131,9 @@ public sealed class SettingsClusterConfigSyncSourceTests : IDisposable
         Assert.Equal(DnsRewriteOptions.SectionName, Assert.Single(envelopes).EntityKey);
     }
 
+    /// <summary>
+    ///     Checks that a missing settings file produces no backfill envelopes.
+    /// </summary>
     [Fact]
     public async Task ReadBackfillAsync_ForAMissingFile_SendsNothing()
     {
@@ -128,6 +143,10 @@ public sealed class SettingsClusterConfigSyncSourceTests : IDisposable
         Assert.Empty(await ReadAsync(new EphemeralDataProtectionProvider(), state));
     }
 
+    /// <summary>
+    ///     Checks that a readable protected value goes into the authorized sync payload under its
+    ///     plain key.
+    /// </summary>
     [Fact]
     public async Task ReadBackfillAsync_ForAnEncryptedSecret_SendsThePlaintextUnderThePlainKey()
     {
@@ -153,6 +172,10 @@ public sealed class SettingsClusterConfigSyncSourceTests : IDisposable
         Assert.DoesNotContain(ciphertext, envelope.PayloadJson);
     }
 
+    /// <summary>
+    ///     Checks that event broker password backfill uses the corresponding broker property rather
+    ///     than the ciphertext field.
+    /// </summary>
     [Fact]
     public async Task ReadBackfillAsync_ForAnEventBrokerPassword_SendsThePlaintextUnderTheBrokerPath()
     {
@@ -177,6 +200,9 @@ public sealed class SettingsClusterConfigSyncSourceTests : IDisposable
         Assert.DoesNotContain("PasswordEncrypted", envelope.PayloadJson);
     }
 
+    /// <summary>
+    ///     Checks that unreadable protected data is excluded from the backfill envelope.
+    /// </summary>
     [Fact]
     public async Task ReadBackfillAsync_ForASecretThisKeyRingCannotOpen_LeavesTheKeyOut()
     {
@@ -205,6 +231,10 @@ public sealed class SettingsClusterConfigSyncSourceTests : IDisposable
         Assert.DoesNotContain(logs.Entries, entry => entry.Message.Contains("s3cret"));
     }
 
+    /// <summary>
+    ///     Checks that an explicitly cleared secret is represented by JSON null, consistent with
+    ///     live synchronization.
+    /// </summary>
     [Fact]
     public async Task ReadBackfillAsync_ForAClearedSecret_SendsJsonNullAsLiveSyncDoes()
     {
@@ -226,6 +256,10 @@ public sealed class SettingsClusterConfigSyncSourceTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Checks that ambiguous input with a repeated JSON property logs a warning and produces no
+    ///     backfill.
+    /// </summary>
     [Fact]
     public async Task ReadBackfillAsync_ForAFileWithARepeatedPropertyName_SendsNothingAndWarns()
     {
@@ -242,6 +276,10 @@ public sealed class SettingsClusterConfigSyncSourceTests : IDisposable
         Assert.Contains(logs.Entries, entry => entry.Level == LogLevel.Warning);
     }
 
+    /// <summary>
+    ///     Checks that backfill uses the persistable file value rather than the effective
+    ///     environment override.
+    /// </summary>
     [Fact]
     public async Task ReadBackfillAsync_ForAValuePinnedByAnEnvironmentVariable_SendsTheFileValue()
     {
@@ -284,6 +322,10 @@ public sealed class SettingsClusterConfigSyncSourceTests : IDisposable
         }
     }
 
+    /// <summary>
+    ///     Checks that reverse-proxy backfill includes the Proxy Protocol settings eligible for
+    ///     synchronization.
+    /// </summary>
     [Fact]
     public async Task ReadBackfillAsync_ForReverseProxy_IncludesTheProxyProtocolKeys()
     {
@@ -305,6 +347,10 @@ public sealed class SettingsClusterConfigSyncSourceTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Checks that applying backfill creates the same peer settings JSON as applying live sync
+    ///     for every catalogued section.
+    /// </summary>
     [Fact]
     public async Task Backfill_OfASection_ProducesThePeerFileLiveSyncProduces()
     {

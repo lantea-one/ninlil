@@ -72,6 +72,9 @@ public class DnsFilterEngineCacheTests
         return (group, list);
     }
 
+    /// <summary>
+    ///     Checks that disabling a group takes its rules out of a warm cache after notification.
+    /// </summary>
     [Fact]
     public async Task EvaluateDomainAsync_AGroupThatIsDisabled_StopsApplyingOnTheGroupSignal()
     {
@@ -87,6 +90,10 @@ public class DnsFilterEngineCacheTests
         );
     }
 
+    /// <summary>
+    ///     Checks that a newly assigned network changes which clients receive the group's list
+    ///     rules after notification.
+    /// </summary>
     [Fact]
     public async Task EvaluateDomainAsync_ANetworkAddedToAGroup_AppliesOnTheNetworkSignal()
     {
@@ -118,6 +125,10 @@ public class DnsFilterEngineCacheTests
         );
     }
 
+    /// <summary>
+    ///     Checks that removing the group-to-list link removes that list's decision from a warm
+    ///     cache.
+    /// </summary>
     [Fact]
     public async Task EvaluateDomainAsync_AGroupListAssignmentThatIsRemoved_StopsApplyingOnTheAssignmentSignal()
     {
@@ -133,6 +144,9 @@ public class DnsFilterEngineCacheTests
         );
     }
 
+    /// <summary>
+    ///     Checks that a list change notification stops a disabled list from affecting decisions.
+    /// </summary>
     [Fact]
     public async Task EvaluateDomainAsync_AListThatIsDisabled_StopsApplyingOnTheListSignal()
     {
@@ -148,6 +162,9 @@ public class DnsFilterEngineCacheTests
         );
     }
 
+    /// <summary>
+    ///     Checks that a removed domain entry stops matching after the entry notification.
+    /// </summary>
     [Fact]
     public async Task EvaluateDomainAsync_AnEntryThatIsRemoved_StopsApplyingOnTheEntrySignal()
     {
@@ -163,6 +180,9 @@ public class DnsFilterEngineCacheTests
         );
     }
 
+    /// <summary>
+    ///     Checks that a warmed list includes a newly added domain after the entry notification.
+    /// </summary>
     [Fact]
     public async Task EvaluateDomainAsync_AnEntryAddedToAList_AppliesOnTheEntrySignal()
     {
@@ -185,6 +205,10 @@ public class DnsFilterEngineCacheTests
         Assert.True((await fixture.Engine.EvaluateDomainAsync(other, Anyone)).IsDenied);
     }
 
+    /// <summary>
+    ///     Checks that disabling a known client removes its client-specific list assignments from
+    ///     decisions.
+    /// </summary>
     [Fact]
     public async Task EvaluateDomainAsync_AClientThatIsDisabled_LosesItsListsOnTheClientSignal()
     {
@@ -213,6 +237,10 @@ public class DnsFilterEngineCacheTests
         );
     }
 
+    /// <summary>
+    ///     Checks that an address removal breaks the link from incoming requests to the client's
+    ///     lists.
+    /// </summary>
     [Fact]
     public async Task EvaluateDomainAsync_AClientAddressThatIsRemoved_LosesItsListsOnTheAddressSignal()
     {
@@ -241,6 +269,10 @@ public class DnsFilterEngineCacheTests
         );
     }
 
+    /// <summary>
+    ///     Checks that editing a source-address list changes the client decision after an entry
+    ///     notification.
+    /// </summary>
     [Fact]
     public async Task EvaluateClientAsync_ASourceListThatIsEdited_AppliesOnTheEntrySignal()
     {
@@ -262,6 +294,10 @@ public class DnsFilterEngineCacheTests
         Assert.False((await fixture.Engine.EvaluateClientAsync(Anyone)).IsDenied);
     }
 
+    /// <summary>
+    ///     Checks that warmed decision data answers subsequent requests without opening another
+    ///     repository scope.
+    /// </summary>
     [Fact]
     public async Task EvaluateDomainAsync_WithFreshCopies_OpensNoScope()
     {
@@ -288,6 +324,10 @@ public class DnsFilterEngineCacheTests
         Assert.Equal(afterFirst, scopes.Count);
     }
 
+    /// <summary>
+    ///     Checks that a failed reload can still decide using the last successful configuration and
+    ///     list snapshots.
+    /// </summary>
     [Fact]
     public async Task EvaluateDomainAsync_WhenTheDatabaseStopsAnswering_KeepsDecidingFromTheLastCopy()
     {
@@ -318,6 +358,10 @@ public class DnsFilterEngineCacheTests
         Assert.True(await IsDeniedAsync(engine, Anyone));
     }
 
+    /// <summary>
+    ///     Checks that expiring the first list adds exactly one reload and leaves the second list
+    ///     cached.
+    /// </summary>
     [Fact]
     public async Task ExpireList_ForOneList_ReloadsOnlyThatListOnTheNextQuery()
     {
@@ -357,6 +401,9 @@ public class DnsFilterEngineCacheTests
         Assert.Equal(first.Id, fixture.Entries.LoadedListIds[2]);
     }
 
+    /// <summary>
+    ///     Checks that explicit expiry makes an edited list affect the next request.
+    /// </summary>
     [Fact]
     public async Task ExpireList_AfterAnEntryChange_AppliesToTheNextDecision()
     {
@@ -370,6 +417,10 @@ public class DnsFilterEngineCacheTests
         Assert.False(await IsDeniedAsync(fixture.Engine, Anyone));
     }
 
+    /// <summary>
+    ///     Checks that warm-up loads assigned list data so the first request needs no further
+    ///     repository scope.
+    /// </summary>
     [Fact]
     public async Task WarmUpAsync_LoadsTheConfigurationAndEveryListAGroupUses()
     {
@@ -408,6 +459,9 @@ public class DnsFilterEngineCacheTests
         Assert.Equal(afterWarmUp, scopes.Count);
     }
 
+    /// <summary>
+    ///     Checks that enabled startup warm-up reads the entry list before receiving a DNS query.
+    /// </summary>
     [Fact]
     public async Task WarmUpService_WithFilteringOn_LoadsTheDataWithoutAQuery()
     {
@@ -427,6 +481,9 @@ public class DnsFilterEngineCacheTests
         Assert.Single(fixture.Entries.LoadedListIds);
     }
 
+    /// <summary>
+    ///     Checks that disabled filtering skips fetching list data during startup.
+    /// </summary>
     [Fact]
     public async Task WarmUpService_WithFilteringOff_LoadsNothing()
     {
@@ -454,10 +511,19 @@ public class DnsFilterEngineCacheTests
     {
         private int _count;
 
+        /// <summary>
+        ///     Controls whether opening a repository scope succeeds to simulate storage failure.
+        /// </summary>
         public bool Fail;
 
+        /// <summary>
+        ///     Counts scope requests so tests can detect a repository access on the warm path.
+        /// </summary>
         public int Count => Volatile.Read(ref _count);
 
+        /// <summary>
+        ///     Counts each requested scope and can inject a failure before opening it.
+        /// </summary>
         public IServiceScope CreateScope()
         {
             Interlocked.Increment(ref _count);

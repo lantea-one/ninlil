@@ -17,6 +17,9 @@ namespace Ninlil.Dns.Server.Filtering.Tests;
 /// </summary>
 public sealed class DnsFilterParsedNetworkTests
 {
+    /// <summary>
+    ///     Checks that lookup reuses the parsed CIDR and equality reflects its configured text.
+    /// </summary>
     [Fact]
     public void GroupNetwork_ParsesItsCidrOnceAndComparesByText()
     {
@@ -31,6 +34,9 @@ public sealed class DnsFilterParsedNetworkTests
         Assert.NotEqual(first, new DnsFilterGroupNetwork("10.0.0.0/9", null));
     }
 
+    /// <summary>
+    ///     Checks that invalid CIDR text yields no parsed network for matching.
+    /// </summary>
     [Theory]
     [InlineData(null)]
     [InlineData("")]
@@ -39,6 +45,10 @@ public sealed class DnsFilterParsedNetworkTests
     public void GroupNetwork_WithoutAParsableCidr_HasNoNetwork(string cidr) =>
         Assert.Null(new DnsFilterGroupNetwork(cidr, "label").Network);
 
+    /// <summary>
+    ///     Checks that an invalid group selector does not prevent a valid selector from determining
+    ///     membership.
+    /// </summary>
     [Fact]
     public async Task EvaluateDomainAsync_AGroupNetworkThatDoesNotParse_MatchesNothingAndTheOthersStillMatch()
     {
@@ -76,6 +86,10 @@ public sealed class DnsFilterParsedNetworkTests
         Assert.True(elsewhere.IsDenied);
     }
 
+    /// <summary>
+    ///     Checks that invalid index entries do not prevent matching native and mapped forms of a
+    ///     valid IPv4 address.
+    /// </summary>
     [Fact]
     public void ContainsAddress_AnEntryThatDoesNotParse_MatchesNothingAndTheOthersStillMatch()
     {
@@ -90,6 +104,9 @@ public sealed class DnsFilterParsedNetworkTests
         Assert.False(index.ContainsAddress(IPAddress.Parse("10.0.0.1")));
     }
 
+    /// <summary>
+    ///     Checks that repeated lookup of a pre-parsed address performs no per-query allocations.
+    /// </summary>
     [Fact]
     public void ContainsAddress_AfterTheFirstCall_AllocatesNothingPerQuery()
     {

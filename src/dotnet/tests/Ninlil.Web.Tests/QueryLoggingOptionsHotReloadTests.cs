@@ -18,6 +18,10 @@ namespace Ninlil.Web.Tests;
 /// </summary>
 public class QueryLoggingOptionsHotReloadTests
 {
+    /// <summary>
+    ///     Checks that a preset write reaches the current query logging options without rebuilding the
+    ///     host.
+    /// </summary>
     [Fact]
     public async Task AWriteThroughPresetConfigurationFileApplier_IsVisibleOnIOptionsMonitorWithNoRestart()
     {

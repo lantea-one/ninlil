@@ -89,6 +89,10 @@ public class TransportSettingsHotReloadTests
         }
     }
 
+    /// <summary>
+    ///     The listener starts disabled and answers discovery after the runtime options change on
+    ///     the same hosted instance.
+    /// </summary>
     [Fact]
     public async Task AWriteThroughPresetConfigurationFileApplier_MakesTheSameDnsCryptListenerInstanceGenuinelyStartAnsweringWithNoRestart()
     {
@@ -249,7 +253,7 @@ public class TransportSettingsHotReloadTests
                 await listener.StopAsync(CancellationToken.None);
             }
 
-            // Once stopped, the same instance no longer answers.
+            // A stopped listener must leave the discovery probe unanswered.
             Assert.Null(await TrySendAndReceiveAsync(discoveryQuery, port));
         }
         finally

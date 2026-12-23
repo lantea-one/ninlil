@@ -24,6 +24,10 @@ namespace Ninlil.Dns.Server.Core.Tests.Transport;
 /// </summary>
 public class ListenSocketSetExclusivePortTests
 {
+    /// <summary>
+    ///     A Windows dual-stack listener refuses another socket on the same port even when the
+    ///     newcomer requests reuse.
+    /// </summary>
     [Theory]
     [InlineData(ProtocolType.Udp)]
     [InlineData(ProtocolType.Tcp)]
@@ -66,6 +70,10 @@ public class ListenSocketSetExclusivePortTests
         }
     }
 
+    /// <summary>
+    ///     A conflicting Windows address is reported while separate local addresses remain
+    ///     eligible for fallback binds.
+    /// </summary>
     [Theory]
     [InlineData(ProtocolType.Udp)]
     [InlineData(ProtocolType.Tcp)]
@@ -111,6 +119,10 @@ public class ListenSocketSetExclusivePortTests
         }
     }
 
+    /// <summary>
+    ///     Windows address-specific listeners protect their exact endpoint against a second reuse
+    ///     bind.
+    /// </summary>
     [Theory]
     [InlineData(ProtocolType.Udp)]
     [InlineData(ProtocolType.Tcp)]
@@ -149,6 +161,9 @@ public class ListenSocketSetExclusivePortTests
         }
     }
 
+    /// <summary>
+    ///     Closing the Windows wildcard listener releases its port for a replacement socket.
+    /// </summary>
     [Fact]
     public void DualStackSet_OnWindows_AfterClose_LetsTheSamePortBeBoundAgain()
     {
@@ -185,6 +200,9 @@ public class ListenSocketSetExclusivePortTests
         }
     }
 
+    /// <summary>
+    ///     Two explicit addresses remain available on the same port across platforms.
+    /// </summary>
     [Fact]
     public void ExplicitAddressSet_OnEverySystem_StillBindsTwoAddressesOnTheSamePort()
     {

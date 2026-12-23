@@ -55,6 +55,10 @@ public sealed class RewriteSettingsClusterSyncTests : IDisposable
     private readonly SettingsClusterSyncRoundTripTests.FakeClusterOptionsMonitor _clusterOptions =
         new(new ClusterOptions { NodeId = NodeId });
 
+    /// <summary>
+    ///     Creates the local settings writer and captured cluster event path for assertions about
+    ///     persisted state and outgoing changes.
+    /// </summary>
     public RewriteSettingsClusterSyncTests()
     {
         _databasePath = Path.Combine(_directory, "db.sqlite3");
@@ -156,6 +160,10 @@ public sealed class RewriteSettingsClusterSyncTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Changing both options emits a single event with two entries attributed to the local
+    ///     node.
+    /// </summary>
     [Fact]
     public async Task Patch_WithBothFields_PublishesOneSettingsEventAndRecordsThisNodeAsOrigin()
     {
@@ -200,6 +208,9 @@ public sealed class RewriteSettingsClusterSyncTests : IDisposable
         Assert.NotNull(detail.LastModifiedUtc);
     }
 
+    /// <summary>
+    ///     An empty rewrite patch creates neither an outgoing event nor replication state.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnEmptyBody_PublishesNothingAndRecordsNoState()
     {
@@ -209,6 +220,9 @@ public sealed class RewriteSettingsClusterSyncTests : IDisposable
         Assert.Null(await _states.FindBySectionNameAsync(DnsRewriteOptions.SectionName));
     }
 
+    /// <summary>
+    ///     Enabling Safe Search can publish the rewrite engine switch when the engine is off.
+    /// </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -243,6 +257,10 @@ public sealed class RewriteSettingsClusterSyncTests : IDisposable
         Assert.Equal(DnsRewriteOptions.SectionName, SingleSettingsEvent().SectionName);
     }
 
+    /// <summary>
+    ///     If the rewrite engine is already running, enabling Safe Search leaves the switch and
+    ///     its synchronization state untouched.
+    /// </summary>
     [Fact]
     public async Task SafeSearchEnable_WithTheEngineAlreadyOn_PublishesNoSettingsEvent()
     {
@@ -253,6 +271,10 @@ public sealed class RewriteSettingsClusterSyncTests : IDisposable
         Assert.False(File.Exists(LocalFilePath));
     }
 
+    /// <summary>
+    ///     Applying the recorded event sets both fields on the peer, where an older update cannot
+    ///     overwrite them.
+    /// </summary>
     [Fact]
     public async Task RoundTrip_OfTheRecordedEvent_SetsBothFieldsOnThePeerAndDropsAnOlderWrite()
     {
@@ -327,18 +349,34 @@ public sealed class RewriteSettingsClusterSyncTests : IDisposable
     /// <summary>This class is an options monitor that always returns one value.</summary>
     private sealed class FixedOptionsMonitor<TOptions>(TOptions value) : IOptionsMonitor<TOptions>
     {
+        /// <summary>
+        ///     Exposes the fixed cluster configuration supplied to the fixture.
+        /// </summary>
         public TOptions CurrentValue => value;
 
+        /// <summary>
+        ///     Returns the fixture configuration regardless of options name.
+        /// </summary>
         public TOptions Get(string name) => value;
 
+        /// <summary>
+        ///     The configuration is immutable for this fixture, so the monitor has no change
+        ///     subscription.
+        /// </summary>
         public IDisposable OnChange(Action<TOptions, string> listener) => null;
     }
 
     /// <summary>This class collects every event published to it.</summary>
     private sealed class CapturingPublisher : IDnsServerEventPublisher
     {
+        /// <summary>
+        ///     Contains the published domain events for the assertions.
+        /// </summary>
         public List<IDnsServerEvent> Events { get; } = [];
 
+        /// <summary>
+        ///     Records the domain event without dispatching it to external subscribers.
+        /// </summary>
         public void Publish(IDnsServerEvent domainEvent) => Events.Add(domainEvent);
     }
 }

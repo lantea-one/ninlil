@@ -154,6 +154,10 @@ public sealed class ConfigurationSecretBrokerTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Keeps the raw password out of the local options file while sending the change through
+    ///     the peer update path.
+    /// </summary>
     [Theory]
     [InlineData("RabbitMq")]
     [InlineData("ActiveMq")]
@@ -186,6 +190,10 @@ public sealed class ConfigurationSecretBrokerTests : IDisposable
         Assert.DoesNotContain(entries, e => e.Key == "PasswordEncrypted");
     }
 
+    /// <summary>
+    ///     Clears both persisted password fields and sends the corresponding cleared value to
+    ///     peers.
+    /// </summary>
     [Theory]
     [InlineData("RabbitMq")]
     [InlineData("ActiveMq")]
@@ -208,6 +216,9 @@ public sealed class ConfigurationSecretBrokerTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Leaves the saved encrypted secret unchanged when a patch only alters the hostname.
+    /// </summary>
     [Theory]
     [InlineData("RabbitMq")]
     [InlineData("ActiveMq")]
@@ -223,6 +234,9 @@ public sealed class ConfigurationSecretBrokerTests : IDisposable
         Assert.Equal("other.example", section["HostName"].GetValue<string>());
     }
 
+    /// <summary>
+    ///     Uses the receiving node's local protection service before persisting an incoming secret.
+    /// </summary>
     [Theory]
     [InlineData("RabbitMq")]
     [InlineData("ActiveMq")]
@@ -262,6 +276,9 @@ public sealed class ConfigurationSecretBrokerTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Refuses to persist a peer payload that contains a value encrypted for another node.
+    /// </summary>
     [Theory]
     [InlineData("RabbitMq")]
     [InlineData("ActiveMq")]
@@ -359,6 +376,10 @@ public sealed class ConfigurationSecretBrokerTests : IDisposable
             : provider.GetRequiredService<IOptions<ActiveMqEventBrokerOptions>>().Value.Password;
     }
 
+    /// <summary>
+    ///     Supplies the stored decrypted password to the effective options when no override is
+    ///     present.
+    /// </summary>
     [Theory]
     [InlineData("RabbitMq")]
     [InlineData("ActiveMq")]
@@ -379,6 +400,9 @@ public sealed class ConfigurationSecretBrokerTests : IDisposable
         Assert.Equal("stored-secret", password);
     }
 
+    /// <summary>
+    ///     Preserves the plaintext configuration override when the encrypted field is also present.
+    /// </summary>
     [Theory]
     [InlineData("RabbitMq")]
     [InlineData("ActiveMq")]
@@ -400,6 +424,10 @@ public sealed class ConfigurationSecretBrokerTests : IDisposable
         Assert.Equal("from-environment", password);
     }
 
+    /// <summary>
+    ///     Leaves the options type's default intact when neither configuration key supplies a
+    ///     password.
+    /// </summary>
     [Theory]
     [InlineData("RabbitMq", "guest")]
     [InlineData("ActiveMq", "admin")]
@@ -418,6 +446,10 @@ public sealed class ConfigurationSecretBrokerTests : IDisposable
         Assert.Equal(expectedDefault, password);
     }
 
+    /// <summary>
+    ///     Reports a decryption error and uses an empty effective password when the saved value
+    ///     cannot be read.
+    /// </summary>
     [Theory]
     [InlineData("RabbitMq")]
     [InlineData("ActiveMq")]
@@ -454,6 +486,10 @@ public sealed class ConfigurationSecretBrokerTests : IDisposable
         return FilePath;
     }
 
+    /// <summary>
+    ///     Moves the legacy cleartext secret into the encrypted field without altering adjacent
+    ///     settings.
+    /// </summary>
     [Theory]
     [InlineData("RabbitMq")]
     [InlineData("ActiveMq")]
@@ -483,6 +519,7 @@ public sealed class ConfigurationSecretBrokerTests : IDisposable
         Assert.Equal("v", JsonNode.Parse(text)["Other"]["Key"].GetValue<string>());
     }
 
+    /// <summary>Verifies a second migration leaves the configuration file unchanged.</summary>
     [Theory]
     [InlineData("RabbitMq")]
     [InlineData("ActiveMq")]

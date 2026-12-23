@@ -4,6 +4,7 @@ using Ninlil.Dns.Server.Core.Caching;
 using Ninlil.Dns.Server.Core.Events;
 using Ninlil.Dns.Server.Core.Tests.Fakes;
 
+// Define our namespace.
 namespace Ninlil.Dns.Server.Core.Tests.Caching;
 
 /// <summary>
@@ -14,6 +15,10 @@ namespace Ninlil.Dns.Server.Core.Tests.Caching;
 /// </summary>
 public class DnsCacheStoreTests
 {
+    /// <summary>
+    ///     Carries the cached payload so fixture lookups exercise the store independently of DNS
+    ///     response encoding.
+    /// </summary>
     private sealed record Entry(DateTimeOffset ExpiresAtUtc) : IDnsCacheEntry;
 
     private readonly ManualTimeProvider _clock = new();
@@ -34,6 +39,10 @@ public class DnsCacheStoreTests
 
     private Entry ExpiringIn(int seconds) => new(_clock.GetUtcNow().AddSeconds(seconds));
 
+    /// <summary>
+    ///     Advancing the test clock past the entry's lifetime makes a fresh lookup miss and clear
+    ///     its output.
+    /// </summary>
     [Fact]
     public void TryGetFresh_ReturnsAStoredEntryUntilItExpires()
     {
@@ -49,6 +58,9 @@ public class DnsCacheStoreTests
         Assert.Null(expired);
     }
 
+    /// <summary>
+    ///     Letter case does not create separate cache keys for the same DNS name.
+    /// </summary>
     [Fact]
     public void TryGetFresh_MatchesNamesCaseInsensitively()
     {
@@ -58,6 +70,10 @@ public class DnsCacheStoreTests
         Assert.True(store.TryGetFresh((DnsName.Parse("www.example.com"), 1), out _));
     }
 
+    /// <summary>
+    ///     The reported snapshot includes the configured limit, current population and accumulated
+    ///     lookups.
+    /// </summary>
     [Fact]
     public void Statistics_CountHitsMissesAndEntries()
     {
@@ -78,6 +94,9 @@ public class DnsCacheStoreTests
         Assert.Equal(1, statistics.Misses);
     }
 
+    /// <summary>
+    ///     An expired entry remains available as stale only while the permitted stale age holds.
+    /// </summary>
     [Fact]
     public void TryGetStale_ReturnsAnExpiredEntryOnlyWithinTheStaleAge()
     {
@@ -92,6 +111,10 @@ public class DnsCacheStoreTests
         Assert.False(store.TryGetStale((name, 1), TimeSpan.FromMinutes(1), out _));
     }
 
+    /// <summary>
+    ///     A sweep preserves stale responses through retention and reports the eviction once that
+    ///     period expires.
+    /// </summary>
     [Fact]
     public void EvictExpiredAndOverCapacity_KeepsExpiredEntriesForTheStaleRetentionWindow()
     {
@@ -113,6 +136,10 @@ public class DnsCacheStoreTests
         Assert.Equal(1, evicted.EntryCount);
     }
 
+    /// <summary>
+    ///     When capacity is exceeded, the first entry to expire is removed even if other entries
+    ///     were inserted earlier.
+    /// </summary>
     [Fact]
     public void EvictExpiredAndOverCapacity_TrimsToTheBoundSoonestToExpireFirst()
     {
@@ -130,6 +157,10 @@ public class DnsCacheStoreTests
         Assert.True(store.TryGetFresh((DnsName.Parse("c.example"), 1), out _));
     }
 
+    /// <summary>
+    ///     A write-heavy cache trims and reports evictions without waiting for the eviction
+    ///     worker.
+    /// </summary>
     [Fact]
     public void Set_TrimsWithoutWaitingForASweepOnceTheStoreGrowsWellPastItsBound()
     {
@@ -145,6 +176,10 @@ public class DnsCacheStoreTests
         Assert.NotEmpty(_publisher.Published);
     }
 
+    /// <summary>
+    ///     Flushing clears contents and counters while reporting the removal through the event
+    ///     publisher.
+    /// </summary>
     [Fact]
     public void Flush_RemovesEverythingAndResetsTheCounters()
     {
@@ -167,6 +202,10 @@ public class DnsCacheStoreTests
         Assert.Equal("test-flushed", evicted.Reason);
     }
 
+    /// <summary>
+    ///     A flush with no entries neither increments a removal count nor publishes an eviction
+    ///     event.
+    /// </summary>
     [Fact]
     public void Flush_OfAnEmptyStorePublishesNothing()
     {
@@ -174,6 +213,10 @@ public class DnsCacheStoreTests
         Assert.Empty(_publisher.Published);
     }
 
+    /// <summary>
+    ///     Removal is case-insensitive and applies to all matching record types without affecting
+    ///     a child name.
+    /// </summary>
     [Fact]
     public void RemoveName_RemovesEveryEntryForExactlyThatNameAndNothingBelowIt()
     {
@@ -192,6 +235,9 @@ public class DnsCacheStoreTests
         );
     }
 
+    /// <summary>
+    ///     A missing name yields zero removals and preserves the existing cache population.
+    /// </summary>
     [Fact]
     public void RemoveName_OfAnUncachedNameRemovesNothing()
     {
@@ -202,6 +248,9 @@ public class DnsCacheStoreTests
         Assert.Equal(1, store.Count);
     }
 
+    /// <summary>
+    ///     Only an entry that a lookup visits receives an access timestamp.
+    /// </summary>
     [Fact]
     public void Snapshot_ReportsWhenEachEntryWasLastLookedUp()
     {
@@ -218,6 +267,9 @@ public class DnsCacheStoreTests
         Assert.Null(snapshot[never].LastAccessedUtc);
     }
 
+    /// <summary>
+    ///     A later hit replaces the earlier access time in the diagnostic view.
+    /// </summary>
     [Fact]
     public void Snapshot_AfterSeveralHits_ReportsTheLatestLookupTime()
     {
@@ -232,6 +284,9 @@ public class DnsCacheStoreTests
         Assert.Equal(_clock.GetUtcNow(), Assert.Single(store.Snapshot()).LastAccessedUtc);
     }
 
+    /// <summary>
+    ///     Serving an expired entry updates the diagnostic access time as a fresh hit does.
+    /// </summary>
     [Fact]
     public void Snapshot_AfterAStaleLookup_ReportsTheLookupTime()
     {
@@ -245,6 +300,9 @@ public class DnsCacheStoreTests
         Assert.Equal(_clock.GetUtcNow(), Assert.Single(store.Snapshot()).LastAccessedUtc);
     }
 
+    /// <summary>
+    ///     Replacing the cached value does not erase the record of a recent lookup.
+    /// </summary>
     [Fact]
     public void Set_OverAnEntryThatWasLookedUp_KeepsItsLastLookupTime()
     {
@@ -260,6 +318,9 @@ public class DnsCacheStoreTests
         Assert.Equal(lookedUp, Assert.Single(store.Snapshot()).LastAccessedUtc);
     }
 
+    /// <summary>
+    ///     Reinserting a removed key begins with no access history.
+    /// </summary>
     [Fact]
     public void Snapshot_AfterRemoveName_HasNoEntryAndNoLookupTimeForTheRemovedKey()
     {
@@ -280,6 +341,10 @@ public class DnsCacheStoreTests
         Assert.Null(store.Snapshot().Single(item => item.Key.Name == gone).LastAccessedUtc);
     }
 
+    /// <summary>
+    ///     After flushing and reinserting a key, diagnostic snapshots show no stale access
+    ///     timestamp.
+    /// </summary>
     [Fact]
     public void Flush_ClearsTheEntriesAndTheirLookupTimes()
     {
@@ -297,6 +362,10 @@ public class DnsCacheStoreTests
         Assert.Null(Assert.Single(store.Snapshot()).LastAccessedUtc);
     }
 
+    /// <summary>
+    ///     Parallel successful reads increment the hit count without dropping the observed access
+    ///     time.
+    /// </summary>
     [Fact]
     public void TryGetFresh_FromManyThreads_CountsEveryHitAndKeepsALookupTime()
     {
@@ -310,6 +379,9 @@ public class DnsCacheStoreTests
         Assert.Equal(_clock.GetUtcNow(), Assert.Single(store.Snapshot()).LastAccessedUtc);
     }
 
+    /// <summary>
+    ///     The eviction worker visits both configured caches and totals their removal counts.
+    /// </summary>
     [Fact]
     public void DnsCacheEvictionService_SweepsEveryRegisteredCache()
     {
@@ -326,6 +398,9 @@ public class DnsCacheStoreTests
         Assert.Equal(1, second.Sweeps);
     }
 
+    /// <summary>
+    ///     A failed first sweep does not stop the hosted worker from trying later ticks.
+    /// </summary>
     [Fact]
     public async Task DnsCacheEvictionService_KeepsSweepingAfterASweepThrows()
     {
@@ -348,19 +423,42 @@ public class DnsCacheStoreTests
         Assert.True(cache.Sweeps >= 3, $"Only {cache.Sweeps} sweep(s) ran.");
     }
 
+    /// <summary>
+    ///     Provides a named cache with deterministic sweep results and an optional first-sweep
+    ///     failure.
+    /// </summary>
     private sealed class FakeCache(string name, int evicts, bool throwOnFirstSweep = false)
         : IDnsCache
     {
+        /// <summary>
+        ///     Counts worker sweep calls including the attempt that fails.
+        /// </summary>
         public int Sweeps { get; private set; }
 
+        /// <summary>
+        ///     Supplies the fixture name that identifies the cache to the worker.
+        /// </summary>
         public string Name => name;
 
+        /// <summary>
+        ///     Returns empty statistics because the eviction fixture has no stored responses.
+        /// </summary>
         public DnsCacheStatistics GetStatistics() => new(name, 0, 0, 0, 0);
 
+        /// <summary>
+        ///     Returns no removals because the fixture only simulates periodic eviction.
+        /// </summary>
         public int Flush() => 0;
 
+        /// <summary>
+        ///     Does not store named responses and therefore has nothing to remove.
+        /// </summary>
         public int Remove(DnsName dnsName) => 0;
 
+        /// <summary>
+        ///     Records a sweep and either raises the configured first failure or returns the fixed
+        ///     eviction count.
+        /// </summary>
         public int EvictExpiredAndOverCapacity()
         {
             Sweeps++;

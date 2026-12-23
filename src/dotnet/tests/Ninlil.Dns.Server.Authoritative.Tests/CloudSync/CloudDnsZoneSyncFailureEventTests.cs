@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Sockets;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,8 +20,8 @@ namespace Ninlil.Dns.Server.Authoritative.Tests.CloudSync;
 
 /// <summary>
 ///     This class checks that <see cref="CloudDnsZoneSyncService" /> publishes
-///     <see cref="CloudDnsZoneSyncFailedEvent" /> when a zone fails to sync. The failure is real: a
-///     Cloudflare-style provider pointed at a closed loopback port, so the HTTP call is refused.
+///     <see cref="CloudDnsZoneSyncFailedEvent" /> when a zone fails to sync. The provider uses a
+///     bound loopback socket with no listener to force a connection refusal.
 /// </summary>
 public sealed class CloudDnsZoneSyncFailureEventTests : IAsyncLifetime
 {
@@ -28,10 +30,15 @@ public sealed class CloudDnsZoneSyncFailureEventTests : IAsyncLifetime
         $"ninlil-dns-cloudsync-failure-event-tests-{Guid.NewGuid()}.sqlite3"
     );
 
+    private readonly Socket _endpoint = LoopbackPorts.BindWithoutListening();
     private IHost _host;
     private RecordingEventPublisher _publisher;
     private Guid _zoneId;
 
+    /// <summary>
+    ///     Builds the sync service with an unreachable provider configuration and a publisher that
+    ///     records events.
+    /// </summary>
     public async Task InitializeAsync()
     {
         HostApplicationBuilder builder = Host.CreateApplicationBuilder();
@@ -55,15 +62,16 @@ public sealed class CloudDnsZoneSyncFailureEventTests : IAsyncLifetime
             provider.GetRequiredService<AuthoritativeZoneCache>()
         );
 
-        // A closed loopback port -- CloudflareDnsProvider's ListRecordsAsync HTTP call fails
-        // immediately with a real connection-refused error, the same fast/deterministic-failure
-        // technique AcmeCertificateRenewalServiceEventTests already establishes for a different
-        // subsystem's new failure event.
-        builder.Services.AddSingleton<ICloudDnsProvider>(
-            new CloudflareDnsProvider(
-                new HttpClient { BaseAddress = new Uri("http://127.0.0.1:1/") }
-            )
-        );
+        int port = ((IPEndPoint)_endpoint.LocalEndPoint).Port;
+        builder.Services.AddSingleton(_ => new HttpClient(
+            new HttpClientHandler { UseProxy = false }
+        )
+        {
+            BaseAddress = new Uri($"http://127.0.0.1:{port}/"),
+        });
+        builder.Services.AddSingleton<ICloudDnsProvider>(provider => new CloudflareDnsProvider(
+            provider.GetRequiredService<HttpClient>()
+        ));
         builder.Services.AddSingleton<CloudDnsZoneSyncService>();
 
         _host = builder.Build();
@@ -111,14 +119,26 @@ public sealed class CloudDnsZoneSyncFailureEventTests : IAsyncLifetime
         await _host.StartAsync();
     }
 
+    /// <summary>Releases the provider socket and SQLite fixture even if the host fails to stop.</summary>
     public async Task DisposeAsync()
     {
-        await _host.StopAsync();
-        _host.Dispose();
-
-        TemporaryFiles.DeleteSqliteDatabase(_databasePath);
+        try
+        {
+            using IHost host = _host;
+            if (host != null)
+                await host.StopAsync();
+        }
+        finally
+        {
+            _endpoint.Dispose();
+            TemporaryFiles.DeleteSqliteDatabase(_databasePath);
+        }
     }
 
+    /// <summary>
+    ///     Checks that a failed provider request reports the affected zone through the failure
+    ///     event.
+    /// </summary>
     [Fact]
     public async Task ASyncFailureAgainstAnUnreachableProviderPublishesTheFailedEvent()
     {

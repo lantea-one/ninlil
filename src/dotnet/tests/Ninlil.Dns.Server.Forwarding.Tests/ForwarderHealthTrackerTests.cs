@@ -39,6 +39,9 @@ public sealed class ForwarderHealthTrackerTests : IDisposable
     private readonly ForwarderSetCache _setCache;
     private readonly UpstreamForwarderDefinitionParser _parser = new();
 
+    /// <summary>
+    ///     Builds the tracker test fixture over a controlled client, clock, and repository state.
+    /// </summary>
     public ForwarderHealthTrackerTests()
     {
         _connection = new SqliteConnection("Data Source=:memory:");
@@ -81,6 +84,9 @@ public sealed class ForwarderHealthTrackerTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Releases the forwarding configuration cache, service provider, and SQLite connection.
+    /// </summary>
     public void Dispose()
     {
         _setCache.Dispose();
@@ -251,6 +257,10 @@ public sealed class ForwarderHealthTrackerTests : IDisposable
         }
     }
 
+    /// <summary>
+    ///     Checks that the configured probe interval is constrained to a value supported by
+    ///     asynchronous delay.
+    /// </summary>
     [Theory]
     [InlineData("-00:00:05", "00:00:01")]
     [InlineData("00:00:00", "00:00:01")]
@@ -268,6 +278,9 @@ public sealed class ForwarderHealthTrackerTests : IDisposable
             ForwarderHealthTracker.ClampProbeInterval(TimeSpan.Parse(configured))
         );
 
+    /// <summary>
+    ///     Checks that a negative interval does not fault the health tracking loop.
+    /// </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -300,6 +313,9 @@ public sealed class ForwarderHealthTrackerTests : IDisposable
         await tracker.StopAsync(CancellationToken.None);
     }
 
+    /// <summary>
+    ///     Checks that every tracked and configured endpoint receives a health probe.
+    /// </summary>
     [Fact]
     public async Task ProbeAllAsync_WithAForwarderStillConfigured_ProbesEachTrackedForwarder()
     {
@@ -314,6 +330,10 @@ public sealed class ForwarderHealthTrackerTests : IDisposable
         Assert.Equal([FirstForwarder, SecondForwarder], _client.Probed.Order());
     }
 
+    /// <summary>
+    ///     Checks that disabling an endpoint removes it from probing while another endpoint is
+    ///     still checked.
+    /// </summary>
     [Fact]
     public async Task ProbeAllAsync_AfterAForwarderIsDisabled_ProbesOnlyTheOther()
     {
@@ -332,6 +352,10 @@ public sealed class ForwarderHealthTrackerTests : IDisposable
         Assert.True(tracker.IsHealthy(FirstForwarder));
     }
 
+    /// <summary>
+    ///     Checks that a conditional endpoint is probed while its zone exists and omitted after
+    ///     deletion.
+    /// </summary>
     [Fact]
     public async Task ProbeAllAsync_AForwarderZoneForwarder_IsProbedWhileTheZoneExistsAndDroppedAfterItIsDeleted()
     {
@@ -348,6 +372,9 @@ public sealed class ForwarderHealthTrackerTests : IDisposable
         Assert.Equal([FirstForwarder], _client.Probed);
     }
 
+    /// <summary>
+    ///     Checks that a single failed query does not remove an endpoint from rotation.
+    /// </summary>
     [Fact]
     public void RecordResult_OneFailedQuery_KeepsTheForwarderInTheAttemptPool()
     {
@@ -361,6 +388,10 @@ public sealed class ForwarderHealthTrackerTests : IDisposable
         Assert.Contains(first, tracker.OrderForAttempt([first, second]));
     }
 
+    /// <summary>
+    ///     Checks that three consecutive failures remove an endpoint from the healthy rotation and
+    ///     that success restores it.
+    /// </summary>
     [Fact]
     public void RecordResult_ThreeFailuresInARow_ExcludeTheForwarderAndOneSuccessBringsItBack()
     {
@@ -384,6 +415,9 @@ public sealed class ForwarderHealthTrackerTests : IDisposable
         Assert.Contains(first, tracker.OrderForAttempt([first, second]));
     }
 
+    /// <summary>
+    ///     Checks that healthy endpoint rotation follows the reference ordering across attempts.
+    /// </summary>
     [Fact]
     public void OrderForAttempt_RotatesTheHealthyForwardersLikeTheReferenceOrder()
     {
@@ -417,6 +451,9 @@ public sealed class ForwarderHealthTrackerTests : IDisposable
         }
     }
 
+    /// <summary>
+    ///     Checks that the all-unhealthy case still rotates through the complete endpoint list.
+    /// </summary>
     [Fact]
     public void OrderForAttempt_WhenNoForwarderIsHealthy_UsesEveryCandidateInRotation()
     {
@@ -446,6 +483,10 @@ public sealed class ForwarderHealthTrackerTests : IDisposable
         }
     }
 
+    /// <summary>
+    ///     Checks that larger endpoint sets follow the same rotation as sets held in the small
+    ///     temporary buffer.
+    /// </summary>
     [Fact]
     public void OrderForAttempt_WithMoreCandidatesThanTheStackBufferHolds_RotatesTheSameWay()
     {
@@ -463,6 +504,9 @@ public sealed class ForwarderHealthTrackerTests : IDisposable
         }
     }
 
+    /// <summary>
+    ///     Checks that a success between failed attempts resets the consecutive-failure count.
+    /// </summary>
     [Fact]
     public void RecordResult_ASuccessBetweenFailures_RestartsTheCount()
     {
@@ -478,6 +522,10 @@ public sealed class ForwarderHealthTrackerTests : IDisposable
         Assert.True(tracker.IsHealthy(FirstForwarder));
     }
 
+    /// <summary>
+    ///     Checks that failed health probes mark an endpoint unhealthy only once the third
+    ///     consecutive pass fails.
+    /// </summary>
     [Fact]
     public async Task ProbeAllAsync_FailingProbes_MarkTheForwarderUnhealthyOnlyOnTheThirdPass()
     {
@@ -498,6 +546,10 @@ public sealed class ForwarderHealthTrackerTests : IDisposable
         Assert.True(tracker.IsHealthy(FirstForwarder));
     }
 
+    /// <summary>
+    ///     Checks that a pending hostname lookup suppresses probes without counting a failure and
+    ///     probing begins after resolution.
+    /// </summary>
     [Fact]
     public async Task ProbeAllAsync_AHostNameWithNoKnownAddress_IsSkippedAndNotMarkedUnhealthy()
     {

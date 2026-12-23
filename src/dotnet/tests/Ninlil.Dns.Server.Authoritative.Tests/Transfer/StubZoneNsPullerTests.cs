@@ -19,13 +19,14 @@ public class StubZoneNsPullerTests
     private static readonly DnsName Zone = DnsName.Parse("stub.test.");
 
     /// <summary>
-    ///     This constant is how many TCP and UDP port pairs <see cref="BindTcpAndUdpOnOnePort" />
-    ///     tries before it throws the last UDP bind failure.
+    ///     Supplies the TSIG dependency for an unsigned transfer fixture and fails if the test
+    ///     invokes a signed path.
     /// </summary>
-    private const int PortSearchLimit = 2000;
-
     private sealed class NoOpTsigService : ITsigService
     {
+        /// <summary>
+        ///     Fails if an unsigned test unexpectedly asks the fixture to sign a request.
+        /// </summary>
         public Task<DnsMessage> SignAsync(
             DnsMessage message,
             string keyName,
@@ -33,6 +34,7 @@ public class StubZoneNsPullerTests
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException("Not exercised -- every test here uses no TSIG key.");
 
+        /// <summary>Fails if the test uses the authenticated error-response path.</summary>
         public Task<DnsMessage> SignErrorResponseAsync(
             DnsMessage response,
             DnsTsigOptions requestTsig,
@@ -40,6 +42,7 @@ public class StubZoneNsPullerTests
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException("Not exercised -- every test here uses no TSIG key.");
 
+        /// <summary>Fails if the fixture is asked to verify an incoming signed request.</summary>
         public Task<TsigVerificationResult> VerifyAsync(
             byte[] rawMessage,
             int tsigRecordStartOffset,
@@ -47,6 +50,9 @@ public class StubZoneNsPullerTests
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException("Not exercised -- every test here uses no TSIG key.");
 
+        /// <summary>
+        ///     Fails if the fixture is asked to sign the opening transfer response.
+        /// </summary>
         public Task<DnsMessage> SignResponseAsync(
             DnsMessage message,
             string keyName,
@@ -55,6 +61,9 @@ public class StubZoneNsPullerTests
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException("Not exercised -- every test here uses no TSIG key.");
 
+        /// <summary>
+        ///     Fails if the fixture is asked to sign a later frame in an authenticated transfer.
+        /// </summary>
         public Task<DnsMessage> SignContinuationAsync(
             DnsMessage message,
             string keyName,
@@ -63,6 +72,9 @@ public class StubZoneNsPullerTests
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException("Not exercised -- every test here uses no TSIG key.");
 
+        /// <summary>
+        ///     Fails if verification of an authenticated opening response becomes necessary.
+        /// </summary>
         public Task<TsigVerificationResult> VerifyResponseAsync(
             byte[] rawMessage,
             int tsigRecordStartOffset,
@@ -72,6 +84,7 @@ public class StubZoneNsPullerTests
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException("Not exercised -- every test here uses no TSIG key.");
 
+        /// <summary>Fails if verification of a signed continuation becomes necessary.</summary>
         public Task<TsigVerificationResult> VerifyContinuationAsync(
             byte[] rawMessage,
             int tsigRecordStartOffset,
@@ -149,6 +162,10 @@ public class StubZoneNsPullerTests
         return Task.FromResult(port);
     }
 
+    /// <summary>
+    ///     Collects the authority name server records and their glue from a successful UDP
+    ///     response.
+    /// </summary>
     [Fact]
     public async Task PullNsRecordsAsync_AnUnsignedUdpResponse_ReturnsTheNsAndGlueRecords()
     {
@@ -194,17 +211,18 @@ public class StubZoneNsPullerTests
         Assert.Single(result.Records, record => record.Type == DnsResourceRecordTypeEnum.A);
     }
 
+    /// <summary>
+    ///     Retries over TCP after a truncated UDP response and returns the complete name server
+    ///     result.
+    /// </summary>
     [Fact]
     public async Task PullNsRecordsAsync_ATruncatedUdpResponse_FallsBackToTcpAndSucceeds()
     {
         using CancellationTokenSource cts = new(TimeSpan.FromSeconds(10));
 
-        // PullNsRecordsAsync's TCP fallback reuses the same primaryPort number its
-        // initial UDP query targeted -- like a real dual-stack primary answering both UDP
-        // and TCP on the same well-known port. UDP and TCP occupy independent port namespaces, so
-        // one number can be bound by both a TcpListener and a UdpClient at once.
-        (TcpListener Tcp, UdpClient Udp, int Port) pair = BindTcpAndUdpOnOnePort();
-        TcpListener tcpListener = pair.Tcp;
+        // The TCP fallback must reach the same port as the initial UDP query.
+        (TcpListener Tcp, UdpClient Udp, int Port) pair = LoopbackPorts.BindPair();
+        using TcpListener tcpListener = pair.Tcp;
         using UdpClient udpListener = pair.Udp;
         int sharedPort = pair.Port;
 
@@ -274,13 +292,15 @@ public class StubZoneNsPullerTests
             stoppingToken: cts.Token
         );
 
-        tcpListener.Stop();
-
         Assert.True(result.Succeeded);
         Assert.Single(result.Records);
         Assert.Equal(DnsResourceRecordTypeEnum.NS, result.Records[0].Type);
     }
 
+    /// <summary>
+    ///     Reports the TCP fallback failure when the truncated reply cannot be retried on a
+    ///     listener.
+    /// </summary>
     [Fact]
     public async Task PullNsRecordsAsync_ATruncatedUdpResponseWithNoTcpListener_ReturnsFailure()
     {
@@ -314,6 +334,9 @@ public class StubZoneNsPullerTests
         Assert.Contains("TCP", result.FailureReason);
     }
 
+    /// <summary>
+    ///     Rejects an NS reply whose message identifier differs from the query identifier.
+    /// </summary>
     [Fact]
     public async Task PullNsRecordsAsync_AMismatchedResponseIdentifier_ReturnsFailure()
     {
@@ -349,6 +372,7 @@ public class StubZoneNsPullerTests
         Assert.Contains("identifier", result.FailureReason);
     }
 
+    /// <summary>Keeps a refused result from being interpreted as usable stub zone data.</summary>
     [Fact]
     public async Task PullNsRecordsAsync_ANonSuccessResponseCode_ReturnsFailure()
     {
@@ -381,6 +405,9 @@ public class StubZoneNsPullerTests
         Assert.Contains("Refused", result.FailureReason);
     }
 
+    /// <summary>
+    ///     Reports a failed pull when the test cannot contact any configured primary.
+    /// </summary>
     [Fact]
     public async Task PullNsRecordsAsync_NoPrimaryReachable_ReturnsFailure()
     {
@@ -405,33 +432,5 @@ public class StubZoneNsPullerTests
         );
 
         Assert.False(result.Succeeded);
-    }
-
-    /// <summary>
-    ///     This method starts a TCP listener on an OS-assigned loopback port and binds a UDP
-    ///     socket to the same number, so the pair stays held until the test is done. When the UDP
-    ///     bind fails, it moves on to the next TCP port, up to <see cref="PortSearchLimit" />
-    ///     times: another program can hold the number for UDP, and Windows excludes some ranges
-    ///     for UDP only (WSAEACCES). The OS hands out port-0 ports in sequence, so an excluded
-    ///     range of several hundred ports makes every attempt inside it fail, and the limit has to
-    ///     be above its size.
-    /// </summary>
-    private static (TcpListener Tcp, UdpClient Udp, int Port) BindTcpAndUdpOnOnePort()
-    {
-        for (int attempt = 1; ; attempt++)
-        {
-            TcpListener tcp = new(IPAddress.Loopback, 0);
-            tcp.Start();
-            int port = ((IPEndPoint)tcp.LocalEndpoint).Port;
-
-            try
-            {
-                return (tcp, new UdpClient(new IPEndPoint(IPAddress.Loopback, port)), port);
-            }
-            catch (SocketException) when (attempt < PortSearchLimit)
-            {
-                tcp.Stop();
-            }
-        }
     }
 }

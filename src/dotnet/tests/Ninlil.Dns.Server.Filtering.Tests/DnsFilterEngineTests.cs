@@ -25,22 +25,86 @@ namespace Ninlil.Dns.Server.Filtering.Tests;
 /// </summary>
 public partial class DnsFilterEngineTests
 {
+    /// <summary>
+    ///     Builds a filter engine over in-memory repositories so tests can model group, client,
+    ///     list, and entry changes.
+    /// </summary>
     internal sealed class Fixture
     {
+        /// <summary>
+        ///     Stores the list definitions used for rule matching.
+        /// </summary>
         public readonly InMemoryDnsFilterListRepository Lists = new();
+
+        /// <summary>
+        ///     Stores domain and network entries for the configured lists.
+        /// </summary>
         public readonly InMemoryDnsFilterListEntryRepository Entries = new();
+
+        /// <summary>
+        ///     Holds the groups the engine can assign to a request.
+        /// </summary>
         public readonly InMemoryDnsClientGroupRepository Groups = new();
+
+        /// <summary>
+        ///     Holds network selectors linking addresses to groups.
+        /// </summary>
         public readonly InMemoryDnsClientGroupNetworkRepository Networks = new();
+
+        /// <summary>
+        ///     Holds list links for group-level filtering.
+        /// </summary>
         public readonly InMemoryDnsClientGroupListAssignmentRepository Assignments = new();
+
+        /// <summary>
+        ///     Holds client identifiers and group membership for directory lookups.
+        /// </summary>
         public readonly InMemoryDnsClientRepository Clients = new();
+
+        /// <summary>
+        ///     Maps observed client addresses to directory entries.
+        /// </summary>
         public readonly InMemoryDnsClientAddressRepository ClientAddresses = new();
+
+        /// <summary>
+        ///     Stores direct client-to-list links so tests can distinguish them from group
+        ///     assignments.
+        /// </summary>
         public readonly InMemoryDnsClientListAssignmentRepository ClientListAssignments = new();
+
+        /// <summary>
+        ///     Controls schedule and cache time without wall-clock delays.
+        /// </summary>
         public readonly ManualTimeProvider Clock = new();
+
+        /// <summary>
+        ///     Supplies mutable filter settings, with filtering enabled for the fixture.
+        /// </summary>
         public readonly DnsFilterOptions Options = new() { Enable = true };
+
+        /// <summary>
+        ///     Opens dependency injection scopes backed by the in-memory repositories.
+        /// </summary>
         public readonly IServiceScopeFactory ScopeFactory;
+
+        /// <summary>
+        ///     Evaluates requests against the fixture's options and repository data.
+        /// </summary>
         public readonly DnsFilterEngine Engine;
+
+        /// <summary>
+        ///     Signals changes to warm configuration, directory, and list snapshots.
+        /// </summary>
         public readonly EntityChangeNotifier Notifier = new();
+
+        /// <summary>
+        ///     Caches the group and list configuration assembled from the repositories.
+        /// </summary>
         public readonly DnsFilterConfigurationCache Cache;
+
+        /// <summary>
+        ///     Resolves the client identifier and group used by filter decisions.
+        /// </summary>
         public readonly DnsClientDirectory Directory;
 
         /// <param name="identityResolver">
@@ -56,6 +120,9 @@ public partial class DnsFilterEngineTests
         ///     The optional logger to build the engine with, so a test can see its warnings.
         ///     <see langword="null" /> (the default) discards them.
         /// </param>
+        /// <summary>
+        ///     Wires shared repositories and options into the filter engine and its caches.
+        /// </summary>
         public Fixture(
             IClientIdentityResolver identityResolver = null,
             bool registerClientRepositories = true,
@@ -128,6 +195,9 @@ public partial class DnsFilterEngineTests
 
         private StaticOptionsMonitor<DnsFilterOptions> Options2() => new(Options);
 
+        /// <summary>
+        ///     Adds a client group that can act as a fallback or be selected by a specific network.
+        /// </summary>
         public DnsClientGroupEntity AddGroup(string name, bool isDefault)
         {
             DnsClientGroupEntity group = AddEntity(
@@ -143,6 +213,9 @@ public partial class DnsFilterEngineTests
             return group;
         }
 
+        /// <summary>
+        ///     Associates an address range with the group used for filter evaluation.
+        /// </summary>
         public void AddNetwork(Guid groupId, string cidr)
         {
             Networks.Items.Add(
@@ -156,6 +229,9 @@ public partial class DnsFilterEngineTests
             Changed();
         }
 
+        /// <summary>
+        ///     Associates a client identifier selector with the group used for filter evaluation.
+        /// </summary>
         public void AddClientIdNetwork(Guid groupId, string clientId)
         {
             Networks.Items.Add(
@@ -169,6 +245,9 @@ public partial class DnsFilterEngineTests
             Changed();
         }
 
+        /// <summary>
+        ///     Creates a filter list and inserts the supplied patterns as entries.
+        /// </summary>
         public DnsFilterListEntity AddList(
             string name,
             DnsFilterListKindEnum kind,
@@ -202,6 +281,9 @@ public partial class DnsFilterEngineTests
             return list;
         }
 
+        /// <summary>
+        ///     Creates a list containing an entry with the specified matching kind.
+        /// </summary>
         public DnsFilterListEntity AddListWithKindedEntry(
             string name,
             DnsFilterListActionEnum action,
@@ -235,6 +317,9 @@ public partial class DnsFilterEngineTests
             return list;
         }
 
+        /// <summary>
+        ///     Links a list to a group so requests in that group see its rules.
+        /// </summary>
         public void AssignListToGroup(Guid groupId, Guid listId)
         {
             Assignments.Items.Add(
@@ -248,6 +333,9 @@ public partial class DnsFilterEngineTests
             Changed();
         }
 
+        /// <summary>
+        ///     Adds a client and any supplied address association for directory lookup.
+        /// </summary>
         public DnsClientEntity AddClient(
             string clientIdentifier,
             Guid? clientGroupId = null,
@@ -277,6 +365,9 @@ public partial class DnsFilterEngineTests
             return client;
         }
 
+        /// <summary>
+        ///     Attaches a list directly to a client independently of membership in a group.
+        /// </summary>
         public void AssignListToClient(Guid clientId, Guid listId)
         {
             ClientListAssignments.Items.Add(
@@ -312,6 +403,10 @@ public partial class DnsFilterEngineTests
         Assert.False(string.IsNullOrWhiteSpace(decision.Reason));
     }
 
+    /// <summary>
+    ///     Checks that a denial points back to the rule's stored text rather than the normalized
+    ///     query name.
+    /// </summary>
     [Fact]
     public async Task EvaluateDomainAsync_DomainRuleReportsTheStoredSpelling()
     {
@@ -369,6 +464,9 @@ public partial class DnsFilterEngineTests
         AssertFilterMatch(decision, DnsFilterMatchKindEnum.DomainList, first, "ads.example");
     }
 
+    /// <summary>
+    ///     Checks that matching a descendant reports the parent-domain rule that caused denial.
+    /// </summary>
     [Fact]
     public async Task EvaluateDomainAsync_SubdomainReportsTheMatchingDomainRule()
     {
@@ -390,6 +488,9 @@ public partial class DnsFilterEngineTests
         AssertFilterMatch(decision, DnsFilterMatchKindEnum.DomainList, blockList, "ads.example");
     }
 
+    /// <summary>
+    ///     Checks that an unmatched query returns the shared allowed decision.
+    /// </summary>
     [Fact]
     public async Task EvaluateDomainAsync_AllowsWhenNoListMatches()
     {
@@ -404,6 +505,9 @@ public partial class DnsFilterEngineTests
         Assert.Same(DnsFilterDecision.Allowed, decision);
     }
 
+    /// <summary>
+    ///     Checks that selected group membership supersedes fallback default lists for the request.
+    /// </summary>
     [Fact]
     public async Task EvaluateDomainAsync_ClientInExplicitGroupUsesThatGroupsListsNotDefaults()
     {
@@ -431,6 +535,10 @@ public partial class DnsFilterEngineTests
         Assert.False(decision.IsDenied);
     }
 
+    /// <summary>
+    ///     Pins the default precedence that permits a name when an allow list and block list both
+    ///     match.
+    /// </summary>
     [Fact]
     public async Task EvaluateDomainAsync_AllowWinsByDefaultWhenBothListsMatch()
     {
@@ -459,6 +567,9 @@ public partial class DnsFilterEngineTests
         Assert.Same(DnsFilterDecision.Allowed, decision);
     }
 
+    /// <summary>
+    ///     Checks that opting into BlockWins gives denial precedence when both lists match.
+    /// </summary>
     [Fact]
     public async Task EvaluateDomainAsync_BlockWinsWhenConfiguredAndBothListsMatch()
     {
@@ -493,6 +604,9 @@ public partial class DnsFilterEngineTests
         );
     }
 
+    /// <summary>
+    ///     Checks that a source-address denial identifies the client's matched address.
+    /// </summary>
     [Fact]
     public async Task EvaluateClientAsync_BlockedClientReportsSourceAddress()
     {
@@ -513,6 +627,9 @@ public partial class DnsFilterEngineTests
         AssertFilterMatch(decision, DnsFilterMatchKindEnum.ClientSource, blockList, "203.0.113.7");
     }
 
+    /// <summary>
+    ///     Checks that a response-address denial identifies the matching address in the answer.
+    /// </summary>
     [Fact]
     public async Task EvaluateResponseAsync_BlockedResponseReportsTheAnswerAddress()
     {
@@ -553,6 +670,9 @@ public partial class DnsFilterEngineTests
         );
     }
 
+    /// <summary>
+    ///     Checks that the default denial uses NXDOMAIN and sends no answer records.
+    /// </summary>
     [Fact]
     public void BuildDeniedResponse_DefaultsToNxDomain()
     {
@@ -662,6 +782,10 @@ public partial class DnsFilterEngineTests
         Assert.Equal(new byte[] { 0, 15 }, error.Data);
     }
 
+    /// <summary>
+    ///     Checks that sinkhole mode returns a successful IPv4 response with the configured
+    ///     address.
+    /// </summary>
     [Fact]
     public void BuildDeniedResponse_ReturnsASinkholeRecordWhenConfigured()
     {
@@ -687,6 +811,9 @@ public partial class DnsFilterEngineTests
         Assert.Equal(IPAddress.Parse("0.0.0.0"), new IPAddress(response.Answers[0].Data));
     }
 
+    /// <summary>
+    ///     Checks that a wildcard entry is interpreted as a glob when matching a domain.
+    /// </summary>
     [Theory]
     [InlineData("ads.*.example.com", "ads.tracker.example.com", true)]
     [InlineData("ads.*.example.com", "ads.example.com", false)]
@@ -720,6 +847,9 @@ public partial class DnsFilterEngineTests
             Assert.Same(DnsFilterDecision.Allowed, decision);
     }
 
+    /// <summary>
+    ///     Checks that a regex entry is evaluated using the .NET regular expression syntax.
+    /// </summary>
     [Theory]
     [InlineData(@"^ads?\.example\.com$", "ad.example.com", true)]
     [InlineData(@"^ads?\.example\.com$", "ads.example.com", true)]
@@ -753,6 +883,9 @@ public partial class DnsFilterEngineTests
             Assert.Same(DnsFilterDecision.Allowed, decision);
     }
 
+    /// <summary>
+    ///     Checks that an invalid stored expression fails open for that entry instead of throwing.
+    /// </summary>
     [Fact]
     public async Task EvaluateDomainAsync_MalformedRegexEntryIsTreatedAsANonMatchNotAThrow()
     {
@@ -777,6 +910,10 @@ public partial class DnsFilterEngineTests
         Assert.False(decision.IsDenied);
     }
 
+    /// <summary>
+    ///     Checks that the fallback regex matcher bounds evaluation time and does not produce a
+    ///     denial on timeout.
+    /// </summary>
     [Fact]
     public async Task EvaluateDomainAsync_CatastrophicBacktrackingRegexTimesOutRatherThanHanging()
     {
@@ -840,7 +977,6 @@ public partial class DnsFilterEngineTests
 
         fixture.Options.Enable = true;
 
-        // The same instance now denies.
         Ninlil.Dns.Server.Core.Filtering.DnsFilterDecision after =
             await fixture.Engine.EvaluateDomainAsync(
                 DnsName.Parse("ads.example.com"),

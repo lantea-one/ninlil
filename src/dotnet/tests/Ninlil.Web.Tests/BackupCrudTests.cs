@@ -54,6 +54,7 @@ public class BackupCrudTests(NinlilDnsWebApplicationFactory factory)
         return content;
     }
 
+    /// <summary>Requires authentication before generating a backup download.</summary>
     [Fact]
     public async Task Create_WithoutAuthentication_ReturnsUnauthorized()
     {
@@ -67,6 +68,7 @@ public class BackupCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    /// <summary>Rejects an undersized passphrase before attempting export.</summary>
     [Fact]
     public async Task Create_WithATooShortPassphrase_ReturnsBadRequest()
     {
@@ -80,6 +82,9 @@ public class BackupCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Returns a clear validation message for a passphrase composed only of spaces.
+    /// </summary>
     [Fact]
     public async Task Create_WithAWhitespaceOnlyPassphrase_ReturnsBadRequest()
     {
@@ -94,6 +99,9 @@ public class BackupCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Contains("only spaces", await response.Content.ReadAsStringAsync());
     }
 
+    /// <summary>
+    ///     Checks that an export requested with a passphrase returns a nonempty backup attachment.
+    /// </summary>
     [Fact]
     public async Task Create_WithAValidPassphrase_ReturnsADownloadableEncryptedArchive()
     {
@@ -114,6 +122,9 @@ public class BackupCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.True(archive.Length > 0);
     }
 
+    /// <summary>
+    ///     Restores a saved rewrite after the test removes it from the live repository.
+    /// </summary>
     [Fact]
     public async Task RestoreLifecycle_BackupThenRestore_RoundTripsARealRewrite()
     {
@@ -162,6 +173,9 @@ public class BackupCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal("203.0.113.201", restoredRewrite.Target);
     }
 
+    /// <summary>
+    ///     Refuses decryption with the wrong passphrase without removing the current rewrite.
+    /// </summary>
     [Fact]
     public async Task Restore_WithTheWrongPassphrase_ReturnsBadRequestAndLeavesDataUntouched()
     {
@@ -197,6 +211,9 @@ public class BackupCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.OK, getRewriteResponse.StatusCode);
     }
 
+    /// <summary>
+    ///     Restores the rewrite from an unencrypted archive without supplying a password.
+    /// </summary>
     [Fact]
     public async Task RestoreLifecycle_BackupWithNoPassphraseThenRestoreWithNone_RoundTripsARealRewrite()
     {
@@ -239,6 +256,10 @@ public class BackupCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(domain, restoredRewrite.Domain);
     }
 
+    /// <summary>
+    ///     Refuses an encrypted import without its passphrase and checks the live rewrite still
+    ///     exists.
+    /// </summary>
     [Fact]
     public async Task Restore_OfAnEncryptedArchiveWithNoPassphrase_ReturnsBadRequestAndLeavesDataUntouched()
     {
@@ -273,6 +294,7 @@ public class BackupCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.OK, getRewriteResponse.StatusCode);
     }
 
+    /// <summary>Requires a file part in the restore request.</summary>
     [Fact]
     public async Task Restore_WithoutAnArchiveFile_ReturnsBadRequest()
     {
@@ -286,6 +308,7 @@ public class BackupCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Requires authentication before processing an archive upload.</summary>
     [Fact]
     public async Task Restore_WithoutAuthentication_ReturnsUnauthorized()
     {

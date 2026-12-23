@@ -58,6 +58,10 @@ public class DhcpScopeNetworkBroadcastRuleTests(NinlilDnsWebApplicationFactory f
 
     private static string Base24(string start) => start[..start.LastIndexOf('.')];
 
+    /// <summary>
+    ///     Rejects a range beginning at its IPv4 subnet's network address and identifies the bad
+    ///     address.
+    /// </summary>
     [Fact]
     public async Task Create_WithARangeStartingOnTheNetworkAddress_Returns400NamingIt()
     {
@@ -76,6 +80,10 @@ public class DhcpScopeNetworkBroadcastRuleTests(NinlilDnsWebApplicationFactory f
         Assert.Contains($"{baseAddress}.0", message);
     }
 
+    /// <summary>
+    ///     Rejects a range ending at its IPv4 subnet's broadcast address and identifies the bad
+    ///     address.
+    /// </summary>
     [Fact]
     public async Task Create_WithARangeEndingOnTheBroadcastAddress_Returns400NamingIt()
     {
@@ -94,6 +102,9 @@ public class DhcpScopeNetworkBroadcastRuleTests(NinlilDnsWebApplicationFactory f
         Assert.Contains($"{baseAddress}.255", message);
     }
 
+    /// <summary>
+    ///     Accepts a host-only range that falls just inside the IPv4 subnet boundaries.
+    /// </summary>
     [Fact]
     public async Task Create_WithARangeThatStopsJustInsideTheSubnet_IsAccepted()
     {
@@ -109,6 +120,9 @@ public class DhcpScopeNetworkBroadcastRuleTests(NinlilDnsWebApplicationFactory f
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Evaluates the range against its configured subnet prefix, including smaller networks.
+    /// </summary>
     [Fact]
     public async Task Create_WithARangeOnTheEdgesOfASmallerSubnet_JudgesAgainstThatSubnet()
     {
@@ -139,6 +153,7 @@ public class DhcpScopeNetworkBroadcastRuleTests(NinlilDnsWebApplicationFactory f
         Assert.Equal(HttpStatusCode.Created, fits.StatusCode);
     }
 
+    /// <summary>Accepts both addresses of an IPv4 /31 as host addresses.</summary>
     [Fact]
     public async Task Create_WithAWholeSlash31_IsAcceptedBecauseItHasNoNetworkOrBroadcastAddress()
     {
@@ -155,6 +170,7 @@ public class DhcpScopeNetworkBroadcastRuleTests(NinlilDnsWebApplicationFactory f
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
+    /// <summary>Accepts a single-address IPv4 /32 range.</summary>
     [Fact]
     public async Task Create_WithASingleAddressSlash32_IsAccepted()
     {
@@ -169,6 +185,10 @@ public class DhcpScopeNetworkBroadcastRuleTests(NinlilDnsWebApplicationFactory f
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Accepts the two host addresses in an IPv4 /30 and rejects a range including its reserved
+    ///     edges.
+    /// </summary>
     [Fact]
     public async Task Create_WithASlash30RangeOfBothHostAddresses_IsAcceptedAndWithAllFourIsNot()
     {
@@ -189,6 +209,7 @@ public class DhcpScopeNetworkBroadcastRuleTests(NinlilDnsWebApplicationFactory f
         Assert.Equal(HttpStatusCode.BadRequest, all.StatusCode);
     }
 
+    /// <summary>Accepts an IPv6 range that ends at the last address of its subnet.</summary>
     [Fact]
     public async Task Create_WithAnIPv6RangeUpToTheLastAddressOfItsSubnet_IsStillAccepted()
     {
@@ -205,6 +226,9 @@ public class DhcpScopeNetworkBroadcastRuleTests(NinlilDnsWebApplicationFactory f
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Rejects invalid edge addresses in replacement and patch and preserves the original scope.
+    /// </summary>
     [Fact]
     public async Task ReplaceAndPatch_ToARangeThatIncludesTheNetworkOrBroadcastAddress_Return400AndLeaveTheScope()
     {

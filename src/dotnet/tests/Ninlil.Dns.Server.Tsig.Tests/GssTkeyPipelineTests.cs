@@ -229,9 +229,17 @@ public sealed class GssTkeyPipelineTests : IAsyncLifetime
     /// <summary>Records the checked request that reaches the resolver for a DNS UPDATE.</summary>
     private sealed class UpdateResolver : IDnsQueryResolver
     {
+        /// <summary>Counts UPDATE requests that reach the query resolver.</summary>
         public int Calls { get; private set; }
+
+        /// <summary>
+        ///     Exposes the checked identity and transaction signature provided by the pipeline.
+        /// </summary>
         public DnsTransactionSignature Signature { get; private set; }
 
+        /// <summary>
+        ///     Records the checked UPDATE and returns its response through the DNS pipeline.
+        /// </summary>
         public ValueTask<DnsQueryResolution> TryResolveAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken
@@ -259,18 +267,30 @@ public sealed class GssTkeyPipelineTests : IAsyncLifetime
     private sealed class AcceptorFactory : IGssSecurityContextFactory
     {
         // The Kerberos replay cache survives disposal of an individual acceptor.
+        /// <summary>
+        ///     Counts large tokens accepted across contexts to simulate a shared replay cache.
+        /// </summary>
         public int AcceptedLargeSteps { get; set; }
 
+        /// <summary>Issues an acceptor linked to the shared replay counter.</summary>
         public IGssSecurityContext Create() => new Acceptor(this);
     }
 
     /// <summary>Uses SHA-256 as a deterministic stand-in for the provider's message integrity operations.</summary>
     private sealed class Acceptor(AcceptorFactory factory) : IGssSecurityContext
     {
+        /// <summary>Signals that the test peer completed negotiation.</summary>
         public bool IsComplete { get; private set; }
+
+        /// <summary>Exposes the fixture identity only after negotiation completes.</summary>
         public string RemotePrincipal => IsComplete ? "host@EXAMPLE.TEST" : null;
+
+        /// <summary>Supplies a provider expiry ten minutes from the current time.</summary>
         public DateTimeOffset? ExpiresAtUtc => DateTimeOffset.UtcNow.AddMinutes(10);
 
+        /// <summary>
+        ///     Returns configured continuation or final tokens and simulates rejection of a replay.
+        /// </summary>
         public bool Step(byte[] token, out byte[] outToken)
         {
             if (token is [4] or [5])
@@ -293,11 +313,16 @@ public sealed class GssTkeyPipelineTests : IAsyncLifetime
             return true;
         }
 
+        /// <summary>Computes the deterministic fixture MIC for a message.</summary>
         public byte[] GetMic(ReadOnlySpan<byte> message) => SHA256.HashData(message);
 
+        /// <summary>Compares the supplied MIC with the fixture MIC for the message.</summary>
         public bool VerifyMic(ReadOnlySpan<byte> message, ReadOnlySpan<byte> mic) =>
             SHA256.HashData(message).AsSpan().SequenceEqual(mic);
 
+        /// <summary>
+        ///     Requires no resource cleanup because the provider is an in-memory test double.
+        /// </summary>
         public void Dispose() { }
     }
 }

@@ -65,6 +65,10 @@ public class NotificationDeliverySettingsControllerTests(NinlilDnsWebApplication
         Assert.Equal(HttpStatusCode.NotFound, legacy.StatusCode);
     }
 
+    /// <summary>
+    ///     Checks that the delivery settings endpoint returns compiled defaults when no overrides
+    ///     exist.
+    /// </summary>
     [Fact]
     public async Task Get_ReturnsTheCompiledInDefaultsWhenNothingHasBeenConfigured()
     {
@@ -82,6 +86,9 @@ public class NotificationDeliverySettingsControllerTests(NinlilDnsWebApplication
         Assert.Equal(TimeSpan.FromSeconds(10), detail.RequestTimeout);
     }
 
+    /// <summary>
+    ///     Reports immediate reload when the patch changes only retry scheduling fields.
+    /// </summary>
     [Fact]
     public async Task Patch_WithOnlyRetryFields_ReturnsHotReloadedNote()
     {
@@ -118,6 +125,7 @@ public class NotificationDeliverySettingsControllerTests(NinlilDnsWebApplication
         }
     }
 
+    /// <summary>Reports that a changed timeout applies to the next request.</summary>
     [Fact]
     public async Task Patch_WithOnlyRequestTimeout_ReturnsTheNextRequestNote()
     {
@@ -153,6 +161,9 @@ public class NotificationDeliverySettingsControllerTests(NinlilDnsWebApplication
         }
     }
 
+    /// <summary>
+    ///     Reports both reload behaviors for a patch changing timeout and retry settings.
+    /// </summary>
     [Fact]
     public async Task Patch_WithRequestTimeoutAndARetryField_ReturnsTheMixedReloadNote()
     {
@@ -183,6 +194,7 @@ public class NotificationDeliverySettingsControllerTests(NinlilDnsWebApplication
         }
     }
 
+    /// <summary>Rejects duration text that cannot be parsed.</summary>
     [Fact]
     public async Task Patch_WithAnUnparseableDuration_ReturnsBadRequest()
     {
@@ -198,6 +210,9 @@ public class NotificationDeliverySettingsControllerTests(NinlilDnsWebApplication
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Checks that an empty delivery patch succeeds without changing the runtime file.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnEmptyBody_ReturnsOkWithoutWritingAnything()
     {
@@ -213,6 +228,7 @@ public class NotificationDeliverySettingsControllerTests(NinlilDnsWebApplication
         Assert.Contains("nothing to change", result.Note, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>Requires authentication for the notification delivery settings endpoint.</summary>
     [Fact]
     public async Task NotificationDeliverySettingsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

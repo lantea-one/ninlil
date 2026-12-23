@@ -37,17 +37,29 @@ public sealed class ZoneSigningServiceUnserializableRecordTests : IAsyncLifetime
     /// </summary>
     private sealed class WarningCollector : ILoggerProvider, ILogger
     {
+        /// <summary>
+        ///     Collects the warnings emitted when the signing fixture cannot write record data.
+        /// </summary>
         public readonly List<string> Warnings = [];
 
+        /// <summary>
+        ///     Routes the signing service's messages to the fixture and discards unrelated
+        ///     categories.
+        /// </summary>
         public ILogger CreateLogger(string categoryName) =>
             categoryName == typeof(ZoneSigningService).FullName
                 ? this
                 : Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
 
+        /// <summary>
+        ///     Returns no scope because the fixture records warnings independently of scope.
+        /// </summary>
         public IDisposable BeginScope<TState>(TState state) => null;
 
+        /// <summary>Allows entries to reach the fixture's severity filter.</summary>
         public bool IsEnabled(LogLevel logLevel) => true;
 
+        /// <summary>Stores the formatted signing warning for later assertions.</summary>
         public void Log<TState>(
             LogLevel logLevel,
             EventId eventId,
@@ -61,6 +73,9 @@ public sealed class ZoneSigningServiceUnserializableRecordTests : IAsyncLifetime
                     Warnings.Add(formatter(state, exception));
         }
 
+        /// <summary>
+        ///     Requires no cleanup because the logger holds only in-memory warning text.
+        /// </summary>
         public void Dispose() { }
     }
 
@@ -73,6 +88,10 @@ public sealed class ZoneSigningServiceUnserializableRecordTests : IAsyncLifetime
     private IHost _host;
     private Guid _zoneId;
 
+    /// <summary>
+    ///     Seeds the private zone store with records that exercise the signing writer's encoding
+    ///     checks.
+    /// </summary>
     public async Task InitializeAsync()
     {
         HostApplicationBuilder builder = Host.CreateApplicationBuilder();
@@ -162,6 +181,7 @@ public sealed class ZoneSigningServiceUnserializableRecordTests : IAsyncLifetime
         );
     }
 
+    /// <summary>Stops the signing fixture and releases the database.</summary>
     public async Task DisposeAsync()
     {
         await _host.StopAsync();
@@ -190,6 +210,10 @@ public sealed class ZoneSigningServiceUnserializableRecordTests : IAsyncLifetime
             }
         );
 
+    /// <summary>
+    ///     Keeps the valid records signed while reporting and omitting each record that cannot be
+    ///     encoded.
+    /// </summary>
     [Fact]
     public async Task SignZoneAsync_WithRecordsWhoseDataCannotBeWritten_SkipsThemWarnsAndSignsTheRest()
     {

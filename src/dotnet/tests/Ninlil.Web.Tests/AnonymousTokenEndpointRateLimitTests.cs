@@ -44,6 +44,10 @@ public class AnonymousTokenEndpointRateLimitTests(NinlilDnsWebApplicationFactory
         Assert.True(limited.Headers.Contains("Retry-After"));
     }
 
+    /// <summary>
+    ///     Checks that repeated anonymous password reset attempts exhaust the allowed budget and
+    ///     return 429 with a retry delay.
+    /// </summary>
     [Fact]
     public async Task ResetPassword_PastTheLimit_Answers429WithRetryAfter()
     {
@@ -56,6 +60,10 @@ public class AnonymousTokenEndpointRateLimitTests(NinlilDnsWebApplicationFactory
         );
     }
 
+    /// <summary>
+    ///     Checks that repeated anonymous email confirmation attempts exhaust the allowed budget
+    ///     and return 429 with a retry delay.
+    /// </summary>
     [Fact]
     public async Task ConfirmEmailChange_PastTheLimit_Answers429WithRetryAfter()
     {

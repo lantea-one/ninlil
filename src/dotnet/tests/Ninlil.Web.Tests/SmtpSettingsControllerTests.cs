@@ -60,6 +60,9 @@ public class SmtpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
             ),
         };
 
+    /// <summary>
+    ///     Pins the default submission port, TLS state, and sender display name.
+    /// </summary>
     [Fact]
     public async Task Get_ReturnsTheCompiledInDefaultsWhenNothingHasBeenConfigured()
     {
@@ -77,6 +80,10 @@ public class SmtpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.False(detail.PasswordConfigured);
     }
 
+    /// <summary>
+    ///     Checks that SMTP and credential changes persist while responses do not reveal the
+    ///     submitted password.
+    /// </summary>
     [Fact]
     public async Task Patch_WithNewScalarValuesAndAPassword_WritesThemToTheConfigurationFileAndOmitsThePasswordFromTheResponse()
     {
@@ -165,6 +172,10 @@ public class SmtpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         }
     }
 
+    /// <summary>
+    ///     Checks that a blank supplied password clears both the plaintext and protected settings
+    ///     fields.
+    /// </summary>
     [Fact]
     public async Task Patch_WithABlankPassword_ClearsBothPasswordFields()
     {
@@ -194,6 +205,10 @@ public class SmtpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         }
     }
 
+    /// <summary>
+    ///     Checks that the SMTP status recognizes credentials stored in either supported password
+    ///     field.
+    /// </summary>
     [Theory]
     [InlineData("plain", "", true)]
     [InlineData("", "ciphertext", true)]
@@ -232,13 +247,25 @@ public class SmtpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
     private sealed class FixedOptionsMonitor(EmailSenderOptions value)
         : IOptionsMonitor<EmailSenderOptions>
     {
+        /// <summary>
+        ///     Provides the synthetic SMTP options used for direct controller reads.
+        /// </summary>
         public EmailSenderOptions CurrentValue => value;
 
+        /// <summary>
+        ///     Returns the active fixture options independently of options name.
+        /// </summary>
         public EmailSenderOptions Get(string name) => value;
 
+        /// <summary>
+        ///     Supplies no change listener because the fixture never reloads its options instance.
+        /// </summary>
         public IDisposable OnChange(Action<EmailSenderOptions, string> listener) => null;
     }
 
+    /// <summary>
+    ///     Rejects a blank SMTP hostname when it is supplied in a settings patch.
+    /// </summary>
     [Fact]
     public async Task Patch_WithABlankSmtpHost_ReturnsBadRequest()
     {
@@ -251,6 +278,9 @@ public class SmtpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Rejects SMTP ports outside the supported range.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnOutOfRangePort_ReturnsBadRequest()
     {
@@ -263,6 +293,9 @@ public class SmtpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Rejects a sender address that fails email address validation.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnInvalidFromAddress_ReturnsBadRequest()
     {
@@ -275,6 +308,9 @@ public class SmtpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Rejects a public URL that cannot serve as an HTTP link base.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAPublicBaseUrlThatIsNotAnHttpUrl_ReturnsBadRequest()
     {
@@ -287,6 +323,9 @@ public class SmtpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Checks that a valid public URL is written in the SMTP-related configuration.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAPublicBaseUrl_WritesItToTheConfigurationFile()
     {
@@ -315,6 +354,9 @@ public class SmtpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         }
     }
 
+    /// <summary>
+    ///     Checks that an empty SMTP patch reports no change.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnEmptyBody_ReturnsOkWithoutWritingAnything()
     {
@@ -330,6 +372,9 @@ public class SmtpSettingsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Contains("nothing to change", result.Note, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    ///     Requires credentials for SMTP settings access.
+    /// </summary>
     [Fact]
     public async Task SmtpSettingsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

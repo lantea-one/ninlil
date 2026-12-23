@@ -24,6 +24,10 @@ namespace Ninlil.Web.Tests;
 [Collection(WebTestCollection.Name)]
 public class DnsEventsHubTests(NinlilDnsWebApplicationFactory factory)
 {
+    /// <summary>
+    ///     A zone event published through the server event bus reaches the authenticated hub
+    ///     client with the same zone identity.
+    /// </summary>
     [Fact]
     public async Task AnAuthenticatedClientReceivesAnEventPublishedThroughServerCoresOwnEventBus()
     {
@@ -59,6 +63,9 @@ public class DnsEventsHubTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(publishedEvent.ZoneName, receivedEvent.ZoneName);
     }
 
+    /// <summary>
+    ///     Starting the hub connection anonymously fails with an unauthorized HTTP status.
+    /// </summary>
     [Fact]
     public async Task ConnectingToTheHubWithoutAuthenticationFails()
     {
@@ -78,6 +85,10 @@ public class DnsEventsHubTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Unauthorized, failure.StatusCode);
     }
 
+    /// <summary>
+    ///     A client without query-log permission does not receive the query notification used by
+    ///     the test.
+    /// </summary>
     [Fact]
     public async Task AUserWithoutQueryLogReadReceivesNoQueryEvents()
     {
@@ -140,6 +151,10 @@ public class DnsEventsHubTests(NinlilDnsWebApplicationFactory factory)
             Assert.DoesNotContain(queriedName, receivedQueryNames);
     }
 
+    /// <summary>
+    ///     Granting query-log read permission lets the hub deliver the fixture's query
+    ///     notifications.
+    /// </summary>
     [Fact]
     public async Task AUserWithQueryLogReadReceivesQueryEvents()
     {

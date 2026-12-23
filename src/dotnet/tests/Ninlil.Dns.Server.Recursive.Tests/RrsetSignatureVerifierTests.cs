@@ -131,6 +131,7 @@ public class RrsetSignatureVerifierTests
         );
     }
 
+    /// <summary>Accepts an RRset signed with the configured zone key.</summary>
     [Fact]
     public void Verify_ForAnRrsetSignedByTheZoneKey_Succeeds()
     {
@@ -152,6 +153,7 @@ public class RrsetSignatureVerifierTests
         Assert.Null(result.FailureReason);
     }
 
+    /// <summary>Rejects a key whose owner differs from the signature's signer name.</summary>
     [Fact]
     public void Verify_ForAKeyOwnedByAnotherNameThanTheSigner_IsNotVerified()
     {
@@ -171,6 +173,7 @@ public class RrsetSignatureVerifierTests
         Assert.False(result.IsVerified);
     }
 
+    /// <summary>Rejects a signer name that differs from the authenticated zone.</summary>
     [Fact]
     public void Verify_ForASignerThatIsNotTheZone_IsNotVerified()
     {
@@ -190,6 +193,7 @@ public class RrsetSignatureVerifierTests
         Assert.False(result.IsVerified);
     }
 
+    /// <summary>Rejects a signer outside the owner name's ancestry.</summary>
     [Fact]
     public void Verify_ForASignerThatIsNotAnAncestorOfTheOwner_IsNotVerified()
     {
@@ -210,6 +214,7 @@ public class RrsetSignatureVerifierTests
         Assert.False(result.IsVerified);
     }
 
+    /// <summary>Rejects signatures whose label count exceeds the record owner's count.</summary>
     [Fact]
     public void Verify_ForALabelsFieldAboveTheOwnerLabelCount_IsNotVerified()
     {
@@ -229,6 +234,7 @@ public class RrsetSignatureVerifierTests
         Assert.False(result.IsVerified);
     }
 
+    /// <summary>Rejects a DNSKEY that lacks the zone key flag.</summary>
     [Fact]
     public void Verify_ForAKeyWithoutTheZoneKeyBit_IsNotVerified()
     {
@@ -252,6 +258,7 @@ public class RrsetSignatureVerifierTests
         Assert.False(result.IsVerified);
     }
 
+    /// <summary>Rejects a revoked DNSKEY for ordinary RRset verification.</summary>
     [Fact]
     public void Verify_ForARevokedKey_IsNotVerified()
     {
@@ -275,6 +282,9 @@ public class RrsetSignatureVerifierTests
         Assert.False(result.IsVerified);
     }
 
+    /// <summary>
+    ///     Limits invalid signature and key candidates to eight checks despite their matching tags.
+    /// </summary>
     [Fact]
     public void Verify_For20SignaturesAnd20KeysWithTheSameTagThatAllFail_StopsAfterEightChecks()
     {
@@ -310,6 +320,9 @@ public class RrsetSignatureVerifierTests
         );
     }
 
+    /// <summary>
+    ///     Rejects further verification when the fixture's check budget is exhausted.
+    /// </summary>
     [Fact]
     public void Verify_AfterTheValidationLimitIsSpent_FailsEvenForAValidRrset()
     {
@@ -366,6 +379,9 @@ public class RrsetSignatureVerifierTests
             ? DsDigestCodec.Compute(digestType, Apex, key.DnsKeyRecord.Data)
             : [1, 2, 3, 4];
 
+    /// <summary>
+    ///     Uses the supported DS digest when the set also contains an unsupported GOST digest.
+    /// </summary>
     [Fact]
     public void FindKeysMatchingDs_ForADsSetWithTypes2And3_MatchesViaType2WithoutThrowing()
     {
@@ -380,6 +396,7 @@ public class RrsetSignatureVerifierTests
         Assert.Single(matches);
     }
 
+    /// <summary>Reports no supported digest for a GOST-only DS set.</summary>
     [Fact]
     public void HasSupportedDs_ForAGostDsOnly_IsFalse()
     {
@@ -389,6 +406,9 @@ public class RrsetSignatureVerifierTests
         Assert.True(RrsetSignatureVerifier.HasSupportedDs([Ds(key, 3), Ds(key, 2)]));
     }
 
+    /// <summary>
+    ///     Reports no supported DS when only an unsupported key algorithm is present.
+    /// </summary>
     [Fact]
     public void HasSupportedDs_ForAnUnsupportedAlgorithmOnly_IsFalse()
     {
@@ -401,6 +421,7 @@ public class RrsetSignatureVerifierTests
         );
     }
 
+    /// <summary>Uses the matching SHA-256 digest when the SHA-1 digest differs.</summary>
     [Fact]
     public void FindKeysMatchingDs_ForAWrongSha1AndACorrectSha256_Matches()
     {
@@ -415,6 +436,9 @@ public class RrsetSignatureVerifierTests
         Assert.Single(matches);
     }
 
+    /// <summary>
+    ///     Requires the SHA-256 match when both SHA-256 and SHA-1 records are available.
+    /// </summary>
     [Fact]
     public void FindKeysMatchingDs_ForACorrectSha1AndAWrongSha256_DoesNotMatch()
     {
@@ -430,6 +454,7 @@ public class RrsetSignatureVerifierTests
         Assert.Empty(matches);
     }
 
+    /// <summary>Uses a matching SHA-1 DS when it is the only digest available.</summary>
     [Fact]
     public void FindKeysMatchingDs_ForACorrectSha1Alone_Matches()
     {
@@ -444,6 +469,7 @@ public class RrsetSignatureVerifierTests
         Assert.Single(matches);
     }
 
+    /// <summary>Selects a zone key with a digest matching the configured anchor.</summary>
     [Fact]
     public void FindKeysMatchingTrustAnchor_ForAZoneKeyWithTheAnchorsDigest_ReturnsIt()
     {
@@ -459,6 +485,7 @@ public class RrsetSignatureVerifierTests
         Assert.Single(matches);
     }
 
+    /// <summary>Rejects an anchor-matching key if its zone-key flag is absent.</summary>
     [Fact]
     public void FindKeysMatchingTrustAnchor_ForAKeyWithoutTheZoneKeyBit_ReturnsNothing()
     {
@@ -478,6 +505,7 @@ public class RrsetSignatureVerifierTests
         Assert.Empty(matches);
     }
 
+    /// <summary>Rejects a revoked key despite its otherwise matching anchor.</summary>
     [Fact]
     public void FindKeysMatchingTrustAnchor_ForARevokedKey_ReturnsNothing()
     {
@@ -497,6 +525,7 @@ public class RrsetSignatureVerifierTests
         Assert.Empty(matches);
     }
 
+    /// <summary>Ignores anchors with unsupported digest types without throwing.</summary>
     [Fact]
     public void FindKeysMatchingTrustAnchor_ForAnAnchorWithAnUnsupportedDigestType_ReturnsNothingAndDoesNotThrow()
     {

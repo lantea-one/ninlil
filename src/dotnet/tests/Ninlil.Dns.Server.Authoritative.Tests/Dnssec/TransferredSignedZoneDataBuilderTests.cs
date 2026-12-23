@@ -55,6 +55,10 @@ public sealed class TransferredSignedZoneDataBuilderTests
             Guid.NewGuid()
         );
 
+    /// <summary>
+    ///     Retains valid NSEC3 chain rows while omitting a row whose hashed owner cannot be
+    ///     decoded.
+    /// </summary>
     [Fact]
     public void Build_Nsec3RowWithAnInvalidOwnerLabel_LeavesItOutOfTheChain()
     {

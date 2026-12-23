@@ -53,6 +53,10 @@ public class IdentitySettingsControllerTests(NinlilDnsWebApplicationFactory fact
             ),
         };
 
+    /// <summary>
+    ///     Checks that the identity endpoint returns its compiled defaults without configured
+    ///     overrides.
+    /// </summary>
     [Fact]
     public async Task Get_ReturnsTheCompiledInDefaultsWhenNothingHasBeenConfigured()
     {
@@ -78,6 +82,9 @@ public class IdentitySettingsControllerTests(NinlilDnsWebApplicationFactory fact
 #pragma warning restore CS0618
     }
 
+    /// <summary>
+    ///     Checks that a valid identity settings patch persists the new configuration values.
+    /// </summary>
     [Fact]
     public async Task Patch_WithNewValues_WritesThemToTheConfigurationFile()
     {
@@ -133,6 +140,7 @@ public class IdentitySettingsControllerTests(NinlilDnsWebApplicationFactory fact
         }
     }
 
+    /// <summary>Rejects a password minimum length of zero.</summary>
     [Fact]
     public async Task Patch_WithARequiredLengthOfZero_ReturnsBadRequest()
     {
@@ -145,6 +153,7 @@ public class IdentitySettingsControllerTests(NinlilDnsWebApplicationFactory fact
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Rejects lockout duration text that cannot be parsed.</summary>
     [Fact]
     public async Task Patch_WithAnUnparseableLockoutTimeSpan_ReturnsBadRequest()
     {
@@ -160,6 +169,9 @@ public class IdentitySettingsControllerTests(NinlilDnsWebApplicationFactory fact
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Checks that an empty identity patch succeeds without changing the runtime file.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnEmptyBody_ReturnsOkWithoutWritingAnything()
     {
@@ -175,6 +187,7 @@ public class IdentitySettingsControllerTests(NinlilDnsWebApplicationFactory fact
         Assert.Contains("nothing to change", result.Note, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>Requires authentication before reading identity settings.</summary>
     [Fact]
     public async Task IdentitySettingsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

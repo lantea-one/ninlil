@@ -17,10 +17,18 @@ public sealed class DnsClientRepositorySearchTests : IAsyncLifetime
 {
     private readonly RepositorySearchTestHost _testHost = new();
 
+    /// <summary>
+    ///     Starts the SQLite repository host with a clean database for each client query case.
+    /// </summary>
     public Task InitializeAsync() => _testHost.InitializeAsync();
 
+    /// <summary>Disposes the repository host and its temporary data store.</summary>
     public Task DisposeAsync() => _testHost.DisposeAsync().AsTask();
 
+    /// <summary>
+    ///     Reads the client back by identity and checks that its metadata and group association
+    ///     survive persistence.
+    /// </summary>
     [Fact]
     public async Task AddAsync_ThenGetByIdAsync_RoundTripsEveryField()
     {
@@ -87,6 +95,10 @@ public sealed class DnsClientRepositorySearchTests : IAsyncLifetime
         Assert.Equal(InternetProtocolVersionEnum.IPv4, addresses[0].ProtocolVersion);
     }
 
+    /// <summary>
+    ///     Uses protocol as part of the address binding so the same identifier can resolve to
+    ///     separate clients.
+    /// </summary>
     [Fact]
     public async Task GetByClientIdentifierAsync_DisambiguatesByProtocolVersion()
     {
@@ -167,6 +179,7 @@ public sealed class DnsClientRepositorySearchTests : IAsyncLifetime
         Assert.Equal("IPv6 row", ipv6Client.DisplayName);
     }
 
+    /// <summary>Returns no client when the identifier has no matching stored binding.</summary>
     [Fact]
     public async Task GetByClientIdentifierAsync_WithNoMatchingRow_ReturnsNull()
     {
@@ -242,6 +255,9 @@ public sealed class DnsClientRepositorySearchTests : IAsyncLifetime
         return [.. clientIds];
     }
 
+    /// <summary>
+    ///     Returns all five clients in creation order despite the shuffled seed order.
+    /// </summary>
     [Fact]
     public async Task SearchAsync_ReturnsEveryClientOrderedByCreationTimeRegardlessOfSeedOrder()
     {
@@ -261,6 +277,10 @@ public sealed class DnsClientRepositorySearchTests : IAsyncLifetime
         Assert.Equal(expectedOrder.ToList(), results.Select(client => client.Id).ToList());
     }
 
+    /// <summary>
+    ///     Returns successive slices of the expected creation order including the shorter final
+    ///     page.
+    /// </summary>
     [Fact]
     public async Task SearchAsync_Paginated_ReturnsTheCorrectSliceForEachPage()
     {
@@ -298,6 +318,10 @@ public sealed class DnsClientRepositorySearchTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Reports the complete five-client count while the page request limits the result to two
+    ///     rows.
+    /// </summary>
     [Fact]
     public async Task CountAsync_ReflectsTheFullClientCountRegardlessOfPageSize()
     {
@@ -318,6 +342,10 @@ public sealed class DnsClientRepositorySearchTests : IAsyncLifetime
         Assert.Equal(2, onePage.Count);
     }
 
+    /// <summary>
+    ///     Filters favorite and nonfavorite clients consistently across both the paged query and
+    ///     its count.
+    /// </summary>
     [Fact]
     public async Task SearchAsync_WithAFavoritesFilter_PushesItDownForBothThePageAndTheCount()
     {
@@ -432,6 +460,10 @@ public sealed class DnsClientRepositorySearchTests : IAsyncLifetime
         return ids;
     }
 
+    /// <summary>
+    ///     Uses the supplied presence cutoff for both queries and counts, including a dual-stack
+    ///     client with more than one sighting.
+    /// </summary>
     [Fact]
     public async Task SearchAsync_WithPresenceFilters_SplitsClientsAtTheCutoffForBothThePageAndTheCount()
     {
@@ -457,6 +489,7 @@ public sealed class DnsClientRepositorySearchTests : IAsyncLifetime
         Assert.Equal(2, await repository.CountAsync(offline));
     }
 
+    /// <summary>Counts only clients on or after the requested creation date.</summary>
     [Fact]
     public async Task CountAsync_WithACreatedSinceFilter_CountsOnlyNewerClients()
     {
@@ -476,6 +509,10 @@ public sealed class DnsClientRepositorySearchTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Uses each client's newest recorded sighting for ordering and moves unseen clients behind
+    ///     sighted ones.
+    /// </summary>
     [Fact]
     public async Task SearchAsync_SortedByLastSeen_PutsTheNewestSightingFirstAndNeverSeenClientsLast()
     {
@@ -496,6 +533,10 @@ public sealed class DnsClientRepositorySearchTests : IAsyncLifetime
         Assert.Equal([stale, never], secondPage.Select(client => client.Id).ToList());
     }
 
+    /// <summary>
+    ///     Sorts named clients by their display labels while keeping unnamed clients last in
+    ///     creation order.
+    /// </summary>
     [Fact]
     public async Task SearchAsync_SortedByDisplayName_PutsUnnamedClientsLastInCreationOrder()
     {
@@ -519,6 +560,9 @@ public sealed class DnsClientRepositorySearchTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Returns an empty client page when the requested offset exceeds all seeded rows.
+    /// </summary>
     [Fact]
     public async Task SearchAsync_WithSkipBeyondTheEnd_ReturnsAnEmptyPage()
     {
@@ -537,6 +581,9 @@ public sealed class DnsClientRepositorySearchTests : IAsyncLifetime
         Assert.Empty(results);
     }
 
+    /// <summary>
+    ///     Enforces uniqueness of identifier and protocol at the database save boundary.
+    /// </summary>
     [Fact]
     public async Task AddAsync_WithADuplicateClientIdentifierAndProtocolVersion_ViolatesTheUniqueIndex()
     {

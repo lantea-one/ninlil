@@ -30,6 +30,9 @@ public sealed class AuthoritativeZoneCacheStartupLoadTests : IDisposable
     private readonly CommandCounter _commands = new();
     private readonly ServiceProvider _provider;
 
+    /// <summary>
+    ///     Registers the SQLite context and a query counter for startup-load assertions.
+    /// </summary>
     public AuthoritativeZoneCacheStartupLoadTests()
     {
         ServiceCollection services = new();
@@ -96,6 +99,10 @@ public sealed class AuthoritativeZoneCacheStartupLoadTests : IDisposable
         await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
     }
 
+    /// <summary>
+    ///     Includes every served zone, including an empty one, and keeps each zone's records
+    ///     separate.
+    /// </summary>
     [Fact]
     public async Task StartAsync_LoadsEveryAnswerableZoneWithOnlyItsOwnRecords()
     {
@@ -127,6 +134,10 @@ public sealed class AuthoritativeZoneCacheStartupLoadTests : IDisposable
         Assert.Empty(empty.GetRecords(DnsName.Parse("host-0.empty.example")));
     }
 
+    /// <summary>
+    ///     Compares startup query counts for one zone and many to guard against per-zone database
+    ///     reads.
+    /// </summary>
     [Fact]
     public async Task StartAsync_ForManyZones_RunsTheSameNumberOfQueriesAsForOne()
     {

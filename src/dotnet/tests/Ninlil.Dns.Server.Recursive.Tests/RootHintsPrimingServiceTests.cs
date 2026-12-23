@@ -21,13 +21,28 @@ public class RootHintsPrimingServiceTests
     private static readonly IPAddress Second = IPAddress.Parse("192.0.2.2");
     private static readonly DnsName PrimedServer = DnsName.Parse("primed.root.test");
 
+    /// <summary>
+    ///     Owns the priming service and in-memory dependencies for controlling server attempts and
+    ///     timers.
+    /// </summary>
     private sealed class Fixture
     {
+        /// <summary>Advances priming deadlines under test control.</summary>
         public ManualTimeProvider Clock { get; } = new();
+
+        /// <summary>Supplies canned DNS responses and records priming traffic.</summary>
         public FakeUpstreamDnsClient Client { get; } = new();
+
+        /// <summary>Holds the root records installed by the priming service.</summary>
         public RecursiveCache Cache { get; }
+
+        /// <summary>Runs the background root priming cycle.</summary>
         public RootHintsPrimingService Service { get; }
 
+        /// <summary>
+        ///     Wires the cache and service to two fixture root hint addresses and the same manual
+        ///     clock.
+        /// </summary>
         public Fixture()
         {
             RecursiveServerOptions options = new()
@@ -55,6 +70,9 @@ public class RootHintsPrimingServiceTests
             );
         }
 
+        /// <summary>
+        ///     Scripts a root NS answer at the chosen server and sets the authoritative flag.
+        /// </summary>
         public void AnswerPrimingAt(IPAddress address, bool authoritative = true) =>
             Client.AddResponse(
                 address,
@@ -79,6 +97,9 @@ public class RootHintsPrimingServiceTests
                 }
             );
 
+        /// <summary>
+        ///     Waits for the background loop to reach the requested condition with a bounded timeout.
+        /// </summary>
         public async Task WaitForAsync(Func<bool> condition)
         {
             for (int attempt = 0; attempt < 500 && !condition(); attempt++)
@@ -87,12 +108,20 @@ public class RootHintsPrimingServiceTests
             Assert.True(condition(), "The condition was not met in time.");
         }
 
+        /// <summary>
+        ///     Waits until the background loop has armed a timer the test can advance.
+        /// </summary>
         public Task WaitForTimerAsync() => WaitForAsync(() => Clock.PendingTimerCount > 0);
 
+        /// <summary>Counts root NS probes sent through the fixture client.</summary>
         public int PrimingQueries =>
             Client.Queries.Count(query => query.Type == DnsResourceRecordTypeEnum.NS);
     }
 
+    /// <summary>
+    ///     Checks that startup seeds root nameservers and addresses before receiving a priming
+    ///     response.
+    /// </summary>
     [Fact]
     public async Task StartAsync_BeforeAnyPrimingAnswer_SeedsTheHintsList()
     {
@@ -114,6 +143,7 @@ public class RootHintsPrimingServiceTests
         );
     }
 
+    /// <summary>Retries the first failed priming cycle after one minute.</summary>
     [Fact]
     public async Task Loop_WhenTheFirstAttemptFails_RetriesAfterOneMinute()
     {
@@ -132,6 +162,7 @@ public class RootHintsPrimingServiceTests
         await fixture.Service.StopAsync(CancellationToken.None);
     }
 
+    /// <summary>Checks that successive failed priming cycles double the retry delay.</summary>
     [Fact]
     public async Task Loop_AfterRepeatedFailures_DoublesTheRetryDelay()
     {
@@ -151,6 +182,9 @@ public class RootHintsPrimingServiceTests
         await fixture.Service.StopAsync(CancellationToken.None);
     }
 
+    /// <summary>
+    ///     Schedules the next priming cycle at ninety percent of the successful nameserver TTL.
+    /// </summary>
     [Fact]
     public async Task Loop_AfterASuccessfulAttempt_PrimesAgainAtNinetyPercentOfTheNsTtl()
     {
@@ -172,6 +206,7 @@ public class RootHintsPrimingServiceTests
         await fixture.Service.StopAsync(CancellationToken.None);
     }
 
+    /// <summary>Tries the second root server when the first address gives no response.</summary>
     [Fact]
     public async Task Loop_WhenTheFirstAddressGivesNoAnswer_TriesTheNextAddress()
     {

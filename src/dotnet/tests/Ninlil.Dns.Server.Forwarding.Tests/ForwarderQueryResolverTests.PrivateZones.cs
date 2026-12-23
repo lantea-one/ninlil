@@ -21,6 +21,10 @@ namespace Ninlil.Dns.Server.Forwarding.Tests;
 /// </summary>
 public sealed partial class ForwarderQueryResolverTests
 {
+    /// <summary>
+    ///     Checks that forwarding a listed internal name through a conditional zone produces an
+    ///     insecure positive answer.
+    /// </summary>
     [Fact]
     public async Task Private_ACorpInternalNameThroughAConditionalZone_IsServedWithoutAd()
     {
@@ -45,6 +49,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.False(resolution.Response.AuthenticData);
     }
 
+    /// <summary>
+    ///     Checks that a listed internal name also returns without AD when routed through the
+    ///     global set.
+    /// </summary>
     [Fact]
     public async Task Private_ACorpInternalNameThroughTheGlobalForwarders_IsServedWithoutAd()
     {
@@ -61,6 +69,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.False(resolution.Response.AuthenticData);
     }
 
+    /// <summary>
+    ///     Checks that the default private-domain exclusions do not change validation of a signed
+    ///     public name.
+    /// </summary>
     [Fact]
     public async Task Private_APublicSignedNameWithTheDefaultList_IsStillSecure()
     {
@@ -75,6 +87,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.True(response.AuthenticData);
     }
 
+    /// <summary>
+    ///     Checks that private-domain exclusions do not cause a forged public-name response to be
+    ///     accepted.
+    /// </summary>
     [Fact]
     public async Task Private_AForgedAnswerForAPublicSignedName_IsStillRejected()
     {
@@ -90,6 +106,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.False(resolution.IsHandled);
     }
 
+    /// <summary>
+    ///     Checks that an unsigned private name outside the configured exceptions does not produce
+    ///     a successful forwarded answer.
+    /// </summary>
     [Fact]
     public async Task Private_ANameOutsideTheList_IsBogusAndNotHandled()
     {
@@ -104,6 +124,9 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.False(resolution.IsHandled);
     }
 
+    /// <summary>
+    ///     Checks that removing a domain exclusion affects the next validation decision.
+    /// </summary>
     [Fact]
     public async Task Private_AnEntryRemovedFromTheList_MakesTheNameBogusAgain()
     {
@@ -116,6 +139,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.False((await AskAsync(resolver, BuildClientQuery("www.corp.internal"))).IsHandled);
     }
 
+    /// <summary>
+    ///     Checks that adding a private-domain exclusion makes the next answer insecure without
+    ///     local authentication.
+    /// </summary>
     [Fact]
     public async Task Private_AnEntryAddedToTheList_MakesTheNameInsecure()
     {
@@ -132,6 +159,9 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.False(response.AuthenticData);
     }
 
+    /// <summary>
+    ///     Checks that removing a domain exclusion invalidates the cached insecure answer.
+    /// </summary>
     [Fact]
     public async Task Private_AnEntryRemovedFromTheList_IsNotServedFromTheResponseCache()
     {
@@ -162,6 +192,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.False((await AskAsync(resolver, BuildClientQuery("www.corp.internal"))).IsHandled);
     }
 
+    /// <summary>
+    ///     Checks that enabling conditional-zone validation allows a securely signed answer to
+    ///     carry AD.
+    /// </summary>
     [Fact]
     public async Task Private_AZoneSwitchedOn_ValidatesAndAnswersASignedNameSecure()
     {
@@ -177,6 +211,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.True(response.AuthenticData);
     }
 
+    /// <summary>
+    ///     Checks that enabling conditional-zone validation prevents acceptance of an unsigned name
+    ///     covered by a root proof.
+    /// </summary>
     [Fact]
     public async Task Private_AZoneSwitchedOn_RejectsAnUnsignedPrivateNameUnderARootProof()
     {
@@ -192,6 +230,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.False(resolution.IsHandled);
     }
 
+    /// <summary>
+    ///     Checks that explicitly enabled conditional validation still respects configured
+    ///     insecure-domain exceptions.
+    /// </summary>
     [Fact]
     public async Task Private_AZoneSwitchedOn_StillSkipsAListedName()
     {
@@ -207,6 +249,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.False(response.AuthenticData);
     }
 
+    /// <summary>
+    ///     Checks that disabling conditional validation permits an unlisted private name without
+    ///     local authentication.
+    /// </summary>
     [Fact]
     public async Task Private_AZoneSwitchedOff_ServesAnUnlistedPrivateNameWithoutValidation()
     {
@@ -222,6 +268,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.False(response.AuthenticData);
     }
 
+    /// <summary>
+    ///     Checks that an answer never claims authentication from a conditional zone with
+    ///     validation disabled.
+    /// </summary>
     [Fact]
     public async Task Private_AZoneSwitchedOff_NeverSetsAdEvenForASignedName()
     {
@@ -237,6 +287,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.False(response.AuthenticData);
     }
 
+    /// <summary>
+    ///     Checks that conditional settings cannot enable local validation when that feature is
+    ///     disabled globally.
+    /// </summary>
     [Fact]
     public async Task Private_AZoneSwitchedOn_WithGlobalValidationOff_DoesNotValidate()
     {

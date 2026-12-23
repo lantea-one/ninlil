@@ -31,8 +31,16 @@ namespace Ninlil.Dns.Server.Forwarding.Tests;
 /// </summary>
 public class DnsCryptForwarderClientTests
 {
+    /// <summary>
+    ///     Supplies a predictable address so the encrypted loopback exchange can be verified after
+    ///     decryption.
+    /// </summary>
     private sealed class FixedAnswerDispatcher(DnsMessage response) : IDnsQueryDispatcher
     {
+        /// <summary>
+        ///     Copies the incoming transaction and question into the fixture's fixed positive
+        ///     response.
+        /// </summary>
         public ValueTask<DnsMessage> DispatchAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default
@@ -77,6 +85,10 @@ public class DnsCryptForwarderClientTests
         buffer.Advance(value.Length);
     }
 
+    /// <summary>
+    ///     Checks that a configured stamp reaches the loopback DNSCrypt listener and returns the
+    ///     expected decoded DNS answer.
+    /// </summary>
     [Fact]
     public async Task ForwardAsync_CompletesARealEncryptedRoundTripAgainstARealDnsCryptListener()
     {
@@ -804,6 +816,10 @@ public class DnsCryptForwarderClientTests
         return query;
     }
 
+    /// <summary>
+    ///     Checks that an oversized UDP answer triggers one TCP connection, sends a fresh upstream
+    ///     transaction ID, and restores the caller's ID.
+    /// </summary>
     [Fact]
     public async Task ForwardAsync_ForAnAnswerTooBigForUdp_RetriesOverTcpWithANewIdAndKeepsTheCallersId()
     {
@@ -827,6 +843,10 @@ public class DnsCryptForwarderClientTests
         Assert.NotEqual(ids[0], ids[1]);
     }
 
+    /// <summary>
+    ///     Checks that unrecognized datagrams received before the response do not disrupt matching
+    ///     the valid exchange.
+    /// </summary>
     [Fact]
     public async Task ForwardAsync_WithGarbageDatagramsBeforeTheReply_ReturnsTheRealReply()
     {
@@ -844,6 +864,9 @@ public class DnsCryptForwarderClientTests
         Assert.Equal(77, response.Id);
     }
 
+    /// <summary>
+    ///     Checks that a small reply completes after one encrypted UDP query without opening TCP.
+    /// </summary>
     [Fact]
     public async Task ForwardAsync_ForASmallAnswer_MakesOneUdpExchangeAndNoTcpConnection()
     {
@@ -862,6 +885,9 @@ public class DnsCryptForwarderClientTests
         Assert.Single(harness.Dispatcher.QueryIds);
     }
 
+    /// <summary>
+    ///     Checks the minimum encrypted UDP query size and its plaintext block alignment.
+    /// </summary>
     [Fact]
     public async Task ForwardAsync_PadsTheUdpQueryToAtLeast256Bytes()
     {
@@ -881,6 +907,10 @@ public class DnsCryptForwarderClientTests
         Assert.Equal(0, (lengths[1] - 68) % 64);
     }
 
+    /// <summary>
+    ///     Checks that repeated TCP queries use varying aligned padding lengths within the
+    ///     permitted range.
+    /// </summary>
     [Fact]
     public async Task ForwardAsync_PadsTheTcpQueryWithARandomOneToTwoHundredFiftySixBytePad()
     {
@@ -913,6 +943,10 @@ public class DnsCryptForwarderClientTests
         Assert.True(frames.Distinct().Count() > 1, "Every TCP query used the same padded length.");
     }
 
+    /// <summary>
+    ///     Checks that a truncated discovery answer initiates TCP discovery before the encrypted
+    ///     query succeeds.
+    /// </summary>
     [Fact]
     public async Task ForwardAsync_WhenTheUdpCertificateReplyIsTruncated_FetchesTheCertificateOverTcp()
     {
@@ -936,6 +970,10 @@ public class DnsCryptForwarderClientTests
         Assert.Equal(1, harness.Relay.AcceptedTcpConnections);
     }
 
+    /// <summary>
+    ///     Checks that timing out on UDP discovery still permits certificate acquisition over TCP
+    ///     and a successful answer.
+    /// </summary>
     [Fact]
     public async Task ForwardAsync_WhenTheUdpCertificateQueryGetsNoReply_FetchesTheCertificateOverTcp()
     {
@@ -957,6 +995,9 @@ public class DnsCryptForwarderClientTests
         Assert.Equal(1, harness.Relay.AcceptedTcpConnections);
     }
 
+    /// <summary>
+    ///     Checks that the DNSCrypt stamp parser refuses a stamp for another protocol.
+    /// </summary>
     [Fact]
     public void Parse_RejectsAStampWithTheWrongProtocolIdentifier()
     {

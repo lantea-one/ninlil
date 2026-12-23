@@ -21,6 +21,10 @@ public sealed partial class ForwarderQueryResolverTests
             store
         );
 
+    /// <summary>
+    ///     Checks that a peer hit retains the age of the original answer while using the requesting
+    ///     client's ID and cache attribution.
+    /// </summary>
     [Fact]
     public async Task SharedCache_SecondResolver_ReturnsTheFirstResolversAnswerWithItsOriginalAge()
     {
@@ -47,6 +51,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(1, upstream.QueryCount);
     }
 
+    /// <summary>
+    ///     Checks that a shared response with another question is a miss and causes a fresh
+    ///     upstream request.
+    /// </summary>
     [Fact]
     public async Task SharedCache_ValueForADifferentQuestion_QueriesUpstream()
     {
@@ -63,6 +71,9 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(2, upstream.QueryCount);
     }
 
+    /// <summary>
+    ///     Checks that a shared store failure leaves the upstream and local cache path usable.
+    /// </summary>
     [Fact]
     public async Task SharedCache_WhenUnavailable_UsesTheUpstreamAndLocalCache()
     {
@@ -78,6 +89,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(1, store.Reads);
     }
 
+    /// <summary>
+    ///     Checks that local eviction cannot be undone by importing the same old response from a
+    ///     peer.
+    /// </summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -103,6 +118,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(2, upstream.QueryCount);
     }
 
+    /// <summary>
+    ///     Checks that an unresponsive shared store cannot delay resolution indefinitely or prevent
+    ///     the upstream path.
+    /// </summary>
     [Fact]
     public async Task SharedCache_AnUnresponsiveStore_CannotHoldTheUpstreamQuery()
     {
@@ -125,6 +144,10 @@ public sealed partial class ForwarderQueryResolverTests
         never.SetResult(null);
     }
 
+    /// <summary>
+    ///     Checks that stalled store reads and writes share an outstanding-command bound and
+    ///     recovery leaves both cache paths usable.
+    /// </summary>
     [Fact]
     public async Task SharedCache_WhenTimedOutCommandsAreStillPending_BoundsReadsAndWritesTogether()
     {
@@ -189,6 +212,9 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.NotNull(await cache.TryGetSharedAsync(key, request, deadline.Token));
     }
 
+    /// <summary>
+    ///     Checks that an already expired peer response cannot seed a new resolver's stale cache.
+    /// </summary>
     [Fact]
     public async Task SharedCache_ExpiredPeerAnswers_CannotSupplyAStaleResponseOnANewResolver()
     {
@@ -217,6 +243,10 @@ public sealed partial class ForwarderQueryResolverTests
         );
     }
 
+    /// <summary>
+    ///     Checks that peer-imported answers retain their authentication result only until their
+    ///     original expiry.
+    /// </summary>
     [Fact]
     public async Task SharedCache_SecurePeerAnswer_UsesTheValidationResultAndHonorsTheOriginalExpiry()
     {
@@ -241,6 +271,10 @@ public sealed partial class ForwarderQueryResolverTests
         );
     }
 
+    /// <summary>
+    ///     Checks that validation-policy changes during a query prevent its response from entering
+    ///     either cache.
+    /// </summary>
     [Fact]
     public async Task SharedCache_WhenValidationPolicyChangesDuringAnUpstreamQuery_DiscardsItsCacheEntry()
     {
@@ -284,6 +318,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(0, cache.GetStatistics().EntryCount);
     }
 
+    /// <summary>
+    ///     Checks that changes to validation context, flags, or forwarding view produce a distinct
+    ///     shared-cache key digest.
+    /// </summary>
     [Fact]
     public void SharedCache_KeyDigest_SeparatesTrustAnchorsFlagsAndForwardingViews()
     {

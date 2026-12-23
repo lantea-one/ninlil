@@ -57,6 +57,10 @@ public class TsigKeyNameNormalizerTests(NinlilDnsWebApplicationFactory factory)
             .FindByNameAsync(name);
     }
 
+    /// <summary>
+    ///     Checks that an existing key is found by its canonical lowercase name after normalization
+    ///     and retains its other stored data.
+    /// </summary>
     [Fact]
     public async Task RunAsync_WithAMixedCaseKey_LowercasesItAndKeepsTheRest()
     {
@@ -78,6 +82,10 @@ public class TsigKeyNameNormalizerTests(NinlilDnsWebApplicationFactory factory)
         Assert.DoesNotContain(second.Warnings, warning => warning.Contains(suffix));
     }
 
+    /// <summary>
+    ///     Checks that a case-only collision preserves all three stored keys and names each variant
+    ///     in warnings.
+    /// </summary>
     [Fact]
     public async Task RunAsync_WithKeysThatDifferOnlyInCase_KeepsBothAndWarnsNamingThem()
     {
@@ -100,12 +108,25 @@ public class TsigKeyNameNormalizerTests(NinlilDnsWebApplicationFactory factory)
     /// </summary>
     private sealed class CapturingLogger : ILogger
     {
+        /// <summary>
+        ///     Holds warning messages emitted when key names cannot be normalized without a
+        ///     collision.
+        /// </summary>
         public List<string> Warnings { get; } = [];
 
+        /// <summary>
+        ///     Returns a scope suitable for the test logger's no-op scope handling.
+        /// </summary>
         public IDisposable BeginScope<TState>(TState state) => null;
 
+        /// <summary>
+        ///     Accepts log records so the fixture can collect warnings.
+        /// </summary>
         public bool IsEnabled(LogLevel logLevel) => true;
 
+        /// <summary>
+        ///     Captures warnings about names the normalizer must leave unchanged.
+        /// </summary>
         public void Log<TState>(
             LogLevel logLevel,
             EventId eventId,

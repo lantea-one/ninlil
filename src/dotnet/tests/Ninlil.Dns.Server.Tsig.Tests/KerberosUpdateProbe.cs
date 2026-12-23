@@ -164,8 +164,12 @@ internal static class KerberosUpdateProbe
     /// <summary>Describes the fixture's zone for discovery and records the verified UPDATE identity.</summary>
     private sealed class UpdateObserver : IDnsQueryResolver
     {
+        /// <summary>Records the authenticated identity observed by the UPDATE resolver.</summary>
         public string Principal { get; private set; }
 
+        /// <summary>
+        ///     Captures the checked identity on UPDATE and builds a response for the probe client.
+        /// </summary>
         public ValueTask<DnsQueryResolution> TryResolveAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default

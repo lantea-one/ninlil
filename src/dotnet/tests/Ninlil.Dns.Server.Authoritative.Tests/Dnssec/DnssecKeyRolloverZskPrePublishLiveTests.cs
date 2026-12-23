@@ -57,6 +57,7 @@ public sealed class DnssecKeyRolloverZskPrePublishLiveTests : IAsyncLifetime
     private Guid _zoneId;
     private Guid _originalZskId;
 
+    /// <summary>Prepares the signed zone and starts the hosted key rollover services.</summary>
     public async Task InitializeAsync()
     {
         HostApplicationBuilder builder = Host.CreateApplicationBuilder();
@@ -165,6 +166,7 @@ public sealed class DnssecKeyRolloverZskPrePublishLiveTests : IAsyncLifetime
         await _host.StartAsync();
     }
 
+    /// <summary>Stops the rollover services and disposes the fixture store.</summary>
     public async Task DisposeAsync()
     {
         await _host.StopAsync();
@@ -192,6 +194,10 @@ public sealed class DnssecKeyRolloverZskPrePublishLiveTests : IAsyncLifetime
             ),
         ];
 
+    /// <summary>
+    ///     Observes publication, promotion and retirement while checking the served signatures at
+    ///     each phase.
+    /// </summary>
     [Fact]
     public async Task ARealZskRolloverPromotesTheNewKeyAndRemovesTheOldOneWithoutEverServingABogusSignature()
     {

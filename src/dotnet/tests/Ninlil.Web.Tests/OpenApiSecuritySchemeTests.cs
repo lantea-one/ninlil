@@ -21,6 +21,10 @@ public class OpenApiSecuritySchemeTests(NinlilDnsWebApplicationFactory factory)
         return JsonNode.Parse(served);
     }
 
+    /// <summary>
+    ///     Checks that the generated OpenAPI document describes the application JWT as HTTP bearer
+    ///     authentication.
+    /// </summary>
     [Fact]
     public async Task Document_Declares_TheBearerSchemeAsAnHttpBearerJwt()
     {
@@ -31,6 +35,10 @@ public class OpenApiSecuritySchemeTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal("Bearer", scheme["scheme"].GetValue<string>());
     }
 
+    /// <summary>
+    ///     Checks that the generated document describes opaque API tokens as API keys carried in
+    ///     the Authorization header.
+    /// </summary>
     [Fact]
     public async Task Document_Declares_TheApiTokenSchemeAsAnApiKeyInTheAuthorizationHeader()
     {

@@ -40,6 +40,7 @@ public class ClusterConfigSyncSettingsRecorderWireTests
         );
     }
 
+    /// <summary>Checks the exact configuration event payload for DNS cookie settings.</summary>
     [Fact]
     public async Task Record_ForCookies_PublishesTheExactPayload()
     {
@@ -63,6 +64,7 @@ public class ClusterConfigSyncSettingsRecorderWireTests
         );
     }
 
+    /// <summary>Checks the exact configuration event payload for rewrite settings.</summary>
     [Fact]
     public async Task Record_ForRewrites_PublishesTheExactPayload()
     {
@@ -80,6 +82,7 @@ public class ClusterConfigSyncSettingsRecorderWireTests
         );
     }
 
+    /// <summary>Checks the exact configuration event payload for rate limit settings.</summary>
     [Fact]
     public async Task Record_ForRateLimiting_PublishesTheExactPayload()
     {
@@ -114,6 +117,10 @@ public class ClusterConfigSyncSettingsRecorderWireTests
         );
     }
 
+    /// <summary>
+    ///     Checks that the reverse proxy payload carries the provided shared secret and the PROXY
+    ///     protocol path.
+    /// </summary>
     [Fact]
     public async Task Record_ForReverseProxy_PublishesTheSecretAsEnteredAndTheProxyProtocolPath()
     {
@@ -145,6 +152,7 @@ public class ClusterConfigSyncSettingsRecorderWireTests
         );
     }
 
+    /// <summary>Checks that explicitly clearing a secret is encoded as JSON null.</summary>
     [Fact]
     public async Task Record_ForAClearedSecret_PublishesJsonNull()
     {
@@ -159,6 +167,10 @@ public class ClusterConfigSyncSettingsRecorderWireTests
         );
     }
 
+    /// <summary>
+    ///     Checks that the event broker payload uses the plaintext password field for the supplied
+    ///     value.
+    /// </summary>
     [Fact]
     public async Task Record_ForTheEventBroker_PublishesThePasswordAsEnteredUnderThePlainKey()
     {

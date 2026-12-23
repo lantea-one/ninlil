@@ -209,6 +209,10 @@ public class EmailChangeSelfServiceTests(NinlilDnsWebApplicationFactory factory)
         );
     }
 
+    /// <summary>
+    ///     Checks that requesting a confirmed address change queues the link and leaves the old
+    ///     address in place.
+    /// </summary>
     [Fact]
     public async Task ChangeMyEmail_WithConfirmationRequired_ChangesNothingUntilTheLinkIsOpened()
     {
@@ -234,6 +238,10 @@ public class EmailChangeSelfServiceTests(NinlilDnsWebApplicationFactory factory)
         );
     }
 
+    /// <summary>
+    ///     Checks that following the confirmation link changes the address, confirms it, alerts the
+    ///     old address, and revokes sessions.
+    /// </summary>
     [Fact]
     public async Task ConfirmEmailChange_WithTheCapturedLink_ChangesTheAddressNotifiesTheOldOneAndEndsSessions()
     {
@@ -263,6 +271,10 @@ public class EmailChangeSelfServiceTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, reused.StatusCode);
     }
 
+    /// <summary>
+    ///     Checks that invalid token, address, and user combinations return the same failure and
+    ///     preserve the current email.
+    /// </summary>
     [Fact]
     public async Task ConfirmEmailChange_WithATamperedTokenOrAddressOrUnknownUser_ReturnsTheSameBadRequest()
     {
@@ -316,6 +328,10 @@ public class EmailChangeSelfServiceTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(account.Email, (await ReadAddressAsync(host, account.Id)).Email);
     }
 
+    /// <summary>
+    ///     Checks that immediate address changes return the new profile and end the caller's
+    ///     existing session.
+    /// </summary>
     [Fact]
     public async Task ChangeMyEmail_WithConfirmationNotRequired_ChangesAtOnceAndEndsTheCallersSession()
     {
@@ -349,6 +365,10 @@ public class EmailChangeSelfServiceTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(newEmail, reread.Email);
     }
 
+    /// <summary>
+    ///     Checks that immediate address changes still succeed without SMTP and issue no
+    ///     notification.
+    /// </summary>
     [Fact]
     public async Task ChangeMyEmail_WithNoSmtpConfigured_StillChangesAtOnceWhenConfirmationIsNotRequired()
     {
@@ -362,6 +382,9 @@ public class EmailChangeSelfServiceTests(NinlilDnsWebApplicationFactory factory)
         Assert.Empty(sender.Sent);
     }
 
+    /// <summary>
+    ///     Checks that a wrong password prevents the address change and sends no email.
+    /// </summary>
     [Fact]
     public async Task ChangeMyEmail_WithAWrongPassword_ReturnsBadRequestAndSendsNothing()
     {
@@ -385,6 +408,10 @@ public class EmailChangeSelfServiceTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(account.Email, (await ReadAddressAsync(host, account.Id)).Email);
     }
 
+    /// <summary>
+    ///     Checks that an email already registered to another account is rejected without sending a
+    ///     confirmation.
+    /// </summary>
     [Fact]
     public async Task ChangeMyEmail_WithAnAddressAnotherAccountUses_ReturnsBadRequest()
     {
@@ -404,6 +431,10 @@ public class EmailChangeSelfServiceTests(NinlilDnsWebApplicationFactory factory)
         Assert.Empty(sender.Sent);
     }
 
+    /// <summary>
+    ///     Checks that an immediate change to a used email preserves both the current address and
+    ///     the authenticated session.
+    /// </summary>
     [Fact]
     public async Task ChangeMyEmail_WithAnImmediateChangeToAUsedAddress_ReturnsBadRequestAndKeepsTheSession()
     {
@@ -422,6 +453,9 @@ public class EmailChangeSelfServiceTests(NinlilDnsWebApplicationFactory factory)
         );
     }
 
+    /// <summary>
+    ///     Rejects malformed email input before requesting a change.
+    /// </summary>
     [Theory]
     [InlineData("")]
     [InlineData("not-an-address")]
@@ -442,6 +476,10 @@ public class EmailChangeSelfServiceTests(NinlilDnsWebApplicationFactory factory)
         Assert.Empty(sender.Sent);
     }
 
+    /// <summary>
+    ///     Checks that confirmation without SMTP returns a validation message naming the missing
+    ///     mail configuration.
+    /// </summary>
     [Fact]
     public async Task ChangeMyEmail_WithConfirmationRequiredAndNoSmtp_ReturnsBadRequestNamingSmtp()
     {
@@ -456,6 +494,10 @@ public class EmailChangeSelfServiceTests(NinlilDnsWebApplicationFactory factory)
         Assert.Empty(sender.Sent);
     }
 
+    /// <summary>
+    ///     Checks that confirmation without a public link base explains which configuration is
+    ///     missing.
+    /// </summary>
     [Fact]
     public async Task ChangeMyEmail_WithConfirmationRequiredAndNoPublicBaseUrl_ReturnsBadRequestNamingTheBaseUrl()
     {
@@ -470,6 +512,9 @@ public class EmailChangeSelfServiceTests(NinlilDnsWebApplicationFactory factory)
         Assert.Empty(sender.Sent);
     }
 
+    /// <summary>
+    ///     Requires authentication before requesting a self-service email change.
+    /// </summary>
     [Fact]
     public async Task ChangeMyEmail_WithoutAToken_ReturnsUnauthorized()
     {
@@ -480,6 +525,9 @@ public class EmailChangeSelfServiceTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Checks that the profile reports whether the email change flow requires confirmation.
+    /// </summary>
     [Fact]
     public async Task GetMine_ReportsWhetherAnAddressChangeNeedsConfirmation()
     {
@@ -494,6 +542,10 @@ public class EmailChangeSelfServiceTests(NinlilDnsWebApplicationFactory factory)
         Assert.False(profile.EmailChangeRequiresConfirmation);
     }
 
+    /// <summary>
+    ///     Checks that an email field in a generic profile patch cannot bypass the email change
+    ///     endpoint.
+    /// </summary>
     [Fact]
     public async Task PatchMine_WithAnEmailField_StillIgnoresIt()
     {

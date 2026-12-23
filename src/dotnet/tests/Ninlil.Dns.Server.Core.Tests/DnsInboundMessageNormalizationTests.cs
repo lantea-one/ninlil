@@ -30,10 +30,16 @@ public sealed class DnsInboundMessageNormalizationTests
     private static DnsQueryContext BuildContext(IPAddress address) =>
         new(new DnsMessage(), DnsTransportProtocolEnum.Udp, address, DateTimeOffset.UtcNow);
 
+    /// <summary>
+    ///     The inbound message constructor canonicalizes IPv4 carried by a mapped IPv6 endpoint.
+    /// </summary>
     [Fact]
     public void InboundMessage_ConstructorStoresAMappedAddressAsPlainIPv4() =>
         Assert.Equal(Plain, BuildMessage(Mapped).RemoteAddress);
 
+    /// <summary>
+    ///     Copy construction applies the same address normalization to a replacement value.
+    /// </summary>
     [Fact]
     public void InboundMessage_WithExpressionNormalizesTheNewAddress()
     {
@@ -42,6 +48,9 @@ public sealed class DnsInboundMessageNormalizationTests
         Assert.Equal(Plain, copy.RemoteAddress);
     }
 
+    /// <summary>
+    ///     The inbound message retains the IPv6 address while discarding interface scope metadata.
+    /// </summary>
     [Fact]
     public void InboundMessage_DropsTheScopeIdOfAnIPv6Address() =>
         Assert.Equal(
@@ -49,10 +58,16 @@ public sealed class DnsInboundMessageNormalizationTests
             BuildMessage(IPAddress.Parse("fe80::1%2")).RemoteAddress
         );
 
+    /// <summary>
+    ///     Ordinary IPv4 input needs no replacement object.
+    /// </summary>
     [Fact]
     public void InboundMessage_KeepsAPlainAddressAsTheSameInstance() =>
         Assert.Same(Plain, BuildMessage(Plain).RemoteAddress);
 
+    /// <summary>
+    ///     Deconstruction exposes the normalized address used by the message.
+    /// </summary>
     [Fact]
     public void InboundMessage_DeconstructsTheNormalizedAddress()
     {
@@ -61,10 +76,16 @@ public sealed class DnsInboundMessageNormalizationTests
         Assert.Equal(Plain, address);
     }
 
+    /// <summary>
+    ///     The query context stores the plain IPv4 address for a mapped peer.
+    /// </summary>
     [Fact]
     public void QueryContext_ConstructorStoresAMappedAddressAsPlainIPv4() =>
         Assert.Equal(Plain, BuildContext(Mapped).RemoteAddress);
 
+    /// <summary>
+    ///     A with-expression cannot bypass normalization when replacing the query context address.
+    /// </summary>
     [Fact]
     public void QueryContext_WithExpressionNormalizesTheNewAddress()
     {
@@ -73,6 +94,9 @@ public sealed class DnsInboundMessageNormalizationTests
         Assert.Equal(Plain, copy.RemoteAddress);
     }
 
+    /// <summary>
+    ///     The query context omits a scope ID from an otherwise unchanged IPv6 address.
+    /// </summary>
     [Fact]
     public void QueryContext_DropsTheScopeIdOfAnIPv6Address() =>
         Assert.Equal(

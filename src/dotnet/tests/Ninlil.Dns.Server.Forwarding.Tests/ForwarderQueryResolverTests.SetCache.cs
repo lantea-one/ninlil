@@ -56,6 +56,10 @@ public sealed partial class ForwarderQueryResolverTests
     private static async Task<bool> IsHandledAsync(ForwarderQueryResolver resolver, string name) =>
         (await resolver.TryResolveAsync(BuildContext(BuildQuery(1, name)))).IsHandled;
 
+    /// <summary>
+    ///     Checks that renaming a conditional zone reroutes its old names to the global upstream
+    ///     and makes its new name match.
+    /// </summary>
     [Fact]
     public async Task SetCache_ARenamedForwarderZone_StopsMatchingOnTheNextQuery()
     {
@@ -82,6 +86,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(2, zoneUpstream.QueryCount);
     }
 
+    /// <summary>
+    ///     Checks that disabling a conditional zone takes its endpoint out of routing for the next
+    ///     query.
+    /// </summary>
     [Fact]
     public async Task SetCache_ADisabledForwarderZone_StopsMatchingOnTheNextQuery()
     {
@@ -104,6 +112,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(1, globalUpstream.QueryCount);
     }
 
+    /// <summary>
+    ///     Checks that a newly added conditional zone takes priority over the global set on the
+    ///     next request.
+    /// </summary>
     [Fact]
     public async Task SetCache_AForwarderZoneAddedAfterTheFirstQuery_IsUsedByTheNextQuery()
     {
@@ -125,6 +137,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(1, globalUpstream.QueryCount);
     }
 
+    /// <summary>
+    ///     Checks that enabling or disabling an upstream changes the next request without using
+    ///     stale selection data.
+    /// </summary>
     [Fact]
     public async Task SetCache_AGlobalForwarderAddedOrDisabled_ChangesTheNextQuery()
     {
@@ -241,6 +257,10 @@ public sealed partial class ForwarderQueryResolverTests
         return false;
     }
 
+    /// <summary>
+    ///     Checks that an established cache hit uses neither another upstream exchange nor another
+    ///     database command.
+    /// </summary>
     [Fact]
     public async Task SetCache_AForwardedResponseCacheHit_RunsNoDatabaseCommand()
     {

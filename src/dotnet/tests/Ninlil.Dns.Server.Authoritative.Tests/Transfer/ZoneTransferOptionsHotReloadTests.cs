@@ -19,6 +19,10 @@ namespace Ninlil.Dns.Server.Authoritative.Tests.Transfer;
 /// </summary>
 public sealed class ZoneTransferOptionsHotReloadTests
 {
+    /// <summary>
+    ///     Uses a live configuration update to change the next AXFR's frame count without
+    ///     recreating the service.
+    /// </summary>
     [Fact]
     public async Task AWriteThroughPresetConfigurationFileApplier_ChangesTheMessageCountOfTheNextAxfr_WithNoRestart()
     {

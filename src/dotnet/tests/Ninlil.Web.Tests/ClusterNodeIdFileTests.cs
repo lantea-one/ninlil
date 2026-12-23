@@ -15,10 +15,15 @@ public sealed class ClusterNodeIdFileTests : IDisposable
         $"ninlil-node-id-tests-{Guid.NewGuid():N}"
     );
 
+    /// <summary>Creates an isolated location for the node identity file tests.</summary>
     public ClusterNodeIdFileTests() => Directory.CreateDirectory(_directory);
 
+    /// <summary>Removes the fixture directory and its identity files.</summary>
     public void Dispose() => Directory.Delete(_directory, recursive: true);
 
+    /// <summary>
+    ///     Checks that an absent identity file is initialized and yields the same ID on a later read.
+    /// </summary>
     [Fact]
     public void AMissingFileGetsANewIdThatIsWrittenAndReadBackUnchanged()
     {
@@ -32,6 +37,7 @@ public sealed class ClusterNodeIdFileTests : IDisposable
         Assert.Empty(Directory.GetFiles(_directory, "*.tmp"));
     }
 
+    /// <summary>Checks that the generated identity file is accessible only to its owner.</summary>
     [Fact]
     public void ANewIdFileIsOwnerOnly()
     {
@@ -45,6 +51,9 @@ public sealed class ClusterNodeIdFileTests : IDisposable
         Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(path));
     }
 
+    /// <summary>
+    ///     Checks that reading an existing identity trims its value without rewriting the file.
+    /// </summary>
     [Fact]
     public void AnExistingIdIsReturnedTrimmedAndTheFileIsNotRewritten()
     {
@@ -55,6 +64,10 @@ public sealed class ClusterNodeIdFileTests : IDisposable
         Assert.Equal("  node-a\n", File.ReadAllText(path));
     }
 
+    /// <summary>
+    ///     Checks that a blank identity file stops startup with actionable detail and preserves the
+    ///     file.
+    /// </summary>
     [Theory]
     [InlineData("")]
     [InlineData("   \n\t ")]

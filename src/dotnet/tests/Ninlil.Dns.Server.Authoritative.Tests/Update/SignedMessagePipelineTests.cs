@@ -62,8 +62,13 @@ public sealed class SignedMessagePipelineTests : IAsyncLifetime
     /// </summary>
     private sealed class OffsetTimeProvider : TimeProvider
     {
+        /// <summary>
+        ///     Moves the fixture's clock relative to the ordinary timestamp for time validation
+        ///     cases.
+        /// </summary>
         public TimeSpan Offset { get; set; }
 
+        /// <summary>Returns the offset clock reading used by signature time validation.</summary>
         public override DateTimeOffset GetUtcNow() => base.GetUtcNow() + Offset;
     }
 
@@ -88,6 +93,10 @@ public sealed class SignedMessagePipelineTests : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    ///     Builds the fixture pipeline with seeded zone data and configured authentication
+    ///     services.
+    /// </summary>
     public async Task InitializeAsync()
     {
         HostApplicationBuilder builder = Host.CreateApplicationBuilder();
@@ -237,6 +246,9 @@ public sealed class SignedMessagePipelineTests : IAsyncLifetime
         await _host.StartAsync();
     }
 
+    /// <summary>
+    ///     Stops the pipeline host and removes the database after exercising signed messages.
+    /// </summary>
     public async Task DisposeAsync()
     {
         await _host.StopAsync();
@@ -426,6 +438,9 @@ public sealed class SignedMessagePipelineTests : IAsyncLifetime
     /// <summary>Creates a fresh deterministic acceptor for each key exchange in the test host.</summary>
     private sealed class FakeAcceptorFactory : IGssSecurityContextFactory
     {
+        /// <summary>
+        ///     Makes each fixture handshake begin with its own accepting security context.
+        /// </summary>
         public IGssSecurityContext Create() => new FakeAcceptor();
     }
 
@@ -433,10 +448,22 @@ public sealed class SignedMessagePipelineTests : IAsyncLifetime
     private sealed class FakeAcceptor : IGssSecurityContext
     {
         private byte peer;
+
+        /// <summary>
+        ///     Reports whether the fake security context has an established peer identity.
+        /// </summary>
         public bool IsComplete => peer != 0;
+
+        /// <summary>Exposes the fixture principal associated with the selected peer.</summary>
         public string RemotePrincipal => $"peer{peer}@EXAMPLE.TEST";
+
+        /// <summary>
+        ///     Gives the established fixture context a future expiration so ordinary exchanges can
+        ///     complete.
+        /// </summary>
         public DateTimeOffset? ExpiresAtUtc => DateTimeOffset.UtcNow.AddMinutes(10);
 
+        /// <summary>Completes the fake acceptance exchange and selects its peer.</summary>
         public bool Step(byte[] token, out byte[] outToken)
         {
             peer = token.Single();
@@ -444,15 +471,27 @@ public sealed class SignedMessagePipelineTests : IAsyncLifetime
             return true;
         }
 
+        /// <summary>
+        ///     Supplies the deterministic message integrity value for the fixture peer.
+        /// </summary>
         public byte[] GetMic(ReadOnlySpan<byte> message) =>
             HMACSHA256.HashData(new byte[] { peer }, message);
 
+        /// <summary>
+        ///     Validates message integrity against the same established test context.
+        /// </summary>
         public bool VerifyMic(ReadOnlySpan<byte> message, ReadOnlySpan<byte> mic) =>
             GetMic(message).AsSpan().SequenceEqual(mic);
 
+        /// <summary>
+        ///     Requires no native resource cleanup because the security context is a fake.
+        /// </summary>
         public void Dispose() { }
     }
 
+    /// <summary>
+    ///     Verifies the signed SOA reply against the corresponding authenticated request.
+    /// </summary>
     [Fact]
     public async Task SignedSoaQuery_GetsAnAnswerWhoseTsigVerifiesAgainstTheRequestMac()
     {
@@ -473,6 +512,9 @@ public sealed class SignedMessagePipelineTests : IAsyncLifetime
         await AssertSignedReplyAsync(signed, replyBytes);
     }
 
+    /// <summary>
+    ///     Returns a signed refusal when the zone named in a notification is not hosted.
+    /// </summary>
     [Fact]
     public async Task SignedNotifyForAZoneThisServerDoesNotHold_GetsASignedRefusedReply()
     {
@@ -491,6 +533,9 @@ public sealed class SignedMessagePipelineTests : IAsyncLifetime
         await AssertSignedReplyAsync(signed, replyBytes);
     }
 
+    /// <summary>
+    ///     Persists the authorized mutation and verifies the signed successful response.
+    /// </summary>
     [Fact]
     public async Task SignedUpdateWithAValidKey_AppliesTheChangeAndGetsASignedNoErrorReply()
     {
@@ -513,6 +558,10 @@ public sealed class SignedMessagePipelineTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Refuses an update when its body fails integrity validation and checks the authentication
+    ///     error response.
+    /// </summary>
     [Fact]
     public async Task SignedUpdateWithATamperedBody_GetsNotAuthWithBadSigAndAnEmptyMac()
     {
@@ -548,6 +597,9 @@ public sealed class SignedMessagePipelineTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Rejects a message signed under an unknown key name and omits a reply MAC.
+    /// </summary>
     [Fact]
     public async Task SignedUpdateWithAnUnknownKey_GetsNotAuthWithBadKey()
     {
@@ -571,6 +623,7 @@ public sealed class SignedMessagePipelineTests : IAsyncLifetime
         Assert.Empty(reply.Tsig.Mac);
     }
 
+    /// <summary>Checks that the stale-time error reply is itself authenticated.</summary>
     [Fact]
     public async Task SignedUpdateWithAStaleTime_GetsASignedBadTimeReply()
     {
@@ -599,6 +652,7 @@ public sealed class SignedMessagePipelineTests : IAsyncLifetime
         Assert.Equal(6, reply.Tsig.OtherData.Length);
     }
 
+    /// <summary>Rejects unsigned update traffic and leaves the reply unsigned.</summary>
     [Fact]
     public async Task UnsignedUpdate_IsRefusedWithoutATsigRecord()
     {
@@ -611,6 +665,10 @@ public sealed class SignedMessagePipelineTests : IAsyncLifetime
         Assert.Null(reply.Tsig);
     }
 
+    /// <summary>
+    ///     Uses the zone's own key binding to refuse an otherwise valid signed update without
+    ///     adding the proposed record.
+    /// </summary>
     [Fact]
     public async Task SignedUpdateWithAValidKeyNotListedForTheZone_GetsASignedRefusedAndChangesNothing()
     {
@@ -634,6 +692,9 @@ public sealed class SignedMessagePipelineTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Treats an empty key binding as granting access to none of the configured keys.
+    /// </summary>
     [Fact]
     public async Task SignedUpdateForAZoneWithAnEmptyKeyList_GetsASignedRefusedForEveryKey()
     {
@@ -654,6 +715,10 @@ public sealed class SignedMessagePipelineTests : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    ///     Stores the authorized cloud-primary change, advances its serial and requests exactly one
+    ///     push.
+    /// </summary>
     [Fact]
     public async Task SignedUpdateToACloudPrimaryZone_IsAppliedBumpsTheSerialAndRequestsOnePush()
     {
@@ -684,6 +749,9 @@ public sealed class SignedMessagePipelineTests : IAsyncLifetime
         Assert.Equal([_cloudZoneId], _trigger.Requested);
     }
 
+    /// <summary>
+    ///     Returns an authenticated refusal for an unbound key without scheduling a cloud push.
+    /// </summary>
     [Fact]
     public async Task SignedUpdateToACloudPrimaryZoneWithAnUnlistedKey_GetsASignedRefusedAndRequestsNoPush()
     {

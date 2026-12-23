@@ -19,6 +19,9 @@ public class ZoneTransferServiceTsigTests(TsigTransferFixture fixture)
 {
     private readonly TsigTransferHost _host = fixture.Host;
 
+    /// <summary>
+    ///     Reports signature validation failure in one authenticated protocol error message.
+    /// </summary>
     [Fact]
     public async Task CreateAxfrResponseAsync_ABadMac_YieldsOneNotAuthWithBadSigInTheTsigRecord()
     {
@@ -43,6 +46,9 @@ public class ZoneTransferServiceTsigTests(TsigTransferFixture fixture)
         Assert.Empty(reply.Tsig.Mac);
     }
 
+    /// <summary>
+    ///     Refuses the cluster-only key for zone transfer and reports the key error.
+    /// </summary>
     [Fact]
     public async Task CreateAxfrResponseAsync_AClusterKey_YieldsNotAuthWithBadKeyInTheTsigRecord()
     {
@@ -83,6 +89,7 @@ public class ZoneTransferServiceTsigTests(TsigTransferFixture fixture)
         Assert.Equal(DnsResponseCodeEnum.BadKey, reply.Tsig.Error);
     }
 
+    /// <summary>Signs the refusal for an authenticated request to an unhosted zone.</summary>
     [Fact]
     public async Task CreateAxfrResponseAsync_AValidKeyForAnUnhostedZone_YieldsASignedRefused()
     {
@@ -115,6 +122,10 @@ public class ZoneTransferServiceTsigTests(TsigTransferFixture fixture)
         Assert.True(result.IsValid, $"The REFUSED reply's TSIG failed with {result.Error}.");
     }
 
+    /// <summary>
+    ///     Refuses both requested transfer types when a valid key is absent from the zone's
+    ///     allowlist.
+    /// </summary>
     [Theory]
     [InlineData(DnsResourceRecordTypeEnum.Axfr)]
     [InlineData(DnsResourceRecordTypeEnum.Ixfr)]
@@ -134,6 +145,9 @@ public class ZoneTransferServiceTsigTests(TsigTransferFixture fixture)
         await AssertSignedRefusedAsync(messages, request, key);
     }
 
+    /// <summary>
+    ///     Confirms an empty transfer allowlist does not permit any configured key.
+    /// </summary>
     [Fact]
     public async Task CreateAxfrResponseAsync_AZoneWithEmptyKeyLists_RefusesEveryKey()
     {
@@ -149,6 +163,9 @@ public class ZoneTransferServiceTsigTests(TsigTransferFixture fixture)
         await AssertSignedRefusedAsync(messages, request, key);
     }
 
+    /// <summary>
+    ///     Streams a successful multi-message response for a key that the zone allows.
+    /// </summary>
     [Fact]
     public async Task CreateAxfrResponseAsync_AKeyListedForTheZone_Transfers()
     {

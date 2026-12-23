@@ -25,8 +25,14 @@ public sealed class DnsQueryProcessingPipelineDropContractTests
 {
     private static readonly IPAddress RemoteAddress = IPAddress.Parse("203.0.113.77");
 
+    /// <summary>
+    ///     Builds a response with a controlled answer count so tests can exercise response limits.
+    /// </summary>
     private sealed class AnswerResolver(int recordCount) : IDnsQueryResolver
     {
+        /// <summary>
+        ///     Returns synthetic address answers for the received question.
+        /// </summary>
         public ValueTask<DnsQueryResolution> TryResolveAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default
@@ -55,26 +61,44 @@ public sealed class DnsQueryProcessingPipelineDropContractTests
         }
     }
 
+    /// <summary>
+    ///     Forces the resolution path to fail so the test can observe its terminal outcome.
+    /// </summary>
     private sealed class ThrowingResolver : IDnsQueryResolver
     {
+        /// <summary>
+        ///     Raises the fixture exception when resolution is attempted.
+        /// </summary>
         public ValueTask<DnsQueryResolution> TryResolveAsync(
             DnsQueryContext context,
             CancellationToken stoppingToken = default
         ) => throw new InvalidOperationException("resolver failure");
     }
 
+    /// <summary>
+    ///     Returns configurable address and subnet decisions without maintaining rate counters.
+    /// </summary>
     private sealed class FixedRateLimiter(
         bool allow,
         DnsSubnetRateLimitDecisionEnum subnetDecision = DnsSubnetRateLimitDecisionEnum.Allow
     ) : IDnsRateLimiter
     {
+        /// <summary>
+        ///     Records the transport mode supplied by the pipeline's subnet check.
+        /// </summary>
         public bool LastSubnetCheckWasUdp { get; private set; }
 
+        /// <summary>
+        ///     Supplies the configured per-address decision on every request.
+        /// </summary>
         public ValueTask<bool> TryAcquireAsync(
             IPAddress remoteAddress,
             CancellationToken stoppingToken = default
         ) => ValueTask.FromResult(allow);
 
+        /// <summary>
+        ///     Captures the datagram flag and supplies the configured subnet decision.
+        /// </summary>
         public ValueTask<DnsSubnetRateLimitDecisionEnum> CheckSubnetLimitAsync(
             IPAddress remoteAddress,
             bool isUdp,
@@ -86,6 +110,9 @@ public sealed class DnsQueryProcessingPipelineDropContractTests
         }
     }
 
+    /// <summary>
+    ///     Denies clients at the initial filter stage so later resolution is unnecessary.
+    /// </summary>
     private sealed class DenyingFilterEngine : IDnsFilterEngine
     {
         /// <inheritdoc />
@@ -97,12 +124,18 @@ public sealed class DnsQueryProcessingPipelineDropContractTests
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException();
 
+        /// <summary>
+        ///     Returns the client denial that exercises the pipeline's drop callback.
+        /// </summary>
         public ValueTask<DnsFilterDecision> EvaluateClientAsync(
             IPAddress remoteAddress,
             CancellationToken stoppingToken = default,
             string clientId = null
         ) => ValueTask.FromResult(DnsFilterDecision.Denied("test denial"));
 
+        /// <summary>
+        ///     Provides the fixture's domain verdict if evaluation reaches that stage.
+        /// </summary>
         public ValueTask<DnsFilterDecision> EvaluateDomainAsync(
             DnsName queriedName,
             IPAddress remoteAddress,
@@ -110,6 +143,9 @@ public sealed class DnsQueryProcessingPipelineDropContractTests
             string clientId = null
         ) => ValueTask.FromResult(DnsFilterDecision.Allowed);
 
+        /// <summary>
+        ///     Provides the fixture's response verdict if evaluation reaches that stage.
+        /// </summary>
         public ValueTask<DnsFilterDecision> EvaluateResponseAsync(
             DnsMessage response,
             IPAddress remoteAddress,
@@ -117,6 +153,9 @@ public sealed class DnsQueryProcessingPipelineDropContractTests
             string clientId = null
         ) => ValueTask.FromResult(DnsFilterDecision.Allowed);
 
+        /// <summary>
+        ///     Returns the request as a placeholder because client denial is reported as a drop.
+        /// </summary>
         public DnsMessage BuildDeniedResponse(DnsMessage request) => request;
     }
 
@@ -130,12 +169,26 @@ public sealed class DnsQueryProcessingPipelineDropContractTests
             TaskCreationOptions.RunContinuationsAsynchronously
         );
 
+        /// <summary>
+        ///     Captures response bytes for assertions after the request reaches a terminal
+        ///     outcome.
+        /// </summary>
         public List<byte[]> Responses { get; } = [];
 
+        /// <summary>
+        ///     Captures terminal drop reasons so tests can verify the count and classification.
+        /// </summary>
         public List<DnsQueryDropReasonEnum> Drops { get; } = [];
 
+        /// <summary>
+        ///     Waits for a response or drop with a deadline that turns a missing callback into a
+        ///     failure.
+        /// </summary>
         public Task Settled => _settled.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
+        /// <summary>
+        ///     Copies reply bytes into fixture storage and signals completion.
+        /// </summary>
         public ValueTask Respond(ReadOnlyMemory<byte> bytes, CancellationToken _)
         {
             lock (Responses)
@@ -144,6 +197,9 @@ public sealed class DnsQueryProcessingPipelineDropContractTests
             return ValueTask.CompletedTask;
         }
 
+        /// <summary>
+        ///     Stores the drop reason without synthesizing a reply and signals completion.
+        /// </summary>
         public void Drop(DnsQueryDropReasonEnum reason)
         {
             lock (Drops)
@@ -216,11 +272,20 @@ public sealed class DnsQueryProcessingPipelineDropContractTests
         return outcome;
     }
 
+    /// <summary>
+    ///     Keeps the test independent of event-bus dispatch.
+    /// </summary>
     private sealed class NoOpPublisher : Events.IDnsServerEventPublisher
     {
+        /// <summary>
+        ///     Ignores domain events because the test observes transport outcomes.
+        /// </summary>
         public void Publish(Events.IDnsServerEvent domainEvent) { }
     }
 
+    /// <summary>
+    ///     A denied address quota produces one RateLimited notification and sends no DNS bytes.
+    /// </summary>
     [Fact]
     public async Task APerIpRateLimitDropsOnceWithRateLimitedAndNeverResponds()
     {
@@ -233,6 +298,9 @@ public sealed class DnsQueryProcessingPipelineDropContractTests
         Assert.Empty(outcome.Responses);
     }
 
+    /// <summary>
+    ///     A subnet decision to drop reports the subnet-specific reason exactly once.
+    /// </summary>
     [Fact]
     public async Task ASubnetDropReportsSubnetRateLimitedOnceAndNeverResponds()
     {
@@ -245,6 +313,10 @@ public sealed class DnsQueryProcessingPipelineDropContractTests
         Assert.Empty(outcome.Responses);
     }
 
+    /// <summary>
+    ///     Client filtering settles the request as denied without emitting a synthesized DNS
+    ///     response.
+    /// </summary>
     [Fact]
     public async Task ADeniedClientReportsClientDeniedOnceAndNeverResponds()
     {
@@ -322,6 +394,10 @@ public sealed class DnsQueryProcessingPipelineDropContractTests
         Assert.Empty(outcome.Responses);
     }
 
+    /// <summary>
+    ///     A malformed packet cannot reach normal reply generation and reports a single malformed
+    ///     outcome.
+    /// </summary>
     [Fact]
     public async Task AMalformedMessageReportsMalformedOnceAndNeverResponds()
     {
@@ -331,6 +407,9 @@ public sealed class DnsQueryProcessingPipelineDropContractTests
         Assert.Empty(outcome.Responses);
     }
 
+    /// <summary>
+    ///     Invalid input is visible at debug level without generating warning logs.
+    /// </summary>
     [Fact]
     public async Task AMalformedMessageIsLoggedAtDebugAndNeverAtWarning()
     {
@@ -342,6 +421,9 @@ public sealed class DnsQueryProcessingPipelineDropContractTests
         Assert.DoesNotContain(logger.Entries, entry => entry.Level >= LogLevel.Warning);
     }
 
+    /// <summary>
+    ///     A DNS name over the wire length limit leaves no response and logs at most debug.
+    /// </summary>
     [Fact]
     public async Task AQueryWithA256OctetNameReportsMalformedAndLogsNothingAboveDebug()
     {
@@ -368,6 +450,9 @@ public sealed class DnsQueryProcessingPipelineDropContractTests
         Assert.DoesNotContain(logger.Entries, entry => entry.Level > LogLevel.Debug);
     }
 
+    /// <summary>
+    ///     A resolver exception cannot produce a second outcome or an ordinary reply.
+    /// </summary>
     [Fact]
     public async Task AThrowingResolverReportsFailedOnceAndNeverResponds()
     {
@@ -377,6 +462,10 @@ public sealed class DnsQueryProcessingPipelineDropContractTests
         Assert.Empty(outcome.Responses);
     }
 
+    /// <summary>
+    ///     A normal resolution reaches the response callback without also reaching the drop
+    ///     callback.
+    /// </summary>
     [Fact]
     public async Task AnAnsweredQueryRespondsOnceAndNeverReportsADrop()
     {
@@ -386,6 +475,9 @@ public sealed class DnsQueryProcessingPipelineDropContractTests
         Assert.Empty(outcome.Drops);
     }
 
+    /// <summary>
+    ///     A subnet decision to send a truncated reply counts as delivered response bytes.
+    /// </summary>
     [Fact]
     public async Task ASubnetTruncatedReplyCountsAsAResponseNotADrop()
     {
@@ -398,6 +490,9 @@ public sealed class DnsQueryProcessingPipelineDropContractTests
         Assert.Empty(outcome.Drops);
     }
 
+    /// <summary>
+    ///     A request can finish on the drop path even if its caller supplies no drop callback.
+    /// </summary>
     [Fact]
     public async Task AMessageWithoutADropNotifierStillCompletesWhenDropped()
     {
@@ -441,6 +536,9 @@ public sealed class DnsQueryProcessingPipelineDropContractTests
         await pipeline.DisposeAsync();
     }
 
+    /// <summary>
+    ///     The datagram response respects the caller's byte cap and sets the truncation flag.
+    /// </summary>
     [Fact]
     public async Task MaxResponseOctetsTruncatesADatagramReplyToFit()
     {
@@ -455,6 +553,10 @@ public sealed class DnsQueryProcessingPipelineDropContractTests
         Assert.Empty(outcome.Drops);
     }
 
+    /// <summary>
+    ///     If even the reduced message exceeds the cap, the caller receives the size drop reason
+    ///     and no bytes.
+    /// </summary>
     [Fact]
     public async Task ACapSmallerThanEvenATruncatedReplyDropsWithResponseTooLarge()
     {
@@ -467,6 +569,9 @@ public sealed class DnsQueryProcessingPipelineDropContractTests
         Assert.Empty(outcome.Responses);
     }
 
+    /// <summary>
+    ///     An oversized stream response is dropped because datagram truncation does not apply.
+    /// </summary>
     [Fact]
     public async Task ACapOnAStreamTransportDropsAnOversizedReplyInsteadOfTruncatingIt()
     {
@@ -480,6 +585,10 @@ public sealed class DnsQueryProcessingPipelineDropContractTests
         Assert.Empty(outcome.Responses);
     }
 
+    /// <summary>
+    ///     The transport framing flag controls whether a large response is truncated independently
+    ///     of the protocol enum.
+    /// </summary>
     [Fact]
     public async Task NotBeingADatagramSkipsTruncationEvenOnTheUdpProtocolValue()
     {
@@ -497,6 +606,10 @@ public sealed class DnsQueryProcessingPipelineDropContractTests
         Assert.Equal(200, full.Answers.Count);
     }
 
+    /// <summary>
+    ///     The rate limiter receives the actual framing mode instead of inferring it from the
+    ///     protocol label.
+    /// </summary>
     [Fact]
     public async Task TheSubnetCheckUsesIsDatagramNotTheProtocolValue()
     {

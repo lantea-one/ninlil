@@ -14,6 +14,9 @@ public sealed class ZoneCutsTests
 {
     private static readonly DnsName Apex = DnsName.Parse("example.com");
 
+    /// <summary>
+    ///     Keeps separate delegation cuts and excludes ones hidden below a closer delegation.
+    /// </summary>
     [Fact]
     public void FindTopmostCuts_WithNestedAndSeparateCuts_KeepsOnlyTheTopmost()
     {
@@ -32,6 +35,7 @@ public sealed class ZoneCutsTests
         Assert.Contains(DnsName.Parse("other.example.com"), cuts);
     }
 
+    /// <summary>Distinguishes descendants of a cut from the cut owner itself.</summary>
     [Theory]
     [InlineData("a.b.sub.example.com", true)]
     [InlineData("A.SUB.example.com", true)]

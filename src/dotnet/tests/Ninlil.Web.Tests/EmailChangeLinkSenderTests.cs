@@ -71,6 +71,10 @@ public class EmailChangeLinkSenderTests(NinlilDnsWebApplicationFactory factory)
         return user;
     }
 
+    /// <summary>
+    ///     The configured public URL produces a confirmation link whose parameters complete the
+    ///     requested identity change.
+    /// </summary>
     [Fact]
     public async Task CreateConfirmationLink_WithABaseUrl_ProducesALinkThatChangesTheAddress()
     {
@@ -103,6 +107,10 @@ public class EmailChangeLinkSenderTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(newEmail, user.Email);
     }
 
+    /// <summary>
+    ///     The confirmation URL is derived from configuration even when the request Host header
+    ///     names another destination.
+    /// </summary>
     [Fact]
     public async Task CreateConfirmationLink_WithAForgedHostHeader_IsUnchanged()
     {
@@ -130,6 +138,9 @@ public class EmailChangeLinkSenderTests(NinlilDnsWebApplicationFactory factory)
         Assert.DoesNotContain("attacker.example", link);
     }
 
+    /// <summary>
+    ///     A missing public base URL stops link generation with an error that names the setting.
+    /// </summary>
     [Fact]
     public async Task CreateConfirmationLink_WithoutABaseUrl_ThrowsAValidationExceptionNamingTheSetting()
     {
@@ -147,6 +158,9 @@ public class EmailChangeLinkSenderTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(EmailChangeLinkSender.PublicBaseUrlNotConfiguredMessage, exception.Message);
     }
 
+    /// <summary>
+    ///     The confirmation message goes to the requested new mailbox and includes its link.
+    /// </summary>
     [Fact]
     public async Task SendConfirmation_SendsTheLinkToTheNewAddress()
     {
@@ -174,6 +188,9 @@ public class EmailChangeLinkSenderTests(NinlilDnsWebApplicationFactory factory)
         Assert.Contains("ignore this e-mail", body);
     }
 
+    /// <summary>
+    ///     The change notice informs the old mailbox and identifies the replacement address.
+    /// </summary>
     [Fact]
     public async Task SendChangedNotice_GoesToTheOldAddressAndNamesTheNewOne()
     {

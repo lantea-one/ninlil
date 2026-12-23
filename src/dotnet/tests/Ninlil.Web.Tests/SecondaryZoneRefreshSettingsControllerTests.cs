@@ -53,6 +53,9 @@ public class SecondaryZoneRefreshSettingsControllerTests(NinlilDnsWebApplication
             ),
         };
 
+    /// <summary>
+    ///     Checks that the refresh endpoint returns compiled defaults without configured overrides.
+    /// </summary>
     [Fact]
     public async Task Get_ReturnsTheCompiledInDefaultsWhenNothingHasBeenConfigured()
     {
@@ -71,6 +74,9 @@ public class SecondaryZoneRefreshSettingsControllerTests(NinlilDnsWebApplication
         Assert.Equal(TimeSpan.FromSeconds(30), detail.DefaultRetryInterval);
     }
 
+    /// <summary>
+    ///     Checks that valid secondary refresh intervals are persisted by the patch.
+    /// </summary>
     [Fact]
     public async Task Patch_WithNewDurations_WritesThemToTheConfigurationFile()
     {
@@ -112,6 +118,7 @@ public class SecondaryZoneRefreshSettingsControllerTests(NinlilDnsWebApplication
         }
     }
 
+    /// <summary>Rejects interval text that cannot be parsed.</summary>
     [Fact]
     public async Task Patch_WithAnUnparseableDuration_ReturnsBadRequest()
     {
@@ -127,6 +134,7 @@ public class SecondaryZoneRefreshSettingsControllerTests(NinlilDnsWebApplication
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Rejects a refresh interval of zero.</summary>
     [Fact]
     public async Task Patch_WithAZeroDuration_ReturnsBadRequest()
     {
@@ -139,6 +147,9 @@ public class SecondaryZoneRefreshSettingsControllerTests(NinlilDnsWebApplication
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Checks that an empty refresh patch succeeds without changing the runtime file.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnEmptyBody_ReturnsOkWithoutWritingAnything()
     {
@@ -154,6 +165,9 @@ public class SecondaryZoneRefreshSettingsControllerTests(NinlilDnsWebApplication
         Assert.Contains("nothing to change", result.Note, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    ///     Requires authentication for the secondary zone refresh settings endpoint.
+    /// </summary>
     [Fact]
     public async Task SecondaryZoneRefreshSettingsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

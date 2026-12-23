@@ -41,6 +41,9 @@ public class AccessControlRuleCrudTests(NinlilDnsWebApplicationFactory factory)
         return client;
     }
 
+    /// <summary>
+    ///     Exercises access rules through API creation, lookup, filtering, replacement and deletion.
+    /// </summary>
     [Fact]
     public async Task RuleLifecycle_CreateListGetReplaceAndDelete_WorksEndToEnd()
     {
@@ -126,6 +129,7 @@ public class AccessControlRuleCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, afterDeleteResponse.StatusCode);
     }
 
+    /// <summary>Rejects a capability name outside the API's recognized enum members.</summary>
     [Fact]
     public async Task Create_WithAnUnrecognizedCapabilityName_ReturnsBadRequest()
     {
@@ -144,6 +148,7 @@ public class AccessControlRuleCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Rejects a combined capability string where one enum member is required.</summary>
     [Fact]
     public async Task Create_WithACombinedCapabilityString_ReturnsBadRequest()
     {
@@ -165,6 +170,7 @@ public class AccessControlRuleCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Rejects numeric strings and noncanonical casing for capability names.</summary>
     [Theory]
     [InlineData("1")]
     [InlineData("2")]
@@ -190,6 +196,7 @@ public class AccessControlRuleCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>Accepts each declared capability by its canonical member name.</summary>
     [Theory]
     [InlineData("RecursionAccess")]
     [InlineData("RateLimitBypass")]
@@ -210,6 +217,7 @@ public class AccessControlRuleCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
+    /// <summary>Rejects a malformed network before persisting the rule.</summary>
     [Fact]
     public async Task Create_WithAnInvalidCidr_ReturnsBadRequest()
     {
@@ -286,6 +294,7 @@ public class AccessControlRuleCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Contains("is not a valid IP address or CIDR network (for example 192.0.2.7", body);
     }
 
+    /// <summary>Accepts an empty capability set without giving the rule any grants.</summary>
     [Fact]
     public async Task Create_WithNoCapabilities_IsAcceptedAndGrantsNothing()
     {
@@ -307,6 +316,7 @@ public class AccessControlRuleCrudTests(NinlilDnsWebApplicationFactory factory)
         Assert.Empty(created.Capabilities);
     }
 
+    /// <summary>Requires an API token for the access rules endpoint.</summary>
     [Fact]
     public async Task AccessControlRulesEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

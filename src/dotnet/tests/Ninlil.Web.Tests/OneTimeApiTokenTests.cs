@@ -79,6 +79,10 @@ public class OneTimeApiTokenTests(NinlilDnsWebApplicationFactory factory)
         return response.StatusCode;
     }
 
+    /// <summary>
+    ///     Refuses the token while its owner is disabled and proves it remains usable once the
+    ///     account is enabled again.
+    /// </summary>
     [Fact]
     public async Task ADisabledAccountIsRejectedWithoutSpendingTheTokenAndWorksOnceReEnabled()
     {
@@ -92,10 +96,11 @@ public class OneTimeApiTokenTests(NinlilDnsWebApplicationFactory factory)
         await UpdateUserAsync(userId, user => user.IsDisabled = false);
         Assert.Equal(HttpStatusCode.Forbidden, await PresentAsync(token));
 
-        // Now it is spent.
+        // Passing authentication spends the token even when authorization forbids the request.
         Assert.Equal(HttpStatusCode.Unauthorized, await PresentAsync(token));
     }
 
+    /// <summary>Rejects a locked-out owner without consuming the token.</summary>
     [Fact]
     public async Task ALockedOutAccountIsRejectedWithoutSpendingTheToken()
     {
@@ -116,6 +121,10 @@ public class OneTimeApiTokenTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Forbidden, await PresentAsync(token));
     }
 
+    /// <summary>
+    ///     Confirms that one concurrent request authenticates and reaches the permission check
+    ///     while the rest are unauthorized.
+    /// </summary>
     [Fact]
     public async Task SimultaneousRequestsWithOneTokenProduceExactlyOneSuccess()
     {

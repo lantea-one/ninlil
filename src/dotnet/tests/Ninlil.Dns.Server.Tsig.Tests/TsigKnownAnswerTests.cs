@@ -39,23 +39,59 @@ public class TsigKnownAnswerTests
     /// </summary>
     public sealed class Vector
     {
+        /// <summary>Identifies the named fixture case.</summary>
         public string Id { get; set; }
+
+        /// <summary>Records the provenance of the captured or constructed vector.</summary>
         public string Source { get; set; }
+
+        /// <summary>
+        ///     Classifies the transaction case used to select the calculation inputs.
+        /// </summary>
         public string Kind { get; set; }
+
+        /// <summary>Supplies the TSIG owner name.</summary>
         public string KeyName { get; set; }
+
+        /// <summary>Supplies the TSIG algorithm identifier.</summary>
         public string Algorithm { get; set; }
+
+        /// <summary>Stores the fixture key bytes in base64 form.</summary>
         public string SecretBase64 { get; set; }
+
+        /// <summary>Supplies the signature timestamp in Unix seconds.</summary>
         public ulong TimeSigned { get; set; }
+
+        /// <summary>
+        ///     Supplies the allowed difference from the signature timestamp in seconds.
+        /// </summary>
         public ushort Fudge { get; set; }
+
+        /// <summary>Supplies the DNS message ID carried in the TSIG record.</summary>
         public ushort OriginalId { get; set; }
+
+        /// <summary>Stores the unsigned message bytes as hexadecimal.</summary>
         public string UnsignedHex { get; set; }
+
+        /// <summary>Stores the complete wire message as hexadecimal.</summary>
         public string WireHex { get; set; }
+
+        /// <summary>Stores the expected MAC as hexadecimal.</summary>
         public string MacHex { get; set; }
+
+        /// <summary>Stores the request MAC for a response vector as hexadecimal.</summary>
         public string RequestMacHex { get; set; }
+
+        /// <summary>Stores the preceding MAC for a continuation in hexadecimal.</summary>
         public string PriorMacHex { get; set; }
+
+        /// <summary>Stores the unsigned intermediate messages in transmission order.</summary>
         public List<string> UnsignedMessagesHex { get; set; }
 
+        /// <summary>Decodes the base64 fixture secret into key bytes.</summary>
         public byte[] Secret => Convert.FromBase64String(SecretBase64);
+
+        /// <summary>Decodes the hexadecimal wire message into bytes.</summary>
         public byte[] Wire => Convert.FromHexString(WireHex);
     }
 
@@ -78,13 +114,19 @@ public class TsigKnownAnswerTests
             .Values.Where(vector => vector.Kind != "unsigned")
             .Select(v => new object[] { v.Id });
 
+    /// <summary>Keeps TSIG options fixed for tests that advance only the fixture clock.</summary>
     private sealed class FixedOptionsMonitor(TsigServiceOptions value)
         : IOptionsMonitor<TsigServiceOptions>
     {
+        /// <summary>Returns the fixed options instance.</summary>
         public TsigServiceOptions CurrentValue => value;
 
+        /// <summary>Returns the same options regardless of the options name.</summary>
         public TsigServiceOptions Get(string name) => value;
 
+        /// <summary>
+        ///     Returns no change subscription because the fixture options never change.
+        /// </summary>
         public IDisposable OnChange(Action<TsigServiceOptions, string> listener) => null;
     }
 
@@ -93,13 +135,27 @@ public class TsigKnownAnswerTests
     /// </summary>
     private sealed class Harness
     {
+        /// <summary>
+        ///     Holds the in-memory rows that the fixture can mutate between lookups.
+        /// </summary>
         public List<TsigKeyEntity> Keys { get; } = [];
+
+        /// <summary>Supplies the test key store for reads and injected failures.</summary>
         public InMemoryTsigKeyRepository Repository { get; }
+
+        /// <summary>Exposes the fixture cache and its change signaling.</summary>
         public TsigKeyCacheHost CacheHost { get; }
+
+        /// <summary>Controls time for signature verification and cache lifetime tests.</summary>
         public ManualTimeProvider Clock { get; }
+
+        /// <summary>Exposes the transaction signature service wired to the fixture.</summary>
         public TsigService Service { get; }
+
+        /// <summary>Protects fixture key material using ephemeral keys.</summary>
         public TsigSecretProtector Protector { get; }
 
+        /// <summary>Wires the service and its key cache to a shared test clock.</summary>
         public Harness(DateTimeOffset now)
         {
             Repository = new InMemoryTsigKeyRepository(Keys);
@@ -114,6 +170,9 @@ public class TsigKnownAnswerTests
             );
         }
 
+        /// <summary>
+        ///     Protects a fixture secret and appends the configured key to the test store.
+        /// </summary>
         public TsigKeyEntity AddKey(
             string name,
             string algorithm,
@@ -176,6 +235,7 @@ public class TsigKnownAnswerTests
     private static List<byte[]> UnsignedMessages(Vector vector) =>
         (vector.UnsignedMessagesHex ?? []).Select(Convert.FromHexString).ToList();
 
+    /// <summary>Compares each computed codec digest with its recorded known answer.</summary>
     [Theory]
     [MemberData(nameof(SignedVectorIds))]
     public void Codec_DigestOfEveryVector_EqualsTheRecordedMac(string id)
@@ -204,6 +264,9 @@ public class TsigKnownAnswerTests
         Assert.Equal(vector.MacHex, Convert.ToHexStringLower(message.Tsig.Mac));
     }
 
+    /// <summary>
+    ///     Verifies each signed known-answer vector using the fixture keys and clock.
+    /// </summary>
     [Theory]
     [MemberData(nameof(SignedVectorIds))]
     public async Task Verify_EveryVector_Succeeds(string id)
@@ -245,6 +308,9 @@ public class TsigKnownAnswerTests
         };
     }
 
+    /// <summary>
+    ///     Checks that verification uses the vector's original ID when the wire header ID differs.
+    /// </summary>
     [Fact]
     public async Task Verify_V3WithARewrittenHeaderId_RestoresTheOriginalId()
     {
@@ -337,6 +403,9 @@ public class TsigKnownAnswerTests
             _ => throw new ArgumentOutOfRangeException(nameof(id)),
         };
 
+    /// <summary>
+    ///     Checks that signing reproduces the recorded wire format and signature bytes.
+    /// </summary>
     [Theory]
     [InlineData("V1")]
     [InlineData("V2")]
@@ -375,6 +444,7 @@ public class TsigKnownAnswerTests
         Assert.Equal(vector.WireHex, Convert.ToHexStringLower(DnsMessageWriter.Write(signed)));
     }
 
+    /// <summary>Matches the recorded signed time-error response.</summary>
     [Fact]
     public async Task SignErrorResponse_ForBadTime_ReproducesV7()
     {
@@ -480,6 +550,7 @@ public class TsigKnownAnswerTests
         Assert.Equal(expected == DnsResponseCodeEnum.NoError, result.IsValid);
     }
 
+    /// <summary>Rejects a corrupted truncated MAC as BADSIG.</summary>
     [Fact]
     public async Task Verify_ATruncatedMacWithAWrongByte_IsBadSig()
     {
@@ -493,6 +564,10 @@ public class TsigKnownAnswerTests
         Assert.Equal(DnsResponseCodeEnum.BadVersionOrBadSignature, result.Error);
     }
 
+    /// <summary>
+    ///     Reports the time error before the truncation error for an authentic short MAC outside the
+    ///     window.
+    /// </summary>
     [Fact]
     public async Task Verify_AShortMacWithAWrongClock_IsBadTimeBeforeBadTrunc()
     {
@@ -507,6 +582,9 @@ public class TsigKnownAnswerTests
         Assert.Equal(DnsResponseCodeEnum.BadTime, result.Error);
     }
 
+    /// <summary>
+    ///     Reports BADSIG before checking the length policy when a short MAC does not match.
+    /// </summary>
     [Fact]
     public async Task Verify_AShortMacThatDoesNotMatch_IsBadSigBeforeBadTrunc()
     {
@@ -521,6 +599,7 @@ public class TsigKnownAnswerTests
         Assert.Equal(DnsResponseCodeEnum.BadVersionOrBadSignature, result.Error);
     }
 
+    /// <summary>Checks that an error record without a MAC cannot pass authentication.</summary>
     [Fact]
     public async Task Verify_AnEmptyMacOnAnErrorRecord_IsNeverAccepted()
     {
@@ -547,6 +626,9 @@ public class TsigKnownAnswerTests
         Assert.Equal(DnsResponseCodeEnum.BadVersionOrBadSignature, result.Error);
     }
 
+    /// <summary>
+    ///     Checks that response signing uses the request MAC at the length received.
+    /// </summary>
     [Fact]
     public async Task SignResponse_ForATruncatedRequest_DigestsTheTruncatedRequestMac()
     {
@@ -580,6 +662,9 @@ public class TsigKnownAnswerTests
         Assert.Equal(expected, replyTsig.Mac);
     }
 
+    /// <summary>
+    ///     Checks that authentication fails before reporting a clock error on a modified MAC.
+    /// </summary>
     [Fact]
     public async Task Verify_ATamperedMacWithAWrongClock_IsBadSigNotBadTime()
     {
@@ -597,6 +682,10 @@ public class TsigKnownAnswerTests
         Assert.Equal(DnsResponseCodeEnum.BadVersionOrBadSignature, result.Error);
     }
 
+    /// <summary>
+    ///     Checks that an authentic stale request produces BADTIME and retains its signing key for the
+    ///     reply.
+    /// </summary>
     [Fact]
     public async Task Verify_AnIntactMessageWithAWrongClock_IsBadTimeAndCarriesTheKey()
     {
@@ -610,6 +699,7 @@ public class TsigKnownAnswerTests
         Assert.Same(harness.Keys[0], result.Key);
     }
 
+    /// <summary>Accepts a timestamp near the inside of the permitted window.</summary>
     [Fact]
     public async Task Verify_ATimeJustInsideTheFudge_Succeeds()
     {
@@ -620,6 +710,7 @@ public class TsigKnownAnswerTests
         Assert.True((await VerifyAsync(harness, vector)).IsValid);
     }
 
+    /// <summary>Reports BADKEY when the stored key uses a different algorithm.</summary>
     [Fact]
     public async Task Verify_AKeyOfAnotherAlgorithm_IsBadKey()
     {
@@ -632,6 +723,7 @@ public class TsigKnownAnswerTests
         Assert.Equal(DnsResponseCodeEnum.BadKey, result.Error);
     }
 
+    /// <summary>Rejects cluster-only keys for ordinary TSIG signing and verification.</summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -660,6 +752,7 @@ public class TsigKnownAnswerTests
         );
     }
 
+    /// <summary>Checks that BADKEY and BADSIG replies use NOTAUTH and carry no MAC.</summary>
     [Fact]
     public async Task SignErrorResponse_ForBadKeyAndBadSig_IsAnUnsignedNotAuthReply()
     {
@@ -706,6 +799,7 @@ public class TsigKnownAnswerTests
         }
     }
 
+    /// <summary>Checks that a format error carries no TSIG record.</summary>
     [Fact]
     public async Task SignErrorResponse_ForFormErr_HasNoTsig()
     {
@@ -753,6 +847,7 @@ public class TsigKnownAnswerTests
         return result.Error;
     }
 
+    /// <summary>Checks that a signaled key deletion prevents reuse on the next request.</summary>
     [Fact]
     public async Task KeyLookup_ADeletedKeyIsRefusedOnTheNextMessage()
     {
@@ -767,6 +862,7 @@ public class TsigKnownAnswerTests
         Assert.Equal(DnsResponseCodeEnum.BadKey, (await VerifyAsync(harness, vector)).Error);
     }
 
+    /// <summary>Checks that a signaled disablement prevents reuse on the next request.</summary>
     [Fact]
     public async Task KeyLookup_ADisabledKeyIsRefusedOnTheNextMessage()
     {
@@ -792,6 +888,9 @@ public class TsigKnownAnswerTests
         Assert.Equal(2, harness.Repository.LoadCount);
     }
 
+    /// <summary>
+    ///     Checks that cache expiry picks up a disabled key even without a change notification.
+    /// </summary>
     [Fact]
     public async Task KeyLookup_WithoutAChangeSignal_ADisabledKeyIsRefusedAfterTheLifetime()
     {
@@ -823,6 +922,9 @@ public class TsigKnownAnswerTests
         );
     }
 
+    /// <summary>
+    ///     Checks that an unknown name reuses an existing key snapshot without another load.
+    /// </summary>
     [Fact]
     public async Task KeyLookup_AnUnknownNameIsAnsweredFromTheSameLoad()
     {
@@ -835,6 +937,10 @@ public class TsigKnownAnswerTests
         Assert.Equal(1, harness.Repository.LoadCount);
     }
 
+    /// <summary>
+    ///     Checks that mixed-case signing can find the lowercase row and also an exact mixed-case
+    ///     match.
+    /// </summary>
     [Fact]
     public async Task KeyLookup_AMixedCaseNameFindsTheLowercaseRowThenTheExactText()
     {
@@ -848,6 +954,9 @@ public class TsigKnownAnswerTests
         Assert.Equal(1, harness.Repository.LoadCount);
     }
 
+    /// <summary>
+    ///     Checks that an invalidated snapshot cannot serve keys after reload fails.
+    /// </summary>
     [Fact]
     public async Task KeyLookup_AFailedReloadAfterAChange_RefusesEveryKeyUntilALoadSucceeds()
     {
@@ -873,6 +982,10 @@ public class TsigKnownAnswerTests
         );
     }
 
+    /// <summary>
+    ///     Checks that timeout during an invalidation reload leaves keys unavailable until a later
+    ///     successful load.
+    /// </summary>
     [Fact]
     public async Task KeyLookup_AReloadAfterAChangeThatTimesOut_RefusesEveryKeyUntilALoadSucceeds()
     {
@@ -905,6 +1018,9 @@ public class TsigKnownAnswerTests
         Assert.Equal(DnsResponseCodeEnum.NoError, (await VerifyAsync(harness, vector)).Error);
     }
 
+    /// <summary>
+    ///     Checks that timeout on an age-based refresh retains the last loaded keys.
+    /// </summary>
     [Fact]
     public async Task KeyLookup_ARefreshOnlyForAgeThatTimesOut_KeepsTheLastGoodKeys()
     {
@@ -924,6 +1040,9 @@ public class TsigKnownAnswerTests
         Assert.True((await VerifyAsync(harness, vector)).IsValid);
     }
 
+    /// <summary>
+    ///     Checks that failure of an age-based refresh retains the last loaded keys.
+    /// </summary>
     [Fact]
     public async Task KeyLookup_AFailedRefreshOnlyForAge_KeepsTheLastGoodKeys()
     {

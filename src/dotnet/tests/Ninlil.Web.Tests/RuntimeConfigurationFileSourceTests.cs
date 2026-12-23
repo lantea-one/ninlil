@@ -120,6 +120,7 @@ public partial class RuntimeConfigurationFileSourceTests(NinlilDnsWebApplication
         }
     }
 
+    /// <summary>Does not register a duplicate source for the same JSON path.</summary>
     [Fact]
     public void AddIfMissing_ForTheFileAnExistingJsonSourceLoads_AddsNothing()
     {
@@ -146,6 +147,10 @@ public partial class RuntimeConfigurationFileSourceTests(NinlilDnsWebApplication
         }
     }
 
+    /// <summary>
+    ///     Inserts a different optional JSON file at the requested precedence index with watching
+    ///     enabled.
+    /// </summary>
     [Fact]
     public void AddIfMissing_ForAnotherFile_AddsOneOptionalReloadingSourceAtTheIndex()
     {
@@ -177,6 +182,9 @@ public partial class RuntimeConfigurationFileSourceTests(NinlilDnsWebApplication
         }
     }
 
+    /// <summary>
+    ///     Reads the configured startup values and watches subsequent writes to a custom path.
+    /// </summary>
     [Fact]
     public async Task ACustomFile_AppliesItsValuesAtStartup_ThenReloadsASettingsPatchWithoutARestart()
     {
@@ -216,6 +224,9 @@ public partial class RuntimeConfigurationFileSourceTests(NinlilDnsWebApplication
         Assert.Equal(UiThemeModeEnum.Dark, monitor.CurrentValue.Mode);
     }
 
+    /// <summary>
+    ///     Creates the missing parent directory so a watched settings file can be registered.
+    /// </summary>
     [Fact]
     public void AddIfMissing_ForAFileInAMissingFolder_CreatesTheFolder()
     {
@@ -239,6 +250,10 @@ public partial class RuntimeConfigurationFileSourceTests(NinlilDnsWebApplication
         }
     }
 
+    /// <summary>
+    ///     Observes the first configuration write even when the target directory was missing at
+    ///     startup.
+    /// </summary>
     [Fact]
     public async Task ACustomFileInAMissingFolder_ReloadsTheFirstSettingsPatchWithoutARestart()
     {
@@ -275,6 +290,9 @@ public partial class RuntimeConfigurationFileSourceTests(NinlilDnsWebApplication
         }
     }
 
+    /// <summary>
+    ///     Preserves environment precedence over the supplied runtime configuration file.
+    /// </summary>
     [Fact]
     public async Task ACustomFile_IsOverriddenByAnEnvironmentVariable()
     {

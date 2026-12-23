@@ -53,6 +53,9 @@ public class PtrSyncSettingsControllerTests(NinlilDnsWebApplicationFactory facto
             ),
         };
 
+    /// <summary>
+    ///     Pins the default that newly configured reverse synchronization is disabled.
+    /// </summary>
     [Fact]
     public async Task Get_ReturnsTheCompiledInDefaultWhenNothingHasBeenConfigured()
     {
@@ -68,6 +71,10 @@ public class PtrSyncSettingsControllerTests(NinlilDnsWebApplicationFactory facto
         Assert.False(detail.DefaultEnabled);
     }
 
+    /// <summary>
+    ///     Checks that enabling PTR synchronization by default persists the setting and reports
+    ///     live reload.
+    /// </summary>
     [Fact]
     public async Task Patch_WithDefaultEnabledTrue_WritesItToTheConfigurationFile()
     {
@@ -101,6 +108,9 @@ public class PtrSyncSettingsControllerTests(NinlilDnsWebApplicationFactory facto
         }
     }
 
+    /// <summary>
+    ///     Checks that an empty PTR sync patch reports no settings changes.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnEmptyBody_ReturnsOkWithoutWritingAnything()
     {
@@ -116,6 +126,9 @@ public class PtrSyncSettingsControllerTests(NinlilDnsWebApplicationFactory facto
         Assert.Contains("nothing to change", result.Note, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    ///     Requires credentials for PTR synchronization settings.
+    /// </summary>
     [Fact]
     public async Task PtrSyncSettingsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

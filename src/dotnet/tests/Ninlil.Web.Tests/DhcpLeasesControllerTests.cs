@@ -46,6 +46,10 @@ public class DhcpLeasesControllerTests(NinlilDnsWebApplicationFactory factory)
         return client;
     }
 
+    /// <summary>
+    ///     The unfiltered result contains leases from both fixtures, while the scope filter
+    ///     retains only the selected scope's leases.
+    /// </summary>
     [Fact]
     public async Task List_WithAScopeIdFilter_ReturnsOnlyLeasesInThatScope()
     {
@@ -152,6 +156,10 @@ public class DhcpLeasesControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, missingScopeResponse.StatusCode);
     }
 
+    /// <summary>
+    ///     The lease response carries the delegated IPv6 prefix length along with its protocol
+    ///     version.
+    /// </summary>
     [Fact]
     public async Task Get_ForAPrefixDelegationLease_ExposesPrefixLength()
     {
@@ -194,6 +202,9 @@ public class DhcpLeasesControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(InternetProtocolVersionEnum.IPv6, fetched.ProtocolVersion);
     }
 
+    /// <summary>
+    ///     The lease list challenges a caller that supplies no bearer token.
+    /// </summary>
     [Fact]
     public async Task DhcpLeasesEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

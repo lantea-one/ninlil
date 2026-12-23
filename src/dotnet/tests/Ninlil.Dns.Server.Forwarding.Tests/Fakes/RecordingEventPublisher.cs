@@ -7,8 +7,14 @@ namespace Ninlil.Dns.Server.Forwarding.Tests.Fakes;
 /// </summary>
 public sealed class RecordingEventPublisher : IDnsServerEventPublisher
 {
+    /// <summary>
+    ///     Keeps the test's emitted events in an inspectable collection.
+    /// </summary>
     public List<IDnsServerEvent> Published { get; } = [];
 
+    /// <summary>
+    ///     Captures an event in memory instead of dispatching it.
+    /// </summary>
     public void Publish(IDnsServerEvent domainEvent)
     {
         lock (Published)

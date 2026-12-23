@@ -66,6 +66,9 @@ public sealed class SignedZoneDataParametersTests
             )
         );
 
+    /// <summary>
+    ///     Reads the denial mode and iteration and salt parameters from a valid NSEC3PARAM row.
+    /// </summary>
     [Fact]
     public void Properties_WithAnNsec3ParamRecord_ReportNsec3AndItsParameters()
     {
@@ -85,6 +88,10 @@ public sealed class SignedZoneDataParametersTests
         Assert.Equal(new byte[] { 0xAA }, data.Nsec3Parameters.Salt);
     }
 
+    /// <summary>
+    ///     Derives parameters from the first denial record when the transfer supplies NSEC3 but no
+    ///     NSEC3PARAM.
+    /// </summary>
     [Fact]
     public void Properties_WithNsec3RecordsOnly_ReportTheFirstRecordsParameters()
     {
@@ -95,6 +102,7 @@ public sealed class SignedZoneDataParametersTests
         Assert.Equal(new byte[] { 0xBE, 0xEF }, data.Nsec3Parameters.Salt);
     }
 
+    /// <summary>Reports NSEC mode and no NSEC3 parameters for a chain of NSEC records.</summary>
     [Fact]
     public void Properties_WithNsecRecords_ReportNsecAndNoParameters()
     {
@@ -111,6 +119,10 @@ public sealed class SignedZoneDataParametersTests
     }
 
     // RFC 5155 §4.1.2: "NSEC3PARAM RRs with a Flags field value other than zero MUST be ignored."
+    /// <summary>
+    ///     Excludes a parameter row whose reserved flags are set from the inferred denial
+    ///     configuration.
+    /// </summary>
     [Fact]
     public void Build_WithAnNsec3ParamWhoseFlagsAreNotZero_IgnoresTheRecord()
     {
@@ -127,6 +139,10 @@ public sealed class SignedZoneDataParametersTests
         Assert.Null(data.Nsec3Parameters);
     }
 
+    /// <summary>
+    ///     Leaves proof output empty when the transferred chain names an unsupported hash
+    ///     identifier.
+    /// </summary>
     [Fact]
     public void BuildNxDomainProof_WithAnUnsupportedHashAlgorithm_ReturnsAnEmptyProof()
     {

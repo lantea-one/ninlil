@@ -63,6 +63,10 @@ public class OpenApiClientShapeTests(NinlilDnsWebApplicationFactory factory)
         return client;
     }
 
+    /// <summary>
+    ///     Keeps operation IDs present and unique so generated clients can name their methods
+    ///     unambiguously.
+    /// </summary>
     [Fact]
     public async Task Document_EveryOperation_HasAUniqueOperationId()
     {
@@ -76,6 +80,7 @@ public class OpenApiClientShapeTests(NinlilDnsWebApplicationFactory factory)
         Assert.Contains("apiZonesGet", ids);
     }
 
+    /// <summary>Uses lower camel case for query parameters, including pagination keys.</summary>
     [Fact]
     public async Task Document_QueryParameters_StartWithALowerCaseLetter()
     {
@@ -94,6 +99,9 @@ public class OpenApiClientShapeTests(NinlilDnsWebApplicationFactory factory)
         Assert.All(queryNames, name => Assert.True(char.IsLower(name[0]), name));
     }
 
+    /// <summary>
+    ///     Limits JSON-declared bodies to the media type published for generated clients.
+    /// </summary>
     [Fact]
     public async Task Document_RequestBodiesAndResponses_ListJsonOnlyWhereTheyListJson()
     {
@@ -118,6 +126,9 @@ public class OpenApiClientShapeTests(NinlilDnsWebApplicationFactory factory)
         );
     }
 
+    /// <summary>
+    ///     Publishes lowercase multipart property names and encoding keys for backup restore.
+    /// </summary>
     [Fact]
     public async Task Document_RestoreForm_UsesLowerCaseFieldAndEncodingNames()
     {
@@ -134,6 +145,7 @@ public class OpenApiClientShapeTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(["archive", "passphrase"], form["encoding"].AsObject().Select(p => p.Key));
     }
 
+    /// <summary>Keeps operation tags usable as generator groups by excluding dots.</summary>
     [Fact]
     public async Task Document_Tags_HaveNoDot()
     {
@@ -149,6 +161,9 @@ public class OpenApiClientShapeTests(NinlilDnsWebApplicationFactory factory)
         Assert.Contains("NinlilWeb", tags);
     }
 
+    /// <summary>
+    ///     Verifies lowercase pagination arguments bind in the live collection endpoint.
+    /// </summary>
     [Fact]
     public async Task List_WithLowerCaseSkipAndTake_ReturnsThePageAskedFor()
     {
@@ -174,6 +189,10 @@ public class OpenApiClientShapeTests(NinlilDnsWebApplicationFactory factory)
         Assert.True(page.TotalCount >= 3);
     }
 
+    /// <summary>
+    ///     Uses the published lowercase multipart fields and proves the request reaches archive
+    ///     content validation.
+    /// </summary>
     [Fact]
     public async Task Restore_WithLowerCaseFormFields_GetsPastTheArchiveMissingCheck()
     {

@@ -21,6 +21,10 @@ public class DnsClientDirectoryTests
     private readonly EntityChangeNotifier _notifier = new();
     private readonly DnsClientDirectory _directory;
 
+    /// <summary>
+    ///     Sets up a directory over the in-memory client repository with change notifications
+    ///     available to the test.
+    /// </summary>
     public DnsClientDirectoryTests()
     {
         ServiceCollection services = new();
@@ -60,6 +64,10 @@ public class DnsClientDirectoryTests
         return client;
     }
 
+    /// <summary>
+    ///     Checks that a differently cased identifier resolves to the same client and group without
+    ///     marking it disabled.
+    /// </summary>
     [Fact]
     public async Task FindAsync_ForAKnownIdentifier_ReturnsTheClientIgnoringCase()
     {
@@ -77,6 +85,9 @@ public class DnsClientDirectoryTests
         Assert.False(found.IsDisabled);
     }
 
+    /// <summary>
+    ///     Keeps IPv4 and IPv6 identifiers in distinct lookup spaces and treats null as absent.
+    /// </summary>
     [Fact]
     public async Task FindAsync_InTheOtherIdentifierSpace_ReturnsNull()
     {
@@ -88,6 +99,9 @@ public class DnsClientDirectoryTests
         Assert.Null(await _directory.FindAsync(null, InternetProtocolVersionEnum.IPv4));
     }
 
+    /// <summary>
+    ///     Checks that disabled clients remain identifiable and carry their disabled flag.
+    /// </summary>
     [Fact]
     public async Task FindAsync_ForADisabledClient_ReturnsItMarkedDisabled()
     {
@@ -101,6 +115,10 @@ public class DnsClientDirectoryTests
         Assert.True(found.IsDisabled);
     }
 
+    /// <summary>
+    ///     Checks that a cached miss changes only after the directory receives the client change
+    ///     signal.
+    /// </summary>
     [Fact]
     public async Task FindAsync_AfterAClientIsAdded_SeesItOnlyOnceTheClientSignalFires()
     {
@@ -115,6 +133,9 @@ public class DnsClientDirectoryTests
         Assert.NotNull(await _directory.FindAsync("11:11", InternetProtocolVersionEnum.IPv4));
     }
 
+    /// <summary>
+    ///     Checks that disposal detaches the directory from later change notifications.
+    /// </summary>
     [Fact]
     public async Task FindAsync_AfterTheDirectoryIsDisposed_IgnoresFurtherSignals()
     {

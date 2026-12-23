@@ -53,6 +53,10 @@ public sealed class CloudDnsZoneSyncRequestTests : IAsyncLifetime
     private Guid _disabledZoneId;
     private Guid _secondaryZoneId;
 
+    /// <summary>
+    ///     Seeds fake provider zones and constructs the hosted sync service for scheduled and
+    ///     requested runs.
+    /// </summary>
     public async Task InitializeAsync()
     {
         _provider.FailingZones.Add(FailingProviderZone);
@@ -107,6 +111,9 @@ public sealed class CloudDnsZoneSyncRequestTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Releases the fake provider gate before stopping the service and disposing the host.
+    /// </summary>
     public async Task DisposeAsync()
     {
         _provider.ReleaseGate();
@@ -117,6 +124,10 @@ public sealed class CloudDnsZoneSyncRequestTests : IAsyncLifetime
         TemporaryFiles.DeleteSqliteDatabase(_databasePath);
     }
 
+    /// <summary>
+    ///     Wakes the primary sync within the test deadline and verifies that the provider receives
+    ///     the local record.
+    /// </summary>
     [Fact]
     public async Task RequestSync_ForACloudPrimaryZoneWithALocalChange_PushesItWithinTheBound()
     {
@@ -132,6 +143,10 @@ public sealed class CloudDnsZoneSyncRequestTests : IAsyncLifetime
         Assert.True(_provider.Holds(PrimaryProviderZone, "new.primary.example.com"));
     }
 
+    /// <summary>
+    ///     Keeps the request call responsive during a blocked sync without starting an overlapping
+    ///     provider list operation.
+    /// </summary>
     [Fact]
     public async Task RequestSync_WhileASyncIsInFlight_ReturnsAtOnceAndNeverOverlapsTheSync()
     {
@@ -159,6 +174,9 @@ public sealed class CloudDnsZoneSyncRequestTests : IAsyncLifetime
         Assert.Equal(1, _provider.MaxConcurrentLists);
     }
 
+    /// <summary>
+    ///     Coalesces ten requests into at most two provider operations for the same zone.
+    /// </summary>
     [Fact]
     public async Task RequestSync_CalledTenTimesInABurst_CausesAtMostTwoProviderListCalls()
     {
@@ -179,6 +197,10 @@ public sealed class CloudDnsZoneSyncRequestTests : IAsyncLifetime
         Assert.InRange(syncs, 1, 2);
     }
 
+    /// <summary>
+    ///     Reports the failed zone while allowing the worker to serve another zone in the same
+    ///     test.
+    /// </summary>
     [Fact]
     public async Task RequestSync_ForAZoneWhoseProviderThrows_WarnsPublishesTheEventAndServesOtherZones()
     {
@@ -200,6 +222,10 @@ public sealed class CloudDnsZoneSyncRequestTests : IAsyncLifetime
         Assert.Equal(2, _logs.WarningCount("failing.example.com"));
     }
 
+    /// <summary>
+    ///     Does not schedule provider work for a disabled zone or an identifier absent from
+    ///     storage.
+    /// </summary>
     [Fact]
     public async Task RequestSync_ForADisabledZoneOrAnUnknownId_DoesNothing()
     {
@@ -221,6 +247,10 @@ public sealed class CloudDnsZoneSyncRequestTests : IAsyncLifetime
         Assert.Equal(1, _provider.ListCount(PrimaryProviderZone));
     }
 
+    /// <summary>
+    ///     Wakes the secondary sync and observes a new local record from the provider's updated
+    ///     contents.
+    /// </summary>
     [Fact]
     public async Task RequestSync_ForACloudSecondaryZone_PullsItAgain()
     {

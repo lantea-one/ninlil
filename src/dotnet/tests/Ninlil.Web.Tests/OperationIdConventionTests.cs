@@ -12,6 +12,10 @@ namespace Ninlil.Web.Tests;
 /// </summary>
 public class OperationIdConventionTests
 {
+    /// <summary>
+    ///     The operation ID joins the route's camel-cased segments with a suffix identifying the
+    ///     HTTP method.
+    /// </summary>
     [Theory]
     [InlineData("documentation", "GET", "documentationGet")]
     [InlineData("api/zones", "GET", "apiZonesGet")]
@@ -34,6 +38,9 @@ public class OperationIdConventionTests
         Assert.Equal(expected, OperationIdConvention.Build(relativePath, httpMethod));
     }
 
+    /// <summary>
+    ///     Two methods sharing a route still produce distinct operation IDs for client generation.
+    /// </summary>
     [Fact]
     public void Build_ForTheSamePathWithDifferentMethods_ReturnsDifferentIds()
     {

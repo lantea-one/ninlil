@@ -19,10 +19,20 @@ public sealed class StartupRefusalReporterTests
     /// </summary>
     private sealed class FakeEventLogWriter : IStartupRefusalEventLogWriter
     {
+        /// <summary>
+        ///     Contains the event source and message observed by the fake error-event writer.
+        /// </summary>
         public List<(string Source, string Message)> Entries { get; } = new();
 
+        /// <summary>
+        ///     Selects the failing writer path so the fallback diagnostic behavior can be tested.
+        /// </summary>
         public bool Throw { get; init; }
 
+        /// <summary>
+        ///     Records the startup refusal or raises the configured failure instead of writing to
+        ///     the system log.
+        /// </summary>
         public void WriteError(string source, string message)
         {
             if (Throw)
@@ -36,12 +46,25 @@ public sealed class StartupRefusalReporterTests
     /// </summary>
     private sealed class RecordingLogger : ILogger
     {
+        /// <summary>
+        ///     Stores formatted log text and severity for checking the reporter output.
+        /// </summary>
         public List<(LogLevel Level, string Text)> Lines { get; } = new();
 
+        /// <summary>
+        ///     Returns an inert scope outcome because the reporter assertions do not inspect scope
+        ///     state.
+        /// </summary>
         public IDisposable BeginScope<TState>(TState state) => null;
 
+        /// <summary>
+        ///     Enables recording at every severity.
+        /// </summary>
         public bool IsEnabled(LogLevel logLevel) => true;
 
+        /// <summary>
+        ///     Formats and saves each log entry with its level.
+        /// </summary>
         public void Log<TState>(
             LogLevel logLevel,
             EventId eventId,

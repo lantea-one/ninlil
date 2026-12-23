@@ -23,6 +23,9 @@ public sealed class RefreshingSnapshotExpireTests
 
     private readonly RefreshingSnapshot<string> _snapshot;
 
+    /// <summary>
+    ///     Wires a counted loader to the fixture so each read can observe its load generation.
+    /// </summary>
     public RefreshingSnapshotExpireTests()
     {
         _loader = _ => Task.FromResult($"v{_loads}");
@@ -40,6 +43,10 @@ public sealed class RefreshingSnapshotExpireTests
         );
     }
 
+    /// <summary>
+    ///     Explicit expiry lets a reader observe the replacement value without a time-to-live
+    ///     wait.
+    /// </summary>
     [Fact]
     public async Task GetAsync_AfterExpire_ReturnsTheFreshlyLoadedValue()
     {
@@ -52,6 +59,10 @@ public sealed class RefreshingSnapshotExpireTests
         Assert.Equal(2, _loads);
     }
 
+    /// <summary>
+    ///     Several invalidation signals received before the reader arrives coalesce into one
+    ///     reload.
+    /// </summary>
     [Fact]
     public async Task Expire_CalledManyTimesBeforeTheNextRead_CostsOneLoad()
     {
@@ -64,6 +75,9 @@ public sealed class RefreshingSnapshotExpireTests
         Assert.Equal(2, _loads);
     }
 
+    /// <summary>
+    ///     All readers wait for the same gated refresh and receive its replacement value.
+    /// </summary>
     [Fact]
     public async Task GetAsync_ConcurrentReadersAfterExpire_ShareOneLoad()
     {
@@ -89,6 +103,10 @@ public sealed class RefreshingSnapshotExpireTests
         Assert.Equal(2, _loads);
     }
 
+    /// <summary>
+    ///     An expiry raised during a refresh requires another load before returning a value to the
+    ///     waiting reader.
+    /// </summary>
     [Fact]
     public async Task Expire_WhileALoadIsRunning_IsFollowedByAnotherLoad()
     {
@@ -118,6 +136,10 @@ public sealed class RefreshingSnapshotExpireTests
         Assert.Equal(3, _loads);
     }
 
+    /// <summary>
+    ///     A failed post-expiry refresh leaves the earlier snapshot available and does not
+    ///     repeatedly reload on each read.
+    /// </summary>
     [Fact]
     public async Task GetAsync_WhenTheLoadAfterExpireFails_ReturnsTheLastGoodValue()
     {
@@ -133,6 +155,10 @@ public sealed class RefreshingSnapshotExpireTests
         Assert.Equal(2, _loads);
     }
 
+    /// <summary>
+    ///     A subsequent explicit expiry gives a failing loader another opportunity to replace the
+    ///     cached value.
+    /// </summary>
     [Fact]
     public async Task GetAsync_AfterAFailedExpiryLoad_LoadsAgainOnTheNextExpire()
     {
@@ -147,6 +173,10 @@ public sealed class RefreshingSnapshotExpireTests
         Assert.Equal("recovered", await _snapshot.GetAsync());
     }
 
+    /// <summary>
+    ///     Cancellation ends one reader's wait while preserving the shared refresh for future
+    ///     readers.
+    /// </summary>
     [Fact]
     public async Task GetAsync_ReaderCancelledWhileWaiting_ThrowsAndTheLoadStillFinishes()
     {

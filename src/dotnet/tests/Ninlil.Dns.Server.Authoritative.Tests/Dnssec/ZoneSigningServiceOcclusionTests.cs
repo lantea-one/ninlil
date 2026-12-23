@@ -101,6 +101,10 @@ public sealed class ZoneSigningServiceOcclusionTests
             DnsName.Parse(ZoneName)
         );
 
+    /// <summary>
+    ///     Excludes glue and records hidden by a delegation from signing while signing
+    ///     authoritative data.
+    /// </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -130,6 +134,10 @@ public sealed class ZoneSigningServiceOcclusionTests
         }
     }
 
+    /// <summary>
+    ///     Includes the visible delegation owner in denial data and excludes names hidden below the
+    ///     cut.
+    /// </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -169,6 +177,10 @@ public sealed class ZoneSigningServiceOcclusionTests
         }
     }
 
+    /// <summary>
+    ///     Checks the cut owner's bitmap lists delegation and proof types without claiming hidden
+    ///     data types.
+    /// </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -197,6 +209,9 @@ public sealed class ZoneSigningServiceOcclusionTests
         }
     }
 
+    /// <summary>
+    ///     Returns glue with the referral while excluding signatures over that glue.
+    /// </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -224,6 +239,9 @@ public sealed class ZoneSigningServiceOcclusionTests
         }
     }
 
+    /// <summary>
+    ///     Includes glue in the signed transfer without authenticating it as authoritative data.
+    /// </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -256,6 +274,10 @@ public sealed class ZoneSigningServiceOcclusionTests
         }
     }
 
+    /// <summary>
+    ///     Applies the negative caching TTL consistently to denial records and their covering
+    ///     signatures.
+    /// </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -303,6 +325,7 @@ public sealed class ZoneSigningServiceOcclusionTests
         }
     }
 
+    /// <summary>Rebuilds signature times across all RRsets on a scheduled refresh.</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

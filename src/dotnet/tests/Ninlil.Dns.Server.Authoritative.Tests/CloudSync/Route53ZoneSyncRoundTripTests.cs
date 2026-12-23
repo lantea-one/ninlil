@@ -41,6 +41,10 @@ public sealed class Route53ZoneSyncRoundTripTests : IAsyncLifetime
     private Guid _pullZoneId;
     private Guid _pushZoneId;
 
+    /// <summary>
+    ///     Seeds the fake DNS provider with its own apex records and connects the round-trip sync
+    ///     fixture.
+    /// </summary>
     public async Task InitializeAsync()
     {
         await _fake.StartAsync();
@@ -127,6 +131,9 @@ public sealed class Route53ZoneSyncRoundTripTests : IAsyncLifetime
         await _host.StartAsync();
     }
 
+    /// <summary>
+    ///     Stops the sync host and fake provider and removes the local fixture resources.
+    /// </summary>
     public async Task DisposeAsync()
     {
         await _host.StopAsync();

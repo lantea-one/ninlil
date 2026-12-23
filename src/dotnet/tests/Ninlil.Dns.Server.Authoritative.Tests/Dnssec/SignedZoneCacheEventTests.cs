@@ -39,6 +39,9 @@ public sealed class SignedZoneCacheEventTests : IAsyncLifetime
     private RecordingEventPublisher _publisher;
     private Guid _zoneId;
 
+    /// <summary>
+    ///     Builds the signed-zone host and prepares the database and recording publisher.
+    /// </summary>
     public async Task InitializeAsync()
     {
         HostApplicationBuilder builder = Host.CreateApplicationBuilder();
@@ -129,6 +132,7 @@ public sealed class SignedZoneCacheEventTests : IAsyncLifetime
         );
     }
 
+    /// <summary>Shuts down the signing host and releases the fixture's storage.</summary>
     public async Task DisposeAsync()
     {
         await _host.StopAsync();
@@ -137,6 +141,7 @@ public sealed class SignedZoneCacheEventTests : IAsyncLifetime
         TemporaryFiles.DeleteSqliteDatabase(_databasePath);
     }
 
+    /// <summary>Checks startup signing produces a completion event for the seeded zone.</summary>
     [Fact]
     public async Task StartingTheHostSignsTheZoneAndPublishesTheResigningCompletedEvent()
     {
@@ -192,6 +197,9 @@ public sealed class SignedZoneCacheEventTests : IAsyncLifetime
         Assert.Equal(_zoneId, signedEvent.ZoneId);
     }
 
+    /// <summary>
+    ///     Keeps reload of an unsigned zone from reporting a completed signing pass.
+    /// </summary>
     [Fact]
     public async Task ReloadingAnUnsignedZoneNeverPublishesTheResigningCompletedEvent()
     {

@@ -34,6 +34,9 @@ public sealed class RecursiveQueryResolverDns64Tests
         DnssecValidationResult otherResult
     ) : IDnssecValidator
     {
+        /// <summary>
+        ///     Supplies the selected DNSSEC verdict so the fixture can isolate synthesis policy.
+        /// </summary>
         public Task<DnssecValidationResult> ValidateAsync(
             DnsName queriedName,
             DnsResourceRecordTypeEnum queriedType,
@@ -227,6 +230,7 @@ public sealed class RecursiveQueryResolverDns64Tests
         return resolution.Response;
     }
 
+    /// <summary>Returns SERVFAIL for a bogus A result when the client requests checking.</summary>
     [Fact]
     public async Task TryResolveAsync_ABogusAAnswerWithCdClear_IsServFail()
     {
@@ -236,6 +240,9 @@ public sealed class RecursiveQueryResolverDns64Tests
         Assert.Empty(response.Answers);
     }
 
+    /// <summary>
+    ///     Returns NODATA without synthesis for a bogus A result when CD is set and DO is clear.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_ABogusAAnswerWithCdSetAndDoClear_IsNoDataWithoutSynthesis()
     {
@@ -248,6 +255,9 @@ public sealed class RecursiveQueryResolverDns64Tests
         Assert.Empty(response.Answers);
     }
 
+    /// <summary>
+    ///     Leaves synthesis to a client requesting both DO and CD even if the A result is secure.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_ADoAndCdClient_GetsNoSynthesisEvenWhenTheAAnswerIsSecure()
     {
@@ -261,6 +271,7 @@ public sealed class RecursiveQueryResolverDns64Tests
         Assert.Empty(response.Answers);
     }
 
+    /// <summary>Synthesizes an AAAA answer from secure A data with AD clear.</summary>
     [Fact]
     public async Task TryResolveAsync_ASecureAAnswer_IsSynthesizedWithoutAd()
     {
@@ -272,6 +283,7 @@ public sealed class RecursiveQueryResolverDns64Tests
         Assert.False(response.AuthenticData);
     }
 
+    /// <summary>Applies the synthetic answer TTL rule in RFC 6147 §5.1.7.</summary>
     [Theory]
     // RFC 6147 §5.1.7: the smaller of the A record's TTL and the SOA TTL of the negative answer.
     [InlineData(300u, 60u, 60u)]
@@ -294,6 +306,7 @@ public sealed class RecursiveQueryResolverDns64Tests
         Assert.Equal(expected, Assert.Single(response.Answers).TimeToLive);
     }
 
+    /// <summary>Synthesizes an AAAA reply from an insecure A answer.</summary>
     [Fact]
     public async Task TryResolveAsync_AnInsecureAAnswer_IsSynthesized()
     {
@@ -423,6 +436,10 @@ public sealed class RecursiveQueryResolverDns64Tests
     private static IPAddress AddressOf(DnsResourceRecord record) =>
         ((AaaaRecordData)DnsRecordDataCodecRegistry.Decode(record.Type, record.Data)).Address;
 
+    /// <summary>
+    ///     Synthesizes from A when the upstream AAAA answer contains only mapped addresses and clears
+    ///     AD.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_AnAaaaAnswerOfOnlyMappedAddresses_IsSynthesizedFromTheAAnswerWithoutAd()
     {
@@ -433,6 +450,9 @@ public sealed class RecursiveQueryResolverDns64Tests
         Assert.False(response.AuthenticData);
     }
 
+    /// <summary>
+    ///     Filters mapped addresses from a mixed AAAA answer and omits its signature and AD.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_AnAaaaAnswerWithMappedAndRealAddresses_KeepsOnlyTheRealOnesAndDropsTheSignatureAndAd()
     {
@@ -446,6 +466,10 @@ public sealed class RecursiveQueryResolverDns64Tests
         Assert.False(response.AuthenticData);
     }
 
+    /// <summary>
+    ///     Preserves the existing AAAA answer, its signature and AD when no mapped addresses are
+    ///     present.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_AnAaaaAnswerWithoutMappedAddresses_KeepsSignatureAndAd()
     {
@@ -456,6 +480,7 @@ public sealed class RecursiveQueryResolverDns64Tests
         Assert.True(response.AuthenticData);
     }
 
+    /// <summary>Preserves the upstream mapped AAAA answer if the client sets DO and CD.</summary>
     [Fact]
     public async Task TryResolveAsync_ADoAndCdClient_GetsTheMappedAaaaAnswerUnchanged()
     {
@@ -540,6 +565,9 @@ public sealed class RecursiveQueryResolverDns64Tests
         return resolution.Response;
     }
 
+    /// <summary>
+    ///     Uses a successful A lookup to synthesize a reply when the AAAA lookup fails.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_AnAaaaLookupThatFails_IsSynthesizedFromTheAAnswer()
     {
@@ -557,6 +585,7 @@ public sealed class RecursiveQueryResolverDns64Tests
         Assert.False(response.AuthenticData);
     }
 
+    /// <summary>Preserves the AAAA error when neither address family can be resolved.</summary>
     [Fact]
     public async Task TryResolveAsync_AnAaaaLookupThatFailsAndAFailsToo_KeepsTheAaaaError()
     {
@@ -570,6 +599,7 @@ public sealed class RecursiveQueryResolverDns64Tests
         Assert.Empty(response.Answers);
     }
 
+    /// <summary>Preserves an AAAA NXDOMAIN response without synthesizing.</summary>
     [Fact]
     public async Task TryResolveAsync_AnAaaaNxDomain_IsReturnedWithoutSynthesis()
     {
@@ -583,6 +613,7 @@ public sealed class RecursiveQueryResolverDns64Tests
         Assert.Empty(response.Answers);
     }
 
+    /// <summary>Returns SERVFAIL for a bogus AAAA answer without using an A fallback.</summary>
     [Fact]
     public async Task TryResolveAsync_ABogusAaaaAnswer_IsServFailWithoutSynthesis()
     {

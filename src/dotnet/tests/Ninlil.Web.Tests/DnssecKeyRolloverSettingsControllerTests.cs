@@ -53,6 +53,10 @@ public class DnssecKeyRolloverSettingsControllerTests(NinlilDnsWebApplicationFac
             ),
         };
 
+    /// <summary>
+    ///     Checks that an unset rollover configuration exposes the expected propagation delay and
+    ///     external parent DS lifetime.
+    /// </summary>
     [Fact]
     public async Task Get_ReturnsTheCompiledInDefaultsWhenNothingHasBeenConfigured()
     {
@@ -70,6 +74,9 @@ public class DnssecKeyRolloverSettingsControllerTests(NinlilDnsWebApplicationFac
         Assert.Equal(TimeSpan.FromMinutes(15), detail.PollInterval);
     }
 
+    /// <summary>
+    ///     Checks that updated timing values persist and the settings action reports live reload.
+    /// </summary>
     [Fact]
     public async Task Patch_WithNewDurations_WritesThemToTheConfigurationFile()
     {
@@ -121,6 +128,9 @@ public class DnssecKeyRolloverSettingsControllerTests(NinlilDnsWebApplicationFac
         }
     }
 
+    /// <summary>
+    ///     Rejects zero as the external parent's DS lifetime.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAZeroExternalParentDsTtl_ReturnsBadRequest()
     {
@@ -136,6 +146,9 @@ public class DnssecKeyRolloverSettingsControllerTests(NinlilDnsWebApplicationFac
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Rejects a negative propagation delay.
+    /// </summary>
     [Fact]
     public async Task Patch_WithANegativePropagationDelay_ReturnsBadRequest()
     {
@@ -153,6 +166,9 @@ public class DnssecKeyRolloverSettingsControllerTests(NinlilDnsWebApplicationFac
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Rejects malformed rollover duration text at the HTTP boundary.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnUnparseableDuration_ReturnsBadRequest()
     {
@@ -168,6 +184,10 @@ public class DnssecKeyRolloverSettingsControllerTests(NinlilDnsWebApplicationFac
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Checks that an empty rollover settings request reports nothing to change without a
+    ///     write.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnEmptyBody_ReturnsOkWithoutWritingAnything()
     {
@@ -183,6 +203,9 @@ public class DnssecKeyRolloverSettingsControllerTests(NinlilDnsWebApplicationFac
         Assert.Contains("nothing to change", result.Note, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    ///     Requires credentials for key rollover settings access.
+    /// </summary>
     [Fact]
     public async Task DnssecKeyRolloverSettingsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

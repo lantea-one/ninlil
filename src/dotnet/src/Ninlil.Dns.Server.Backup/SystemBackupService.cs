@@ -437,8 +437,8 @@ public sealed partial class SystemBackupService(
             using IServiceScope scope = scopeFactory.CreateScope();
             IUnitOfWork unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
 
-            // Optional: the relational engines register it. Without it (MongoDB for now) the
-            // restore still works but a failure after the wipe leaves a partly restored database.
+            // Relational engines register a transaction factory. MongoDB has no such factory,
+            // so a failure after the wipe can leave the database partly restored.
             IUnitOfWorkTransactionFactory transactionFactory =
                 scope.ServiceProvider.GetService<IUnitOfWorkTransactionFactory>();
             if (transactionFactory is null)

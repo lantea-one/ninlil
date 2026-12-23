@@ -247,6 +247,10 @@ public class QuicZoneTransferClientTests(TsigTransferFixture fixture)
             }
         }
 
+        /// <summary>
+        ///     Disposes the QUIC listener, waits for the serving task and releases the endpoint
+        ///     certificate.
+        /// </summary>
         public async ValueTask DisposeAsync()
         {
             await _listener.DisposeAsync();
@@ -314,8 +318,15 @@ public class QuicZoneTransferClientTests(TsigTransferFixture fixture)
 
     private static bool IsQuicAvailable() => QuicListener.IsSupported && QuicConnection.IsSupported;
 
+    /// <summary>
+    ///     Supplies the TSIG dependency for an unsigned transfer fixture and fails if the test
+    ///     invokes a signed path.
+    /// </summary>
     private sealed class NoOpTsigService : ITsigService
     {
+        /// <summary>
+        ///     Fails if an unsigned test unexpectedly asks the fixture to sign a request.
+        /// </summary>
         public Task<DnsMessage> SignAsync(
             DnsMessage message,
             string keyName,
@@ -323,6 +334,7 @@ public class QuicZoneTransferClientTests(TsigTransferFixture fixture)
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException("Not exercised -- this test uses no TSIG key.");
 
+        /// <summary>Fails if the test uses the authenticated error-response path.</summary>
         public Task<DnsMessage> SignErrorResponseAsync(
             DnsMessage response,
             DnsTsigOptions requestTsig,
@@ -330,6 +342,7 @@ public class QuicZoneTransferClientTests(TsigTransferFixture fixture)
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException("Not exercised -- this test uses no TSIG key.");
 
+        /// <summary>Fails if the fixture is asked to verify an incoming signed request.</summary>
         public Task<TsigVerificationResult> VerifyAsync(
             byte[] rawMessage,
             int tsigRecordStartOffset,
@@ -337,6 +350,9 @@ public class QuicZoneTransferClientTests(TsigTransferFixture fixture)
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException("Not exercised -- this test uses no TSIG key.");
 
+        /// <summary>
+        ///     Fails if the fixture is asked to sign the opening transfer response.
+        /// </summary>
         public Task<DnsMessage> SignResponseAsync(
             DnsMessage message,
             string keyName,
@@ -345,6 +361,9 @@ public class QuicZoneTransferClientTests(TsigTransferFixture fixture)
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException("Not exercised -- this test uses no TSIG key.");
 
+        /// <summary>
+        ///     Fails if the fixture is asked to sign a later frame in an authenticated transfer.
+        /// </summary>
         public Task<DnsMessage> SignContinuationAsync(
             DnsMessage message,
             string keyName,
@@ -353,6 +372,9 @@ public class QuicZoneTransferClientTests(TsigTransferFixture fixture)
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException("Not exercised -- this test uses no TSIG key.");
 
+        /// <summary>
+        ///     Fails if verification of an authenticated opening response becomes necessary.
+        /// </summary>
         public Task<TsigVerificationResult> VerifyResponseAsync(
             byte[] rawMessage,
             int tsigRecordStartOffset,
@@ -362,6 +384,7 @@ public class QuicZoneTransferClientTests(TsigTransferFixture fixture)
             CancellationToken stoppingToken = default
         ) => throw new NotSupportedException("Not exercised -- this test uses no TSIG key.");
 
+        /// <summary>Fails if verification of a signed continuation becomes necessary.</summary>
         public Task<TsigVerificationResult> VerifyContinuationAsync(
             byte[] rawMessage,
             int tsigRecordStartOffset,
@@ -474,6 +497,9 @@ public class QuicZoneTransferClientTests(TsigTransferFixture fixture)
         Assert.Equal(0, plainPort.Available);
     }
 
+    /// <summary>
+    ///     Reports unsupported platform capability as a failed pull with a diagnostic.
+    /// </summary>
     [Fact]
     public async Task PullAsync_WhenQuicIsNotSupportedOnThisPlatform_ReturnsACleanFailure()
     {
@@ -496,6 +522,10 @@ public class QuicZoneTransferClientTests(TsigTransferFixture fixture)
         Assert.Contains("not supported", result.FailureReason, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    ///     Checks that the authenticated QUIC request uses ID zero in the DNS header and TSIG
+    ///     Original ID and completes successfully.
+    /// </summary>
     [Fact]
     public async Task PullAsync_WithATsigKey_SendsMessageIdZeroSignedWithOriginalIdZeroAndVerifies()
     {
@@ -527,6 +557,9 @@ public class QuicZoneTransferClientTests(TsigTransferFixture fixture)
         Assert.Equal((uint)100, result.FinalSerial);
     }
 
+    /// <summary>
+    ///     Refuses a transfer response whose DNS message ID violates the QUIC requirement.
+    /// </summary>
     [Fact]
     public async Task PullAsync_ForAResponseWithANonZeroMessageId_FailsTheTransfer()
     {
@@ -569,6 +602,10 @@ public class QuicZoneTransferClientTests(TsigTransferFixture fixture)
         Assert.Contains("ID", result.FailureReason);
     }
 
+    /// <summary>
+    ///     Completes the transfer when the peer sends its response without first reading the
+    ///     request stream to its end.
+    /// </summary>
     [Fact]
     public async Task PullAsync_WhenThePrimaryAnswersWithoutReadingTheEndOfStream_CompletesTheTransfer()
     {
@@ -598,6 +635,10 @@ public class QuicZoneTransferClientTests(TsigTransferFixture fixture)
         Assert.Equal((uint)100, result.FinalSerial);
     }
 
+    /// <summary>
+    ///     Returns a failure result with a reason when the transfer stream closes without a
+    ///     response.
+    /// </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

@@ -51,6 +51,9 @@ public class EmailChangeSettingTests(NinlilDnsWebApplicationFactory factory)
             ),
         };
 
+    /// <summary>
+    ///     Reading the settings without an override shows that confirmation is required.
+    /// </summary>
     [Fact]
     public async Task Get_WithNothingConfigured_ReportsConfirmationRequired()
     {
@@ -67,6 +70,9 @@ public class EmailChangeSettingTests(NinlilDnsWebApplicationFactory factory)
         Assert.True(detail.RequireEmailChangeConfirmation);
     }
 
+    /// <summary>
+    ///     A caller without the settings write grant cannot change email confirmation policy.
+    /// </summary>
     [Fact]
     public async Task Patch_WithoutTheWritePermission_ReturnsForbidden()
     {
@@ -94,6 +100,9 @@ public class EmailChangeSettingTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Changing the policy to false is reflected in the subsequent API read.
+    /// </summary>
     [Fact]
     public async Task Patch_ToFalse_ThenGet_ReturnsFalse()
     {

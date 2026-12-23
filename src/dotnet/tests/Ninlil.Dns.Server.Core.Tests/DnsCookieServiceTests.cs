@@ -39,6 +39,9 @@ public class DnsCookieServiceTests
     private static byte[] NewClientCookie() =>
         Enumerable.Range(1, 8).Select(i => (byte)i).ToArray();
 
+    /// <summary>
+    ///     Disabled cookie handling does not alter the response or refuse the request.
+    /// </summary>
     [Fact]
     public void EvaluateIsANoOpWhenDisabled()
     {
@@ -51,6 +54,9 @@ public class DnsCookieServiceTests
         Assert.Null(outcome.ResponseOption);
     }
 
+    /// <summary>
+    ///     A request without a cookie receives no cookie option when none is required.
+    /// </summary>
     [Fact]
     public void EvaluateAttachesNothingWhenTheRequestHasNoCookieAtAll()
     {
@@ -63,6 +69,10 @@ public class DnsCookieServiceTests
         Assert.Null(outcome.ResponseOption);
     }
 
+    /// <summary>
+    ///     A client-only request receives its client bytes back alongside a newly issued server
+    ///     cookie.
+    /// </summary>
     [Fact]
     public void EvaluateEchoesAFreshServerCookieForAClientOnlyCookie()
     {
@@ -81,6 +91,9 @@ public class DnsCookieServiceTests
         Assert.Equal(clientCookie, outcome.ResponseOption.Data[..8]);
     }
 
+    /// <summary>
+    ///     A cookie issued by the service verifies for the same client address.
+    /// </summary>
     [Fact]
     public void VerifyAcceptsACookieThisServiceItselfIssued()
     {
@@ -92,6 +105,9 @@ public class DnsCookieServiceTests
         Assert.Equal(DnsCookieVerificationResultEnum.Valid, service.Verify(issued, ClientAddress));
     }
 
+    /// <summary>
+    ///     A cookie issued for one address is invalid when presented from a different address.
+    /// </summary>
     [Fact]
     public void VerifyRejectsACookieFromADifferentSourceAddress()
     {
@@ -106,6 +122,9 @@ public class DnsCookieServiceTests
         );
     }
 
+    /// <summary>
+    ///     The verifier rejects a cookie whose server bytes differ from those issued.
+    /// </summary>
     [Fact]
     public void VerifyRejectsATamperedServerCookie()
     {
@@ -122,6 +141,10 @@ public class DnsCookieServiceTests
         );
     }
 
+    /// <summary>
+    ///     Cookie lengths outside the wire format return an invalid result rather than reaching
+    ///     normal verification.
+    /// </summary>
     [Theory]
     [InlineData(7)]
     [InlineData(9)]
@@ -137,6 +160,9 @@ public class DnsCookieServiceTests
                 )
         );
 
+    /// <summary>
+    ///     One rotation preserves validity for a cookie issued by the previous key.
+    /// </summary>
     [Fact]
     public void VerifyStillAcceptsACookieIssuedUnderTheImmediatelyPrecedingSecret()
     {
@@ -155,6 +181,9 @@ public class DnsCookieServiceTests
         );
     }
 
+    /// <summary>
+    ///     A cookie from two rotations back is outside the acceptance window.
+    /// </summary>
     [Fact]
     public void VerifyRejectsACookieFromTwoRotationsAgo()
     {
@@ -171,6 +200,9 @@ public class DnsCookieServiceTests
         );
     }
 
+    /// <summary>
+    ///     Mandatory cookie mode refuses a request with no cookie and sends no cookie option.
+    /// </summary>
     [Fact]
     public void EvaluateRefusesWhenCookiesAreRequiredAndNoneWasPresented()
     {
@@ -183,6 +215,9 @@ public class DnsCookieServiceTests
         Assert.Null(outcome.ResponseOption);
     }
 
+    /// <summary>
+    ///     A client-only request in mandatory mode receives BADCOOKIE with an option for retry.
+    /// </summary>
     [Fact]
     public void EvaluateRespondsBadCookieWhenCookiesAreRequiredAndOnlyAClientCookieWasPresented()
     {
@@ -199,6 +234,10 @@ public class DnsCookieServiceTests
         Assert.NotNull(outcome.ResponseOption);
     }
 
+    /// <summary>
+    ///     A valid cookie satisfies the mandatory check and allows a normal response with the
+    ///     option attached.
+    /// </summary>
     [Fact]
     public void EvaluateAllowsThroughWhenCookiesAreRequiredAndAValidOneWasPresented()
     {

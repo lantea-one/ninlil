@@ -27,6 +27,9 @@ public sealed class StorageSwitchReplicaTests : IDisposable
         )
         .FullName;
 
+    /// <summary>
+    ///     Deletes the temporary storage-switch configuration directory.
+    /// </summary>
     public void Dispose()
     {
         TemporaryFiles.DeleteDirectory(_directory);
@@ -66,6 +69,10 @@ public sealed class StorageSwitchReplicaTests : IDisposable
             ConnectionString = "Host=primary;Database=ninlil;Username=u;Password=hunter2",
         };
 
+    /// <summary>
+    ///     A configured read replica blocks a scheduled engine switch and the refusal omits
+    ///     connection credentials.
+    /// </summary>
     [Fact]
     public async Task ScheduleSwitch_WithAReadReplicaConfigured_IsRefusedWithoutTheConnectionString()
     {
@@ -81,6 +88,9 @@ public sealed class StorageSwitchReplicaTests : IDisposable
         Assert.DoesNotContain("hunter2", refusal.Message);
     }
 
+    /// <summary>
+    ///     An engine-specific cluster setting also prevents a storage switch while it is active.
+    /// </summary>
     [Fact]
     public async Task ScheduleSwitch_WithAClusterSettingOfTheEngineInUse_IsRefused()
     {
@@ -92,6 +102,9 @@ public sealed class StorageSwitchReplicaTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     A supported switch with no cluster options can be queued and then canceled.
+    /// </summary>
     [Fact]
     public async Task ScheduleSwitch_WithNoClusterSetting_IsSaved()
     {

@@ -80,6 +80,9 @@ public sealed class DnssecValidatorCnameChainTests
         );
     }
 
+    /// <summary>
+    ///     Rejects the chain when the signature of an intermediate CNAME RRset fails validation.
+    /// </summary>
     [Fact]
     public async Task ValidateAsyncReturnsBogusWhenAnIntermediateCnameHopsSignatureWasTampered()
     {
@@ -176,6 +179,9 @@ public sealed class DnssecValidatorCnameChainTests
         Assert.Equal(DnssecValidationStateEnum.Bogus, validation.State);
     }
 
+    /// <summary>
+    ///     Returns insecure when an intermediate alias crosses into a zone proved unsigned.
+    /// </summary>
     [Fact]
     public async Task ValidateAsyncDowngradesToInsecureWhenAnIntermediateCnameHopLandsInAProvablyUnsignedZone()
     {

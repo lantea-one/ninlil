@@ -27,6 +27,10 @@ public class StoredClientIdentifierNormalizerTests : IDisposable
     private readonly NinlilDnsContext context;
     private readonly CountingUnitOfWork unitOfWork;
 
+    /// <summary>
+    ///     Creates an isolated repository fixture for exercising identifier normalization and save
+    ///     behavior.
+    /// </summary>
     public StoredClientIdentifierNormalizerTests()
     {
         connection = new SqliteConnection("Data Source=:memory:");
@@ -44,6 +48,9 @@ public class StoredClientIdentifierNormalizerTests : IDisposable
         unitOfWork = new CountingUnitOfWork(new EntityFrameworkUnitOfWork(context));
     }
 
+    /// <summary>
+    ///     Disposes the data context and closes the connection that owns the in-memory database.
+    /// </summary>
     public void Dispose()
     {
         context.Dispose();
@@ -115,6 +122,10 @@ public class StoredClientIdentifierNormalizerTests : IDisposable
         return (changed, logger);
     }
 
+    /// <summary>
+    ///     Checks that stored reservations use canonical text for both the client identifier and
+    ///     IPv6 address.
+    /// </summary>
     [Fact]
     public async Task RunAsync_WithAReservationInAnotherForm_NormalisesIdentifierAndAddress()
     {
@@ -135,6 +146,10 @@ public class StoredClientIdentifierNormalizerTests : IDisposable
         Assert.NotNull(stored.UpdatedAtUtc);
     }
 
+    /// <summary>
+    ///     Checks that collisions within one scope are left intact, issue a warning, and trigger no
+    ///     save.
+    /// </summary>
     [Fact]
     public async Task RunAsync_WithCollidingReservationsInOneScope_LeavesBothAndWarnsNamingThem()
     {
@@ -158,6 +173,9 @@ public class StoredClientIdentifierNormalizerTests : IDisposable
         Assert.Contains("'aa-bb-cc-dd-ee-11'", warning);
     }
 
+    /// <summary>
+    ///     Checks that the same canonical identifier can be normalized independently in two scopes.
+    /// </summary>
     [Fact]
     public async Task RunAsync_WithTheSameIdentifierInTwoScopes_NormalisesBoth()
     {
@@ -174,6 +192,10 @@ public class StoredClientIdentifierNormalizerTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Checks that identifiers in distinct protocol namespaces do not prevent canonicalizing an
+    ///     eligible address.
+    /// </summary>
     [Fact]
     public async Task RunAsync_WithTheSameIdentifierForTwoProtocols_KeepsBothAndNormalisesTheFirst()
     {
@@ -204,6 +226,10 @@ public class StoredClientIdentifierNormalizerTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Checks that conflicting client addresses in one protocol remain unchanged and are
+    ///     included in one warning.
+    /// </summary>
     [Fact]
     public async Task RunAsync_WithCollidingClientAddressesOfOneProtocol_LeavesThemAndWarns()
     {
@@ -219,6 +245,9 @@ public class StoredClientIdentifierNormalizerTests : IDisposable
         Assert.Contains("'aa:bb:cc:dd:ee:14'", warning);
     }
 
+    /// <summary>
+    ///     Checks that normalization also canonicalizes a stored static address mapping.
+    /// </summary>
     [Fact]
     public async Task RunAsync_WithAStaticMappingInAnotherForm_Normalises()
     {
@@ -237,6 +266,10 @@ public class StoredClientIdentifierNormalizerTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Checks that values that cannot be parsed remain stored and generate diagnostics instead
+    ///     of replacements.
+    /// </summary>
     [Fact]
     public async Task RunAsync_WithAnUnparseableValue_LeavesTheRowAndWarns()
     {
@@ -259,6 +292,9 @@ public class StoredClientIdentifierNormalizerTests : IDisposable
         );
     }
 
+    /// <summary>
+    ///     Checks that normalization converges after one pass and a second pass performs no write.
+    /// </summary>
     [Fact]
     public async Task RunAsync_RunTwice_ChangesNothingTheSecondTimeAndDoesNotSave()
     {
@@ -280,8 +316,14 @@ public class StoredClientIdentifierNormalizerTests : IDisposable
     /// </summary>
     private sealed class CountingUnitOfWork(IUnitOfWork inner) : IUnitOfWork
     {
+        /// <summary>
+        ///     Counts save operations so skipped and repeated passes can be distinguished.
+        /// </summary>
         public int Saves { get; set; }
 
+        /// <summary>
+        ///     Records the save request made by the normalizer.
+        /// </summary>
         public Task<int> SaveChangesAsync(CancellationToken stoppingToken = default)
         {
             Saves++;
@@ -294,12 +336,24 @@ public class StoredClientIdentifierNormalizerTests : IDisposable
     /// </summary>
     private sealed class CapturingLogger : ILogger
     {
+        /// <summary>
+        ///     Collects warning messages for assertions on skipped rows and collisions.
+        /// </summary>
         public List<string> Warnings { get; } = [];
 
+        /// <summary>
+        ///     Returns the fixture logging scope without adding unrelated metadata.
+        /// </summary>
         public IDisposable BeginScope<TState>(TState state) => null;
 
+        /// <summary>
+        ///     Allows records to reach the logger so it can inspect warning severity.
+        /// </summary>
         public bool IsEnabled(LogLevel logLevel) => true;
 
+        /// <summary>
+        ///     Captures formatted warning messages for assertions on affected identifiers.
+        /// </summary>
         public void Log<TState>(
             LogLevel logLevel,
             EventId eventId,

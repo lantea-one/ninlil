@@ -17,6 +17,9 @@ public sealed class TlsCertificateLoaderPersistTests : IDisposable
         .CreateTempSubdirectory("ninlil-tls-tests-")
         .FullName;
 
+    /// <summary>
+    ///     Removes any Windows key-store entries for the generated PFX, then deletes the fixture files.
+    /// </summary>
     public void Dispose()
     {
         // On Windows the loader keeps the certificate in the current user's store; remove what
@@ -30,6 +33,10 @@ public sealed class TlsCertificateLoaderPersistTests : IDisposable
         Directory.Delete(_directory, recursive: true);
     }
 
+    /// <summary>
+    ///     The loader can reopen the saved PFX with the same fingerprint, and Unix permissions
+    ///     keep it owner-only.
+    /// </summary>
     [Fact]
     public void TheGeneratedSelfSignedPfxIsSavedOwnerOnlyAndLoadsAgain()
     {

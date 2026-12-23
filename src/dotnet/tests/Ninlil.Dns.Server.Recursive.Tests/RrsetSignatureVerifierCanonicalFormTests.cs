@@ -24,6 +24,9 @@ public class RrsetSignatureVerifierCanonicalFormTests
 {
     private static readonly DateTimeOffset Now = DateTimeOffset.FromUnixTimeSeconds(1750000000);
 
+    /// <summary>
+    ///     Accepts an NSEC signature that preserves the mixed-case next-domain name.
+    /// </summary>
     [Fact]
     public void TryVerify_ForAnNsecWithAMixedCaseNextName_VerifiesWhenSignedOverTheOriginalCase()
     {
@@ -40,6 +43,10 @@ public class RrsetSignatureVerifierCanonicalFormTests
         Assert.True(RrsetSignatureVerifier.TryVerify(set.Rrset, [set.Rrsig], [set.Key], Now));
     }
 
+    /// <summary>
+    ///     Rejects an NSEC signature calculated over a lowercased version of the recorded next-domain
+    ///     name.
+    /// </summary>
     [Fact]
     public void TryVerify_ForAnNsecSignedOverALowerCasedNextName_IsRejected()
     {
@@ -57,6 +64,9 @@ public class RrsetSignatureVerifierCanonicalFormTests
         Assert.False(RrsetSignatureVerifier.TryVerify(set.Rrset, [set.Rrsig], [set.Key], Now));
     }
 
+    /// <summary>
+    ///     Checks that the NSEC next-domain name retains its original case in the signing input.
+    /// </summary>
     [Fact]
     public void BuildSigningInput_ForAnNsecWithAMixedCaseNextName_ContainsTheNextNameInThatCase()
     {
@@ -84,6 +94,9 @@ public class RrsetSignatureVerifierCanonicalFormTests
         Assert.True(input.AsSpan().IndexOf(mixedCase) >= 0);
     }
 
+    /// <summary>
+    ///     Checks that a mixed-case RRSIG signer name verifies with a lowercase canonical signer.
+    /// </summary>
     [Fact]
     public void TryVerify_ForAnRrsigWithAMixedCaseSignerName_VerifiesWhenSignedOverTheLowerCaseSigner()
     {
@@ -99,6 +112,9 @@ public class RrsetSignatureVerifierCanonicalFormTests
         Assert.True(RrsetSignatureVerifier.TryVerify(set.Rrset, [set.Rrsig], [set.Key], Now));
     }
 
+    /// <summary>
+    ///     Checks that a signed wildcard expansion verifies using the wildcard owner name.
+    /// </summary>
     [Fact]
     public void TryVerify_ForAWildcardExpansion_VerifiesAgainstTheWildcardOwner()
     {
@@ -115,6 +131,7 @@ public class RrsetSignatureVerifierCanonicalFormTests
         Assert.True(RrsetSignatureVerifier.TryVerify(set.Rrset, [set.Rrsig], [set.Key], Now));
     }
 
+    /// <summary>Rejects an impossible label count without throwing.</summary>
     [Fact]
     public void TryVerify_ForALabelsValueLargerThanTheOwner_ReturnsFalseWithoutThrowing()
     {

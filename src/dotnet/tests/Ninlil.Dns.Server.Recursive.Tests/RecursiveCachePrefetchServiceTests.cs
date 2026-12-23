@@ -24,14 +24,21 @@ public class RecursiveCachePrefetchServiceTests
         IReadOnlyList<(DnsName Name, DnsResourceRecordTypeEnum Type, DnsClassEnum Class)> candidates
     ) : IRecursiveCache
     {
+        /// <summary>Counts the service's reads of the fixture candidate list.</summary>
         public int GetPrefetchCandidatesCallCount { get; private set; }
 
+        /// <summary>
+        ///     Returns no normal cache entries so the fixture isolates candidate selection.
+        /// </summary>
         public RecursiveCacheEntry TryGet(
             DnsName name,
             DnsResourceRecordTypeEnum type,
             DnsClassEnum recordClass
         ) => null;
 
+        /// <summary>
+        ///     Returns no stale cache entries because the fixture tests only refresh scheduling.
+        /// </summary>
         public RecursiveCacheEntry TryGetStale(
             DnsName name,
             DnsResourceRecordTypeEnum type,
@@ -39,6 +46,9 @@ public class RecursiveCachePrefetchServiceTests
             TimeSpan maxStaleAge
         ) => null;
 
+        /// <summary>
+        ///     Ignores positive cache writes because the candidate list is supplied directly.
+        /// </summary>
         public void StorePositive(
             DnsName name,
             DnsResourceRecordTypeEnum type,
@@ -47,6 +57,9 @@ public class RecursiveCachePrefetchServiceTests
             IReadOnlyList<DnsResourceRecord> dnssecRecords
         ) { }
 
+        /// <summary>
+        ///     Ignores negative cache writes because the candidate list is supplied directly.
+        /// </summary>
         public void StoreNegative(
             DnsName name,
             DnsResourceRecordTypeEnum type,
@@ -56,8 +69,12 @@ public class RecursiveCachePrefetchServiceTests
             IReadOnlyList<DnsResourceRecord> dnssecRecords
         ) { }
 
+        /// <summary>Returns zero because the fixture does not store cache entries.</summary>
         public int EvictExpiredAndOverCapacity() => 0;
 
+        /// <summary>
+        ///     Returns the candidate list and records that the service requested it.
+        /// </summary>
         public IReadOnlyList<(
             DnsName Name,
             DnsResourceRecordTypeEnum Type,
@@ -77,8 +94,12 @@ public class RecursiveCachePrefetchServiceTests
     private sealed class RecordingIterativeResolutionEngine(IReadOnlySet<DnsName> namesThatThrow)
         : IIterativeResolutionEngine
     {
+        /// <summary>
+        ///     Records each candidate submitted to the fake iterative engine for prefetch.
+        /// </summary>
         public ConcurrentBag<DnsName> PrefetchedNames { get; } = [];
 
+        /// <summary>Returns a failure for lookups outside the fixture prefetch path.</summary>
         public Task<IterativeResolutionResult> ResolveAsync(
             DnsName name,
             DnsResourceRecordTypeEnum type,
@@ -88,6 +109,9 @@ public class RecursiveCachePrefetchServiceTests
             CancellationToken stoppingToken = default
         ) => Task.FromResult(IterativeResolutionResult.ServFail());
 
+        /// <summary>
+        ///     Returns a failure when a budgeted lookup bypasses the fixture prefetch path.
+        /// </summary>
         public Task<IterativeResolutionResult> ResolveAsync(
             DnsName name,
             DnsResourceRecordTypeEnum type,
@@ -99,6 +123,9 @@ public class RecursiveCachePrefetchServiceTests
             CancellationToken stoppingToken = default
         ) => Task.FromResult(IterativeResolutionResult.ServFail());
 
+        /// <summary>
+        ///     Records the candidate and can fail its refresh independently of the other candidates.
+        /// </summary>
         public Task<IterativeResolutionResult> PrefetchAsync(
             DnsName name,
             DnsResourceRecordTypeEnum type,
@@ -129,6 +156,10 @@ public class RecursiveCachePrefetchServiceTests
         await service.StopAsync(CancellationToken.None);
     }
 
+    /// <summary>
+    ///     Checks that a failing refresh does not stop the same sweep from attempting every other
+    ///     candidate.
+    /// </summary>
     [Fact]
     public async Task OneSweepPrefetchesEveryCandidateAndIsolatesAFailingOne()
     {
@@ -158,6 +189,7 @@ public class RecursiveCachePrefetchServiceTests
         Assert.DoesNotContain(failing, engine.PrefetchedNames);
     }
 
+    /// <summary>Checks that turning prefetch off prevents candidate reads.</summary>
     [Fact]
     public async Task EnablePrefetchFalseNeverConsultsTheCacheForCandidates()
     {

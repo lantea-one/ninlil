@@ -18,12 +18,16 @@ public sealed class FakeIterativeResolutionEngine : IIterativeResolutionEngine
     /// <summary>Counts requests reaching the fake engine from the resolver.</summary>
     public int QueryCount { get; private set; }
 
+    /// <summary>Registers a scripted result for the specified question name and type.</summary>
     public void AddResult(
         DnsName name,
         DnsResourceRecordTypeEnum type,
         IterativeResolutionResult result
     ) => _results[(name, type)] = result;
 
+    /// <summary>
+    ///     Retrieves the scripted result for the question using the default resolution path.
+    /// </summary>
     public Task<IterativeResolutionResult> ResolveAsync(
         DnsName name,
         DnsResourceRecordTypeEnum type,
@@ -33,6 +37,9 @@ public sealed class FakeIterativeResolutionEngine : IIterativeResolutionEngine
         CancellationToken stoppingToken = default
     ) => Resolve(name, type);
 
+    /// <summary>
+    ///     Retrieves the scripted result through the overload that accepts a query budget.
+    /// </summary>
     public Task<IterativeResolutionResult> ResolveAsync(
         DnsName name,
         DnsResourceRecordTypeEnum type,
@@ -44,6 +51,7 @@ public sealed class FakeIterativeResolutionEngine : IIterativeResolutionEngine
         CancellationToken stoppingToken = default
     ) => Resolve(name, type);
 
+    /// <summary>Uses the scripted result lookup to stand in for background refresh.</summary>
     public Task<IterativeResolutionResult> PrefetchAsync(
         DnsName name,
         DnsResourceRecordTypeEnum type,

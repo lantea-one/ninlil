@@ -20,8 +20,12 @@ public sealed class ReadPathRepositoryTests : IAsyncLifetime
 {
     private readonly RepositorySearchTestHost _testHost = new();
 
+    /// <summary>
+    ///     Starts the repository host with the isolated database used for tracking assertions.
+    /// </summary>
     public Task InitializeAsync() => _testHost.InitializeAsync();
 
+    /// <summary>Releases the current test's repository resources.</summary>
     public Task DisposeAsync() => _testHost.DisposeAsync().AsTask();
 
     /// <summary>
@@ -67,6 +71,9 @@ public sealed class ReadPathRepositoryTests : IAsyncLifetime
         return zoneIds;
     }
 
+    /// <summary>
+    ///     Combines records from only the requested zone IDs and checks their per-zone counts.
+    /// </summary>
     [Fact]
     public async Task ListByZoneIdsAsync_ReturnsTheRecordsOfOnlyTheListedZones()
     {
@@ -86,6 +93,7 @@ public sealed class ReadPathRepositoryTests : IAsyncLifetime
         Assert.DoesNotContain(result, record => record.ZoneId == zoneIds[2]);
     }
 
+    /// <summary>Treats an empty zone selection as an empty record result.</summary>
     [Fact]
     public async Task ListByZoneIdsAsync_WithNoZoneIds_ReturnsNothing()
     {
@@ -97,6 +105,9 @@ public sealed class ReadPathRepositoryTests : IAsyncLifetime
         Assert.Empty(await records.ListByZoneIdsAsync([]));
     }
 
+    /// <summary>
+    ///     Uses the context's change tracker to verify the bulk reader leaves no tracked entities.
+    /// </summary>
     [Fact]
     public async Task ListByZoneIdsAsync_ReturnsUntrackedEntities()
     {
@@ -111,6 +122,9 @@ public sealed class ReadPathRepositoryTests : IAsyncLifetime
         Assert.Empty(context.ChangeTracker.Entries());
     }
 
+    /// <summary>
+    ///     Keeps the zone's mutable record reads tracked so callers can update those entities.
+    /// </summary>
     [Fact]
     public async Task ListByZoneIdAsync_StaysTrackedBecauseWritersUseIt()
     {
@@ -125,6 +139,10 @@ public sealed class ReadPathRepositoryTests : IAsyncLifetime
         Assert.Equal(result.Count, context.ChangeTracker.Entries<RecordEntity>().Count());
     }
 
+    /// <summary>
+    ///     Confirms both record and zone search pages avoid adding entries to the context's change
+    ///     tracker.
+    /// </summary>
     [Fact]
     public async Task SearchByZoneIdAsync_And_SearchAsync_ReturnUntrackedEntities()
     {
@@ -141,6 +159,10 @@ public sealed class ReadPathRepositoryTests : IAsyncLifetime
         Assert.Empty(context.ChangeTracker.Entries());
     }
 
+    /// <summary>
+    ///     Limits the claim projection to the requested roles and handles an empty selection
+    ///     without returning claims.
+    /// </summary>
     [Fact]
     public async Task ListClaimsForRolesAsync_ReturnsTheClaimsOfOnlyTheListedRoles()
     {

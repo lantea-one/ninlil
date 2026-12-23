@@ -14,6 +14,9 @@ namespace Ninlil.Web.Tests;
 [Collection(WebTestCollection.Name)]
 public class SpaFallbackTests(NinlilDnsWebApplicationFactory factory)
 {
+    /// <summary>
+    ///     A console deep link returns the SPA entry document for client-side routing.
+    /// </summary>
     [Fact]
     public async Task Fallback_ForADeepLinkClientRoute_ServesIndexHtml()
     {
@@ -28,6 +31,9 @@ public class SpaFallbackTests(NinlilDnsWebApplicationFactory factory)
         Assert.Contains("<html", body, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    ///     The SPA fallback does not intercept an unrecognized API route.
+    /// </summary>
     [Fact]
     public async Task Fallback_ForAnUnmatchedApiRoute_Returns404NotIndexHtml()
     {
@@ -38,6 +44,9 @@ public class SpaFallbackTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    /// <summary>
+    ///     A missing asset-like path remains NotFound instead of returning the application shell.
+    /// </summary>
     [Fact]
     public async Task Fallback_ForAMissingStaticLookingAsset_Returns404NotIndexHtml()
     {
@@ -51,6 +60,9 @@ public class SpaFallbackTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    /// <summary>
+    ///     An existing asset is served as its own content rather than the SPA document.
+    /// </summary>
     [Fact]
     public async Task Fallback_ForARealStaticAsset_ServesItDirectlyNotIndexHtml()
     {

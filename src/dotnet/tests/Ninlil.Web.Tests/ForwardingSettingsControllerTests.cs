@@ -54,6 +54,9 @@ public class ForwardingSettingsControllerTests(NinlilDnsWebApplicationFactory fa
             ),
         };
 
+    /// <summary>
+    ///     Pins the default disabled forwarding configuration and its health-check timing.
+    /// </summary>
     [Fact]
     public async Task Get_ReturnsTheCompiledInDefaultsWhenNothingHasBeenConfigured()
     {
@@ -75,6 +78,10 @@ public class ForwardingSettingsControllerTests(NinlilDnsWebApplicationFactory fa
         Assert.Equal(10000, detail.MaxCacheEntries);
     }
 
+    /// <summary>
+    ///     Checks that cache controls persist their supplied bounds and behavior in the forwarding
+    ///     section.
+    /// </summary>
     [Fact]
     public async Task Patch_WithCacheSettings_WritesThemToTheConfigurationFile()
     {
@@ -108,6 +115,9 @@ public class ForwardingSettingsControllerTests(NinlilDnsWebApplicationFactory fa
         }
     }
 
+    /// <summary>
+    ///     Rejects a cache capacity outside the range accepted by the settings action.
+    /// </summary>
     [Theory]
     [InlineData(0)]
     [InlineData(-5)]
@@ -123,6 +133,9 @@ public class ForwardingSettingsControllerTests(NinlilDnsWebApplicationFactory fa
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Checks that forwarding scalar changes are persisted and reported as hot-reloaded.
+    /// </summary>
     [Fact]
     public async Task Patch_WithNewScalarValues_WritesThemToTheConfigurationFileAndReportsHotReload()
     {
@@ -167,6 +180,9 @@ public class ForwardingSettingsControllerTests(NinlilDnsWebApplicationFactory fa
         }
     }
 
+    /// <summary>
+    ///     Rejects an unknown failover strategy rather than mapping it to a default.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnInvalidFailoverStrategy_ReturnsBadRequest()
     {
@@ -179,6 +195,9 @@ public class ForwardingSettingsControllerTests(NinlilDnsWebApplicationFactory fa
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Rejects a timing value that cannot be parsed as a forwarding duration.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnInvalidDuration_ReturnsBadRequest()
     {
@@ -191,6 +210,10 @@ public class ForwardingSettingsControllerTests(NinlilDnsWebApplicationFactory fa
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Checks that an empty forwarding patch reports no change without modifying the settings
+    ///     file.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnEmptyBody_ReturnsOkWithoutWritingAnything()
     {
@@ -206,6 +229,9 @@ public class ForwardingSettingsControllerTests(NinlilDnsWebApplicationFactory fa
         Assert.Contains("nothing to change", result.Note, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    ///     Requires credentials for the forwarding settings endpoint.
+    /// </summary>
     [Fact]
     public async Task ForwardingSettingsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

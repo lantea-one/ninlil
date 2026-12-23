@@ -52,6 +52,9 @@ public sealed class ZoneSigningOptionsHotReloadTests : IAsyncLifetime
     private IHost _host;
     private Guid _zoneId;
 
+    /// <summary>
+    ///     Starts the fixture with a reloadable options file and a persisted signed zone.
+    /// </summary>
     public async Task InitializeAsync()
     {
         HostApplicationBuilder builder = Host.CreateApplicationBuilder();
@@ -138,6 +141,7 @@ public sealed class ZoneSigningOptionsHotReloadTests : IAsyncLifetime
         );
     }
 
+    /// <summary>Stops the signer and disposes the temporary configuration and store.</summary>
     public async Task DisposeAsync()
     {
         await _host.StopAsync();
@@ -149,6 +153,10 @@ public sealed class ZoneSigningOptionsHotReloadTests : IAsyncLifetime
             Directory.Delete(_configurationDirectory, recursive: true);
     }
 
+    /// <summary>
+    ///     Checks that the same signing service uses the saved seven-day validity on the next
+    ///     signing pass.
+    /// </summary>
     [Fact]
     public async Task AWriteThroughPresetConfigurationFileApplier_ChangesTheVeryNextReSignsExpiryWithNoRestart()
     {

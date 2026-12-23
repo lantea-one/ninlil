@@ -12,6 +12,10 @@ namespace Ninlil.Dns.Server.Core.Tests.ClientIdentity;
 /// </summary>
 public sealed class CompositeClientIdentityResolverTests
 {
+    /// <summary>
+    ///     A successful leading resolver supplies the result and avoids an unnecessary call to the
+    ///     fallback.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_WhenTheFirstResolverAnswers_NeverConsultsTheSecondOne()
     {
@@ -31,6 +35,9 @@ public sealed class CompositeClientIdentityResolverTests
         Assert.Equal(0, second.CallCount);
     }
 
+    /// <summary>
+    ///     A null result lets the next resolver supply the client identifier.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_WhenTheFirstResolverReturnsNull_FallsBackToTheSecondOne()
     {
@@ -48,6 +55,10 @@ public sealed class CompositeClientIdentityResolverTests
         Assert.Equal(1, second.CallCount);
     }
 
+    /// <summary>
+    ///     The chain leaves the request without a client identity if none of its configured
+    ///     resolvers can answer.
+    /// </summary>
     [Fact]
     public async Task ResolveAsync_WhenNoResolverAnswers_ReturnsNull()
     {
@@ -68,8 +79,14 @@ public sealed class CompositeClientIdentityResolverTests
     private sealed class FakeClientIdentityResolver(ClientIdentityResolution result)
         : IClientIdentityResolver
     {
+        /// <summary>
+        ///     Counts resolver invocations so the tests can observe short-circuiting and fallback.
+        /// </summary>
         public int CallCount { get; private set; }
 
+        /// <summary>
+        ///     Records the lookup and supplies the fixture's predetermined resolution.
+        /// </summary>
         public ValueTask<ClientIdentityResolution> ResolveAsync(
             IPAddress remoteAddress,
             CancellationToken stoppingToken = default

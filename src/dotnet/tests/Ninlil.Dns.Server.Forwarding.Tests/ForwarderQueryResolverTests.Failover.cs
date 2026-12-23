@@ -55,6 +55,10 @@ public sealed partial class ForwarderQueryResolverTests
         return (resolution, first.QueryCount, second.QueryCount);
     }
 
+    /// <summary>
+    ///     Checks that an error response from the first upstream leaves the next configured
+    ///     candidate eligible to answer.
+    /// </summary>
     [Theory]
     [InlineData(DnsResponseCodeEnum.ServerFailure)]
     [InlineData(DnsResponseCodeEnum.Refused)]
@@ -74,6 +78,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(1, secondCount);
     }
 
+    /// <summary>
+    ///     Checks that NXDOMAIN is an accepted terminal result and suppresses queries to a second
+    ///     candidate.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_WhenTheFirstUpstreamReturnsNxDomain_StopsThereAndAsksNoOtherUpstream()
     {
@@ -86,6 +94,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(0, secondCount);
     }
 
+    /// <summary>
+    ///     Checks that complete upstream SERVFAIL leaves the request unhandled so the next resolver
+    ///     can try it.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_WhenEveryUpstreamReturnsServfail_ReturnsNotHandledSoRecursionCanTryNext()
     {
@@ -106,6 +118,10 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(1, second.QueryCount);
     }
 
+    /// <summary>
+    ///     Checks that all-candidate failure can serve a stale cache entry with its stale TTL and
+    ///     cache attribution.
+    /// </summary>
     [Fact]
     public async Task TryResolveAsync_WhenEveryUpstreamFailsAndAStaleAnswerExists_ServesTheStaleAnswer()
     {

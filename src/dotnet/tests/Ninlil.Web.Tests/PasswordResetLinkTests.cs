@@ -42,8 +42,8 @@ public class PasswordResetLinkTests(NinlilDnsWebApplicationFactory factory)
     private const string PublicBaseUrl = "https://dns.example.com/console";
 
     /// <summary>
-    ///     This class records every message it is asked to send. Each send waits for
-    ///     <see cref="Release" />, so a test can tell whether a caller waits for delivery.
+    ///     This class captures the first message body and can hold delivery until
+    ///     <see cref="Release" /> so a test can distinguish the request from the send.
     /// </summary>
     private sealed class RecordingEmailSender : IEmailSender
     {
@@ -51,13 +51,26 @@ public class PasswordResetLinkTests(NinlilDnsWebApplicationFactory factory)
             TaskCreationOptions.RunContinuationsAsynchronously
         );
 
+        /// <summary>
+        ///     Captures the first HTML delivery so tests can inspect the generated reset link.
+        /// </summary>
         public TaskCompletionSource<string> FirstBody { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+        /// <summary>
+        ///     Controls whether message delivery pauses so the test can inspect concurrent request
+        ///     behavior.
+        /// </summary>
         public bool HoldDelivery { get; init; }
 
+        /// <summary>
+        ///     Releases pending test delivery once the waiting assertions finish.
+        /// </summary>
         public void Release() => _gate.TrySetResult();
 
+        /// <summary>
+        ///     Captures the generated email and can delay completion when the fixture requests it.
+        /// </summary>
         public async Task SendAsync(
             string toAddress,
             string subject,
@@ -96,6 +109,10 @@ public class PasswordResetLinkTests(NinlilDnsWebApplicationFactory factory)
         return user;
     }
 
+    /// <summary>
+    ///     Checks that the generated link uses the configured public URL and carries the selected
+    ///     user ID and token.
+    /// </summary>
     [Fact]
     public async Task TheResetLinkPointsAtTheConfiguredPublicBaseUrl()
     {
@@ -117,6 +134,10 @@ public class PasswordResetLinkTests(NinlilDnsWebApplicationFactory factory)
         Assert.Contains($"href=\"{PublicBaseUrl}/reset-password?userId={user.Id}&token=", body);
     }
 
+    /// <summary>
+    ///     Checks that missing link configuration raises the documented validation error and sends
+    ///     no email.
+    /// </summary>
     [Fact]
     public async Task WithNoPublicBaseUrlNoLinkIsSentAndTheAdministratorIsTold()
     {
@@ -140,6 +161,9 @@ public class PasswordResetLinkTests(NinlilDnsWebApplicationFactory factory)
         Assert.False(emailSender.FirstBody.Task.IsCompleted);
     }
 
+    /// <summary>
+    ///     Rejects invalid public URL values before producing reset links.
+    /// </summary>
     [Theory]
     [InlineData("dns.example.com")]
     [InlineData("ftp://dns.example.com")]
@@ -217,6 +241,9 @@ public class PasswordResetLinkTests(NinlilDnsWebApplicationFactory factory)
         }
     }
 
+    /// <summary>
+    ///     Checks that forgot-password requests draw from their dedicated rate-limit policy.
+    /// </summary>
     [Fact]
     public void ForgotPasswordIsRateLimitedByItsOwnPolicy()
     {
@@ -232,6 +259,10 @@ public class PasswordResetLinkTests(NinlilDnsWebApplicationFactory factory)
         );
     }
 
+    /// <summary>
+    ///     Checks that the reset-related settings expose their documented environment-variable
+    ///     names.
+    /// </summary>
     [Theory]
     [InlineData("NINLIL_EMAIL_PUBLIC_BASE_URL", "Email:PublicBaseUrl")]
     [InlineData("NINLIL_ALLOWED_HOSTS", "AllowedHosts")]

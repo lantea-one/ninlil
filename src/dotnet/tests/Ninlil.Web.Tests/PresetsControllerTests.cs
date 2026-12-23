@@ -41,6 +41,9 @@ public class PresetsControllerTests(NinlilDnsWebApplicationFactory factory)
         return client;
     }
 
+    /// <summary>
+    ///     Keeps the published preset list example aligned with the live collection response.
+    /// </summary>
     [Fact]
     public async Task List_MatchesTheSwaggerExample()
     {
@@ -56,6 +59,7 @@ public class PresetsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(new PresetSummaryListExample().GetExamples(), presets);
     }
 
+    /// <summary>Checks that the collection contains the complete built-in preset set.</summary>
     [Fact]
     public async Task List_ReturnsAllFiveBuiltInPresets()
     {
@@ -76,6 +80,9 @@ public class PresetsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Contains(presets, preset => preset.Name == "FIPS");
     }
 
+    /// <summary>
+    ///     Persists Baseline settings in the runtime file and returns its name and a result note.
+    /// </summary>
     [Fact]
     public async Task Apply_WithAKnownPreset_WritesItsSettingsToTheConfigurationFileAndReturns200()
     {
@@ -94,6 +101,9 @@ public class PresetsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.True(root["DnsServer"]["Cookies"]["Enable"].GetValue<bool>());
     }
 
+    /// <summary>
+    ///     Reports a missing preset when the requested name is outside the catalog.
+    /// </summary>
     [Fact]
     public async Task Apply_WithAnUnknownPresetName_ReturnsNotFound()
     {
@@ -107,6 +117,7 @@ public class PresetsControllerTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    /// <summary>Requires authentication before listing presets.</summary>
     [Fact]
     public async Task PresetsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

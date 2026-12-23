@@ -53,6 +53,9 @@ public class ZoneTransferSettingsControllerTests(NinlilDnsWebApplicationFactory 
             ),
         };
 
+    /// <summary>
+    ///     The default transfer framing budget allows one hundred records per message.
+    /// </summary>
     [Fact]
     public async Task Get_ReturnsTheCompiledInDefaultWhenNothingHasBeenConfigured()
     {
@@ -68,6 +71,9 @@ public class ZoneTransferSettingsControllerTests(NinlilDnsWebApplicationFactory 
         Assert.Equal(100, detail.RecordsPerMessage);
     }
 
+    /// <summary>
+    ///     A new record budget reaches the runtime configuration and is reported as hot-reloaded.
+    /// </summary>
     [Fact]
     public async Task Patch_WithANewRecordsPerMessage_WritesItToTheConfigurationFile()
     {
@@ -102,6 +108,9 @@ public class ZoneTransferSettingsControllerTests(NinlilDnsWebApplicationFactory 
         }
     }
 
+    /// <summary>
+    ///     The transfer settings validator requires a positive record budget.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAZeroRecordsPerMessage_ReturnsBadRequest()
     {
@@ -114,6 +123,9 @@ public class ZoneTransferSettingsControllerTests(NinlilDnsWebApplicationFactory 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     An empty patch reports nothing to change and skips writing the transfer settings.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnEmptyBody_ReturnsOkWithoutWritingAnything()
     {
@@ -129,6 +141,9 @@ public class ZoneTransferSettingsControllerTests(NinlilDnsWebApplicationFactory 
         Assert.Contains("nothing to change", result.Note, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    ///     Reading zone transfer settings requires an authenticated caller.
+    /// </summary>
     [Fact]
     public async Task ZoneTransferSettingsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

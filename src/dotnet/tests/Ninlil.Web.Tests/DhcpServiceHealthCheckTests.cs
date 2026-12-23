@@ -21,6 +21,9 @@ namespace Ninlil.Web.Tests;
 /// </summary>
 public sealed class DhcpServiceHealthCheckTests
 {
+    /// <summary>
+    ///     Reports the DHCPv4 service unhealthy with the bind reason when its port is occupied.
+    /// </summary>
     [Fact]
     public async Task CheckHealthAsync_WithADhcpv4PortThatIsTaken_IsUnhealthyAndNamesTheReason()
     {
@@ -53,6 +56,9 @@ public sealed class DhcpServiceHealthCheckTests
         );
     }
 
+    /// <summary>
+    ///     Identifies the stopped service without reporting a bind failure that never occurred.
+    /// </summary>
     [Fact]
     public async Task CheckHealthAsync_WithAServiceStoppedWithoutABindFailure_NamesTheServiceAlone()
     {

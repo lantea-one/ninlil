@@ -78,6 +78,10 @@ public class DhcpScopeRangeRuleTests(NinlilDnsWebApplicationFactory factory)
         return await response.Content.ReadFromJsonAsync<DhcpScopeDetail>();
     }
 
+    /// <summary>
+    ///     Crossing the IPv4 subnet boundary causes validation to identify the configured prefix
+    ///     length.
+    /// </summary>
     [Fact]
     public async Task Create_WithAnIPv4RangeThatLeavesItsSubnet_Returns400NamingTheSubnet()
     {
@@ -96,6 +100,10 @@ public class DhcpScopeRangeRuleTests(NinlilDnsWebApplicationFactory factory)
         Assert.Contains(start, message);
     }
 
+    /// <summary>
+    ///     Crossing the IPv6 subnet boundary is rejected even though both addresses belong to
+    ///     IPv6.
+    /// </summary>
     [Fact]
     public async Task Create_WithAnIPv6RangeThatLeavesItsSubnet_Returns400NamingTheSubnet()
     {
@@ -115,6 +123,9 @@ public class DhcpScopeRangeRuleTests(NinlilDnsWebApplicationFactory factory)
         );
     }
 
+    /// <summary>
+    ///     The allowed pool can extend to the last usable address of a smaller subnet.
+    /// </summary>
     [Fact]
     public async Task Create_WithARangeThatFillsASmallerSubnetExactly_IsAccepted()
     {
@@ -132,6 +143,9 @@ public class DhcpScopeRangeRuleTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal($"{baseAddress}.126", created.RangeEndAddress);
     }
 
+    /// <summary>
+    ///     A pool cannot include an address beyond the limits of the configured smaller subnet.
+    /// </summary>
     [Fact]
     public async Task Create_WithARangeThatCrossesTheEndOfASmallerSubnet_Returns400()
     {
@@ -148,6 +162,10 @@ public class DhcpScopeRangeRuleTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     A range sharing even one address with an enabled scope is rejected with the scope
+    ///     named.
+    /// </summary>
     [Fact]
     public async Task Create_WithARangeThatSharesAnAddressWithAnotherEnabledScope_Returns400NamingIt()
     {
@@ -175,6 +193,9 @@ public class DhcpScopeRangeRuleTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal($"{baseAddress}.201", adjacent.RangeStartAddress);
     }
 
+    /// <summary>
+    ///     A disabled scope does not reserve the overlapping range against another scope.
+    /// </summary>
     [Fact]
     public async Task Create_WithARangeThatMatchesOnlyDisabledScopes_IsAccepted()
     {
@@ -195,6 +216,10 @@ public class DhcpScopeRangeRuleTests(NinlilDnsWebApplicationFactory factory)
         Assert.True(disabledToo.IsDisabled);
     }
 
+    /// <summary>
+    ///     A delegated-prefix pool may overlap an address pool because they allocate different
+    ///     things.
+    /// </summary>
     [Fact]
     public async Task Create_WithAPrefixDelegationPoolThatSharesAddressesWithAnAddressScope_IsAccepted()
     {
@@ -223,6 +248,10 @@ public class DhcpScopeRangeRuleTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Replacing a scope can retain its existing range but cannot take an address from another
+    ///     enabled scope.
+    /// </summary>
     [Fact]
     public async Task Replace_ToARangeThatOverlapsAnotherScope_Returns400ButTheScopeMayKeepItsOwnRange()
     {
@@ -273,6 +302,9 @@ public class DhcpScopeRangeRuleTests(NinlilDnsWebApplicationFactory factory)
         );
     }
 
+    /// <summary>
+    ///     Both kinds of invalid range patch leave the previously saved scope unchanged.
+    /// </summary>
     [Fact]
     public async Task Patch_ARangeIntoAnotherScopeOrOutOfTheSubnet_Returns400AndLeavesTheScope()
     {
@@ -317,6 +349,9 @@ public class DhcpScopeRangeRuleTests(NinlilDnsWebApplicationFactory factory)
         Assert.Equal(prefixLength, after.SubnetPrefixLength);
     }
 
+    /// <summary>
+    ///     Enabling a disabled scope still checks whether its existing range overlaps a live one.
+    /// </summary>
     [Fact]
     public async Task Patch_TurningOnAScopeThatOverlapsAnEnabledOne_Returns400()
     {
@@ -337,6 +372,10 @@ public class DhcpScopeRangeRuleTests(NinlilDnsWebApplicationFactory factory)
         Assert.Contains("overlaps scope", await turnOn.Content.ReadAsStringAsync());
     }
 
+    /// <summary>
+    ///     Even a label-only patch validates the entire scope, so unsupported existing range state
+    ///     cannot be perpetuated by a write.
+    /// </summary>
     [Fact]
     public async Task Patch_ANameOnlyChangeToAScopeWithABadRange_IsRefused()
     {

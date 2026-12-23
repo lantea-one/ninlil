@@ -49,6 +49,9 @@ public sealed class CloudDnsZoneSyncServiceTests : IAsyncLifetime
     private Guid _pushZoneId;
     private Guid _pullZoneId;
 
+    /// <summary>
+    ///     Starts both fake provider endpoints and prepares the local zones and sync worker.
+    /// </summary>
     public async Task InitializeAsync()
     {
         await StartFakeCloudflareAsync();
@@ -96,6 +99,7 @@ public sealed class CloudDnsZoneSyncServiceTests : IAsyncLifetime
         _cache = _host.Services.GetRequiredService<AuthoritativeZoneCache>();
     }
 
+    /// <summary>Stops the service host and disposes its fake provider resources.</summary>
     public async Task DisposeAsync()
     {
         await _host.StopAsync();
@@ -453,6 +457,9 @@ public sealed class CloudDnsZoneSyncServiceTests : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    ///     Sends one Cloudflare create request for the missing <c>www</c> record.
+    /// </summary>
     [Fact]
     public async Task CloudPrimaryZonePushesTheMissingLocalRecordToTheProvider()
     {
@@ -529,6 +536,10 @@ public sealed class CloudDnsZoneSyncServiceTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Deletes the identified provider record when it is absent from the primary's desired
+    ///     state.
+    /// </summary>
     [Fact]
     public async Task CloudPrimaryZoneDeletesTheStaleRemoteRecord()
     {
@@ -537,6 +548,9 @@ public sealed class CloudDnsZoneSyncServiceTests : IAsyncLifetime
         Assert.Contains("stale-record", _cloudflareDeletedIds);
     }
 
+    /// <summary>
+    ///     Keeps the local exclusion flag effective when determining which primary records to push.
+    /// </summary>
     [Fact]
     public async Task CloudPrimaryZoneNeverPushesAnExcludeFromSyncRecord()
     {
@@ -548,6 +562,7 @@ public sealed class CloudDnsZoneSyncServiceTests : IAsyncLifetime
         );
     }
 
+    /// <summary>Imports a provider-only owner into the cloud secondary's local store.</summary>
     [Fact]
     public async Task CloudSecondaryZonePullsInTheRemoteOnlyRecord()
     {
@@ -561,6 +576,9 @@ public sealed class CloudDnsZoneSyncServiceTests : IAsyncLifetime
         Assert.Contains(records, r => r.Name == "remote-only.pull.example.com");
     }
 
+    /// <summary>
+    ///     Removes a local record absent from the provider when the record allows synchronization.
+    /// </summary>
     [Fact]
     public async Task CloudSecondaryZoneRemovesTheStaleLocalRecordThatIsNotExcludedFromSync()
     {
@@ -574,6 +592,10 @@ public sealed class CloudDnsZoneSyncServiceTests : IAsyncLifetime
         Assert.DoesNotContain(records, r => r.Name == "stale-local.pull.example.com");
     }
 
+    /// <summary>
+    ///     Retains an excluded local record across a secondary pull even when the provider has no
+    ///     copy.
+    /// </summary>
     [Fact]
     public async Task CloudSecondaryZoneKeepsAnExcludeFromSyncRecordEvenThoughTheRemoteDoesNotHaveIt()
     {
@@ -603,6 +625,10 @@ public sealed class CloudDnsZoneSyncServiceTests : IAsyncLifetime
         Assert.Equal(_pullZoneId, pullZone.Zone.Id);
     }
 
+    /// <summary>
+    ///     Verifies a provider-driven update refreshes the cache and leaves the secondary available
+    ///     to authoritative queries.
+    /// </summary>
     [Fact]
     public async Task ACloudSecondaryZoneRemainsQueryableThroughTheCacheAfterASyncDrivenChange()
     {

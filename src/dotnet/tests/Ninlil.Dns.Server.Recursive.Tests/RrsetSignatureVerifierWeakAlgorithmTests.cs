@@ -15,6 +15,9 @@ namespace Ninlil.Dns.Server.Recursive.Tests;
 /// </summary>
 public class RrsetSignatureVerifierWeakAlgorithmTests
 {
+    /// <summary>
+    ///     Checks interoperability with an RRset that carries a valid legacy RSA/SHA-1 signature.
+    /// </summary>
     [Fact]
     public void TryVerify_ForAnRrsetSignedWithRsaSha1_StillSucceeds()
     {

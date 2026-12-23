@@ -22,6 +22,10 @@ public sealed class GssContextStoreTests
     private GssContextStore CreateStore(int capacity) =>
         new(provider, clock, capacity, NullLogger<GssContextStore>.Instance);
 
+    /// <summary>
+    ///     Keeps the caller identity private until the last negotiation step and returns the provider
+    ///     response token.
+    /// </summary>
     [Fact]
     public void Step_WithContinuation_ExposesOnlyTheCompletedIdentityAndResponseToken()
     {
@@ -47,6 +51,9 @@ public sealed class GssContextStoreTests
         Assert.Single(provider.Contexts);
     }
 
+    /// <summary>
+    ///     Rejects negotiation when the provider has no lifetime left and disposes the context.
+    /// </summary>
     [Theory]
     [InlineData(null)]
     [InlineData(0)]
@@ -62,6 +69,7 @@ public sealed class GssContextStoreTests
         Assert.Equal(1, Assert.Single(provider.Contexts).Disposals);
     }
 
+    /// <summary>Enforces the shorter expiry even when a reply already holds a lease.</summary>
     [Theory]
     [InlineData(5, 11)]
     [InlineData(11, 5)]
@@ -89,6 +97,9 @@ public sealed class GssContextStoreTests
         Assert.Equal(1, Assert.Single(provider.Contexts).Disposals);
     }
 
+    /// <summary>
+    ///     Expires an unfinished negotiation based on its creation time even without another lookup.
+    /// </summary>
     [Fact]
     public void Step_HalfOpenContextAgesFromItsCreation_ExpiresIdleWithoutAnotherLookup()
     {
@@ -104,6 +115,10 @@ public sealed class GssContextStoreTests
         Assert.Equal("peer/2", replacement.Principal);
     }
 
+    /// <summary>
+    ///     Discards unfinished negotiation when it runs out of permitted steps or the provider rejects
+    ///     it.
+    /// </summary>
     [Fact]
     public void Step_TooManyContinuationsOrProviderRejection_DropsTheNegotiation()
     {
@@ -116,6 +131,9 @@ public sealed class GssContextStoreTests
         Assert.All(provider.Contexts, c => Assert.Equal(1, c.Disposals));
     }
 
+    /// <summary>
+    ///     Keeps a pending reply tied to its original context when a key name is reused.
+    /// </summary>
     [Fact]
     public void Retire_AfterNameReuse_SignsTheOriginalReplyAndLeavesTheReplacementAlone()
     {
@@ -138,6 +156,9 @@ public sealed class GssContextStoreTests
         Assert.Throws<ObjectDisposedException>(() => original.GetMic([]));
     }
 
+    /// <summary>
+    ///     Evicts the oldest context that is not pinned when admitting a new context at capacity.
+    /// </summary>
     [Fact]
     public void Step_AtCapacity_EvictsTheOldestUnpinnedContext()
     {
@@ -153,6 +174,9 @@ public sealed class GssContextStoreTests
         Assert.Equal(new byte[] { 2 }, second.GetMic([]));
     }
 
+    /// <summary>
+    ///     Protects authenticated peers from eviction by an unauthenticated admission.
+    /// </summary>
     [Fact]
     public void Step_UnauthenticatedAdmission_CannotDisplaceAnAuthenticatedPeer()
     {
@@ -168,6 +192,9 @@ public sealed class GssContextStoreTests
         Assert.False(store.TryVerify(Key, [], [1], out _));
     }
 
+    /// <summary>
+    ///     Abandons only the exact step that issued the handle even after the peer retries.
+    /// </summary>
     [Fact]
     public void Abandon_AfterRetry_OnlyRemovesTheExactNegotiationStep()
     {
@@ -188,6 +215,9 @@ public sealed class GssContextStoreTests
         verified.Dispose();
     }
 
+    /// <summary>
+    ///     Uses case-insensitive private names without treating different label boundaries as equal.
+    /// </summary>
     [Fact]
     public void Step_UsesPrivateCaseInsensitiveLabels_PreservesLabelBoundaries()
     {
@@ -203,6 +233,9 @@ public sealed class GssContextStoreTests
         Assert.Equal("peer/2", distinct.Principal);
     }
 
+    /// <summary>
+    ///     Serializes verification for each peer while permitting independent peers to advance.
+    /// </summary>
     [Fact]
     public async Task TryVerify_ConcurrentOperations_SerializesOnePeerAndAllowsOthersToProgress()
     {
@@ -259,6 +292,10 @@ public sealed class GssContextStoreTests
         using GssReplyLease second = Establish(store, DnsName.Root);
     }
 
+    /// <summary>
+    ///     Stops signing at store disposal and releases each context once even if a reply remains
+    ///     outstanding.
+    /// </summary>
     [Fact]
     public void Dispose_WithAnOutstandingReply_StopsSigningAndReleasesEachContextOnce()
     {
@@ -272,6 +309,9 @@ public sealed class GssContextStoreTests
         Assert.All(provider.Contexts, c => Assert.Equal(1, c.Disposals));
     }
 
+    /// <summary>
+    ///     Retires a context after the provider fails to sign so other callers cannot reuse it.
+    /// </summary>
     [Fact]
     public void GetMic_ProviderCannotSign_RetiresTheContextForAllCallers()
     {
@@ -288,6 +328,7 @@ public sealed class GssContextStoreTests
         Assert.Equal(1, context.Disposals);
     }
 
+    /// <summary>Allows one timely retry with the same peer and token.</summary>
     [Fact]
     public void Retry_OnlySamePeerAndToken_CanRecoverOnceWithinTheDeadline()
     {
@@ -331,9 +372,16 @@ public sealed class GssContextStoreTests
     private sealed class Provider : IGssSecurityContextFactory
     {
         private int sequence;
+
+        /// <summary>Records every provider context the factory creates.</summary>
         public ConcurrentQueue<Context> Contexts { get; } = new();
+
+        /// <summary>Sets the provider expiry for newly issued contexts.</summary>
         public DateTimeOffset? Expiry { get; set; } = Start.AddHours(1);
 
+        /// <summary>
+        ///     Issues a context with a unique fixture byte and the configured expiry.
+        /// </summary>
         public IGssSecurityContext Create()
         {
             Context context = new((byte)Interlocked.Increment(ref sequence), Expiry);
@@ -346,13 +394,32 @@ public sealed class GssContextStoreTests
     private sealed class Context(byte id, DateTimeOffset? expiry) : IGssSecurityContext
     {
         private int verifying;
+
+        /// <summary>Indicates whether the fixture has received its completion token.</summary>
         public bool IsComplete { get; private set; }
+
+        /// <summary>Exposes the fixture principal only after negotiation completes.</summary>
         public string RemotePrincipal => IsComplete ? $"peer/{id}" : null;
+
+        /// <summary>Reports the provider deadline set at context creation.</summary>
         public DateTimeOffset? ExpiresAtUtc => expiry;
+
+        /// <summary>Counts disposal calls to detect repeat cleanup.</summary>
         public int Disposals { get; private set; }
+
+        /// <summary>Records peak concurrent verification calls on this provider context.</summary>
         public int MaximumVerifiers { get; private set; }
+
+        /// <summary>
+        ///     Allows the test to block or observe verification while a provider operation is in
+        ///     progress.
+        /// </summary>
         public Action Verifying { get; set; }
 
+        /// <summary>
+        ///     Accepts the fixture completion token, returns a continuation token, or throws for the
+        ///     rejection token.
+        /// </summary>
         public bool Step(byte[] token, out byte[] outToken)
         {
             if (token[0] == 255)
@@ -362,11 +429,18 @@ public sealed class GssContextStoreTests
             return IsComplete;
         }
 
+        /// <summary>Makes the provider throw when asked to sign.</summary>
         public bool FailSigning { get; set; }
 
+        /// <summary>
+        ///     Returns the context identifier as its fixture MIC unless signing is set to fail.
+        /// </summary>
         public byte[] GetMic(ReadOnlySpan<byte> message) =>
             FailSigning ? throw new AuthenticationException() : [id];
 
+        /// <summary>
+        ///     Tracks parallel calls and verifies that the supplied MIC matches this context.
+        /// </summary>
         public bool VerifyMic(ReadOnlySpan<byte> message, ReadOnlySpan<byte> mic)
         {
             int active = Interlocked.Increment(ref verifying);
@@ -384,8 +458,12 @@ public sealed class GssContextStoreTests
             }
         }
 
+        /// <summary>Makes the provider throw after recording a disposal call.</summary>
         public bool FailDisposal { get; set; }
 
+        /// <summary>
+        ///     Counts context releases and can throw to simulate a native cleanup failure.
+        /// </summary>
         public void Dispose()
         {
             Disposals++;

@@ -16,8 +16,10 @@ public sealed class ClientGroupNetworkRepositorySearchTests : IAsyncLifetime
 {
     private readonly RepositorySearchTestHost _testHost = new();
 
+    /// <summary>Starts the repository fixture with an isolated SQLite database.</summary>
     public Task InitializeAsync() => _testHost.InitializeAsync();
 
+    /// <summary>Disposes the repository fixture and removes its temporary store.</summary>
     public Task DisposeAsync() => _testHost.DisposeAsync().AsTask();
 
     /// <summary>
@@ -72,6 +74,9 @@ public sealed class ClientGroupNetworkRepositorySearchTests : IAsyncLifetime
         return targetGroupId;
     }
 
+    /// <summary>
+    ///     Uses the parent identifier to restrict the result and sorts by CIDR text.
+    /// </summary>
     [Fact]
     public async Task SearchByGroupIdAsync_ReturnsOnlyTheTargetGroupsNetworks_OrderedByCidr()
     {
@@ -95,6 +100,10 @@ public sealed class ClientGroupNetworkRepositorySearchTests : IAsyncLifetime
         );
     }
 
+    /// <summary>
+    ///     Checks that consecutive pages contain their expected ordered slices without sharing
+    ///     rows.
+    /// </summary>
     [Fact]
     public async Task SearchByGroupIdAsync_Paginated_ReturnsTheCorrectSliceForEachPage()
     {
@@ -114,6 +123,9 @@ public sealed class ClientGroupNetworkRepositorySearchTests : IAsyncLifetime
         Assert.DoesNotContain(thirdPage, network => firstPage.Any(first => first.Id == network.Id));
     }
 
+    /// <summary>
+    ///     Checks the total number of matching seeded rows independently of page size.
+    /// </summary>
     [Fact]
     public async Task CountByGroupIdAsync_ReflectsOnlyTheTargetGroupsNetworkCount()
     {
@@ -128,6 +140,9 @@ public sealed class ClientGroupNetworkRepositorySearchTests : IAsyncLifetime
         Assert.Equal(5, count);
     }
 
+    /// <summary>
+    ///     Returns no rows when the requested offset falls beyond the seeded result set.
+    /// </summary>
     [Fact]
     public async Task SearchByGroupIdAsync_WithSkipBeyondTheEnd_ReturnsAnEmptyPage()
     {

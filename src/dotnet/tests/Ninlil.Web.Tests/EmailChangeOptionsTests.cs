@@ -17,6 +17,10 @@ public class EmailChangeOptionsTests
     /// </summary>
     private const string VariableName = "NINLIL_IDENTITY_EMAIL_CHANGE_REQUIRE_CONFIRMATION";
 
+    /// <summary>
+    ///     The default policy requires ownership confirmation for changes to a signed-in user's
+    ///     address.
+    /// </summary>
     [Fact]
     public void RequireConfirmation_WithNoConfiguration_IsTrue()
     {
@@ -28,6 +32,10 @@ public class EmailChangeOptionsTests
         Assert.True(options.RequireConfirmation);
     }
 
+    /// <summary>
+    ///     The documented environment variable resolves to the configuration path and can turn
+    ///     confirmation off.
+    /// </summary>
     [Fact]
     public void RequireConfirmation_WithTheDocumentedVariableSetToFalse_BindsToFalse()
     {

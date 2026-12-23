@@ -53,6 +53,9 @@ public class DnsCookieSettingsControllerTests(NinlilDnsWebApplicationFactory fac
             ),
         };
 
+    /// <summary>
+    ///     Pins the defaults that enable DNS Cookie support without requiring cookies on queries.
+    /// </summary>
     [Fact]
     public async Task Get_ReturnsTheCompiledInDefaultsWhenNothingHasBeenConfigured()
     {
@@ -68,6 +71,9 @@ public class DnsCookieSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.False(detail.Require);
     }
 
+    /// <summary>
+    ///     Checks that cookie changes persist and report clearly that a service restart is needed.
+    /// </summary>
     [Fact]
     public async Task Patch_WithNewValues_WritesThemToTheConfigurationFile()
     {
@@ -92,6 +98,9 @@ public class DnsCookieSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal("12:00:00", section["SecretRotationInterval"].GetValue<string>());
     }
 
+    /// <summary>
+    ///     Rejects a cookie setting whose duration cannot be parsed.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnInvalidDuration_ReturnsBadRequest()
     {
@@ -107,6 +116,9 @@ public class DnsCookieSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Requires credentials for the DNS Cookie settings route.
+    /// </summary>
     [Fact]
     public async Task DnsCookieSettingsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

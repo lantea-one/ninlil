@@ -52,6 +52,9 @@ public class Dns64SettingsControllerTests(NinlilDnsWebApplicationFactory factory
             ),
         };
 
+    /// <summary>
+    ///     Pins the default disabled synthesis state and well-known IPv6 prefix.
+    /// </summary>
     [Fact]
     public async Task Get_ReturnsTheCompiledInDefaultsWhenNothingHasBeenConfigured()
     {
@@ -67,6 +70,10 @@ public class Dns64SettingsControllerTests(NinlilDnsWebApplicationFactory factory
         Assert.Equal("64:ff9b::/96", detail.SynthesisPrefix);
     }
 
+    /// <summary>
+    ///     Checks that enabling synthesis with a supplied prefix persists both values and reports
+    ///     that no restart is necessary.
+    /// </summary>
     [Fact]
     public async Task Patch_WithNewValues_WritesThemToTheConfigurationFile()
     {
@@ -91,6 +98,9 @@ public class Dns64SettingsControllerTests(NinlilDnsWebApplicationFactory factory
         Assert.Equal("2001:db8:64::/96", section["SynthesisPrefix"].GetValue<string>());
     }
 
+    /// <summary>
+    ///     Rejects unsupported synthesis prefix lengths.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnIllegalPrefixLength_ReturnsBadRequest()
     {
@@ -104,6 +114,9 @@ public class Dns64SettingsControllerTests(NinlilDnsWebApplicationFactory factory
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Rejects an IPv6 range that cannot be used for DNS64 synthesis.
+    /// </summary>
     [Theory]
     [InlineData("::ffff:0:0/96")]
     [InlineData("64:ff9b:0:0:ff00::/96")]
@@ -121,6 +134,9 @@ public class Dns64SettingsControllerTests(NinlilDnsWebApplicationFactory factory
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Rejects an IPv4 range where an IPv6 synthesis prefix is required.
+    /// </summary>
     [Fact]
     public async Task Patch_WithAnIPv4Prefix_ReturnsBadRequest()
     {
@@ -134,6 +150,9 @@ public class Dns64SettingsControllerTests(NinlilDnsWebApplicationFactory factory
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Requires credentials for the DNS64 settings endpoint.
+    /// </summary>
     [Fact]
     public async Task Dns64SettingsEndpoint_WithoutAToken_ReturnsUnauthorized()
     {

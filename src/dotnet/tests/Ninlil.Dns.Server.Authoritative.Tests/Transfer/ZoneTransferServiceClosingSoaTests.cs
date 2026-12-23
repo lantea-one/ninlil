@@ -15,6 +15,9 @@ namespace Ninlil.Dns.Server.Authoritative.Tests.Transfer;
 /// </summary>
 public class ZoneTransferServiceClosingSoaTests
 {
+    /// <summary>
+    ///     Checks the opening and closing SOA surround the full record list in a single response.
+    /// </summary>
     [Fact]
     public async Task CreateAxfrResponseAsync_InOneMessage_EndsWithTheLeadingSoa()
     {
@@ -29,6 +32,9 @@ public class ZoneTransferServiceClosingSoaTests
         Assert.Equal(message.Answers[0].Data, message.Answers[^1].Data);
     }
 
+    /// <summary>
+    ///     Requires the closing SOA to appear only at the end of the last frame of a split AXFR.
+    /// </summary>
     [Fact]
     public async Task CreateAxfrResponseAsync_OverSeveralMessages_EndsWithTheSoaOnlyInTheLastMessage()
     {
@@ -43,6 +49,9 @@ public class ZoneTransferServiceClosingSoaTests
         Assert.Single(messages[0].Answers, IsSoa);
     }
 
+    /// <summary>
+    ///     Checks that the SOAs delimiting the incremental changes end with the current serial.
+    /// </summary>
     [Fact]
     public async Task CreateIxfrResponseAsync_AnIncrementalAnswerInOneMessage_EndsWithTheCurrentSoa()
     {
@@ -70,6 +79,9 @@ public class ZoneTransferServiceClosingSoaTests
         Assert.Equal(100u, step.NewSerial);
     }
 
+    /// <summary>
+    ///     Uses identical leading and trailing SOA data in a single-frame full response to IXFR.
+    /// </summary>
     [Fact]
     public async Task CreateIxfrResponseAsync_AFullFallbackInOneMessage_EndsWithTheCurrentSoa()
     {
@@ -87,6 +99,9 @@ public class ZoneTransferServiceClosingSoaTests
         Assert.Equal(6, assembler.BuildResult().FullRecordSet.Count);
     }
 
+    /// <summary>
+    ///     Keeps the full-response bookends consistent when an IXFR fallback spans several frames.
+    /// </summary>
     [Fact]
     public async Task CreateIxfrResponseAsync_AFullFallbackOverSeveralMessages_EndsWithTheSoaInTheLastMessage()
     {
@@ -99,6 +114,7 @@ public class ZoneTransferServiceClosingSoaTests
         Assert.Equal(2, messages.SelectMany(message => message.Answers).Count(IsSoa));
     }
 
+    /// <summary>Returns a single current SOA when incremental transfer is unnecessary.</summary>
     [Fact]
     public async Task CreateIxfrResponseAsync_AClientAtTheCurrentSerial_GetsExactlyOneSoa()
     {

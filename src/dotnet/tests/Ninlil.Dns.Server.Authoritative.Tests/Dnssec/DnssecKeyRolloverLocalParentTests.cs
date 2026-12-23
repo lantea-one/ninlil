@@ -79,6 +79,9 @@ public sealed class DnssecKeyRolloverLocalParentTests
         return service.FindLocalParent(child);
     }
 
+    /// <summary>
+    ///     Finds the hosted delegation parent even when its apex lies two labels above the child.
+    /// </summary>
     [Fact]
     public async Task FindLocalParent_ForAParentTwoLabelsUp_FindsIt()
     {
@@ -101,6 +104,7 @@ public sealed class DnssecKeyRolloverLocalParentTests
         Assert.Equal(TimeSpan.FromSeconds(3600), dsTtl);
     }
 
+    /// <summary>Uses the nearest hosted ancestor when more than one could be a parent.</summary>
     [Fact]
     public async Task FindLocalParent_WithAnIntermediateHostedZone_FindsTheNearestOne()
     {
@@ -124,6 +128,10 @@ public sealed class DnssecKeyRolloverLocalParentTests
         Assert.Equal(nearestId, parentZoneId);
     }
 
+    /// <summary>
+    ///     Treats a delegation in an unsigned nearest primary as external for rollover
+    ///     coordination.
+    /// </summary>
     [Fact]
     public async Task FindLocalParent_WhenTheNearestZoneIsAnUnsignedPrimary_IsExternal()
     {
@@ -142,6 +150,9 @@ public sealed class DnssecKeyRolloverLocalParentTests
         Assert.Null(parentZoneId);
     }
 
+    /// <summary>
+    ///     Treats a nearest secondary as external because its DS records cannot be changed locally.
+    /// </summary>
     [Fact]
     public async Task FindLocalParent_WhenTheNearestZoneIsASecondary_IsExternal()
     {
@@ -161,6 +172,10 @@ public sealed class DnssecKeyRolloverLocalParentTests
         Assert.Null(parentZoneId);
     }
 
+    /// <summary>
+    ///     Treats the child as external when a higher delegation cut hides it from the candidate
+    ///     parent.
+    /// </summary>
     [Fact]
     public async Task FindLocalParent_WhenTheChildIsBelowAHigherCut_IsExternal()
     {
@@ -182,6 +197,7 @@ public sealed class DnssecKeyRolloverLocalParentTests
         Assert.Null(parentZoneId);
     }
 
+    /// <summary>Requires parent-side NS records that establish the child's delegation.</summary>
     [Fact]
     public async Task FindLocalParent_WhenTheParentHasNoNsForTheChild_IsExternal()
     {
@@ -199,6 +215,9 @@ public sealed class DnssecKeyRolloverLocalParentTests
         Assert.False(isLocalParent);
     }
 
+    /// <summary>
+    ///     Treats a top-level zone as external in the absence of a locally managed parent.
+    /// </summary>
     [Fact]
     public async Task FindLocalParent_ForATopLevelChild_IsExternal()
     {
@@ -211,6 +230,7 @@ public sealed class DnssecKeyRolloverLocalParentTests
         Assert.False(isLocalParent);
     }
 
+    /// <summary>Uses a stored DS record's longer TTL when calculating the parent wait.</summary>
     [Fact]
     public async Task FindLocalParent_WithAStoredDsOfALongerTtl_UsesThatTtl()
     {
@@ -232,6 +252,7 @@ public sealed class DnssecKeyRolloverLocalParentTests
         Assert.Equal(TimeSpan.FromSeconds(86400), dsTtl);
     }
 
+    /// <summary>Preserves the minimum wait when a stored DS has a lower TTL.</summary>
     [Fact]
     public async Task FindLocalParent_WithAStoredDsOfAShorterTtl_KeepsTheFloor()
     {

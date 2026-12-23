@@ -137,6 +137,9 @@ public class ClusterChannelControllerTests(NinlilDnsWebApplicationFactory factor
         return request;
     }
 
+    /// <summary>
+    ///     Checks that a heartbeat carrying the registered cluster authentication is accepted.
+    /// </summary>
     [Fact]
     public async Task Heartbeat_WithAValidSignature_ReturnsOk()
     {
@@ -379,6 +382,9 @@ public class ClusterChannelControllerTests(NinlilDnsWebApplicationFactory factor
             _ => new ClusterQueryStatsRequest(Guid.NewGuid()),
         };
 
+    /// <summary>
+    ///     Rejects a heartbeat lacking the cluster signature header.
+    /// </summary>
     [Fact]
     public async Task Heartbeat_WithNoSignatureHeaderAtAll_ReturnsUnauthorized()
     {
@@ -392,6 +398,9 @@ public class ClusterChannelControllerTests(NinlilDnsWebApplicationFactory factor
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Rejects a heartbeat authenticated with a secret that does not match the registered key.
+    /// </summary>
     [Fact]
     public async Task Heartbeat_SignedWithTheWrongSecret_ReturnsUnauthorized()
     {
@@ -411,6 +420,9 @@ public class ClusterChannelControllerTests(NinlilDnsWebApplicationFactory factor
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Rejects a heartbeat whose key name has no configured cluster credential.
+    /// </summary>
     [Fact]
     public async Task Heartbeat_SignedWithAnUnknownKeyName_ReturnsUnauthorized()
     {
@@ -428,6 +440,9 @@ public class ClusterChannelControllerTests(NinlilDnsWebApplicationFactory factor
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Requires a cluster signature before accepting join completion.
+    /// </summary>
     [Fact]
     public async Task JoinComplete_WithNoSignatureHeaderAtAll_ReturnsUnauthorized()
     {
@@ -531,6 +546,9 @@ public class ClusterChannelControllerTests(NinlilDnsWebApplicationFactory factor
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Requires a cluster signature before accepting configuration synchronization.
+    /// </summary>
     [Fact]
     public async Task ConfigSync_WithNoSignatureHeaderAtAll_ReturnsUnauthorized()
     {
@@ -662,6 +680,10 @@ public class ClusterChannelControllerTests(NinlilDnsWebApplicationFactory factor
         Assert.True(result.Exists);
     }
 
+    /// <summary>
+    ///     Checks that a signed username lookup for an absent account succeeds with an explicit
+    ///     false result.
+    /// </summary>
     [Fact]
     public async Task UsernameCheck_ForAUsernameThatDoesNotExist_ReportsNotExists()
     {
@@ -683,6 +705,9 @@ public class ClusterChannelControllerTests(NinlilDnsWebApplicationFactory factor
         Assert.False(result.Exists);
     }
 
+    /// <summary>
+    ///     Requires a cluster signature for username existence checks.
+    /// </summary>
     [Fact]
     public async Task UsernameCheck_WithNoSignatureHeaderAtAll_ReturnsUnauthorized()
     {
@@ -726,6 +751,9 @@ public class ClusterChannelControllerTests(NinlilDnsWebApplicationFactory factor
         Assert.True(snapshot.TotalRetainedQueries >= 0);
     }
 
+    /// <summary>
+    ///     Requires a cluster signature before serving peer query statistics.
+    /// </summary>
     [Fact]
     public async Task QueryStats_WithNoSignatureHeaderAtAll_ReturnsUnauthorized()
     {

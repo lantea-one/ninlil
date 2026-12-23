@@ -22,6 +22,9 @@ public class DnssecValidatorTests
 
     private static QueryBudget CreateBudget() => new(new RecursiveServerOptions());
 
+    /// <summary>
+    ///     Validates the answer after following the signed root and child key chain.
+    /// </summary>
     [Fact]
     public async Task ValidateAsyncReturnsSecureForAFullyValidTwoLevelChain()
     {
@@ -115,6 +118,7 @@ public class DnssecValidatorTests
         Assert.Equal(DnssecValidationStateEnum.Secure, validation.State);
     }
 
+    /// <summary>Returns bogus when the final signed response does not validate.</summary>
     [Fact]
     public async Task ValidateAsyncReturnsBogusWhenTheFinalAnswersSignatureWasTampered()
     {
@@ -232,6 +236,9 @@ public class DnssecValidatorTests
         Assert.Equal(DnssecValidationStateEnum.Bogus, validation.State);
     }
 
+    /// <summary>
+    ///     Returns insecure when the delegation proves absence of a secure link to the child.
+    /// </summary>
     [Fact]
     public async Task ValidateAsyncReturnsInsecureForAProvablyUnsignedDelegation()
     {
@@ -305,6 +312,9 @@ public class DnssecValidatorTests
         Assert.Equal(DnssecValidationStateEnum.Insecure, validation.State);
     }
 
+    /// <summary>
+    ///     Returns bogus if a configured root anchor cannot be matched against a retrieved DNSKEY set.
+    /// </summary>
     [Fact]
     public async Task ValidateAsyncReturnsBogusWhenTheRootDnsKeyCannotBeResolvedUnderATrustAnchor()
     {
@@ -338,6 +348,7 @@ public class DnssecValidatorTests
         Assert.Equal(DnssecValidationStateEnum.Bogus, validation.State);
     }
 
+    /// <summary>Returns indeterminate when no usable anchor can begin validation.</summary>
     [Fact]
     public async Task ValidateAsyncReturnsIndeterminateWhenNoTrustAnchorIsUsable()
     {
@@ -364,6 +375,7 @@ public class DnssecValidatorTests
         Assert.Equal(DnssecValidationStateEnum.Indeterminate, validation.State);
     }
 
+    /// <summary>Returns insecure for a signed DS set containing no supported digest.</summary>
     [Fact]
     public async Task ValidateAsyncReturnsInsecureWhenTheSignedDsSetHasNoSupportedDigest()
     {
