@@ -13,6 +13,9 @@ outside Forgejo.
 
 ### Added
 
+- **Install the Windows service with an x64 MSI.** Upgrades and removal keep the data.
+  Firewall rules are optional. [Windows installation](./README.md#windows)
+  ([#220](https://git.lantea.one/lantea-one/ninlil/issues/220)).
 - **The console asks before discarding unsaved settings.** On forms that track changed
   fields, you can cancel navigation to keep editing. Reloading or closing the tab can
   also trigger a browser warning. [Using the admin console](./README.md#using-the-admin-console)
