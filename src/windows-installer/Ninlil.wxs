@@ -1,0 +1,79 @@
+<!-- Ninlil x64 service installer. Build with build.ps1. Keep the upgrade code, component
+     identities, service name and directory layout stable across major upgrades. -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util"
+     xmlns:fw="http://wixtoolset.org/schemas/v4/wxs/firewall">
+  <Package Name="Ninlil" Manufacturer="Lantea" Version="$(Version)" Scope="perMachine"
+           UpgradeCode="D34F44D6-BFFA-42CF-BA6D-FA429DCDF1A5" InstallerVersion="500">
+    <MajorUpgrade Schedule="afterInstallExecute" DowngradeErrorMessage="A newer Ninlil is installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <Property Id="EXISTINGSERVICE">
+      <RegistrySearch Id="ManualService" Root="HKLM" Key="SYSTEM\CurrentControlSet\Services\Ninlil"
+                      Name="ImagePath" Type="raw" Bitness="always64" />
+    </Property>
+    <Launch Condition="Installed OR WIX_UPGRADE_DETECTED OR NOT EXISTINGSERVICE"
+            Message="Back up the existing Ninlil service and remove its manual registration before installing." />
+    <Property Id="DEFERSTART" Secure="yes" />
+    <InstallExecuteSequence>
+      <StartServices Condition="NOT DEFERSTART" />
+    </InstallExecuteSequence>
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Ninlil">
+        <Component Id="Server">
+          <File Id="ServerExe" Source="$(Source)\ninlil-windows-amd64.exe" KeyPath="yes" />
+          <ServiceInstall Id="InstallServer" Name="Ninlil" DisplayName="Ninlil DNS server"
+                          Type="ownProcess" Account="NT SERVICE\Ninlil" Start="auto"
+                          ErrorControl="normal" Vital="yes">
+            <util:ServiceConfig FirstFailureActionType="restart" SecondFailureActionType="restart"
+                                ThirdFailureActionType="restart" RestartServiceDelayInSeconds="5"
+                                ResetPeriodInDays="1" />
+          </ServiceInstall>
+          <ServiceControl Id="ControlServer" Name="Ninlil" Start="install" Stop="both"
+                          Remove="uninstall" Wait="yes" />
+        </Component>
+        <Component Id="Quic">
+          <File Source="$(Source)\msquic.dll" KeyPath="yes" />
+        </Component>
+        <Component Id="EventSource">
+          <RegistryValue Root="HKLM" Key="SYSTEM\CurrentControlSet\Services\EventLog\Application\Ninlil.Web"
+                         Name="EventMessageFile" Type="expandable" Value="%SystemRoot%\Microsoft.NET\Framework64\v4.0.30319\EventLogMessages.dll" />
+        </Component>
+        <Component Id="Ports">
+          <RegistryValue Root="HKLM" Key="Software\Lantea\Ninlil" Name="Firewall" Type="integer" Value="1" />
+          <fw:FirewallException Id="DnsUdp" Name="Ninlil DNS (UDP)" File="ServerExe" Port="53" Protocol="udp" Scope="any" />
+          <fw:FirewallException Id="DnsTcp" Name="Ninlil DNS (TCP)" File="ServerExe" Port="53" Protocol="tcp" Scope="any" />
+          <fw:FirewallException Id="Web" Name="Ninlil web" File="ServerExe" Port="80,443" Protocol="tcp" Scope="any" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="CommonAppDataFolder">
+      <Directory Id="NinlilDataRoot" Name="Ninlil">
+        <Directory Id="Data" Name="data">
+          <Component Id="Storage">
+            <CreateFolder>
+              <!-- Protected ACL. The service SID is the output of sc.exe showsid Ninlil. -->
+              <PermissionEx Sddl="D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1301bf;;;S-1-5-80-906180488-3126773801-28302222-1579028583-3357544726)" />
+            </CreateFolder>
+            <RegistryValue Root="HKLM" Key="Software\Lantea\Ninlil" Name="DataPath" Type="string" Value="[Data]" KeyPath="yes" />
+          </Component>
+          <Component Id="Environment" NeverOverwrite="yes">
+            <RegistryValue Root="HKLM" Key="SYSTEM\CurrentControlSet\Services\Ninlil" Name="Environment" Type="multiString" KeyPath="yes">
+              <MultiStringValue Value="NINLIL_DATA_DIRECTORY=[Data]" />
+            </RegistryValue>
+          </Component>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+    <Feature Id="Ninlil" Title="Ninlil" AllowAbsent="no">
+      <ComponentRef Id="Server" />
+      <ComponentRef Id="Quic" />
+      <ComponentRef Id="EventSource" />
+      <ComponentRef Id="Storage" />
+      <ComponentRef Id="Environment" />
+    </Feature>
+    <Feature Id="Firewall" Title="Allow inbound DNS and web traffic" Level="2">
+      <ComponentRef Id="Ports" />
+    </Feature>
+  </Package>
+</Wix>

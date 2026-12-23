@@ -335,7 +335,7 @@ the system .NET runtime leaves the copy inside the executable unchanged.
 | Linux ARM64 | `ninlil-linux-arm64` |
 | macOS Intel | `ninlil-macos-amd64` |
 | macOS Apple Silicon | `ninlil-macos-arm64` |
-| Windows x86-64 | `ninlil-windows-amd64.exe` (see [Windows](#windows)) |
+| Windows x86-64 | `ninlil-windows-amd64.msi` or `ninlil-windows-amd64.exe` (see [Windows](#windows)) |
 
 #### Before you start
 
@@ -421,13 +421,10 @@ The first-start log lines and the bootstrap administrator password are described
 
 ### Windows
 
-The Windows executable is a plain console program that also runs as a Windows service. It is
-**unsigned**, so Windows SmartScreen may warn on first start. Download the executable and
-`SHA256SUMS` from the same release. Verify the download in PowerShell
-(`(Get-FileHash .\ninlil-windows-amd64.exe).Hash` must equal the `ninlil-windows-amd64.exe` line
-there, ignoring case) before you accept the warning. The DNS server,
-REST API, and admin console work fully; the DHCP, Router Advertisement, and passive device-presence
-features rely on Linux kernel interfaces and are unavailable, as on macOS.
+Choose the x64 MSI for a Windows service or the standalone executable for a manual setup.
+Both are **unsigned** and may trigger SmartScreen. Download `SHA256SUMS` from the same release
+and verify the file before accepting a prompt. Windows supports DNS, the REST API and the admin
+console. DHCP, Router Advertisement and passive device presence require Linux kernel interfaces.
 
 #### Before you start
 
@@ -435,7 +432,45 @@ features rely on Linux kernel interfaces and are unavailable, as on macOS.
 2. Free ports: the defaults use 53 (UDP and TCP), 80 and 443; or override the ports, see
    [Ports](#ports).
 
-#### Steps
+#### Install or upgrade the service
+
+1. Download `ninlil-windows-amd64.msi`. Compare the printed hash with the MSI line in
+   `SHA256SUMS`, ignoring case. Stop if they differ.
+
+   ```powershell
+   (Get-FileHash .\ninlil-windows-amd64.msi -Algorithm SHA256).Hash
+   ```
+
+2. Run the installer. A newer MSI upgrades an existing MSI installation. Back up the data first.
+   For an existing manual service, stop it, back up its settings and data, and remove its service
+   registration before using the installer.
+
+   ```powershell
+   Start-Process msiexec.exe -Wait -ArgumentList '/i ninlil-windows-amd64.msi /qn /norestart'
+   Get-Service Ninlil
+   Invoke-RestMethod http://localhost/status
+   ```
+
+   Expect `Running` and then `Healthy` once the listeners start. The service runs as
+   `NT SERVICE\Ninlil` with automatic recovery and the `Ninlil.Web` event source.
+   The program and QUIC library live in `%ProgramFiles%\Ninlil`. The service writes to
+   `%ProgramData%\Ninlil\data`. To configure custom ports before first start, add
+   `DEFERSTART=1` to the installer arguments, edit the service environment while preserving
+   `NINLIL_DATA_DIRECTORY`, then run `Start-Service Ninlil`.
+
+   The default install adds no firewall rules. To allow incoming DNS on UDP/TCP 53 and
+   web traffic on TCP 80 and 443 for this program, add `ADDLOCAL=Ninlil,Firewall` to
+   the installer arguments. For other ports, configure your own rules.
+
+3. To uninstall, use Installed apps or run
+   `Start-Process msiexec.exe -Wait -ArgumentList '/x ninlil-windows-amd64.msi /qn /norestart'`.
+   Uninstall keeps the database and keys. To discard them permanently, verify your backup
+   and delete `%ProgramData%\Ninlil\data` after the service has been removed.
+
+#### Manual setup with the executable
+
+Download `ninlil-windows-amd64.exe` instead of the MSI. Compare
+`(Get-FileHash .\ninlil-windows-amd64.exe).Hash` with its line in `SHA256SUMS`.
 
 Try it from a console first (an administrator PowerShell, because the defaults use ports 53, 80, and
 443; or override the ports, see [Ports](#ports)):

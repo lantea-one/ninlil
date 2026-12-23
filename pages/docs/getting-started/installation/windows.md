@@ -10,12 +10,33 @@ unavailable.
 1. A Windows x86-64 machine and an administrator PowerShell.
 2. Free ports. The defaults use 53 (UDP and TCP), 80 and 443. To use others, see
    [Ports](../../reference/ports.md).
-3. Download `ninlil-windows-amd64.exe` and `SHA256SUMS` from the
+3. Download `ninlil-windows-amd64.msi` or `ninlil-windows-amd64.exe` and `SHA256SUMS` from the
    [releases page](https://git.lantea.one/lantea-one/ninlil/releases) (the addresses are built as in
    [Find the release tag](index.md#find-the-release-tag)). The executable includes the DNS-over-QUIC library.
-4. Verify the executable before accepting a SmartScreen prompt. In PowerShell,
-   `(Get-FileHash .\ninlil-windows-amd64.exe).Hash` must equal the `ninlil-windows-amd64.exe` line
-   in `SHA256SUMS`, ignoring case.
+4. Both downloads are unsigned. Before accepting a SmartScreen prompt, compare
+   `(Get-FileHash .\ninlil-windows-amd64.msi).Hash` with the matching line in `SHA256SUMS`,
+   ignoring case. Substitute the executable filename for a manual installation.
+
+## Install the service with the MSI
+
+Run the verified MSI from an administrator PowerShell.
+
+```powershell
+Start-Process msiexec.exe -Wait -ArgumentList '/i ninlil-windows-amd64.msi /qn /norestart'
+Get-Service Ninlil
+Invoke-RestMethod http://localhost/status
+```
+
+The service should report `Running` and the endpoint should report `Healthy` once startup
+finishes. The installer places the executable and its QUIC library in `%ProgramFiles%\Ninlil`.
+It runs the service as `NT SERVICE\Ninlil` and sets `NINLIL_DATA_DIRECTORY` to
+`%ProgramData%\Ninlil\data`. A new installation leaves the firewall alone unless you add
+`ADDLOCAL=Ninlil,Firewall` for DNS and the web ports. Use `DEFERSTART=1` if you need to
+change service settings before starting it.
+
+Install a newer MSI to upgrade. Removing Ninlil from Installed apps keeps the data and keys.
+Back them up before an upgrade or deleting the data directory. The manual steps below
+are for installations without an MSI.
 
 ## Steps: try it from a console
 

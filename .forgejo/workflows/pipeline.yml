@@ -394,7 +394,8 @@ jobs:
         uses: 'https://code.forgejo.org/forgejo/upload-artifact@a8a3f3ad30e3422c9c7b888a15615d19a852ae32' # v3.1.3
         with:
           name: 'binary-${{ matrix.binary }}'
-          path: 'dist/${{ matrix.file }}'
+          # dist contains the executable and, for the Windows MSI, its matching DLL.
+          path: 'dist/'
           if-no-files-found: error
           retention-days: 2
   ##
@@ -676,6 +677,50 @@ jobs:
           done
         shell: 'bash'
   ##
+  windows-installer:
+    name: 'Build and Test the Windows Installer'
+    if: >-
+      inputs.kind == 'prerelease' || inputs.kind == 'release'
+    needs:
+      - 'version'
+      - 'binaries'
+    runs-on: 'lofnheim'
+    timeout-minutes: 20
+    steps:
+      ##
+      - name: 'Checkout Sources'
+        uses: 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' # v7.0.1
+        with:
+          clean: true
+          ref: '${{ forgejo.sha }}'
+      ##
+      - name: 'Download the Windows Binary'
+        uses: 'https://code.forgejo.org/forgejo/download-artifact@9bc31d5ccc31df68ecc42ccf4149144866c47d8a' # v3.0.2
+        with:
+          name: 'binary-windows-amd64'
+          path: 'dist'
+      ##
+      - name: 'Build the MSI and verify the upgrade on loopback'
+        env:
+          VERSION: '${{ needs.version.outputs.assembly-version }}'
+          SERVER: '${{ forgejo.server_url }}'
+          REPOSITORY: '${{ forgejo.repository }}'
+        run: |-
+          $ErrorActionPreference = 'Stop'
+          .\src\windows-installer\previous.ps1 -Server $env:SERVER -Repository $env:REPOSITORY -AssemblyVersion $env:VERSION -Destination .\dist\previous.msi
+          $bootstrap = -not (Test-Path .\dist\previous.msi)
+          .\src\windows-installer\build.ps1 -Source dist -AssemblyVersion $env:VERSION -AcceptEula -BuildUpgradeFixture:$bootstrap
+          .\.forgejo\scripts\windows-smoke.ps1 -Installer .\dist\ninlil-windows-amd64.msi -PreviousInstaller .\dist\previous.msi
+        shell: 'pwsh'
+      ##
+      - name: 'Share the Tested Installer'
+        uses: 'https://code.forgejo.org/forgejo/upload-artifact@a8a3f3ad30e3422c9c7b888a15615d19a852ae32' # v3.1.3
+        with:
+          name: 'windows-installer'
+          path: 'dist/ninlil-windows-amd64.msi'
+          if-no-files-found: error
+          retention-days: 2
+  ##
   ## Exercise the bare executable in both PowerShell hosts on Lofnheim. A second start in a
   ## separate read-only package directory checks isolation when QUIC cannot be initialized.
   ##
@@ -869,6 +914,7 @@ jobs:
       - 'windows-gate'
       - 'binaries'
       - 'windows-smoke'
+      - 'windows-installer'
       - 'arch-packages'
       - 'linux-packages'
       - 'image'
@@ -882,6 +928,20 @@ jobs:
         with:
           clean: true
           ref: '${{ forgejo.sha }}'
+      ##
+      - name: 'Download the Tested Windows Installer'
+        uses: 'https://code.forgejo.org/forgejo/download-artifact@9bc31d5ccc31df68ecc42ccf4149144866c47d8a' # v3.0.2
+        with:
+          name: 'windows-installer'
+          path: 'dist'
+      ##
+      - name: 'Attach the Windows Installer and Checksum'
+        env:
+          NINLIL_CI_TOKEN: '${{ forgejo.token }}'
+          RELEASE_TAG: '${{ needs.version.outputs.version }}'
+        run: |-
+          ./.forgejo/scripts/release.sh upload dist/ninlil-windows-amd64.msi
+        shell: 'bash'
       ##
       # Forgejo requires a repository writer's token for draft checksum download URLs.
       # The automatic job token can list the assets but gets HTTP 404 on those URLs.

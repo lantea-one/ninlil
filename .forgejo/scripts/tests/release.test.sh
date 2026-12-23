@@ -43,6 +43,7 @@ run_script "${stage_env[@]}" DEB_VERSION=2026.01.01.1 RPM_VERSION=2026.01.01.1 R
 assert_eq 'release: stage exits 0' 0 "${status}"
 assert_contains 'release: the notes install the Deb with apt' "$(cat "${argv_log}")" 'sudo apt install ./ninlil-2026.01.01.1-amd64.deb'
 assert_contains 'release: the notes name the Windows executable' "$(cat "${argv_log}")" 'ninlil-windows-amd64.exe'
+assert_contains 'release: the notes name the Windows installer' "$(cat "${argv_log}")" 'ninlil-windows-amd64.msi'
 if grep -Fq 'ninlil-windows-amd64.zip' "${argv_log}"; then
     fail 'release: Windows has no zip asset' 'found the retired zip in the release notes'
 else

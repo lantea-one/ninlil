@@ -640,4 +640,12 @@
       Text="A Windows single-file publish requires exactly one msquic.dll from the runtime pack."
     />
   </Target>
+  <!-- The MSI installs this exact resource beside the executable in Program Files. -->
+  <Target
+    Name="NinlilStageInstallerLibrary"
+    AfterTargets="Publish"
+    Condition="'@(NinlilMsQuicAsset)' != ''"
+  >
+    <Copy SourceFiles="@(NinlilMsQuicAsset)" DestinationFolder="$(PublishDir)" />
+  </Target>
 </Project>
