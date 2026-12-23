@@ -491,7 +491,7 @@ General upstream forwarding with health-checked failover — independent of the 
 | Variable | Controls | Default |
 |---|---|---|
 | `NINLIL_DNS_SERVER_FORWARDING_ENABLE` | Whether configured upstream forwarders are consulted (between the authoritative and recursive resolvers in dispatch order). Only for queries with RD set from clients allowed recursion (`NINLIL_DNS_SERVER_RECURSIVE_ENABLE_RECURSION` or an access rule granting recursion access). | `false` |
-| `NINLIL_DNS_SERVER_FORWARDING_FAILOVER_STRATEGY` | How multiple forwarders are chosen between: `TryInOrder` or `HealthCheckedRoundRobin`. | `HealthCheckedRoundRobin` |
+| `NINLIL_DNS_SERVER_FORWARDING_FAILOVER_STRATEGY` | Choose `TryInOrder`, `HealthCheckedRoundRobin`, `FastestResponse` or `Parallel`. Parallel sends the question to every available upstream in the set. | `HealthCheckedRoundRobin` |
 | `NINLIL_DNS_SERVER_FORWARDING_HEALTH_CHECK_INTERVAL` | How often each forwarder's health is probed. | `00:00:30` |
 | `NINLIL_DNS_SERVER_FORWARDING_PER_FORWARDER_TIMEOUT` | Per-query timeout against a single forwarder before failing over. | `00:00:03` |
 | `NINLIL_DNS_SERVER_FORWARDING_ENABLE_CACHE` | Whether forwarded answers are cached until their TTL runs out (negative answers per RFC 2308, capped at 3 hours; no answer outlives its RRSIG expiration). Filtering and rewrites still apply per client on a cached answer. Serve-stale follows `NINLIL_DNS_SERVER_RECURSIVE_ENABLE_SERVE_STALE`. | `true` |
