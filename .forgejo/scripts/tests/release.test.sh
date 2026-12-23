@@ -44,6 +44,7 @@ assert_eq 'release: stage exits 0' 0 "${status}"
 assert_contains 'release: the notes install the Deb with apt' "$(cat "${argv_log}")" 'sudo apt install ./ninlil-2026.01.01.1-amd64.deb'
 assert_contains 'release: the notes name the Windows executable' "$(cat "${argv_log}")" 'ninlil-windows-amd64.exe'
 assert_contains 'release: the notes name the Windows installer' "$(cat "${argv_log}")" 'ninlil-windows-amd64.msi'
+assert_contains 'release: the notes name the WinGet installer manifest' "$(cat "${argv_log}")" 'Lantea.Ninlil.installer.yaml'
 if grep -Fq 'ninlil-windows-amd64.zip' "${argv_log}"; then
     fail 'release: Windows has no zip asset' 'found the retired zip in the release notes'
 else
@@ -67,16 +68,47 @@ fi
 assert_eq 'release: server receives the token intact' "token ${token}" "$(grep '^POST' "${request_log}" | head -n 1 | cut -f 3)"
 assert_eq 'release: no config file is left behind' 0 "$(find "${run_temp}" -mindepth 1 | wc -l)"
 
-# --- Publish merges the checksum attachments and un-drafts the release ---------------------------
-set_routes "{\"GET ${releases}#1\": [200, [{\"id\": 7, \"tag_name\": \"${tag}\", \"draft\": true}]],
-  \"GET ${releases}/7/assets\": [200, [
-    {\"id\": 21, \"name\": \"b.sha256\", \"browser_download_url\": \"${server_url}/dl/b\"},
-    {\"id\": 22, \"name\": \"a.sha256\", \"browser_download_url\": \"${server_url}/dl/a\"}]],
-  \"GET /dl/a\": [200, \"1111  a\\n\"], \"GET /dl/b\": [200, \"2222  b\\n\"]}"
+# --- Publish validates the MSI checksum before touching the draft -------------------------------
+publish_routes() {
+    cat <<JSON
+{
+  "GET ${releases}#1": [200, [{"id": 7, "tag_name": "${tag}", "draft": true}]],
+  "GET ${releases}/7/assets": [200, [
+    {"id": 20, "name": "ninlil-windows-amd64.msi"},
+    {"id": 21, "name": "b.sha256", "browser_download_url": "${server_url}/dl/b"},
+    {"id": 22, "name": "a.sha256", "browser_download_url": "${server_url}/dl/a"},
+    {"id": 23, "name": "ninlil-windows-amd64.msi.sha256", "browser_download_url": "${server_url}/dl/msi"}]],
+  "POST ${releases}/7/assets": [$2, {}],
+  "GET /dl/a": [200, "1111  a\\n"], "GET /dl/b": [200, "2222  b\\n"],
+  "GET /dl/msi": [200, "$1  ninlil-windows-amd64.msi\\n"]
+}
+JSON
+}
+set_routes "$(draft_routes 201)"
+run_script RELEASE_TAG="${tag}" -- bash "${scripts}/release.sh" publish
+assert_contains 'release: missing installer prevents publication' "${output}" 'Missing Windows installer'
+assert_eq 'release: missing installer leaves draft untouched' 0 "$(grep -cE '^(POST|PATCH|DELETE)' "${request_log}")"
+
+set_routes "$(publish_routes invalid 201)"
+run_script RELEASE_TAG="${tag}" -- bash "${scripts}/release.sh" publish
+if [[ "${status}" -ne 0 ]]; then pass 'release: reject a malformed MSI checksum'; else fail 'release: reject a malformed MSI checksum' "${output}"; fi
+assert_eq 'release: malformed checksum leaves draft untouched' 0 "$(grep -cE '^(POST|PATCH|DELETE)' "${request_log}")"
+
+hash="$(printf installer | sha256sum | cut -d' ' -f1)"
+set_routes "$(publish_routes "${hash}" 500)"
+run_script RELEASE_TAG="${tag}" -- bash "${scripts}/release.sh" publish
+assert_eq 'release: failed manifest upload preserves checksum attachments' 0 "$(grep -c '^DELETE' "${request_log}")"
+assert_eq 'release: failed manifest upload leaves draft unpublished' 0 "$(grep -c '^PATCH' "${request_log}")"
+
+set_routes "$(publish_routes "${hash}" 201)"
 run_script RELEASE_TAG="${tag}" -- bash "${scripts}/release.sh" publish
 assert_eq 'release: publish exits 0' 0 "${status}"
 assert_contains 'release: publish prints the merged, sorted checksums' "${output}" $'1111  a\n2222  b'
-assert_eq 'release: publish deletes both checksum attachments' 2 "$(grep -c '^DELETE' "${request_log}")"
+for file in Lantea.Ninlil.yaml Lantea.Ninlil.installer.yaml Lantea.Ninlil.locale.en-US.yaml; do
+    assert_contains "release: upload ${file}" "$(cat "${request_log}")" "/assets?name=${file}"
+    assert_contains "release: checksum ${file}" "${output}" "  ${file}"
+done
+assert_eq 'release: publish deletes the individual checksums' 3 "$(grep -c '^DELETE' "${request_log}")"
 assert_eq 'release: publish clears the draft flag' 1 "$(grep -c '^PATCH' "${request_log}")"
 
 # --- Asset API failing -------------------------------------------------------------------------
