@@ -66,6 +66,29 @@ public class DnsMessageWriterGoldenTests
     }
 
     /// <summary>
+    ///     The template path must reproduce the captured bytes for eligible messages. All
+    ///     other shapes must still match the corpus when offered an incompatible template.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(MessageNames))]
+    public void Write_WithCandidateTemplate_MatchesRecordedBytes(string name)
+    {
+        DnsMessage message = Build(name);
+        bool eligible =
+            message.Questions.Count == 1
+            && message.Tsig is null
+            && !(message.Edns?.Options.Count > 0)
+            && (ushort)message.ResponseCode <= 15;
+        DnsResponseTemplate template = new(eligible ? message : Build("query-plain"));
+        template.AttachTo(message);
+        Assert.Equal(eligible, template.TryWrite(message) is not null);
+        Assert.Equal(
+            DnsMessageGoldenExpected.ByName[name],
+            Describe(DnsMessageWriter.Write(message))
+        );
+    }
+
+    /// <summary>
     ///     This test checks that writing a message twice gives the same bytes both times, so the
     ///     writer keeps no state between messages that changes its output.
     /// </summary>

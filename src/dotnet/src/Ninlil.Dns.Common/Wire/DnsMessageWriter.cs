@@ -54,7 +54,10 @@ public static class DnsMessageWriter
     /// </summary>
     /// <param name="message">The message to encode.</param>
     /// <returns>The encoded message, ready to hand to any transport.</returns>
-    public static byte[] Write(DnsMessage message)
+    public static byte[] Write(DnsMessage message) =>
+        message.WireTemplate?.TryWrite(message) ?? Encode(message, null);
+
+    internal static byte[] Encode(DnsMessage message, List<int> ttlOffsets)
     {
         WriterState state = AcquireState();
 
@@ -89,13 +92,13 @@ public static class DnsMessageWriter
             }
 
             foreach (DnsResourceRecord record in message.Answers)
-                WriteResourceRecord(buffer, record, compressionOffsetsByName);
+                WriteResourceRecord(buffer, record, compressionOffsetsByName, ttlOffsets);
 
             foreach (DnsResourceRecord record in message.AuthorityRecords)
-                WriteResourceRecord(buffer, record, compressionOffsetsByName);
+                WriteResourceRecord(buffer, record, compressionOffsetsByName, ttlOffsets);
 
             foreach (DnsResourceRecord record in message.AdditionalRecords)
-                WriteResourceRecord(buffer, record, compressionOffsetsByName);
+                WriteResourceRecord(buffer, record, compressionOffsetsByName, ttlOffsets);
 
             if (message.Edns is not null)
                 WriteOptRecord(buffer, message.Edns, extendedResponseCode);
@@ -154,7 +157,7 @@ public static class DnsMessageWriter
     ///     This method packs every header flag bit, plus the low 4 bits of the response code,
     ///     into the header's 16-bit flags word.
     /// </summary>
-    private static ushort ComputeFlags(DnsMessage message, byte baseResponseCode)
+    internal static ushort ComputeFlags(DnsMessage message, byte baseResponseCode)
     {
         ushort flags = baseResponseCode;
 
@@ -201,12 +204,14 @@ public static class DnsMessageWriter
     private static void WriteResourceRecord(
         ArrayBufferWriter<byte> buffer,
         DnsResourceRecord record,
-        Dictionary<SuffixKey, ushort> compressionOffsetsByName
+        Dictionary<SuffixKey, ushort> compressionOffsetsByName,
+        List<int> ttlOffsets
     )
     {
         WriteName(buffer, record.Name, compressionOffsetsByName);
         WriteUInt16(buffer, (ushort)record.Type);
         WriteUInt16(buffer, (ushort)record.Class);
+        ttlOffsets?.Add(buffer.WrittenCount);
         WriteUInt32(buffer, record.TimeToLive);
         WriteUInt16(buffer, (ushort)record.Data.Length);
         record.Data.CopyTo(buffer.GetSpan(record.Data.Length));

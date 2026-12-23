@@ -85,29 +85,40 @@ internal static class ForwardedResponseShaper
                 ),
         };
 
-        reply.Answers.AddRange(Shape(source.Answers, clientWantsDnssec, queriedType, newTtl));
-        reply.AuthorityRecords.AddRange(
-            Shape(source.AuthorityRecords, clientWantsDnssec, queriedType, newTtl)
+        Shape(source.Answers, reply.Answers, clientWantsDnssec, queriedType, newTtl);
+        Shape(
+            source.AuthorityRecords,
+            reply.AuthorityRecords,
+            clientWantsDnssec,
+            queriedType,
+            newTtl
         );
-        reply.AdditionalRecords.AddRange(
-            Shape(source.AdditionalRecords, clientWantsDnssec, queriedType, newTtl)
+        Shape(
+            source.AdditionalRecords,
+            reply.AdditionalRecords,
+            clientWantsDnssec,
+            queriedType,
+            newTtl
         );
 
         return reply;
     }
 
-    private static IEnumerable<DnsResourceRecord> Shape(
-        IEnumerable<DnsResourceRecord> records,
+    private static void Shape(
+        List<DnsResourceRecord> records,
+        List<DnsResourceRecord> target,
         bool clientWantsDnssec,
         DnsResourceRecordTypeEnum? queriedType,
         Func<DnsResourceRecord, uint?> newTtl
-    ) =>
-        records
-            .Where(record =>
+    )
+    {
+        foreach (DnsResourceRecord record in records)
+            if (
                 record.Type != DnsResourceRecordTypeEnum.Opt
                 && (clientWantsDnssec || !IsDnssecRecord(record) || record.Type == queriedType)
             )
-            .Select(record => WithTtl(record, newTtl(record)));
+                target.Add(WithTtl(record, newTtl(record)));
+    }
 
     private static bool IsDnssecRecord(DnsResourceRecord record) =>
         record.Type

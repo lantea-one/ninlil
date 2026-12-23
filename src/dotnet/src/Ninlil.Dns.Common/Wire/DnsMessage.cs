@@ -12,6 +12,8 @@ namespace Ninlil.Dns.Common.Wire;
 /// </summary>
 public class DnsMessage
 {
+    internal DnsResponseTemplate WireTemplate { get; set; }
+
     /// <summary>
     ///     This property contains the message identifier. The client chooses it for a query and the
     ///     server copies it into the response, so the client can match the two.

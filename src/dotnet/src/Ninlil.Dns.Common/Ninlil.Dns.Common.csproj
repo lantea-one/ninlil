@@ -10,6 +10,10 @@
     <PackageId>Ninlil.Dns.Common</PackageId>
   </PropertyGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ninlil.Dns.Common.Tests" />
+  </ItemGroup>
+
   <!-- ConditionalPackageProject:Ninlil.Common.Extension -->
   <ItemGroup Condition="'$(USE_LOCAL_INCLUDES)' != 'false' And Exists('..\Ninlil.Common.Extension\Ninlil.Common.Extension.csproj')">
     <ProjectReference Include="..\Ninlil.Common.Extension\Ninlil.Common.Extension.csproj" />
