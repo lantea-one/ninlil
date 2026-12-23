@@ -45,6 +45,11 @@ outside Forgejo.
 
 ### Fixed
 
+- **Windows ships as a single executable.** The Windows ZIP is gone. The executable
+  places its embedded `msquic.dll` beside itself for DNS-over-QUIC. If it cannot install
+  the matching library, it warns once and keeps the other transports running.
+  [Windows installation](./README.md#windows) ([#19](https://git.lantea.one/lantea-one/ninlil/issues/19)).
+
 - **Read replica details fit on phones.** The [Storage page](./pages/docs/guides/operations/storage.md#add-a-read-replica)
   stacks labels and values on narrow screens and wraps long host names.
   ([#201](https://git.lantea.one/lantea-one/ninlil/issues/201)).

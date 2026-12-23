@@ -59,7 +59,7 @@ You need a web browser or `curl`, and a way to run `sha256sum` (Linux) or `Get-F
 
 | Item | Files or name |
 |---|---|
-| Binaries | `ninlil-linux-amd64`, `ninlil-linux-arm64`, `ninlil-macos-amd64`, `ninlil-macos-arm64`, `ninlil-windows-amd64.zip` (the executable and `msquic.dll`) |
+| Binaries | `ninlil-linux-amd64`, `ninlil-linux-arm64`, `ninlil-macos-amd64`, `ninlil-macos-arm64`, `ninlil-windows-amd64.exe` |
 | Arch Linux packages | `ninlil-<pkgver>-1-x86_64.pkg.tar.zst`, `ninlil-<pkgver>-1-aarch64.pkg.tar.zst` |
 | Debian and Ubuntu packages | `ninlil-<version>-amd64.deb`, `ninlil-<version>-arm64.deb` |
 | Fedora, RHEL and Rocky Linux packages | `ninlil-<version>-1.x86_64.rpm`, `ninlil-<version>-1.aarch64.rpm` |

@@ -323,8 +323,8 @@ Every release, and every pre-release build, is published from the project's Forg
 
 Each [release](https://git.lantea.one/lantea-one/ninlil/releases) carries a self-contained,
 single-file executable per platform. No .NET installation is needed: the runtime, every native
-library and the admin console are inside the one file. The Windows download is a zip that also
-holds `msquic.dll`, the QUIC library for DNS-over-QUIC.
+library and the admin console are inside the one file. On Windows, Ninlil places the QUIC library
+beside the executable on first start.
 
 To apply a .NET security fix, upgrade Ninlil to a release that includes the fix. Updating
 the system .NET runtime leaves the copy inside the executable unchanged.
@@ -335,7 +335,7 @@ the system .NET runtime leaves the copy inside the executable unchanged.
 | Linux ARM64 | `ninlil-linux-arm64` |
 | macOS Intel | `ninlil-macos-amd64` |
 | macOS Apple Silicon | `ninlil-macos-arm64` |
-| Windows x86-64 | `ninlil-windows-amd64.zip` (the executable and `msquic.dll`; see [Windows](#windows)) |
+| Windows x86-64 | `ninlil-windows-amd64.exe` (see [Windows](#windows)) |
 
 #### Before you start
 
@@ -422,10 +422,9 @@ The first-start log lines and the bootstrap administrator password are described
 ### Windows
 
 The Windows executable is a plain console program that also runs as a Windows service. It is
-**unsigned**, so Windows SmartScreen warns the first time you start it. You download a zip that holds
-the executable and `msquic.dll`, which DNS-over-QUIC needs and which must stay in the same folder as
-the executable. Verify the download against `SHA256SUMS` (in PowerShell:
-`(Get-FileHash .\ninlil-windows-amd64.zip).Hash` must equal the `ninlil-windows-amd64.zip` line
+**unsigned**, so Windows SmartScreen may warn on first start. Download the executable and
+`SHA256SUMS` from the same release. Verify the download in PowerShell
+(`(Get-FileHash .\ninlil-windows-amd64.exe).Hash` must equal the `ninlil-windows-amd64.exe` line
 there, ignoring case) before you accept the warning. The DNS server,
 REST API, and admin console work fully; the DHCP, Router Advertisement, and passive device-presence
 features rely on Linux kernel interfaces and are unavailable, as on macOS.
@@ -441,17 +440,23 @@ features rely on Linux kernel interfaces and are unavailable, as on macOS.
 Try it from a console first (an administrator PowerShell, because the defaults use ports 53, 80, and
 443; or override the ports, see [Ports](#ports)):
 
-1. Remove the download mark from the zip, then unzip it into a new folder, so that
-   `ninlil-windows-amd64.exe` and `msquic.dll` sit side by side:
+1. Unblock the verified executable and copy it to a folder writable only by administrators.
 
    ```powershell
-   Unblock-File .\ninlil-windows-amd64.zip
-   Expand-Archive .\ninlil-windows-amd64.zip -DestinationPath C:\Ninlil
+   New-Item -ItemType Directory -Force C:\Ninlil
+   Unblock-File .\ninlil-windows-amd64.exe
+   Copy-Item .\ninlil-windows-amd64.exe C:\Ninlil\
    ```
 
-2. Check the folder: `Get-ChildItem C:\Ninlil` lists both files.
-3. Run `C:\Ninlil\ninlil-windows-amd64.exe`, wait for the log lines, and open `http://localhost/`.
-   Press Ctrl+C to stop it. It created `C:\Ninlil\data\` next to the executable.
+2. Run `C:\Ninlil\ninlil-windows-amd64.exe`, wait for the log lines and open `http://localhost/`.
+   Check that `C:\Ninlil\msquic.dll` exists, then press Ctrl+C. Keep the generated `data` folder.
+
+Ninlil compares the DLL's SHA-256 with its embedded copy at startup. It leaves a matching
+file untouched and installs a missing or different one. If placement fails, one warning names
+the folder. QUIC stays off for that process. When DNS-over-QUIC is enabled, `/status` reports it
+as unhealthy. Other transports continue serving. For a read-only installation, copy the DLL
+from a writable staging folder where you started this exact executable, then restart the service.
+Keep the service account's write access limited to its data directory.
 
 To run it as a service that starts with Windows (all in an administrator PowerShell):
 
@@ -492,7 +497,7 @@ Check that the service works: `Get-Service Ninlil` shows `Running` a few seconds
 `Start-Service Ninlil`, and `Invoke-WebRequest http://localhost/status` answers `{"status":"Healthy",...}`.
 `Stop-Service Ninlil` returns in under a second and frees the ports. Keep the program folder outside
 any user profile (such as `C:\Ninlil` or `C:\ProgramData\Ninlil`): a service account cannot read the
-profile of the user who unzipped it.
+profile of the user who downloaded it.
 
 Windows has no console for a service, so Ninlil writes its warnings and errors to the Windows
 Application event log under the source `Ninlil.Web`. Only an administrator can register that source,
@@ -515,8 +520,10 @@ with "Cannot start service" and `sc.exe query Ninlil` shows `STATE: STOPPED` wit
 To remove it: `Stop-Service Ninlil; sc.exe delete Ninlil; Remove-EventLog -Source Ninlil.Web`. Your `C:\Ninlil\data` folder stays. Windows
 keeps the virtual account's profile folder `C:\Windows\ServiceProfiles\Ninlil` loaded until the next
 restart; delete it after that restart, together with the key and certificate files described below.
-Updating means stopping the service, replacing the `.exe` and `msquic.dll` with the files from the
-new zip, and starting it again.
+To upgrade, verify the new executable and stop the service. Run the new executable once in
+a separate writable folder as an administrator to obtain its matching `msquic.dll`. Stop that
+process, copy the executable and DLL into the installation folder and start the service again.
+Keep the service's existing data and keys.
 
 Changing the service account later only needs the new account to have modify rights on the `data`
 folder. How the keys in it are stored is described in [Security](#security).
@@ -884,7 +891,7 @@ The browser warns about the self-signed certificate on the HTTPS port. Accept it
 | `443` (the web HTTPS port, path `/dns-query`) | DNS-over-HTTPS (`DnsServer:Protocol:DnsOverHttps:Enable`) | Off by default |
 | `53` UDP/TCP (`DnsServer:Protocol:Plain:Port`) | Plain DNS | On by default (the one transport that is) |
 | `853` (`DnsServer:Protocol:DnsOverTls:Port`) | DNS-over-TLS | Off by default |
-| `853` UDP (`DnsServer:Protocol:DnsOverQuic:Port`) | DNS-over-QUIC | Off by default (needs `libmsquic` 2.4.20 or later on the host; the container image ships it) |
+| `853` UDP (`DnsServer:Protocol:DnsOverQuic:Port`) | DNS-over-QUIC | Off by default (needs `libmsquic` 2.4.20 or later on the host, included in the Windows executable and container image) |
 | `5443` UDP/TCP (`DnsServer:Protocol:DnsCrypt:Port`) | DNSCrypt v2 | Off by default |
 | `67`/`68` UDP (`DhcpServer:Protocol:Dhcpv4:*Port`) | DHCPv4 | Off by default |
 | `547`/`546` UDP (`DhcpServer:Protocol:Dhcpv6:*Port`) | DHCPv6 | Off by default |
@@ -7593,9 +7600,10 @@ tagged `ninlil-builder-<toolchain>:<hash of that file>` and rebuilt from it by e
 always match the checkout; the weekly pin bump keeps their base images current, and the hourly
 cleanup workflow removes the builders of older versions of the file. Two jobs run on the project's
 Windows runner `lofnheim` instead. The Windows smoke test runs
-[`windows-smoke.ps1`](./.forgejo/scripts/windows-smoke.ps1), which unzips the Windows release
-asset and starts the executable beside `msquic.dll`, and checks `/status`, the admin console, one DNS query, HTTPS and DNS-over-TLS on the first
-start, and that DNS-over-QUIC is listening (a real DoQ query under PowerShell 7). Locally, `pwsh
+[`windows-smoke.ps1`](./.forgejo/scripts/windows-smoke.ps1) in Windows PowerShell 5.1 and
+PowerShell 7. It checks the bare executable, `/status`, the console, UDP and TCP DNS, HTTPS,
+DNS-over-TLS and a DNS-over-QUIC query. A read-only run checks that only QUIC stops when
+the DLL cannot be replaced. Locally, `pwsh
 .forgejo/scripts/windows-smoke.ps1 -ExecutablePath dist/ninlil-linux-amd64` runs the same checks
 against a Linux binary. The Arch Linux toolchain
 exists for amd64 only, so an arm64 runner runs it under emulation, which must be registered for
