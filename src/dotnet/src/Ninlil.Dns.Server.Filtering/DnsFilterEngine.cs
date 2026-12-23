@@ -30,7 +30,7 @@ namespace Ninlil.Dns.Server.Filtering;
 ///         <strong>Which lists apply.</strong> A client that matches one or more non-default
 ///         <see cref="DnsClientGroupEntity" /> groups gets the union of those groups' lists; the
 ///         default group's lists apply only when no group matches. A group matches by a CIDR
-///         row containing the client address, by a DNS-over-HTTPS ClientID row, or through the
+///         row containing the client address, by a ClientID row, or through the
 ///         client registry: when an <see cref="IClientIdentityResolver" /> is available, the
 ///         address is resolved to a client identifier and looked up in
 ///         <see cref="DnsClientDirectory" />, and an enabled <see cref="DnsClientEntity" />
@@ -586,7 +586,7 @@ public sealed class DnsFilterEngine(
         foreach (DnsFilterGroup group in configuration.MatchableGroups)
         {
             // A group matches by a Cidr row containing the source address, or by a ClientId row
-            // matching the ClientID from a DNS-over-HTTPS URL path (see
+            // matching the ClientID from a DoH path or TLS server name (see
             // DnsClientGroupNetworkEntity.ClientId).
             bool matchesNetwork =
                 remoteAddress is not null
@@ -719,7 +719,7 @@ public sealed class DnsFilterEngine(
 
     /// <summary>
     ///     This method checks whether a <see cref="DnsClientGroupNetworkEntity.ClientId" />-kind
-    ///     row's label matches a query's DNS-over-HTTPS ClientID, case-insensitively.
+    ///     row's label matches a query's ClientID, case-insensitively.
     /// </summary>
     private static bool MatchesClientId(string entryClientId, string queryClientId) =>
         !string.IsNullOrWhiteSpace(entryClientId)

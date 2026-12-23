@@ -3,11 +3,9 @@ namespace Ninlil.Dns.Data.Abstractions.Entity;
 
 /// <summary>
 ///     This class represents one client match rule of a <see cref="DnsClientGroupEntity" />. A
-///     client matches a group by source address (<see cref="Cidr" />) or, for a DNS-over-HTTPS
-///     client that sends a ClientID in the URL path, by an exact label match
-///     (<see cref="ClientId" />). Each row sets exactly one of the two: a query always has a
-///     source address, but only has a ClientID when it used the <c>/dns-query/{clientid}</c>
-///     path.
+///     client matches by source address (<see cref="Cidr" />) or by a label carried in
+///     a DoH path or a DoT or DoQ server name (<see cref="ClientId" />). Each row sets
+///     exactly one of the two.
 /// </summary>
 public class DnsClientGroupNetworkEntity : EntityBase
 {
@@ -24,11 +22,9 @@ public class DnsClientGroupNetworkEntity : EntityBase
     public string Cidr { get; set; }
 
     /// <summary>
-    ///     This property contains a DNS-over-HTTPS ClientID label, matched case-insensitively (as DNS
-    ///     names are, RFC 1035 §3.1) against the <c>{clientid}</c> segment of
-    ///     <c>/dns-query/{clientid}</c>. <see langword="null" /> for a row that matches by
-    ///     <see cref="Cidr" />. Other transports (UDP, TCP, DoT, DoQ, DNSCrypt) carry no ClientID, so
-    ///     such a row never matches their queries.
+    ///     The ClientID label to match case-insensitively, or <see langword="null" />
+    ///     for a row that matches by <see cref="Cidr" />. A client can supply this label
+    ///     without proving ownership of the name.
     /// </summary>
     public string ClientId { get; set; }
 }

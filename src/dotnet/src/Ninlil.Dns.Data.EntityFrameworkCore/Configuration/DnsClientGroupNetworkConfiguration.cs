@@ -26,7 +26,7 @@ public class DnsClientGroupNetworkConfiguration
         builder.HasIndex(network => network.ClientGroupId);
 
         // 64 characters fits the longest IPv6 CIDR notation. The column is nullable because a row
-        // that matches by DNS-over-HTTPS ClientID has no CIDR.
+        // that matches by ClientID has no CIDR.
         builder.Property(network => network.Cidr).HasMaxLength(64);
     }
 }

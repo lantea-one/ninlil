@@ -2302,8 +2302,8 @@
                     "clientId": null
                   }
                 },
-                "DNS-over-HTTPS ClientID": {
-                  "summary": "Matches a DoH client by its own URL-path ClientID instead of a network -- leave 'cidr' unset when submitting this shape.",
+                "DoH, DoT or DoQ ClientID": {
+                  "summary": "Matches a label in the DoH path or the DoT or DoQ TLS server name. Leave 'cidr' unset.",
                   "value": {
                     "cidr": null,
                     "clientId": "homelab-laptop"
@@ -2342,8 +2342,8 @@
                       "createdAtUtc": "2026-06-01T09:11:00+00:00"
                     }
                   },
-                  "DNS-over-HTTPS ClientID": {
-                    "summary": "A row matching a DoH client by its own URL-path ClientID rather than a network.",
+                  "DoH, DoT or DoQ ClientID": {
+                    "summary": "Matches a label in the DoH path or the DoT or DoQ TLS server name. Leave 'cidr' unset.",
                     "value": {
                       "id": "f6a1b2c3-a3b4-4cd3-e5f6-a1b2c3d4e5f3",
                       "clientGroupId": "c3d4e5f6-7081-49a0-b2c3-d4e5f6a1b2c2",
@@ -2423,8 +2423,8 @@
                       "createdAtUtc": "2026-06-01T09:11:00+00:00"
                     }
                   },
-                  "DNS-over-HTTPS ClientID": {
-                    "summary": "A row matching a DoH client by its own URL-path ClientID rather than a network.",
+                  "DoH, DoT or DoQ ClientID": {
+                    "summary": "Matches a label in the DoH path or the DoT or DoQ TLS server name. Leave 'cidr' unset.",
                     "value": {
                       "id": "f6a1b2c3-a3b4-4cd3-e5f6-a1b2c3d4e5f3",
                       "clientGroupId": "c3d4e5f6-7081-49a0-b2c3-d4e5f6a1b2c2",
@@ -2494,8 +2494,8 @@
                     "clientId": null
                   }
                 },
-                "DNS-over-HTTPS ClientID": {
-                  "summary": "Matches a DoH client by its own URL-path ClientID instead of a network -- leave 'cidr' unset when submitting this shape.",
+                "DoH, DoT or DoQ ClientID": {
+                  "summary": "Matches a label in the DoH path or the DoT or DoQ TLS server name. Leave 'cidr' unset.",
                   "value": {
                     "cidr": null,
                     "clientId": "homelab-laptop"
@@ -24827,6 +24827,7 @@
                   "listenAddresses": [ ],
                   "idleTimeout": "00:00:30",
                   "maxConcurrentConnections": 512,
+                  "clientIdBaseName": "",
                   "certificate": {
                     "pfxPath": "",
                     "pfxPasswordConfigured": false,
@@ -24854,14 +24855,14 @@
         "tags": [
           "TransportSettings"
         ],
-        "summary": "This action merges a partial update into `DnsServer:Protocol:DnsOverTls` as an\nRFC 7396 merge patch. `enable` starts or stops the listener at once; every other\nfield needs a listener restart. The response note says which applies. Returns 400 for\na field of the wrong JSON type, a port outside 0-65535, a connection or stream limit\nbelow 1, an idle timeout outside 1 second to 1 day, a certificate poll interval that is not positive or exceeds the\ntimer limit, or an invalid listen address or TLS protocol name. Requires\n`transportsettings:write`.",
+        "summary": "This action merges a partial update into `DnsServer:Protocol:DnsOverTls` as an\nRFC 7396 merge patch. `enable` starts or stops the listener at once.\n`clientIdBaseName` takes an ASCII hostname, optionally with a final dot.\nNull or empty disables ClientID matching. Changes apply to new connections after\nreload. Other fields need a listener restart. Returns 400 for a wrong JSON type,\na port outside 0-65535, a connection or stream limit below 1, an idle timeout outside\n1 second to 1 day, a certificate poll interval outside the positive timer range,\nor an invalid listen address, ClientID base name or TLS protocol name. Requires\n`transportsettings:write`.",
         "operationId": "apiTransportSettingsDnsOverTlsPatch",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": { },
               "example": {
-                "enable": true
+                "clientIdBaseName": "dns.example"
               }
             }
           }
@@ -25213,6 +25214,7 @@
                   "idleTimeout": "00:00:30",
                   "maxConcurrentBidirectionalStreams": 100,
                   "maxConcurrentConnections": 512,
+                  "clientIdBaseName": "",
                   "certificate": {
                     "pfxPath": "",
                     "pfxPasswordConfigured": false,
@@ -25240,14 +25242,14 @@
         "tags": [
           "TransportSettings"
         ],
-        "summary": "This action merges a partial update into `DnsServer:Protocol:DnsOverQuic` as an\nRFC 7396 merge patch. `enable` starts or stops the listener at once; every other\nfield needs a listener restart. Returns 400 for\na field of the wrong JSON type, a port outside 0-65535, a connection or stream limit\nbelow 1, an idle timeout outside 1 second to 1 day, a certificate poll interval that is not positive or exceeds the\ntimer limit, or an invalid listen address or TLS protocol name. Requires\n`transportsettings:write`.",
+        "summary": "This action merges a partial update into `DnsServer:Protocol:DnsOverQuic` as an\nRFC 7396 merge patch. `enable` starts or stops the listener at once.\n`clientIdBaseName` takes an ASCII hostname, optionally with a final dot.\nNull or empty disables ClientID matching. Changes apply to new connections after\nreload. Other fields need a listener restart. Returns 400 for a wrong JSON type,\na port outside 0-65535, a connection or stream limit below 1, an idle timeout outside\n1 second to 1 day, a certificate poll interval outside the positive timer range,\nor an invalid listen address, ClientID base name or TLS protocol name. Requires\n`transportsettings:write`.",
         "operationId": "apiTransportSettingsDnsOverQuicPatch",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": { },
               "example": {
-                "enable": true
+                "clientIdBaseName": "dns.example"
               }
             }
           }
@@ -30121,7 +30123,7 @@
           },
           "clientId": {
             "type": "string",
-            "description": "A DNS-over-HTTPS ClientID label this row matches. null when\n`cidr` is set instead.",
+            "description": "A client-supplied label from the DoH request path or the DoT or DoQ TLS server name.\nThis label selects a group without authenticating the client. Set it to\nnull when matching by `cidr`.",
             "nullable": true
           }
         },
@@ -33403,6 +33405,11 @@
             "description": "How many QUIC connections the transport serves at once. A connection over the limit is closed\nwith the DNS-over-QUIC error code `DOQ_EXCESSIVE_LOAD`. Must be at least 1. A change\nneeds a listener restart.",
             "format": "int32"
           },
+          "clientIdBaseName": {
+            "type": "string",
+            "description": "The DNS suffix for ClientID matching in the TLS server name. For example, with\n`dns.example`, a client can supply `laptop.dns.example` to select the\n`laptop` label. The server does not authenticate this claim. An empty string\ndisables matching. Changes apply to new connections after configuration reload.",
+            "nullable": true
+          },
           "certificate": {
             "$ref": "#/components/schemas/TlsCertificateSettingsDetail"
           }
@@ -33466,6 +33473,11 @@
             "type": "integer",
             "description": "How many TLS connections the server accepts at once. A change needs a listener restart.",
             "format": "int32"
+          },
+          "clientIdBaseName": {
+            "type": "string",
+            "description": "The DNS suffix for ClientID matching in the TLS server name. For example, with\n`dns.example`, a client can supply `laptop.dns.example` to select the\n`laptop` label. The server does not authenticate this claim. An empty string\ndisables matching. Changes apply to new connections after configuration reload.",
+            "nullable": true
           },
           "certificate": {
             "$ref": "#/components/schemas/TlsCertificateSettingsDetail"
@@ -34333,7 +34345,7 @@
           },
           "clientId": {
             "type": "string",
-            "description": "The optional DNS-over-HTTPS ClientID used for group assignments.",
+            "description": "The optional DoH, DoT or DoQ ClientID used for group assignments.",
             "nullable": true
           },
           "allLists": {

@@ -21,6 +21,7 @@ public class DnsOverTlsSettingsDetailExample : IExamplesProvider<DnsOverTlsSetti
             ListenAddresses: [],
             IdleTimeout: TimeSpan.FromSeconds(30),
             MaxConcurrentConnections: 512,
+            ClientIdBaseName: "",
             Certificate: new TlsCertificateSettingsDetail(
                 PfxPath: "",
                 PfxPasswordConfigured: false,

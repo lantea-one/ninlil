@@ -20,8 +20,17 @@
               <input cFormControl id="check-address" formControlName="clientAddress" />
             </div>
             <div>
-              <label cLabel for="check-client-id">DNS-over-HTTPS ClientID (optional)</label>
-              <input cFormControl id="check-client-id" formControlName="clientId" />
+              <label cLabel for="check-client-id">ClientID (optional)</label>
+              <input
+                cFormControl
+                id="check-client-id"
+                formControlName="clientId"
+                aria-describedby="check-client-id-help"
+              />
+              <div id="check-client-id-help" class="form-text">
+                Enter the label from the DoH path or the DoT or DoQ server name, such as
+                <code>kid1</code>.
+              </div>
             </div>
           </div>
           <c-form-check class="mt-3">

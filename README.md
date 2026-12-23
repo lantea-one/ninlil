@@ -3108,12 +3108,12 @@ Ninlil chooses **one set** before looking up a cached answer.
 
 - The closest matching conditional forwarder zone wins.
 - Otherwise, an enabled registered client's servers win, followed by its enabled group's servers.
-- Other enabled groups match by source network or a case-insensitive DoH ClientID label.
+- Other enabled groups match by source network or a case-insensitive ClientID from DoH, DoT or DoQ.
    For overlapping matches, the set with the lowest first `sortOrder` wins. The group UUID
    breaks ties. The default group applies when no enabled group matches.
 - If no applicable set has enabled forwarders, Ninlil uses the global set.
 
-A DoH ClientID is a client-supplied label, so keep recursion access rules in place.
+A ClientID is a client-supplied label, so keep recursion access rules in place.
 Failover stays within the chosen set. If every server in it fails, the normal stale-answer
 and recursive fallback rules apply. The query log shows the selected forwarder on an
 upstream answer. Configure scoped forwarders separately on each cluster node.
@@ -3597,8 +3597,9 @@ curl -k -X POST https://127.0.0.1:18443/api/filtering-settings/resume -H 'Author
 **Give one group or one device its own rules.**
 
 10. Add a second group and put networks in it. A `cidr` is a network (`192.168.1.0/24`) or one
-    address (`192.168.1.77`). A `clientId` is a label that a DNS-over-HTTPS client puts in the URL,
-    `https://<host>/dns-query/<client-id>`; the match ignores case:
+    address (`192.168.1.77`). A `clientId` matches a label without regard to case. DoH clients
+    supply it in `https://<host>/dns-query/<client-id>`. DoT and DoQ clients can supply
+    it in the [TLS server name](#match-client-groups-by-tls-server-name).
 
     ```bash
     curl -k https://127.0.0.1:18443/api/client-groups -H 'Authorization: Bearer <token>' -H 'Content-Type: application/json' -d '{"name":"Kids"}'
@@ -3691,7 +3692,7 @@ curl -k -X POST https://127.0.0.1:18443/api/filtering-settings/resume -H 'Author
 #### Check a domain and add a custom rule
 
 Open **Test a Domain** with `filterlists:read`. Enter the domain and, optionally, a
-client address or DNS-over-HTTPS ClientID. Choose **Test domain** to see the verdict,
+client address or a ClientID from DoH, DoT or DoQ. Choose **Test domain** to see the verdict,
 matching rules and exceptions, and any pause or schedule that blocks access.
 **Check all enabled domain lists** also includes lists outside the client's assignments.
 
@@ -3926,6 +3927,30 @@ A records (RFC 6147 §5.1.2), and an answer that failed DNSSEC validation never 
 - DoH is not a listener of its own. It uses the port, addresses and certificate of the web
   listener, so set `NINLIL_DNS_SERVER_WEB_CERTIFICATE_PFX_PATH` (and the password variable
   beside it) for DoH.
+
+#### Match client groups by TLS server name
+
+DoT and DoQ can use the server name a client sends during the TLS handshake (SNI) to
+select the same group rules as a DoH ClientID. Each listener has its own **ClientID base
+name** in transport settings. Both are empty by default.
+
+1. Point `kid1.dns.example` at the listener. Use a certificate the client trusts that covers
+   that name or `*.dns.example`. Cover `dns.example` separately if clients also use it.
+2. Add the ClientID `kid1` to the group's networks. Use a short alias without personal
+   information because the server name can be visible on the network.
+3. Set the listener's base name to `dns.example`. For the API, send
+   `{"clientIdBaseName":"dns.example"}` to `PATCH /api/transport-settings/dns-over-tls`
+   or `PATCH /api/transport-settings/dns-over-quic`. For environment configuration, set
+   `NINLIL_DNS_SERVER_PROTOCOL_DNS_OVER_TLS_CLIENT_ID_BASE_NAME` or
+   `NINLIL_DNS_SERVER_PROTOCOL_DNS_OVER_QUIC_CLIENT_ID_BASE_NAME`.
+4. Reconnect the client using `kid1.dns.example`. Every query on that connection carries
+   the label `kid1` for group filtering and forwarding. API changes apply to new connections
+   after configuration reload. Clear the base name with an empty string or JSON `null`.
+
+Matching ignores case and requires exactly one hostname label below the base. Missing
+SNI, IP addresses, the bare base, unrelated names and deeper names such as
+`room.kid1.dns.example` supply no ClientID. Clients choose their own labels. Keep access
+rules in place and never use a ClientID as proof of identity.
 
 #### Before you start
 

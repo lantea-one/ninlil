@@ -22,6 +22,7 @@ public class DnsOverQuicSettingsDetailExample : IExamplesProvider<DnsOverQuicSet
             IdleTimeout: TimeSpan.FromSeconds(30),
             MaxConcurrentBidirectionalStreams: 100,
             MaxConcurrentConnections: 512,
+            ClientIdBaseName: "",
             Certificate: new TlsCertificateSettingsDetail(
                 PfxPath: "",
                 PfxPasswordConfigured: false,

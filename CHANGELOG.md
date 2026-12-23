@@ -13,6 +13,11 @@ outside Forgejo.
 
 ### Added
 
+**[Client groups for DNS over TLS and QUIC](./README.md#match-client-groups-by-tls-server-name).**
+Set a ClientID base name per listener to use the first label of a matching TLS server name
+for filtering and forwarding. Leave it empty to keep matching disabled
+([#239](https://git.lantea.one/lantea-one/ninlil/issues/239)).
+
 **[Cache lifetime controls and optional forwarding snapshots](./README.md#set-cache-lifetimes-and-retain-forwarded-answers).**
 Set a minimum or maximum TTL separately for forwarded and recursive answers. Forwarding
 can also keep fresh answers across an orderly restart. All three overrides are off by default.

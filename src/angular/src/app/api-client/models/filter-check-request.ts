@@ -19,7 +19,7 @@ export interface FilterCheckRequest {
   clientAddress?: string | null;
 
   /**
-   * The optional DNS-over-HTTPS ClientID used for group assignments.
+   * The optional DoH, DoT or DoQ ClientID used for group assignments.
    */
   clientId?: string | null;
 

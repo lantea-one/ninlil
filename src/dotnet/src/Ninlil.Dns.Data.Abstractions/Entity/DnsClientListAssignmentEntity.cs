@@ -6,7 +6,7 @@ namespace Ninlil.Dns.Data.Abstractions.Entity;
 ///     is filtered against. It mirrors <see cref="DnsClientGroupListAssignmentEntity" />, keyed by
 ///     <see cref="ClientId" /> instead of <c>ClientGroupId</c>. A client-level assignment adds to
 ///     the lists of the client's matched <see cref="DnsClientGroupEntity" /> (matched by network,
-///     DNS-over-HTTPS ClientID or the <see cref="DnsClientEntity.ClientGroupId" /> override).
+///     ClientID or the <see cref="DnsClientEntity.ClientGroupId" /> override).
 ///     <c>DnsFilterEngine.ResolveApplicableListsAsync</c> combines the two.
 /// </summary>
 public class DnsClientListAssignmentEntity : EntityBase

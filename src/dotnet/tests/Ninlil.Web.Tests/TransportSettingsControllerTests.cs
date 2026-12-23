@@ -112,6 +112,7 @@ public class TransportSettingsControllerTests(NinlilDnsWebApplicationFactory fac
 
         Assert.False(detail.Enable);
         Assert.Equal(853, detail.Port);
+        Assert.Equal(string.Empty, detail.ClientIdBaseName);
         Assert.False(detail.Certificate.PfxPasswordConfigured);
         Assert.Empty(detail.Certificate.AllowedProtocols);
     }
@@ -134,8 +135,64 @@ public class TransportSettingsControllerTests(NinlilDnsWebApplicationFactory fac
 
         Assert.False(detail.Enable);
         Assert.Equal(853, detail.Port);
+        Assert.Equal(string.Empty, detail.ClientIdBaseName);
         Assert.Equal(100, detail.MaxConcurrentBidirectionalStreams);
         Assert.Equal(512, detail.MaxConcurrentConnections);
+    }
+
+    /// <summary>
+    ///     Each TLS transport stores a trimmed suffix for new connections and clears it on null.
+    ///     A simultaneous port change still requires a listener restart.
+    /// </summary>
+    [Theory]
+    [InlineData("dns-over-tls", "DnsOverTls")]
+    [InlineData("dns-over-quic", "DnsOverQuic")]
+    public async Task PatchClientIdBaseName_TrimsAndClearsTheSuffixAndReportsWhenItApplies(
+        string transportPath,
+        string sectionName
+    )
+    {
+        using HttpClient client = await CreateAuthenticatedClientAsync();
+        string url = $"/api/transport-settings/{transportPath}";
+        string file = factory.RuntimeConfigurationFilePath;
+        string before = File.Exists(file) ? await File.ReadAllTextAsync(file) : null;
+
+        try
+        {
+            using HttpResponseMessage response = await client.SendAsync(
+                PatchRequest(url, new { clientIdBaseName = "  dns.example. " })
+            );
+            response.EnsureSuccessStatusCode();
+            RuntimeSettingsWriteResult result =
+                await response.Content.ReadFromJsonAsync<RuntimeSettingsWriteResult>();
+            Assert.Contains("new connections", result.Note);
+            Assert.DoesNotContain("restart", result.Note, StringComparison.OrdinalIgnoreCase);
+            Assert.Equal("dns.example.", ReadBaseName());
+
+            using HttpResponseMessage clear = await client.SendAsync(
+                PatchRequest(url, new { clientIdBaseName = (string)null, port = 8853 })
+            );
+            clear.EnsureSuccessStatusCode();
+            RuntimeSettingsWriteResult mixed =
+                await clear.Content.ReadFromJsonAsync<RuntimeSettingsWriteResult>();
+            Assert.Contains("new connections", mixed.Note);
+            Assert.Contains("Restart the listener", mixed.Note);
+            Assert.Equal(string.Empty, ReadBaseName());
+        }
+        finally
+        {
+            if (before is null)
+                File.Delete(file);
+            else
+                await File.WriteAllTextAsync(file, before);
+        }
+
+        string ReadBaseName() =>
+            JsonNode
+                .Parse(File.ReadAllText(file))["DnsServer"]["Protocol"][sectionName][
+                    "ClientIdBaseName"
+                ]
+                .GetValue<string>();
     }
 
     /// <summary>Rejects a connection limit of zero for the QUIC listener.</summary>

@@ -18,8 +18,9 @@ export interface ClientGroupNetworkWriteRequest {
   cidr?: string | null;
 
   /**
-   * A DNS-over-HTTPS ClientID label this row matches. null when
-   * `cidr` is set instead.
+   * A client-supplied label from the DoH request path or the DoT or DoQ TLS server name.
+   * This label selects a group without authenticating the client. Set it to
+   * null when matching by `cidr`.
    */
   clientId?: string | null;
 }

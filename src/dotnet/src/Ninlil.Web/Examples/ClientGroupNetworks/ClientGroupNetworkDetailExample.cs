@@ -15,7 +15,7 @@ public class ClientGroupNetworkDetailExample : IMultipleExamplesProvider<ClientG
     ///     This method returns the three rows <see cref="ClientGroupNetworkWriteRequestExample" />
     ///     submits, as the server reports them, all in the "Trusted LAN" group from
     ///     <see cref="ClientGroups.ClientGroupDetailExample" />: an IPv4 network, an IPv6 network
-    ///     and a DNS-over-HTTPS ClientID.
+    ///     and a DoH, DoT or DoQ ClientID.
     /// </summary>
     public IEnumerable<SwaggerExample<ClientGroupNetworkDetail>> GetExamples() =>
         [
@@ -46,9 +46,9 @@ public class ClientGroupNetworkDetailExample : IMultipleExamplesProvider<ClientG
             },
             new()
             {
-                Name = "DNS-over-HTTPS ClientID",
+                Name = "DoH, DoT or DoQ ClientID",
                 Summary =
-                    "A row matching a DoH client by its own URL-path ClientID rather than a network.",
+                    "Matches a label in the DoH path or the DoT or DoQ TLS server name. Leave 'cidr' unset.",
                 Value = new ClientGroupNetworkDetail(
                     Guid.Parse("f6a1b2c3-a3b4-4cd3-e5f6-a1b2c3d4e5f3"),
                     Guid.Parse("c3d4e5f6-7081-49a0-b2c3-d4e5f6a1b2c2"),

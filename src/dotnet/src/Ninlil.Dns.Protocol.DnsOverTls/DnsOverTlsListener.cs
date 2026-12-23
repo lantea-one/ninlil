@@ -303,6 +303,10 @@ public sealed class DnsOverTlsListener(
                 }
             }
 
+            string clientId = TlsClientId.FromServerName(
+                sslStream.TargetHostName,
+                options.CurrentValue.ClientIdBaseName
+            );
             FramedDnsStreamSession session = new(
                 sslStream,
                 remoteAddress,
@@ -315,7 +319,7 @@ public sealed class DnsOverTlsListener(
             // Ninlil.Dns.Protocol.Plain.TcpDnsListener.HandleConnectionAsync for why.
             await session.RunAsync(
                 (messageBytes, _, sessionToken) =>
-                    HandleMessageAsync(messageBytes, remoteAddress, session, sessionToken)
+                    HandleMessageAsync(messageBytes, remoteAddress, clientId, session, sessionToken)
             );
             lingeringClose = session.ClosedAfterDrain;
         }
@@ -422,6 +426,7 @@ public sealed class DnsOverTlsListener(
     private async Task<FrameOutcomeEnum> HandleMessageAsync(
         byte[] messageBytes,
         IPAddress remoteAddress,
+        string clientId,
         FramedDnsStreamSession session,
         CancellationToken sessionToken
     )
@@ -472,7 +477,8 @@ public sealed class DnsOverTlsListener(
                 messageBytes,
                 DnsTransportProtocolEnum.Tls,
                 remoteAddress,
-                session.CreateResponder()
+                session.CreateResponder(),
+                clientId
             )
             {
                 OnDropped = session.CreateDropNotifier(),

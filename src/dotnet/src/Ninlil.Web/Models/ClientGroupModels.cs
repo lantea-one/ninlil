@@ -57,8 +57,9 @@ public record ClientGroupDetail(
 ///     <c>clientId</c> is set instead.
 /// </param>
 /// <param name="ClientId">
-///     A DNS-over-HTTPS ClientID label this row matches. <see langword="null" /> when
-///     <c>cidr</c> is set instead.
+///     A client-supplied label from the DoH request path or the DoT or DoQ TLS server name.
+///     This label selects a group without authenticating the client. Set it to
+///     <see langword="null" /> when matching by <c>cidr</c>.
 /// </param>
 public record ClientGroupNetworkWriteRequest(string Cidr, string ClientId = null);
 
