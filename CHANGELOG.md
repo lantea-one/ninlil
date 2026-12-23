@@ -13,6 +13,11 @@ outside Forgejo.
 
 ### Added
 
+**[Cache lifetime controls and optional forwarding snapshots](./README.md#set-cache-lifetimes-and-retain-forwarded-answers).**
+Set a minimum or maximum TTL separately for forwarded and recursive answers. Forwarding
+can also keep fresh answers across an orderly restart. All three overrides are off by default.
+([#238](https://git.lantea.one/lantea-one/ninlil/issues/238)).
+
 **[Two optional forwarding strategies](./README.md#forwarding-and-recursion).**
 `FastestResponse` tries the quickest healthy server first. `Parallel` asks all available
 servers in the selected set and accepts the first usable reply. Health-checked round-robin

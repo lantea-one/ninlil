@@ -60,10 +60,10 @@ mapping, not from hand arithmetic.
 
 <!-- EnvironmentVariableDocumentationTests matches the "Total:" sentence with a regular expression
 (TotalsPattern). Keep its wording and change only the numbers. -->
-Total: **358 individual settings** across 65 bound configuration classes, plus **4 standalone**
+Total: **363 individual settings** across 65 bound configuration classes, plus **4 standalone**
 variables read directly by configuration key (the two bootstrap administrator credentials,
 `NINLIL_DATA_DIRECTORY` and `NINLIL_ALLOWED_HOSTS`), plus **7 framework-level** variables that redirect onto .NET's unprefixed
-equivalents, giving **369 environment variables in total**. The `NINLIL_DOTNET_*` runtime settings
+equivalents, giving **374 environment variables in total**. The `NINLIL_DOTNET_*` runtime settings
 in the [.NET runtime settings](#net-runtime-settings) section are recognized names, not part of that
 total.
 
@@ -355,6 +355,8 @@ and RFC 5011 automated trust-anchor rollover.
 | `NINLIL_DNS_SERVER_RECURSIVE_PREFETCH_WINDOW` | How close to expiry a cache entry must be to qualify for prefetch. | `00:00:10` |
 | `NINLIL_DNS_SERVER_RECURSIVE_PREFETCH_RECENT_ACCESS_WINDOW` | How recently a cache entry must have been queried to be considered "popular" for prefetch. | `00:05:00` |
 | `NINLIL_DNS_SERVER_RECURSIVE_MAX_CACHE_ENTRIES` | Upper bound on the recursive resolver's own in-memory cache size. | `100000` |
+| `NINLIL_DNS_SERVER_RECURSIVE_MINIMUM_CACHE_TIME_TO_LIVE` | Minimum lifetime for new cache entries. Zero disables the floor. Use whole seconds up to seven days. | `00:00:00` |
+| `NINLIL_DNS_SERVER_RECURSIVE_MAXIMUM_CACHE_TIME_TO_LIVE` | Maximum lifetime for new entries. Zero disables this override. Use whole seconds up to seven days. | `00:00:00` |
 | `NINLIL_DNS_SERVER_RECURSIVE_MAX_CNAME_CHAIN_LENGTH` | Maximum CNAME hops followed within a single resolution before giving up. | `15` |
 | `NINLIL_DNS_SERVER_RECURSIVE_MAX_REFERRAL_DEPTH` | Maximum delegation-referral hops followed during an iterative walk. | `30` |
 | `NINLIL_DNS_SERVER_RECURSIVE_MAX_UPSTREAM_QUERIES` | Maximum total upstream queries permitted while resolving a single client query. | `100` |
@@ -496,6 +498,9 @@ General upstream forwarding with health-checked failover — independent of the 
 | `NINLIL_DNS_SERVER_FORWARDING_PER_FORWARDER_TIMEOUT` | Per-query timeout against a single forwarder before failing over. | `00:00:03` |
 | `NINLIL_DNS_SERVER_FORWARDING_ENABLE_CACHE` | Whether forwarded answers are cached until their TTL runs out (negative answers per RFC 2308, capped at 3 hours; no answer outlives its RRSIG expiration). Filtering and rewrites still apply per client on a cached answer. Serve-stale follows `NINLIL_DNS_SERVER_RECURSIVE_ENABLE_SERVE_STALE`. | `true` |
 | `NINLIL_DNS_SERVER_FORWARDING_MAX_CACHE_ENTRIES` | Upper bound on how many forwarded answers are cached; the soonest-to-expire are evicted first. | `10000` |
+| `NINLIL_DNS_SERVER_FORWARDING_MINIMUM_CACHE_TIME_TO_LIVE` | Minimum lifetime for new cache entries. Zero disables the floor. Use whole seconds up to seven days. | `00:00:00` |
+| `NINLIL_DNS_SERVER_FORWARDING_MAXIMUM_CACHE_TIME_TO_LIVE` | Maximum lifetime for new entries. Zero disables this override. Use whole seconds up to seven days. | `00:00:00` |
+| `NINLIL_DNS_SERVER_FORWARDING_PERSIST_CACHE` | Save fresh forwarded answers in the private data directory on orderly shutdown and restore them on startup. | `false` |
 
 <a id="client-presence--mac-vendor-lookup"></a>
 
