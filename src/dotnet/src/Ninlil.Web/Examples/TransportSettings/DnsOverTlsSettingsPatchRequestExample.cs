@@ -11,15 +11,15 @@ namespace Ninlil.Web.Examples.TransportSettings;
 public class DnsOverTlsSettingsPatchRequestExample : IExamplesProvider<JsonElement>
 {
     /// <summary>
-    ///     This method returns the usual first patch: turn DNS-over-TLS on, which applies at once,
-    ///     and leave every other field as it is.
+    ///     Enable ClientID matching for new connections on a listener whose certificate
+    ///     covers the client names under <c>dns.example</c>.
     /// </summary>
     public JsonElement GetExamples() =>
         JsonDocument
             .Parse(
                 """
                 {
-                  "enable": true
+                  "clientIdBaseName": "dns.example"
                 }
                 """
             )

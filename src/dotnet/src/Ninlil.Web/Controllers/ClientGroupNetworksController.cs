@@ -15,7 +15,7 @@ namespace Ninlil.Web.Controllers;
 /// <summary>
 ///     This controller manages the members of one client group, nested under it at
 ///     <c>/api/client-groups/{groupId}/networks</c>. Each member is either a CIDR network
-///     (<see cref="DnsClientGroupNetworkEntity.Cidr" />) or a DNS-over-HTTPS ClientID
+///     (<see cref="DnsClientGroupNetworkEntity.Cidr" />) or a DoH, DoT or DoQ ClientID
 ///     (<see cref="DnsClientGroupNetworkEntity.ClientId" />), never both. Reads need
 ///     <c>clientgroups:read</c> and changes need <c>clientgroups:write</c>, as for
 ///     <see cref="ClientGroupsController" />. There is no PATCH: a member has one meaningful

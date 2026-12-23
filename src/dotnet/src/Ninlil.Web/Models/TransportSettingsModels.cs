@@ -81,6 +81,12 @@ public record PlainTransportSettingsDetail(
 /// </param>
 /// <param name="IdleTimeout">How long a TLS connection may stay idle before the server closes it. A change needs a listener restart.</param>
 /// <param name="MaxConcurrentConnections">How many TLS connections the server accepts at once. A change needs a listener restart.</param>
+/// <param name="ClientIdBaseName">
+///     The DNS suffix for ClientID matching in the TLS server name. For example, with
+///     <c>dns.example</c>, a client can supply <c>laptop.dns.example</c> to select the
+///     <c>laptop</c> label. The server does not authenticate this claim. An empty string
+///     disables matching. Changes apply to new connections after configuration reload.
+/// </param>
 /// <param name="Certificate">The transport's server certificate configuration. A change needs a listener restart.</param>
 public record DnsOverTlsSettingsDetail(
     bool Enable,
@@ -88,6 +94,7 @@ public record DnsOverTlsSettingsDetail(
     List<string> ListenAddresses,
     TimeSpan IdleTimeout,
     int MaxConcurrentConnections,
+    string ClientIdBaseName,
     TlsCertificateSettingsDetail Certificate
 );
 
@@ -141,6 +148,12 @@ public record DnsOverHttpsSettingsDetail(bool Enable, string Path, int MaxMessag
 ///     with the DNS-over-QUIC error code <c>DOQ_EXCESSIVE_LOAD</c>. Must be at least 1. A change
 ///     needs a listener restart.
 /// </param>
+/// <param name="ClientIdBaseName">
+///     The DNS suffix for ClientID matching in the TLS server name. For example, with
+///     <c>dns.example</c>, a client can supply <c>laptop.dns.example</c> to select the
+///     <c>laptop</c> label. The server does not authenticate this claim. An empty string
+///     disables matching. Changes apply to new connections after configuration reload.
+/// </param>
 /// <param name="Certificate">The transport's server certificate configuration. A change needs a listener restart.</param>
 public record DnsOverQuicSettingsDetail(
     bool Enable,
@@ -149,6 +162,7 @@ public record DnsOverQuicSettingsDetail(
     TimeSpan IdleTimeout,
     int MaxConcurrentBidirectionalStreams,
     int MaxConcurrentConnections,
+    string ClientIdBaseName,
     TlsCertificateSettingsDetail Certificate
 );
 

@@ -14,7 +14,7 @@ public class ClientGroupNetworkWriteRequestExample
 {
     /// <summary>
     ///     This method returns an IPv4 and an IPv6 network, since a group usually has to match
-    ///     clients of both families, and a DNS-over-HTTPS ClientID row, which leaves <c>cidr</c>
+    ///     clients of both families, and a DoH, DoT or DoQ ClientID row, which leaves <c>cidr</c>
     ///     unset. A bare address (192.168.1.7) is accepted as one host.
     /// </summary>
     public IEnumerable<SwaggerExample<ClientGroupNetworkWriteRequest>> GetExamples() =>
@@ -34,10 +34,9 @@ public class ClientGroupNetworkWriteRequestExample
             },
             new()
             {
-                Name = "DNS-over-HTTPS ClientID",
+                Name = "DoH, DoT or DoQ ClientID",
                 Summary =
-                    "Matches a DoH client by its own URL-path ClientID instead of a network -- "
-                    + "leave 'cidr' unset when submitting this shape.",
+                    "Matches a label in the DoH path or the DoT or DoQ TLS server name. Leave 'cidr' unset.",
                 Value = new ClientGroupNetworkWriteRequest(null, "homelab-laptop"),
             },
         ];

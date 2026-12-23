@@ -71,12 +71,13 @@ namespace Ninlil.Web.Controllers;
 ///         and throw a <see cref="System.Net.Sockets.SocketException" />.
 ///     </para>
 ///     <para>
-///         <b>Every other field needs a restart.</b> Ports, certificates and tuning values are
-///         read when a listener starts, so they apply after that listener is restarted (through
-///         <c>/api/services</c>) or the process restarts. A write touching only these fields
-///         returns <see cref="RuntimeSettingsWriteResult.TransportRestartRequiredNote" />; one
-///         touching <c>enable</c> as well returns
-///         <see cref="RuntimeSettingsWriteResult.TransportMixedReloadNote" />.
+///         DNS-over-TLS and DNS-over-QUIC read <c>clientIdBaseName</c> for each new connection.
+///         Existing connections keep their label until they close.
+///     </para>
+///     <para>
+///         A listener reads its port, certificate and tuning values when it starts. Restart
+///         the listener through <c>/api/services</c> or restart the process to apply those
+///         changes. The response note explains when each part of a patch takes effect.
 ///     </para>
 ///     <para>
 ///         <b>Certificates are referenced by path, never uploaded.</b>
@@ -214,11 +215,13 @@ public class TransportSettingsController(
 
     /// <summary>
     ///     This action merges a partial update into <c>DnsServer:Protocol:DnsOverTls</c> as an
-    ///     RFC 7396 merge patch. <c>enable</c> starts or stops the listener at once; every other
-    ///     field needs a listener restart. The response note says which applies. Returns 400 for
-    ///     a field of the wrong JSON type, a port outside 0-65535, a connection or stream limit
-    ///     below 1, an idle timeout outside 1 second to 1 day, a certificate poll interval that is not positive or exceeds the
-    ///     timer limit, or an invalid listen address or TLS protocol name. Requires
+    ///     RFC 7396 merge patch. <c>enable</c> starts or stops the listener at once.
+    ///     <c>clientIdBaseName</c> takes an ASCII hostname, optionally with a final dot.
+    ///     Null or empty disables ClientID matching. Changes apply to new connections after
+    ///     reload. Other fields need a listener restart. Returns 400 for a wrong JSON type,
+    ///     a port outside 0-65535, a connection or stream limit below 1, an idle timeout outside
+    ///     1 second to 1 day, a certificate poll interval outside the positive timer range,
+    ///     or an invalid listen address, ClientID base name or TLS protocol name. Requires
     ///     <c>transportsettings:write</c>.
     /// </summary>
     [HttpPatch("dns-over-tls")]
@@ -304,6 +307,12 @@ public class TransportSettingsController(
             touchedRestartRequiringField = true;
         }
 
+        bool touchedClientIdBaseName = TryAddClientIdBaseName(
+            patch,
+            DnsOverTlsOptions.SectionName,
+            settings
+        );
+
         if (patch.TryGetMergePatchField("certificate", out JsonElement certificate))
             AddCertificateSettings(
                 certificate,
@@ -331,7 +340,9 @@ public class TransportSettingsController(
         }
 
         return Ok(
-            new RuntimeSettingsWriteResult(NoteFor(touchedEnable, touchedRestartRequiringField))
+            new RuntimeSettingsWriteResult(
+                NoteFor(touchedEnable, touchedRestartRequiringField, touchedClientIdBaseName)
+            )
         );
     }
 
@@ -448,11 +459,13 @@ public class TransportSettingsController(
 
     /// <summary>
     ///     This action merges a partial update into <c>DnsServer:Protocol:DnsOverQuic</c> as an
-    ///     RFC 7396 merge patch. <c>enable</c> starts or stops the listener at once; every other
-    ///     field needs a listener restart. Returns 400 for
-    ///     a field of the wrong JSON type, a port outside 0-65535, a connection or stream limit
-    ///     below 1, an idle timeout outside 1 second to 1 day, a certificate poll interval that is not positive or exceeds the
-    ///     timer limit, or an invalid listen address or TLS protocol name. Requires
+    ///     RFC 7396 merge patch. <c>enable</c> starts or stops the listener at once.
+    ///     <c>clientIdBaseName</c> takes an ASCII hostname, optionally with a final dot.
+    ///     Null or empty disables ClientID matching. Changes apply to new connections after
+    ///     reload. Other fields need a listener restart. Returns 400 for a wrong JSON type,
+    ///     a port outside 0-65535, a connection or stream limit below 1, an idle timeout outside
+    ///     1 second to 1 day, a certificate poll interval outside the positive timer range,
+    ///     or an invalid listen address, ClientID base name or TLS protocol name. Requires
     ///     <c>transportsettings:write</c>.
     /// </summary>
     [HttpPatch("dns-over-quic")]
@@ -557,6 +570,12 @@ public class TransportSettingsController(
             touchedRestartRequiringField = true;
         }
 
+        bool touchedClientIdBaseName = TryAddClientIdBaseName(
+            patch,
+            DnsOverQuicOptions.SectionName,
+            settings
+        );
+
         if (patch.TryGetMergePatchField("certificate", out JsonElement certificate))
             AddCertificateSettings(
                 certificate,
@@ -584,7 +603,9 @@ public class TransportSettingsController(
         }
 
         return Ok(
-            new RuntimeSettingsWriteResult(NoteFor(touchedEnable, touchedRestartRequiringField))
+            new RuntimeSettingsWriteResult(
+                NoteFor(touchedEnable, touchedRestartRequiringField, touchedClientIdBaseName)
+            )
         );
     }
 
@@ -949,13 +970,31 @@ public class TransportSettingsController(
     ///     This method picks the <see cref="RuntimeSettingsWriteResult" /> note for a transport
     ///     write from which kinds of field it touched (see the class summary).
     /// </summary>
-    private static string NoteFor(bool touchedEnable, bool touchedRestartRequiringField) =>
-        (touchedEnable, touchedRestartRequiringField) switch
+    private static string NoteFor(
+        bool touchedEnable,
+        bool touchedRestartRequiringField,
+        bool touchedClientIdBaseName = false
+    )
+    {
+        if (touchedClientIdBaseName)
+        {
+            string note =
+                "Written to the configuration file. After reload, new connections use the updated "
+                + "'clientIdBaseName'. Existing connections keep their ClientID.";
+            if (touchedEnable)
+                note += " The enabled state applies immediately.";
+            if (touchedRestartRequiringField)
+                note += " Restart the listener to apply the other changes.";
+            return note;
+        }
+
+        return (touchedEnable, touchedRestartRequiringField) switch
         {
             (true, true) => RuntimeSettingsWriteResult.TransportMixedReloadNote,
             (true, false) => RuntimeSettingsWriteResult.TransportEnableToggledNote,
             _ => RuntimeSettingsWriteResult.TransportRestartRequiredNote,
         };
+    }
 
     /// <summary>
     ///     This method picks the note for a DNS-over-HTTPS write. <c>path</c> and
@@ -1026,6 +1065,35 @@ public class TransportSettingsController(
     /// </summary>
     private static List<string> ToListenAddressList(string configured) =>
         [.. ListenAddressList.Split(configured)];
+
+    /// <summary>
+    ///     Accept the same suffixes as the TLS handshake. Store an explicit empty string for null
+    ///     so a lower-priority configuration source cannot re-enable ClientID matching.
+    /// </summary>
+    private static bool TryAddClientIdBaseName(
+        JsonElement patch,
+        string sectionName,
+        List<PresetConfigurationSetting> settings
+    )
+    {
+        if (!patch.TryGetMergePatchString("clientIdBaseName", out string value, allowNull: true))
+            return false;
+
+        string baseName = value?.Trim() ?? string.Empty;
+        if (!TlsClientId.IsValidBaseName(baseName))
+            throw new ValidationException(
+                "'clientIdBaseName' must be an ASCII hostname without wildcards, or empty to disable matching."
+            );
+
+        settings.Add(
+            new PresetConfigurationSetting(
+                sectionName,
+                nameof(DnsOverTlsOptions.ClientIdBaseName),
+                baseName
+            )
+        );
+        return true;
+    }
 
     /// <summary>
     ///     This method adds a setting under <paramref name="certificateSectionPath" /> for each
@@ -1236,6 +1304,7 @@ public class TransportSettingsController(
             ToListenAddressList(options.ListenAddresses),
             options.IdleTimeout,
             options.MaxConcurrentConnections,
+            options.ClientIdBaseName?.Trim() ?? string.Empty,
             ToCertificateDetail(options.Certificate)
         );
 
@@ -1254,6 +1323,7 @@ public class TransportSettingsController(
             options.IdleTimeout,
             options.MaxConcurrentBidirectionalStreams,
             options.MaxConcurrentConnections,
+            options.ClientIdBaseName?.Trim() ?? string.Empty,
             ToCertificateDetail(options.Certificate)
         );
 

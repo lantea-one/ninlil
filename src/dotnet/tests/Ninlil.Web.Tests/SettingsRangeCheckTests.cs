@@ -740,6 +740,12 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
     [InlineData(DnsOverTls, "{\"idleTimeout\":\"00:00:00\"}", "idleTimeout")]
     [InlineData(DnsOverTls, "{\"idleTimeout\":\"1.00:00:01\"}", "idleTimeout")]
     [InlineData(DnsOverTls, "{\"maxConcurrentConnections\":0}", "maxConcurrentConnections")]
+    [InlineData(DnsOverTls, "{\"clientIdBaseName\":42}", "clientIdBaseName")]
+    [InlineData(
+        DnsOverTls,
+        "{\"port\":8853,\"clientIdBaseName\":\"*.dns.example\"}",
+        "clientIdBaseName"
+    )]
     [InlineData(
         DnsOverTls,
         "{\"certificate\":{\"certificateReloadPollInterval\":\"00:00:00\"}}",
@@ -765,6 +771,12 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         "maxConcurrentBidirectionalStreams"
     )]
     [InlineData(DnsOverQuic, "{\"maxConcurrentConnections\":0}", "maxConcurrentConnections")]
+    [InlineData(DnsOverQuic, "{\"clientIdBaseName\":42}", "clientIdBaseName")]
+    [InlineData(
+        DnsOverQuic,
+        "{\"port\":8853,\"clientIdBaseName\":\"192.0.2.1\"}",
+        "clientIdBaseName"
+    )]
     [InlineData(
         DnsOverQuic,
         "{\"certificate\":{\"certificateReloadPollInterval\":\"-00:05:00\"}}",

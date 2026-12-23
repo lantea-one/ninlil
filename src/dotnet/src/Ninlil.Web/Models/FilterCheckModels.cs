@@ -10,7 +10,7 @@ namespace Ninlil.Web.Models;
 /// </summary>
 /// <param name="Domain">A DNS name of at most 253 characters.</param>
 /// <param name="ClientAddress">An optional source address for network assignments, client identity and schedules.</param>
-/// <param name="ClientId">The optional DNS-over-HTTPS ClientID used for group assignments.</param>
+/// <param name="ClientId">The optional DoH, DoT or DoQ ClientID used for group assignments.</param>
 /// <param name="AllLists">Use every enabled domain list regardless of assignment.</param>
 public sealed record FilterCheckRequest(
     string Domain,
