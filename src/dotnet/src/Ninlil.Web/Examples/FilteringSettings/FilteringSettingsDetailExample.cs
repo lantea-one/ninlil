@@ -12,7 +12,7 @@ namespace Ninlil.Web.Examples.FilteringSettings;
 public class FilteringSettingsDetailExample : IExamplesProvider<FilteringSettingsDetail>
 {
     /// <summary>
-    ///     Shows an active list pause with NXDOMAIN selected for blocked replies.
+    ///     Shows a pause with AAAA type blocking and NXDOMAIN selected for list matches.
     /// </summary>
     public FilteringSettingsDetail GetExamples() =>
         new(
@@ -23,6 +23,7 @@ public class FilteringSettingsDetailExample : IExamplesProvider<FilteringSetting
             SinkholeTimeToLiveSeconds: 60,
             Precedence: DnsFilterListPrecedenceEnum.AllowWins,
             BlockCnameCloaking: true,
+            BlockedQueryTypes: [DnsResourceRecordTypeEnum.Aaaa],
             PausedUntilUtc: FilteringPauseStatusExample.Deadline
         );
 }

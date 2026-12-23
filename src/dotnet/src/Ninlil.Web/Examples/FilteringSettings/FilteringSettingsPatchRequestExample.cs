@@ -13,15 +13,15 @@ namespace Ninlil.Web.Examples.FilteringSettings;
 public class FilteringSettingsPatchRequestExample : IExamplesProvider<JsonElement>
 {
     /// <summary>
-    ///     This method returns the usual first patch: turn filtering on and leave every other field
-    ///     as it is.
+    ///     Enables filtering and selects AAAA queries for NODATA replies.
     /// </summary>
     public JsonElement GetExamples() =>
         JsonDocument
             .Parse(
                 """
                 {
-                  "enable": true
+                  "enable": true,
+                  "blockedQueryTypes": ["AAAA"]
                 }
                 """
             )
