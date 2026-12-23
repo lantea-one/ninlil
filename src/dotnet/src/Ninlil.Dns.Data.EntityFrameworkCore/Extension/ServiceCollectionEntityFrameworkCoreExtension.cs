@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -39,6 +40,21 @@ public static class ServiceCollectionEntityFrameworkCoreExtension
     public static IServiceCollection AddNinlilDnsEntityFrameworkCore(
         this IServiceCollection instance,
         IConfiguration configuration
+    ) =>
+        instance.AddNinlilDnsEntityFrameworkCore(
+            configuration,
+            Path.Combine(AppContext.BaseDirectory, "data")
+        );
+
+    /// <summary>Registers relational storage using the host's data directory for default SQLite storage.</summary>
+    /// <param name="instance">The services to configure.</param>
+    /// <param name="configuration">The application configuration to read storage settings from.</param>
+    /// <param name="dataDirectory">The directory for a generated SQLite database.</param>
+    /// <returns>The same service collection.</returns>
+    public static IServiceCollection AddNinlilDnsEntityFrameworkCore(
+        this IServiceCollection instance,
+        IConfiguration configuration,
+        string dataDirectory
     )
     {
         // A missing section means the defaults: SQLite with no connection string.
@@ -46,20 +62,19 @@ public static class ServiceCollectionEntityFrameworkCoreExtension
             configuration.GetSection(StorageOptions.SectionName).Get<StorageOptions>()
             ?? new StorageOptions();
 
-        // SQLite without a connection string gets a generated database file in a "data"
-        // directory next to the application, so a fresh installation works without
-        // configuration.
+        // A directory name may contain a semicolon or quote. Keep the whole path inside
+        // the Data Source value without changing any explicit connection string.
         if (
             options.Engine == StorageEngineEnum.Sqlite
             && string.IsNullOrWhiteSpace(options.ConnectionString)
         )
         {
-            string dataDirectory = Path.Combine(AppContext.BaseDirectory, "data");
-
             Directory.CreateDirectory(dataDirectory);
 
-            options.ConnectionString =
-                $"Data Source={Path.Combine(dataDirectory, "ninlil-dns.sqlite3")}";
+            options.ConnectionString = new SqliteConnectionStringBuilder
+            {
+                DataSource = Path.Combine(dataDirectory, "ninlil-dns.sqlite3"),
+            }.ToString();
         }
 
         // Registered so other code (a health check, for example) can see the engine and

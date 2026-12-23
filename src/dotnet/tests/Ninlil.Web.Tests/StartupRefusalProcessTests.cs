@@ -37,6 +37,20 @@ public sealed class StartupRefusalProcessTests : IDisposable
         TemporaryFiles.DeleteDirectory(_directory);
     }
 
+    /// <summary>A relative state location could select a different identity after a service restart.</summary>
+    [Fact]
+    public async Task Startup_WithARelativeDataDirectory_RefusesBeforeTouchingStorage()
+    {
+        string databasePath = Path.Combine(_directory, "unused.sqlite3");
+        (int exitCode, string text) = await RunUntilExitAsync(
+            databasePath,
+            new Dictionary<string, string> { ["NINLIL_DATA_DIRECTORY"] = "relative-data" }
+        );
+        Assert.Equal(78, exitCode);
+        Assert.Contains("NINLIL_DATA_DIRECTORY", text);
+        Assert.False(File.Exists(databasePath));
+    }
+
     /// <summary>
     ///     A SQLite database whose history holds a migration from a newer version stops the
     ///     process with exit code 78 and a message naming the unknown migration.

@@ -14,9 +14,8 @@ nothing here.
    does instead when the setting is unset.
 3. **Check for a startup rule.** A few defaults are changed or filled in while Ninlil starts. Those
    rows say so (for example the Identity password rules, the cluster node id and the JWT signing key).
-4. **Locate a `data/` path.** A path shown as `data/...` is inside the `data` folder next to the
-   Ninlil program files (the application's base directory), not inside the current working
-   directory.
+4. **Locate a `data/` path.** Paths shown as `data/...` use `NINLIL_DATA_DIRECTORY` when set.
+   The default is the `data` folder next to the Ninlil program files.
 5. **Set the variable.** Put it in the environment of the Ninlil process. An environment variable
    overrides `appsettings.json`, and a command-line argument overrides an environment variable.
    Every setting in the tables outside "Framework-level variables" also has a matching key in
@@ -61,10 +60,10 @@ mapping, not from hand arithmetic.
 
 <!-- EnvironmentVariableDocumentationTests matches the "Total:" sentence with a regular expression
 (TotalsPattern). Keep its wording and change only the numbers. -->
-Total: **358 individual settings** across 65 bound configuration classes, plus **3 standalone**
-variables read directly by configuration key (the two bootstrap administrator credentials and
-`NINLIL_ALLOWED_HOSTS`), plus **7 framework-level** variables that redirect onto .NET's unprefixed
-equivalents, giving **368 environment variables in total**. The `NINLIL_DOTNET_*` runtime settings
+Total: **358 individual settings** across 65 bound configuration classes, plus **4 standalone**
+variables read directly by configuration key (the two bootstrap administrator credentials,
+`NINLIL_DATA_DIRECTORY` and `NINLIL_ALLOWED_HOSTS`), plus **7 framework-level** variables that redirect onto .NET's unprefixed
+equivalents, giving **369 environment variables in total**. The `NINLIL_DOTNET_*` runtime settings
 in the [.NET runtime settings](#net-runtime-settings) section are recognized names, not part of that
 total.
 
@@ -706,4 +705,5 @@ ASP.NET Core's `AllowedHosts` setting, also read directly by key.
 
 | Variable | Controls | Default |
 |---|---|---|
+| `NINLIL_DATA_DIRECTORY` | Absolute path to a private directory for generated state. On Linux and macOS use mode 0700. Explicit file paths and storage connection strings take precedence. Restart to change it. | `data` next to the executable |
 | `NINLIL_ALLOWED_HOSTS` | A semicolon-separated list of Host header values the web listener answers (for example `dns.example.com;192.168.1.10`; `*.example.com` matches subdomains). Any other Host gets `400`. Unset accepts every Host, because an install is usually reached by an address or name the server cannot know in advance; nothing the server builds (such as password-reset links, see `NINLIL_EMAIL_PUBLIC_BASE_URL`) trusts the Host header. | `*` |

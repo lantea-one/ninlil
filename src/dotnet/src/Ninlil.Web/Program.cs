@@ -230,20 +230,33 @@ RuntimeConfigurationFileSource.AddIfMissing(
     ninlilSourceInsertIndex
 );
 
-// Everything the host generates and keeps (an auto-generated SQLite database, the Data
-// Protection key ring, the JWT signing key, the cluster node id) lives in one "data" directory
-// next to the application.
-string dataDirectory = Path.Combine(AppContext.BaseDirectory, "data");
-Directory.CreateDirectory(dataDirectory);
-
-// The directory is restricted to the process owner, as the self-signed TLS certificate and
-// DNSCrypt provider keys are, because the Data Protection key ring is not encrypted at rest on
-// Linux when no DataProtection certificate is configured.
-if (!OperatingSystem.IsWindows())
-    File.SetUnixFileMode(
-        dataDirectory,
-        UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
+// Resolve state-file defaults before binding options or generating any keys.
+string dataDirectory;
+try
+{
+    dataDirectory = HostDataDirectory.Initialize(builder.Configuration);
+}
+catch (Exception exception)
+    when (exception
+            is IOException
+                or UnauthorizedAccessException
+                or ArgumentException
+                or NotSupportedException
+                or DatabaseStartupRefusedException
+    )
+{
+    StartupRefusalReporter.Report(
+        null,
+        "Ninlil.Web.DataDirectory",
+        exception as DatabaseStartupRefusedException
+            ?? new DatabaseStartupRefusedException(
+                "Cannot prepare the Ninlil data directory. Check NINLIL_DATA_DIRECTORY and the service account's permissions.",
+                exception
+            )
     );
+    Environment.ExitCode = DatabaseStartupRefusedException.ExitCode;
+    return;
+}
 
 // How the key ring is encrypted at rest: with the DataProtection certificate when one is set, with
 // DPAPI on Windows otherwise, and not at all elsewhere. A setting that cannot work (a missing file,
@@ -458,7 +471,7 @@ try
     if (storageOptions.Engine == StorageEngineEnum.MongoDb)
         builder.Services.AddNinlilDnsMongoDb(builder.Configuration);
     else
-        builder.Services.AddNinlilDnsEntityFrameworkCore(builder.Configuration);
+        builder.Services.AddNinlilDnsEntityFrameworkCore(builder.Configuration, dataDirectory);
 }
 catch (DatabaseStartupRefusedException refusal)
 {
