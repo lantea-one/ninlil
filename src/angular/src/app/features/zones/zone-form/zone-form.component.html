@@ -254,7 +254,7 @@
           </section>
         }
 
-        @if (showOriginationSections()) {
+        @if (showOriginationSections() || showTransferredDnssec()) {
           <section class="form-section">
             <button
               type="button"
@@ -270,7 +270,9 @@
                 class="form-section-chevron"
                 [class.collapsed]="!isSectionOpen('dnssec')"
               ></svg>
-              <h3>DNSSEC signing</h3>
+              <h3>
+                {{ showTransferredDnssec() ? 'Transferred DNSSEC records' : 'DNSSEC signing' }}
+              </h3>
             </button>
             @if (isSectionOpen('dnssec')) {
               <div class="form-section-body" id="section-dnssec-body">
@@ -279,17 +281,34 @@
                     cFormCheckInput
                     type="checkbox"
                     id="zone-dnssec-signed"
+                    aria-describedby="zone-dnssec-hint"
                     formControlName="isDnssecSigned"
                   />
-                  <label cFormCheckLabel for="zone-dnssec-signed">Sign this zone with DNSSEC</label>
+                  <label cFormCheckLabel for="zone-dnssec-signed">
+                    {{
+                      showTransferredDnssec()
+                        ? 'Serve transferred DNSSEC records'
+                        : 'Sign this zone with DNSSEC'
+                    }}
+                  </label>
                 </c-form-check>
-                <p class="hint">
-                  Checking this alone doesn't sign anything -- Ninlil never generates keys on its
-                  own. After saving, open this zone's DNSSEC Keys page and generate at least one Key
-                  Signing Key and Zone Signing Key; until an active key exists, this zone keeps
-                  answering without RRSIGs even with signing enabled here.
-                </p>
-                @if (form.controls.isDnssecSigned.value) {
+                @if (showTransferredDnssec()) {
+                  <p class="hint" id="zone-dnssec-hint">
+                    Serve the DNSSEC records supplied by the primary. The secondary does not need
+                    private keys.
+                    @if (showCloudSection()) {
+                      Cloud connectors do not import DNSSEC records, so this setting alone cannot
+                      provide signed answers.
+                    }
+                  </p>
+                } @else {
+                  <p class="hint" id="zone-dnssec-hint">
+                    After saving, open this zone's DNSSEC Keys page and generate a Key Signing Key
+                    and a Zone Signing Key. Until an active key exists, Ninlil answers without
+                    RRSIGs.
+                  </p>
+                }
+                @if (showOriginationSections() && form.controls.isDnssecSigned.value) {
                   <section class="field-row">
                     <div class="field">
                       <label cLabel for="zone-dnssec-algorithm">Algorithm</label>
@@ -361,7 +380,9 @@
               </div>
             }
           </section>
+        }
 
+        @if (showOriginationSections()) {
           <section class="form-section">
             <button
               type="button"

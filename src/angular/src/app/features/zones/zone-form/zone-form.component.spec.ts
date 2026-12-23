@@ -395,6 +395,132 @@ describe('ZoneFormComponent', () => {
     });
   });
 
+  for (const type of [
+    ZoneTypeEnum.Secondary,
+    ZoneTypeEnum.SecondaryCatalog,
+    ZoneTypeEnum.CloudSecondary,
+  ]) {
+    it(`creates a signed ${type} without local signing settings`, async () => {
+      const fixture = await createComponent(null);
+      zonesApiSpy.apiZonesPost.mockReturnValue(of({ id: 'new-zone' }));
+      const component = fixture.componentInstance;
+      const element: HTMLElement = fixture.nativeElement;
+      component.form.patchValue({
+        name: 'signed.example',
+        type,
+        primaryServerAddressesText: '192.0.2.1',
+      });
+      fixture.detectChanges();
+
+      const checkbox = element.querySelector<HTMLInputElement>('#zone-dnssec-signed');
+      expect(checkbox?.checked).toBe(false);
+      checkbox?.click();
+      fixture.detectChanges();
+      const section = element.querySelector('#section-dnssec-body');
+      expect(section?.textContent).toContain('Serve transferred DNSSEC records');
+      expect(section?.textContent).not.toContain('DNSSEC Keys');
+      expect(section?.querySelectorAll('input, select').length).toBe(1);
+      if (type === ZoneTypeEnum.CloudSecondary) {
+        expect(section?.textContent).toContain('Cloud connectors do not import DNSSEC records');
+      }
+      await component.save();
+      const request = zonesApiSpy.apiZonesPost.mock.lastCall?.[0].body;
+      expect(request).toEqual(expect.objectContaining({ type, isDnssecSigned: true }));
+      for (const field of [
+        'dnssecAlgorithm',
+        'denialOfExistenceMode',
+        'nsec3Iterations',
+        'nsec3SaltHex',
+      ]) {
+        expect(request).not.toHaveProperty(field);
+      }
+    });
+  }
+
+  it('loads the signed flag for an existing secondary and can clear it on save', async () => {
+    const fixture = await createComponent('zone-1', () => {
+      zonesApiSpy.apiZonesIdGet.mockReturnValue(
+        of({
+          id: 'zone-1',
+          name: 'signed.example',
+          type: ZoneTypeEnum.Secondary,
+          isDnssecSigned: true,
+          primaryServerAddresses: ['192.0.2.1'],
+        }),
+      );
+      zonesApiSpy.apiZonesIdPut.mockReturnValue(of(undefined));
+    });
+    const element: HTMLElement = fixture.nativeElement;
+    const checkbox = element.querySelector<HTMLInputElement>('#zone-dnssec-signed');
+    expect(checkbox?.checked).toBe(true);
+    checkbox?.click();
+    await fixture.componentInstance.save();
+    expect(zonesApiSpy.apiZonesIdPut).toHaveBeenCalledWith({
+      id: 'zone-1',
+      body: expect.objectContaining({ isDnssecSigned: false }),
+    });
+  });
+
+  it('preserves primary signing controls across type changes without validating hidden NSEC3 settings', async () => {
+    const fixture = await createComponent(null);
+    zonesApiSpy.apiZonesPost.mockReturnValue(of({ id: 'new-zone' }));
+    const component = fixture.componentInstance;
+    const element: HTMLElement = fixture.nativeElement;
+    component.form.patchValue({
+      name: 'signed.example',
+      isDnssecSigned: true,
+      nsec3Iterations: 151,
+    });
+    fixture.detectChanges();
+    expect(element.querySelector('#zone-dnssec-algorithm')).not.toBeNull();
+    expect(component.form.invalid).toBe(true);
+    component.form.controls.type.setValue(ZoneTypeEnum.Secondary);
+    fixture.detectChanges();
+    expect(component.form.valid).toBe(true);
+    expect(element.querySelector('#zone-dnssec-algorithm')).toBeNull();
+    component.form.controls.type.setValue(ZoneTypeEnum.Primary);
+    fixture.detectChanges();
+    expect(component.form.invalid).toBe(true);
+    expect(element.querySelector('#section-dnssec-body')?.textContent).toContain(
+      'Sign this zone with DNSSEC',
+    );
+    component.form.controls.nsec3Iterations.setValue(3);
+    await component.save();
+    expect(zonesApiSpy.apiZonesPost.mock.lastCall?.[0].body).toEqual(
+      expect.objectContaining({
+        isDnssecSigned: true,
+        dnssecAlgorithm: DnssecAlgorithmEnum.Ecdsap256Sha256,
+        nsec3Iterations: 3,
+      }),
+    );
+  });
+
+  it('does not carry a signed flag into a stub, catalog or forwarder', async () => {
+    const fixture = await createComponent(null);
+    const component = fixture.componentInstance;
+    const element: HTMLElement = fixture.nativeElement;
+    zonesApiSpy.apiZonesPost.mockReturnValue(of({ id: 'new-zone' }));
+    component.form.patchValue({
+      name: 'signed.example',
+      type: ZoneTypeEnum.Secondary,
+      isDnssecSigned: true,
+    });
+    for (const type of [
+      ZoneTypeEnum.Stub,
+      ZoneTypeEnum.Catalog,
+      ZoneTypeEnum.Forwarder,
+      ZoneTypeEnum.SecondaryForwarder,
+    ]) {
+      component.form.controls.type.setValue(type);
+      fixture.detectChanges();
+      expect(element.querySelector('#zone-dnssec-signed')).toBeNull();
+      await component.save();
+      expect(zonesApiSpy.apiZonesPost.mock.lastCall?.[0].body).toEqual(
+        expect.objectContaining({ type, isDnssecSigned: false }),
+      );
+    }
+  });
+
   it('forwarder zone: the validate-DNSSEC switch is shown, off by default, and submitted', async () => {
     const fixture = await createComponent(null, () => {
       zonesApiSpy.apiZonesPost.mockReturnValue(of({ id: 'new-zone' }));

@@ -189,8 +189,11 @@ That is safe only on the machine that runs Ninlil; see [Self-signed certificate]
   with its self-signed certificate fails that check unless you set
   `NINLIL_DNS_SERVER_AUTHORITATIVE_ZONE_TRANSFER_CLIENT_VALIDATE_SERVER_CERTIFICATE=false`. With
   the check off, only TSIG protects the content.
-- A secondary of a signed zone serves the DNSSEC records it received only after you mark the secondary
-  zone itself as signed. The console does not show that switch for a secondary zone, so use the API:
+- To serve signatures from the primary, edit the secondary in **Zones**, open **Transferred DNSSEC
+  records**, select **Serve transferred DNSSEC records** and press **Save**. Keep the private keys
+  on the primary. The switch applies to `Secondary`, `SecondaryCatalog` and `CloudSecondary` zones.
+  Cloud connectors do not import DNSSEC records, so enabling the switch alone cannot provide
+  signed answers for a cloud secondary. You can also set the flag through the API.
 
     ```bash
     curl -k -X PATCH https://127.0.0.1:18444/api/zones/<secondary-zone-id> -H 'Authorization: Bearer <secondary-token>' -H 'Content-Type: application/json' -d '{"isDnssecSigned":true}'
