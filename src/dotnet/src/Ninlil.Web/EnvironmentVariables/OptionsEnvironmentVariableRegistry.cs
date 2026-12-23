@@ -41,6 +41,7 @@ using Ninlil.Dns.Server.Events.RabbitMq;
 using Ninlil.Dns.Server.Filtering;
 using Ninlil.Dns.Server.Forwarding;
 using Ninlil.Dns.Server.HostsFiles;
+using Ninlil.Dns.Server.Nftables;
 using Ninlil.Dns.Server.Notifications;
 using Ninlil.Dns.Server.QueryLog;
 using Ninlil.Dns.Server.RateLimiting;
@@ -136,6 +137,7 @@ public static class OptionsEnvironmentVariableRegistry
         new(typeof(DnsFilterOptions)),
         new(typeof(ForwardingOptions)),
         new(typeof(HostsFilesOptions)),
+        new(typeof(NftablesOptions)),
         new(typeof(DnsRewriteOptions)),
         new(typeof(DnsRateLimitOptions)),
         new(typeof(QueryLoggingOptions)),

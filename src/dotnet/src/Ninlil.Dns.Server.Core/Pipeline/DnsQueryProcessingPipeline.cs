@@ -71,7 +71,7 @@ namespace Ninlil.Dns.Server.Core.Pipeline;
 ///             (<see cref="IDnsFilterEngine.EvaluateResponseAsync" />) on any answer that was not
 ///             already a denial, including rewrite answers.</item>
 ///             <item>Giving a reply that has no OPT record one when the request had one (RFC 6891
-///             §6.1.1), attaching a fresh server cookie, publishing
+///             §6.1.1), attaching a fresh server cookie, recording the answer for
 ///             <see cref="DnsQueryAnsweredEvent" />, truncating an oversized datagram reply
 ///             (<see cref="DnsInboundMessage.IsDatagram" />) with room left for the TSIG record,
 ///             signing the reply (the last change to it, because any later one would break the
@@ -131,14 +131,16 @@ namespace Ninlil.Dns.Server.Core.Pipeline;
 ///     per-client activity are built on. It is published here, once per answered query, with
 ///     the response actually sent, because the response check can still replace the
 ///     dispatcher's answer; <see cref="Resolution.DnsQueryDispatcher" /> does not publish it.
-///     Dropped queries (rate limit, client denial, malformed) publish nothing.
-///     <see langword="null" /> publishes nothing.
+///     The count and text describe the answer before truncation. Local addresses are included
+///     only when the complete reply fits the transport. Queries dropped before resolution
+///     (rate limit, client denial, malformed) publish nothing. <see langword="null" /> disables publication.
 /// </param>
 /// <param name="transactionSignatureService">
 ///     The TSIG service. <c>AddNinlilDnsServerTsig</c> registers it; <see langword="null" />
 ///     (a test building the pipeline directly) ignores TSIG records, and replies go out unsigned.
 /// </param>
 /// <param name="answerSummaryPolicy">Requests answer text only while a subscriber needs it.</param>
+/// <param name="answerAddressPolicy">Selects question names for local address capture.</param>
 public sealed class DnsQueryProcessingPipeline(
     IDnsQueryDispatcher dispatcher,
     IOptionsMonitor<DnsQueryProcessingPipelineOptions> options,
@@ -150,7 +152,8 @@ public sealed class DnsQueryProcessingPipeline(
     IDnsClientScheduleEngine scheduleEngine = null,
     IDnsServerEventPublisher eventPublisher = null,
     IDnsTransactionSignatureService transactionSignatureService = null,
-    IDnsAnswerSummaryPolicy answerSummaryPolicy = null
+    IDnsAnswerSummaryPolicy answerSummaryPolicy = null,
+    IDnsAnswerAddressPolicy answerAddressPolicy = null
 ) : IHostedService, IAsyncDisposable
 {
     /// <summary>
@@ -958,10 +961,12 @@ public sealed class DnsQueryProcessingPipeline(
                 _ => null,
             };
 
-        // Published once, after every check that could replace the response (see the
-        // eventPublisher parameter). The answer count is taken before UDP truncation.
-        eventPublisher?.Publish(
-            new DnsQueryAnsweredEvent(
+        // Keep the original count, summary and timing even if the transport truncates the
+        // reply. Only a local request for addresses needs to wait for the final wire size.
+        DnsQueryAnsweredEvent pendingAddressEvent = null;
+        if (eventPublisher is not null)
+        {
+            DnsQueryAnsweredEvent answered = new(
                 DateTimeOffset.UtcNow,
                 message.Protocol,
                 message.RemoteAddress,
@@ -984,8 +989,12 @@ public sealed class DnsQueryProcessingPipeline(
                 answerSummaryPolicy?.Enabled == true
                     ? DnsAnswerSummary.Format(response.Answers)
                     : null
-            )
-        );
+            );
+            if (DnsAnswerAddresses.Requested(answerAddressPolicy, request, answered))
+                pendingAddressEvent = answered;
+            else
+                eventPublisher.Publish(answered);
+        }
 
         byte[] responseBytes = DnsMessageWriter.Write(response);
 
@@ -1067,9 +1076,19 @@ public sealed class DnsQueryProcessingPipeline(
                 message.RemoteAddress,
                 maxResponseOctets
             );
+            if (pendingAddressEvent is not null)
+                eventPublisher.Publish(pendingAddressEvent);
             Drop(message, state, DnsQueryDropReasonEnum.ResponseTooLarge);
             return;
         }
+
+        if (pendingAddressEvent is not null)
+            eventPublisher.Publish(
+                pendingAddressEvent with
+                {
+                    LocalAnswerAddresses = DnsAnswerAddresses.Capture(request, response),
+                }
+            );
 
         if (
             context.AbandonNegotiation is not null

@@ -243,6 +243,15 @@
   </ItemGroup>
   <!-- EndConditionalPackageProject:Ninlil.Dns.Server.HostsFiles -->
 
+  <!-- ConditionalPackageProject:Ninlil.Dns.Server.Nftables -->
+  <ItemGroup Condition="'$(USE_LOCAL_INCLUDES)' != 'false' And Exists('..\Ninlil.Dns.Server.Nftables\Ninlil.Dns.Server.Nftables.csproj')">
+    <ProjectReference Include="..\Ninlil.Dns.Server.Nftables\Ninlil.Dns.Server.Nftables.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(USE_LOCAL_INCLUDES)' == 'false' Or !Exists('..\Ninlil.Dns.Server.Nftables\Ninlil.Dns.Server.Nftables.csproj')">
+    <PackageReference Include="Ninlil.Dns.Server.Nftables" Version="*" />
+  </ItemGroup>
+  <!-- EndConditionalPackageProject:Ninlil.Dns.Server.Nftables -->
+
   <!-- ConditionalPackageProject:Ninlil.Dns.Server.Rewrites -->
   <ItemGroup Condition="'$(USE_LOCAL_INCLUDES)' != 'false' And Exists('..\Ninlil.Dns.Server.Rewrites\Ninlil.Dns.Server.Rewrites.csproj')">
     <ProjectReference Include="..\Ninlil.Dns.Server.Rewrites\Ninlil.Dns.Server.Rewrites.csproj" />
