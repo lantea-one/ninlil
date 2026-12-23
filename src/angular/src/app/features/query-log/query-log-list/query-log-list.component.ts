@@ -159,6 +159,7 @@ export class QueryLogListComponent {
   /** Describes which policy acted even if no block list matched. */
   private readonly blockKindLabels: Record<DnsBlockKindEnum, string> = {
     DomainList: 'Domain list',
+    QueryType: 'Query type',
     CnameTarget: 'CNAME target',
     ResponseAddress: 'Response address',
     ClientSource: 'Client source address',

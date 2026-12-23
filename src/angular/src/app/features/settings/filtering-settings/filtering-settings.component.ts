@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
@@ -18,10 +18,11 @@ import {
   FormTextDirective,
   SpinnerComponent,
 } from '@coreui/angular';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, merge } from 'rxjs';
 import {
   DnsFilterBlockResponseModeEnum,
   DnsFilterListPrecedenceEnum,
+  DnsResourceRecordTypeEnum,
   FilteringSettingsService,
 } from '../../../api-client';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
@@ -33,8 +34,8 @@ import { FilteringPauseComponent } from '../../../shared/filtering-pause/filteri
  * This component is the "Filtering" settings page (`/settings/filtering`). It edits
  * `DnsFilterOptions` through `GET` and `PATCH /api/filtering-settings` (`filteringsettings:read`,
  * `filteringsettings:write`): whether the filter engine is used, how a blocked name is answered,
- * allow/block precedence and CNAME-cloaking blocking. The lists and entries themselves are on the
- * Filter Lists page.
+ * blocked query types, allow/block precedence and CNAME-cloaking blocking. The Filter Lists
+ * page manages the lists and their entries.
  *
  * <p>Every field is hot-reloaded: `DnsFilterEngine` is always in the query pipeline and reads these
  * options on each check, whatever `Enable` was at startup.
@@ -68,6 +69,27 @@ export class FilteringSettingsComponent implements OnInit {
   private readonly filteringApi = inject(FilteringSettingsService);
   private readonly notification = inject(NotificationService);
   private readonly formBuilder = inject(NonNullableFormBuilder);
+
+  private readonly typePicker = viewChild<ElementRef<HTMLSelectElement>>('typePicker');
+  private savedTypes: DnsResourceRecordTypeEnum[] | null = null;
+
+  /** Transfer, transaction and EDNS records cannot be blocked as ordinary query types. */
+  readonly queryTypes = Object.values(DnsResourceRecordTypeEnum)
+    .filter(
+      (type) =>
+        ![
+          DnsResourceRecordTypeEnum.Opt,
+          DnsResourceRecordTypeEnum.Tkey,
+          DnsResourceRecordTypeEnum.Tsig,
+          DnsResourceRecordTypeEnum.Axfr,
+          DnsResourceRecordTypeEnum.Ixfr,
+        ].includes(type),
+    )
+    .sort();
+
+  /** Selecting a candidate leaves the draft unchanged until the operator chooses Add. */
+  readonly pendingType = this.formBuilder.control<DnsResourceRecordTypeEnum | ''>('');
+  readonly blockedTypes = this.formBuilder.control<DnsResourceRecordTypeEnum[]>([]);
 
   /** The server modes and the DNS answers an operator can expect from each. */
   readonly blockResponseModeOptions = [
@@ -105,6 +127,7 @@ export class FilteringSettingsComponent implements OnInit {
 
   readonly form = this.formBuilder.group({
     enable: [false],
+    blockedQueryTypes: this.blockedTypes,
     blockResponseMode: [DnsFilterBlockResponseModeEnum.NxDomain as DnsFilterBlockResponseModeEnum],
     // A loose shape check, as in the A and AAAA record forms; the backend parses the address and
     // rejects one of the wrong family.
@@ -125,13 +148,19 @@ export class FilteringSettingsComponent implements OnInit {
   });
 
   constructor() {
-    // REFUSED carries no cache TTL. Disable the control so a draft TTL cannot prevent saving.
-    this.form.controls.blockResponseMode.valueChanges
+    // REFUSED has no cache TTL, but query type blocks still return cacheable NODATA.
+    const { blockResponseMode, sinkholeTimeToLiveSeconds: ttl } = this.form.controls;
+    merge(blockResponseMode.valueChanges, this.blockedTypes.valueChanges)
       .pipe(takeUntilDestroyed())
-      .subscribe((mode) => {
-        const ttl = this.form.controls.sinkholeTimeToLiveSeconds;
-        if (mode === DnsFilterBlockResponseModeEnum.Refused) ttl.disable();
-        else ttl.enable();
+      .subscribe(() => {
+        if (
+          blockResponseMode.value === DnsFilterBlockResponseModeEnum.Refused &&
+          !this.blockedTypes.value.length
+        ) {
+          ttl.disable();
+        } else {
+          ttl.enable();
+        }
       });
   }
 
@@ -148,19 +177,47 @@ export class FilteringSettingsComponent implements OnInit {
     void this.loadSettings();
   }
 
+  /** A failed load must never submit the default policy over the server's settings. */
+  get canSave(): boolean {
+    return (
+      this.savedTypes !== null && !this.pendingType.value && this.form.valid && !this.submitting()
+    );
+  }
+
+  /** Add one eligible type, retaining existing selections and their order. */
+  addType(): void {
+    const type = this.pendingType.value;
+    if (!type || !this.queryTypes.includes(type) || this.blockedTypes.value.includes(type)) return;
+    this.blockedTypes.setValue([...this.blockedTypes.value, type]);
+    this.pendingType.reset();
+    this.typePicker()?.nativeElement.focus();
+  }
+
+  /** Remove a single type, or clear the draft list when no type is supplied. */
+  removeType(type?: DnsResourceRecordTypeEnum): void {
+    if (!type) this.pendingType.reset();
+    this.blockedTypes.setValue(type ? this.blockedTypes.value.filter((item) => item !== type) : []);
+    this.typePicker()?.nativeElement.focus();
+  }
+
   /** Saves the enabled form fields, then shows the server’s hot-reload note. */
   async save(): Promise<void> {
-    if (this.form.invalid || this.submitting()) return;
+    if (!this.canSave) return;
 
     this.submitting.set(true);
     this.errorMessage.set(null);
 
-    const value = this.form.value;
+    const value = { ...this.form.value };
+    const types = this.blockedTypes.value;
+    // Each edit replaces the array. Omit the unedited list so an unrelated save cannot erase
+    // changes made by another operator since this page loaded.
+    if (types === this.savedTypes) delete value.blockedQueryTypes;
 
     try {
       const result = await firstValueFrom(
         this.filteringApi.apiFilteringSettingsPatch({ body: value }),
       );
+      this.savedTypes = types;
       this.notification.success(result.note ?? 'Filtering settings saved.');
     } catch (error) {
       this.errorMessage.set(extractErrorMessage(error, 'Could not save filtering settings.'));
@@ -177,6 +234,7 @@ export class FilteringSettingsComponent implements OnInit {
       const settings = await firstValueFrom(this.filteringApi.apiFilteringSettingsGet());
       this.form.patchValue({
         enable: settings.enable ?? false,
+        blockedQueryTypes: settings.blockedQueryTypes ?? [],
         blockResponseMode: settings.blockResponseMode ?? DnsFilterBlockResponseModeEnum.NxDomain,
         sinkholeAddressV4: settings.sinkholeAddressV4 ?? '0.0.0.0',
         sinkholeAddressV6: settings.sinkholeAddressV6 ?? '::',
@@ -184,6 +242,7 @@ export class FilteringSettingsComponent implements OnInit {
         precedence: settings.precedence ?? DnsFilterListPrecedenceEnum.AllowWins,
         blockCnameCloaking: settings.blockCnameCloaking ?? true,
       });
+      this.savedTypes = this.blockedTypes.value;
     } catch (error) {
       this.errorMessage.set(extractErrorMessage(error, 'Could not load filtering settings.'));
     } finally {

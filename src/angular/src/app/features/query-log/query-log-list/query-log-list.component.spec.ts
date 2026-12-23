@@ -191,6 +191,24 @@ describe('QueryLogListComponent', () => {
     ).not.toBeNull();
   });
 
+  it('identifies a query type block in the expanded policy details', async () => {
+    const fixture = await createComponent(() => {
+      apiSpy.apiQueryLogGet.mockReturnValue(
+        of({
+          items: [
+            { ...SAMPLE_ENTRY, answerSource: 'Blocked', blockKind: 'QueryType', answerCount: 0 },
+          ],
+          totalCount: 1,
+        }),
+      );
+    });
+    const page: HTMLElement = fixture.nativeElement;
+    page.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')!.click();
+    fixture.detectChanges();
+
+    expect(page.querySelector('.query-details dd')?.textContent).toBe('Query type');
+  });
+
   it('shows a blocked badge and reveals the matched list and rule when the row is expanded', async () => {
     const fixture = await createComponent(() => {
       authServiceSpy.hasPermission.mockImplementation(
