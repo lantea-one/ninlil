@@ -61,6 +61,11 @@ describe('ForwardingSettingsComponent', () => {
 
     expect(apiSpy.apiForwardingSettingsGet).toHaveBeenCalled();
     expect(fixture.componentInstance.form.controls.enable.value).toBe(false);
+    expect(fixture.componentInstance.form.getRawValue()).toMatchObject({
+      minimumCacheTimeToLive: '00:00:00',
+      maximumCacheTimeToLive: '00:00:00',
+      persistCache: false,
+    });
     expect(fixture.componentInstance.form.controls.healthCheckInterval.value).toBe('00:00:30');
     expect(fixture.componentInstance.loading()).toBe(false);
   });
@@ -134,6 +139,57 @@ describe('ForwardingSettingsComponent', () => {
       body: expect.objectContaining({ enableCache: true, maxCacheEntries: 5000 }),
     });
   });
+
+  it('loads cache lifetimes and lets the operator turn off local snapshots', async () => {
+    const fixture = await createComponent(() => {
+      apiSpy.apiForwardingSettingsGet.mockReturnValue(
+        of({
+          minimumCacheTimeToLive: '00:00:05',
+          maximumCacheTimeToLive: '1.12:00:00',
+          persistCache: true,
+        }),
+      );
+      apiSpy.apiForwardingSettingsPatch.mockReturnValue(of({ note: 'saved' }));
+    });
+    const page: HTMLElement = fixture.nativeElement;
+    const persist = page.querySelector<HTMLInputElement>('#forwarding-persist-cache')!;
+
+    expect(persist?.checked).toBe(true);
+    expect(page.querySelector<HTMLInputElement>('#cache-minimum-ttl')?.value).toBe('00:00:05');
+    const maximum = page.querySelector<HTMLInputElement>('#cache-maximum-ttl')!;
+    expect(maximum.value).toBe('1.12:00:00');
+
+    persist.click();
+    maximum.value = '00:00:00';
+    maximum.dispatchEvent(new Event('input'));
+    await fixture.componentInstance.save();
+
+    expect(apiSpy.apiForwardingSettingsPatch).toHaveBeenCalledWith({
+      body: expect.objectContaining({
+        persistCache: false,
+        minimumCacheTimeToLive: '00:00:05',
+        maximumCacheTimeToLive: '00:00:00',
+      }),
+    });
+  });
+
+  it.each(['', '-00:00:01', '00:00:00.5', '00:60:00', '24:00:00', '7.00:00:01'])(
+    'rejects the invalid cache lifetime "%s" before saving',
+    async (value) => {
+      const fixture = await createComponent();
+      const page: HTMLElement = fixture.nativeElement;
+      const minimum = page.querySelector<HTMLInputElement>('#cache-minimum-ttl')!;
+
+      expect(minimum?.value).toBe('00:00:00');
+      minimum.value = value;
+      minimum.dispatchEvent(new Event('input', { bubbles: true }));
+      fixture.detectChanges();
+
+      expect(minimum.getAttribute('aria-invalid')).toBe('true');
+      await fixture.componentInstance.save();
+      expect(apiSpy.apiForwardingSettingsPatch).not.toHaveBeenCalled();
+    },
+  );
 
   it('rejects a cache size below one', async () => {
     const fixture = await createComponent();

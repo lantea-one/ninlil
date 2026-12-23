@@ -76,9 +76,7 @@
             id="forwarding-enable-cache"
             formControlName="enableCache"
           />
-          <label cFormCheckLabel for="forwarding-enable-cache"
-            >Cache forwarded answers until their TTL runs out</label
-          >
+          <label cFormCheckLabel for="forwarding-enable-cache">Cache forwarded answers</label>
         </c-form-check>
 
         <div class="field-row">
@@ -93,6 +91,28 @@
             />
           </div>
         </div>
+
+        <app-cache-lifetimes
+          [minimum]="form.controls.minimumCacheTimeToLive"
+          [maximum]="form.controls.maximumCacheTimeToLive"
+        />
+
+        <c-form-check class="mt-3">
+          <input
+            cFormCheckInput
+            type="checkbox"
+            id="forwarding-persist-cache"
+            formControlName="persistCache"
+            aria-describedby="forwarding-persist-help"
+          />
+          <label cFormCheckLabel for="forwarding-persist-cache"
+            >Keep forwarded answers across restarts</label
+          >
+          <div cFormText id="forwarding-persist-help">
+            On orderly shutdown, Ninlil saves a protected snapshot on this server. It restores
+            unexpired answers at startup.
+          </div>
+        </c-form-check>
 
         <div cFormText class="override-note">
           Filtering and rewrites still apply to every client on a cached answer. Expired answers are

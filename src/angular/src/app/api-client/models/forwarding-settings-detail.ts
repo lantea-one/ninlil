@@ -25,7 +25,7 @@ export interface ForwardingSettingsDetail {
   failoverStrategy?: ForwarderFailoverStrategyEnum;
 
   /**
-   * How often each forwarder's health is probed under health-checked round robin. Defaults to 30 seconds.
+   * How often each forwarder's health is probed under health-checked round robin and fastest response. Defaults to 30 seconds.
    */
   healthCheckInterval?: string;
 
@@ -35,7 +35,22 @@ export interface ForwardingSettingsDetail {
   maxCacheEntries?: number;
 
   /**
+   * Optional TTL ceiling for new cache entries. Zero disables it. Both bounds accept whole seconds from zero to seven days.
+   */
+  maximumCacheTimeToLive?: string;
+
+  /**
+   * Optional TTL floor for new cache entries, subject to protocol and signature limits. Zero disables it.
+   */
+  minimumCacheTimeToLive?: string;
+
+  /**
    * How long one forwarder may take to answer before the attempt counts as failed. Defaults to 3 seconds.
    */
   perForwarderTimeout?: string;
+
+  /**
+   * Save fresh forwarded answers in a protected local snapshot on orderly shutdown and restore them at startup. Defaults to false.
+   */
+  persistCache?: boolean;
 }

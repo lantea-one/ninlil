@@ -20,6 +20,11 @@ import {
 import { firstValueFrom } from 'rxjs';
 import { RouterLink } from '@angular/router';
 import { ForwarderFailoverStrategyEnum, ForwardingSettingsService } from '../../../api-client';
+import {
+  CacheLifetimesComponent,
+  cacheLifetime,
+  cacheLifetimeOrder,
+} from '../cache-lifetimes/cache-lifetimes.component';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { IfPermissionDirective } from '../../../shared/if-permission/if-permission.directive';
@@ -38,6 +43,7 @@ import { IfPermissionDirective } from '../../../shared/if-permission/if-permissi
 @Component({
   selector: 'app-forwarding-settings',
   imports: [
+    CacheLifetimesComponent,
     IfPermissionDirective,
     ReactiveFormsModule,
     RouterLink,
@@ -96,16 +102,22 @@ export class ForwardingSettingsComponent implements OnInit {
   readonly submitting = signal(false);
   readonly errorMessage = signal<string | null>(null);
 
-  readonly form = this.formBuilder.group({
-    enable: [false],
-    failoverStrategy: [
-      ForwarderFailoverStrategyEnum.HealthCheckedRoundRobin as ForwarderFailoverStrategyEnum,
-    ],
-    healthCheckInterval: ['00:00:30', [Validators.required]],
-    perForwarderTimeout: ['00:00:03', [Validators.required]],
-    enableCache: [true],
-    maxCacheEntries: [10_000, [Validators.required, Validators.min(1)]],
-  });
+  readonly form = this.formBuilder.group(
+    {
+      enable: [false],
+      failoverStrategy: [
+        ForwarderFailoverStrategyEnum.HealthCheckedRoundRobin as ForwarderFailoverStrategyEnum,
+      ],
+      healthCheckInterval: ['00:00:30', [Validators.required]],
+      perForwarderTimeout: ['00:00:03', [Validators.required]],
+      enableCache: [true],
+      maxCacheEntries: [10_000, [Validators.required, Validators.min(1)]],
+      minimumCacheTimeToLive: ['00:00:00', [cacheLifetime]],
+      maximumCacheTimeToLive: ['00:00:00', [cacheLifetime]],
+      persistCache: [false],
+    },
+    { validators: cacheLifetimeOrder },
+  );
 
   /** Explain the strategy selected in the form before the operator saves it. */
   get strategyDescription(): string | undefined {
@@ -153,6 +165,9 @@ export class ForwardingSettingsComponent implements OnInit {
         perForwarderTimeout: settings.perForwarderTimeout ?? '00:00:03',
         enableCache: settings.enableCache ?? true,
         maxCacheEntries: settings.maxCacheEntries ?? 10_000,
+        minimumCacheTimeToLive: settings.minimumCacheTimeToLive ?? '00:00:00',
+        maximumCacheTimeToLive: settings.maximumCacheTimeToLive ?? '00:00:00',
+        persistCache: settings.persistCache ?? false,
       });
     } catch (error) {
       this.errorMessage.set(extractErrorMessage(error, 'Could not load forwarding settings.'));

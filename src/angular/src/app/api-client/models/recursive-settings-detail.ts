@@ -12,6 +12,9 @@ import { RecursiveTrustAnchorDetail } from '../models/recursive-trust-anchor-det
  * the ones in use; every other field takes effect at once. The defaults of the fields are
  * listed in `ENVIRONMENT.md`, in the `NINLIL_DNS_SERVER_RECURSIVE_*` rows.
  *
+ * `minimumCacheTimeToLive` and `maximumCacheTimeToLive` set a TTL floor and
+ *     ceiling for new cache entries, subject to protocol and signature limits. Each accepts
+ *     whole seconds from zero to seven days. Zero disables the corresponding bound.
  * `insecureDomains` is the list of Insecure domains (negative trust anchors) in
  *     force: a query for a name at or below one skips DNSSEC validation and is never answered
  *     with AD. It is the built-in list while `useCustomInsecureDomains` is
@@ -40,6 +43,8 @@ export interface RecursiveSettingsDetail {
   maxReferralDepth?: number;
   maxStaleServeAge?: string;
   maxUpstreamQueries?: number;
+  maximumCacheTimeToLive?: string;
+  minimumCacheTimeToLive?: string;
   overallQueryTimeout?: string;
   prefetchRecentAccessWindow?: string;
   prefetchWindow?: string;

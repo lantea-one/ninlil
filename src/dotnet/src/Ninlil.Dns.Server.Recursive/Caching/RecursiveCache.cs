@@ -117,7 +117,11 @@ public sealed class RecursiveCache(
         )
             return;
 
-        uint ttlSeconds = Math.Min(records.Min(record => record.TimeToLive), MaxLifetimeSeconds);
+        CacheLifetimeBounds bounds = CurrentBounds(dnssecRecords);
+        uint ttlSeconds = Math.Min(
+            bounds.Apply(records.Min(record => record.TimeToLive)),
+            MaxLifetimeSeconds
+        );
         DateTimeOffset now = _store.UtcNow;
         DateTimeOffset expiresAt = CapAtSignatureLifetime(
             now.AddSeconds(ttlSeconds),
@@ -125,6 +129,12 @@ public sealed class RecursiveCache(
             dnssecRecords
         );
 
+        if (bounds.Enabled)
+        {
+            uint lifetime = (uint)Math.Max(0, (expiresAt - now).TotalSeconds);
+            records = [.. records.Select(record => bounds.Adjust(record, lifetime))];
+            dnssecRecords = [.. dnssecRecords.Select(record => bounds.Adjust(record, lifetime))];
+        }
         _store.Set(
             (name, type, recordClass),
             new RecursiveCacheEntry(
@@ -156,8 +166,9 @@ public sealed class RecursiveCache(
         )
             return;
 
+        CacheLifetimeBounds bounds = CurrentBounds(dnssecRecords);
         uint ttlSeconds = Math.Min(
-            Math.Min(soa.TimeToLive, soaData.MinimumTtlSeconds),
+            bounds.Apply(Math.Min(soa.TimeToLive, soaData.MinimumTtlSeconds)),
             MaxLifetimeSeconds
         );
         DateTimeOffset now = _store.UtcNow;
@@ -167,10 +178,30 @@ public sealed class RecursiveCache(
             dnssecRecords
         );
 
+        if (bounds.Enabled)
+        {
+            uint lifetime = (uint)Math.Max(0, (expiresAt - now).TotalSeconds);
+            soa = bounds.Adjust(soa, lifetime);
+            dnssecRecords = [.. dnssecRecords.Select(record => bounds.Adjust(record, lifetime))];
+        }
         _store.Set(
             (name, type, recordClass),
             new RecursiveCacheEntry(true, [], dnssecRecords, responseCode, soa, expiresAt, now)
         );
+    }
+
+    private CacheLifetimeBounds CurrentBounds(IReadOnlyList<DnsResourceRecord> dnssecRecords)
+    {
+        RecursiveServerOptions current = options.CurrentValue;
+        CacheLifetimeBounds bounds = new(
+            current.MinimumCacheTimeToLive,
+            current.MaximumCacheTimeToLive
+        );
+        return
+            bounds.MinimumSeconds > 0
+            && dnssecRecords.Any(record => record.Type == DnsResourceRecordTypeEnum.RrSig)
+            ? bounds.WithoutMinimum()
+            : bounds;
     }
 
     /// <summary>

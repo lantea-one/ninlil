@@ -11,6 +11,11 @@ namespace Ninlil.Web.Models;
 ///     the ones in use; every other field takes effect at once. The defaults of the fields are
 ///     listed in <c>ENVIRONMENT.md</c>, in the <c>NINLIL_DNS_SERVER_RECURSIVE_*</c> rows.
 ///     <para>
+///         <c>minimumCacheTimeToLive</c> and <c>maximumCacheTimeToLive</c> set a TTL floor and
+///         ceiling for new cache entries, subject to protocol and signature limits. Each accepts
+///         whole seconds from zero to seven days. Zero disables the corresponding bound.
+///     </para>
+///     <para>
 ///         <c>insecureDomains</c> is the list of Insecure domains (negative trust anchors) in
 ///         force: a query for a name at or below one skips DNSSEC validation and is never answered
 ///         with AD. It is the built-in list while <c>useCustomInsecureDomains</c> is
@@ -38,6 +43,8 @@ public record RecursiveSettingsDetail(
     int MaxCnameChainLength,
     int MaxUpstreamQueries,
     int MaxCacheEntries,
+    TimeSpan MinimumCacheTimeToLive,
+    TimeSpan MaximumCacheTimeToLive,
     IReadOnlyList<RecursiveRootHintServerDetail> RootHintServersOverride,
     IReadOnlyList<RecursiveTrustAnchorDetail> TrustAnchorsOverride,
     bool EnableAutomaticTrustAnchorUpdate,

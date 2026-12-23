@@ -2,7 +2,6 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Ninlil.Dns.Common.Enum;
-using Ninlil.Dns.Common.Exceptions;
 using Ninlil.Dns.Identity.Authorization;
 using Ninlil.Dns.Server.Forwarding;
 using Ninlil.Dns.Server.Presets;
@@ -23,7 +22,7 @@ namespace Ninlil.Web.Controllers;
 ///     <c>ForwardersController</c>. Reading needs <c>forwardingsettings:read</c> and writing needs
 ///     <c>forwardingsettings:write</c>.
 ///     <para>
-///         <b>Every field takes effect at once, with no restart.</b> <c>ForwarderQueryResolver</c>,
+///         <b>Changes apply live. Persistence saves on orderly shutdown and restores at startup.</b> <c>ForwarderQueryResolver</c>,
 ///         <c>ForwarderHealthTracker</c> and <c>UpstreamForwarderHealthCheck</c> read
 ///         <see cref="ForwardingOptions" /> through <see cref="IOptionsMonitor{TOptions}" />, and
 ///         <c>ForwarderQueryResolver</c> is registered whether or not forwarding was on at
@@ -53,10 +52,12 @@ public class ForwardingSettingsController(
     /// <summary>
     ///     This action merges a partial update into <c>DnsServer:Forwarding</c> as an RFC 7396
     ///     merge patch, written to the configuration file. A field absent from
-    ///     <paramref name="patch" /> keeps its value. Every field takes effect at once. Returns 400
+    ///     <paramref name="patch" /> keeps its value. Returns 400
     ///     for a field of the wrong JSON type, an unknown failover strategy, a
     ///     <c>healthCheckInterval</c> outside 1 second to 1 day, a <c>perForwarderTimeout</c>
-    ///     outside 100 milliseconds to 1 minute, or a <c>maxCacheEntries</c> below 1. Requires <c>forwardingsettings:write</c>.
+    ///     outside 100 milliseconds to 1 minute, a <c>maxCacheEntries</c> below 1 or invalid cache
+    ///     TTL bounds. Each bound accepts whole seconds from zero to seven days. A nonzero maximum
+    ///     must be at least the minimum. Requires <c>forwardingsettings:write</c>.
     /// </summary>
     [HttpPatch]
     [RequirePermission("forwardingsettings:write")]
@@ -146,6 +147,37 @@ public class ForwardingSettingsController(
                 )
             );
 
+        ForwardingOptions cacheOptions = forwardingOptions.CurrentValue;
+        (TimeSpan? minimum, TimeSpan? maximum) = CacheLifetimePatch.Read(
+            patch,
+            cacheOptions.MinimumCacheTimeToLive,
+            cacheOptions.MaximumCacheTimeToLive
+        );
+        if (minimum is { } minimumTtl)
+            settings.Add(
+                new PresetConfigurationSetting(
+                    ForwardingOptions.SectionName,
+                    nameof(ForwardingOptions.MinimumCacheTimeToLive),
+                    minimumTtl.ToString()
+                )
+            );
+        if (maximum is { } maximumTtl)
+            settings.Add(
+                new PresetConfigurationSetting(
+                    ForwardingOptions.SectionName,
+                    nameof(ForwardingOptions.MaximumCacheTimeToLive),
+                    maximumTtl.ToString()
+                )
+            );
+        if (patch.TryGetMergePatchBoolean("persistCache", out bool persistCache))
+            settings.Add(
+                new PresetConfigurationSetting(
+                    ForwardingOptions.SectionName,
+                    nameof(ForwardingOptions.PersistCache),
+                    persistCache
+                )
+            );
+
         if (settings.Count == 0)
             return Ok(new RuntimeSettingsWriteResult("Nothing to change -- the patch was empty."));
 
@@ -168,6 +200,9 @@ public class ForwardingSettingsController(
             options.HealthCheckInterval,
             options.PerForwarderTimeout,
             options.EnableCache,
-            options.MaxCacheEntries
+            options.MaxCacheEntries,
+            options.MinimumCacheTimeToLive,
+            options.MaximumCacheTimeToLive,
+            options.PersistCache
         );
 }

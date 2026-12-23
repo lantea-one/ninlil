@@ -67,4 +67,21 @@ public class ForwardingOptions
     ///     names.
     /// </summary>
     public int MaxCacheEntries { get; set; } = 10000;
+
+    /// <summary>
+    ///     Minimum lifetime for new cache entries. Zero keeps the upstream TTL.
+    ///     A positive value can extend short TTLs but never overrides signature limits.
+    /// </summary>
+    public TimeSpan MinimumCacheTimeToLive { get; set; }
+
+    /// <summary>
+    ///     Upper bound on new cache entries. Zero leaves the built-in limits in effect.
+    /// </summary>
+    public TimeSpan MaximumCacheTimeToLive { get; set; }
+
+    /// <summary>
+    ///     Save fresh forwarded answers in the host data directory on orderly shutdown
+    ///     and restore them on startup. Disabled by default.
+    /// </summary>
+    public bool PersistCache { get; set; }
 }

@@ -27,6 +27,8 @@ public class RecursiveSettingsDetailExample : IExamplesProvider<RecursiveSetting
             MaxCnameChainLength: 15,
             MaxUpstreamQueries: 100,
             MaxCacheEntries: 100_000,
+            MinimumCacheTimeToLive: TimeSpan.Zero,
+            MaximumCacheTimeToLive: TimeSpan.Zero,
             RootHintServersOverride: [],
             TrustAnchorsOverride: [],
             EnableAutomaticTrustAnchorUpdate: true,

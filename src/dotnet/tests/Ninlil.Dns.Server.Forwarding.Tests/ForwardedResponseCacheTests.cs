@@ -17,7 +17,7 @@ namespace Ninlil.Dns.Server.Forwarding.Tests;
 ///     distinguishes, how long each kind of answer lives, TTL decrement, what is never cached,
 ///     serve-stale, the size bound, flushing and single-name removal.
 /// </summary>
-public class ForwardedResponseCacheTests
+public partial class ForwardedResponseCacheTests
 {
     private static readonly string[] GlobalForwarders = ["9.9.9.9", "149.112.112.112"];
 
@@ -1017,5 +1017,69 @@ public class ForwardedResponseCacheTests
             DnsMessageWriter.Write(entry.BuildResponse(changed, now))
         );
         Assert.Equal(original, DnsMessageWriter.Write(entry.BuildResponse(Query(name), now)));
+    }
+
+    /// <summary>A short answer remains usable and ages from the configured minimum.</summary>
+    [Fact]
+    public void Store_WithAMinimumTtl_RaisesAShortTtl()
+    {
+        _forwardingOptions.MinimumCacheTimeToLive = TimeSpan.FromSeconds(60);
+        ForwardedResponseCache cache = CreateCache();
+        DnsMessage query = Query("example.com");
+        DnsMessage original = Positive("example.com", 5);
+        Assert.True(cache.TryStore(Key(query), original));
+        _clock.Advance(TimeSpan.FromSeconds(10));
+        DnsMessage cached = cache.TryGet(Key(query), query);
+        Assert.NotNull(cached);
+        Assert.Equal(50u, Assert.Single(cached.Answers).TimeToLive);
+        Assert.Equal(5u, Assert.Single(original.Answers).TimeToLive);
+        _clock.Advance(TimeSpan.FromSeconds(50));
+        Assert.Null(cache.TryGet(Key(query), query));
+    }
+
+    /// <summary>Minimum TTLs never override exchange-only data or the signature expiry.</summary>
+    [Fact]
+    public void Store_WithAMinimumTtl_PreservesZeroAndSignatureLimits()
+    {
+        _forwardingOptions.MinimumCacheTimeToLive = TimeSpan.FromDays(1);
+        ForwardedResponseCache cache = CreateCache();
+        DnsMessage request = Query("example.com");
+        Assert.False(cache.TryStore(Key(request), Positive("example.com", 0)));
+        DnsMessage signed = Response(
+            DnsResponseCodeEnum.NoError,
+            [
+                A("example.com", 2),
+                SignatureLasting("example.com", 45, _clock.GetUtcNow().AddSeconds(20)),
+            ]
+        );
+        Assert.True(cache.TryStore(Key(request), signed, true));
+        Assert.Equal(2u, Assert.Single(cache.TryGet(Key(request), request).Answers).TimeToLive);
+        _clock.Advance(TimeSpan.FromSeconds(2));
+        Assert.Null(cache.TryGet(Key(request), request));
+    }
+
+    /// <summary>The floor crosses the shared codec without changing the SOA data or exceeding three hours.</summary>
+    [Fact]
+    public void Store_WithAMinimumTtl_LimitsNegativeResponsesWithoutChangingTheSoa()
+    {
+        _forwardingOptions.MinimumCacheTimeToLive = TimeSpan.FromDays(1);
+        ForwardedResponseCache cache = CreateCache();
+        DnsMessage request = Query("missing.example.com");
+        DnsResourceRecord soa = Soa("example.com", 10, 5);
+        DnsMessage answer = Response(DnsResponseCodeEnum.NxDomain, authority: [soa]);
+        answer.Questions.AddRange(request.Questions);
+        Assert.True(cache.TryStore(Key(request), answer));
+        var entry = Assert.Single(cache.FreshEntries()).Entry;
+        _clock.Advance(TimeSpan.FromSeconds(30));
+        var imported = SharedForwardedAnswer.Decode(
+            entry.Encode(),
+            Key(request),
+            _clock.GetUtcNow()
+        );
+        Assert.Equal(TimeSpan.FromHours(3), imported.ExpiresAtUtc - imported.StoredAtUtc);
+        var hit = imported.BuildResponse(request, _clock.GetUtcNow());
+        DnsResourceRecord aged = Assert.Single(hit.AuthorityRecords);
+        Assert.Equal(10770u, aged.TimeToLive);
+        Assert.Equal(soa.Data, aged.Data);
     }
 }

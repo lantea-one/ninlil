@@ -1,12 +1,13 @@
 using Ninlil.Dns.Common.Wire;
 using Ninlil.Dns.Server.Core.Caching;
+using Ninlil.Dns.Server.Recursive.Caching;
 
 // Define our namespace.
 namespace Ninlil.Dns.Server.Forwarding.Caching;
 
 /// <summary>
 ///     This class holds one cached upstream answer for <see cref="ForwardedResponseCache" />: a
-///     private copy of the whole response as the upstream sent it (unshaped, with its DNSSEC
+///     private copy of the whole response with cache TTLs (unshaped, with its DNSSEC
 ///     records, OPT record and AD bit untouched), whether this server validated it as Secure, and
 ///     when it was stored. The copy is never handed out; every hit builds a new message from it
 ///     with <see cref="ForwardedResponseShaper" />, for the client that asked: the client's
@@ -20,6 +21,7 @@ public sealed class ForwardedResponseCacheEntry : IDnsCacheEntry
 {
     private readonly DnsMessage _response;
     private readonly bool _isSecure;
+    private readonly uint _minimum;
     private DnsResponseTemplate _template;
 
     /// <summary>
@@ -40,6 +42,15 @@ public sealed class ForwardedResponseCacheEntry : IDnsCacheEntry
         DateTimeOffset expiresAtUtc,
         bool isSecure = false
     )
+        : this(response, storedAtUtc, expiresAtUtc, isSecure, default) { }
+
+    internal ForwardedResponseCacheEntry(
+        DnsMessage response,
+        DateTimeOffset storedAtUtc,
+        DateTimeOffset expiresAtUtc,
+        bool isSecure,
+        CacheLifetimeBounds bounds
+    )
     {
         _response = new DnsMessage
         {
@@ -59,10 +70,27 @@ public sealed class ForwardedResponseCacheEntry : IDnsCacheEntry
         _response.Answers.AddRange(response.Answers);
         _response.AuthorityRecords.AddRange(response.AuthorityRecords);
         _response.AdditionalRecords.AddRange(response.AdditionalRecords);
+        if (bounds.Enabled)
+        {
+            uint lifetime = (uint)(expiresAtUtc - storedAtUtc).TotalSeconds;
+            _minimum = bounds.MinimumSeconds;
+            Adjust(_response.Answers);
+            Adjust(_response.AuthorityRecords);
+            Adjust(_response.AdditionalRecords);
+
+            void Adjust(List<DnsResourceRecord> records)
+            {
+                for (int i = 0; i < records.Count; i++)
+                    records[i] = bounds.Adjust(records[i], lifetime);
+            }
+        }
         _isSecure = isSecure;
         StoredAtUtc = storedAtUtc;
         ExpiresAtUtc = expiresAtUtc;
     }
+
+    internal byte[] Encode() =>
+        SharedForwardedAnswer.Encode(_response, _isSecure, StoredAtUtc, ExpiresAtUtc, _minimum);
 
     /// <summary>
     ///     This property contains when this answer was received from upstream.
@@ -79,8 +107,8 @@ public sealed class ForwardedResponseCacheEntry : IDnsCacheEntry
 
     /// <summary>
     ///     This method builds the answer to <paramref name="request" /> from this entry, with
-    ///     every TTL reduced by how long the answer has been cached, so no client or downstream
-    ///     cache keeps it longer than the upstream allowed.
+    ///     each stored TTL reduced by the time since the upstream answer arrived. The stored TTL
+    ///     includes any lifetime override in force at insertion.
     /// </summary>
     /// <param name="request">The client's request being answered.</param>
     /// <param name="now">The current time on the cache's clock.</param>

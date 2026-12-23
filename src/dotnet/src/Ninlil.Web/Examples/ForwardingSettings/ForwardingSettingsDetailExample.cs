@@ -21,6 +21,9 @@ public class ForwardingSettingsDetailExample : IExamplesProvider<ForwardingSetti
             HealthCheckInterval: TimeSpan.FromSeconds(30),
             PerForwarderTimeout: TimeSpan.FromSeconds(3),
             EnableCache: true,
-            MaxCacheEntries: 10000
+            MaxCacheEntries: 10000,
+            MinimumCacheTimeToLive: TimeSpan.Zero,
+            MaximumCacheTimeToLive: TimeSpan.Zero,
+            PersistCache: false
         );
 }

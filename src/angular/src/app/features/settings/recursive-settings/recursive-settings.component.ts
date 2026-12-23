@@ -33,6 +33,11 @@ import {
   RecursiveSettingsService,
   RecursiveTrustAnchorDetail,
 } from '../../../api-client';
+import {
+  CacheLifetimesComponent,
+  cacheLifetime,
+  cacheLifetimeOrder,
+} from '../cache-lifetimes/cache-lifetimes.component';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { IfPermissionDirective } from '../../../shared/if-permission/if-permission.directive';
@@ -98,6 +103,7 @@ const TRUST_ANCHOR_ALGORITHMS: DnssecAlgorithmEnum[] = [
 @Component({
   selector: 'app-recursive-settings',
   imports: [
+    CacheLifetimesComponent,
     DnsCacheCardComponent,
     IfPermissionDirective,
     ReactiveFormsModule,
@@ -131,29 +137,34 @@ export class RecursiveSettingsComponent implements OnInit {
   readonly submitting = signal(false);
   readonly errorMessage = signal<string | null>(null);
 
-  readonly form = this.formBuilder.group({
-    enableRecursion: [false],
-    enableDnssecValidation: [true],
-    enableQnameMinimization: [true],
-    upstreamQueryTimeout: ['00:00:03', [Validators.required]],
-    overallQueryTimeout: ['00:00:15', [Validators.required]],
-    maxReferralDepth: [30, [Validators.required, Validators.min(1)]],
-    maxCnameChainLength: [15, [Validators.required, Validators.min(1)]],
-    maxUpstreamQueries: [100, [Validators.required, Validators.min(1)]],
-    maxCacheEntries: [100_000, [Validators.required, Validators.min(1)]],
-    enableAutomaticTrustAnchorUpdate: [true],
-    trustAnchorRefreshInterval: ['15.00:00:00', [Validators.required]],
-    trustAnchorHoldDownDuration: ['30.00:00:00', [Validators.required]],
-    trustAnchorRemoveHoldDownDuration: ['30.00:00:00', [Validators.required]],
-    enableServeStale: [true],
-    maxStaleServeAge: ['1.00:00:00', [Validators.required]],
-    enablePrefetch: [true],
-    prefetchWindow: ['00:00:10', [Validators.required]],
-    prefetchRecentAccessWindow: ['00:05:00', [Validators.required]],
-    insecureDomainsText: [''],
-    rootHintServers: this.formBuilder.array<RootHintServerFormGroup>([]),
-    trustAnchors: this.formBuilder.array<TrustAnchorFormGroup>([]),
-  });
+  readonly form = this.formBuilder.group(
+    {
+      enableRecursion: [false],
+      enableDnssecValidation: [true],
+      enableQnameMinimization: [true],
+      upstreamQueryTimeout: ['00:00:03', [Validators.required]],
+      overallQueryTimeout: ['00:00:15', [Validators.required]],
+      maxReferralDepth: [30, [Validators.required, Validators.min(1)]],
+      maxCnameChainLength: [15, [Validators.required, Validators.min(1)]],
+      maxUpstreamQueries: [100, [Validators.required, Validators.min(1)]],
+      maxCacheEntries: [100_000, [Validators.required, Validators.min(1)]],
+      minimumCacheTimeToLive: ['00:00:00', [cacheLifetime]],
+      maximumCacheTimeToLive: ['00:00:00', [cacheLifetime]],
+      enableAutomaticTrustAnchorUpdate: [true],
+      trustAnchorRefreshInterval: ['15.00:00:00', [Validators.required]],
+      trustAnchorHoldDownDuration: ['30.00:00:00', [Validators.required]],
+      trustAnchorRemoveHoldDownDuration: ['30.00:00:00', [Validators.required]],
+      enableServeStale: [true],
+      maxStaleServeAge: ['1.00:00:00', [Validators.required]],
+      enablePrefetch: [true],
+      prefetchWindow: ['00:00:10', [Validators.required]],
+      prefetchRecentAccessWindow: ['00:05:00', [Validators.required]],
+      insecureDomainsText: [''],
+      rootHintServers: this.formBuilder.array<RootHintServerFormGroup>([]),
+      trustAnchors: this.formBuilder.array<TrustAnchorFormGroup>([]),
+    },
+    { validators: cacheLifetimeOrder },
+  );
 
   /** The algorithms a trust anchor row offers (see `TRUST_ANCHOR_ALGORITHMS`). */
   readonly trustAnchorAlgorithms = TRUST_ANCHOR_ALGORITHMS;
@@ -298,6 +309,8 @@ export class RecursiveSettingsComponent implements OnInit {
         maxCnameChainLength: settings.maxCnameChainLength ?? 15,
         maxUpstreamQueries: settings.maxUpstreamQueries ?? 100,
         maxCacheEntries: settings.maxCacheEntries ?? 100_000,
+        minimumCacheTimeToLive: settings.minimumCacheTimeToLive ?? '00:00:00',
+        maximumCacheTimeToLive: settings.maximumCacheTimeToLive ?? '00:00:00',
         enableAutomaticTrustAnchorUpdate: settings.enableAutomaticTrustAnchorUpdate ?? true,
         trustAnchorRefreshInterval: settings.trustAnchorRefreshInterval ?? '15.00:00:00',
         trustAnchorHoldDownDuration: settings.trustAnchorHoldDownDuration ?? '30.00:00:00',

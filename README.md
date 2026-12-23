@@ -3181,6 +3181,46 @@ upstream answer. Configure scoped forwarders separately on each cluster node.
 
    (Your counts differ. The answer is the number of cache entries removed.)
 
+#### Set cache lifetimes and retain forwarded answers
+
+In **Forwarding** or **Recursive Resolver** settings, set **Minimum cache TTL** and
+**Maximum cache TTL** independently. Each accepts whole seconds from `00:00:00` to
+`7.00:00:00` in `[days.]hh:mm:ss` format. Zero disables that override and is the default.
+A nonzero maximum must be at least the minimum.
+
+For example, this request caps new forwarded cache entries at five minutes. Use the same
+TTL fields with `PATCH /api/recursive-settings` for recursive entries.
+
+```bash
+curl -k -X PATCH https://127.0.0.1:18443/api/forwarding-settings \
+  -H 'Authorization: Bearer <token>' -H 'Content-Type: application/json' \
+  -d '{"minimumCacheTimeToLive":"00:00:00","maximumCacheTimeToLive":"00:05:00"}'
+```
+
+A maximum can shorten retention. **A minimum can delay DNS changes**, including the
+appearance of a newly created name after a negative answer. Extending a TTL exceeds the
+publisher's caching limit in [RFC 1035 §3.2.1](https://www.rfc-editor.org/rfc/rfc1035#section-3.2.1)
+and [RFC 2181 §8](https://www.rfc-editor.org/rfc/rfc2181#section-8). The floor leaves
+zero TTLs and signed answers alone. Signature expiry still applies, and negative
+forwarded answers stay limited to three hours. Serve-stale has its own settings.
+
+The bounds apply when Ninlil stores an answer. The initial upstream reply and existing
+entries keep their TTLs. Cache hits count down from the stored TTL. With shared forwarding,
+the writer sends the adjusted expiry to Valkey and peers keep that expiry. Use matching
+bounds on nodes sharing a Valkey prefix.
+
+**Keep forwarded answers across restarts** is off by default. To opt in, enable the
+forwarding cache and select this option in **Forwarding**, or set `persistCache` to
+`true` on `/api/forwarding-settings`. On orderly shutdown Ninlil saves up to 16 MiB of
+fresh local forwarded answers in `forwarded-cache.bin` in the data directory. The file
+can contain query names, subnets and upstream definitions. Keep the directory and its
+data protection keys private.
+
+At startup Ninlil consumes the snapshot once. Time offline counts toward expiry. A missing,
+expired or unreadable snapshot leaves the cache cold. Restoring entries respects the
+current capacity and preserves the scope and validation policy of each answer. It writes
+nothing to Valkey. Recursive answers stay in memory only.
+
 #### Check that it worked
 
 1. Ask Ninlil for a name it does not host:
