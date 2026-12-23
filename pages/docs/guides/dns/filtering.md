@@ -178,7 +178,7 @@ That is safe only on the machine that runs Ninlil; see [Self-signed certificate]
 ### Check a domain and add a custom rule
 
 Open **Test a Domain** with `filterlists:read`. Enter the domain and, optionally, a
-client address or DNS-over-HTTPS ClientID. Choose **Test domain** to see the verdict,
+client address or a ClientID from DoH, DoT or DoQ. Choose **Test domain** to see the verdict,
 matching rules and exceptions, and any pause or schedule that blocks access.
 **Check all enabled domain lists** also includes lists outside the client's assignments.
 
@@ -279,9 +279,10 @@ curl -k -X POST https://127.0.0.1:18443/api/filtering-settings/resume -H 'Author
 ### Give one group or one device its own rules
 
 10. Add a second group and put networks in it. A `cidr` is a network (`192.168.1.0/24`) or one
-    address. A `clientId` is a label that a DNS-over-HTTPS client puts in the URL,
-    `https://<host>/dns-query/<client-id>`. A row sets either `cidr` or `clientId`, never both.
-    Copy the first answer's `id` as `<kids-group-id>`:
+    address. A `clientId` matches a label without regard to case. DoH clients
+    supply it in `https://<host>/dns-query/<client-id>`. DoT and DoQ clients can supply
+    it in the [TLS server name](encrypted-transports.md#match-client-groups-by-tls-server-name).
+    Each row sets either `cidr` or `clientId`. Copy the first answer's `id` as `<kids-group-id>`.
 
     ```bash
     curl -k https://127.0.0.1:18443/api/client-groups -H 'Authorization: Bearer <token>' -H 'Content-Type: application/json' -d '{"name":"Kids"}'

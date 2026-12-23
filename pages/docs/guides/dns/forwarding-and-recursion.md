@@ -276,12 +276,12 @@ Ninlil chooses **one set** before looking up a cached answer.
 
 - The closest matching conditional forwarder zone wins.
 - Otherwise, an enabled registered client's servers win, followed by its enabled group's servers.
-- Other enabled groups match by source network or a case-insensitive DoH ClientID label.
+- Other enabled groups match by source network or a case-insensitive ClientID from DoH, DoT or DoQ.
    For overlapping matches, the set with the lowest first `sortOrder` wins. The group UUID
    breaks ties. The default group applies when no enabled group matches.
 - If no applicable set has enabled forwarders, Ninlil uses the global set.
 
-A DoH ClientID is a client-supplied label, so keep recursion access rules in place.
+A ClientID is a client-supplied label, so keep recursion access rules in place.
 Failover stays within the chosen set. If every server in it fails, the normal stale-answer
 and recursive fallback rules apply. The query log shows the selected forwarder on an
 upstream answer. Configure scoped forwarders separately on each cluster node.

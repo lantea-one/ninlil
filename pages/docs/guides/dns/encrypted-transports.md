@@ -24,6 +24,30 @@ the certificate of the web listener, so set
 [`NINLIL_DNS_SERVER_WEB_CERTIFICATE_PFX_PATH`](https://git.lantea.one/lantea-one/ninlil/src/branch/main/ENVIRONMENT.md#web-host-kestrel-reverse-proxy-branding)
 for DoH.
 
+## Match client groups by TLS server name
+
+DoT and DoQ can use the server name a client sends during the TLS handshake (SNI) to
+select the same group rules as a DoH ClientID. Each listener has its own **ClientID base
+name** in transport settings. Both are empty by default.
+
+1. Point `kid1.dns.example` at the listener. Use a certificate the client trusts that covers
+   that name or `*.dns.example`. Cover `dns.example` separately if clients also use it.
+2. Add the ClientID `kid1` to the group's networks. Use a short alias without personal
+   information because the server name can be visible on the network.
+3. Set the listener's base name to `dns.example`. For the API, send
+   `{"clientIdBaseName":"dns.example"}` to `PATCH /api/transport-settings/dns-over-tls`
+   or `PATCH /api/transport-settings/dns-over-quic`. For environment configuration, set
+   `NINLIL_DNS_SERVER_PROTOCOL_DNS_OVER_TLS_CLIENT_ID_BASE_NAME` or
+   `NINLIL_DNS_SERVER_PROTOCOL_DNS_OVER_QUIC_CLIENT_ID_BASE_NAME`.
+4. Reconnect the client using `kid1.dns.example`. Every query on that connection carries
+   the label `kid1` for group filtering and forwarding. API changes apply to new connections
+   after configuration reload. Clear the base name with an empty string or JSON `null`.
+
+Matching ignores case and requires exactly one hostname label below the base. Missing
+SNI, IP addresses, the bare base, unrelated names and deeper names such as
+`room.kid1.dns.example` supply no ClientID. Clients choose their own labels. Keep access
+rules in place and never use a ClientID as proof of identity.
+
 ## Before you start
 
 1. A running Ninlil and a signed-in API token, with the Quick start values
