@@ -3194,6 +3194,13 @@ an upstream ([RFC 9619 §4](https://www.rfc-editor.org/rfc/rfc9619.html#section-
   `Corp.Example`, `corp.example` and `corp.example.` are the same zone. A zone of the type
   `SecondaryForwarder` gets its list of addresses from a primary by zone transfer. Its
   `validateDnssec` switch is not transferred: set it on each node.
+- On a forwarded cache hit, Ninlil can reuse the encoded answer. Each client gets a separate
+  copy with its query ID and the remaining TTLs. Filtering, cookies and UDP size limits still
+  apply to each reply.
+- Concurrent recursive requests for the same name, type and class share a lookup when the DO
+  and CD bits, outgoing client subnet and recursive settings match. This reduces identical outstanding queries (RFC 5452 §5 explains the risk).
+  Cancelling a waiting request leaves the lookup running. If the request performing the lookup
+  is cancelled, the remaining clients receive `SERVFAIL` and a later query can try again.
 - **Forwarded answers are validated.** While [DNSSEC validation](./ENVIRONMENT.md#recursive-resolver)
   is on (the default), Ninlil asks the forwarder with the DO and CD bits set, checks the answer
   itself and builds the reply for each client. The AD bit is set only for an answer that Ninlil
