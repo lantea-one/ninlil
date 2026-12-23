@@ -108,11 +108,11 @@ platform, mark it executable, and run it. Its data directory is created next to 
 | Linux ARM64 | \`ninlil-linux-arm64\` |
 | macOS Intel | \`ninlil-macos-amd64\` |
 | macOS Apple Silicon | \`ninlil-macos-arm64\` |
-| Windows x86-64 | \`ninlil-windows-amd64.zip\` (the executable and \`msquic.dll\`; unzip them into one folder) |
+| Windows x86-64 | \`ninlil-windows-amd64.exe\` |
 
-Verify a download with \`sha256sum --check --ignore-missing SHA256SUMS\`. The Windows executable is
-unsigned, so SmartScreen warns on first start; the README explains how to unzip it and run it as a
-service.
+Verify a download with \`sha256sum --check --ignore-missing SHA256SUMS\`. The unsigned Windows
+executable can trigger SmartScreen. At startup it places its matching \`msquic.dll\` in the same
+folder for DNS-over-QUIC. See the README for Windows service installation.
 
 ### Arch Linux
 
