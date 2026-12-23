@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json.Serialization;
 using Ninlil.Dns.Common.Enum;
 
 // Define our namespace.
@@ -7,9 +8,10 @@ namespace Ninlil.Dns.Server.Core.Events;
 /// <summary>
 ///     This event is published by <see cref="Pipeline.DnsQueryProcessingPipeline" /> once per
 ///     answered query, just before the response is sent, whichever step produced it (a
-///     resolver, the dispatcher, a cookie, schedule or filter denial, or a rewrite). Queries
-///     dropped without a reply publish nothing. The query log, client presence tracking and the
-///     live events hub subscribe to it.
+///     resolver, the dispatcher, a cookie, schedule or filter denial, or a rewrite). A transport
+///     size drop retains the answer metadata without a local address snapshot. Queries dropped
+///     before an answer is built publish nothing. The query log, client presence tracking and
+///     the live events hub subscribe to it.
 ///     <para>
 ///         It carries a serializable summary rather than the <see cref="Resolution.DnsQueryContext" />
 ///         and <see cref="Common.Wire.DnsMessage" />, so it can cross a message broker.
@@ -50,4 +52,12 @@ public record DnsQueryAnsweredEvent(
     string BlockListName = null,
     string BlockRule = null,
     string AnswerSummary = null
-) : IDnsServerEvent;
+) : IDnsServerEvent
+{
+    /// <summary>
+    ///     A bounded snapshot of addresses for the question name or its aliases, requested
+    ///     by <see cref="IDnsAnswerAddressPolicy" /> for local subscribers only.
+    /// </summary>
+    [JsonIgnore]
+    public IReadOnlyList<IPAddress> LocalAnswerAddresses { get; init; } = [];
+}
