@@ -12,7 +12,7 @@ the system .NET runtime leaves the copy inside the executable unchanged.
 | Linux ARM64 | `ninlil-linux-arm64` |
 | macOS Intel | `ninlil-macos-amd64` |
 | macOS Apple Silicon | `ninlil-macos-arm64` |
-| Windows x86-64 | `ninlil-windows-amd64.zip` (see [Windows](windows.md)) |
+| Windows x86-64 | `ninlil-windows-amd64.exe` (see [Windows](windows.md)) |
 
 ## Before you start
 

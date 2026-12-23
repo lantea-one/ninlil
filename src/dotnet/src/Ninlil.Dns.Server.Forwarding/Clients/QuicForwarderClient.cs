@@ -6,6 +6,7 @@ using System.Runtime.Versioning;
 using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Common.Wire;
 using Ninlil.Dns.Server.Core.Forwarding;
+using Ninlil.Dns.Server.Core.Transport;
 
 // Define our namespace.
 namespace Ninlil.Dns.Server.Forwarding.Clients;
@@ -69,7 +70,7 @@ public sealed class QuicForwarderClient : IUpstreamForwarderClient
         CancellationToken stoppingToken = default
     )
     {
-        if (!QuicConnection.IsSupported)
+        if (QuicRuntime.IsBlocked || !QuicConnection.IsSupported)
             throw new PlatformNotSupportedException(
                 "DNS-over-QUIC forwarding requires libmsquic (and, on Linux, OpenSSL) to be installed."
             );

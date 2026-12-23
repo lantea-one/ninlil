@@ -9,6 +9,9 @@
     <PackageId>Ninlil.Web</PackageId>
     <UserSecretsId>ninlil-dns-web</UserSecretsId>
   </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ninlil.Web.Tests" />
+  </ItemGroup>
 
   <!--
       Swashbuckle.AspNetCore generates the OpenAPI document from this project's own controllers
@@ -611,23 +614,30 @@
     </ItemGroup>
   </Target>
   <!--
-      A single-file Windows publish leaves msquic.dll out of the executable (the runtime pack marks
-      it DropFromSingleFile) and out of the publish folder. System.Net.Quic loads it only from the
-      folder of the executable, so DNS-over-QUIC needs the file beside the executable. This target
-      copies the runtime pack's own msquic.dll (the one RuntimePackAsset names) into the publish
-      folder; .forgejo/scripts/publish-binary.sh zips it with the executable.
+      System.Net.Quic looks beside the executable. The runtime pack excludes msquic.dll from
+      single-file bundles, so WindowsMsQuicPlacement needs its own copy as a managed resource.
     -->
   <Target
-    Name="NinlilCopyMsQuicBesideExecutable"
-    AfterTargets="Publish"
-    Condition="'$(PublishSingleFile)' == 'true' and $(RuntimeIdentifier.StartsWith('win-'))"
+    Name="NinlilEmbedMsQuic"
+    BeforeTargets="PrepareResourceNames"
+    DependsOnTargets="ResolveRuntimePackAssets"
+    Condition="'$(PublishSingleFile)' == 'true' and '$(SelfContained)' == 'true' and $(RuntimeIdentifier.StartsWith('win-'))"
   >
     <ItemGroup>
       <NinlilMsQuicAsset
         Include="@(RuntimePackAsset)"
         Condition="'%(Filename)%(Extension)' == 'msquic.dll'"
       />
+      <EmbeddedResource
+        Include="@(NinlilMsQuicAsset)"
+        LogicalName="Ninlil.Web.msquic.dll"
+        WithCulture="false"
+        Type="Non-Resx"
+      />
     </ItemGroup>
-    <Copy SourceFiles="@(NinlilMsQuicAsset)" DestinationFolder="$(PublishDir)" />
+    <Error
+      Condition="'@(NinlilMsQuicAsset->Count())' != '1'"
+      Text="A Windows single-file publish requires exactly one msquic.dll from the runtime pack."
+    />
   </Target>
 </Project>

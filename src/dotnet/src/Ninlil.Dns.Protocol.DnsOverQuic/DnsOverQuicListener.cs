@@ -176,7 +176,7 @@ public sealed class DnsOverQuicListener(
     /// <inheritdoc />
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        if (!options.CurrentValue.Enable)
+        if (!options.CurrentValue.Enable || QuicRuntime.IsBlocked)
             return;
 
         if (!QuicListener.IsSupported)

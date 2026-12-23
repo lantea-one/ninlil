@@ -8,7 +8,7 @@ default and has its own switch:
 |---|---|---|---|
 | DNS-over-TLS (DoT) | RFC 7858 | `853` TCP | A TLS connection that carries DNS messages. |
 | DNS-over-HTTPS (DoH) | RFC 8484 | the web HTTPS port (`443`), path `/dns-query` | Served by the same listener as the console and the REST API. |
-| DNS-over-QUIC (DoQ) | RFC 9250 | `853` UDP | Needs the native library `libmsquic` 2.4.20 or later on the host. The container image ships it. |
+| DNS-over-QUIC (DoQ) | RFC 9250 | `853` UDP | Needs the native library `libmsquic` 2.4.20 or later on the host. The Windows executable and container image include it. |
 | DNSCrypt v2 | the DNSCrypt v2 specification | `5443` UDP and TCP | Needs a provider name. Clients use a DNS Stamp (`sdns://...`) to find the server. |
 
 **DNS64** helps a client that has only IPv6. For a name with an A record and no AAAA record, Ninlil
@@ -48,7 +48,7 @@ for DoH.
     dig -v
     ```
 
-5. For DoQ, `libmsquic` 2.4.20 or later. Check it:
+5. For DoQ, `libmsquic` 2.4.20 or later. On Linux, check it with
 
     ```bash
     ldconfig -p | grep libmsquic

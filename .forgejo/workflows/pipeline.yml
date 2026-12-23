@@ -343,8 +343,7 @@ jobs:
     timeout-minutes: 45
     strategy:
       matrix:
-        ## 'file' is the name publish-binary.sh writes (the Windows one is a zip holding the .exe and
-        ## msquic.dll).
+        ## 'file' is the executable name publish-binary.sh writes.
         include:
           - binary: 'linux-amd64'
             file: 'ninlil-linux-amd64'
@@ -355,7 +354,7 @@ jobs:
           - binary: 'macos-arm64'
             file: 'ninlil-macos-arm64'
           - binary: 'windows-amd64'
-            file: 'ninlil-windows-amd64.zip'
+            file: 'ninlil-windows-amd64.exe'
     steps:
       ##
       - name: 'Checkout Sources'
@@ -677,11 +676,8 @@ jobs:
           done
         shell: 'bash'
   ##
-  ## Starts the Windows executable built in this run on the Windows runner and checks /status, the
-  ## admin console and one DNS query (windows-smoke.ps1). A smoke test only; the Windows test
-  ## suite is test-windows. It runs on the Windows runner 'lofnheim' only (declared in
-  ## .forgejo/actionlint.yaml). Windows PowerShell 5.1 is always installed there, so the step
-  ## uses it instead of requiring pwsh.
+  ## Exercise the bare executable in both PowerShell hosts on Lofnheim. A second start in a
+  ## separate read-only package directory checks isolation when QUIC cannot be initialized.
   ##
   windows-smoke:
     name: 'Smoke Test the Windows Binary'
@@ -708,8 +704,14 @@ jobs:
       ##
       - name: 'Run the Windows Executable'
         run: |-
-          .\.forgejo\scripts\windows-smoke.ps1 -ExecutablePath .\dist\ninlil-windows-amd64.zip
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($engine in @('powershell.exe', 'pwsh.exe')) {
+            $arguments = @('-NoProfile', '-NonInteractive', '-File', '.\.forgejo\scripts\windows-smoke.ps1',
+                           '-ExecutablePath', '.\dist\ninlil-windows-amd64.exe')
+            & $engine @arguments
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            & $engine @arguments -ReadOnlyPackage
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
         shell: 'powershell'
   ##
   ## The whole .NET test suite on the Windows runner 'lofnheim', natively, to cover what the Linux

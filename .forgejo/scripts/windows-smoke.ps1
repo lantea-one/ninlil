@@ -11,38 +11,28 @@ DNS query. It is a smoke test, not a test suite.
 The HTTPS, DNS-over-TLS and DNS-over-QUIC checks run against the self-signed certificate the
 executable generates on its first start. On Windows that key must be one Schannel can use for a
 server handshake, so a failure here means the first start is broken even though a restart would
-work. DNS-over-QUIC also needs msquic.dll, which System.Net.Quic loads only from the folder of the
-executable; the release ships it in the zip beside the executable. PowerShell 7 sends a real DoQ query through
-.NET's QuicConnection. Windows PowerShell 5.1 has no QUIC client, so there the script requires
-a healthy /status (it is unhealthy when an enabled transport is not listening) and no "QUIC is
-not supported" line in the executable's log.
+work. Start with just the executable, either from -ExecutablePath or the draft release.
+On Windows the first start places msquic.dll beside it. PowerShell 7 sends a QUIC query.
+Windows PowerShell 5.1 runs the same probe in a PowerShell 7 child process.
 
-The package comes from one of two places:
-  - -ExecutablePath: a local file (how a developer runs this under pwsh on Linux, against
-    ninlil-linux-amd64). A .zip is expanded like the release asset; a bare executable is copied
-    together with a msquic.dll that sits beside it, if there is one.
-  - otherwise the attachment named -Asset on the draft release for -ReleaseTag, downloaded
-    through the Forgejo API. The Windows asset is a zip holding the executable and msquic.dll,
-    which the script expands and tests exactly as shipped.
+Each invocation owns its temporary executable, data, native library extraction and logs.
+On Windows the script removes the Ninlil certificates and private keys created during the run.
 
-The package is placed in a fresh temporary folder first, because Ninlil keeps its data directory
-next to the executable. On Windows Ninlil also keeps the certificate it generates in the current
-user's certificate store (friendly name "Ninlil TLS ..."), so the script removes the store
-entries, and their keys, that appeared during the run. The process gets three free loopback ports, a fixed bootstrap password
-and its own native-library extraction folder. Both log files are printed when a check fails.
+.PARAMETER ReadOnlyPackage
+On Windows, deny file creation in the temporary binary folder with a mismatched library.
+Check the placement warning, unhealthy DoQ status and continued service on the other transports.
 
-Windows PowerShell 5.1 and PowerShell 7 are both supported: the pipeline uses 5.1 because it is
-always present on the runner.
+.PARAMETER ProbeDoqPort
+Only send the PowerShell 7 QUIC probe to this loopback port, for the 5.1 parent process.
 
 .PARAMETER ReleaseTag
 The draft release's tag (the computed version). Required unless -ExecutablePath is given.
 
 .PARAMETER Asset
-The attachment to download, for example ninlil-windows-amd64.zip.
+The attachment to download, for example ninlil-windows-amd64.exe.
 
 .PARAMETER ExecutablePath
-A local executable, or a zip with the same layout as the release asset, to test instead of
-downloading one.
+A local executable to copy into the empty temporary folder.
 
 .PARAMETER StartupTimeoutSeconds
 How long to wait for /status to answer 200 and then to report Healthy. Default 120 (the first
@@ -61,10 +51,12 @@ Exit status: 0 when every check passes, 1 otherwise.
 [CmdletBinding()]
 param(
     [string] $ReleaseTag,
-    [string] $Asset = 'ninlil-windows-amd64.zip',
+    [string] $Asset = 'ninlil-windows-amd64.exe',
     [string] $ExecutablePath,
     [int] $StartupTimeoutSeconds = 120,
-    [int] $DnsQueryPortOverride = 0
+    [int] $DnsQueryPortOverride = 0,
+    [switch] $ReadOnlyPackage,
+    [int] $ProbeDoqPort = 0
 )
 
 Set-StrictMode -Version 2.0
@@ -195,22 +187,35 @@ public static class SmokeTls
         }
     }
 
+    public static byte[] TcpQuery(int port, byte[] query)
+    {
+        using (var client = new TcpClient("127.0.0.1", port))
+        {
+            client.ReceiveTimeout = 10000;
+            client.SendTimeout = 10000;
+            return Exchange(client.GetStream(), query);
+        }
+    }
+
     // Sends one length-prefixed DNS message over DNS-over-TLS (RFC 7858) and returns the reply.
     public static byte[] DotQuery(int port, byte[] query)
     {
         using (SslStream stream = Connect(port))
-        {
-            byte[] framed = new byte[query.Length + 2];
-            framed[0] = (byte)(query.Length >> 8);
-            framed[1] = (byte)query.Length;
-            Array.Copy(query, 0, framed, 2, query.Length);
-            stream.Write(framed, 0, framed.Length);
-            byte[] prefix = ReadExactly(stream, 2);
-            return ReadExactly(stream, (prefix[0] << 8) | prefix[1]);
-        }
+            return Exchange(stream, query);
     }
 
-    private static byte[] ReadExactly(SslStream stream, int count)
+    private static byte[] Exchange(System.IO.Stream stream, byte[] query)
+    {
+        byte[] framed = new byte[query.Length + 2];
+        framed[0] = (byte)(query.Length >> 8);
+        framed[1] = (byte)query.Length;
+        Array.Copy(query, 0, framed, 2, query.Length);
+        stream.Write(framed, 0, framed.Length);
+        byte[] prefix = ReadExactly(stream, 2);
+        return ReadExactly(stream, (prefix[0] << 8) | prefix[1]);
+    }
+
+    private static byte[] ReadExactly(System.IO.Stream stream, int count)
     {
         byte[] data = new byte[count];
         int done = 0;
@@ -299,6 +304,12 @@ function Send-DnsQuery([int] $port, [byte[]] $id) {
 
 $failed = $false
 try {
+    if ($ProbeDoqPort) {
+        $reply = Send-DoqQuery $ProbeDoqPort
+        if ($reply.Length -lt 12 -or ($reply[2] -band 0x80) -eq 0) { throw 'Invalid DNS-over-QUIC response.' }
+        Write-Host "ok: DNS-over-QUIC answered with RCODE $($reply[3] -band 0x0F)"
+        exit 0
+    }
     $package = Join-Path $work 'package'
     New-Item -ItemType Directory -Path $package | Out-Null
     $source = $ExecutablePath
@@ -306,19 +317,21 @@ try {
         $source = Join-Path $work $Asset
         Get-DraftAsset $source
     }
-    if ($source -like '*.zip') {
-        # Expand-Archive is in Windows PowerShell 5.1 and PowerShell 7.
-        Expand-Archive -LiteralPath $source -DestinationPath $package
-        $found = @(Get-ChildItem -LiteralPath $package -Filter '*.exe' | Select-Object -First 1)
-        if ($found.Count -eq 0) { throw "The zip $Asset holds no executable." }
-        $executable = $found[0].FullName
-        if (-not (Test-Path (Join-Path $package 'msquic.dll'))) { throw 'The zip holds no msquic.dll next to the executable.' }
-    } else {
-        $executable = Join-Path $package 'ninlil-under-test.exe'
-        Copy-Item -LiteralPath $source -Destination $executable
-        $quicLibrary = Join-Path (Split-Path -Parent (Resolve-Path -LiteralPath $source)) 'msquic.dll'
-        if (Test-Path $quicLibrary) { Copy-Item -LiteralPath $quicLibrary -Destination $package }
+    $executable = Join-Path $package 'ninlil-under-test.exe'
+    Copy-Item -LiteralPath $source -Destination $executable
+    $library = Join-Path $package 'msquic.dll'
+    if ($ReadOnlyPackage) {
+        if (-not $onWindows) { throw 'The read-only package test needs Windows ACLs.' }
+        [IO.File]::WriteAllText($library, 'mismatched library')
+        $acl = Get-Acl -LiteralPath $package
+        $deny = New-Object Security.AccessControl.FileSystemAccessRule(
+            [Security.Principal.WindowsIdentity]::GetCurrent().User,
+            [Security.AccessControl.FileSystemRights]'CreateFiles,CreateDirectories',
+            [Security.AccessControl.AccessControlType]::Deny)
+        $acl.AddAccessRule($deny)
+        Set-Acl -LiteralPath $package -AclObject $acl
     }
+    $env:NINLIL_DATA_DIRECTORY = Join-Path $work 'data'
     if ($PSVersionTable.PSVersion.Major -ge 6 -and -not $IsWindows) {
         # Local run on Linux or macOS against a non-Windows binary.
         chmod +x $executable
@@ -383,6 +396,12 @@ try {
         throw 'The DNS reply has the wrong id or is not a response.'
     }
     Write-Host "ok: DNS answered with RCODE $($reply[3] -band 0x0F)"
+    $tcpReply = [SmokeTls]::TcpQuery($dnsPort, (New-DnsQuery $id))
+    if ($tcpReply.Length -lt 12 -or $tcpReply[0] -ne $id[0] -or $tcpReply[1] -ne $id[1] -or ($tcpReply[2] -band 0x80) -eq 0) {
+        throw 'The TCP reply has the wrong id or is not a response.'
+    }
+    Write-Host 'ok: TCP DNS answered'
+
     # 4. HTTPS on the first start. This is the first start of this executable in a fresh folder, so
     # the certificate is the freshly generated one, not one reloaded from the saved PFX.
     $line = [SmokeTls]::HttpsStatusLine($httpsPort)
@@ -397,6 +416,24 @@ try {
         throw 'The DNS-over-TLS reply has the wrong id or is not a response.'
     }
     Write-Host "ok: DNS-over-TLS answered with RCODE $($tlsReply[3] -band 0x0F)"
+
+    if ($ReadOnlyPackage) {
+        $login = @{userName='admin';password=$env:NINLIL_IDENTITY_BOOTSTRAP_ADMINISTRATOR_PASSWORD} | ConvertTo-Json
+        $session = Invoke-RestMethod -Uri "http://127.0.0.1:$httpPort/api/auth/login" -Method Post -ContentType 'application/json' -Body $login -TimeoutSec 10
+        $headers = @{Authorization="Bearer $($session.accessToken)"}
+        $detail = Invoke-RestMethod -Uri "http://127.0.0.1:$httpPort/status" -Headers $headers -TimeoutSec 10
+        $transport = @($detail.components | Where-Object { $_.name -eq 'transports' })
+        if ($detail.status -ne 'Unhealthy' -or $transport.Count -ne 1 -or $transport[0].status -ne 'Unhealthy' -or
+            $transport[0].description -notmatch '1 enabled transport\(s\) are not listening: DNS-over-QUIC\.') {
+            throw "Expected only DNS-over-QUIC to be down: $($detail | ConvertTo-Json -Depth 4)"
+        }
+        $warnings = @(Select-String -Path $stdoutFile,$stderrFile -SimpleMatch 'QUIC is disabled. Place the matching msquic.dll')
+        if ($warnings.Count -ne 1 -or -not $warnings[0].Line.Contains($package)) { throw 'Expected one placement warning naming the package folder.' }
+        if ([IO.File]::ReadAllText($library) -ne 'mismatched library') { throw 'Unexpected DLL replacement.' }
+        Write-Host 'ok: only DNS-over-QUIC is unhealthy, with one placement warning'
+        return
+    }
+    if ($onWindows -and -not (Test-Path -LiteralPath $library -PathType Leaf)) { throw 'First start did not place msquic.dll.' }
 
     # 6. DNS-over-QUIC. Every enabled transport must be listening: /status is Unhealthy otherwise.
     # /status answers before the last listener is bound, so the answer of step 1 can still say
@@ -419,6 +456,9 @@ try {
         $doqReply = Send-DoqQuery $doqPort
         if ($doqReply.Length -lt 12 -or ($doqReply[2] -band 0x80) -eq 0) { throw 'The DNS-over-QUIC reply is not a response.' }
         Write-Host "ok: DNS-over-QUIC answered with RCODE $($doqReply[3] -band 0x0F)"
+    } elseif ($onWindows) {
+        & pwsh.exe -NoProfile -NonInteractive -File $PSCommandPath -ProbeDoqPort $doqPort
+        if ($LASTEXITCODE -ne 0) { throw 'PowerShell 7 QUIC probe failed.' }
     } else {
         Write-Host 'ok: DNS-over-QUIC is listening (healthy /status, no QUIC error in the log; no QUIC client in this PowerShell)'
     }
