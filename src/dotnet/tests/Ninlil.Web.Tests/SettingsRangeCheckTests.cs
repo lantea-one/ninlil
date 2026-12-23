@@ -434,19 +434,9 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
         await AssertAcceptedAsync(url, body);
 
     /// <summary>
-    ///     Rejects invalid values including <c>defaultLockoutTimeSpan</c>,
-    ///     <c>maxFailedAccessAttempts</c>, <c>requiredLength</c> in the identity settings and
-    ///     preserves the runtime configuration.
+    ///     Invalid password rules leave the runtime configuration unchanged.
     /// </summary>
     [Theory]
-    [InlineData(Identity, "{\"defaultLockoutTimeSpan\":\"-00:00:01\"}", "defaultLockoutTimeSpan")]
-    [InlineData(
-        Identity,
-        "{\"defaultLockoutTimeSpan\":\"36501.00:00:00\"}",
-        "defaultLockoutTimeSpan"
-    )]
-    [InlineData(Identity, "{\"defaultLockoutTimeSpan\":900}", "defaultLockoutTimeSpan")]
-    [InlineData(Identity, "{\"maxFailedAccessAttempts\":0}", "maxFailedAccessAttempts")]
     [InlineData(Identity, "{\"requiredLength\":0}", "requiredLength")]
     [InlineData(Identity, "{\"requiredLength\":129}", "requiredLength")]
     [InlineData(Identity, "{\"requiredUniqueChars\":65}", "requiredUniqueChars")]
@@ -458,7 +448,6 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
     )]
     [InlineData(Identity, "{\"requiredUniqueChars\":64}", "requiredLength")]
     [InlineData(Identity, "{\"requireDigit\":\"yes\"}", "requireDigit")]
-    [InlineData(Identity, "{\"allowedForNewUsers\":1}", "allowedForNewUsers")]
     public async Task Patch_OnIdentitySettingsWithAnInvalidValue_ReturnsBadRequestAndWritesNothing(
         string url,
         string body,
@@ -466,13 +455,9 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
     ) => await AssertRejectedAsync(url, body, fieldName);
 
     /// <summary>
-    ///     Accepts supported values including <c>defaultLockoutTimeSpan</c>,
-    ///     <c>maxFailedAccessAttempts</c>, <c>requiredLength</c> in the identity settings.
+    ///     The identity settings accept password rules at their boundaries.
     /// </summary>
     [Theory]
-    [InlineData(Identity, "{\"defaultLockoutTimeSpan\":\"00:00:00\"}")]
-    [InlineData(Identity, "{\"defaultLockoutTimeSpan\":\"36500.00:00:00\"}")]
-    [InlineData(Identity, "{\"maxFailedAccessAttempts\":1}")]
     [InlineData(Identity, "{\"requiredLength\":128}")]
     [InlineData(Identity, "{\"requiredLength\":128,\"requiredUniqueChars\":64}")]
     [InlineData(Identity, "{\"requiredLength\":1,\"requiredUniqueChars\":1}")]

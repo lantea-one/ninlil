@@ -12,7 +12,7 @@ namespace Ninlil.Web.Tests;
 
 /// <summary>
 ///     This class covers <see cref="IdentitySettingsController" /> (the ASP.NET Core Identity
-///     password and lockout policy) over HTTP on the shared in-process host, signed in as the
+///     password policy) over HTTP on the shared in-process host, signed in as the
 ///     bootstrap administrator: the compiled-in defaults, a patch checked by reading the host's
 ///     temporary settings file (<see cref="NinlilDnsWebApplicationFactory.RuntimeConfigurationFilePath" />)
 ///     and the returned note, and input validation. Values that the password generator cannot
@@ -74,13 +74,25 @@ public class IdentitySettingsControllerTests(NinlilDnsWebApplicationFactory fact
         Assert.True(detail.RequireLowercase);
         Assert.True(detail.RequireUppercase);
         Assert.True(detail.RequireNonAlphanumeric);
-        // The lockout fields are deprecated but must keep returning their values until removed.
-#pragma warning disable CS0618
-        Assert.Equal(TimeSpan.FromMinutes(15), detail.DefaultLockoutTimeSpan);
-        Assert.Equal(5, detail.MaxFailedAccessAttempts);
-        Assert.True(detail.AllowedForNewUsers);
-#pragma warning restore CS0618
+        Assert.True(detail.RequireEmailChangeConfirmation);
     }
+
+    /// <summary>Checks the response JSON directly so deserialization cannot hide extra fields.</summary>
+    [Theory]
+    [InlineData("defaultLockoutTimeSpan")]
+    [InlineData("maxFailedAccessAttempts")]
+    [InlineData("allowedForNewUsers")]
+    public async Task Get_LockoutField_IsAbsent(string field)
+    {
+        HttpClient client = await CreateAuthenticatedClientAsync();
+        JsonObject settings = await client.GetFromJsonAsync<JsonObject>("/api/identity-settings");
+        Assert.False(settings.ContainsKey(field));
+    }
+
+    private async Task<string> ReadSettingsFileAsync() =>
+        File.Exists(factory.RuntimeConfigurationFilePath)
+            ? await File.ReadAllTextAsync(factory.RuntimeConfigurationFilePath)
+            : null;
 
     /// <summary>
     ///     Checks that a valid identity settings patch persists the new configuration values.
@@ -90,6 +102,7 @@ public class IdentitySettingsControllerTests(NinlilDnsWebApplicationFactory fact
     {
         HttpClient client = await CreateAuthenticatedClientAsync();
 
+        string before = await ReadSettingsFileAsync();
         try
         {
             HttpResponseMessage response = await client.SendAsync(
@@ -98,6 +111,7 @@ public class IdentitySettingsControllerTests(NinlilDnsWebApplicationFactory fact
                     new
                     {
                         requiredLength = 16,
+                        allowedForNewUsers = false,
                         maxFailedAccessAttempts = 3,
                         defaultLockoutTimeSpan = "00:30:00",
                     }
@@ -116,27 +130,17 @@ public class IdentitySettingsControllerTests(NinlilDnsWebApplicationFactory fact
                 JsonNode.Parse(await File.ReadAllTextAsync(factory.RuntimeConfigurationFilePath));
             JsonObject identity = (JsonObject)root["Identity"];
             Assert.Equal(16, identity["Password"]["RequiredLength"].GetValue<int>());
-            Assert.Equal(3, identity["Lockout"]["MaxFailedAccessAttempts"].GetValue<int>());
-            Assert.Equal(
-                "00:30:00",
-                identity["Lockout"]["DefaultLockoutTimeSpan"].GetValue<string>()
+            JsonNode original = before is null ? null : JsonNode.Parse(before);
+            Assert.True(
+                JsonNode.DeepEquals(original?["Identity"]?["Lockout"], identity["Lockout"])
             );
         }
         finally
         {
-            // Write the default policy back to the shared settings file; other tests sign in
-            // with fixed passwords that rely on it.
-            await client.SendAsync(
-                PatchRequest(
-                    "/api/identity-settings",
-                    new
-                    {
-                        requiredLength = 12,
-                        maxFailedAccessAttempts = 5,
-                        defaultLockoutTimeSpan = "00:15:00",
-                    }
-                )
-            );
+            if (before is not null)
+                await File.WriteAllTextAsync(factory.RuntimeConfigurationFilePath, before);
+            else if (File.Exists(factory.RuntimeConfigurationFilePath))
+                File.Delete(factory.RuntimeConfigurationFilePath);
         }
     }
 
@@ -153,20 +157,44 @@ public class IdentitySettingsControllerTests(NinlilDnsWebApplicationFactory fact
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
-    /// <summary>Rejects lockout duration text that cannot be parsed.</summary>
-    [Fact]
-    public async Task Patch_WithAnUnparseableLockoutTimeSpan_ReturnsBadRequest()
+    /// <summary>
+    ///     A patch containing only removed fields has the same response as an unknown field,
+    ///     even when the values would fail validation as a duration, count or switch.
+    /// </summary>
+    [Theory]
+    [InlineData("defaultLockoutTimeSpan", "not-a-timespan")]
+    [InlineData("defaultLockoutTimeSpan", "-00:00:01")]
+    [InlineData("defaultLockoutTimeSpan", "36501.00:00:00")]
+    [InlineData("defaultLockoutTimeSpan", 900)]
+    [InlineData("maxFailedAccessAttempts", 0)]
+    [InlineData("allowedForNewUsers", 1)]
+    [InlineData("defaultLockoutTimeSpan", "00:00:00")]
+    [InlineData("defaultLockoutTimeSpan", "36500.00:00:00")]
+    [InlineData("maxFailedAccessAttempts", 1)]
+    [InlineData("allowedForNewUsers", true)]
+    public async Task Patch_OnlyLockoutField_MatchesUnknownFieldWithoutWriting(
+        string field,
+        object value
+    )
     {
         HttpClient client = await CreateAuthenticatedClientAsync();
-
+        string before = await ReadSettingsFileAsync();
+        HttpResponseMessage unknown = await client.SendAsync(
+            PatchRequest("/api/identity-settings", new { unknownField = value })
+        );
         HttpResponseMessage response = await client.SendAsync(
             PatchRequest(
                 "/api/identity-settings",
-                new { defaultLockoutTimeSpan = "not-a-timespan" }
+                new Dictionary<string, object> { [field] = value }
             )
         );
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, unknown.StatusCode);
+        Assert.Equal(unknown.StatusCode, response.StatusCode);
+        Assert.Equal(
+            await unknown.Content.ReadAsStringAsync(),
+            await response.Content.ReadAsStringAsync()
+        );
+        Assert.Equal(before, await ReadSettingsFileAsync());
     }
 
     /// <summary>

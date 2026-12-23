@@ -22,9 +22,7 @@ namespace Ninlil.Web.Controllers;
 ///     policy: ASP.NET Core Identity's <see cref="IdentityOptions.Password" />, which
 ///     <c>UserManager{TUser}</c> enforces when an account is created or a password changes, and
 ///     <see cref="EmailChangeOptions.RequireConfirmation" />, which
-///     <see cref="UsersController.ChangeMyEmail" /> reads. It also reads and writes the deprecated
-///     <see cref="IdentityOptions.Lockout" /> fields, which have no effect because Ninlil has no
-///     account lockout. Reading needs <c>identitysettings:read</c> and writing needs
+///     <see cref="UsersController.ChangeMyEmail" /> reads. Reading needs <c>identitysettings:read</c> and writing needs
 ///     <c>identitysettings:write</c>.
 ///     <para>
 ///         <b>Every field takes effect on the next request, with no restart.</b>
@@ -74,20 +72,12 @@ public class IdentitySettingsController(
 
     /// <summary>
     ///     This constant contains the configuration section path
-    ///     <see cref="IdentityOptions.Lockout" /> binds from.
-    /// </summary>
-    private const string LockoutSectionPath =
-        $"{ServiceCollectionIdentityExtension.IdentityOptionsSectionName}:Lockout";
-
-    /// <summary>
-    ///     This constant contains the configuration section path
     ///     <see cref="EmailChangeOptions" /> binds from.
     /// </summary>
     private const string EmailChangeSectionPath = EmailChangeOptions.SectionName;
 
     /// <summary>
-    ///     This action returns the current password-complexity, account-lockout and e-mail change
-    ///     policy. Requires
+    ///     This action returns the password and e-mail change policies. Reading them requires
     ///     <c>identitysettings:read</c>.
     /// </summary>
     [HttpGet]
@@ -105,21 +95,18 @@ public class IdentitySettingsController(
                 options.Password.RequireLowercase,
                 options.Password.RequireUppercase,
                 options.Password.RequireNonAlphanumeric,
-                options.Lockout.DefaultLockoutTimeSpan,
-                options.Lockout.MaxFailedAccessAttempts,
-                options.Lockout.AllowedForNewUsers,
                 emailChangeOptions.CurrentValue.RequireConfirmation
             )
         );
     }
 
     /// <summary>
-    ///     This action merges a partial update into <c>Identity:Password</c>,
-    ///     <c>Identity:Lockout</c> and <c>Identity:EmailChange</c> as an RFC 7396 merge patch,
-    ///     written to the configuration file. Every field takes effect on the next request. Returns
-    ///     400 for a field of the wrong JSON type, a length or attempt count below 1, a length
-    ///     above 128, a unique-character count above 64 or above the length, or a lockout duration
-    ///     that is negative or longer than 100 years. Requires <c>identitysettings:write</c>.
+    ///     This action merges a partial update into <c>Identity:Password</c> and
+    ///     <c>Identity:EmailChange</c> (RFC 7396). Unknown fields are ignored. A patch with no
+    ///     recognized fields returns 200 without writing the configuration file. Changes take
+    ///     effect on the next request. A recognized field of the wrong type, a length outside
+    ///     1 to 128 or a unique-character count outside 1 to 64 or above the length returns 400.
+    ///     Writing requires <c>identitysettings:write</c>.
     /// </summary>
     [HttpPatch]
     [RequirePermission("identitysettings:write")]
@@ -213,50 +200,6 @@ public class IdentitySettingsController(
                 )
             );
 
-        // Identity accepts a zero lockout duration. The upper bound keeps "now plus lockout"
-        // inside the range of DateTimeOffset.
-        if (
-            patch.TryGetMergePatchDuration(
-                "defaultLockoutTimeSpan",
-                out TimeSpan defaultLockoutTimeSpan,
-                TimeSpan.Zero,
-                TimeSpan.FromDays(36500)
-            )
-        )
-            settings.Add(
-                new PresetConfigurationSetting(
-                    LockoutSectionPath,
-                    nameof(LockoutOptions.DefaultLockoutTimeSpan),
-                    defaultLockoutTimeSpan.ToString()
-                )
-            );
-
-        if (
-            patch.TryGetMergePatchInt32(
-                "maxFailedAccessAttempts",
-                out int maxFailedAccessAttempts,
-                1,
-                int.MaxValue
-            )
-        )
-            settings.Add(
-                new PresetConfigurationSetting(
-                    LockoutSectionPath,
-                    nameof(LockoutOptions.MaxFailedAccessAttempts),
-                    maxFailedAccessAttempts
-                )
-            );
-
-        if (patch.TryGetMergePatchBoolean("allowedForNewUsers", out bool allowedForNewUsers))
-            settings.Add(
-                new PresetConfigurationSetting(
-                    LockoutSectionPath,
-                    nameof(LockoutOptions.AllowedForNewUsers),
-                    allowedForNewUsers
-                )
-            );
-
-        // Written through the file like the sections above; the live value follows the reload.
         if (
             patch.TryGetMergePatchBoolean(
                 "requireEmailChangeConfirmation",

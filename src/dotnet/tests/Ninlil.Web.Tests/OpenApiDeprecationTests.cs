@@ -4,33 +4,29 @@ using System.Text.Json.Nodes;
 namespace Ninlil.Web.Tests;
 
 /// <summary>
-///     This class covers the deprecation marks in the generated OpenAPI document, on the shared
-///     in-process host with real HTTP. The identity settings model keeps three lockout properties
-///     for compatibility; the document must flag them deprecated and must still list them.
+///     These tests check the published identity settings contract through the shared HTTP host.
 /// </summary>
 [Collection(WebTestCollection.Name)]
 public class OpenApiDeprecationTests(NinlilDnsWebApplicationFactory factory)
 {
     /// <summary>
-    ///     The lockout property stays in the published contract and is marked deprecated.
+    ///     Lockout fields are absent from the schema and both endpoint examples.
     /// </summary>
     [Theory]
     [InlineData("defaultLockoutTimeSpan")]
     [InlineData("maxFailedAccessAttempts")]
     [InlineData("allowedForNewUsers")]
-    public async Task Document_IdentitySettingsLockoutProperty_IsDeprecatedAndStillListed(
-        string propertyName
-    )
+    public async Task Document_IdentitySettingsLockoutProperty_IsAbsent(string propertyName)
     {
         string served = await factory.CreateClient().GetStringAsync("/swagger/v1/swagger.json");
         JsonNode document = JsonNode.Parse(served);
 
-        JsonNode property = document["components"]["schemas"]["IdentitySettingsDetail"][
-            "properties"
-        ][propertyName];
-
-        Assert.NotNull(property);
-        Assert.True(property["deprecated"]?.GetValue<bool>() ?? false);
+        JsonObject properties = document["components"]
+            ["schemas"]["IdentitySettingsDetail"]["properties"]
+            .AsObject();
+        Assert.False(properties.ContainsKey(propertyName));
+        JsonNode endpoint = document["paths"]["/api/identity-settings"];
+        Assert.DoesNotContain(propertyName, endpoint.ToJsonString());
     }
 
     /// <summary>
