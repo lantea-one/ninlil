@@ -34837,7 +34837,9 @@
       "ForwarderFailoverStrategyEnum": {
         "enum": [
           "TryInOrder",
-          "HealthCheckedRoundRobin"
+          "HealthCheckedRoundRobin",
+          "Parallel",
+          "FastestResponse"
         ],
         "type": "string"
       },

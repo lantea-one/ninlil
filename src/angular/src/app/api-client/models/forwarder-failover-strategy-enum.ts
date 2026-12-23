@@ -3,5 +3,7 @@
 
 export enum ForwarderFailoverStrategyEnum {
   TryInOrder = 'TryInOrder',
-  HealthCheckedRoundRobin = 'HealthCheckedRoundRobin'
+  HealthCheckedRoundRobin = 'HealthCheckedRoundRobin',
+  Parallel = 'Parallel',
+  FastestResponse = 'FastestResponse'
 }
