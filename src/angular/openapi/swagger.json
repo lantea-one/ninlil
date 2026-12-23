@@ -17470,6 +17470,24 @@
                     "description": "DNSSEC/TLS/DNSCrypt restricted to FIPS 140-associated policy choices, strict rate limiting, DNS Cookies required. A policy preset, not a validated FIPS 140-3 cryptographic module.",
                     "configurationSettingCount": 11,
                     "filterListSubscriptionCount": 0
+                  },
+                  {
+                    "name": "FirefoxCanary",
+                    "description": "Return NXDOMAIN for use-application-dns.net to ask Firefox to use local DNS in its default mode. Explicit user choices still apply.",
+                    "configurationSettingCount": 1,
+                    "filterListSubscriptionCount": 0
+                  },
+                  {
+                    "name": "DisablePrivateRelay",
+                    "description": "Return NXDOMAIN for mask.icloud.com and mask-h2.icloud.com. This prevents iCloud Private Relay on this network for clients using this resolver.",
+                    "configurationSettingCount": 1,
+                    "filterListSubscriptionCount": 0
+                  },
+                  {
+                    "name": "RestoreProbeResolution",
+                    "description": "Resume normal resolution for the Firefox and iCloud Private Relay probes. Existing filters and rewrites still apply.",
+                    "configurationSettingCount": 2,
+                    "filterListSubscriptionCount": 0
                   }
                 ]
               }
