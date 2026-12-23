@@ -18,6 +18,12 @@ Windows PowerShell 5.1 runs the same probe in a PowerShell 7 child process.
 Each invocation owns its temporary executable, data, native library extraction and logs.
 On Windows the script removes the Ninlil certificates and private keys created during the run.
 
+.PARAMETER Installer
+Test an MSI on a clean Windows runner with the matching executable and DLL beside it.
+
+.PARAMETER PreviousInstaller
+Install this older MSI before upgrading to Installer.
+
 .PARAMETER ReadOnlyPackage
 On Windows, deny file creation in the temporary binary folder with a mismatched library.
 Check the placement warning, unhealthy DoQ status and continued service on the other transports.
@@ -50,6 +56,8 @@ Exit status: 0 when every check passes, 1 otherwise.
 #>
 [CmdletBinding()]
 param(
+    [string] $Installer,
+    [string] $PreviousInstaller,
     [string] $ReleaseTag,
     [string] $Asset = 'ninlil-windows-amd64.exe',
     [string] $ExecutablePath,
@@ -119,12 +127,12 @@ function Get-DraftAsset([string] $destination) {
 # counter per protocol and keeps separate excluded ranges for TCP and UDP
 # (`netsh int ipv4 show excludedportrange protocol=udp`), so a port it gives for TCP can be refused
 # for UDP, and so can the next few hundred. A random pick that is refused costs one attempt.
-$script:pickedPorts = @{}
+$pickedPorts = @{}
 function Get-FreePort([bool] $alsoUdp) {
     $random = New-Object Random
     for ($attempt = 0; $attempt -lt 2000; $attempt++) {
         $port = $random.Next(49152, 65536)
-        if ($script:pickedPorts.ContainsKey($port)) { continue }
+        if ($pickedPorts.ContainsKey($port)) { continue }
         $listener = $null
         $udp = $null
         try {
@@ -133,7 +141,7 @@ function Get-FreePort([bool] $alsoUdp) {
             if ($alsoUdp) {
                 $udp = New-Object Net.Sockets.UdpClient(New-Object Net.IPEndPoint([Net.IPAddress]::Loopback, $port))
             }
-            $script:pickedPorts[$port] = $true
+            $pickedPorts[$port] = $true
             return $port
         } catch {
             # Refused or in use: try another pick.
@@ -304,6 +312,11 @@ function Send-DnsQuery([int] $port, [byte[]] $id) {
 
 $failed = $false
 try {
+    if ($Installer) {
+        if (-not $onWindows -or -not $PreviousInstaller) { throw 'Supply both MSIs on Windows.' }
+        & (Join-Path $PSScriptRoot '..\..\src\windows-installer\smoke.ps1') -Installer $Installer -PreviousInstaller $PreviousInstaller -Work $work -TimeoutSeconds $StartupTimeoutSeconds
+        exit 0
+    }
     if ($ProbeDoqPort) {
         $reply = Send-DoqQuery $ProbeDoqPort
         if ($reply.Length -lt 12 -or ($reply[2] -band 0x80) -eq 0) { throw 'Invalid DNS-over-QUIC response.' }
