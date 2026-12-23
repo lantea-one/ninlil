@@ -100,7 +100,7 @@ public sealed record DnsFilterGroup(
 ///     nothing.
 /// </summary>
 /// <param name="Cidr">The address or CIDR network, or <see langword="null" /> on a ClientID row.</param>
-/// <param name="ClientId">The DNS-over-HTTPS ClientID label, or <see langword="null" /> on a CIDR row.</param>
+/// <param name="ClientId">The ClientID label, or <see langword="null" /> on a CIDR row.</param>
 public sealed record DnsFilterGroupNetwork(string Cidr, string ClientId)
 {
     /// <summary>

@@ -50,6 +50,12 @@ public class DnsOverQuicOptions
     public string ListenAddresses { get; set; } = string.Empty;
 
     /// <summary>
+    ///     Optional DNS suffix for a client-supplied group label. With dns.example,
+    ///     kid1.dns.example supplies the ClientID kid1. Empty disables this mapping.
+    /// </summary>
+    public string ClientIdBaseName { get; set; } = string.Empty;
+
+    /// <summary>
     ///     This property contains how long a QUIC connection may be idle before it is closed. It
     ///     is also the deadline for a client to send its query on a new stream and for the
     ///     server to write each response message; a stream that misses either is reset.

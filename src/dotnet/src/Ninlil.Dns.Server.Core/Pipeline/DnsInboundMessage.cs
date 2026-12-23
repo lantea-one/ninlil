@@ -32,9 +32,8 @@ namespace Ninlil.Dns.Server.Core.Pipeline;
 ///     <see cref="OnDropped" />, exactly once per query.
 /// </param>
 /// <param name="ClientId">
-///     The client identifier the query carried, or <see langword="null" />. Only DNS-over-HTTPS
-///     sets it, from the <c>/dns-query/{clientid}</c> path; the filter engine uses it to pick
-///     the client's rules.
+///     The client-supplied group label from a DoH path or a configured DoT or DoQ
+///     server name, or <see langword="null" /> when absent. It does not authenticate a client.
 /// </param>
 public sealed record DnsInboundMessage(
     ReadOnlyMemory<byte> RequestBytes,

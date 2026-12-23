@@ -44,6 +44,7 @@ public sealed class DnsOverQuicListenerTests : IAsyncLifetime
     private DnsQueryProcessingPipeline _pipeline;
     private DnsOverQuicListener _listener;
     private DnsOverQuicOptions _options;
+    private readonly EchoingDispatcher _dispatcher = new();
     private string _certificateStatePath;
 
     /// <summary>Captures the xUnit output sink for reporting platform support.</summary>
@@ -68,7 +69,7 @@ public sealed class DnsOverQuicListenerTests : IAsyncLifetime
         };
 
         _pipeline = new DnsQueryProcessingPipeline(
-            new EchoingDispatcher(),
+            _dispatcher,
             new StaticOptionsMonitor<DnsQueryProcessingPipelineOptions>(
                 new DnsQueryProcessingPipelineOptions()
             ),
@@ -154,6 +155,31 @@ public sealed class DnsOverQuicListenerTests : IAsyncLifetime
             $"QuicListener.IsSupported = {QuicListener.IsSupported}, QuicConnection.IsSupported = {QuicConnection.IsSupported}"
         );
         Assert.True(true);
+    }
+
+    /// <summary>A real QUIC connection retains its own ClientID across DNS streams.</summary>
+    [Theory]
+    [InlineData("dns.example", "kid1.dns.example", "kid1")]
+    [InlineData("", "kid1.dns.example", null)]
+    [InlineData("dns.example", "kid1.notdns.example", null)]
+    public async Task ClientId_QuicServerName_AppliesToAllStreams(
+        string suffix,
+        string host,
+        string expected
+    )
+    {
+        if (!IsQuicAvailable())
+            return;
+        _options.ClientIdBaseName = suffix;
+        await using QuicConnection connection = await ConnectToAsync(
+            _listener.BoundPort,
+            targetHost: host
+        );
+        for (int i = 0; i < 2; i++)
+        {
+            await using QuicStream stream = await OpenAnsweredStreamAsync(connection);
+            Assert.Equal(expected, _dispatcher.LastClientId);
+        }
     }
 
     /// <summary>
@@ -944,7 +970,8 @@ public sealed class DnsOverQuicListenerTests : IAsyncLifetime
 
     private static async Task<QuicConnection> ConnectToAsync(
         int port,
-        TimeSpan? keepAlive = null
+        TimeSpan? keepAlive = null,
+        string targetHost = "localhost"
     ) =>
         await QuicConnection.ConnectAsync(
             new QuicClientConnectionOptions
@@ -954,7 +981,7 @@ public sealed class DnsOverQuicListenerTests : IAsyncLifetime
                 ClientAuthenticationOptions = new SslClientAuthenticationOptions
                 {
                     ApplicationProtocols = [DoqProtocol],
-                    TargetHost = "localhost",
+                    TargetHost = targetHost,
                     RemoteCertificateValidationCallback = (_, _, _, _) => true,
                 },
                 DefaultCloseErrorCode = 0,
@@ -1016,6 +1043,9 @@ public sealed class DnsOverQuicListenerTests : IAsyncLifetime
     /// </summary>
     private sealed class EchoingDispatcher : IDnsQueryDispatcher
     {
+        /// <summary>Client label on the most recently dispatched stream.</summary>
+        public string LastClientId { get; private set; }
+
         /// <summary>
         ///     Returns the fixture address or fails dispatch when the question is under the drop name.
         /// </summary>
@@ -1024,6 +1054,7 @@ public sealed class DnsOverQuicListenerTests : IAsyncLifetime
             CancellationToken stoppingToken = default
         )
         {
+            LastClientId = context.ClientId;
             DnsQuestion question = context.Request.Questions[0];
 
             // A name under "drop." fails the dispatch, which makes the pipeline drop the query.

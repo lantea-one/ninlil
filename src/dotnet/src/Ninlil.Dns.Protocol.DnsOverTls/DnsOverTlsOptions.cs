@@ -47,6 +47,12 @@ public class DnsOverTlsOptions
     public string ListenAddresses { get; set; } = string.Empty;
 
     /// <summary>
+    ///     Optional DNS suffix for a client-supplied group label. With dns.example,
+    ///     kid1.dns.example supplies the ClientID kid1. Empty disables this mapping.
+    /// </summary>
+    public string ClientIdBaseName { get; set; } = string.Empty;
+
+    /// <summary>
     ///     This property contains how long the listener waits for each complete query on a TLS
     ///     connection, including handling it, before closing the connection, for the reason RFC
     ///     7766 §6.2.3 gives for DNS over TCP. It does not cover the TLS handshake.

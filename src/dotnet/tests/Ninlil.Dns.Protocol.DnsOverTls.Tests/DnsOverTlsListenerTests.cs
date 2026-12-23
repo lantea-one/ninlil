@@ -46,14 +46,13 @@ public sealed class DnsOverTlsListenerTests : IAsyncLifetime
 
     private DnsQueryProcessingPipeline _pipeline;
     private DnsOverTlsListener _listener;
+    private DnsOverTlsOptions _options;
+    private readonly AlwaysAnswerAResolver _resolver = new(ExpectedAnswer);
 
     /// <inheritdoc />
     public async Task InitializeAsync()
     {
-        DnsQueryDispatcher dispatcher = new(
-            [new AlwaysAnswerAResolver(ExpectedAnswer)],
-            new NoOpEventPublisher()
-        );
+        DnsQueryDispatcher dispatcher = new([_resolver], new NoOpEventPublisher());
 
         _pipeline = new DnsQueryProcessingPipeline(
             dispatcher,
@@ -71,6 +70,7 @@ public sealed class DnsOverTlsListenerTests : IAsyncLifetime
             IdleTimeout = IdleTimeout,
         };
 
+        _options = options;
         _listener = new DnsOverTlsListener(
             _pipeline,
             BuildScopeFactory(),
@@ -90,7 +90,7 @@ public sealed class DnsOverTlsListenerTests : IAsyncLifetime
         await _pipeline.DisposeAsync();
     }
 
-    private async Task<SslStream> ConnectAsync()
+    private async Task<SslStream> ConnectAsync(string targetHost = "localhost")
     {
         TcpClient client = new();
         await client.ConnectAsync(IPAddress.Loopback, _listener.BoundPort);
@@ -100,8 +100,38 @@ public sealed class DnsOverTlsListenerTests : IAsyncLifetime
             leaveInnerStreamOpen: false,
             (_, _, _, _) => true
         );
-        await sslStream.AuthenticateAsClientAsync("localhost");
+        await sslStream.AuthenticateAsClientAsync(targetHost);
         return sslStream;
+    }
+
+    /// <summary>A real TLS connection selects the matching ClientID on every framed query.</summary>
+    [Theory]
+    [InlineData("dns.example", "kid1.dns.example", "kid1")]
+    [InlineData("DNS.Example.", "Kid1.dns.example", "kid1")]
+    [InlineData("", "kid1.dns.example", null)]
+    [InlineData("dns.example", "dns.example", null)]
+    [InlineData("dns.example", "kid1.other.example", null)]
+    [InlineData("dns.example", "kid1.more.dns.example", null)]
+    [InlineData("dns.example", "127.0.0.1", null)]
+    public async Task ClientId_TlsServerName_SelectsRegisteredLabel(
+        string suffix,
+        string host,
+        string expected
+    )
+    {
+        _options.ClientIdBaseName = suffix;
+        await using SslStream stream = await ConnectAsync(host);
+        for (ushort id = 1; id <= 2; id++)
+        {
+            await WriteQueryAsync(stream, BuildQuery(id, "dot-test.example."));
+            DnsMessage response = await ReadResponseAsync(stream);
+            Assert.Equal(expected, _resolver.LastClientId);
+            Assert.Equal(id, response.Id);
+            Assert.Equal(
+                expected is null ? ExpectedAnswer : IPAddress.Parse("192.0.2.44"),
+                new IPAddress(Assert.Single(response.Answers).Data)
+            );
+        }
     }
 
     private static async Task WriteQueryAsync(Stream stream, DnsMessage query)
@@ -876,6 +906,9 @@ public sealed class DnsOverTlsListenerTests : IAsyncLifetime
     /// </summary>
     private sealed class AlwaysAnswerAResolver(IPAddress answer) : IDnsQueryResolver
     {
+        /// <summary>The transport label visible to the DNS resolver.</summary>
+        public string LastClientId { get; private set; }
+
         /// <summary>
         ///     Returns an A record with the fixture address so tests can validate the answer.
         /// </summary>
@@ -884,6 +917,9 @@ public sealed class DnsOverTlsListenerTests : IAsyncLifetime
             CancellationToken stoppingToken = default
         )
         {
+            LastClientId = context.ClientId;
+            IPAddress selected =
+                context.ClientId == "kid1" ? IPAddress.Parse("192.0.2.44") : answer;
             DnsMessage response = new()
             {
                 Id = context.Request.Id,
@@ -901,7 +937,7 @@ public sealed class DnsOverTlsListenerTests : IAsyncLifetime
                     DnsResourceRecordTypeEnum.A,
                     DnsClassEnum.Internet,
                     60,
-                    answer.GetAddressBytes()
+                    selected.GetAddressBytes()
                 )
             );
 

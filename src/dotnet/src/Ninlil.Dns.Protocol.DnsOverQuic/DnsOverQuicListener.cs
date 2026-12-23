@@ -416,6 +416,10 @@ public sealed class DnsOverQuicListener(
 
         try
         {
+            string clientId = TlsClientId.FromServerName(
+                connection.TargetHostName,
+                options.CurrentValue.ClientIdBaseName
+            );
             while (true)
             {
                 QuicStream stream;
@@ -431,7 +435,13 @@ public sealed class DnsOverQuicListener(
                     break;
                 }
 
-                _ = HandleStreamAsync(connection, stream, idleTimeout, connectionCts.Token);
+                _ = HandleStreamAsync(
+                    connection,
+                    stream,
+                    idleTimeout,
+                    clientId,
+                    connectionCts.Token
+                );
             }
         }
         finally
@@ -489,6 +499,7 @@ public sealed class DnsOverQuicListener(
         QuicConnection connection,
         QuicStream stream,
         TimeSpan idleTimeout,
+        string clientId,
         CancellationToken connectionToken
     )
     {
@@ -574,7 +585,8 @@ public sealed class DnsOverQuicListener(
                         // writes the framed array after this callback has returned.
                         outcome.TrySetResult(new QueryOutcome(Frame(responseBytes.Span), default));
                         return ValueTask.CompletedTask;
-                    }
+                    },
+                    clientId
                 )
                 {
                     OnDropped = reason => outcome.TrySetResult(new QueryOutcome(null, reason)),

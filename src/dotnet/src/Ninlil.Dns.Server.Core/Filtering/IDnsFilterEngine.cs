@@ -22,7 +22,7 @@ public interface IDnsFilterEngine
     /// </summary>
     /// <param name="name">The domain to check.</param>
     /// <param name="client">The optional source address used to resolve client policy.</param>
-    /// <param name="clientId">The optional DoH ClientID used to match client groups.</param>
+    /// <param name="clientId">The optional ClientID used to match client groups.</param>
     /// <param name="allLists">Whether to inspect all enabled domain lists regardless of assignment.</param>
     /// <param name="stoppingToken">The token used to observe cancellation of the operation.</param>
     ValueTask<DnsDomainExplanation> ExplainDomainAsync(
@@ -42,8 +42,8 @@ public interface IDnsFilterEngine
     /// <param name="remoteAddress">The client's source address.</param>
     /// <param name="stoppingToken">The token used to observe cancellation of the operation.</param>
     /// <param name="clientId">
-    ///     The DNS-over-HTTPS ClientID the query carried, or <see langword="null" /> for other
-    ///     transports and for the bare <c>/dns-query</c> path. When present, a group matches by a
+    ///     The ClientID from a DoH path or a DoT or DoQ server name, or
+    ///     <see langword="null" /> when absent. When present, a group matches by a
     ///     <c>ClientId</c> row in <c>DnsClientGroupNetworkEntity</c> as well as by a network that
     ///     contains <paramref name="remoteAddress" />; both are checked.
     /// </param>
@@ -62,7 +62,7 @@ public interface IDnsFilterEngine
     /// <param name="queriedName">The queried domain name.</param>
     /// <param name="remoteAddress">The client's source address, used to find its group.</param>
     /// <param name="stoppingToken">The token used to observe cancellation of the operation.</param>
-    /// <param name="clientId">The DNS-over-HTTPS ClientID; see <see cref="EvaluateClientAsync" />.</param>
+    /// <param name="clientId">The optional ClientID, see <see cref="EvaluateClientAsync" />.</param>
     ValueTask<DnsFilterDecision> EvaluateDomainAsync(
         DnsName queriedName,
         IPAddress remoteAddress,
@@ -81,7 +81,7 @@ public interface IDnsFilterEngine
     /// <param name="response">The response about to be sent.</param>
     /// <param name="remoteAddress">The client's source address, used to find its group.</param>
     /// <param name="stoppingToken">The token used to observe cancellation of the operation.</param>
-    /// <param name="clientId">The DNS-over-HTTPS ClientID; see <see cref="EvaluateClientAsync" />.</param>
+    /// <param name="clientId">The optional ClientID, see <see cref="EvaluateClientAsync" />.</param>
     ValueTask<DnsFilterDecision> EvaluateResponseAsync(
         DnsMessage response,
         IPAddress remoteAddress,
