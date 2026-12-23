@@ -81,3 +81,8 @@ mkdir -p "${output}"
 
 install -m 0755 "${publish}/${built}" "${output}/${target}"
 ls -l "${output}/${target}"
+
+# Private build input for the MSI job. Only the executable is uploaded as a standalone asset.
+if [[ "${rid}" == win-* ]]; then
+    install -m 0644 "${publish}/msquic.dll" "${output}/msquic.dll"
+fi
