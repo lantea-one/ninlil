@@ -27,7 +27,12 @@
         <div class="field-row">
           <div class="field">
             <label cLabel for="forwarding-failover-strategy">Failover strategy</label>
-            <select cSelect id="forwarding-failover-strategy" formControlName="failoverStrategy">
+            <select
+              cSelect
+              id="forwarding-failover-strategy"
+              formControlName="failoverStrategy"
+              aria-describedby="forwarding-strategy-help"
+            >
               @for (option of failoverStrategyOptions; track option.value) {
                 <option [value]="option.value">{{ option.label }}</option>
               }
@@ -40,6 +45,7 @@
               cFormControl
               id="forwarding-health-check-interval"
               formControlName="healthCheckInterval"
+              aria-describedby="forwarding-probe-help"
               placeholder="00:00:30"
             />
           </div>
@@ -56,9 +62,11 @@
         </div>
 
         <div cFormText class="override-note">
-          The health-check interval only matters when "Failover strategy" is set to "Health-checked
-          round robin" -- "Try in order" tries every configured forwarder in its own configured
-          order, with no background probing.
+          <span id="forwarding-strategy-help" aria-live="polite">{{ strategyDescription }}</span>
+          <div id="forwarding-probe-help">
+            Only Health-checked round robin and Fastest response use the health-check interval for
+            background probes.
+          </div>
         </div>
 
         <c-form-check class="mt-3 mb-3">

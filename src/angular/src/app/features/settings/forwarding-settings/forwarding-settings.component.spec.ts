@@ -7,6 +7,7 @@ import { ForwardingSettingsService } from '../../../api-client';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { ForwardingSettingsComponent } from './forwarding-settings.component';
 
+/** Let the settings GET complete before checking the rendered form. */
 function flushMicrotasks(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
@@ -22,6 +23,7 @@ describe('ForwardingSettingsComponent', () => {
   };
   let notificationSpy: { success: Mock; error: Mock };
 
+  /** Load the forwarding page with optional GET and PATCH responses. */
   async function createComponent(configureApi?: () => void) {
     apiSpy = { apiForwardingSettingsGet: vi.fn(), apiForwardingSettingsPatch: vi.fn() };
     notificationSpy = { success: vi.fn(), error: vi.fn() };
@@ -61,6 +63,39 @@ describe('ForwardingSettingsComponent', () => {
     expect(fixture.componentInstance.form.controls.enable.value).toBe(false);
     expect(fixture.componentInstance.form.controls.healthCheckInterval.value).toBe('00:00:30');
     expect(fixture.componentInstance.loading()).toBe(false);
+  });
+
+  it('defaults to health-checked round robin when the server omits the strategy', async () => {
+    const fixture = await createComponent(() => {
+      apiSpy.apiForwardingSettingsGet.mockReturnValue(of({}));
+    });
+    const page: HTMLElement = fixture.nativeElement;
+
+    expect(page.querySelector('select')?.value).toBe('HealthCheckedRoundRobin');
+  });
+
+  it.each([
+    ['Parallel', 'Parallel', 'first acceptable reply'],
+    ['FastestResponse', 'Fastest response', 'recent response time'],
+  ])('explains and saves %s when selected', async (strategy, label, hint) => {
+    const fixture = await createComponent(() => {
+      apiSpy.apiForwardingSettingsPatch.mockReturnValue(of({ note: 'saved' }));
+    });
+    const page: HTMLElement = fixture.nativeElement;
+    const select = page.querySelector('select')!;
+
+    select.value = strategy;
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    expect(select.selectedOptions[0]?.textContent).toBe(label);
+    const description = page.querySelector('#' + select.getAttribute('aria-describedby'));
+    expect(description?.textContent).toContain(hint);
+
+    await fixture.componentInstance.save();
+    expect(apiSpy.apiForwardingSettingsPatch).toHaveBeenCalledWith({
+      body: expect.objectContaining({ failoverStrategy: strategy }),
+    });
   });
 
   it('save() PATCHes the full form, then surfaces the hot-reload note', async () => {

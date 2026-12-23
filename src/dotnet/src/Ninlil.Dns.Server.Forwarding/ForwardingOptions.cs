@@ -39,7 +39,8 @@ public class ForwardingOptions
     /// <summary>
     ///     This property contains how often <see cref="ForwarderHealthTracker" /> probes every
     ///     forwarder it knows about, when <see cref="FailoverStrategy" /> is
-    ///     <see cref="ForwarderFailoverStrategyEnum.HealthCheckedRoundRobin" />.
+    ///     <see cref="ForwarderFailoverStrategyEnum.HealthCheckedRoundRobin" /> or
+    ///     <see cref="ForwarderFailoverStrategyEnum.FastestResponse" />.
     /// </summary>
     public TimeSpan HealthCheckInterval { get; set; } = TimeSpan.FromSeconds(30);
 

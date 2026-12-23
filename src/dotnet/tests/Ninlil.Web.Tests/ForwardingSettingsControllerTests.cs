@@ -136,8 +136,13 @@ public class ForwardingSettingsControllerTests(NinlilDnsWebApplicationFactory fa
     /// <summary>
     ///     Checks that forwarding scalar changes are persisted and reported as hot-reloaded.
     /// </summary>
-    [Fact]
-    public async Task Patch_WithNewScalarValues_WritesThemToTheConfigurationFileAndReportsHotReload()
+    [Theory]
+    [InlineData("TryInOrder")]
+    [InlineData("Parallel")]
+    [InlineData("FastestResponse")]
+    public async Task Patch_WithNewScalarValues_WritesThemToTheConfigurationFileAndReportsHotReload(
+        string strategy
+    )
     {
         HttpClient client = await CreateAuthenticatedClientAsync();
 
@@ -149,7 +154,7 @@ public class ForwardingSettingsControllerTests(NinlilDnsWebApplicationFactory fa
                     new
                     {
                         enable = true,
-                        failoverStrategy = "TryInOrder",
+                        failoverStrategy = strategy,
                         healthCheckInterval = "00:00:45",
                         perForwarderTimeout = "00:00:05",
                     }
@@ -165,7 +170,7 @@ public class ForwardingSettingsControllerTests(NinlilDnsWebApplicationFactory fa
                 JsonNode.Parse(await File.ReadAllTextAsync(factory.RuntimeConfigurationFilePath));
             JsonObject section = (JsonObject)root["DnsServer"]["Forwarding"];
             Assert.True(section["Enable"].GetValue<bool>());
-            Assert.Equal("TryInOrder", section["FailoverStrategy"].GetValue<string>());
+            Assert.Equal(strategy, section["FailoverStrategy"].GetValue<string>());
             Assert.Equal("00:00:45", section["HealthCheckInterval"].GetValue<string>());
             Assert.Equal("00:00:05", section["PerForwarderTimeout"].GetValue<string>());
         }
@@ -175,7 +180,10 @@ public class ForwardingSettingsControllerTests(NinlilDnsWebApplicationFactory fa
             // before recursion, so forwarding left on would change how other tests' queries are
             // answered if the file were ever loaded.
             await client.SendAsync(
-                PatchRequest("/api/forwarding-settings", new { enable = false })
+                PatchRequest(
+                    "/api/forwarding-settings",
+                    new { enable = false, failoverStrategy = "HealthCheckedRoundRobin" }
+                )
             );
         }
     }

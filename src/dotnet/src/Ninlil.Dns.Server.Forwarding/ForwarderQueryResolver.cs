@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -29,7 +30,7 @@ namespace Ninlil.Dns.Server.Forwarding;
 ///     so <see cref="DnsQueryDispatcher" /> offers it every name this server does not host (see
 ///     the dispatcher and <c>DnsQueryProcessingPipeline</c> for the whole query path). The
 ///     forwarder set is the closest enabled forwarder zone's addresses, then the matching client or
-///     group set, then the global forwarders. The forwarders are tried in order, each with
+///     group set, then the global forwarders. Each forwarder has its own
 ///     <see cref="ForwardingOptions.PerForwarderTimeout" />.
 ///     <para>
 ///         <b>Who is forwarded for.</b> Forwarding is recursive service, so it needs a QUERY with
@@ -455,7 +456,7 @@ public sealed class ForwarderQueryResolver(
 
     /// <summary>
     ///     This method sends the query upstream: it orders the forwarders, builds the outbound
-    ///     request and tries each forwarder in turn until one gives an accepted answer. It runs
+    ///     request and accepts one usable reply under the chosen strategy. It runs
     ///     for a cache miss only, so a cache hit does none of this work. When every forwarder has
     ///     failed it serves a stale cached answer if allowed, and otherwise returns
     ///     <see cref="DnsQueryResolution.NotHandled" />.
@@ -486,11 +487,18 @@ public sealed class ForwarderQueryResolver(
         if (candidates.Count == 0)
             return DnsQueryResolution.NotHandled;
 
-        IReadOnlyList<UpstreamForwarderDefinition> ordered =
-            forwardingOptions.CurrentValue.FailoverStrategy
-            == ForwarderFailoverStrategyEnum.HealthCheckedRoundRobin
-                ? healthTracker.OrderForAttempt(candidates)
-                : candidates;
+        ForwarderFailoverStrategyEnum strategy = forwardingOptions.CurrentValue.FailoverStrategy;
+        IReadOnlyList<UpstreamForwarderDefinition> ordered = strategy switch
+        {
+            ForwarderFailoverStrategyEnum.HealthCheckedRoundRobin => healthTracker.OrderForAttempt(
+                candidates
+            ),
+            ForwarderFailoverStrategyEnum.FastestResponse => healthTracker.OrderByLatency(
+                candidates
+            ),
+            _ => candidates,
+        };
+        bool parallel = strategy == ForwarderFailoverStrategyEnum.Parallel && ordered.Count > 1;
 
         // A fresh message for the upstream hop. context.Request is shared with the resolvers this
         // dispatch may still fall through to, and the pipeline signs the reply from its TSIG, so
@@ -501,73 +509,19 @@ public sealed class ForwarderQueryResolver(
             validationEnabled
         );
 
-        foreach (UpstreamForwarderDefinition definition in ordered)
+        TimedReply? accepted = null;
+        bool isSecure = false;
+        await foreach (
+            TimedReply reply in RepliesAsync(ordered, outboundRequest, parallel, stoppingToken)
+        )
         {
-            if (
-                !_clientsByProtocol.TryGetValue(
-                    definition.Protocol,
-                    out IUpstreamForwarderClient client
-                )
-            )
-                continue;
-
-            using CancellationTokenSource timeoutCts =
-                CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
-            timeoutCts.CancelAfter(forwardingOptions.CurrentValue.PerForwarderTimeout);
-
-            DnsMessage response;
-
-            try
-            {
-                response = await client.ForwardAsync(definition, outboundRequest, timeoutCts.Token);
-            }
-            catch (Exception exception)
-                when (exception is not OperationCanceledException
-                    || !stoppingToken.IsCancellationRequested
-                )
-            {
-                healthTracker.RecordResult(definition, succeeded: false);
-                logger.LogDebug(
-                    exception,
-                    "Forwarder '{Definition}' failed to answer a query for {Name}.",
-                    definition.OriginalDefinitionString,
-                    question.Name
-                );
-                continue;
-            }
-
-            // A lame or overloaded upstream answers SERVFAIL, REFUSED or NOTIMP (or garbles the
-            // message with FORMERR). The next forwarder may know better, and the failure counts
-            // against this one's health. NXDOMAIN is a real answer, so it stops the search
-            // (RFC 1035 §4.1.1).
-            if (
-                response.ResponseCode
-                is not (DnsResponseCodeEnum.NoError or DnsResponseCodeEnum.NxDomain)
-            )
-            {
-                healthTracker.RecordResult(definition, succeeded: false);
-                logger.LogDebug(
-                    "Forwarder '{Definition}' answered {ResponseCode} for {Name}; trying the next one.",
-                    definition.OriginalDefinitionString,
-                    response.ResponseCode,
-                    question.Name
-                );
-                continue;
-            }
-
-            healthTracker.RecordResult(definition, succeeded: true);
+            var (definition, response, _) = reply;
             response.Id = context.Request.Id;
-
             if (!validationEnabled)
-                return await AnswerAsync(
-                    context,
-                    set,
-                    definition,
-                    cacheKey,
-                    response,
-                    isSecure: false,
-                    stoppingToken
-                );
+            {
+                accepted = reply;
+                break;
+            }
 
             // Settings can change while the upstream or validator is answering. If the key
             // no longer describes the active policy, only the current caller gets the answer.
@@ -577,7 +531,13 @@ public sealed class ForwarderQueryResolver(
                 question,
                 response,
                 new ForwarderDnssecRecordFetcher(
-                    ordered,
+                    // Start chain lookups with the responsive server, even when the first
+                    // configured server is still waiting for its timeout.
+                    parallel
+                        ? ordered
+                            .OrderByDescending(candidate => ReferenceEquals(candidate, definition))
+                            .ToArray()
+                        : ordered,
                     definitionStrings,
                     _clientsByProtocol,
                     healthTracker,
@@ -591,21 +551,18 @@ public sealed class ForwarderQueryResolver(
                 stoppingToken
             );
 
+            stoppingToken.ThrowIfCancellationRequested();
             if (state == DnssecValidationStateEnum.Bogus)
             {
                 // RFC 4035 §3.2.2: a client that set CD wants the data even when it does not
                 // validate. It is returned without AD and not cached, so a client without CD
                 // asking for the same name never sees it.
                 if (context.Request.CheckingDisabled)
-                    return await AnswerAsync(
-                        context,
-                        set,
-                        definition,
-                        cacheKey: null,
-                        response,
-                        isSecure: false,
-                        stoppingToken
-                    );
+                {
+                    accepted = reply;
+                    cacheKey = null;
+                    break;
+                }
 
                 healthTracker.RecordResult(definition, succeeded: false);
                 logger.LogWarning(
@@ -616,13 +573,23 @@ public sealed class ForwarderQueryResolver(
                 continue;
             }
 
+            accepted = reply;
+            isSecure = state == DnssecValidationStateEnum.Secure;
+            break;
+        }
+
+        // Leaving the loop cancels competing requests before any shared-cache write.
+        stoppingToken.ThrowIfCancellationRequested();
+        if (accepted is { } winner)
+        {
+            healthTracker.RecordResponse(winner.Definition, winner.Elapsed);
             return await AnswerAsync(
                 context,
                 set,
-                definition,
+                winner.Definition,
                 cacheKey,
-                response,
-                isSecure: state == DnssecValidationStateEnum.Secure,
+                winner.Response,
+                isSecure,
                 stoppingToken
             );
         }
@@ -644,6 +611,124 @@ public sealed class ForwarderQueryResolver(
         // Only clients permitted recursion reach this point, so the recursive resolver, next in
         // the dispatcher, takes the query.
         return DnsQueryResolution.NotHandled;
+    }
+
+    /// <summary>
+    ///     A candidate response and its transport time. Validation time does not belong
+    ///     to the server and a rejected response must never earn a successful measurement.
+    /// </summary>
+    private readonly record struct TimedReply(
+        UpstreamForwarderDefinition Definition,
+        DnsMessage Response,
+        TimeSpan Elapsed
+    );
+
+    /// <summary>
+    ///     Yield replies one at a time so only the caller validates, caches and records a winner.
+    ///     A rejected reply leaves the remaining attempts available for validation.
+    /// </summary>
+    private async IAsyncEnumerable<TimedReply> RepliesAsync(
+        IReadOnlyList<UpstreamForwarderDefinition> ordered,
+        DnsMessage request,
+        bool parallel,
+        [EnumeratorCancellation] CancellationToken stoppingToken
+    )
+    {
+        if (!parallel)
+        {
+            foreach (UpstreamForwarderDefinition definition in ordered)
+            {
+                stoppingToken.ThrowIfCancellationRequested();
+                TimedReply? reply = await SendAsync(definition, request, stoppingToken);
+                stoppingToken.ThrowIfCancellationRequested();
+                if (reply is { } candidate)
+                    yield return candidate;
+            }
+            yield break;
+        }
+
+        using CancellationTokenSource race = CancellationTokenSource.CreateLinkedTokenSource(
+            stoppingToken
+        );
+        try
+        {
+            var attempts = ordered
+                .Select(definition => SendAsync(definition, request, race.Token).AsTask())
+                .ToArray();
+            await foreach (var completed in Task.WhenEach(attempts).WithCancellation(stoppingToken))
+            {
+                stoppingToken.ThrowIfCancellationRequested();
+                TimedReply? reply = await completed;
+                if (reply is { } candidate)
+                    yield return candidate;
+            }
+        }
+        finally
+        {
+            // Disposing the enumerator stops outstanding sends as soon as a winner is accepted.
+            race.Cancel();
+        }
+    }
+
+    /// <summary>
+    ///     Time a single transport attempt. A cancelled race says nothing about server health.
+    ///     Only NOERROR and NXDOMAIN are answers (RFC 1035 §4.1.1).
+    /// </summary>
+    private async ValueTask<TimedReply?> SendAsync(
+        UpstreamForwarderDefinition definition,
+        DnsMessage request,
+        CancellationToken stoppingToken
+    )
+    {
+        if (
+            !_clientsByProtocol.TryGetValue(
+                definition.Protocol,
+                out IUpstreamForwarderClient client
+            )
+        )
+            return null;
+
+        using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(
+            stoppingToken
+        );
+        timeout.CancelAfter(forwardingOptions.CurrentValue.PerForwarderTimeout);
+        long started = healthTracker.StartMeasurement();
+        DnsMessage response;
+        try
+        {
+            response = await client.ForwardAsync(definition, request, timeout.Token);
+        }
+        catch (Exception exception)
+        {
+            if (stoppingToken.IsCancellationRequested)
+                return null;
+            healthTracker.RecordResult(definition, succeeded: false);
+            logger.LogDebug(
+                exception,
+                "Forwarder '{Definition}' failed to answer a query for {Name}.",
+                definition.OriginalDefinitionString,
+                request.Questions[0].Name
+            );
+            return null;
+        }
+
+        if (stoppingToken.IsCancellationRequested)
+            return null;
+        if (
+            response.ResponseCode
+            is not (DnsResponseCodeEnum.NoError or DnsResponseCodeEnum.NxDomain)
+        )
+        {
+            healthTracker.RecordResult(definition, succeeded: false);
+            logger.LogDebug(
+                "Forwarder '{Definition}' answered {ResponseCode} for {Name}.",
+                definition.OriginalDefinitionString,
+                response.ResponseCode,
+                request.Questions[0].Name
+            );
+            return null;
+        }
+        return new TimedReply(definition, response, healthTracker.ElapsedSince(started));
     }
 
     /// <summary>Records a local, shared or stale cache hit as the source of this reply.</summary>

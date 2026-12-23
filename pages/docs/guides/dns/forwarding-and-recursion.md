@@ -390,12 +390,26 @@ that know it. The closest enabled zone above the queried name wins.
 
 ## Good to know
 
-- Forwarders are tried in order. A forwarder has failed when it does not answer within 3 seconds or
-  answers with any code except `NOERROR` and `NXDOMAIN`. Then Ninlil asks the next one. When every
-  forwarder has failed, Ninlil falls back to recursion if the client may use it.
-- The default failover strategy, `HealthCheckedRoundRobin`, takes turns among the healthy
-  forwarders and leaves out one that failed three queries or probes in a row. `TryInOrder` always
-  starts with the first.
+- **Failover.** Each upstream has its own timeout (3 seconds by default). A timeout or a
+  response code other than `NOERROR` or `NXDOMAIN` counts as a failure. If every candidate
+  fails, Ninlil serves an expired answer when serve-stale allows it, then falls back to
+  recursion if no stale answer is available.
+- **Strategy.** Choose a strategy in forwarding settings or set
+  `NINLIL_DNS_SERVER_FORWARDING_FAILOVER_STRATEGY`. It applies within the selected set.
+
+    - `HealthCheckedRoundRobin` (default) takes turns among healthy servers. Three consecutive
+      failures exclude a server and one success restores it. Ninlil probes every 30 seconds
+      by default. When every server is unhealthy, all are eligible.
+    - `TryInOrder` starts with the first configured server and tries the next on failure.
+    - `FastestResponse` uses the same health checks as round-robin and tries servers one at
+      a time. It starts with the lowest smoothed response time from successful queries and
+      probes. Servers without measurements come last. Ties follow configuration order.
+    - `Parallel` sends each uncached question to every available upstream in the set.
+      The first acceptable reply wins, subject to the usual DNSSEC checks. Ninlil cancels
+      outstanding requests, but every participating server can see the question and any
+      forwarded client subnet. Enable this only if that disclosure and extra traffic are
+      acceptable.
+
 - A forwarder given as a host name is looked up in the background, by the operating system's
   resolver, and a query never waits for it. On a server whose own system resolver is Ninlil, give
   the forwarders as addresses.

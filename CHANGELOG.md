@@ -13,6 +13,12 @@ outside Forgejo.
 
 ### Added
 
+**[Two optional forwarding strategies](./README.md#forwarding-and-recursion).**
+`FastestResponse` tries the quickest healthy server first. `Parallel` asks all available
+servers in the selected set and accepts the first usable reply. Health-checked round-robin
+remains the default.
+([#237](https://git.lantea.one/lantea-one/ninlil/issues/237)).
+
 **[Forwarders can serve one client or client group](./README.md#forwarding-and-recursion).**
 Choose a scope on the Forwarders page or set `clientId` or `clientGroupId` through the API.
 Conditional zones still win. Existing forwarders stay global, and scoped assignments stay

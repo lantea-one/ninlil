@@ -67,10 +67,28 @@ export class ForwardingSettingsComponent implements OnInit {
 
   /** The failover strategies offered, one per backend enum value. */
   readonly failoverStrategyOptions = [
-    { value: ForwarderFailoverStrategyEnum.TryInOrder, label: 'Try in order' },
+    {
+      value: ForwarderFailoverStrategyEnum.TryInOrder,
+      label: 'Try in order',
+      description:
+        'Ninlil tries forwarders in the configured order until one returns an acceptable reply.',
+    },
     {
       value: ForwarderFailoverStrategyEnum.HealthCheckedRoundRobin,
       label: 'Health-checked round robin',
+      description: 'Ninlil rotates queries among healthy forwarders.',
+    },
+    {
+      value: ForwarderFailoverStrategyEnum.Parallel,
+      label: 'Parallel',
+      description:
+        'Ninlil sends the same query to every forwarder in the selected set at once. The first acceptable reply wins.',
+    },
+    {
+      value: ForwarderFailoverStrategyEnum.FastestResponse,
+      label: 'Fastest response',
+      description:
+        'Ninlil tries healthy forwarders one at a time, starting with the shortest recent response time. If none are healthy, it tries all forwarders in the selected set.',
     },
   ];
 
@@ -88,6 +106,13 @@ export class ForwardingSettingsComponent implements OnInit {
     enableCache: [true],
     maxCacheEntries: [10_000, [Validators.required, Validators.min(1)]],
   });
+
+  /** Explain the strategy selected in the form before the operator saves it. */
+  get strategyDescription(): string | undefined {
+    return this.failoverStrategyOptions.find(
+      (option) => option.value === this.form.controls.failoverStrategy.value,
+    )?.description;
+  }
 
   ngOnInit(): void {
     void this.loadSettings();

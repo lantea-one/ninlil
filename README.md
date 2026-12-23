@@ -3210,18 +3210,26 @@ upstream answer. Configure scoped forwarders separately on each cluster node.
 
 - **Who is forwarded for.** Forwarding needs RD and a client that is permitted recursion. A query
   without RD is answered from local data only.
-- **Forwarders are tried in order.** Ninlil sends the query to the first forwarder and waits for
-  the per-forwarder timeout (3 seconds by default). A forwarder has **failed** when it does not
-  answer in time, or answers with any code except `NOERROR` and `NXDOMAIN` (for example
-  `SERVFAIL`, `REFUSED` or `FORMERR`). Then Ninlil asks the next forwarder. `NOERROR` and
-  `NXDOMAIN` are answers and end the search. When every forwarder has failed, Ninlil serves an
-  expired cached answer if serve-stale allows it, and otherwise asks the recursive resolver,
-  which is allowed for this client by the same rule.
-- **The failover strategy.** The default, `HealthCheckedRoundRobin`, takes turns among the healthy
-  forwarders so the load spreads, and leaves out a forwarder that failed 3 queries or probes in a
-  row. One success makes it healthy again, and a probe runs every 30 seconds. When none is
-  healthy Ninlil tries all of them, so forwarding is never locked out. `TryInOrder` always starts
-  with the first forwarder.
+- **Failover.** Each upstream has its own timeout (3 seconds by default). A timeout or a
+  response code other than `NOERROR` or `NXDOMAIN` counts as a failure. If every candidate
+  fails, Ninlil serves an expired answer when serve-stale allows it, then falls back to
+  recursion if no stale answer is available.
+- **Strategy.** Choose a strategy in forwarding settings or set
+  `NINLIL_DNS_SERVER_FORWARDING_FAILOVER_STRATEGY`. It applies within the selected set.
+
+    - `HealthCheckedRoundRobin` (default) takes turns among healthy servers. Three consecutive
+      failures exclude a server and one success restores it. Ninlil probes every 30 seconds
+      by default. When every server is unhealthy, all are eligible.
+    - `TryInOrder` starts with the first configured server and tries the next on failure.
+    - `FastestResponse` uses the same health checks as round-robin and tries servers one at
+      a time. It starts with the lowest smoothed response time from successful queries and
+      probes. Servers without measurements come last. Ties follow configuration order.
+    - `Parallel` sends each uncached question to every available upstream in the set.
+      The first acceptable reply wins, subject to the usual DNSSEC checks. Ninlil cancels
+      outstanding requests, but every participating server can see the question and any
+      forwarded client subnet. Enable this only if that disclosure and extra traffic are
+      acceptable.
+
 - **Host names resolve in the background.** A forwarder given as a host name, such as
   `tls://dns.quad9.net`, is looked up by the operating system's resolver when Ninlil starts and
   again about every 5 minutes. A query never waits for the lookup. While a name has no known address,
