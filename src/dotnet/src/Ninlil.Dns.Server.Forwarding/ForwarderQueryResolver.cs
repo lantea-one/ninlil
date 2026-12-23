@@ -277,7 +277,10 @@ public sealed class ForwarderQueryResolver(
                 )
                 : null;
 
-        if (cacheKey is { Validated: true } validatedKey && responseCache.SharesAnswers)
+        if (
+            cacheKey is { Validated: true } validatedKey
+            && (responseCache.SharesAnswers || forwardingOptions.CurrentValue.PersistCache)
+        )
             cacheKey = validatedKey with { ValidationPolicy = ValidationPolicyFingerprint() };
 
         if (cacheKey is not { } lookupKey)

@@ -82,6 +82,8 @@ using Ninlil.Dns.Server.Dnssec.Extension;
 using Ninlil.Dns.Server.Events.ActiveMq.Extension;
 using Ninlil.Dns.Server.Events.RabbitMq.Extension;
 using Ninlil.Dns.Server.Filtering.Extension;
+using Ninlil.Dns.Server.Forwarding;
+using Ninlil.Dns.Server.Forwarding.Caching;
 using Ninlil.Dns.Server.Forwarding.Extension;
 using Ninlil.Dns.Server.HostsFiles.Extension;
 using Ninlil.Dns.Server.Notifications.Extension;
@@ -660,6 +662,13 @@ builder.Services.AddNinlilDnsServerAuthoritative(builder.Configuration);
 builder.Services.AddNinlilDnsServerHostsFiles(builder.Configuration);
 builder.Services.AddNinlilDnsServerAcme(builder.Configuration);
 builder.Services.AddNinlilDnsServerForwarding(builder.Configuration);
+builder.Services.AddHostedService(provider => new ForwardedCacheSnapshot(
+    dataDirectory,
+    provider.GetRequiredService<ForwardedResponseCache>(),
+    provider.GetRequiredService<IOptionsMonitor<ForwardingOptions>>(),
+    provider.GetRequiredService<IDataProtectionProvider>(),
+    provider.GetRequiredService<ILogger<ForwardedCacheSnapshot>>()
+));
 
 // The access-control engine, registered before its two consumers (the recursion gate in
 // Recursive and the bypass check in RateLimiting). Constructor injection does not need that
