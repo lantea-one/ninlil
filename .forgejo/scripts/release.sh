@@ -11,8 +11,8 @@
 #   release.sh upload <file>...       Attaches each file to the draft, with a <file>.sha256
 #                                     checksum next to it.
 #   release.sh download <name> <dir>  Downloads the draft's attachment <name> into <dir>.
-#   release.sh publish                Replaces the individual .sha256 files with one SHA256SUMS
-#                                     and publishes the draft, which creates its git tag.
+#   release.sh publish                Generates the WinGet manifests from the MSI checksum,
+#                                     combines checksums and publishes the draft and git tag.
 #
 # Environment:
 #   NINLIL_CI_TOKEN     a Forgejo access token with repository write access
@@ -111,9 +111,11 @@ platform, mark it executable, and run it. Its data directory is created next to 
 | Windows x86-64 installer | \`ninlil-windows-amd64.msi\` |
 | Windows x86-64 | \`ninlil-windows-amd64.exe\` |
 
-Verify a download with \`sha256sum --check --ignore-missing SHA256SUMS\`. The unsigned Windows
-executable can trigger SmartScreen. At startup it places its matching \`msquic.dll\` in the same
-folder for DNS-over-QUIC. See the README for Windows service installation.
+Verify downloads with \`sha256sum --check --ignore-missing SHA256SUMS\`. Both Windows downloads
+are unsigned and can trigger SmartScreen. For WinGet, download \`Lantea.Ninlil.yaml\`,
+\`Lantea.Ninlil.installer.yaml\` and \`Lantea.Ninlil.locale.en-US.yaml\` from this release.
+See the [Windows guide](${server}/${repository}/src/tag/${RELEASE_TAG//+/%2B}/README.md#windows)
+for verification and service setup.
 
 ### Arch Linux
 
@@ -216,14 +218,18 @@ download() {
 }
 
 publish() {
-    local id assets work asset url asset_id
+    local id assets work asset url asset_id manifest
     id="$(require_draft)"
     assets="$(forgejo_api GET "/releases/${id}/assets")"
     work="${forgejo_work}/publish"
     mkdir -p "${work}"
 
-    # Merge the per-file checksums the jobs attached into one SHA256SUMS, deleting each one
-    # as it is read.
+    # Keep the original checksums until every manifest and the combined file have uploaded.
+    # A bad checksum or a failed upload must leave the draft available for a retry.
+    if ! jq -e 'any(.[]; .name == "ninlil-windows-amd64.msi")' <<< "${assets}" > /dev/null; then
+        echo 'Missing Windows installer in the draft.' >&2
+        exit 1
+    fi
     : > "${work}/SHA256SUMS"
     jq -c '.[] | select(.name | endswith(".sha256"))' <<< "${assets}" \
         > "${work}/checksum-assets.jsonl"
@@ -232,12 +238,20 @@ publish() {
         url="$(jq -r '.browser_download_url' <<< "${asset}")"
         forgejo_download "${url}" "${work}/one.sha256"
         cat "${work}/one.sha256" >> "${work}/SHA256SUMS"
-        asset_id="$(jq -r '.id' <<< "${asset}")"
-        forgejo_api DELETE "/releases/${id}/assets/${asset_id}" > /dev/null
     done < "${work}/checksum-assets.jsonl"
+
+    "$(dirname "${BASH_SOURCE[0]}")/winget-manifest.sh" "${RELEASE_TAG}" "${work}/SHA256SUMS" "${work}"
+    for manifest in "${work}"/Lantea.Ninlil*.yaml; do
+        attach "${id}" "${manifest}"
+        (cd "${work}" && sha256sum "$(basename "${manifest}")") >> "${work}/SHA256SUMS"
+    done
     sort -k 2 -o "${work}/SHA256SUMS" "${work}/SHA256SUMS"
     cat "${work}/SHA256SUMS"
     attach "${id}" "${work}/SHA256SUMS"
+    while read -r asset; do
+        asset_id="$(jq -r '.id' <<< "${asset}")"
+        forgejo_api DELETE "/releases/${id}/assets/${asset_id}" > /dev/null
+    done < "${work}/checksum-assets.jsonl"
 
     forgejo_api PATCH "/releases/${id}" --header 'Content-Type: application/json' \
         --data '{"draft": false}' > /dev/null

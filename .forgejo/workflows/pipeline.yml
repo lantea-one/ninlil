@@ -10,17 +10,19 @@ name: 'Ninlil Pipeline'
 ## test jobs without the Docker socket. Output: test results as run artifacts, and for the two
 ## build kinds a pre-release or release.
 ##
-## Every build and test step runs in a throwaway container of one of the toolchains in
+## Linux builds and tests run in throwaway containers with the toolchains in
 ## docker/ci.Dockerfile (.NET SDK; Node.js with Chromium; makepkg; shellcheck and
 ## actionlint; nFPM; MkDocs), through .forgejo/scripts/in-container.sh, with only the checkout mounted;
 ## the toolchain images are tagged ninlil-builder-<toolchain>:<Dockerfile hash>. The Linux jobs run on the amd64
 ## runner 'asgard-ci' only, which needs just Docker (with buildx), git, curl, and jq, for the version,
 ## the release API calls, and the container image, which is the prebuilt Linux executables copied
-## onto a chiseled base. Everything cross-compiles, so asgard-ci builds every platform; the arm64
+## onto a chiseled base. Asgard cross-compiles the standalone executables. The arm64
 ## image and smoke steps run under binfmt emulation there. The Deb and RPM install test pulls
 ## Debian, Ubuntu, Rocky Linux and Fedora images from public.ecr.aws and quay.io.
 ##
-## Each suite runs in a disposable container on Docker's bridge network. Its listeners
+## Lofnheim runs the Windows suite, builds and tests the MSI, and tests the standalone
+## executable. The publish job derives WinGet manifests from the MSI checksum.
+## Each Linux suite runs in a disposable container on Docker's bridge network. Its listeners
 ## use the container's network namespace, so parallel jobs can run on the same host.
 ##
 ## The three test jobs (test-dotnet, test-windows, test-admin-console) upload their results as a
@@ -48,6 +50,7 @@ name: 'Ninlil Pipeline'
 ##   test-dotnet ────────┼─ draft ── binaries (×5) ─┬─ arch-packages ───┬─ publish
 ##   test-admin-console ─┤                          ├─ linux-packages ──┤
 ##                       │                          ├─ image ───────────┤
+##                       │                          ├─ windows-installer┤
 ##                       │                          └─ windows-smoke ───┤
 ##                       └─ packages (×4) ──────────────────────────────┤
 ##   test-windows ── windows-gate ── image, packages (×4) and publish ──┘

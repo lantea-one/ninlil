@@ -61,6 +61,7 @@ You need a web browser or `curl`, and a way to run `sha256sum` (Linux) or `Get-F
 |---|---|
 | Binaries | `ninlil-linux-amd64`, `ninlil-linux-arm64`, `ninlil-macos-amd64`, `ninlil-macos-arm64`, `ninlil-windows-amd64.exe` |
 | Windows installer | `ninlil-windows-amd64.msi` |
+| [WinGet manifests](../getting-started/installation/windows.md#install-with-winget) | `Lantea.Ninlil.yaml`, `Lantea.Ninlil.installer.yaml`, `Lantea.Ninlil.locale.en-US.yaml` |
 | Arch Linux packages | `ninlil-<pkgver>-1-x86_64.pkg.tar.zst`, `ninlil-<pkgver>-1-aarch64.pkg.tar.zst` |
 | Debian and Ubuntu packages | `ninlil-<version>-amd64.deb`, `ninlil-<version>-arm64.deb` |
 | Fedora, RHEL and Rocky Linux packages | `ninlil-<version>-1.x86_64.rpm`, `ninlil-<version>-1.aarch64.rpm` |
@@ -72,7 +73,8 @@ Packaging and smoke tests download the binaries from the same workflow run. The 
 binaries are available in its Actions artifacts for two days.
 The jobs that create the draft and upload files use temporary Forgejo job tokens.
 The final publish step uses the organization’s `CI_TOKEN` to download the draft checksums,
-combine them into `SHA256SUMS` and publish the release. The download URLs require repository
+generate the WinGet manifests from the MSI checksum, add the three manifest hashes to
+`SHA256SUMS` and publish the release. The download URLs require repository
 write access.
 The NuGet and container registries use the organization Actions secrets `CI_USER` and `CI_TOKEN`
 for publication and pre-release cleanup. The username must match the token owner.

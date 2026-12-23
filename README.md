@@ -421,51 +421,128 @@ The first-start log lines and the bootstrap administrator password are described
 
 ### Windows
 
-Choose the x64 MSI for a Windows service or the standalone executable for a manual setup.
-Both are **unsigned** and may trigger SmartScreen. Download `SHA256SUMS` from the same release
-and verify the file before accepting a prompt. Windows supports DNS, the REST API and the admin
-console. DHCP, Router Advertisement and passive device presence require Linux kernel interfaces.
+Use the **x64 MSI** to run Ninlil as a Windows service. [WinGet](#install-with-winget)
+installs the same MSI. For a console session or a service you manage yourself, use the
+[standalone executable](#manual-setup-with-the-executable). Windows supports DNS, the REST
+API and the admin console. DHCP, Router Advertisement and passive device presence require
+Linux kernel interfaces.
 
-#### Before you start
-
-1. A Windows x86-64 machine and an administrator PowerShell.
-2. Free ports: the defaults use 53 (UDP and TCP), 80 and 443; or override the ports, see
-   [Ports](#ports).
+Use an administrator PowerShell on x86-64 Windows. The defaults need UDP and TCP 53 and
+TCP 80 and 443. If another service uses those ports, follow
+[Choose ports before first start](#choose-ports-before-first-start).
 
 #### Install or upgrade the service
 
-1. Download `ninlil-windows-amd64.msi`. Compare the printed hash with the MSI line in
-   `SHA256SUMS`, ignoring case. Stop if they differ.
+1. From a single [release](https://git.lantea.one/lantea-one/ninlil/releases), download
+   `ninlil-windows-amd64.msi` and `SHA256SUMS` into an empty folder. Open PowerShell there.
+   The MSI and executable are **unsigned**. SmartScreen may warn. Verify the download
+   before accepting a prompt. Stop on a mismatch.
 
    ```powershell
-   (Get-FileHash .\ninlil-windows-amd64.msi -Algorithm SHA256).Hash
+   $file = 'ninlil-windows-amd64.msi'
+   $hash = (Get-FileHash $file -Algorithm SHA256).Hash
+   if ((Get-Content .\SHA256SUMS) -notcontains "$hash  $file") { throw "Check $file" }
    ```
 
-2. Run the installer. A newer MSI upgrades an existing MSI installation. Back up the data first.
-   For an existing manual service, stop it, back up its settings and data, and remove its service
-   registration before using the installer.
+2. Back up existing data and settings before upgrading. Run a newer MSI over an MSI
+   installation. For a manually registered service, back up the data, stop the service
+   and remove the old registration first. The MSI does not move the manual data folder.
 
    ```powershell
-   Start-Process msiexec.exe -Wait -ArgumentList '/i ninlil-windows-amd64.msi /qn /norestart'
+   $install = Start-Process msiexec.exe -Wait -PassThru -ArgumentList '/i ninlil-windows-amd64.msi /qn /norestart'
+   if ($install.ExitCode) { throw "Windows Installer returned $($install.ExitCode)" }
+   ```
+
+3. Check the service after startup. Expect `Running` and `Healthy`. Open
+   `http://localhost/` for the console.
+
+   ```powershell
    Get-Service Ninlil
-   Invoke-RestMethod http://localhost/status
+   (Invoke-RestMethod http://localhost/status).status
    ```
 
-   Expect `Running` and then `Healthy` once the listeners start. The service runs as
-   `NT SERVICE\Ninlil` with automatic recovery and the `Ninlil.Web` event source.
-   The program and QUIC library live in `%ProgramFiles%\Ninlil`. The service writes to
-   `%ProgramData%\Ninlil\data`. To configure custom ports before first start, add
-   `DEFERSTART=1` to the installer arguments, edit the service environment while preserving
-   `NINLIL_DATA_DIRECTORY`, then run `Start-Service Ninlil`.
+The service runs automatically as `NT SERVICE\Ninlil` with crash recovery and the
+`Ninlil.Web` event source. The program and QUIC library live in `%ProgramFiles%\Ninlil`.
+The service stores its data in `%ProgramData%\Ninlil\data`. For a new installation the
+firewall stays unchanged unless you add `ADDLOCAL=Ninlil,Firewall` to the MSI arguments.
+That option allows inbound DNS and web traffic on the default ports for this program.
 
-   The default install adds no firewall rules. To allow incoming DNS on UDP/TCP 53 and
-   web traffic on TCP 80 and 443 for this program, add `ADDLOCAL=Ninlil,Firewall` to
-   the installer arguments. For other ports, configure your own rules.
+To uninstall, use **Installed apps** or run the following with the installed version's MSI.
 
-3. To uninstall, use Installed apps or run
-   `Start-Process msiexec.exe -Wait -ArgumentList '/x ninlil-windows-amd64.msi /qn /norestart'`.
-   Uninstall keeps the database and keys. To discard them permanently, verify your backup
-   and delete `%ProgramData%\Ninlil\data` after the service has been removed.
+```powershell
+$remove = Start-Process msiexec.exe -Wait -PassThru -ArgumentList '/x ninlil-windows-amd64.msi /qn /norestart'
+if ($remove.ExitCode) { throw "Windows Installer returned $($remove.ExitCode)" }
+```
+
+Uninstall keeps the database and keys. To discard them, verify your backup and delete
+`%ProgramData%\Ninlil\data` after the service has been removed.
+
+#### Install with WinGet
+
+Use the manifests attached to the release. This works before a community catalog submission.
+The manifests refer to that release's MSI, so a pre-release stops working when it expires.
+
+1. Download `SHA256SUMS` and the three files below from the same release into an empty
+   folder. Verify them, then put only those files in a new `winget` subfolder.
+
+   ```powershell
+   $files = 'Lantea.Ninlil.yaml', 'Lantea.Ninlil.installer.yaml', 'Lantea.Ninlil.locale.en-US.yaml'
+   $sums = Get-Content .\SHA256SUMS -ErrorAction Stop
+   foreach ($file in $files) {
+       $hash = (Get-FileHash $file -Algorithm SHA256 -ErrorAction Stop).Hash
+       if ($sums -notcontains "$hash  $file") { throw "Check $file" }
+   }
+   New-Item -ItemType Directory .\winget -ErrorAction Stop
+   Copy-Item -LiteralPath $files -Destination .\winget -ErrorAction Stop
+   winget validate --manifest .\winget
+   ```
+
+2. Continue only if validation succeeds. Check `winget --info` for `LocalManifestFiles`.
+   If disabled, [WinGet requires an administrator to enable local manifests](https://learn.microsoft.com/en-us/windows/package-manager/winget/install)
+   with `winget settings --enable LocalManifestFiles`. Follow your organization's policy.
+   If you enabled it for this install, restore it afterwards with
+   `winget settings --disable LocalManifestFiles` and check `winget --info` again.
+
+   ```powershell
+   winget install --manifest .\winget --silent
+   ```
+
+3. WinGet checks the MSI against the hash in the installer manifest. Check the service
+   and status endpoint as in the MSI instructions. The same upgrade and uninstall steps apply.
+
+**For release maintainers.** Submission is manual. Use a permanent public release with a
+working MSI link. After validation and a test installation, place the three files under
+`manifests/l/Lantea/Ninlil/<PackageVersion>/` in a fork of
+[winget-pkgs](https://github.com/microsoft/winget-pkgs) and follow
+[Microsoft's submission instructions](https://learn.microsoft.com/en-us/windows/package-manager/package/repository)
+to open a pull request. Automated checks may hold the unsigned installer for review.
+
+#### Choose ports before first start
+
+For an initial local test with occupied default ports, add `DEFERSTART=1` inside the MSI
+install argument string or append `--custom "DEFERSTART=1"` to the WinGet install command.
+Before restarting Windows or starting the service, configure free ports. This example keeps
+the service on loopback and preserves existing settings such as `NINLIL_DATA_DIRECTORY`.
+
+```powershell
+$key = 'HKLM:\SYSTEM\CurrentControlSet\Services\Ninlil'
+$settings = @{
+    NINLIL_DNS_SERVER_PROTOCOL_PLAIN_LISTEN_ADDRESSES = '127.0.0.1'
+    NINLIL_DNS_SERVER_PROTOCOL_PLAIN_PORT = '15553'
+    NINLIL_DNS_SERVER_WEB_LISTEN_ADDRESSES = '127.0.0.1'
+    NINLIL_DNS_SERVER_WEB_HTTP_PORT = '15080'
+    NINLIL_DNS_SERVER_WEB_HTTPS_PORT = '15443'
+}
+$existing = (Get-ItemProperty $key -ErrorAction Stop).Environment
+$values = @($existing | Where-Object { $_ -and !$settings.ContainsKey(($_ -split '=', 2)[0]) })
+$values += $settings.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" }
+Set-ItemProperty $key -Name Environment -Type MultiString -Value ([string[]]$values) -ErrorAction Stop
+Start-Service Ninlil
+```
+
+After startup, check `(Invoke-RestMethod http://127.0.0.1:15080/status).status` for
+`Healthy`. For a LAN deployment choose the intended interfaces and [ports](#ports) and
+limit firewall access to the clients that need it.
 
 #### Manual setup with the executable
 
@@ -475,15 +552,18 @@ Download `ninlil-windows-amd64.exe` instead of the MSI. Compare
 Try it from a console first (an administrator PowerShell, because the defaults use ports 53, 80, and
 443; or override the ports, see [Ports](#ports)):
 
-1. Unblock the verified executable and copy it to a folder writable only by administrators.
+1. Use a new folder. Grant full access to SYSTEM and Administrators only, then copy the
+   verified executable. If `C:\Ninlil` already exists, stop and check the existing installation.
 
    ```powershell
-   New-Item -ItemType Directory -Force C:\Ninlil
+   New-Item -ItemType Directory C:\Ninlil -ErrorAction Stop
+   icacls C:\Ninlil /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F"
+   if ($LASTEXITCODE) { throw "Could not restrict the program directory" }
    Unblock-File .\ninlil-windows-amd64.exe
    Copy-Item .\ninlil-windows-amd64.exe C:\Ninlil\
    ```
 
-2. Run `C:\Ninlil\ninlil-windows-amd64.exe`, wait for the log lines and open `http://localhost/`.
+2. Run `C:\Ninlil\ninlil-windows-amd64.exe` and open `http://localhost/` once it starts.
    Check that `C:\Ninlil\msquic.dll` exists, then press Ctrl+C. Keep the generated `data` folder.
 
 Ninlil compares the DLL's SHA-256 with its embedded copy at startup. It leaves a matching
@@ -493,9 +573,11 @@ as unhealthy. Other transports continue serving. For a read-only installation, c
 from a writable staging folder where you started this exact executable, then restart the service.
 Keep the service account's write access limited to its data directory.
 
-To run it as a service that starts with Windows (all in an administrator PowerShell):
+For manual service registration, use **Windows PowerShell 5.1** as administrator.
+Skip these steps if you used MSI or WinGet. Keep the executable outside user profiles and
+restrict write access to administrators. A service account cannot read a user's downloads.
 
-1. Create the data folder: `New-Item -ItemType Directory -Force C:\Ninlil\data`. If you already ran the
+1. Create the data folder with `New-Item -ItemType Directory -Force C:\Ninlil\data`. If you already ran the
    executable from a console, keep that folder: it holds your database and keys.
 2. Create the service. The space after each `=` is required by `sc.exe`:
 
@@ -508,41 +590,51 @@ To run it as a service that starts with Windows (all in an administrator PowerSh
 
    ```powershell
    sc.exe config Ninlil obj= "NT SERVICE\Ninlil"
+   icacls C:\Ninlil /grant "NT SERVICE\Ninlil:(OI)(CI)RX"
    icacls C:\Ninlil\data /grant "NT SERVICE\Ninlil:(OI)(CI)M"
    ```
 
-4. Register the event source for the log, let Windows restart the service after a crash, open the
-   ports you use, and start it:
+4. Register the event source and configure recovery.
 
    ```powershell
    New-EventLog -LogName Application -Source Ninlil.Web
    sc.exe failure Ninlil reset= 86400 actions= restart/5000/restart/5000/restart/60000
-   New-NetFirewallRule -DisplayName "Ninlil DNS" -Direction Inbound -Protocol UDP -LocalPort 53 -Action Allow
-   New-NetFirewallRule -DisplayName "Ninlil DNS (TCP)" -Direction Inbound -Protocol TCP -LocalPort 53 -Action Allow
-   New-NetFirewallRule -DisplayName "Ninlil web" -Direction Inbound -Protocol TCP -LocalPort 80,443 -Action Allow
-   Start-Service Ninlil
    ```
 
-5. Check it with `Get-Service Ninlil` and `Invoke-WebRequest http://localhost/status`. Service
-   settings go in the service's environment: `Set-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Services\Ninlil
-   -Name Environment -Type MultiString -Value "NINLIL_DNS_SERVER_WEB_HTTP_PORT=8080"` (one `NAME=value`
-   line per setting; see [`ENVIRONMENT.md`](./ENVIRONMENT.md)), then `Restart-Service Ninlil`.
+5. With free default ports, run `Start-Service Ninlil`. Otherwise use
+   [Choose ports before first start](#choose-ports-before-first-start) from the settings
+   block onwards. Check the service and status endpoint as in the MSI instructions.
+   For later changes, keep the other service environment entries, update the relevant
+   [settings](./ENVIRONMENT.md) and run `Restart-Service Ninlil`.
 
-Check that the service works: `Get-Service Ninlil` shows `Running` a few seconds after
-`Start-Service Ninlil`, and `Invoke-WebRequest http://localhost/status` answers `{"status":"Healthy",...}`.
-`Stop-Service Ninlil` returns in under a second and frees the ports. Keep the program folder outside
-any user profile (such as `C:\Ninlil` or `C:\ProgramData\Ninlil`): a service account cannot read the
-profile of the user who downloaded it.
+To upgrade a manual installation, verify the new executable. Start it once in a separate
+writable folder on unused ports to obtain its matching `msquic.dll`. Stop that process,
+stop the service, replace both files in the program folder and start the service again.
+Keep the data directory and keys.
+
+To remove a manually registered service, use Windows PowerShell 5.1 as administrator.
+
+```powershell
+Stop-Service Ninlil
+sc.exe delete Ninlil
+Remove-EventLog -Source Ninlil.Web
+```
+
+Keep `C:\Ninlil\data` for a later reinstall. Leave the Windows-managed service profile
+in place. Deleting its folder alone can leave a stale registration and prevent the next
+installation from loading its TLS keys.
+
+#### Windows service diagnostics
 
 Windows has no console for a service, so Ninlil writes its warnings and errors to the Windows
 Application event log under the source `Ninlil.Web`. Only an administrator can register that source,
-so the install steps do it (step 4). Read the entries in Event Viewer under Windows Logs, Application,
+so the MSI registers it automatically. Read the entries in Event Viewer under Windows Logs, Application,
 or with `Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='Ninlil.Web'}`.
-Under a virtual service account, a service without the registered source logs nothing.
+A virtual service account needs the registered source to log events.
 
 A start that Ninlil refuses on purpose (a wrong `DataProtection:CertificatePassword`, a database that a
 newer version upgraded, a storage setting that contradicts itself) leaves one Error entry under the
-source `Ninlil.Web` that names the setting, never a password. To find out why the service stopped:
+source `Ninlil.Web` that names the setting, never a password. Follow these steps to diagnose a stopped service.
 
 1. Run `Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='Ninlil.Web'} -MaxEvents 5 | Format-List TimeCreated, Message`.
 2. Read the newest entry whose message contains `Startup refused:`.
@@ -552,16 +644,7 @@ The refusal comes before the service connects to the Service Control Manager, so
 with "Cannot start service" and `sc.exe query Ninlil` shows `STATE: STOPPED` with `WIN32_EXIT_CODE` 0 and
 `SERVICE_EXIT_CODE` 0. The exit code 78 appears only in a console run of `Ninlil.Web.exe`, which prints the same message.
 
-To remove it: `Stop-Service Ninlil; sc.exe delete Ninlil; Remove-EventLog -Source Ninlil.Web`. Your `C:\Ninlil\data` folder stays. Windows
-keeps the virtual account's profile folder `C:\Windows\ServiceProfiles\Ninlil` loaded until the next
-restart; delete it after that restart, together with the key and certificate files described below.
-To upgrade, verify the new executable and stop the service. Run the new executable once in
-a separate writable folder as an administrator to obtain its matching `msquic.dll`. Stop that
-process, copy the executable and DLL into the installation folder and start the service again.
-Keep the service's existing data and keys.
-
-Changing the service account later only needs the new account to have modify rights on the `data`
-folder. How the keys in it are stored is described in [Security](#security).
+If you change the service account, give it modify rights on the data directory and check access to its certificates. How the keys in it are stored is described in [Security](#security).
 
 Ninlil keeps the private key of its TLS certificate, the self-signed one or one from a PFX file, in
 the certificate store of the account that runs it (`Cert:\CurrentUser\My`, entries with the
@@ -571,7 +654,8 @@ friendly name `Ninlil TLS ...`; for a virtual service account that store and its
 TLS server. The store holds one entry per certificate file. A start finds the entry again, and a
 changed certificate file replaces the entry and deletes its old key. If the account's store is not
 available, for example for a service account without a loaded profile, Ninlil logs a warning and
-loads the key into the account's key folder instead, which leaves one key file there per start.
+tries the account's key folder instead. This fallback can also fail if Windows has assigned a
+temporary profile. Check the User Profile Service events before changing any permissions.
 
 ### Arch Linux
 

@@ -41,4 +41,11 @@ hashes, service settings and node identity. It uninstalls the MSI and checks the
 before deleting the test directory. It refuses to use existing service or data paths.
 
 The workflow uploads only the tested MSI to the draft with its SHA-256 checksum.
+The publish step runs [winget-manifest.sh](../../.forgejo/scripts/winget-manifest.sh)
+with the release tag, the combined checksums and a temporary output directory. It attaches
+the version, installer and locale YAML files to the release. The installer URL includes the
+full tag, including the commit suffix. The WinGet package version uses the four numeric
+release fields and the display version follows the MSI encoding above. Keep the upgrade
+code and version conversion in sync when changing the installer.
+
 See the [Windows guide](../../README.md#windows) for installation and removal.
