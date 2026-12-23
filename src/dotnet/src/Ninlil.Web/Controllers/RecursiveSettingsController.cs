@@ -22,7 +22,7 @@ namespace Ninlil.Web.Controllers;
 
 /// <summary>
 ///     This controller reads and writes <see cref="RecursiveServerOptions" />: whether recursion
-///     and DNSSEC validation are on, query limits and timeouts, cache size, root-hint and
+///     and DNSSEC validation are on, query limits and timeouts, cache size and TTLs, root-hint and
 ///     trust-anchor overrides, RFC 5011 trust-anchor updates, serve-stale and prefetch, and the
 ///     list of Insecure domains (negative trust anchors) that skip DNSSEC validation. A fresh
 ///     install starts with recursion off (see
@@ -84,7 +84,9 @@ public class RecursiveSettingsController(
     ///     below 1, a refresh interval or window that is not positive, a hold-down or stale age
     ///     that is negative, a duration beyond the timer limit or 100 years, an invalid root-hint
     ///     address, a malformed trust anchor or an invalid domain name in
-    ///     <c>insecureDomains</c>. Requires
+    ///     <c>insecureDomains</c>. Invalid cache TTL bounds also return 400. Each bound accepts
+    ///     whole seconds from zero to seven days. A nonzero maximum must be at least the minimum.
+    ///     Requires
     ///     <c>recursivesettings:write</c>.
     /// </summary>
     [HttpPatch]
@@ -265,6 +267,31 @@ public class RecursiveSettingsController(
             );
             touchedHotReloadingField = true;
         }
+
+        RecursiveServerOptions cacheOptions = recursiveOptions.CurrentValue;
+        (TimeSpan? minimum, TimeSpan? maximum) = CacheLifetimePatch.Read(
+            patch,
+            cacheOptions.MinimumCacheTimeToLive,
+            cacheOptions.MaximumCacheTimeToLive
+        );
+        if (minimum is { } minimumTtl)
+            settings.Add(
+                new PresetConfigurationSetting(
+                    RecursiveServerOptions.SectionName,
+                    nameof(RecursiveServerOptions.MinimumCacheTimeToLive),
+                    minimumTtl.ToString()
+                )
+            );
+        if (maximum is { } maximumTtl)
+            settings.Add(
+                new PresetConfigurationSetting(
+                    RecursiveServerOptions.SectionName,
+                    nameof(RecursiveServerOptions.MaximumCacheTimeToLive),
+                    maximumTtl.ToString()
+                )
+            );
+        if (minimum.HasValue || maximum.HasValue)
+            touchedHotReloadingField = true;
 
         if (
             patch.TryGetMergePatchField(
@@ -703,6 +730,8 @@ public class RecursiveSettingsController(
             options.MaxCnameChainLength,
             options.MaxUpstreamQueries,
             options.MaxCacheEntries,
+            options.MinimumCacheTimeToLive,
+            options.MaximumCacheTimeToLive,
             [
                 .. options.RootHintServersOverride.Select(
                     server => new RecursiveRootHintServerDetail(server.Name, server.Addresses)

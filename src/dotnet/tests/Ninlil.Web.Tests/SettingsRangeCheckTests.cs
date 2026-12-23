@@ -2,9 +2,12 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
+using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Ninlil.Dns.Server.Forwarding;
+using Ninlil.Dns.Server.Recursive;
 using Ninlil.Web.Models;
 
 // Define our namespace.
@@ -171,6 +174,143 @@ public class SettingsRangeCheckTests(NinlilDnsWebApplicationFactory factory)
     [InlineData(Cluster, "{\"advertisedPort\":0}")]
     [InlineData(Cluster, "{\"advertisedPort\":65535}")]
     public async Task Patch_OnClusterSettingsAtABoundary_IsAccepted(string url, string body) =>
+        await AssertAcceptedAsync(url, body);
+
+    /// <summary>Both caches expose zero overrides. Only the forwarding cache can persist.</summary>
+    [Theory]
+    [InlineData(Forwarding)]
+    [InlineData(Recursive)]
+    public async Task Get_CacheLifetimeDefaults_LeavesBothBoundsUnset(string url)
+    {
+        HttpClient client = await CreateAuthenticatedClientAsync();
+        JsonObject detail = await client.GetFromJsonAsync<JsonObject>(url);
+        Assert.Equal("00:00:00", detail["minimumCacheTimeToLive"].GetValue<string>());
+        Assert.Equal("00:00:00", detail["maximumCacheTimeToLive"].GetValue<string>());
+        if (url == Forwarding)
+            Assert.False(detail["persistCache"].GetValue<bool>());
+        else
+            Assert.False(detail.ContainsKey("persistCache"));
+    }
+
+    /// <summary>The two endpoints write to their respective sections and apply changes live.</summary>
+    [Theory]
+    [InlineData(Forwarding, "Forwarding")]
+    [InlineData(Recursive, "Recursive")]
+    public async Task Patch_CacheLifetimes_WritesOnlyTheSelectedCacheSettings(
+        string url,
+        string section
+    )
+    {
+        HttpClient client = await CreateAuthenticatedClientAsync();
+        string path = factory.RuntimeConfigurationFilePath;
+        bool existed = File.Exists(path);
+        string before = await ReadSettingsFileAsync();
+        try
+        {
+            string body =
+                url == Forwarding
+                    ? """{"minimumCacheTimeToLive":"00:00:05","maximumCacheTimeToLive":"7.00:00:00","persistCache":true}"""
+                    : """{"minimumCacheTimeToLive":"00:00:05","maximumCacheTimeToLive":"7.00:00:00"}""";
+            HttpResponseMessage response = await client.SendAsync(PatchRaw(url, body));
+            response.EnsureSuccessStatusCode();
+            RuntimeSettingsWriteResult result =
+                await response.Content.ReadFromJsonAsync<RuntimeSettingsWriteResult>();
+            Assert.Equal(RuntimeSettingsWriteResult.HotReloadedNote, result.Note);
+
+            JsonNode saved = JsonNode.Parse(await ReadSettingsFileAsync())["DnsServer"][section];
+            Assert.Equal("00:00:05", saved["MinimumCacheTimeToLive"].GetValue<string>());
+            Assert.Equal("7.00:00:00", saved["MaximumCacheTimeToLive"].GetValue<string>());
+            if (url == Forwarding)
+                Assert.True(saved["PersistCache"].GetValue<bool>());
+        }
+        finally
+        {
+            if (existed)
+                await File.WriteAllTextAsync(path, before);
+            else if (File.Exists(path))
+                File.Delete(path);
+        }
+    }
+
+    /// <summary>A partial update must respect the omitted bound in the live configuration.</summary>
+    [Fact]
+    public async Task Patch_CacheLifetimeConflictingWithLiveBound_RejectsWithoutWriting()
+    {
+        // The shared host does not load its temporary runtime file. Supply the other bound
+        // on the live options instance just for this serial test.
+        ForwardingOptions forwarding = factory
+            .Services.GetRequiredService<IOptionsMonitor<ForwardingOptions>>()
+            .CurrentValue;
+        RecursiveServerOptions recursive = factory
+            .Services.GetRequiredService<IOptionsMonitor<RecursiveServerOptions>>()
+            .CurrentValue;
+        TimeSpan oldMaximum = forwarding.MaximumCacheTimeToLive;
+        TimeSpan oldMinimum = recursive.MinimumCacheTimeToLive;
+        try
+        {
+            forwarding.MaximumCacheTimeToLive = TimeSpan.FromMinutes(1);
+            recursive.MinimumCacheTimeToLive = TimeSpan.FromMinutes(1);
+            await AssertRejectedAsync(
+                Forwarding,
+                """{"minimumCacheTimeToLive":"00:01:01"}""",
+                "minimumCacheTimeToLive"
+            );
+            await AssertRejectedAsync(
+                Recursive,
+                """{"maximumCacheTimeToLive":"00:00:59"}""",
+                "maximumCacheTimeToLive"
+            );
+            await AssertAcceptedAsync(Recursive, """{"maximumCacheTimeToLive":"00:00:00"}""");
+        }
+        finally
+        {
+            forwarding.MaximumCacheTimeToLive = oldMaximum;
+            recursive.MinimumCacheTimeToLive = oldMinimum;
+        }
+    }
+
+    /// <summary>TTL limits must be ordered whole seconds within a week.</summary>
+    [Theory]
+    [InlineData(Forwarding, """{"minimumCacheTimeToLive":"-00:00:01"}""", "minimumCacheTimeToLive")]
+    [InlineData(
+        Forwarding,
+        """{"maximumCacheTimeToLive":"7.00:00:01"}""",
+        "maximumCacheTimeToLive"
+    )]
+    [InlineData(
+        Forwarding,
+        """{"minimumCacheTimeToLive":"00:00:00.01"}""",
+        "minimumCacheTimeToLive"
+    )]
+    [InlineData(Forwarding, """{"persistCache":"true"}""", "persistCache")]
+    [InlineData(Recursive, """{"minimumCacheTimeToLive":30}""", "minimumCacheTimeToLive")]
+    [InlineData(
+        Recursive,
+        """{"maximumCacheTimeToLive":"00:00:01.0000001"}""",
+        "maximumCacheTimeToLive"
+    )]
+    [InlineData(
+        Recursive,
+        """{"minimumCacheTimeToLive":"00:00:31","maximumCacheTimeToLive":"00:00:30"}""",
+        "maximumCacheTimeToLive"
+    )]
+    public async Task Patch_InvalidCacheLifetimeSettings_ReturnsBadRequestAndWritesNothing(
+        string url,
+        string body,
+        string field
+    ) => await AssertRejectedAsync(url, body, field);
+
+    /// <summary>Zero disables a bound and two nonzero bounds can coincide.</summary>
+    [Theory]
+    [InlineData(
+        Forwarding,
+        """{"minimumCacheTimeToLive":"7.00:00:00","maximumCacheTimeToLive":"00:00:00"}"""
+    )]
+    [InlineData(
+        Recursive,
+        """{"minimumCacheTimeToLive":"7.00:00:00","maximumCacheTimeToLive":"7.00:00:00"}"""
+    )]
+    public async Task Patch_CacheLifetimeAtBoundary_IsAccepted(string url, string body) =>
         await AssertAcceptedAsync(url, body);
 
     /// <summary>

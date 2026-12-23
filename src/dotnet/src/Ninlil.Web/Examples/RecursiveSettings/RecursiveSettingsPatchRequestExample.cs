@@ -13,15 +13,16 @@ namespace Ninlil.Web.Examples.RecursiveSettings;
 public class RecursiveSettingsPatchRequestExample : IExamplesProvider<JsonElement>
 {
     /// <summary>
-    ///     This method returns the usual first patch: turn recursion on and leave every other field
-    ///     as it is; DNSSEC validation is already on by default.
+    ///     This example enables recursion and caps cache lifetimes at an hour.
     /// </summary>
     public JsonElement GetExamples() =>
         JsonDocument
             .Parse(
                 """
                 {
-                  "enableRecursion": true
+                  "enableRecursion": true,
+                  "minimumCacheTimeToLive": "00:00:00",
+                  "maximumCacheTimeToLive": "01:00:00"
                 }
                 """
             )

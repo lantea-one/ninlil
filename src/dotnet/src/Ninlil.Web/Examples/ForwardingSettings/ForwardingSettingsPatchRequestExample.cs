@@ -13,15 +13,17 @@ namespace Ninlil.Web.Examples.ForwardingSettings;
 public class ForwardingSettingsPatchRequestExample : IExamplesProvider<JsonElement>
 {
     /// <summary>
-    ///     This method returns the usual first patch: turn forwarding on and leave every other
-    ///     field as it is.
+    ///     This example enables forwarding and caps cache lifetimes at an hour.
     /// </summary>
     public JsonElement GetExamples() =>
         JsonDocument
             .Parse(
                 """
                 {
-                  "enable": true
+                  "enable": true,
+                  "minimumCacheTimeToLive": "00:00:00",
+                  "maximumCacheTimeToLive": "01:00:00",
+                  "persistCache": false
                 }
                 """
             )
