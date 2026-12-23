@@ -13,7 +13,7 @@ namespace Ninlil.Dns.Server.ClusterSync.Shared;
 ///     calls <see cref="ApplyAsync" />, which parses <see cref="ClusterConfigSyncEnvelope.EntityKey" />
 ///     as the entity id, looks the row up, and creates, updates or deletes it when the incoming
 ///     change wins under <see cref="ClusterSyncConflictResolver.IncomingWins" />. A subclass
-///     supplies only <see cref="CreateFromPayload" /> and <see cref="ApplyPayload" />, the JSON
+///     supplies <see cref="CreateFromPayload" /> and <see cref="ApplyPayload" />, the JSON
 ///     shape of its entity's fields. The repositories are written directly, so applying a
 ///     change raises no change event and is not broadcast again. A deletion leaves a tombstone
 ///     (see <see cref="ClusterSyncTombstones" />), so an older create or update that arrives
@@ -73,6 +73,14 @@ public abstract class ClusterConfigSyncApplierBase<TEntity>(
         string payloadJson,
         ClusterConfigSyncEnvelope envelope
     );
+
+    /// <summary>
+    ///     This method protects a node-local row from peer updates and deletions, including
+    ///     a tombstone for a global row that shared its id.
+    /// </summary>
+    /// <param name="local">The existing row on this node.</param>
+    /// <returns>Whether this row is outside the scope of cluster sync.</returns>
+    protected virtual bool IsLocalOnly(TEntity local) => false;
 
     /// <summary>
     ///     This method can veto a create or update before it is staged (for example,
@@ -153,6 +161,9 @@ public abstract class ClusterConfigSyncApplierBase<TEntity>(
             await unitOfWork.SaveChangesAsync(stoppingToken);
             return;
         }
+
+        if (IsLocalOnly(local))
+            return;
 
         // A known id: apply only if the incoming change is newer or wins the tie-break; a stale
         // or duplicate envelope is ignored.

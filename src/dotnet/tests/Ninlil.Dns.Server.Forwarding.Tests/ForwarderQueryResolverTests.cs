@@ -15,6 +15,7 @@ using Ninlil.Dns.Data.Abstractions.Repository;
 using Ninlil.Dns.Data.EntityFrameworkCore;
 using Ninlil.Dns.Data.EntityFrameworkCore.Repository;
 using Ninlil.Dns.Server.Core.AccessControl;
+using Ninlil.Dns.Server.Core.ClientIdentity;
 using Ninlil.Dns.Server.Core.ClientSubnet;
 using Ninlil.Dns.Server.Core.Forwarding;
 using Ninlil.Dns.Server.Core.Hygiene;
@@ -76,6 +77,10 @@ public sealed partial class ForwarderQueryResolverTests : IDisposable
                         provider.GetRequiredService<CommandCounter>()
                     )
         );
+        services.AddScoped<IDnsClientRepository, DnsClientRepository>();
+        services.AddScoped<IDnsClientAddressRepository, DnsClientAddressRepository>();
+        services.AddLogging();
+        services.AddSingleton<DnsClientDirectory>();
         services.AddScoped<IZoneRepository, ZoneRepository>();
         services.AddScoped<IDnsForwarderRepository, DnsForwarderRepository>();
         services.AddScoped<IUnitOfWork, EntityFrameworkUnitOfWork>();
@@ -332,7 +337,8 @@ public sealed partial class ForwarderQueryResolverTests : IDisposable
         ForwarderHealthTracker healthTracker = null,
         ForwarderEndpointCache endpointCache = null,
         ILogger<ForwarderQueryResolver> logger = null,
-        LocalNetworkGuard localNetworkGuard = null
+        LocalNetworkGuard localNetworkGuard = null,
+        IClientIdentityResolver identity = null
     )
     {
         ForwardingOptions effectiveForwardingOptions =
@@ -358,7 +364,9 @@ public sealed partial class ForwarderQueryResolverTests : IDisposable
         ForwarderSetCache setCache = new(
             _provider.GetRequiredService<IServiceScopeFactory>(),
             _provider.GetRequiredService<IEntityChangeNotifier>(),
-            NullLogger<ForwarderSetCache>.Instance
+            NullLogger<ForwarderSetCache>.Instance,
+            identity: identity,
+            directory: _provider.GetRequiredService<DnsClientDirectory>()
         );
 
         // The fake resolver keeps these tests off the network: a host-name forwarder stays
@@ -409,7 +417,9 @@ public sealed partial class ForwarderQueryResolverTests : IDisposable
     private async Task SeedForwarderAsync(
         string definitionString,
         int sortOrder = 0,
-        string name = null
+        string name = null,
+        Guid? clientId = null,
+        Guid? groupId = null
     )
     {
         using IServiceScope scope = _provider.CreateScope();
@@ -420,6 +430,8 @@ public sealed partial class ForwarderQueryResolverTests : IDisposable
             new DnsForwarderEntity
             {
                 Id = Guid.NewGuid(),
+                ClientId = clientId,
+                ClientGroupId = groupId,
                 Name = name ?? $"forwarder-{Guid.NewGuid():N}",
                 DefinitionString = definitionString,
                 SortOrder = sortOrder,

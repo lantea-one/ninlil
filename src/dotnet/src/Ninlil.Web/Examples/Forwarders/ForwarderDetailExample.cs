@@ -56,7 +56,7 @@ public class ForwarderDetailExample : IMultipleExamplesProvider<ForwarderDetail>
             new()
             {
                 Name = "DNS-over-HTTPS",
-                Summary = "An RFC 8484 https:// URL naming the full DoH query endpoint.",
+                Summary = "A DoH endpoint for one client group. Substitute the local group ID.",
                 Value = new ForwarderDetail(
                     Guid.Parse("c3d4e5f6-3435-4637-a839-c3d4e5f6a1b3"),
                     "Cloudflare (DNS-over-HTTPS)",
@@ -66,7 +66,8 @@ public class ForwarderDetailExample : IMultipleExamplesProvider<ForwarderDetail>
                     false,
                     "Cloudflare's public resolver over DNS-over-HTTPS.",
                     DateTimeOffset.Parse("2026-06-15T10:02:00+00:00"),
-                    null
+                    null,
+                    ClientGroupId: Guid.Parse("ae9bd5e9-4bfe-4fd0-8b56-34c87fc76039")
                 ),
             },
         ];

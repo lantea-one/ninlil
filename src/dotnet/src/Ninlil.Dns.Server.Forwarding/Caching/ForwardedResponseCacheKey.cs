@@ -102,7 +102,7 @@ public readonly record struct ForwardedResponseCacheKey(
     /// <param name="clientRequest">The client's request, for the question and header bits.</param>
     /// <param name="clientSubnet">The ECS option sent upstream, or <see langword="null" /> when none is.</param>
     /// <param name="upstreamSetKey">
-    ///     The forwarder definition strings joined by <see cref="JoinUpstreamSet" />, as held by
+    ///     The joined definitions and optional scope prefix held by
     ///     <see cref="ForwarderSet.UpstreamKey" />.
     /// </param>
     /// <param name="validated">Whether forwarded answers are being DNSSEC re-validated.</param>

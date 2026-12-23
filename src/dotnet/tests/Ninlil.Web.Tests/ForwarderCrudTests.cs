@@ -274,4 +274,126 @@ public class ForwarderCrudTests(NinlilDnsWebApplicationFactory factory)
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
+
+    /// <summary>
+    ///     A scope survives partial edits and owner removal until an explicit change clears it.
+    /// </summary>
+    [Fact]
+    public async Task ForwarderScope_CreatingSwitchingAndClearing_PreservesOnlyTheRequestedOwner()
+    {
+        HttpClient http = await CreateAuthenticatedClientAsync();
+        string name = $"scope-{Guid.NewGuid():N}";
+        const string definitionString = "203.0.113.52";
+        HttpResponseMessage device = await http.PostAsJsonAsync(
+            "/api/clients",
+            new
+            {
+                clientIdentifier = $"aa:bb:cc:{TestClientIdentifiers.Tail(3)}",
+                protocolVersion = "IPv4",
+            }
+        );
+        device.EnsureSuccessStatusCode();
+        Guid clientId = (await device.Content.ReadFromJsonAsync<ClientDetail>()).Id;
+        HttpResponseMessage group = await http.PostAsJsonAsync("/api/client-groups", new { name });
+        group.EnsureSuccessStatusCode();
+        Guid clientGroupId = (await group.Content.ReadFromJsonAsync<ClientGroupDetail>()).Id;
+        const string path = "/api/forwarders";
+        HttpResponseMessage invalid = await http.PostAsJsonAsync(
+            path,
+            new
+            {
+                name,
+                definitionString,
+                clientId,
+                clientGroupId,
+            }
+        );
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        HttpResponseMessage create = await http.PostAsJsonAsync(
+            path,
+            new
+            {
+                name,
+                definitionString,
+                clientId,
+            }
+        );
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+        ForwarderDetail created = await create.Content.ReadFromJsonAsync<ForwarderDetail>();
+        Assert.Equal(clientId, created.ClientId);
+        Assert.Null(created.ClientGroupId);
+        string url = $"{path}/{created.Id}";
+        try
+        {
+            foreach (
+                object patch in new object[]
+                {
+                    new { clientGroupId },
+                    new { clientId = Guid.NewGuid() },
+                    new { clientId = "bad" },
+                    new { clientId = 1 },
+                    new { clientId = (Guid?)null, clientGroupId = Guid.NewGuid() },
+                }
+            )
+                Assert.Equal(
+                    HttpStatusCode.BadRequest,
+                    (await http.SendAsync(PatchRequest(url, patch))).StatusCode
+                );
+            Assert.Equal(clientId, (await http.GetFromJsonAsync<ForwarderDetail>(url)).ClientId);
+            (
+                await http.SendAsync(
+                    PatchRequest(url, new { clientId = (Guid?)null, clientGroupId })
+                )
+            ).EnsureSuccessStatusCode();
+            (
+                await http.SendAsync(PatchRequest(url, new { comments = "keep scope" }))
+            ).EnsureSuccessStatusCode();
+            ForwarderDetail changed = await http.GetFromJsonAsync<ForwarderDetail>(url);
+            Assert.Null(changed.ClientId);
+            Assert.Equal(clientGroupId, changed.ClientGroupId);
+            (
+                await http.DeleteAsync($"/api/client-groups/{clientGroupId}")
+            ).EnsureSuccessStatusCode();
+            (
+                await http.PutAsJsonAsync(
+                    url,
+                    new
+                    {
+                        name,
+                        definitionString,
+                        clientGroupId,
+                        isDisabled = true,
+                    }
+                )
+            ).EnsureSuccessStatusCode();
+            Assert.Equal(
+                clientGroupId,
+                (await http.GetFromJsonAsync<ForwarderDetail>(url)).ClientGroupId
+            );
+            (
+                await http.SendAsync(PatchRequest(url, new { clientGroupId = (Guid?)null }))
+            ).EnsureSuccessStatusCode();
+            ForwarderDetail cleared = await http.GetFromJsonAsync<ForwarderDetail>(url);
+            Assert.Null(cleared.ClientId);
+            Assert.Null(cleared.ClientGroupId);
+            (
+                await http.PutAsJsonAsync(
+                    url,
+                    new
+                    {
+                        name,
+                        definitionString,
+                        clientId,
+                    }
+                )
+            ).EnsureSuccessStatusCode();
+            Assert.Equal(clientId, (await http.GetFromJsonAsync<ForwarderDetail>(url)).ClientId);
+        }
+        finally
+        {
+            await http.DeleteAsync(url);
+            await http.DeleteAsync($"/api/clients/{clientId}");
+            await http.DeleteAsync($"/api/client-groups/{clientGroupId}");
+        }
+    }
 }

@@ -28,8 +28,8 @@ namespace Ninlil.Dns.Server.Forwarding;
 ///     <see cref="Extension.ServiceCollectionForwardingExtension.AddNinlilDnsServerForwarding" />),
 ///     so <see cref="DnsQueryDispatcher" /> offers it every name this server does not host (see
 ///     the dispatcher and <c>DnsQueryProcessingPipeline</c> for the whole query path). The
-///     forwarder set is the closest enabled forwarder zone's addresses, or else the global
-///     forwarders. The forwarders are tried in order, each with
+///     forwarder set is the closest enabled forwarder zone's addresses, then the matching client or
+///     group set, then the global forwarders. The forwarders are tried in order, each with
 ///     <see cref="ForwardingOptions.PerForwarderTimeout" />.
 ///     <para>
 ///         <b>Who is forwarded for.</b> Forwarding is recursive service, so it needs a QUERY with
@@ -79,7 +79,7 @@ namespace Ninlil.Dns.Server.Forwarding;
 ///         data without AD, and the answer is not cached. Every other result is accepted.
 ///         A conditional-forwarder zone validates only when its
 ///         <see cref="ZoneEntity.ValidateDnssec" /> switch is on (it is off by default, because a
-///         private zone has no chain of trust from the public root); the global forwarders follow
+///         private zone has no chain of trust from the public root); global and scoped forwarders follow
 ///         the global setting. A query for a name on the Insecure domain list
 ///         (<see cref="InsecureDomainPolicy" />) is accepted as Insecure whatever the switch says.
 ///     </para>
@@ -116,7 +116,7 @@ namespace Ninlil.Dns.Server.Forwarding;
 ///     </para>
 /// </summary>
 /// <param name="forwarderSets">
-///     The in-memory copy of the forwarder zones and global forwarders that the forwarder set of
+///     The in-memory copy of the zones and configured forwarders that the forwarder set of
 ///     each query is chosen from.
 /// </param>
 /// <param name="clients">Every registered forwarder client, one per protocol.</param>
@@ -224,7 +224,7 @@ public sealed class ForwarderQueryResolver(
 
         FlushCacheWhenInsecureDomainsChanged();
 
-        ForwarderSet set = await forwarderSets.FindAsync(question.Name, stoppingToken);
+        ForwarderSet set = await forwarderSets.FindForClientAsync(context, stoppingToken);
         IReadOnlyList<string> definitionStrings = set.Definitions;
 
         await RetainEndpointsAsync(stoppingToken);
@@ -584,7 +584,10 @@ public sealed class ForwarderQueryResolver(
                     responseCache,
                     forwardingOptions,
                     logger
-                ),
+                )
+                {
+                    UpstreamKey = set.UpstreamKey,
+                },
                 stoppingToken
             );
 

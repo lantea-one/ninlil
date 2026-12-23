@@ -53,6 +53,9 @@ public sealed class ForwarderDnssecRecordFetcher(
     ILogger logger
 ) : IDnssecRecordFetcher
 {
+    // The resolver supplies its full cache key so chain lookups share the answer's scope.
+    internal string UpstreamKey { get; init; }
+
     /// <inheritdoc />
     public async Task<IterativeResolutionResult> FetchAsync(
         DnsName name,
@@ -75,8 +78,8 @@ public sealed class ForwarderDnssecRecordFetcher(
 
         ForwardedResponseCacheKey key = ForwardedResponseCacheKey.Create(
             request,
-            request,
-            upstreamSet,
+            clientSubnet: null,
+            UpstreamKey ?? ForwardedResponseCacheKey.JoinUpstreamSet(upstreamSet),
             validated: true
         );
 
