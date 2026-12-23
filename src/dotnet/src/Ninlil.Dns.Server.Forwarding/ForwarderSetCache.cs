@@ -5,6 +5,7 @@ using Ninlil.Dns.Common.Wire;
 using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Data.Abstractions.Repository;
 using Ninlil.Dns.Server.Core.ClientIdentity;
+using Ninlil.Dns.Server.Core.Resolution;
 using Ninlil.Dns.Server.Forwarding.Caching;
 
 // Define our namespace.
@@ -14,7 +15,7 @@ namespace Ninlil.Dns.Server.Forwarding;
 ///     This class holds the forwarder sets <see cref="ForwarderQueryResolver" /> chooses from, in
 ///     memory, so choosing one reads no database rows while the copy is fresh: the addresses of
 ///     every enabled <see cref="ZoneTypeEnum.Forwarder" /> and
-///     <see cref="ZoneTypeEnum.SecondaryForwarder" /> zone by name, and the enabled global
+///     <see cref="ZoneTypeEnum.SecondaryForwarder" /> zone by name, and the enabled global and scoped
 ///     <see cref="DnsForwarderEntity" /> list in order. It is one
 ///     <see cref="RefreshingSnapshot{T}" /> of a <see cref="ForwarderSetSnapshot" />, so the walk
 ///     from the queried name up to the root is a series of dictionary lookups.
@@ -26,8 +27,7 @@ namespace Ninlil.Dns.Server.Forwarding;
 ///     </para>
 ///     <para>
 ///         <strong>Expiry.</strong> The cache subscribes to <see cref="IEntityChangeNotifier" /> and
-///         expires the snapshot when a <see cref="ZoneEntity" /> or a
-///         <see cref="DnsForwarderEntity" /> is saved, so a forwarder zone or a global forwarder
+///         expires the snapshot when zones, forwarders, clients, groups or rules change. A row
 ///         added, renamed, disabled or removed through the API applies to the very next query in
 ///         this process. A change made elsewhere (another cluster node, a direct database edit)
 ///         shows after <see cref="SnapshotTimeToLive" />. A failed reload keeps the last good copy
@@ -60,6 +60,9 @@ public sealed class ForwarderSetCache : IDisposable
     /// </summary>
     private readonly IDisposable _subscription;
 
+    private readonly IClientIdentityResolver _identity;
+    private readonly DnsClientDirectory _directory;
+
     /// <summary>
     ///     This constructor builds the cache and subscribes it to zone and forwarder changes.
     /// </summary>
@@ -67,13 +70,19 @@ public sealed class ForwarderSetCache : IDisposable
     /// <param name="notifier">The signal that tells this cache when zones or forwarders were saved.</param>
     /// <param name="logger">The logger load failures are recorded to.</param>
     /// <param name="timeProvider">The clock for the copy's age; the system clock when <see langword="null" />.</param>
+    /// <param name="identity">Maps an address to a registered identifier when scope rules exist.</param>
+    /// <param name="directory">Finds the registered client and its group.</param>
     public ForwarderSetCache(
         IServiceScopeFactory scopeFactory,
         IEntityChangeNotifier notifier,
         ILogger<ForwarderSetCache> logger,
-        TimeProvider timeProvider = null
+        TimeProvider timeProvider = null,
+        IClientIdentityResolver identity = null,
+        DnsClientDirectory directory = null
     )
     {
+        _identity = identity;
+        _directory = directory;
         _snapshot = new RefreshingSnapshot<ForwarderSetSnapshot>(
             (reason, token) => LoadAsync(scopeFactory, reason, token),
             ForwarderSetSnapshot.Empty,
@@ -85,7 +94,13 @@ public sealed class ForwarderSetCache : IDisposable
 
         // The callback only marks the copy out of date; the next read reloads it.
         _subscription = notifier.Subscribe(
-            [typeof(ZoneEntity), typeof(DnsForwarderEntity)],
+            [
+                typeof(ZoneEntity),
+                typeof(DnsForwarderEntity),
+                typeof(DnsClientEntity),
+                typeof(DnsClientGroupEntity),
+                typeof(DnsClientGroupNetworkEntity),
+            ],
             _ => _snapshot.Expire()
         );
     }
@@ -106,8 +121,37 @@ public sealed class ForwarderSetCache : IDisposable
     ) => (await _snapshot.GetAsync(stoppingToken)).Find(queriedName);
 
     /// <summary>
-    ///     This method returns every definition string in the current copy: the global set and
-    ///     every zone's set. The same set instance is returned until the copy is replaced, so a
+    ///     Select a single upstream set before any answer-cache or in-flight lookup. Zones and
+    ///     installations without scoped rows incur no client lookup.
+    /// </summary>
+    internal async ValueTask<ForwarderSet> FindForClientAsync(
+        DnsQueryContext context,
+        CancellationToken stoppingToken
+    )
+    {
+        ForwarderSetSnapshot snapshot = await _snapshot.GetAsync(stoppingToken);
+        ForwarderSet basic = snapshot.Find(context.Request.Questions[0].Name);
+        if (basic.ZoneName is not null || snapshot.Scopes is null)
+            return basic;
+
+        DnsClientInfo client = null;
+        if (
+            context.RemoteAddress is not null
+            && _identity is not null
+            && _directory is not null
+            && await _identity.ResolveAsync(context.RemoteAddress, stoppingToken) is { } resolved
+        )
+            client = await _directory.FindAsync(
+                resolved.ClientIdentifier,
+                resolved.ProtocolVersion,
+                stoppingToken
+            );
+        return snapshot.Scopes.Find(context, client) ?? basic;
+    }
+
+    /// <summary>
+    ///     This method returns every definition string in the current copy: global, scoped and
+    ///     conditional sets. The same set instance is returned until the copy is replaced, so a
     ///     caller can tell a change by reference.
     /// </summary>
     /// <param name="stoppingToken">The token used to stop waiting for a load.</param>
@@ -128,7 +172,7 @@ public sealed class ForwarderSetCache : IDisposable
     public void Dispose() => _subscription.Dispose();
 
     /// <summary>
-    ///     This method reads the enabled forwarder zones and global forwarders in a short-lived
+    ///     This method reads the enabled forwarder zones and configured forwarders in a short-lived
     ///     scope and builds the snapshot.
     /// </summary>
     private static async Task<ForwarderSetSnapshot> LoadAsync(
@@ -150,7 +194,7 @@ public sealed class ForwarderSetCache : IDisposable
                     ) && !zone.IsDisabled,
                 stoppingToken
             );
-        IReadOnlyList<DnsForwarderEntity> globalForwarders = await services
+        IReadOnlyList<DnsForwarderEntity> rows = await services
             .GetRequiredService<IDnsForwarderRepository>()
             .ListEnabledOrderedAsync(stoppingToken);
 
@@ -176,22 +220,15 @@ public sealed class ForwarderSetCache : IDisposable
             );
         }
 
-        Dictionary<string, string> namesByDefinition = new(StringComparer.Ordinal);
-        foreach (DnsForwarderEntity forwarder in globalForwarders)
-        {
-            // The endpoint parser trims definitions. When names share an endpoint definition,
-            // its first configured name is the stable label for that endpoint.
-            if (!string.IsNullOrWhiteSpace(forwarder.DefinitionString))
-                namesByDefinition.TryAdd(forwarder.DefinitionString.Trim(), forwarder.Name);
-        }
-
         return new ForwarderSetSnapshot(
             byName,
-            new ForwarderSet([.. globalForwarders.Select(item => item.DefinitionString)], true)
-            {
-                NamesByDefinition = namesByDefinition,
-            }
-        );
+            ForwarderSet.FromRows(
+                rows.Where(row => row.ClientId is null && row.ClientGroupId is null)
+            )
+        )
+        {
+            Scopes = await ForwarderScopeIndex.LoadAsync(services, rows, stoppingToken),
+        };
     }
 }
 
@@ -202,23 +239,40 @@ public sealed class ForwarderSetCache : IDisposable
 /// <param name="Definitions">The upstream definition strings, in the order they are tried.</param>
 /// <param name="Validates">
 ///     Whether validation may run: a zone's <see cref="ZoneEntity.ValidateDnssec" />, always
-///     <see langword="true" /> for the global set.
+///     <see langword="true" /> for global and scoped sets.
 /// </param>
 public sealed record ForwarderSet(IReadOnlyList<string> Definitions, bool Validates)
 {
     /// <summary>
-    ///     This property is the definition strings joined once, as the forwarded-response cache
+    ///     This property is the joined definition strings with the scope prefix, if any, as the cache
     ///     key holds them (see <see cref="ForwardedResponseCacheKey.JoinUpstreamSet" />), so a
     ///     query builds its key without joining strings. A set never changes after it is built.
     /// </summary>
-    public string UpstreamKey { get; } = ForwardedResponseCacheKey.JoinUpstreamSet(Definitions);
+    public string UpstreamKey { get; internal init; } =
+        ForwardedResponseCacheKey.JoinUpstreamSet(Definitions);
+
+    internal static ForwarderSet FromRows(IEnumerable<DnsForwarderEntity> rows, string scope = null)
+    {
+        Dictionary<string, string> names = new(StringComparer.Ordinal);
+        List<string> definitions = [];
+        foreach (DnsForwarderEntity row in rows)
+        {
+            definitions.Add(row.DefinitionString);
+            if (!string.IsNullOrWhiteSpace(row.DefinitionString))
+                names.TryAdd(row.DefinitionString.Trim(), row.Name);
+        }
+
+        ForwarderSet set = new(definitions, true) { NamesByDefinition = names };
+        // Isolate answers and outstanding queries across scopes even with identical endpoints.
+        return scope is null ? set : set with { UpstreamKey = $"{scope}\n{set.UpstreamKey}" };
+    }
 
     internal string ZoneName { get; init; }
 
     internal IReadOnlyDictionary<string, string> NamesByDefinition { get; init; }
 
     /// <summary>
-    ///     Returns the configured name for a global forwarder, or the conditional zone's name
+    ///     Returns the name of a configured forwarder, or the conditional zone's name
     ///     because its endpoints have no individual names. Endpoint definitions can contain
     ///     credentials and never serve as labels.
     /// </summary>
@@ -227,8 +281,8 @@ public sealed record ForwarderSet(IReadOnlyList<string> Definitions, bool Valida
 }
 
 /// <summary>
-///     This class is one immutable copy of every forwarder set: the forwarder zones by name and
-///     the global set.
+///     This class is one immutable copy of every forwarder set: the forwarder zones by name,
+///     the scoped sets and the global set.
 /// </summary>
 /// <param name="Zones">
 ///     The enabled forwarder zones that have addresses, by parsed name. <see cref="DnsName" />
@@ -242,6 +296,8 @@ public sealed record ForwarderSetSnapshot(
     ForwarderSet Global
 )
 {
+    internal ForwarderScopeIndex Scopes { get; init; }
+
     /// <summary>
     ///     This field is the snapshot used before the first load succeeds: no forwarders.
     /// </summary>
@@ -251,12 +307,15 @@ public sealed record ForwarderSetSnapshot(
     );
 
     /// <summary>
-    ///     This property is every definition string of the global set and the zone sets, built on
+    ///     This property is every definition string of the global, scoped and zone sets, built on
     ///     first use and kept for the life of this copy.
     /// </summary>
     public IReadOnlySet<string> AllDefinitions =>
         _allDefinitions ??= new HashSet<string>(
-            Zones.Values.SelectMany(set => set.Definitions).Concat(Global.Definitions)
+            Zones
+                .Values.SelectMany(set => set.Definitions)
+                .Concat(Global.Definitions)
+                .Concat(Scopes?.Definitions ?? [])
         );
 
     /// <summary>

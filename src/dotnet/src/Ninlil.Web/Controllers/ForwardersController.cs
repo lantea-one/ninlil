@@ -1,6 +1,5 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Ninlil.Dns.Common.Enum;
@@ -21,23 +20,14 @@ using Swashbuckle.AspNetCore.Filters;
 namespace Ninlil.Web.Controllers;
 
 /// <summary>
-///     This controller manages the server-wide upstream forwarders
+///     This controller manages global and scoped upstream forwarders
 ///     (<see cref="DnsForwarderEntity" />) that <c>ForwarderQueryResolver</c> in
 ///     <c>Server.Forwarding</c> tries before falling back to iterative resolution in
 ///     <c>Server.Recursive</c>. These are not the per-zone <c>forwarderAddresses</c> of a
 ///     <c>Forwarder</c> zone, which <see cref="ZonesController" /> manages.
 ///     Reads need <c>forwarders:read</c> and changes need <c>forwarders:write</c>.
-///     <para>
-///         <b>A change applies to the next query without any cache reset.</b>
-///         <c>ForwarderQueryResolver.ResolveForwarderSetAsync</c> reads the enabled forwarders
-///         through <see cref="IDnsForwarderRepository.ListEnabledOrderedAsync" /> in a new
-///         <see cref="IServiceScope" /> on every query. <c>ForwarderEndpointCache</c> (parsed
-///         definitions and the resolved addresses of host names) and
-///         <c>ForwarderHealthTracker</c>'s health map are keyed by the definition string, not by
-///         <c>id</c>, so an edited definition is simply treated as a new forwarder. Every write
-///         still publishes a <see cref="DnsForwarderChangedEvent" />, which
-///         <c>ForwarderClusterSyncEventSubscriber</c> sends to the other cluster nodes.
-///     </para>
+///     The forwarder snapshot expires on a saved change. Client and group IDs are local
+///     to this node, so cluster sync distributes only global definitions.
 /// </summary>
 /// <param name="forwarderRepository">Reads and writes forwarders.</param>
 /// <param name="unitOfWork">Commits staged changes.</param>
@@ -48,13 +38,14 @@ namespace Ninlil.Web.Controllers;
 /// </param>
 /// <param name="logger">Records a stored definition that unexpectedly fails to parse.</param>
 /// <param name="eventPublisher">
-///     Publishes <see cref="DnsForwarderChangedEvent" /> on every write so
-///     <c>ForwarderClusterSyncEventSubscriber</c> sends the change to every cluster peer.
+///     Publishes each change for brokers and cluster sync.
 /// </param>
 /// <param name="clusterOptions">
 ///     Supplies this node's cluster node id, stamped onto
 ///     <c>DnsForwarderEntity.OriginatingNodeId</c> on every create and update.
 /// </param>
+/// <param name="clients">Checks newly assigned client identifiers.</param>
+/// <param name="groups">Checks newly assigned group identifiers.</param>
 [ApiController]
 [Route("api/forwarders")]
 public class ForwardersController(
@@ -63,11 +54,13 @@ public class ForwardersController(
     IUpstreamForwarderDefinitionParser definitionParser,
     ILogger<ForwardersController> logger,
     IDnsServerEventPublisher eventPublisher,
-    IOptionsMonitor<ClusterOptions> clusterOptions
+    IOptionsMonitor<ClusterOptions> clusterOptions,
+    IDnsClientRepository clients,
+    IDnsClientGroupRepository groups
 ) : ControllerBase
 {
     /// <summary>
-    ///     This action lists the server-wide forwarders, one page at a time, each with the protocol
+    ///     This action lists global and scoped forwarders, one page at a time, each with the protocol
     ///     parsed from its definition. Requires <c>forwarders:read</c>.
     /// </summary>
     [HttpGet]
@@ -118,7 +111,8 @@ public class ForwardersController(
     }
 
     /// <summary>
-    ///     This action creates a server-wide forwarder. Returns 400 for a missing name or a
+    ///     This action creates a forwarder. Specify at most one existing client or group.
+    ///     Returns 400 for an invalid scope, a missing name or a
     ///     definition string whose syntax the forwarder parser rejects, and 409 when the name is
     ///     taken. A host name is not looked up when the forwarder is saved, so one that does not
     ///     resolve is accepted. Requires <c>forwarders:write</c>.
@@ -141,9 +135,12 @@ public class ForwardersController(
         if (!TryValidateDefinitionString(request.DefinitionString, out string definitionError))
             throw new ValidationException(definitionError);
 
+        await ValidateScopeAsync(request.ClientId, request.ClientGroupId, null, stoppingToken);
         DnsForwarderEntity forwarder = new()
         {
             Id = Guid.NewGuid(),
+            ClientId = request.ClientId,
+            ClientGroupId = request.ClientGroupId,
             Name = request.Name,
             DefinitionString = request.DefinitionString,
             SortOrder = request.SortOrder,
@@ -156,13 +153,13 @@ public class ForwardersController(
         await forwarderRepository.AddAsync(forwarder, stoppingToken);
         await unitOfWork.SaveChangesAsync(stoppingToken);
 
-        eventPublisher.Publish(new DnsForwarderChangedEvent(DateTimeOffset.UtcNow, forwarder.Id));
+        PublishChange(forwarder, wasGlobal: false);
 
         return CreatedAtAction(nameof(Get), new { id = forwarder.Id }, ToDetail(forwarder));
     }
 
     /// <summary>
-    ///     This action replaces a forwarder's fields. Validation and errors are as for
+    ///     This action replaces a forwarder's fields. Omitting both IDs makes it global. Validation and errors are as for
     ///     <see cref="Create" />, plus 404 for an unknown id. Requires <c>forwarders:write</c>.
     /// </summary>
     [HttpPut("{id:guid}")]
@@ -188,6 +185,10 @@ public class ForwardersController(
         if (!TryValidateDefinitionString(request.DefinitionString, out string definitionError))
             throw new ValidationException(definitionError);
 
+        bool wasGlobal = !IsScoped(forwarder);
+        await ValidateScopeAsync(request.ClientId, request.ClientGroupId, forwarder, stoppingToken);
+        forwarder.ClientId = request.ClientId;
+        forwarder.ClientGroupId = request.ClientGroupId;
         forwarder.Name = request.Name;
         forwarder.DefinitionString = request.DefinitionString;
         forwarder.SortOrder = request.SortOrder;
@@ -199,14 +200,15 @@ public class ForwardersController(
         forwarderRepository.Update(forwarder);
         await unitOfWork.SaveChangesAsync(stoppingToken);
 
-        eventPublisher.Publish(new DnsForwarderChangedEvent(DateTimeOffset.UtcNow, forwarder.Id));
+        PublishChange(forwarder, wasGlobal);
 
         return NoContent();
     }
 
     /// <summary>
     ///     This action updates a forwarder as an RFC 7396 merge patch: an absent field is
-    ///     unchanged, a JSON <c>null</c> clears the comments, and any other value replaces it.
+    ///     unchanged, a JSON <c>null</c> clears comments or a scope ID. To switch scope,
+    ///     clear the old ID and set the new ID in the same patch.
     ///     Validation and errors are as for <see cref="Replace" />. Requires
     ///     <c>forwarders:write</c>.
     /// </summary>
@@ -222,6 +224,11 @@ public class ForwardersController(
         DnsForwarderEntity forwarder = await forwarderRepository.GetByIdAsync(id, stoppingToken);
         if (forwarder is null)
             throw new NotFoundException("Forwarder", id.ToString());
+
+        bool wasGlobal = !IsScoped(forwarder);
+        Guid? clientId = PatchScope(patch, "clientId", forwarder.ClientId);
+        Guid? groupId = PatchScope(patch, "clientGroupId", forwarder.ClientGroupId);
+        await ValidateScopeAsync(clientId, groupId, forwarder, stoppingToken);
 
         if (patch.TryGetMergePatchField("name", out JsonElement name))
         {
@@ -247,6 +254,9 @@ public class ForwardersController(
             forwarder.DefinitionString = newDefinitionString;
         }
 
+        forwarder.ClientId = clientId;
+        forwarder.ClientGroupId = groupId;
+
         if (patch.TryGetMergePatchField("sortOrder", out JsonElement sortOrder))
             forwarder.SortOrder = sortOrder.GetInt32();
 
@@ -262,7 +272,7 @@ public class ForwardersController(
         forwarderRepository.Update(forwarder);
         await unitOfWork.SaveChangesAsync(stoppingToken);
 
-        eventPublisher.Publish(new DnsForwarderChangedEvent(DateTimeOffset.UtcNow, forwarder.Id));
+        PublishChange(forwarder, wasGlobal);
 
         return NoContent();
     }
@@ -284,10 +294,65 @@ public class ForwardersController(
         await unitOfWork.SaveChangesAsync(stoppingToken);
 
         eventPublisher.Publish(
-            new DnsForwarderChangedEvent(DateTimeOffset.UtcNow, id, IsDeleted: true)
+            new DnsForwarderChangedEvent(
+                DateTimeOffset.UtcNow,
+                id,
+                IsDeleted: true,
+                IsScoped: IsScoped(forwarder)
+            )
         );
 
         return NoContent();
+    }
+
+    private static bool IsScoped(DnsForwarderEntity row) =>
+        row.ClientId.HasValue || row.ClientGroupId.HasValue;
+
+    private void PublishChange(DnsForwarderEntity row, bool wasGlobal) =>
+        eventPublisher.Publish(
+            new DnsForwarderChangedEvent(
+                row.UpdatedAtUtc ?? row.CreatedAtUtc,
+                row.Id,
+                IsScoped: IsScoped(row),
+                WasGlobal: wasGlobal
+            )
+        );
+
+    private static Guid? PatchScope(JsonElement patch, string name, Guid? current)
+    {
+        if (!patch.TryGetMergePatchField(name, out JsonElement value))
+            return current;
+        if (value.ValueKind == JsonValueKind.Null)
+            return null;
+        if (value.ValueKind != JsonValueKind.String || !value.TryGetGuid(out Guid id))
+            throw new ValidationException($"'{name}' must be a UUID or null.");
+        return id;
+    }
+
+    private async Task ValidateScopeAsync(
+        Guid? clientId,
+        Guid? groupId,
+        DnsForwarderEntity current,
+        CancellationToken stoppingToken
+    )
+    {
+        if (clientId.HasValue && groupId.HasValue)
+            throw new ValidationException("Specify only one of 'clientId' and 'clientGroupId'.");
+
+        // Keep an orphaned assignment inert. Editing its comments or disabling it must
+        // still work without forcing the operator to make the row global.
+        if (
+            clientId is Guid client
+            && client != current?.ClientId
+            && await clients.GetByIdAsync(client, stoppingToken) is null
+        )
+            throw new ValidationException("'clientId' must name an existing client.");
+        if (
+            groupId is Guid group
+            && group != current?.ClientGroupId
+            && await groups.GetByIdAsync(group, stoppingToken) is null
+        )
+            throw new ValidationException("'clientGroupId' must name an existing client group.");
     }
 
     /// <summary>
@@ -372,7 +437,9 @@ public class ForwardersController(
             forwarder.Comments,
             forwarder.CreatedAtUtc,
             forwarder.UpdatedAtUtc,
-            forwarder.OriginatingNodeId
+            forwarder.OriginatingNodeId,
+            forwarder.ClientId,
+            forwarder.ClientGroupId
         );
     }
 }

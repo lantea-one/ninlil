@@ -5,14 +5,14 @@ namespace Ninlil.Dns.Data.Abstractions.Repository;
 
 /// <summary>
 ///     This interface extends <see cref="IRepository{TEntity}" /> with the lookup the forwarding
-///     resolver needs (every enabled global forwarder, in preference order) and the paged
+///     resolver needs (every enabled forwarder across all scopes, in preference order) and the paged
 ///     listing behind <c>ForwardersController.List</c>, which has no filters.
 /// </summary>
 public interface IDnsForwarderRepository : IRepository<DnsForwarderEntity>
 {
     /// <summary>
-    ///     This method lists every enabled forwarder, ordered by
-    ///     <see cref="DnsForwarderEntity.SortOrder" />.
+    ///     This method lists enabled forwarders across all scopes, ordered by
+    ///     <see cref="DnsForwarderEntity.SortOrder" /> and then name. The caller selects the scope.
     /// </summary>
     /// <param name="stoppingToken">The token used to observe cancellation of the operation.</param>
     /// <returns>The enabled forwarders, in preference order.</returns>
@@ -21,7 +21,7 @@ public interface IDnsForwarderRepository : IRepository<DnsForwarderEntity>
     );
 
     /// <summary>
-    ///     This method lists one page of global forwarders, enabled and disabled, ordered by
+    ///     This method lists one page of forwarders across all scopes, enabled and disabled, ordered by
     ///     <see cref="DnsForwarderEntity.SortOrder" /> and then by name, paged in the database.
     /// </summary>
     /// <param name="skip">The number of matching forwarders to skip, for paging.</param>
@@ -35,10 +35,10 @@ public interface IDnsForwarderRepository : IRepository<DnsForwarderEntity>
     );
 
     /// <summary>
-    ///     This method counts every global forwarder, for the total a paged response reports next
+    ///     This method counts every forwarder, for the total a paged response reports next
     ///     to <see cref="SearchAsync" />.
     /// </summary>
     /// <param name="stoppingToken">The token used to observe cancellation of the operation.</param>
-    /// <returns>The total number of global upstream forwarders.</returns>
+    /// <returns>The total number of upstream forwarders.</returns>
     Task<int> CountAsync(CancellationToken stoppingToken = default);
 }

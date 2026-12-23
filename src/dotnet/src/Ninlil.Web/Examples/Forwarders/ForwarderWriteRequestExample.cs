@@ -47,13 +47,14 @@ public class ForwarderWriteRequestExample : IMultipleExamplesProvider<ForwarderW
             new()
             {
                 Name = "DNS-over-HTTPS",
-                Summary = "An RFC 8484 https:// URL naming the full DoH query endpoint.",
+                Summary = "A DoH endpoint for one client group. Substitute the local group ID.",
                 Value = new ForwarderWriteRequest(
                     "Cloudflare (DNS-over-HTTPS)",
                     "https://cloudflare-dns.com/dns-query",
                     SortOrder: 2,
                     IsDisabled: false,
-                    Comments: "Cloudflare's public resolver over DNS-over-HTTPS."
+                    Comments: "Cloudflare's public resolver over DNS-over-HTTPS.",
+                    ClientGroupId: Guid.Parse("ae9bd5e9-4bfe-4fd0-8b56-34c87fc76039")
                 ),
             },
         ];

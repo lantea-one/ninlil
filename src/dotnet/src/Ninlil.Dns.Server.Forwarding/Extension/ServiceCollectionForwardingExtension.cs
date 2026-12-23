@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Ninlil.Common.Valkey;
 using Ninlil.Dns.Server.Core.Caching;
+using Ninlil.Dns.Server.Core.ClientIdentity;
 using Ninlil.Dns.Server.Core.Forwarding;
 using Ninlil.Dns.Server.Core.Resolution;
 using Ninlil.Dns.Server.Forwarding.Caching;
@@ -90,8 +91,9 @@ public static class ServiceCollectionForwardingExtension
         );
 
         // The resolver chooses the forwarder set from this singleton copy of the forwarder zones
-        // and global forwarders; it needs an IEntityChangeNotifier, which the storage extensions
+        // and configured forwarders; it needs an IEntityChangeNotifier, which the storage extensions
         // register.
+        instance.TryAddSingleton<DnsClientDirectory>();
         instance.AddSingleton<ForwarderSetCache>();
 
         // Host-name forwarders are resolved in the background by the system resolver and

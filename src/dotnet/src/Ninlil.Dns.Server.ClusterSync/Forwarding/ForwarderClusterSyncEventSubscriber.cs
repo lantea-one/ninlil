@@ -37,9 +37,14 @@ public class ForwarderClusterSyncEventSubscriber(
         CancellationToken stoppingToken
     )
     {
+        // A scoped forwarder stays on this node. Moving a global forwarder into a local
+        // scope retires its global copy on peers, including offline peers via a tombstone.
+        if (domainEvent.IsScoped && !domainEvent.WasGlobal)
+            return ValueTask.CompletedTask;
+
         _ = BroadcastChangeAsync(
             domainEvent.ForwarderId,
-            domainEvent.IsDeleted,
+            domainEvent.IsDeleted || domainEvent.IsScoped,
             domainEvent.OccurredAtUtc,
             stoppingToken
         );

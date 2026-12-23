@@ -103,6 +103,12 @@ public static class MongoSchemaSteps
     public const string DhcpScopeHostNameConflictPolicy = nameof(DhcpScopeHostNameConflictPolicy);
 
     /// <summary>
+    ///     A build that ignores client and group scope would send other clients' queries
+    ///     to private upstreams. Documents without these fields remain global.
+    /// </summary>
+    public const string ForwarderScope = nameof(ForwarderScope);
+
+    /// <summary>
     ///     This property contains every step this build knows, in the order they run.
     /// </summary>
     public static IReadOnlyList<string> Known { get; } =
@@ -120,5 +126,6 @@ public static class MongoSchemaSteps
         NotificationChannelsReplaceWebhookSubscriptions,
         DhcpScopeAllocationPolicies,
         DhcpScopeHostNameConflictPolicy,
+        ForwarderScope,
     ];
 }

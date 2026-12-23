@@ -12,6 +12,83 @@
       }
 
       <form cForm [formGroup]="form" class="forwarder-form">
+        @let scope = form.controls.scope.value;
+        <div class="field full-width">
+          <label cLabel for="forwarder-scope">Scope</label>
+          <select
+            cSelect
+            id="forwarder-scope"
+            formControlName="scope"
+            aria-describedby="forwarder-scope-help"
+          >
+            <option value="global">Global</option>
+            @if (showScope('client')) {
+              <option value="client">Client</option>
+            }
+            @if (showScope('group')) {
+              <option value="group">Client group</option>
+            }
+          </select>
+          <p class="hint" id="forwarder-scope-help">
+            Conditional forwarder zones take priority. Otherwise, Ninlil checks the client first,
+            then matching groups, then global forwarders.
+            @if (!isEditMode) {
+              The scope applies to every line.
+            }
+          </p>
+        </div>
+        @if (scope !== 'global') {
+          <div class="field full-width">
+            <label cLabel for="forwarder-owner">{{
+              scope === 'client' ? 'Client' : 'Client group'
+            }}</label>
+            <select
+              cSelect
+              id="forwarder-owner"
+              formControlName="ownerId"
+              required
+              aria-describedby="forwarder-owner-help"
+            >
+              <option value="" disabled>
+                Choose {{ scope === 'client' ? 'a client' : 'a client group' }}
+              </option>
+              @if (unlistedOwner; as id) {
+                <option [value]="id">Saved target ({{ id }})</option>
+              }
+              @for (owner of owners(); track owner.id) {
+                <option [value]="owner.id">{{ owner.label }}</option>
+              }
+            </select>
+            <div class="hint" id="forwarder-owner-help" role="status">
+              @if (!canRead(scope)) {
+                You do not have permission to browse this directory. The saved target is retained.
+              } @else if (loadingOwners()) {
+                Loading choices…
+              } @else if (ownerError()) {
+                {{ ownerError() }}
+              } @else if (unlistedOwner) {
+                The saved target is outside the loaded choices. Its ID is retained until you change
+                it.
+              } @else if (!owners().length) {
+                No {{ scope === 'client' ? 'clients' : 'client groups' }} are available.
+              }
+            </div>
+            @if (canRead(scope) && (moreOwners() || ownerError())) {
+              <button
+                cButton
+                type="button"
+                size="sm"
+                color="secondary"
+                variant="outline"
+                class="align-self-start"
+                [disabled]="loadingOwners()"
+                (click)="loadOwners()"
+              >
+                {{ ownerError() ? 'Retry' : 'Load more' }}
+              </button>
+            }
+          </div>
+        }
         <div class="field full-width">
           <label cLabel for="forwarder-name">{{
             isEditMode ? 'Name' : 'Name / name prefix'
@@ -22,12 +99,10 @@
           }
           @if (!isEditMode) {
             <p class="hint">
-              Used verbatim when this save creates exactly one forwarder; used as a numbered prefix
-              ("{{ form.controls.name.value || 'Forwarder' }} 1", "{{
-                form.controls.name.value || 'Forwarder'
-              }}
-              2", ...) for any line below that isn't a recognized known resolver, when this save
-              creates more than one.
+              Use a unique name. For multiple lines, Ninlil adds a number to the name on each line.
+              @if (scope === 'global') {
+                A recognized public resolver uses its preset name instead.
+              }
             </p>
           }
         </div>
@@ -153,7 +228,7 @@
 
     <c-card-footer class="d-flex justify-content-end gap-2">
       <a cButton color="secondary" variant="ghost" routerLink="/forwarders">Cancel</a>
-      <button cButton color="primary" [disabled]="form.invalid || submitting()" (click)="save()">
+      <button cButton color="primary" [disabled]="!form.valid || submitting()" (click)="save()">
         @if (submitting()) {
           <c-spinner size="sm" />
         } @else {

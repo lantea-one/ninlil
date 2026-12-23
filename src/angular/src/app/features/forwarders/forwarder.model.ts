@@ -961,7 +961,9 @@ export const KNOWN_FORWARDER_OPTIONS: readonly KnownForwarderOption[] = [
 
 /**
  * This function returns the name for one bulk-create line. A line equal to a
- * {@link KnownForwarderOption.value} gets that option's name, whether it was picked or typed.
+ * {@link KnownForwarderOption.value} gets that option's name for global entries. Scoped entries
+ * always use the supplied prefix so the same resolver can be assigned to several owners under
+ * distinct names.
  * Any other line gets the trimmed `namePrefix` (or "Forwarder" when blank) when it is the only
  * line, or `"<prefix> <lineNumber>"` when several lines are saved, so they do not clash with each
  * other.
@@ -971,8 +973,9 @@ export function deriveForwarderName(
   lineNumber: number,
   totalLines: number,
   namePrefix: string,
+  useKnownNames = true,
 ): string {
-  const known = KNOWN_FORWARDER_OPTIONS.find((option) => option.value === line);
+  const known = useKnownNames && KNOWN_FORWARDER_OPTIONS.find((option) => option.value === line);
   if (known) return known.name;
 
   const prefix = namePrefix.trim().length > 0 ? namePrefix.trim() : 'Forwarder';

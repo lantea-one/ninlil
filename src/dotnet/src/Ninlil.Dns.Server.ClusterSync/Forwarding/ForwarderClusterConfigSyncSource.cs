@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -11,9 +12,9 @@ using Ninlil.Dns.Server.Core.ClusterSync;
 namespace Ninlil.Dns.Server.ClusterSync.Forwarding;
 
 /// <summary>
-///     This class is the <see cref="IClusterConfigSyncSource" /> for forwarders: every forwarder,
-///     as <see cref="ForwarderClusterSyncEventSubscriber" /> sends it for a change. It is stage
-///     <see cref="ClusterConfigBackfillStages.Independent" />.
+///     This class sends global forwarders during live sync and backfill. Clients and groups
+///     belong to one node. A peer would treat their forwarders as global because
+///     <see cref="ForwarderSyncPayload" /> has no scope fields.
 /// </summary>
 /// <param name="repository">The forwarder repository.</param>
 /// <param name="clusterOptions">The cluster settings, read for this node's id.</param>
@@ -29,6 +30,10 @@ public sealed class ForwarderClusterConfigSyncSource(
 
     /// <inheritdoc />
     public override int BackfillStage => ClusterConfigBackfillStages.Independent;
+
+    /// <inheritdoc />
+    protected override Expression<Func<DnsForwarderEntity, bool>> SnapshotPredicate =>
+        forwarder => forwarder.ClientId == null && forwarder.ClientGroupId == null;
 
     /// <inheritdoc />
     protected override ValueTask<string> SerializeAsync(

@@ -14457,7 +14457,7 @@
         "tags": [
           "Forwarders"
         ],
-        "summary": "This action lists the server-wide forwarders, one page at a time, each with the protocol\nparsed from its definition. Requires `forwarders:read`.",
+        "summary": "This action lists global and scoped forwarders, one page at a time, each with the protocol\nparsed from its definition. Requires `forwarders:read`.",
         "operationId": "apiForwardersGet",
         "parameters": [
           {
@@ -14499,7 +14499,9 @@
                       "comments": "Cloudflare's public resolver over plain UDP/TCP.",
                       "createdAtUtc": "2026-06-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "originatingNodeId": null
+                      "originatingNodeId": null,
+                      "clientId": null,
+                      "clientGroupId": null
                     },
                     {
                       "id": "b2c3d4e5-2324-4526-9728-b2c3d4e5f6a2",
@@ -14511,7 +14513,9 @@
                       "comments": "Cloudflare's public resolver over DNS-over-TLS.",
                       "createdAtUtc": "2026-06-15T10:01:00+00:00",
                       "updatedAtUtc": null,
-                      "originatingNodeId": null
+                      "originatingNodeId": null,
+                      "clientId": null,
+                      "clientGroupId": null
                     },
                     {
                       "id": "c3d4e5f6-3435-4637-a839-c3d4e5f6a1b3",
@@ -14523,7 +14527,9 @@
                       "comments": "Cloudflare's public resolver over DNS-over-HTTPS.",
                       "createdAtUtc": "2026-06-15T10:02:00+00:00",
                       "updatedAtUtc": null,
-                      "originatingNodeId": null
+                      "originatingNodeId": null,
+                      "clientId": null,
+                      "clientGroupId": null
                     }
                   ],
                   "skip": 0,
@@ -14547,7 +14553,7 @@
         "tags": [
           "Forwarders"
         ],
-        "summary": "This action creates a server-wide forwarder. Returns 400 for a missing name or a\ndefinition string whose syntax the forwarder parser rejects, and 409 when the name is\ntaken. A host name is not looked up when the forwarder is saved, so one that does not\nresolve is accepted. Requires `forwarders:write`.",
+        "summary": "This action creates a forwarder. Specify at most one existing client or group.\nReturns 400 for an invalid scope, a missing name or a\ndefinition string whose syntax the forwarder parser rejects, and 409 when the name is\ntaken. A host name is not looked up when the forwarder is saved, so one that does not\nresolve is accepted. Requires `forwarders:write`.",
         "operationId": "apiForwardersPost",
         "requestBody": {
           "content": {
@@ -14563,7 +14569,9 @@
                     "definitionString": "1.1.1.1",
                     "sortOrder": 0,
                     "isDisabled": false,
-                    "comments": "Cloudflare's public resolver over plain UDP/TCP."
+                    "comments": "Cloudflare's public resolver over plain UDP/TCP.",
+                    "clientId": null,
+                    "clientGroupId": null
                   }
                 },
                 "DNS-over-TLS": {
@@ -14573,17 +14581,21 @@
                     "definitionString": "tls://one.one.one.one",
                     "sortOrder": 1,
                     "isDisabled": false,
-                    "comments": "Cloudflare's public resolver over DNS-over-TLS."
+                    "comments": "Cloudflare's public resolver over DNS-over-TLS.",
+                    "clientId": null,
+                    "clientGroupId": null
                   }
                 },
                 "DNS-over-HTTPS": {
-                  "summary": "An RFC 8484 https:// URL naming the full DoH query endpoint.",
+                  "summary": "A DoH endpoint for one client group. Substitute the local group ID.",
                   "value": {
                     "name": "Cloudflare (DNS-over-HTTPS)",
                     "definitionString": "https://cloudflare-dns.com/dns-query",
                     "sortOrder": 2,
                     "isDisabled": false,
-                    "comments": "Cloudflare's public resolver over DNS-over-HTTPS."
+                    "comments": "Cloudflare's public resolver over DNS-over-HTTPS.",
+                    "clientId": null,
+                    "clientGroupId": "ae9bd5e9-4bfe-4fd0-8b56-34c87fc76039"
                   }
                 }
               }
@@ -14611,7 +14623,9 @@
                       "comments": "Cloudflare's public resolver over plain UDP/TCP.",
                       "createdAtUtc": "2026-06-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "originatingNodeId": null
+                      "originatingNodeId": null,
+                      "clientId": null,
+                      "clientGroupId": null
                     }
                   },
                   "DNS-over-TLS": {
@@ -14626,11 +14640,13 @@
                       "comments": "Cloudflare's public resolver over DNS-over-TLS.",
                       "createdAtUtc": "2026-06-15T10:01:00+00:00",
                       "updatedAtUtc": null,
-                      "originatingNodeId": null
+                      "originatingNodeId": null,
+                      "clientId": null,
+                      "clientGroupId": null
                     }
                   },
                   "DNS-over-HTTPS": {
-                    "summary": "An RFC 8484 https:// URL naming the full DoH query endpoint.",
+                    "summary": "A DoH endpoint for one client group. Substitute the local group ID.",
                     "value": {
                       "id": "c3d4e5f6-3435-4637-a839-c3d4e5f6a1b3",
                       "name": "Cloudflare (DNS-over-HTTPS)",
@@ -14641,7 +14657,9 @@
                       "comments": "Cloudflare's public resolver over DNS-over-HTTPS.",
                       "createdAtUtc": "2026-06-15T10:02:00+00:00",
                       "updatedAtUtc": null,
-                      "originatingNodeId": null
+                      "originatingNodeId": null,
+                      "clientId": null,
+                      "clientGroupId": "ae9bd5e9-4bfe-4fd0-8b56-34c87fc76039"
                     }
                   }
                 }
@@ -14698,7 +14716,9 @@
                       "comments": "Cloudflare's public resolver over plain UDP/TCP.",
                       "createdAtUtc": "2026-06-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "originatingNodeId": null
+                      "originatingNodeId": null,
+                      "clientId": null,
+                      "clientGroupId": null
                     }
                   },
                   "DNS-over-TLS": {
@@ -14713,11 +14733,13 @@
                       "comments": "Cloudflare's public resolver over DNS-over-TLS.",
                       "createdAtUtc": "2026-06-15T10:01:00+00:00",
                       "updatedAtUtc": null,
-                      "originatingNodeId": null
+                      "originatingNodeId": null,
+                      "clientId": null,
+                      "clientGroupId": null
                     }
                   },
                   "DNS-over-HTTPS": {
-                    "summary": "An RFC 8484 https:// URL naming the full DoH query endpoint.",
+                    "summary": "A DoH endpoint for one client group. Substitute the local group ID.",
                     "value": {
                       "id": "c3d4e5f6-3435-4637-a839-c3d4e5f6a1b3",
                       "name": "Cloudflare (DNS-over-HTTPS)",
@@ -14728,7 +14750,9 @@
                       "comments": "Cloudflare's public resolver over DNS-over-HTTPS.",
                       "createdAtUtc": "2026-06-15T10:02:00+00:00",
                       "updatedAtUtc": null,
-                      "originatingNodeId": null
+                      "originatingNodeId": null,
+                      "clientId": null,
+                      "clientGroupId": "ae9bd5e9-4bfe-4fd0-8b56-34c87fc76039"
                     }
                   }
                 }
@@ -14749,7 +14773,7 @@
         "tags": [
           "Forwarders"
         ],
-        "summary": "This action replaces a forwarder's fields. Validation and errors are as for\n`POST /api/forwarders`, plus 404 for an unknown id. Requires `forwarders:write`.",
+        "summary": "This action replaces a forwarder's fields. Omitting both IDs makes it global. Validation and errors are as for\n`POST /api/forwarders`, plus 404 for an unknown id. Requires `forwarders:write`.",
         "operationId": "apiForwardersIdPut",
         "parameters": [
           {
@@ -14776,7 +14800,9 @@
                     "definitionString": "1.1.1.1",
                     "sortOrder": 0,
                     "isDisabled": false,
-                    "comments": "Cloudflare's public resolver over plain UDP/TCP."
+                    "comments": "Cloudflare's public resolver over plain UDP/TCP.",
+                    "clientId": null,
+                    "clientGroupId": null
                   }
                 },
                 "DNS-over-TLS": {
@@ -14786,17 +14812,21 @@
                     "definitionString": "tls://one.one.one.one",
                     "sortOrder": 1,
                     "isDisabled": false,
-                    "comments": "Cloudflare's public resolver over DNS-over-TLS."
+                    "comments": "Cloudflare's public resolver over DNS-over-TLS.",
+                    "clientId": null,
+                    "clientGroupId": null
                   }
                 },
                 "DNS-over-HTTPS": {
-                  "summary": "An RFC 8484 https:// URL naming the full DoH query endpoint.",
+                  "summary": "A DoH endpoint for one client group. Substitute the local group ID.",
                   "value": {
                     "name": "Cloudflare (DNS-over-HTTPS)",
                     "definitionString": "https://cloudflare-dns.com/dns-query",
                     "sortOrder": 2,
                     "isDisabled": false,
-                    "comments": "Cloudflare's public resolver over DNS-over-HTTPS."
+                    "comments": "Cloudflare's public resolver over DNS-over-HTTPS.",
+                    "clientId": null,
+                    "clientGroupId": "ae9bd5e9-4bfe-4fd0-8b56-34c87fc76039"
                   }
                 }
               }
@@ -14821,7 +14851,7 @@
         "tags": [
           "Forwarders"
         ],
-        "summary": "This action updates a forwarder as an RFC 7396 merge patch: an absent field is\nunchanged, a JSON `null` clears the comments, and any other value replaces it.\nValidation and errors are as for `PUT /api/forwarders/{id}`. Requires\n`forwarders:write`.",
+        "summary": "This action updates a forwarder as an RFC 7396 merge patch: an absent field is\nunchanged, a JSON `null` clears comments or a scope ID. To switch scope,\nclear the old ID and set the new ID in the same patch.\nValidation and errors are as for `PUT /api/forwarders/{id}`. Requires\n`forwarders:write`.",
         "operationId": "apiForwardersIdPatch",
         "parameters": [
           {
@@ -34729,7 +34759,7 @@
           },
           "sortOrder": {
             "type": "integer",
-            "description": "The forwarder's position among the global forwarders; lower values are tried first.",
+            "description": "The forwarder's position within its scope. Lower values are tried first.",
             "format": "int32"
           },
           "isDisabled": {
@@ -34757,10 +34787,22 @@
             "description": "The cluster node the forwarder was last created or modified on, used by cluster config\nsync, or null if it was never written with clustering enabled.",
             "format": "uuid",
             "nullable": true
+          },
+          "clientId": {
+            "type": "string",
+            "description": "The registered client ID. Omit both IDs for a global forwarder.",
+            "format": "uuid",
+            "nullable": true
+          },
+          "clientGroupId": {
+            "type": "string",
+            "description": "The client group ID. Only one ID may be set.",
+            "format": "uuid",
+            "nullable": true
           }
         },
         "additionalProperties": false,
-        "description": "This class carries a global upstream forwarder, as returned by the list, get and write\nendpoints of `/api/forwarders`. A definition string is not a credential, so there is\nno reveal-once handling as with `TsigKeyDetail` or\n`CloudProviderCredentialDetail`."
+        "description": "This class carries an upstream forwarder, as returned by the list, get and write\nendpoints of `/api/forwarders`. A definition string is not a credential, so there is\nno reveal-once handling as with `TsigKeyDetail` or\n`CloudProviderCredentialDetail`."
       },
       "ForwarderDetailPagedResult": {
         "type": "object",
@@ -34814,7 +34856,7 @@
           },
           "sortOrder": {
             "type": "integer",
-            "description": "The forwarder's position among the global forwarders; lower values are tried first. Defaults to 0.",
+            "description": "The forwarder's position within its scope. Lower values are tried first. Defaults to 0.",
             "format": "int32"
           },
           "isDisabled": {
@@ -34825,10 +34867,22 @@
             "type": "string",
             "description": "Free-form operator notes about the forwarder.",
             "nullable": true
+          },
+          "clientId": {
+            "type": "string",
+            "description": "The registered client ID. Omit both IDs for a global forwarder.",
+            "format": "uuid",
+            "nullable": true
+          },
+          "clientGroupId": {
+            "type": "string",
+            "description": "The client group ID. Only one ID may be set.",
+            "format": "uuid",
+            "nullable": true
           }
         },
         "additionalProperties": false,
-        "description": "This class carries the fields used to create or fully replace a global upstream forwarder\n(`POST /api/forwarders`, `PUT /api/forwarders/{id}`)."
+        "description": "This class carries the fields used to create or fully replace an upstream forwarder\n(`POST /api/forwarders`, `PUT /api/forwarders/{id}`)."
       },
       "ForwardingSettingsDetail": {
         "type": "object",

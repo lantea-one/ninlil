@@ -35,6 +35,10 @@ public class ForwarderClusterConfigSyncApplier(
     public override string EntityType => EntityTypeName;
 
     /// <inheritdoc />
+    protected override bool IsLocalOnly(DnsForwarderEntity local) =>
+        local.ClientId is not null || local.ClientGroupId is not null;
+
+    /// <inheritdoc />
     protected override DnsForwarderEntity CreateFromPayload(
         Guid id,
         string payloadJson,

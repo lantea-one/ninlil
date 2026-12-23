@@ -15,12 +15,14 @@ reference, including every behaviour of the backfill:
   has its own template, destination and delivery history.
 
 A cluster copies users and roles (with password hashes and two-factor secrets), filter lists, access
-control rules, forwarders, global rewrites, settings and deletion records. The
+control rules, global forwarders, global rewrites, settings and deletion records. The
 [shared Router Advertisement prefix list](../dhcp/router-advertisement.md) syncs independently of the other RA settings. Interface
 overrides stay local because interface names belong to one node. Upgrade all nodes to a version
 that recognizes `DhcpServer:Ra:Prefixes` before relying on prefix sync. The cluster does not
 copy zones and records (use [zone transfers](../dns/secondary-zones.md)), refresh and API tokens,
-notification channels, DHCP scopes and leases, clients, TLS certificates or the JWT signing key.
+notification channels, DHCP scopes and leases, clients, client groups, TLS certificates or the JWT signing key.
+Forwarders and rewrites scoped to a client or group stay on their node. Changing a global
+forwarder to a local scope removes its global copy from peers.
 
 ## Check the optional Valkey connection
 

@@ -21,7 +21,12 @@ public class DnsForwarderConfiguration : IEntityTypeConfiguration<DnsForwarderEn
 
         builder.HasKey(forwarder => forwarder.Id);
 
-        // Forwarder names are unique.
+        // Scope identifiers deliberately survive owner deletion. Clearing one would make
+        // a private upstream global.
+        builder.Property(forwarder => forwarder.ClientId).IsRequired(false);
+        builder.Property(forwarder => forwarder.ClientGroupId).IsRequired(false);
+
+        // Forwarder names are unique across all scopes.
         builder.Property(forwarder => forwarder.Name).HasMaxLength(255).IsRequired();
         builder.HasIndex(forwarder => forwarder.Name).IsUnique();
 

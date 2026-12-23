@@ -272,7 +272,7 @@ public class NinlilDnsMongoContext(
         Collection<DnsClientGroupScheduleEntity>("NinlilDnsClientGroupSchedules");
 
     /// <summary>
-    ///     This property contains every globally configured upstream forwarder.
+    ///     This property contains the configured upstream forwarders across all scopes.
     /// </summary>
     public IMongoCollection<DnsForwarderEntity> DnsForwarders =>
         Collection<DnsForwarderEntity>("NinlilDnsForwarders");

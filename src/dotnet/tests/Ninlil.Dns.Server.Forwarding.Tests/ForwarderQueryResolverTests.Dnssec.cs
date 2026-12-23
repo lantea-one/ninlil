@@ -54,10 +54,11 @@ public sealed partial class ForwarderQueryResolverTests
             InsecureDomains = new InsecureDomainPolicy(Monitor);
             RecursiveCache cache = new(Monitor, new RecordingEventPublisher(), Clock);
             Engine = new IterativeResolutionEngine(cache, Hierarchy.Client, Monitor);
+            TrustCache = ValidatorTestHelpers.CreateTrustCache(Clock);
             Validator = new DnssecValidator(
                 Engine,
                 new FakeTrustAnchorStore(Hierarchy.Anchors),
-                ValidatorTestHelpers.CreateTrustCache(Clock),
+                TrustCache,
                 Clock,
                 insecureDomains: InsecureDomains
             );
@@ -101,6 +102,9 @@ public sealed partial class ForwarderQueryResolverTests
         ///     Validates forwarded DNS answers against the fixture's trust chain.
         /// </summary>
         public DnssecValidator Validator { get; }
+
+        /// <summary>Stores verified zone trust separately from the forwarded response cache.</summary>
+        public DnssecTrustCache TrustCache { get; }
 
         /// <summary>
         ///     Provides the ordinary upstream answers without using external DNS traffic.

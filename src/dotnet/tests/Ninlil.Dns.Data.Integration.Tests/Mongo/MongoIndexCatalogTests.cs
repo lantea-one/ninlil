@@ -66,6 +66,7 @@ public sealed class MongoIndexCatalogTests(MongoDbEngineFixture fixture)
         ["NinlilDnsZoneChangeJournalEntries"] = ["ZoneId:1,OldSerial:1"],
         ["NinlilDnsSecondaryZoneRefreshStates"] = ["ZoneId:1"],
         ["NinlilDnsCloudDnsProviderCredentials"] = ["Name:1"],
+        ["NinlilDnsForwarders"] = ["SortOrder:1,Name:1"],
         ["NinlilDnsFilterLists"] = ["Name:1"],
         ["NinlilDnsFilterListEntries"] = ["ListId:1,Value:1"],
         ["NinlilDnsClientGroups"] = ["Name:1"],

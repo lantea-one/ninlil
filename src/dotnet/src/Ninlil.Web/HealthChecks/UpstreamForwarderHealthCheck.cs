@@ -11,7 +11,7 @@ namespace Ninlil.Web.HealthChecks;
 
 /// <summary>
 ///     This class implements the <c>forwarders</c> health check of <c>GET /status</c>. It reads
-///     the health <see cref="ForwarderHealthTracker" /> already tracks for each enabled global
+///     the health <see cref="ForwarderHealthTracker" /> already tracks for each enabled global or scoped
 ///     <see cref="DnsForwarderEntity" /> rather than probing them again. With
 ///     <see cref="ForwardingOptions.Enable" /> off, or no forwarder configured, it reports
 ///     <see cref="HealthStatus.Healthy" />: forwarding is optional, so its absence is not a

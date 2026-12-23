@@ -177,6 +177,66 @@ public sealed class RemainingAppliersTests : IDisposable
     }
 
     /// <summary>
+    ///     A peer may still have a global copy of the same id. Its updates and tombstones
+    ///     must leave a scoped row intact even when the peer has a newer timestamp.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ApplyAsync_NewerGlobalUpdateAndDeletion_LeaveScopedForwarderIntact(
+        bool client
+    )
+    {
+        DnsForwarderRepository repository = new(_context);
+        ForwarderClusterConfigSyncApplier applier = new(
+            repository,
+            new ClusterSyncTombstoneRepository(_context),
+            _unitOfWork,
+            NullLogger<ForwarderClusterConfigSyncApplier>.Instance
+        );
+        DnsForwarderEntity local = new()
+        {
+            Id = Guid.NewGuid(),
+            Name = "Local",
+            DefinitionString = "192.0.2.2",
+            CreatedAtUtc = DateTimeOffset.UtcNow,
+            ClientId = client ? Guid.NewGuid() : null,
+            ClientGroupId = client ? null : Guid.NewGuid(),
+        };
+        await repository.AddAsync(local);
+        await _unitOfWork.SaveChangesAsync();
+
+        ClusterConfigSyncEnvelope change = new(
+            applier.EntityType,
+            local.Id.ToString(),
+            false,
+            JsonSerializer.Serialize(
+                new ForwarderSyncPayload("Global", "192.0.2.1", 0, false, null)
+            ),
+            local.CreatedAtUtc.AddMinutes(1),
+            NodeA
+        );
+        await applier.ApplyAsync(change, CancellationToken.None);
+        await applier.ApplyAsync(
+            change with
+            {
+                IsDeleted = true,
+                PayloadJson = null,
+                LastModifiedUtc = local.CreatedAtUtc.AddMinutes(2),
+            },
+            CancellationToken.None
+        );
+
+        _context.ChangeTracker.Clear();
+        DnsForwarderEntity stored = await repository.GetByIdAsync(local.Id);
+        Assert.NotNull(stored);
+        Assert.Equal("192.0.2.2", stored.DefinitionString);
+        Assert.Equal(local.ClientId, stored.ClientId);
+        Assert.Equal(local.ClientGroupId, stored.ClientGroupId);
+        Assert.Null(stored.UpdatedAtUtc);
+    }
+
+    /// <summary>
     ///     An entry cannot create a dangling reference while its list is absent from the receiver.
     /// </summary>
     [Fact]

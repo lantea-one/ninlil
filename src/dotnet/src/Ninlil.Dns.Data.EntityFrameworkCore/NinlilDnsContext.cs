@@ -279,7 +279,7 @@ public class NinlilDnsContext(DbContextOptions<NinlilDnsContext> options) : DbCo
         Set<DnsClientGroupScheduleEntity>();
 
     /// <summary>
-    ///     This property contains every globally configured upstream forwarder.
+    ///     This property contains the configured upstream forwarders across all scopes.
     /// </summary>
     public DbSet<DnsForwarderEntity> DnsForwarders => Set<DnsForwarderEntity>();
 
@@ -354,6 +354,18 @@ public class NinlilDnsContext(DbContextOptions<NinlilDnsContext> options) : DbCo
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(NinlilDnsContext).Assembly);
+
+        // PostgreSQL needs quoted mixed-case identifiers. MySQL uses backticks instead.
+        modelBuilder
+            .Entity<DnsForwarderEntity>()
+            .ToTable(table =>
+                table.HasCheckConstraint(
+                    "CK_NinlilDnsForwarders_Scope",
+                    Database.IsMySql()
+                        ? "`ClientId` IS NULL OR `ClientGroupId` IS NULL"
+                        : "\"ClientId\" IS NULL OR \"ClientGroupId\" IS NULL"
+                )
+            );
 
         if (Database.IsSqlServer() || Database.IsMySql())
         {

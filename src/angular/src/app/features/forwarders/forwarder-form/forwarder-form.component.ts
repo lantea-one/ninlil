@@ -1,4 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -18,15 +19,32 @@ import {
   FormSelectDirective,
   SpinnerComponent,
 } from '@coreui/angular';
-import { ForwardersService } from '../../../api-client';
+import { AuthService } from '../../../core/auth/auth.service';
+import {
+  ClientGroupsService,
+  ClientsService,
+  DnsClientSortOrderEnum,
+  ForwardersService,
+} from '../../../api-client';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { assignBulkLineNumbers } from '../../../shared/bulk-create/bulk-line-numbers.util';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { KNOWN_FORWARDER_OPTIONS, deriveForwarderName } from '../forwarder.model';
 
+/** Only one directory can own a forwarder. Global entries have no owner. */
+type ForwarderScope = 'global' | 'client' | 'group';
+
+/** A single choice on the client or client group selector. */
+interface ScopeOwner {
+  readonly id: string;
+  readonly label: string;
+}
+
 /** The request body of every forwarder `POST` and `PUT` this page sends. */
 interface ForwarderWriteRequestValue {
   readonly name: string;
+  readonly clientId: string | null;
+  readonly clientGroupId: string | null;
   readonly definitionString: string;
   readonly sortOrder: number;
   readonly isDisabled: boolean;
@@ -80,6 +98,9 @@ export class ForwarderFormComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly forwardersApi = inject(ForwardersService);
+  private readonly auth = inject(AuthService);
+  private readonly clients = inject(ClientsService);
+  private readonly groups = inject(ClientGroupsService);
   private readonly notification = inject(NotificationService);
   private readonly formBuilder = inject(NonNullableFormBuilder);
 
@@ -107,14 +128,95 @@ export class ForwarderFormComponent implements OnInit {
   private readonly bulkLineNumbers = new Map<string, number>();
   readonly errorMessage = signal<string | null>(null);
 
+  /** Only the selected directory is loaded. A saved ID remains valid outside the loaded pages. */
+  readonly owners = signal<ScopeOwner[]>([]);
+  readonly loadingOwners = signal(false);
+  readonly moreOwners = signal(false);
+  readonly ownerError = signal<string | null>(null);
+  private ownerRequest = 0;
+  private savedScope: ForwarderScope = 'global';
+  private savedOwnerId = '';
+
   readonly form = this.formBuilder.group({
     name: ['', [Validators.required]],
     definitionString: ['', [Validators.required]],
+    scope: this.formBuilder.control<ForwarderScope>('global'),
+    ownerId: [''],
     sortOrder: [0],
     isDisabled: [false],
     comments: [''],
   });
 
+  /** Scope changes replace the owner choices and invalidate pending directory requests. */
+  constructor() {
+    this.form.controls.scope.valueChanges.pipe(takeUntilDestroyed()).subscribe((scope) => {
+      // Switching directories must never send a client ID as a group ID or vice versa.
+      this.ownerRequest++;
+      this.owners.set([]);
+      this.moreOwners.set(false);
+      this.loadingOwners.set(false);
+      this.ownerError.set(null);
+      const owner = this.form.controls.ownerId;
+      owner.setValidators(scope === 'global' ? null : Validators.required);
+      owner.setValue(scope === this.savedScope ? this.savedOwnerId : '');
+      if (this.canRead(scope)) void this.loadOwners();
+    });
+  }
+
+  /** A saved target remains visible even without permission to browse its directory. */
+  showScope(scope: ForwarderScope): boolean {
+    return this.savedScope === scope || this.canRead(scope);
+  }
+
+  /** The client and group endpoints have separate read permissions. */
+  canRead(scope: ForwarderScope): boolean {
+    return (
+      scope !== 'global' &&
+      this.auth.hasPermission(scope === 'client' ? 'clients:read' : 'clientgroups:read')
+    );
+  }
+
+  /** Keep an explicit option for a missing or unreadable owner. */
+  get unlistedOwner(): string | null {
+    const id = this.form.controls.ownerId.value;
+    return id && !this.owners().some((owner) => owner.id === id) ? id : null;
+  }
+
+  /** Fetch one more page without choosing an owner on the operator's behalf. */
+  async loadOwners(): Promise<void> {
+    const scope = this.form.controls.scope.value;
+    if (this.loadingOwners() || !this.canRead(scope)) return;
+    const request = ++this.ownerRequest;
+    const page = { skip: this.owners().length, take: 100 };
+    this.loadingOwners.set(true);
+    this.ownerError.set(null);
+    try {
+      const result =
+        scope === 'client'
+          ? await firstValueFrom(
+              this.clients.apiClientsGet({ ...page, sort: DnsClientSortOrderEnum.DisplayName }),
+            )
+          : await firstValueFrom(this.groups.apiClientGroupsGet(page));
+      if (request !== this.ownerRequest) return;
+      const items = result.items ?? [];
+      const choices: ScopeOwner[] = [];
+      for (const item of items) {
+        if (!item.id) continue;
+        const name = 'displayName' in item ? item.displayName : 'name' in item ? item.name : null;
+        const label = name ? name + ' (' + item.id.slice(0, 8) + ')' : item.id;
+        choices.push({ id: item.id, label: item.isDisabled ? label + ' — disabled' : label });
+      }
+      this.owners.update((current) => [...current, ...choices]);
+      this.moreOwners.set(choices.length > 0 && this.owners().length < (result.totalCount ?? 0));
+    } catch (error) {
+      if (request === this.ownerRequest)
+        this.ownerError.set(extractErrorMessage(error, 'Could not load forwarder targets.'));
+    } finally {
+      if (request === this.ownerRequest) this.loadingOwners.set(false);
+    }
+  }
+
+  /** Load the saved owner with the other fields when editing. */
   ngOnInit(): void {
     if (this.isEditMode) void this.loadExistingForwarder();
   }
@@ -154,7 +256,7 @@ export class ForwarderFormComponent implements OnInit {
 
   /** This method creates one forwarder per non-blank line (`POST`) or, in edit mode, replaces the forwarder (`PUT`). */
   async save(): Promise<void> {
-    if (this.form.invalid || this.submitting()) return;
+    if (!this.form.valid || this.submitting() || this.loading()) return;
 
     if (!this.isEditMode || !this.forwarderId) {
       await this.saveByCreatingEachLine();
@@ -167,6 +269,8 @@ export class ForwarderFormComponent implements OnInit {
     const value = this.form.getRawValue();
     const request: ForwarderWriteRequestValue = {
       name: value.name,
+      clientId: value.scope === 'client' ? value.ownerId : null,
+      clientGroupId: value.scope === 'group' ? value.ownerId : null,
       definitionString: value.definitionString,
       sortOrder: value.sortOrder,
       isDisabled: value.isDisabled,
@@ -223,7 +327,15 @@ export class ForwarderFormComponent implements OnInit {
     for (let index = 0; index < lines.length; index++) {
       const line = lines[index];
       const request: ForwarderWriteRequestValue = {
-        name: deriveForwarderName(line, lineNumbers[index], numberedLines, value.name),
+        name: deriveForwarderName(
+          line,
+          lineNumbers[index],
+          numberedLines,
+          value.name,
+          value.scope === 'global',
+        ),
+        clientId: value.scope === 'client' ? value.ownerId : null,
+        clientGroupId: value.scope === 'group' ? value.ownerId : null,
         definitionString: line,
         sortOrder: value.sortOrder,
         isDisabled: value.isDisabled,
@@ -278,7 +390,14 @@ export class ForwarderFormComponent implements OnInit {
         this.forwardersApi.apiForwardersIdGet({ id: this.forwarderId }),
       );
 
+      this.savedScope = forwarder.clientId
+        ? 'client'
+        : forwarder.clientGroupId
+          ? 'group'
+          : 'global';
+      this.savedOwnerId = forwarder.clientId ?? forwarder.clientGroupId ?? '';
       this.form.patchValue({
+        scope: this.savedScope,
         name: forwarder.name ?? '',
         definitionString: forwarder.definitionString ?? '',
         sortOrder: forwarder.sortOrder ?? 0,
@@ -286,6 +405,9 @@ export class ForwarderFormComponent implements OnInit {
         comments: forwarder.comments ?? '',
       });
     } catch (error) {
+      // A failed GET leaves the create defaults in the form. Saving them would widen a
+      // scoped forwarder to global without showing the operator its saved target.
+      this.form.disable({ emitEvent: false });
       this.errorMessage.set(extractErrorMessage(error, 'Could not load this forwarder.'));
     } finally {
       this.loading.set(false);

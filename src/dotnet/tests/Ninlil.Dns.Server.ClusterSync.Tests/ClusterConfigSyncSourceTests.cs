@@ -242,6 +242,98 @@ public sealed class ClusterConfigSyncSourceTests : IDisposable
     }
 
     /// <summary>
+    ///     Client and group forwarders stay local even if a live event naming the row predates
+    ///     its move into a scope or a peer requests a full backfill.
+    /// </summary>
+    [Fact]
+    public async Task Forwarders_LiveReadAndBackfill_IncludeOnlyGlobalRows()
+    {
+        DnsForwarderEntity global = new()
+        {
+            Id = Guid.NewGuid(),
+            Name = "Global",
+            DefinitionString = "192.0.2.1",
+            CreatedAtUtc = Created,
+        };
+        await _host.AddAsync(global);
+        await using AsyncServiceScope scope = _host.Services.CreateAsyncScope();
+        ForwarderClusterConfigSyncSource source =
+            scope.ServiceProvider.GetRequiredService<ForwarderClusterConfigSyncSource>();
+
+        foreach (bool client in new[] { true, false })
+        {
+            Guid id = Guid.NewGuid();
+            await _host.AddAsync(
+                new DnsForwarderEntity
+                {
+                    Id = id,
+                    Name = client ? "Client" : "Group",
+                    DefinitionString = client ? "192.0.2.2" : "192.0.2.3",
+                    ClientId = client ? Guid.NewGuid() : null,
+                    ClientGroupId = client ? null : Guid.NewGuid(),
+                    CreatedAtUtc = Created,
+                }
+            );
+            Assert.Null(await source.BuildLiveEnvelopeAsync(id, OwnNode, CancellationToken.None));
+        }
+
+        ClusterConfigSyncEnvelope envelope = Assert.Single(
+            await ReadAsync<ForwarderClusterConfigSyncSource>()
+        );
+        Assert.Equal(global.Id.ToString(), envelope.EntityKey);
+    }
+
+    /// <summary>
+    ///     A move from global into a client scope leaves a deletion for peers without sending
+    ///     the local definition or removing the scoped row on the sender.
+    /// </summary>
+    [Fact]
+    public async Task HandleAsync_ForwarderBecomesScoped_RetiresGlobalCopyLiveAndOnBackfill()
+    {
+        Guid id = Guid.NewGuid();
+        await _host.AddAsync(
+            new DnsForwarderEntity
+            {
+                Id = id,
+                Name = "Private",
+                ClientId = Guid.NewGuid(),
+                DefinitionString = "192.0.2.2",
+                CreatedAtUtc = Created,
+                UpdatedAtUtc = Updated,
+            }
+        );
+
+        ClusterConfigSyncEnvelope deletion = await _host.SendAsync<
+            ForwarderClusterSyncEventSubscriber,
+            DnsForwarderChangedEvent
+        >(new DnsForwarderChangedEvent(Updated, id, IsScoped: true, WasGlobal: true));
+
+        Assert.Equal("Forwarder", deletion.EntityType);
+        Assert.Equal(id.ToString(), deletion.EntityKey);
+        Assert.True(deletion.IsDeleted);
+        Assert.Null(deletion.PayloadJson);
+        Assert.Equal(Updated, deletion.LastModifiedUtc);
+        Assert.Equal(OwnNode, deletion.OriginatingNodeId);
+
+        await using AsyncServiceScope scope = _host.Services.CreateAsyncScope();
+        IDnsForwarderRepository repository =
+            scope.ServiceProvider.GetRequiredService<IDnsForwarderRepository>();
+        Assert.NotNull((await repository.GetByIdAsync(id)).ClientId);
+
+        TombstoneClusterConfigSyncSource source = new(
+            scope.ServiceProvider.GetRequiredService<IClusterSyncTombstoneRepository>(),
+            [new StubApplier("Forwarder")],
+            scope.ServiceProvider.GetRequiredService<IOptionsMonitor<ClusterOptions>>()
+        );
+        await using IAsyncEnumerator<ClusterConfigSyncEnvelope> backfill = source
+            .ReadBackfillAsync(CancellationToken.None)
+            .GetAsyncEnumerator();
+        Assert.True(await backfill.MoveNextAsync());
+        Assert.Equal(deletion, backfill.Current);
+        Assert.False(await backfill.MoveNextAsync());
+    }
+
+    /// <summary>
     ///     Backfill exports the user credential data in the peer format and omits the local
     ///     encrypted values.
     /// </summary>

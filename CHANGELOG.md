@@ -13,6 +13,12 @@ outside Forgejo.
 
 ### Added
 
+**[Forwarders can serve one client or client group](./README.md#forwarding-and-recursion).**
+Choose a scope on the Forwarders page or set `clientId` or `clientGroupId` through the API.
+Conditional zones still win. Existing forwarders stay global, and scoped assignments stay
+local to the node.
+([#236](https://git.lantea.one/lantea-one/ninlil/issues/236)).
+
 - **Install Ninlil with WinGet from a release.** Each release includes three manifests
   for its x64 MSI. The [Windows guide](./README.md#windows) covers MSI and WinGet setup,
   custom ports and manual installation
