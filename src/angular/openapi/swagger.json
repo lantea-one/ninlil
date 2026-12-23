@@ -15536,7 +15536,7 @@
         "tags": [
           "IdentitySettings"
         ],
-        "summary": "This action returns the current password-complexity, account-lockout and e-mail change\npolicy. Requires\n`identitysettings:read`.",
+        "summary": "This action returns the password and e-mail change policies. Reading them requires\n`identitysettings:read`.",
         "operationId": "apiIdentitySettingsGet",
         "responses": {
           "200": {
@@ -15553,9 +15553,6 @@
                   "requireLowercase": true,
                   "requireUppercase": true,
                   "requireNonAlphanumeric": true,
-                  "defaultLockoutTimeSpan": "00:15:00",
-                  "maxFailedAccessAttempts": 5,
-                  "allowedForNewUsers": true,
                   "requireEmailChangeConfirmation": true
                 }
               }
@@ -15575,7 +15572,7 @@
         "tags": [
           "IdentitySettings"
         ],
-        "summary": "This action merges a partial update into `Identity:Password`,\n`Identity:Lockout` and `Identity:EmailChange` as an RFC 7396 merge patch,\nwritten to the configuration file. Every field takes effect on the next request. Returns\n400 for a field of the wrong JSON type, a length or attempt count below 1, a length\nabove 128, a unique-character count above 64 or above the length, or a lockout duration\nthat is negative or longer than 100 years. Requires `identitysettings:write`.",
+        "summary": "This action merges a partial update into `Identity:Password` and\n`Identity:EmailChange` (RFC 7396). Unknown fields are ignored. A patch with no\nrecognized fields returns 200 without writing the configuration file. Changes take\neffect on the next request. A recognized field of the wrong type, a length outside\n1 to 128 or a unique-character count outside 1 to 64 or above the length returns 400.\nWriting requires `identitysettings:write`.",
         "operationId": "apiIdentitySettingsPatch",
         "requestBody": {
           "content": {
@@ -15583,7 +15580,6 @@
               "schema": { },
               "example": {
                 "requiredLength": 16,
-                "defaultLockoutTimeSpan": "00:10:00",
                 "requireEmailChangeConfirmation": true
               }
             }
@@ -35025,30 +35021,13 @@
             "type": "boolean",
             "description": "Whether a new password must contain at least one non-alphanumeric character."
           },
-          "defaultLockoutTimeSpan": {
-            "type": "string",
-            "description": "Deprecated, and it has no effect: Ninlil has no account lockout. Sign-in is rate limited\nper client address by the admin sign-in rate limiter\n(`/api/admin-login-rate-limit-settings`) instead. A later release removes this field.",
-            "format": "date-span",
-            "deprecated": true
-          },
-          "maxFailedAccessAttempts": {
-            "type": "integer",
-            "description": "Deprecated, and it has no effect: Ninlil has no account lockout. Sign-in is rate limited\nper client address by the admin sign-in rate limiter\n(`/api/admin-login-rate-limit-settings`) instead. A later release removes this field.",
-            "format": "int32",
-            "deprecated": true
-          },
-          "allowedForNewUsers": {
-            "type": "boolean",
-            "description": "Deprecated, and it has no effect: Ninlil has no account lockout. Sign-in is rate limited\nper client address by the admin sign-in rate limiter\n(`/api/admin-login-rate-limit-settings`) instead. A later release removes this field.",
-            "deprecated": true
-          },
           "requireEmailChangeConfirmation": {
             "type": "boolean",
             "description": "Whether a user who changes their own e-mail address must first confirm the new one through\nan e-mailed link (`Identity:EmailChange:RequireConfirmation`)."
           }
         },
         "additionalProperties": false,
-        "description": "This record is the password complexity policy that `GET /api/identity-settings`\nreturns, from ASP.NET Core Identity's `Identity:Password` settings, plus three\ndeprecated lockout fields from `Identity:Lockout` that have no effect\nand stay only so existing callers keep working. Swashbuckle marks them\n`deprecated` in the OpenAPI document because they are obsolete. Nothing in it is\nsecret, so a `PATCH` to the same endpoint accepts the same fields. The\n`Identity:User`, `Identity:SignIn`, `Identity:Tokens`,\n`Identity:ClaimsIdentity` and `Identity:Stores` settings are left out: they are\nstructural choices the identity wiring depends on (unique e-mail enforcement, for example,\nwhich rejects an account with no e-mail), not policy to tune."
+        "description": "This record contains the password rules and e-mail change confirmation policy returned\nby `GET /api/identity-settings`. A `PATCH` accepts any subset of these fields."
       },
       "InstantPauseRequest": {
         "type": "object",

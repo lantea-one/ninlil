@@ -27,8 +27,7 @@ export class IdentitySettingsService extends BaseService {
   static readonly ApiIdentitySettingsGetPath = '/api/identity-settings';
 
   /**
-   * This action returns the current password-complexity, account-lockout and e-mail change
-   * policy. Requires
+   * This action returns the password and e-mail change policies. Reading them requires
    * `identitysettings:read`.
    *
    *
@@ -44,8 +43,7 @@ export class IdentitySettingsService extends BaseService {
   }
 
   /**
-   * This action returns the current password-complexity, account-lockout and e-mail change
-   * policy. Requires
+   * This action returns the password and e-mail change policies. Reading them requires
    * `identitysettings:read`.
    *
    *
@@ -66,12 +64,12 @@ export class IdentitySettingsService extends BaseService {
   static readonly ApiIdentitySettingsPatchPath = '/api/identity-settings';
 
   /**
-   * This action merges a partial update into `Identity:Password`,
-   * `Identity:Lockout` and `Identity:EmailChange` as an RFC 7396 merge patch,
-   * written to the configuration file. Every field takes effect on the next request. Returns
-   * 400 for a field of the wrong JSON type, a length or attempt count below 1, a length
-   * above 128, a unique-character count above 64 or above the length, or a lockout duration
-   * that is negative or longer than 100 years. Requires `identitysettings:write`.
+   * This action merges a partial update into `Identity:Password` and
+   * `Identity:EmailChange` (RFC 7396). Unknown fields are ignored. A patch with no
+   * recognized fields returns 200 without writing the configuration file. Changes take
+   * effect on the next request. A recognized field of the wrong type, a length outside
+   * 1 to 128 or a unique-character count outside 1 to 64 or above the length returns 400.
+   * Writing requires `identitysettings:write`.
    *
    *
    *
@@ -86,12 +84,12 @@ export class IdentitySettingsService extends BaseService {
   }
 
   /**
-   * This action merges a partial update into `Identity:Password`,
-   * `Identity:Lockout` and `Identity:EmailChange` as an RFC 7396 merge patch,
-   * written to the configuration file. Every field takes effect on the next request. Returns
-   * 400 for a field of the wrong JSON type, a length or attempt count below 1, a length
-   * above 128, a unique-character count above 64 or above the length, or a lockout duration
-   * that is negative or longer than 100 years. Requires `identitysettings:write`.
+   * This action merges a partial update into `Identity:Password` and
+   * `Identity:EmailChange` (RFC 7396). Unknown fields are ignored. A patch with no
+   * recognized fields returns 200 without writing the configuration file. Changes take
+   * effect on the next request. A recognized field of the wrong type, a length outside
+   * 1 to 128 or a unique-character count outside 1 to 64 or above the length returns 400.
+   * Writing requires `identitysettings:write`.
    *
    *
    *
