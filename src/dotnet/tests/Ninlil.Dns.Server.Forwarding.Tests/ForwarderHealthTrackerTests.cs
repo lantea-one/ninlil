@@ -572,4 +572,55 @@ public sealed class ForwarderHealthTrackerTests : IDisposable
 
         Assert.Equal([hostForwarder], _client.Probed);
     }
+
+    /// <summary>Latency ranking is stable, smooths out jitter and respects health and recovery.</summary>
+    [Fact]
+    public void OrderByLatency_MeasuredServers_UsesSmoothedTimesAndFallsBackToAll()
+    {
+        using ForwarderHealthTracker tracker = CreateTracker();
+        UpstreamForwarderDefinition first = Track(tracker, FirstForwarder);
+        UpstreamForwarderDefinition second = Track(tracker, SecondForwarder);
+        void Measure(UpstreamForwarderDefinition definition, int milliseconds)
+        {
+            long started = tracker.StartMeasurement();
+            _clock.Advance(TimeSpan.FromMilliseconds(milliseconds));
+            tracker.RecordResponse(definition, tracker.ElapsedSince(started));
+        }
+
+        Assert.Equal([first, second], tracker.OrderByLatency([first, second]));
+        Measure(first, 30);
+        Measure(second, 10);
+        Measure(second, 50);
+        Assert.Equal([second, first], tracker.OrderByLatency([first, second]));
+        for (int i = 0; i < ForwarderHealthTracker.UnhealthyAfterConsecutiveFailures; i++)
+            tracker.RecordResult(second, false);
+        Assert.Equal([first], tracker.OrderByLatency([first, second]));
+        for (int i = 0; i < ForwarderHealthTracker.UnhealthyAfterConsecutiveFailures; i++)
+            tracker.RecordResult(first, false);
+        Assert.Equal([second, first], tracker.OrderByLatency([first, second]));
+        Measure(second, 10);
+        Assert.Equal([second], tracker.OrderByLatency([first, second]));
+    }
+
+    /// <summary>Probes collect timings even for candidates that receive no user traffic.</summary>
+    [Fact]
+    public async Task ExecuteAsync_WithFastestResponse_ProbesEveryCandidate()
+    {
+        await SeedForwarderAsync(FirstForwarder);
+        await SeedForwarderAsync(SecondForwarder);
+        using ForwarderHealthTracker tracker = CreateTracker(
+            new ForwardingOptions
+            {
+                Enable = true,
+                FailoverStrategy = ForwarderFailoverStrategyEnum.FastestResponse,
+            }
+        );
+        tracker.OrderByLatency([Track(tracker, FirstForwarder), Track(tracker, SecondForwarder)]);
+        await tracker.StartAsync(CancellationToken.None);
+        await WaitForTimersAsync(1);
+        _clock.Advance(TimeSpan.FromSeconds(30));
+        await WaitForTimersAsync(2);
+        await tracker.StopAsync(CancellationToken.None);
+        Assert.Equal([FirstForwarder, SecondForwarder], _client.Probed.Order());
+    }
 }

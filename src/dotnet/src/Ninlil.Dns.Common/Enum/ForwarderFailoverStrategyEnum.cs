@@ -26,4 +26,18 @@ public enum ForwarderFailoverStrategyEnum
     /// </summary>
     [System.Runtime.Serialization.EnumMember(Value = "HealthCheckedRoundRobin")]
     HealthCheckedRoundRobin = 1,
+
+    /// <summary>
+    ///     Send the question to every candidate in the chosen set and accept the first
+    ///     usable reply. Each upstream sees the question even when another one wins.
+    /// </summary>
+    [System.Runtime.Serialization.EnumMember(Value = "Parallel")]
+    Parallel = 2,
+
+    /// <summary>
+    ///     Try healthy forwarders one at a time, starting with the lowest measured latency.
+    ///     Queries and background probes supply the measurements.
+    /// </summary>
+    [System.Runtime.Serialization.EnumMember(Value = "FastestResponse")]
+    FastestResponse = 3,
 }

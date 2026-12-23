@@ -11,8 +11,8 @@ namespace Ninlil.Dns.Server.Forwarding;
 
 /// <summary>
 ///     This class tracks the health of each upstream forwarder for
-///     <see cref="ForwarderQueryResolver" />'s <see cref="ForwarderFailoverStrategyEnum.HealthCheckedRoundRobin" />
-///     strategy. A forwarder becomes known the first time the resolver orders it
+///     <see cref="ForwarderQueryResolver" />'s round-robin and fastest-response strategies.
+///     A forwarder becomes known the first time the resolver orders it
 ///     (<see cref="EnsureTracked" />). Every probe pass first reads the configured definitions
 ///     from <see cref="ForwarderSetCache" /> and forgets each tracked forwarder that is no longer
 ///     in them (a disabled forwarder, or one in a deleted or disabled forwarder zone), so a
@@ -28,8 +28,7 @@ namespace Ninlil.Dns.Server.Forwarding;
 /// <param name="options">
 ///     The <see cref="ForwardingOptions.Enable" /> and <see cref="ForwardingOptions.FailoverStrategy" />
 ///     settings, probe interval and per-attempt timeout. They are checked on every loop
-///     iteration, so turning forwarding on or switching to
-///     <see cref="ForwarderFailoverStrategyEnum.HealthCheckedRoundRobin" /> through
+///     iteration, so turning forwarding on or switching to a health-checked strategy through
 ///     <c>ForwardingSettingsController.Patch</c> starts probing without a restart.
 /// </param>
 /// <param name="logger">The logger this tracker records health changes and probe passes to.</param>
@@ -95,7 +94,21 @@ public sealed class ForwarderHealthTracker(
     ///     and the forwarder turns unhealthy at <see cref="UnhealthyAfterConsecutiveFailures" />.
     ///     A change of state is logged, a repeat of the same state is not.
     /// </summary>
-    public void RecordResult(UpstreamForwarderDefinition definition, bool succeeded)
+    public void RecordResult(UpstreamForwarderDefinition definition, bool succeeded) =>
+        RecordAttempt(definition, succeeded, null);
+
+    internal long StartMeasurement() => _timeProvider.GetTimestamp();
+
+    internal TimeSpan ElapsedSince(long started) => _timeProvider.GetElapsedTime(started);
+
+    internal void RecordResponse(UpstreamForwarderDefinition definition, TimeSpan elapsed) =>
+        RecordAttempt(definition, true, elapsed);
+
+    private void RecordAttempt(
+        UpstreamForwarderDefinition definition,
+        bool succeeded,
+        TimeSpan? elapsed
+    )
     {
         bool turnedUnhealthy;
         bool recovered;
@@ -106,9 +119,16 @@ public sealed class ForwarderHealthTracker(
             int failuresBefore = before?.ConsecutiveFailures ?? 0;
             int failuresAfter = succeeded ? 0 : failuresBefore + 1;
 
+            // Weight each successful measurement by one quarter to smooth out jitter.
+            // A timeout or a result without timing information leaves the estimate intact.
+            TimeSpan? latency = before?.Latency;
+            if (elapsed is { } sample)
+                latency = latency is { } prior ? prior + (sample - prior) / 4 : sample;
+
             _tracked[definition.OriginalDefinitionString] = new TrackedForwarder(
                 definition,
-                failuresAfter
+                failuresAfter,
+                latency
             );
 
             turnedUnhealthy =
@@ -128,6 +148,37 @@ public sealed class ForwarderHealthTracker(
                 "Forwarder '{Definition}' is healthy again.",
                 definition.OriginalDefinitionString
             );
+    }
+
+    /// <summary>
+    ///     Rank healthy servers by measured response time. Probes measure unused servers.
+    ///     Stable sorting preserves configuration order for ties and before the first sample.
+    /// </summary>
+    internal IReadOnlyList<UpstreamForwarderDefinition> OrderByLatency(
+        IReadOnlyList<UpstreamForwarderDefinition> candidates
+    )
+    {
+        var pool = candidates
+            .Select(definition =>
+            {
+                EnsureTracked(definition);
+                _tracked.TryGetValue(
+                    definition.OriginalDefinitionString,
+                    out TrackedForwarder tracked
+                );
+                return (
+                    Definition: definition,
+                    Healthy: (tracked?.ConsecutiveFailures ?? 0)
+                        < UnhealthyAfterConsecutiveFailures,
+                    Latency: tracked?.Latency ?? TimeSpan.MaxValue
+                );
+            })
+            .ToArray();
+        bool useAll = !pool.Any(entry => entry.Healthy);
+        return pool.Where(entry => useAll || entry.Healthy)
+            .OrderBy(entry => entry.Latency)
+            .Select(entry => entry.Definition)
+            .ToArray();
     }
 
     /// <summary>
@@ -216,7 +267,8 @@ public sealed class ForwarderHealthTracker(
             bool shouldProbe =
                 options.CurrentValue.Enable
                 && options.CurrentValue.FailoverStrategy
-                    == ForwarderFailoverStrategyEnum.HealthCheckedRoundRobin;
+                    is ForwarderFailoverStrategyEnum.HealthCheckedRoundRobin
+                        or ForwarderFailoverStrategyEnum.FastestResponse;
 
             if (!shouldProbe)
             {
@@ -311,8 +363,9 @@ public sealed class ForwarderHealthTracker(
 
         try
         {
+            long started = StartMeasurement();
             await client.ForwardAsync(definition, probe, timeoutCts.Token);
-            RecordResult(definition, succeeded: true);
+            RecordResponse(definition, ElapsedSince(started));
         }
         catch (Exception exception)
             when (exception is not OperationCanceledException
@@ -324,11 +377,12 @@ public sealed class ForwarderHealthTracker(
     }
 
     /// <summary>
-    ///     This record pairs a forwarder's definition with the number of failures in a row. The
+    ///     This record tracks latency and consecutive failures for each endpoint. The
     ///     count, not a flag, decides health (<see cref="UnhealthyAfterConsecutiveFailures" />).
     /// </summary>
     private sealed record TrackedForwarder(
         UpstreamForwarderDefinition Definition,
-        int ConsecutiveFailures
+        int ConsecutiveFailures,
+        TimeSpan? Latency = null
     );
 }

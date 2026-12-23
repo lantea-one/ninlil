@@ -24,6 +24,12 @@ public sealed class ManualTimeProvider : TimeProvider
     /// </summary>
     public override DateTimeOffset GetUtcNow() => _now;
 
+    /// <inheritdoc />
+    public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
+    /// <inheritdoc />
+    public override long GetTimestamp() => _now.UtcTicks;
+
     /// <summary>
     ///     This method moves the clock forward and runs the callback of every timer that is due.
     ///     The callbacks run on the calling thread, after the lock is released.
