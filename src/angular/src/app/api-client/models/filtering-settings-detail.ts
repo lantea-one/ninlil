@@ -3,6 +3,7 @@
 
 import { DnsFilterBlockResponseModeEnum } from '../models/dns-filter-block-response-mode-enum';
 import { DnsFilterListPrecedenceEnum } from '../models/dns-filter-list-precedence-enum';
+import { DnsResourceRecordTypeEnum } from '../models/dns-resource-record-type-enum';
 
 /**
  * This record is the REST shape of the filtering engine settings (configuration section
@@ -19,12 +20,20 @@ export interface FilteringSettingsDetail {
   blockResponseMode?: DnsFilterBlockResponseModeEnum;
 
   /**
-   * Whether block and allow lists are applied at all. Defaults to false.
+   * DNS query types that receive NODATA before domain list checks for Internet-class queries.
+   * When filtering is enabled and unpaused, this rule applies regardless of the list response
+   * mode. An empty array (the default) disables type blocking. ANY matches only an ANY query.
+   * OPT, TKEY, TSIG, AXFR and IXFR cannot be blocked.
+   */
+  blockedQueryTypes?: Array<DnsResourceRecordTypeEnum> | null;
+
+  /**
+   * Whether query type and list filtering run. Defaults to false.
    */
   enable?: boolean;
 
   /**
-   * When list checks resume on this server, or null without an active pause.
+   * When query type, domain and response checks resume, or null without an active pause.
    */
   pausedUntilUtc?: string | null;
   precedence?: DnsFilterListPrecedenceEnum;

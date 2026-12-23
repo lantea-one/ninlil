@@ -9,5 +9,6 @@ export enum DnsBlockKindEnum {
   ClientPause = 'ClientPause',
   GroupPause = 'GroupPause',
   Schedule = 'Schedule',
-  Rebind = 'Rebind'
+  Rebind = 'Rebind',
+  QueryType = 'QueryType'
 }

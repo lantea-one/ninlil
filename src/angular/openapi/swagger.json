@@ -13157,6 +13157,9 @@
                   "sinkholeTimeToLiveSeconds": 60,
                   "precedence": "AllowWins",
                   "blockCnameCloaking": true,
+                  "blockedQueryTypes": [
+                    "AAAA"
+                  ],
                   "pausedUntilUtc": "2030-01-01T12:15:00+00:00"
                 }
               }
@@ -13176,14 +13179,17 @@
         "tags": [
           "FilteringSettings"
         ],
-        "summary": "This action merges a partial update into `DnsServer:Filtering` as an RFC 7396 merge\npatch, written to the configuration file. A field absent from\npatch keeps its value. Every field takes effect at once. Returns 400\nfor an unknown block response mode or precedence, or a sinkhole address of the wrong\nfamily. Requires `filteringsettings:write`.",
+        "summary": "This action merges a partial update into `DnsServer:Filtering` as an RFC 7396 merge\npatch, written to the configuration file. A field absent from\npatch keeps its value. Send `blockedQueryTypes` as an array\nof type names, or an empty array to clear it. Every field applies without a restart.\nReturns 400 for invalid query types, an unknown block response mode or precedence,\nor a sinkhole address of the wrong family. Requires `filteringsettings:write`.",
         "operationId": "apiFilteringSettingsPatch",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": { },
               "example": {
-                "enable": true
+                "enable": true,
+                "blockedQueryTypes": [
+                  "AAAA"
+                ]
               }
             }
           }
@@ -13331,7 +13337,7 @@
         "tags": [
           "FilteringSettings"
         ],
-        "summary": "Pauses domain and response list checks on this server for 1 to 1440 minutes,\nreplacing any existing deadline. Client-source rules and parental schedules still\napply. Requires `filteringsettings:write`.\nReturns 409 if the environment controls the pause deadline.",
+        "summary": "Pauses query type, domain and response checks on this server for 1 to 1440 minutes,\nreplacing any existing deadline. Client-source rules and parental schedules still\napply. Requires `filteringsettings:write`.\nReturns 409 if the environment controls the pause deadline.",
         "operationId": "apiFilteringSettingsPausePost",
         "requestBody": {
           "content": {
@@ -13375,7 +13381,7 @@
         "tags": [
           "FilteringSettings"
         ],
-        "summary": "Clears the local filter list pause without changing whether filtering is enabled.\nRequires `filteringsettings:write`.\nReturns 409 if the environment controls the pause deadline.",
+        "summary": "Clears the local filtering pause without changing whether filtering is enabled.\nRequires `filteringsettings:write`.\nReturns 409 if the environment controls the pause deadline.",
         "operationId": "apiFilteringSettingsResumePost",
         "responses": {
           "200": {
@@ -32986,7 +32992,8 @@
           "ClientPause",
           "GroupPause",
           "Schedule",
-          "Rebind"
+          "Rebind",
+          "QueryType"
         ],
         "type": "string"
       },
@@ -34695,7 +34702,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "Requests a temporary pause of domain and response list checks on this server."
+        "description": "Requests a temporary pause of query type, domain and response checks on this server."
       },
       "FilteringPauseStatus": {
         "type": "object",
@@ -34715,7 +34722,7 @@
         "properties": {
           "enable": {
             "type": "boolean",
-            "description": "Whether block and allow lists are applied at all. Defaults to false."
+            "description": "Whether query type and list filtering run. Defaults to false."
           },
           "blockResponseMode": {
             "$ref": "#/components/schemas/DnsFilterBlockResponseModeEnum"
@@ -34742,9 +34749,17 @@
             "type": "boolean",
             "description": "Whether an answer is also blocked when one of its CNAME targets is blocked. Defaults to true."
           },
+          "blockedQueryTypes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DnsResourceRecordTypeEnum"
+            },
+            "description": "DNS query types that receive NODATA before domain list checks for Internet-class queries.\nWhen filtering is enabled and unpaused, this rule applies regardless of the list response\nmode. An empty array (the default) disables type blocking. ANY matches only an ANY query.\nOPT, TKEY, TSIG, AXFR and IXFR cannot be blocked.",
+            "nullable": true
+          },
           "pausedUntilUtc": {
             "type": "string",
-            "description": "When list checks resume on this server, or null without an active pause.",
+            "description": "When query type, domain and response checks resume, or null without an active pause.",
             "format": "date-time",
             "nullable": true
           }

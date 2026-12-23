@@ -16,16 +16,37 @@ public sealed class DnsFilterOptions
     public const string SectionName = "DnsServer:Filtering";
 
     /// <summary>
-    ///     This property controls whether block/allow-list filtering and subscribed-list refreshes
+    ///     This property controls whether query type checks, list filtering and subscription refreshes
     ///     run. It is off by default, so an operator opts in.
     /// </summary>
     public bool Enable { get; set; }
 
     /// <summary>
-    ///     Domain and response filtering resume at this instant. Client-source lists stay active
+    ///     Query type, domain and response filtering resume at this instant. Client-source lists stay active
     ///     during the pause. A null value means filtering follows the Enable setting.
     /// </summary>
     public DateTimeOffset? PausedUntilUtc { get; set; }
+
+    /// <summary>
+    ///     Exact Internet query types to answer with NODATA before domain list evaluation.
+    ///     An empty list disables type filtering. ANY matches only an ANY question.
+    /// </summary>
+    public DnsResourceRecordTypeEnum[] BlockedQueryTypes { get; set; } = [];
+
+    /// <summary>
+    ///     Only supported data requests and ANY participate. EDNS, key negotiation,
+    ///     transaction signatures and zone transfers have separate protocol handling.
+    /// </summary>
+    public static bool IsBlockableQueryType(DnsResourceRecordTypeEnum type) =>
+        Enum.IsDefined(type)
+        && type
+            is not (
+                DnsResourceRecordTypeEnum.Opt
+                or DnsResourceRecordTypeEnum.TKey
+                or DnsResourceRecordTypeEnum.Tsig
+                or DnsResourceRecordTypeEnum.Ixfr
+                or DnsResourceRecordTypeEnum.Axfr
+            );
 
     /// <summary>
     ///     This property controls how a domain or response-IP block-list match is answered.

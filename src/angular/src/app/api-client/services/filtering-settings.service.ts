@@ -71,9 +71,10 @@ export class FilteringSettingsService extends BaseService {
   /**
    * This action merges a partial update into `DnsServer:Filtering` as an RFC 7396 merge
    * patch, written to the configuration file. A field absent from
-   * patch keeps its value. Every field takes effect at once. Returns 400
-   * for an unknown block response mode or precedence, or a sinkhole address of the wrong
-   * family. Requires `filteringsettings:write`.
+   * patch keeps its value. Send `blockedQueryTypes` as an array
+   * of type names, or an empty array to clear it. Every field applies without a restart.
+   * Returns 400 for invalid query types, an unknown block response mode or precedence,
+   * or a sinkhole address of the wrong family. Requires `filteringsettings:write`.
    *
    *
    *
@@ -90,9 +91,10 @@ export class FilteringSettingsService extends BaseService {
   /**
    * This action merges a partial update into `DnsServer:Filtering` as an RFC 7396 merge
    * patch, written to the configuration file. A field absent from
-   * patch keeps its value. Every field takes effect at once. Returns 400
-   * for an unknown block response mode or precedence, or a sinkhole address of the wrong
-   * family. Requires `filteringsettings:write`.
+   * patch keeps its value. Send `blockedQueryTypes` as an array
+   * of type names, or an empty array to clear it. Every field applies without a restart.
+   * Returns 400 for invalid query types, an unknown block response mode or precedence,
+   * or a sinkhole address of the wrong family. Requires `filteringsettings:write`.
    *
    *
    *
@@ -112,7 +114,7 @@ export class FilteringSettingsService extends BaseService {
   static readonly ApiFilteringSettingsPausePostPath = '/api/filtering-settings/pause';
 
   /**
-   * Pauses domain and response list checks on this server for 1 to 1440 minutes,
+   * Pauses query type, domain and response checks on this server for 1 to 1440 minutes,
    * replacing any existing deadline. Client-source rules and parental schedules still
    * apply. Requires `filteringsettings:write`.
    * Returns 409 if the environment controls the pause deadline.
@@ -130,7 +132,7 @@ export class FilteringSettingsService extends BaseService {
   }
 
   /**
-   * Pauses domain and response list checks on this server for 1 to 1440 minutes,
+   * Pauses query type, domain and response checks on this server for 1 to 1440 minutes,
    * replacing any existing deadline. Client-source rules and parental schedules still
    * apply. Requires `filteringsettings:write`.
    * Returns 409 if the environment controls the pause deadline.
@@ -153,7 +155,7 @@ export class FilteringSettingsService extends BaseService {
   static readonly ApiFilteringSettingsResumePostPath = '/api/filtering-settings/resume';
 
   /**
-   * Clears the local filter list pause without changing whether filtering is enabled.
+   * Clears the local filtering pause without changing whether filtering is enabled.
    * Requires `filteringsettings:write`.
    * Returns 409 if the environment controls the pause deadline.
    *
@@ -170,7 +172,7 @@ export class FilteringSettingsService extends BaseService {
   }
 
   /**
-   * Clears the local filter list pause without changing whether filtering is enabled.
+   * Clears the local filtering pause without changing whether filtering is enabled.
    * Requires `filteringsettings:write`.
    * Returns 409 if the environment controls the pause deadline.
    *

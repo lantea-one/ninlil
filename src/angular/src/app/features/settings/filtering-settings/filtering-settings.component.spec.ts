@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
 import { FilteringSettingsService } from '../../../api-client';
+import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { FilteringSettingsComponent } from './filtering-settings.component';
 
@@ -24,7 +25,7 @@ describe('FilteringSettingsComponent', () => {
   let notificationSpy: { success: Mock; error: Mock };
 
   /** Loads the page with settings and PATCH responses supplied by service spies. */
-  async function createComponent(configureApi?: () => void) {
+  async function createComponent(configureApi?: () => void, writable = true) {
     apiSpy = { apiFilteringSettingsGet: vi.fn(), apiFilteringSettingsPatch: vi.fn() };
     notificationSpy = { success: vi.fn(), error: vi.fn() };
 
@@ -45,6 +46,12 @@ describe('FilteringSettingsComponent', () => {
       imports: [FilteringSettingsComponent],
       providers: [
         { provide: FilteringSettingsService, useValue: apiSpy },
+        {
+          provide: AuthService,
+          useValue: {
+            hasPermission: (key: string) => key === 'filteringsettings:read' || writable,
+          },
+        },
         { provide: NotificationService, useValue: notificationSpy },
       ],
     }).compileComponents();
@@ -85,6 +92,95 @@ describe('FilteringSettingsComponent', () => {
     );
   });
 
+  it('adds a literal ANY, excludes reserved types and removes a single loaded type', async () => {
+    const fixture = await createComponent(() => {
+      apiSpy.apiFilteringSettingsGet.mockReturnValue(
+        of({ enable: true, blockedQueryTypes: ['AAAA', 'HTTPS'] }),
+      );
+      apiSpy.apiFilteringSettingsPatch.mockReturnValue(of({ note: 'Saved.' }));
+    });
+    const page: HTMLElement = fixture.nativeElement;
+    const select = page.querySelector<HTMLSelectElement>('#filtering-query-type')!;
+    const add = page.querySelector<HTMLButtonElement>('#filtering-add-type')!;
+
+    expect(select?.labels?.length).toBe(1);
+    const choices = Array.from(select.options)
+      .filter((option) => !option.disabled)
+      .map((option) => option.value);
+    expect(choices).toContain('ANY');
+    for (const excluded of ['AAAA', 'HTTPS', 'OPT', 'TKEY', 'TSIG', 'AXFR', 'IXFR']) {
+      expect(choices).not.toContain(excluded);
+    }
+
+    select.value = 'ANY';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    await fixture.componentInstance.save();
+    expect(apiSpy.apiFilteringSettingsPatch).not.toHaveBeenCalled();
+    add.click();
+    fixture.detectChanges();
+
+    expect(select.value).toBe('');
+    expect(add.disabled).toBe(true);
+    expect(select.querySelector<HTMLOptionElement>('option[value="ANY"]')?.disabled).toBe(true);
+    expect(page.querySelector('button[aria-label="Remove ANY"]')).not.toBeNull();
+    page.querySelector<HTMLButtonElement>('button[aria-label="Remove AAAA"]')!.click();
+    fixture.detectChanges();
+    await fixture.componentInstance.save();
+
+    expect(apiSpy.apiFilteringSettingsPatch).toHaveBeenCalledExactlyOnceWith({
+      body: expect.objectContaining({ blockedQueryTypes: ['HTTPS', 'ANY'] }),
+    });
+  });
+
+  it('preserves the loaded list on unrelated edits and retries an explicit clear after a failed save', async () => {
+    const fixture = await createComponent(() => {
+      apiSpy.apiFilteringSettingsGet.mockReturnValue(of({ blockedQueryTypes: ['A', 'MX'] }));
+      apiSpy.apiFilteringSettingsPatch.mockReturnValue(of({ note: 'Saved.' }));
+    });
+    const page: HTMLElement = fixture.nativeElement;
+    fixture.componentInstance.form.patchValue({ enable: true });
+    await fixture.componentInstance.save();
+    fixture.detectChanges();
+    expect(apiSpy.apiFilteringSettingsPatch.mock.lastCall?.[0].body).not.toHaveProperty(
+      'blockedQueryTypes',
+    );
+
+    const clear = page.querySelector<HTMLButtonElement>('#filtering-clear-types');
+    expect(clear).not.toBeNull();
+    clear!.click();
+    fixture.detectChanges();
+    apiSpy.apiFilteringSettingsPatch.mockReturnValueOnce(throwError(() => new Error('Failed')));
+    await fixture.componentInstance.save();
+    await fixture.componentInstance.save();
+
+    for (const [request] of apiSpy.apiFilteringSettingsPatch.mock.calls.slice(1)) {
+      expect(request.body.blockedQueryTypes).toEqual([]);
+    }
+    expect(apiSpy.apiFilteringSettingsPatch).toHaveBeenCalledTimes(3);
+  });
+
+  it('shows the loaded types without editing controls to readers', async () => {
+    const fixture = await createComponent(() => {
+      apiSpy.apiFilteringSettingsGet.mockReturnValue(of({ blockedQueryTypes: ['SVCB'] }));
+    }, false);
+    const page: HTMLElement = fixture.nativeElement;
+
+    expect(page.textContent).toContain('SVCB');
+    expect(page.querySelector('#filtering-query-type')).toBeNull();
+    expect(page.querySelector('button[aria-label="Remove SVCB"]')).toBeNull();
+    expect(page.querySelector('#filtering-clear-types')).toBeNull();
+  });
+
+  it('does not overwrite policy with defaults when settings fail to load', async () => {
+    const fixture = await createComponent(() => {
+      apiSpy.apiFilteringSettingsGet.mockReturnValue(throwError(() => new Error('Unavailable')));
+    });
+
+    await fixture.componentInstance.save();
+    expect(apiSpy.apiFilteringSettingsPatch).not.toHaveBeenCalled();
+  });
+
   it('saves NODATA when the operator chooses it in the response mode select', async () => {
     const fixture = await createComponent(() => {
       apiSpy.apiFilteringSettingsPatch.mockReturnValue(of({ note: 'Saved.' }));
@@ -123,6 +219,54 @@ describe('FilteringSettingsComponent', () => {
     });
     const patch = apiSpy.apiFilteringSettingsPatch.mock.lastCall?.[0]?.body ?? {};
     expect(Object.hasOwn(patch, 'sinkholeTimeToLiveSeconds')).toBe(false);
+  });
+
+  it('keeps the TTL for query type NODATA under REFUSED until the last type is removed or cleared', async () => {
+    const fixture = await createComponent(() => {
+      apiSpy.apiFilteringSettingsGet.mockReturnValue(
+        of({
+          blockResponseMode: 'Refused',
+          blockedQueryTypes: ['AAAA'],
+          sinkholeTimeToLiveSeconds: 90,
+        }),
+      );
+      apiSpy.apiFilteringSettingsPatch.mockReturnValue(of({ note: 'Saved.' }));
+    });
+    const page: HTMLElement = fixture.nativeElement;
+    const ttl = fixture.componentInstance.form.controls.sinkholeTimeToLiveSeconds;
+    expect(page.querySelector<HTMLInputElement>('#filtering-sinkhole-ttl')?.value).toBe('90');
+
+    page.querySelector<HTMLButtonElement>('button[aria-label="Remove AAAA"]')!.click();
+    fixture.detectChanges();
+    expect(ttl.disabled).toBe(true);
+    expect(page.querySelector('#filtering-sinkhole-ttl')).toBeNull();
+
+    const picker = page.querySelector<HTMLSelectElement>('#filtering-query-type')!;
+    picker.value = 'HTTPS';
+    picker.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    page.querySelector<HTMLButtonElement>('#filtering-add-type')!.click();
+    fixture.detectChanges();
+    expect(ttl.enabled).toBe(true);
+    expect(page.querySelector<HTMLInputElement>('#filtering-sinkhole-ttl')?.value).toBe('90');
+    ttl.setValue(120);
+    await fixture.componentInstance.save();
+    fixture.detectChanges();
+    expect(apiSpy.apiFilteringSettingsPatch).toHaveBeenCalledWith({
+      body: expect.objectContaining({
+        blockResponseMode: 'Refused',
+        blockedQueryTypes: ['HTTPS'],
+        sinkholeTimeToLiveSeconds: 120,
+      }),
+    });
+
+    page.querySelector<HTMLButtonElement>('#filtering-clear-types')!.click();
+    fixture.detectChanges();
+    expect(ttl.disabled).toBe(true);
+    await fixture.componentInstance.save();
+    expect(apiSpy.apiFilteringSettingsPatch.mock.lastCall?.[0].body).not.toHaveProperty(
+      'sinkholeTimeToLiveSeconds',
+    );
   });
 
   it('loads and saves the CNAME-cloaking toggle', async () => {

@@ -99,9 +99,8 @@ public sealed class DnsFilterEngine(
 
     private readonly TimeProvider clock = timeProvider ?? TimeProvider.System;
 
-    private bool DomainFilteringActive()
+    private bool DomainFilteringActive(DnsFilterOptions settings)
     {
-        DnsFilterOptions settings = options.CurrentValue;
         return settings.Enable
             && (settings.PausedUntilUtc is not { } until || clock.GetUtcNow() >= until);
     }
@@ -132,13 +131,39 @@ public sealed class DnsFilterEngine(
     }
 
     /// <inheritdoc />
+    public DnsMessage TryBuildQueryTypeResponse(DnsMessage request)
+    {
+        DnsFilterOptions settings = options.CurrentValue;
+        if (
+            settings.BlockedQueryTypes is not { Length: > 0 } types
+            || !DomainFilteringActive(settings)
+        )
+            return null;
+
+        // Leave non-query operations and protocol errors to the normal dispatch path.
+        if (
+            request.IsResponse
+            || request.Opcode != DnsOpcodeEnum.Query
+            || request.Edns is { Version: > 0 }
+            || request.Questions is not [{ Class: DnsClassEnum.Internet } question]
+            || Array.IndexOf(types, question.Type) < 0
+            || !DnsFilterOptions.IsBlockableQueryType(question.Type)
+        )
+            return null;
+
+        // RFC 2308 §2.2: only this type is unavailable. NXDOMAIN would deny every
+        // other type at the same name, including A when the operator blocks AAAA.
+        return BuildPolicyResponse(request, settings, DnsFilterBlockResponseModeEnum.NoData);
+    }
+
+    /// <inheritdoc />
     public ValueTask<DnsFilterDecision> EvaluateDomainAsync(
         DnsName queriedName,
         IPAddress remoteAddress,
         CancellationToken stoppingToken = default,
         string clientId = null
     ) =>
-        DomainFilteringActive()
+        DomainFilteringActive(options.CurrentValue)
             ? EvaluateDomainListsAsync(
                 queriedName,
                 remoteAddress,
@@ -158,7 +183,7 @@ public sealed class DnsFilterEngine(
         CancellationToken stoppingToken = default
     )
     {
-        bool enabled = DomainFilteringActive();
+        bool enabled = DomainFilteringActive(options.CurrentValue);
         List<DnsDomainListMatch> matches = [];
         DnsFilterDecision decision = await EvaluateDomainListsAsync(
             name,
@@ -311,7 +336,7 @@ public sealed class DnsFilterEngine(
         string clientId = null
     )
     {
-        if (!DomainFilteringActive())
+        if (!DomainFilteringActive(options.CurrentValue))
             return DnsFilterDecision.Allowed;
 
         DnsFilterDecision cnameDecision = await EvaluateCnameTargetsAsync(
@@ -487,8 +512,16 @@ public sealed class DnsFilterEngine(
     public DnsMessage BuildDeniedResponse(DnsMessage request)
     {
         DnsFilterOptions settings = options.CurrentValue;
+        return BuildPolicyResponse(request, settings, settings.BlockResponseMode);
+    }
+
+    private static DnsMessage BuildPolicyResponse(
+        DnsMessage request,
+        DnsFilterOptions settings,
+        DnsFilterBlockResponseModeEnum mode
+    )
+    {
         DnsQuestion question = request.Questions.FirstOrDefault();
-        DnsFilterBlockResponseModeEnum mode = settings.BlockResponseMode;
         DnsMessage response = new()
         {
             Id = request.Id,

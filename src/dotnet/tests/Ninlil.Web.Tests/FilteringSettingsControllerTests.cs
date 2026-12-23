@@ -70,6 +70,7 @@ public class FilteringSettingsControllerTests(NinlilDnsWebApplicationFactory fac
 
         // Off by default, like the other feature switches (see DnsFilterOptions.Enable).
         Assert.False(detail.Enable);
+        Assert.Empty(detail.BlockedQueryTypes);
         Assert.Equal("0.0.0.0", detail.SinkholeAddressV4);
         Assert.Equal("::", detail.SinkholeAddressV6);
         Assert.Equal(60u, detail.SinkholeTimeToLiveSeconds);
@@ -193,6 +194,40 @@ public class FilteringSettingsControllerTests(NinlilDnsWebApplicationFactory fac
             );
             reset.EnsureSuccessStatusCode();
         }
+    }
+
+    /// <summary>
+    ///     An invalid type rejects the whole patch, including other valid settings.
+    /// </summary>
+    [Theory]
+    [InlineData("null")]
+    [InlineData("\"AAAA\"")]
+    [InlineData("[null]")]
+    [InlineData("[28]")]
+    [InlineData("[\"28\"]")]
+    [InlineData("[\"A,MX\"]")]
+    [InlineData("[\"AAAA\",\"unknown\"]")]
+    [InlineData("[\"OPT\"]")]
+    [InlineData("[\"TKEY\"]")]
+    [InlineData("[\"TSIG\"]")]
+    [InlineData("[\"AXFR\"]")]
+    [InlineData("[\"IXFR\"]")]
+    public async Task Patch_InvalidBlockedQueryTypes_RejectsEveryChange(string input)
+    {
+        using HttpClient client = await CreateAuthenticatedClientAsync();
+        string file = factory.RuntimeConfigurationFilePath;
+        string before = File.Exists(file) ? await File.ReadAllTextAsync(file) : null;
+        using HttpResponseMessage response = await client.PatchAsJsonAsync(
+            "/api/filtering-settings",
+            new
+            {
+                enable = true,
+                blockedQueryTypes = JsonSerializer.Deserialize<JsonElement>(input),
+            }
+        );
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("blockedQueryTypes", await response.Content.ReadAsStringAsync());
+        Assert.Equal(before, File.Exists(file) ? await File.ReadAllTextAsync(file) : null);
     }
 
     /// <summary>

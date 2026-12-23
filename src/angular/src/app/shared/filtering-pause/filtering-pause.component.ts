@@ -16,7 +16,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { extractErrorMessage } from '../http-error/http-error.util';
 
 /**
- * Pauses local filter lists from the dashboard or Filtering page. The parent enforces
+ * Pauses local filter lists and query type blocking from the dashboard or Filtering page. The parent enforces
  * `filteringsettings:write`. Operators with read access can load the current pause deadline.
  */
 @Component({

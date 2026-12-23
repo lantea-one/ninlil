@@ -20,10 +20,10 @@ using Swashbuckle.AspNetCore.Filters;
 namespace Ninlil.Web.Controllers;
 
 /// <summary>
-///     This controller reads and writes <see cref="DnsFilterOptions" />: whether block/allow-list
-///     filtering is on, how a blocked name is answered (mode, sinkhole addresses and TTL),
-///     whether block or allow wins, and CNAME-cloaking checks. The lists and entries are managed
-///     by <c>FilterListsController</c> and <c>FilterListEntriesController</c>. Reading needs
+///     This controller reads and writes <see cref="DnsFilterOptions" />, including the query
+///     types to block, list precedence, blocked response settings and CNAME-cloaking checks.
+///     <c>FilterListsController</c> and <c>FilterListEntriesController</c> manage the lists
+///     and entries. Reading needs
 ///     <c>filteringsettings:read</c> and writing needs <c>filteringsettings:write</c>.
 ///     <para>
 ///         <b>Every field takes effect at once, with no restart.</b> <c>DnsFilterEngine</c> and
@@ -54,7 +54,7 @@ public class FilteringSettingsController(
     public ActionResult<FilteringSettingsDetail> Get() => Ok(ToDetail(filterOptions.CurrentValue));
 
     /// <summary>
-    ///     Pauses domain and response list checks on this server for 1 to 1440 minutes,
+    ///     Pauses query type, domain and response checks on this server for 1 to 1440 minutes,
     ///     replacing any existing deadline. Client-source rules and parental schedules still
     ///     apply. Requires <c>filteringsettings:write</c>.
     ///     Returns 409 if the environment controls the pause deadline.
@@ -72,7 +72,7 @@ public class FilteringSettingsController(
     }
 
     /// <summary>
-    ///     Clears the local filter list pause without changing whether filtering is enabled.
+    ///     Clears the local filtering pause without changing whether filtering is enabled.
     ///     Requires <c>filteringsettings:write</c>.
     ///     Returns 409 if the environment controls the pause deadline.
     /// </summary>
@@ -114,9 +114,10 @@ public class FilteringSettingsController(
     /// <summary>
     ///     This action merges a partial update into <c>DnsServer:Filtering</c> as an RFC 7396 merge
     ///     patch, written to the configuration file. A field absent from
-    ///     <paramref name="patch" /> keeps its value. Every field takes effect at once. Returns 400
-    ///     for an unknown block response mode or precedence, or a sinkhole address of the wrong
-    ///     family. Requires <c>filteringsettings:write</c>.
+    ///     <paramref name="patch" /> keeps its value. Send <c>blockedQueryTypes</c> as an array
+    ///     of type names, or an empty array to clear it. Every field applies without a restart.
+    ///     Returns 400 for invalid query types, an unknown block response mode or precedence,
+    ///     or a sinkhole address of the wrong family. Requires <c>filteringsettings:write</c>.
     /// </summary>
     [HttpPatch]
     [RequirePermission("filteringsettings:write")]
@@ -234,6 +235,15 @@ public class FilteringSettingsController(
                 )
             );
 
+        if (patch.TryGetMergePatchField("blockedQueryTypes", out JsonElement blockedQueryTypes))
+            settings.Add(
+                new PresetConfigurationSetting(
+                    DnsFilterOptions.SectionName,
+                    nameof(DnsFilterOptions.BlockedQueryTypes),
+                    ParseBlockedQueryTypes(blockedQueryTypes)
+                )
+            );
+
         if (settings.Count == 0)
             return Ok(new RuntimeSettingsWriteResult("Nothing to change -- the patch was empty."));
 
@@ -243,6 +253,46 @@ public class FilteringSettingsController(
         );
 
         return Ok(new RuntimeSettingsWriteResult(RuntimeSettingsWriteResult.HotReloadedNote));
+    }
+
+    /// <summary>
+    ///     Accept DNS type names on the wire and save the enum member names that the options
+    ///     binder reads. Keep the first occurrence of each type in the operator's order.
+    /// </summary>
+    private static string[] ParseBlockedQueryTypes(JsonElement value)
+    {
+        if (value.ValueKind != JsonValueKind.Array)
+            throw new ValidationException(
+                "'blockedQueryTypes' must be an array of DNS type names."
+            );
+
+        List<string> names = [];
+        HashSet<DnsResourceRecordTypeEnum> seen = [];
+        int index = 0;
+        foreach (JsonElement item in value.EnumerateArray())
+        {
+            string field = $"blockedQueryTypes[{index++}]";
+            DnsResourceRecordTypeEnum type;
+            try
+            {
+                type = item.GetEnumName<DnsResourceRecordTypeEnum>(field);
+            }
+            catch (ValidationException)
+            {
+                // The generic enum error lists protocol-only types as valid names.
+                throw new ValidationException($"'{field}' must be a single DNS query type name.");
+            }
+
+            if (!DnsFilterOptions.IsBlockableQueryType(type))
+                throw new ValidationException(
+                    $"'{field}' cannot block the protocol type '{type}'."
+                );
+
+            if (seen.Add(type))
+                names.Add(type.ToString());
+        }
+
+        return names.ToArray();
     }
 
     /// <summary>
@@ -258,6 +308,11 @@ public class FilteringSettingsController(
             options.SinkholeTimeToLiveSeconds,
             options.Precedence,
             options.BlockCnameCloaking,
+            [
+                .. (options.BlockedQueryTypes ?? [])
+                    .Where(DnsFilterOptions.IsBlockableQueryType)
+                    .Distinct(),
+            ],
             options.PausedUntilUtc > DateTimeOffset.UtcNow
                 ? options.PausedUntilUtc?.ToUniversalTime()
                 : null

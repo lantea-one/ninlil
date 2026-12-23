@@ -14,10 +14,92 @@
       <form cForm [formGroup]="form" class="settings-form">
         <c-form-check class="mb-3">
           <input cFormCheckInput type="checkbox" id="filtering-enable" formControlName="enable" />
-          <label cFormCheckLabel for="filtering-enable"
-            >Consult block/allow lists at query time</label
-          >
+          <label cFormCheckLabel for="filtering-enable">Enable list and query type filtering</label>
         </c-form-check>
+
+        <fieldset [disabled]="submitting()" class="mb-3">
+          <legend class="fs-6">Blocked query types</legend>
+          <div cFormText id="filtering-query-type-help" class="mb-2">
+            When filtering is enabled and unpaused, Ninlil returns NODATA for standard IN queries of
+            these types before domain lists or rewrites apply, regardless of the block response
+            mode. ANY matches only queries for ANY.
+          </div>
+          <div
+            *appIfPermission="'filteringsettings:write'"
+            class="d-flex align-items-center flex-wrap gap-2"
+          >
+            <label cLabel for="filtering-query-type" class="visually-hidden"
+              >Query type to block</label
+            >
+            <select
+              #typePicker
+              cSelect
+              id="filtering-query-type"
+              class="w-auto"
+              [formControl]="pendingType"
+              aria-describedby="filtering-query-type-help"
+            >
+              <option value="">Choose a type</option>
+              @for (type of queryTypes; track type) {
+                <option [value]="type" [disabled]="blockedTypes.value.includes(type)">
+                  {{ type }}
+                </option>
+              }
+            </select>
+            <button
+              cButton
+              variant="outline"
+              type="button"
+              id="filtering-add-type"
+              [disabled]="!pendingType.value"
+              (click)="addType()"
+            >
+              Add
+            </button>
+            @if (blockedTypes.value.length) {
+              <button
+                cButton
+                color="secondary"
+                variant="outline"
+                type="button"
+                id="filtering-clear-types"
+                (click)="removeType()"
+              >
+                Clear all
+              </button>
+            }
+          </div>
+          @if (pendingType.value) {
+            <div cFormText role="status">
+              Add {{ pendingType.value }} or reset the selection before saving.
+            </div>
+          }
+          <div aria-live="polite" class="mt-2">
+            @if (blockedTypes.value.length) {
+              <ul class="list-unstyled d-flex flex-wrap gap-2 mb-0">
+                @for (type of blockedTypes.value; track type) {
+                  <li class="d-flex align-items-center gap-1 border rounded ps-2 pe-1">
+                    {{ type }}
+                    <button
+                      *appIfPermission="'filteringsettings:write'"
+                      cButton
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      color="danger"
+                      [attr.aria-label]="'Remove ' + type"
+                      (click)="removeType(type)"
+                    >
+                      Remove
+                    </button>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <div cFormText>No query types selected.</div>
+            }
+          </div>
+        </fieldset>
 
         <c-form-check class="mb-1">
           <input
@@ -105,7 +187,7 @@
     </c-card-body>
 
     <c-card-footer *appIfPermission="'filteringsettings:write'" class="d-flex justify-content-end">
-      <button cButton color="primary" [disabled]="form.invalid || submitting()" (click)="save()">
+      <button cButton color="primary" [disabled]="!canSave" (click)="save()">
         @if (submitting()) {
           <c-spinner size="sm" />
         } @else {

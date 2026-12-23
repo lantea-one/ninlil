@@ -3,7 +3,7 @@
 
 
 /**
- * Requests a temporary pause of domain and response list checks on this server.
+ * Requests a temporary pause of query type, domain and response checks on this server.
  */
 export interface FilteringPauseRequest {
 

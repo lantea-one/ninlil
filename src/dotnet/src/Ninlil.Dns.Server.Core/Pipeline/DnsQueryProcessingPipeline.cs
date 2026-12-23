@@ -57,6 +57,7 @@ namespace Ninlil.Dns.Server.Core.Pipeline;
 ///             REFUSED or BADCOOKIE when cookies are required.</item>
 ///             <item>Client pause and time-of-day schedule (<see cref="IDnsClientScheduleEngine" />).</item>
 ///             <item>Optional NXDOMAIN signals for Firefox and iCloud Private Relay probes.</item>
+///             <item>Query type filtering (<see cref="IDnsFilterEngine.TryBuildQueryTypeResponse" />).</item>
 ///             <item>The domain block/allow lists (<see cref="IDnsFilterEngine.EvaluateDomainAsync" />).</item>
 ///             <item>DNS rewrites (<see cref="IDnsRewriteEngine" />), which answer directly. A
 ///             CNAME answer to an A or AAAA question is completed with the target's records,
@@ -778,6 +779,14 @@ public sealed class DnsQueryProcessingPipeline(
         {
             context.Outcome.SetSource(DnsAnswerSourceEnum.Blocked);
             response = WithResponseCode(request, DnsResponseCodeEnum.NxDomain);
+            alreadyDenied = true;
+        }
+
+        if (!alreadyDenied && filterEngine?.TryBuildQueryTypeResponse(request) is { } typeResponse)
+        {
+            context.Outcome.SetSource(DnsAnswerSourceEnum.Blocked);
+            blockKind = DnsBlockKindEnum.QueryType;
+            response = typeResponse;
             alreadyDenied = true;
         }
 
