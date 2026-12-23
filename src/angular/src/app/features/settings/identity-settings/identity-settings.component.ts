@@ -54,14 +54,11 @@ export function uniqueCharsWithinLength(group: AbstractControl): ValidationError
 
 /**
  * This component is the "Identity" settings page (`/settings/identity`). It edits the ASP.NET Core
- * Identity password and account lockout policy through `GET` and `PATCH /api/identity-settings`
+ * Identity password rules and e-mail confirmation policy through `GET` and `PATCH /api/identity-settings`
  * (`identitysettings:read`, `identitysettings:write`).
- * <p>The page edits the password rules only. The API also carries the lockout fields
- * (`defaultLockoutTimeSpan`, `maxFailedAccessAttempts`, `allowedForNewUsers`), but sign-in does
- * not count failed passwords (`AuthController` signs in with `lockoutOnFailure: false`), so the
- * form does not offer them and the PATCH omits them. A note points to the admin login rate limit
- * page (`/settings/admin-login-rate-limit`), which bounds password guessing; it links there only
- * with `adminloginratelimit:read`, the permission that route needs.
+ * <p>Sign-in does not count failed passwords toward account lockout. The page links to the
+ * admin login rate limit settings (`/settings/admin-login-rate-limit`) for users with
+ * `adminloginratelimit:read`.
  * <p>The "Require e-mail confirmation" switch sets whether a user who changes their own e-mail
  * address (Profile page) must first open a link mailed to the new address
  * (`requireEmailChangeConfirmation`, on by default).
