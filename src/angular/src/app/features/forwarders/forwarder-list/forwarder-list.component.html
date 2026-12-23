@@ -38,6 +38,20 @@
         <td cdk-cell *cdkCellDef="let forwarder">{{ forwarder.name }}</td>
       </ng-container>
 
+      <ng-container cdkColumnDef="scope">
+        <th cdk-header-cell *cdkHeaderCellDef>Scope</th>
+        <td cdk-cell *cdkCellDef="let forwarder">
+          @if (forwarder.clientId || forwarder.clientGroupId) {
+            {{ forwarder.clientId ? 'Client' : 'Client group' }}
+            <small class="d-block text-body-secondary">{{
+              forwarder.clientId ?? forwarder.clientGroupId
+            }}</small>
+          } @else {
+            Global
+          }
+        </td>
+      </ng-container>
+
       <ng-container cdkColumnDef="definitionString">
         <th cdk-header-cell *cdkHeaderCellDef>Definition</th>
         <td cdk-cell *cdkCellDef="let forwarder">

@@ -29,7 +29,7 @@ import { DEFAULT_PAGE_SIZE } from '../../../shared/pagination/default-page-size'
 
 /**
  * This component is the Forwarders page (`/forwarders`, `forwarders:read`). It lists the
- * server-wide upstream forwarders a page at a time from `GET /api/forwarders`, ordered by
+ * global, client and group upstream forwarders a page at a time from `GET /api/forwarders`, ordered by
  * `sortOrder`. Per-zone forwarder addresses are set on the zone form instead. The protocol
  * badge comes from the backend's parse of the definition. With `forwarders:write` it offers
  * create, edit, delete and an enable/disable toggle (`PATCH`); without it the toggle is disabled
@@ -71,6 +71,7 @@ export class ForwarderListComponent {
 
   readonly displayedColumns = [
     'name',
+    'scope',
     'definitionString',
     'protocol',
     'disabled',

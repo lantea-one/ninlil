@@ -1,9 +1,10 @@
 import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ForwardersService } from '../../../api-client';
+import { AuthService } from '../../../core/auth/auth.service';
+import { ClientsService, ClientGroupsService, ForwardersService } from '../../../api-client';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { ForwarderFormComponent } from './forwarder-form.component';
 
@@ -25,7 +26,21 @@ describe('ForwarderFormComponent', () => {
   let notificationSpy: { success: Mock; error: Mock };
   let navigateSpy: Mock;
 
-  async function createComponent(forwarderId: string | null, configureApis?: () => void) {
+  let clients: Mock;
+  let groups: Mock;
+
+  /** Supplies the same client and group permissions as the target selectors. */
+  async function createComponent(
+    forwarderId: string | null,
+    configureApis?: () => void,
+    permissions = ['clients:read', 'clientgroups:read'],
+  ) {
+    clients = vi
+      .fn()
+      .mockReturnValue(of({ items: [{ id: 'laptop', displayName: 'Laptop' }], totalCount: 1 }));
+    groups = vi
+      .fn()
+      .mockReturnValue(of({ items: [{ id: 'staff', name: 'Staff' }], totalCount: 1 }));
     forwardersApiSpy = {
       apiForwardersIdGet: vi.fn(),
       apiForwardersPost: vi.fn(),
@@ -39,6 +54,12 @@ describe('ForwarderFormComponent', () => {
       imports: [ForwarderFormComponent],
       providers: [
         provideRouter([]),
+        {
+          provide: AuthService,
+          useValue: { hasPermission: (p: string) => permissions.includes(p) },
+        },
+        { provide: ClientsService, useValue: { apiClientsGet: clients } },
+        { provide: ClientGroupsService, useValue: { apiClientGroupsGet: groups } },
         { provide: ForwardersService, useValue: forwardersApiSpy },
         { provide: NotificationService, useValue: notificationSpy },
         {
@@ -64,6 +85,132 @@ describe('ForwarderFormComponent', () => {
 
     expect(fixture.componentInstance.isEditMode).toBe(false);
     expect(forwardersApiSpy.apiForwardersIdGet).not.toHaveBeenCalled();
+  });
+
+  it('preserves a saved client when its directory is unavailable', async () => {
+    const fixture = await createComponent(
+      'forwarder-1',
+      () => {
+        forwardersApiSpy.apiForwardersIdGet.mockReturnValue(
+          of({ name: 'Private', definitionString: '203.0.113.5', clientId: 'saved-client' }),
+        );
+        forwardersApiSpy.apiForwardersIdPut.mockReturnValue(of(undefined));
+      },
+      [],
+    );
+    await fixture.componentInstance.save();
+    expect(clients).not.toHaveBeenCalled();
+    expect(groups).not.toHaveBeenCalled();
+    expect(forwardersApiSpy.apiForwardersIdPut).toHaveBeenCalledWith({
+      id: 'forwarder-1',
+      body: expect.objectContaining({ clientId: 'saved-client', clientGroupId: null }),
+    });
+  });
+
+  it('requires an explicit target and applies the selected client to every line', async () => {
+    const fixture = await createComponent(null, () => {
+      forwardersApiSpy.apiForwardersPost.mockReturnValue(of({ id: 'created' }));
+    });
+    const component = fixture.componentInstance;
+    component.form.patchValue({ name: 'Private', definitionString: '1.1.1.1\n203.0.113.5' });
+    const scope = fixture.nativeElement.querySelector('#forwarder-scope') as HTMLSelectElement;
+    scope.value = 'client';
+    scope.dispatchEvent(new Event('change'));
+    await flushMicrotasks();
+    fixture.detectChanges();
+    expect(component.form.invalid).toBe(true);
+    await component.save();
+    expect(forwardersApiSpy.apiForwardersPost).not.toHaveBeenCalled();
+    const target = fixture.nativeElement.querySelector('#forwarder-owner') as HTMLSelectElement;
+    expect(target.textContent).toContain('Laptop');
+    target.value = 'laptop';
+    target.dispatchEvent(new Event('change'));
+    await component.save();
+    expect(forwardersApiSpy.apiForwardersPost).toHaveBeenCalledTimes(2);
+    expect(forwardersApiSpy.apiForwardersPost.mock.calls[0][0].body.name).toBe('Private 1');
+    for (const [request] of forwardersApiSpy.apiForwardersPost.mock.calls) {
+      expect(request.body).toMatchObject({ clientId: 'laptop', clientGroupId: null });
+    }
+    expect(groups).not.toHaveBeenCalled();
+  });
+
+  it('offers later pages and clears the old target when switching between scopes', async () => {
+    const fixture = await createComponent('forwarder-1', () => {
+      forwardersApiSpy.apiForwardersIdGet.mockReturnValue(
+        of({ name: 'Private', definitionString: '203.0.113.5', clientId: 'saved-client' }),
+      );
+      forwardersApiSpy.apiForwardersIdPut.mockReturnValue(of(undefined));
+      groups.mockReturnValueOnce(of({ items: [{ id: 'first', name: 'Visitors' }], totalCount: 2 }));
+    });
+    const component = fixture.componentInstance;
+    expect(component.form.controls.ownerId.value).toBe('saved-client');
+    expect(fixture.nativeElement.textContent).toContain('Saved target (saved-client)');
+    component.form.controls.scope.setValue('group');
+    await flushMicrotasks();
+    expect(component.form.invalid).toBe(true);
+    expect(component.moreOwners()).toBe(true);
+    await component.loadOwners();
+    expect(groups).toHaveBeenLastCalledWith({ skip: 1, take: 100 });
+    expect(component.moreOwners()).toBe(false);
+    component.form.controls.ownerId.setValue('staff');
+    await component.save();
+    expect(forwardersApiSpy.apiForwardersIdPut.mock.calls[0][0].body).toMatchObject({
+      clientId: null,
+      clientGroupId: 'staff',
+    });
+    component.form.controls.scope.setValue('global');
+    await component.save();
+    expect(forwardersApiSpy.apiForwardersIdPut.mock.calls[1][0].body).toMatchObject({
+      clientId: null,
+      clientGroupId: null,
+    });
+  });
+
+  it('discards late client results after the operator switches to a group', async () => {
+    const late = new Subject<unknown>();
+    const fixture = await createComponent(null, () => clients.mockReturnValue(late));
+    const component = fixture.componentInstance;
+    component.form.controls.scope.setValue('client');
+    component.form.controls.scope.setValue('group');
+    await flushMicrotasks();
+    late.next({ items: [{ id: 'other-client', displayName: 'Other client' }] });
+    await flushMicrotasks();
+    expect(component.owners().map((owner) => owner.id)).toEqual(['staff']);
+  });
+
+  it('leaves a saved group intact when the group directory fails to load', async () => {
+    const fixture = await createComponent(
+      'forwarder-1',
+      () => {
+        forwardersApiSpy.apiForwardersIdGet.mockReturnValue(
+          of({ name: 'Private', definitionString: '203.0.113.5', clientGroupId: 'staff' }),
+        );
+        forwardersApiSpy.apiForwardersIdPut.mockReturnValue(of(undefined));
+        groups.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 403 })));
+      },
+      ['clientgroups:read'],
+    );
+    expect(fixture.componentInstance.ownerError()).toBeTruthy();
+    expect(
+      fixture.nativeElement.querySelector('#forwarder-scope option[value="client"]'),
+    ).toBeNull();
+    await fixture.componentInstance.save();
+    expect(forwardersApiSpy.apiForwardersIdPut.mock.calls[0][0].body).toMatchObject({
+      clientId: null,
+      clientGroupId: 'staff',
+    });
+  });
+
+  it('cannot replace a scoped forwarder with global defaults when its initial GET fails', async () => {
+    const fixture = await createComponent('forwarder-1', () => {
+      forwardersApiSpy.apiForwardersIdGet.mockReturnValue(
+        throwError(() => new HttpErrorResponse({ status: 503 })),
+      );
+    });
+    fixture.componentInstance.form.patchValue({ name: 'Example', definitionString: '203.0.113.1' });
+    await fixture.componentInstance.save();
+    expect(forwardersApiSpy.apiForwardersIdPut).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.form.disabled).toBe(true);
   });
 
   it('edit mode: loads the existing forwarder and populates every field', async () => {
@@ -101,6 +248,8 @@ describe('ForwarderFormComponent', () => {
       body: expect.objectContaining({
         name: 'cloudflare',
         definitionString: '203.0.113.5',
+        clientId: null,
+        clientGroupId: null,
       }),
     });
     expect(navigateSpy).toHaveBeenCalledWith(['/forwarders']);

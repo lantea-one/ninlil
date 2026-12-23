@@ -75,6 +75,28 @@ describe('ForwarderListComponent', () => {
     );
   });
 
+  it('distinguishes client and group IDs from global scope without any directory requests', async () => {
+    const fixture = await createComponent();
+    fixture.componentInstance.forwarders.set([
+      { id: 'one', clientId: 'client-id' },
+      { id: 'two', clientGroupId: 'group-id' },
+      { id: 'three' },
+    ]);
+    fixture.detectChanges();
+    const cells = Array.from(
+      fixture.nativeElement.querySelectorAll(
+        'td.cdk-column-scope',
+      ) as NodeListOf<HTMLTableCellElement>,
+      (cell) => cell.textContent?.trim(),
+    );
+    expect(cells).toHaveLength(3);
+    expect(cells[0]).toContain('Client');
+    expect(cells[0]).toContain('client-id');
+    expect(cells[1]).toContain('Client group');
+    expect(cells[1]).toContain('group-id');
+    expect(cells[2]).toBe('Global');
+  });
+
   it('toggleDisabled() sends a single-field merge patch, then reloads the page', async () => {
     const fixture = await createComponent();
     forwardersApiSpy.apiForwardersIdPatch.mockReturnValue(of(undefined));
