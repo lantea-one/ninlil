@@ -54,6 +54,12 @@ public interface IDnsFilterEngine
     );
 
     /// <summary>
+    ///     Returns a NODATA response for a blocked query type before the pipeline checks
+    ///     domain lists. Engines without a type policy continue with the usual checks.
+    /// </summary>
+    DnsMessage TryBuildQueryTypeResponse(DnsMessage request) => null;
+
+    /// <summary>
     ///     This method checks a queried name against the domain block/allow lists of the client's
     ///     group. The pipeline calls it before dispatch, so a denied name is answered per
     ///     <see cref="Common.Enum.DnsFilterBlockResponseModeEnum" /> without any resolver seeing

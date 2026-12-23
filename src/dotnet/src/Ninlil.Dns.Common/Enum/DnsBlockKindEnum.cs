@@ -42,4 +42,8 @@ public enum DnsBlockKindEnum
     /// <summary>Rebind protection removed a private address from an upstream reply.</summary>
     [EnumMember(Value = "Rebind")]
     Rebind = 7,
+
+    /// <summary>The requested record type is disabled by the server's filtering policy.</summary>
+    [EnumMember(Value = "QueryType")]
+    QueryType = 8,
 }

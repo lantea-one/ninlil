@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Server.Core.ClientIdentity;
 using Ninlil.Dns.Server.Core.Filtering;
 
@@ -38,6 +39,11 @@ public static class ServiceCollectionFilteringExtension
             configuration.GetSection(DnsFilterOptions.SectionName)
         );
 
+        if (configuration is IConfigurationRoot root)
+            instance.PostConfigure<DnsFilterOptions>(options =>
+                ReplaceBlockedQueryTypes(options, root)
+            );
+
         instance.AddHttpClient();
 
         // Singleton, because the singleton DnsQueryProcessingPipeline takes it as a constructor
@@ -52,5 +58,39 @@ public static class ServiceCollectionFilteringExtension
 
         // We're done, return the IServiceCollection instance.
         return instance;
+    }
+
+    // The default binder merges array indexes across files. A shorter runtime list must
+    // replace the base file's entire list, even when the operator clears every type.
+    private static void ReplaceBlockedQueryTypes(DnsFilterOptions options, IConfigurationRoot root)
+    {
+        const string path =
+            DnsFilterOptions.SectionName + ":" + nameof(DnsFilterOptions.BlockedQueryTypes);
+        foreach (IConfigurationProvider provider in root.Providers.Reverse())
+        {
+            string[] keys = provider
+                .GetChildKeys([], path)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+            if (keys.Length == 0 && !provider.TryGet(path, out _))
+                continue;
+
+            List<DnsResourceRecordTypeEnum> types = [];
+            foreach (string key in keys)
+            {
+                // Enum.TryParse also accepts comma combinations and numbers. Only a
+                // single named type should be able to change DNS answers.
+                if (
+                    provider.TryGet(ConfigurationPath.Combine(path, key), out string name)
+                    && Enum.TryParse(name, true, out DnsResourceRecordTypeEnum type)
+                    && DnsFilterOptions.IsBlockableQueryType(type)
+                    && type.ToString().Equals(name, StringComparison.OrdinalIgnoreCase)
+                    && !types.Contains(type)
+                )
+                    types.Add(type);
+            }
+            options.BlockedQueryTypes = [.. types];
+            return;
+        }
     }
 }
