@@ -11,7 +11,7 @@ namespace Ninlil.Web.Tests;
 
 /// <summary>
 ///     This class covers <see cref="PresetsController" /> over HTTP on the shared in-process host,
-///     signed in as the bootstrap administrator: listing the five built-in presets, applying one
+///     signed in as the bootstrap administrator: listing the built-in presets, applying one
 ///     through <c>PresetApplier</c> (checked by reading two of its settings back from the host's
 ///     temporary settings file, <see cref="NinlilDnsWebApplicationFactory.RuntimeConfigurationFilePath" />),
 ///     an unknown preset name, and rejection without a token.
@@ -61,7 +61,7 @@ public class PresetsControllerTests(NinlilDnsWebApplicationFactory factory)
 
     /// <summary>Checks that the collection contains the complete built-in preset set.</summary>
     [Fact]
-    public async Task List_ReturnsAllFiveBuiltInPresets()
+    public async Task List_ReturnsAllBuiltInPresets()
     {
         HttpClient client = await CreateAuthenticatedClientAsync();
 
@@ -72,12 +72,54 @@ public class PresetsControllerTests(NinlilDnsWebApplicationFactory factory)
             List<PresetSummary>
         >();
 
-        Assert.Equal(5, presets.Count);
+        Assert.Equal(8, presets.Count);
         Assert.Contains(presets, preset => preset.Name == "Open");
         Assert.Contains(presets, preset => preset.Name == "Baseline");
         Assert.Contains(presets, preset => preset.Name == "Protective");
         Assert.Contains(presets, preset => preset.Name == "Family");
         Assert.Contains(presets, preset => preset.Name == "FIPS");
+        Assert.Contains(presets, preset => preset.Name == "FirefoxCanary");
+        Assert.Contains(presets, preset => preset.Name == "DisablePrivateRelay");
+        Assert.Contains(presets, preset => preset.Name == "RestoreProbeResolution");
+    }
+
+    /// <summary>
+    ///     Each opt-in writes just its own policy. Restore normal DNS responses for the
+    ///     shared host even if a check fails between the two writes.
+    /// </summary>
+    [Fact]
+    public async Task Apply_ProbePresets_CombineAndResetTheTwoSignals()
+    {
+        using HttpClient client = await CreateAuthenticatedClientAsync();
+
+        async Task<JsonNode> ApplyAsync(string name)
+        {
+            using HttpResponseMessage response = await client.PostAsync(
+                $"/api/presets/{name}/apply",
+                null
+            );
+            response.EnsureSuccessStatusCode();
+            JsonNode root = JsonNode.Parse(
+                await File.ReadAllTextAsync(factory.RuntimeConfigurationFilePath)
+            );
+            return root["DnsServer"]["Pipeline"];
+        }
+
+        try
+        {
+            JsonNode relay = await ApplyAsync("DisablePrivateRelay");
+            Assert.True(relay["DisablePrivateRelay"].GetValue<bool>());
+            Assert.False(relay["EnableFirefoxCanary"]?.GetValue<bool>() ?? false);
+            JsonNode both = await ApplyAsync("FirefoxCanary");
+            Assert.True(both["EnableFirefoxCanary"].GetValue<bool>());
+            Assert.True(both["DisablePrivateRelay"].GetValue<bool>());
+        }
+        finally
+        {
+            JsonNode reset = await ApplyAsync("RestoreProbeResolution");
+            Assert.False(reset["EnableFirefoxCanary"].GetValue<bool>());
+            Assert.False(reset["DisablePrivateRelay"].GetValue<bool>());
+        }
     }
 
     /// <summary>

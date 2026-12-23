@@ -56,6 +56,7 @@ namespace Ninlil.Dns.Server.Core.Pipeline;
 ///             <item>DNS Cookies (<see cref="DnsCookieService" />, RFC 7873), which can answer
 ///             REFUSED or BADCOOKIE when cookies are required.</item>
 ///             <item>Client pause and time-of-day schedule (<see cref="IDnsClientScheduleEngine" />).</item>
+///             <item>Optional NXDOMAIN signals for Firefox and iCloud Private Relay probes.</item>
 ///             <item>The domain block/allow lists (<see cref="IDnsFilterEngine.EvaluateDomainAsync" />).</item>
 ///             <item>DNS rewrites (<see cref="IDnsRewriteEngine" />), which answer directly. A
 ///             CNAME answer to an A or AAAA question is completed with the target's records,
@@ -84,7 +85,7 @@ namespace Ninlil.Dns.Server.Core.Pipeline;
 ///         (<see cref="CopyForReply" />) and the pipeline changes the copy.
 ///     </para>
 ///     <para>
-///         Options are read through <see cref="IOptionsMonitor{TOptions}" />. The UDP limits
+///         Options are read through <see cref="IOptionsMonitor{TOptions}" />. The probe policies and UDP limits
 ///         (<see cref="DnsQueryProcessingPipelineOptions.MaxUdpPayloadSizeOctets" />,
 ///         <see cref="DnsQueryProcessingPipelineOptions.MaxUdpAmplificationFactor" /> and
 ///         <see cref="DnsQueryProcessingPipelineOptions.MinUdpAmplificationFloorSizeOctets" />) are
@@ -99,7 +100,7 @@ namespace Ninlil.Dns.Server.Core.Pipeline;
 ///     </para>
 /// </summary>
 /// <param name="dispatcher">The dispatcher every query that passes the checks is resolved through.</param>
-/// <param name="options">The worker count, concurrency cap, queue capacity and UDP size limits.</param>
+/// <param name="options">The worker count, concurrency cap, queue capacity, probe policies and UDP size limits.</param>
 /// <param name="logger">The logger this pipeline records per-query failures to.</param>
 /// <param name="filterEngine">
 ///     The block/allow list engine, used for the client check, the domain check and the response
@@ -771,6 +772,15 @@ public sealed class DnsQueryProcessingPipeline(
             }
         }
 
+        // A list's configured blocking mode can return an address, which Firefox would
+        // take as a positive probe. Answer these exact names before lists and rewrites.
+        if (!alreadyDenied && IsDisabledProbe(request, options.CurrentValue))
+        {
+            context.Outcome.SetSource(DnsAnswerSourceEnum.Blocked);
+            response = WithResponseCode(request, DnsResponseCodeEnum.NxDomain);
+            alreadyDenied = true;
+        }
+
         // A denied domain is blocked before dispatch, even if this server is authoritative for it.
         if (!alreadyDenied && filterEngine is not null && request.Questions.Count > 0)
         {
@@ -1098,6 +1108,42 @@ public sealed class DnsQueryProcessingPipeline(
             Edns = source.Edns,
             Tsig = source.Tsig,
         };
+
+    private static readonly DnsName FirefoxCanaryName = DnsName.Parse("use-application-dns.net");
+    private static readonly DnsName PrivateRelayName = DnsName.Parse("mask.icloud.com");
+    private static readonly DnsName PrivateRelayH2Name = DnsName.Parse("mask-h2.icloud.com");
+
+    /// <summary>
+    ///     Matches Mozilla's canary and Apple's Private Relay hostnames as whole DNS names.
+    ///     Leave malformed queries, unsupported EDNS versions and other operations to the dispatcher.
+    /// </summary>
+    private static bool IsDisabledProbe(
+        DnsMessage request,
+        DnsQueryProcessingPipelineOptions settings
+    )
+    {
+        if (!settings.EnableFirefoxCanary && !settings.DisablePrivateRelay)
+            return false;
+        if (
+            request.IsResponse
+            || request.Opcode != DnsOpcodeEnum.Query
+            || request.Questions.Count != 1
+            || request.Edns is { Version: > 0 }
+        )
+            return false;
+        DnsQuestion question = request.Questions[0];
+        if (question.Class != DnsClassEnum.Internet)
+            return false;
+
+        return (settings.EnableFirefoxCanary && FirefoxCanaryName.Equals(question.Name))
+            || (
+                settings.DisablePrivateRelay
+                && (
+                    PrivateRelayName.Equals(question.Name)
+                    || PrivateRelayH2Name.Equals(question.Name)
+                )
+            );
+    }
 
     /// <summary>
     ///     This method builds a minimal response with the given response code: the query's ID,

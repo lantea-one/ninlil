@@ -2,8 +2,8 @@
   <PropertyGroup>
     <Description>
             This library is Ninlil's configuration preset engine: named settings bundles
-            (Open, Baseline, Protective, Family and FIPS), each a set of values merged into the JSON
-            configuration file plus filter list subscriptions that it creates. It works on the
+            for hardening, filtering and local DNS policy. Each merges values into the JSON
+            configuration file and can create filter list subscriptions. It works on the
             configuration file and the repositories, without the REST API.
         </Description>
     <PackageId>Ninlil.Dns.Server.Presets</PackageId>
