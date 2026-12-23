@@ -14942,7 +14942,10 @@
                   "healthCheckInterval": "00:00:30",
                   "perForwarderTimeout": "00:00:03",
                   "enableCache": true,
-                  "maxCacheEntries": 10000
+                  "maxCacheEntries": 10000,
+                  "minimumCacheTimeToLive": "00:00:00",
+                  "maximumCacheTimeToLive": "00:00:00",
+                  "persistCache": false
                 }
               }
             }
@@ -14961,14 +14964,17 @@
         "tags": [
           "ForwardingSettings"
         ],
-        "summary": "This action merges a partial update into `DnsServer:Forwarding` as an RFC 7396\nmerge patch, written to the configuration file. A field absent from\npatch keeps its value. Every field takes effect at once. Returns 400\nfor a field of the wrong JSON type, an unknown failover strategy, a\n`healthCheckInterval` outside 1 second to 1 day, a `perForwarderTimeout`\noutside 100 milliseconds to 1 minute, or a `maxCacheEntries` below 1. Requires `forwardingsettings:write`.",
+        "summary": "This action merges a partial update into `DnsServer:Forwarding` as an RFC 7396\nmerge patch, written to the configuration file. A field absent from\npatch keeps its value. Returns 400\nfor a field of the wrong JSON type, an unknown failover strategy, a\n`healthCheckInterval` outside 1 second to 1 day, a `perForwarderTimeout`\noutside 100 milliseconds to 1 minute, a `maxCacheEntries` below 1 or invalid cache\nTTL bounds. Each bound accepts whole seconds from zero to seven days. A nonzero maximum\nmust be at least the minimum. Requires `forwardingsettings:write`.",
         "operationId": "apiForwardingSettingsPatch",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": { },
               "example": {
-                "enable": true
+                "enable": true,
+                "minimumCacheTimeToLive": "00:00:00",
+                "maximumCacheTimeToLive": "01:00:00",
+                "persistCache": false
               }
             }
           }
@@ -21786,6 +21792,8 @@
                   "maxCnameChainLength": 15,
                   "maxUpstreamQueries": 100,
                   "maxCacheEntries": 100000,
+                  "minimumCacheTimeToLive": "00:00:00",
+                  "maximumCacheTimeToLive": "00:00:00",
                   "rootHintServersOverride": [ ],
                   "trustAnchorsOverride": [ ],
                   "enableAutomaticTrustAnchorUpdate": true,
@@ -21830,14 +21838,16 @@
         "tags": [
           "RecursiveSettings"
         ],
-        "summary": "This action merges a partial update into `DnsServer:Recursive` as an RFC 7396 merge\npatch, written to the configuration file. A field absent from\npatch keeps its value; an override list, when present, replaces the\nwhole list. `insecureDomains` is the same, and also accepts `null` to restore the\nbuilt-in list. The response note says whether a restart is needed. Returns 400 for a\nfield of the wrong JSON type, an `upstreamQueryTimeout` outside 100 milliseconds\nto 1 minute, an `overallQueryTimeout` outside 1 second to 5 minutes or shorter\nthan the upstream timeout (the stored value stands in for an absent field), a count\nbelow 1, a refresh interval or window that is not positive, a hold-down or stale age\nthat is negative, a duration beyond the timer limit or 100 years, an invalid root-hint\naddress, a malformed trust anchor or an invalid domain name in\n`insecureDomains`. Requires\n`recursivesettings:write`.",
+        "summary": "This action merges a partial update into `DnsServer:Recursive` as an RFC 7396 merge\npatch, written to the configuration file. A field absent from\npatch keeps its value; an override list, when present, replaces the\nwhole list. `insecureDomains` is the same, and also accepts `null` to restore the\nbuilt-in list. The response note says whether a restart is needed. Returns 400 for a\nfield of the wrong JSON type, an `upstreamQueryTimeout` outside 100 milliseconds\nto 1 minute, an `overallQueryTimeout` outside 1 second to 5 minutes or shorter\nthan the upstream timeout (the stored value stands in for an absent field), a count\nbelow 1, a refresh interval or window that is not positive, a hold-down or stale age\nthat is negative, a duration beyond the timer limit or 100 years, an invalid root-hint\naddress, a malformed trust anchor or an invalid domain name in\n`insecureDomains`. Invalid cache TTL bounds also return 400. Each bound accepts\nwhole seconds from zero to seven days. A nonzero maximum must be at least the minimum.\nRequires\n`recursivesettings:write`.",
         "operationId": "apiRecursiveSettingsPatch",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": { },
               "example": {
-                "enableRecursion": true
+                "enableRecursion": true,
+                "minimumCacheTimeToLive": "00:00:00",
+                "maximumCacheTimeToLive": "01:00:00"
               }
             }
           }
@@ -34898,7 +34908,7 @@
           },
           "healthCheckInterval": {
             "type": "string",
-            "description": "How often each forwarder's health is probed under health-checked round robin. Defaults to 30 seconds.",
+            "description": "How often each forwarder's health is probed under health-checked round robin and fastest response. Defaults to 30 seconds.",
             "format": "date-span"
           },
           "perForwarderTimeout": {
@@ -34914,6 +34924,20 @@
             "type": "integer",
             "description": "How many forwarded answers may be cached before the soonest to expire are evicted. Defaults to 10000.",
             "format": "int32"
+          },
+          "minimumCacheTimeToLive": {
+            "type": "string",
+            "description": "Optional TTL floor for new cache entries, subject to protocol and signature limits. Zero disables it.",
+            "format": "date-span"
+          },
+          "maximumCacheTimeToLive": {
+            "type": "string",
+            "description": "Optional TTL ceiling for new cache entries. Zero disables it. Both bounds accept whole seconds from zero to seven days.",
+            "format": "date-span"
+          },
+          "persistCache": {
+            "type": "boolean",
+            "description": "Save fresh forwarded answers in a protected local snapshot on orderly shutdown and restore them at startup. Defaults to false."
           }
         },
         "additionalProperties": false,
@@ -36414,6 +36438,14 @@
             "type": "integer",
             "format": "int32"
           },
+          "minimumCacheTimeToLive": {
+            "type": "string",
+            "format": "date-span"
+          },
+          "maximumCacheTimeToLive": {
+            "type": "string",
+            "format": "date-span"
+          },
           "rootHintServersOverride": {
             "type": "array",
             "items": {
@@ -36480,7 +36512,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "This record is the REST shape of the recursive resolver settings\n(configuration section `DnsServer:Recursive`) that `GET /api/recursive-settings`\nreturns. A `PATCH` to the same endpoint accepts the same fields. The two override lists\nare read once at startup or first seed, so the GET shows the saved lists, which may not be\nthe ones in use; every other field takes effect at once. The defaults of the fields are\nlisted in `ENVIRONMENT.md`, in the `NINLIL_DNS_SERVER_RECURSIVE_*` rows.\n\n`insecureDomains` is the list of Insecure domains (negative trust anchors) in\n    force: a query for a name at or below one skips DNSSEC validation and is never answered\n    with AD. It is the built-in list while `useCustomInsecureDomains` is\n    false. A `PATCH` with an array replaces the whole list and makes\n    it custom; a `PATCH` with null restores the built-in list.\n    `builtInInsecureDomains` is that built-in list (`home.arpa`,\n    `resolver.arpa`, `service.arpa`, `internal` and the locally-served\n    reverse zones of RFC 6303), for comparison and for a \"restore defaults\" action; it is\n    read-only.\n`enableRecursion` turns on recursive service for every client, by iterating from\n    the root and by forwarding to the configured forwarders (forwarding also needs its own\n    switch). While it is off, an access rule granting recursion access still lets\n    particular clients use both."
+        "description": "This record is the REST shape of the recursive resolver settings\n(configuration section `DnsServer:Recursive`) that `GET /api/recursive-settings`\nreturns. A `PATCH` to the same endpoint accepts the same fields. The two override lists\nare read once at startup or first seed, so the GET shows the saved lists, which may not be\nthe ones in use; every other field takes effect at once. The defaults of the fields are\nlisted in `ENVIRONMENT.md`, in the `NINLIL_DNS_SERVER_RECURSIVE_*` rows.\n\n`minimumCacheTimeToLive` and `maximumCacheTimeToLive` set a TTL floor and\n    ceiling for new cache entries, subject to protocol and signature limits. Each accepts\n    whole seconds from zero to seven days. Zero disables the corresponding bound.\n`insecureDomains` is the list of Insecure domains (negative trust anchors) in\n    force: a query for a name at or below one skips DNSSEC validation and is never answered\n    with AD. It is the built-in list while `useCustomInsecureDomains` is\n    false. A `PATCH` with an array replaces the whole list and makes\n    it custom; a `PATCH` with null restores the built-in list.\n    `builtInInsecureDomains` is that built-in list (`home.arpa`,\n    `resolver.arpa`, `service.arpa`, `internal` and the locally-served\n    reverse zones of RFC 6303), for comparison and for a \"restore defaults\" action; it is\n    read-only.\n`enableRecursion` turns on recursive service for every client, by iterating from\n    the root and by forwarding to the configured forwarders (forwarding also needs its own\n    switch). While it is off, an access rule granting recursion access still lets\n    particular clients use both."
       },
       "RecursiveTrustAnchorDetail": {
         "type": "object",

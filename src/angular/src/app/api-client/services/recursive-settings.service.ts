@@ -77,7 +77,9 @@ export class RecursiveSettingsService extends BaseService {
    * below 1, a refresh interval or window that is not positive, a hold-down or stale age
    * that is negative, a duration beyond the timer limit or 100 years, an invalid root-hint
    * address, a malformed trust anchor or an invalid domain name in
-   * `insecureDomains`. Requires
+   * `insecureDomains`. Invalid cache TTL bounds also return 400. Each bound accepts
+   * whole seconds from zero to seven days. A nonzero maximum must be at least the minimum.
+   * Requires
    * `recursivesettings:write`.
    *
    *
@@ -104,7 +106,9 @@ export class RecursiveSettingsService extends BaseService {
    * below 1, a refresh interval or window that is not positive, a hold-down or stale age
    * that is negative, a duration beyond the timer limit or 100 years, an invalid root-hint
    * address, a malformed trust anchor or an invalid domain name in
-   * `insecureDomains`. Requires
+   * `insecureDomains`. Invalid cache TTL bounds also return 400. Each bound accepts
+   * whole seconds from zero to seven days. A nonzero maximum must be at least the minimum.
+   * Requires
    * `recursivesettings:write`.
    *
    *

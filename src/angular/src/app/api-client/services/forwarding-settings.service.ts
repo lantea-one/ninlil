@@ -66,10 +66,12 @@ export class ForwardingSettingsService extends BaseService {
   /**
    * This action merges a partial update into `DnsServer:Forwarding` as an RFC 7396
    * merge patch, written to the configuration file. A field absent from
-   * patch keeps its value. Every field takes effect at once. Returns 400
+   * patch keeps its value. Returns 400
    * for a field of the wrong JSON type, an unknown failover strategy, a
    * `healthCheckInterval` outside 1 second to 1 day, a `perForwarderTimeout`
-   * outside 100 milliseconds to 1 minute, or a `maxCacheEntries` below 1. Requires `forwardingsettings:write`.
+   * outside 100 milliseconds to 1 minute, a `maxCacheEntries` below 1 or invalid cache
+   * TTL bounds. Each bound accepts whole seconds from zero to seven days. A nonzero maximum
+   * must be at least the minimum. Requires `forwardingsettings:write`.
    *
    *
    *
@@ -86,10 +88,12 @@ export class ForwardingSettingsService extends BaseService {
   /**
    * This action merges a partial update into `DnsServer:Forwarding` as an RFC 7396
    * merge patch, written to the configuration file. A field absent from
-   * patch keeps its value. Every field takes effect at once. Returns 400
+   * patch keeps its value. Returns 400
    * for a field of the wrong JSON type, an unknown failover strategy, a
    * `healthCheckInterval` outside 1 second to 1 day, a `perForwarderTimeout`
-   * outside 100 milliseconds to 1 minute, or a `maxCacheEntries` below 1. Requires `forwardingsettings:write`.
+   * outside 100 milliseconds to 1 minute, a `maxCacheEntries` below 1 or invalid cache
+   * TTL bounds. Each bound accepts whole seconds from zero to seven days. A nonzero maximum
+   * must be at least the minimum. Requires `forwardingsettings:write`.
    *
    *
    *
