@@ -920,4 +920,102 @@ public class ForwardedResponseCacheTests
         Assert.True(second.AuthenticData);
         Assert.NotNull(second.Edns);
     }
+
+    /// <summary>
+    ///     Compares every byte against the ordinary writer for compressed owner names, negative
+    ///     answers, all three record sections, expired TTLs and an optional OPT pseudo-record.
+    /// </summary>
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, false)]
+    [InlineData(true, true, true)]
+    public void BuildResponse_RepeatedHits_MatchOrdinaryWireEncoding(
+        bool edns,
+        bool dnssec,
+        bool negative
+    )
+    {
+        const string name = "www.example.org";
+        DnsMessage source = Response(
+            negative ? DnsResponseCodeEnum.NxDomain : DnsResponseCodeEnum.NoError,
+            negative ? [] : [Cname(name, "target.example.org", 10), A("target.example.org", 150)],
+            [Soa("example.org", 120, 20)]
+        );
+        source.AdditionalRecords.Add(A("ns1.example.org", 300));
+        DateTimeOffset start = DateTimeOffset.UnixEpoch;
+        ForwardedResponseCacheEntry entry = new(source, start, start.AddMinutes(5), isSecure: true);
+        byte[] previous = null;
+        foreach (uint age in new uint[] { 0, 1, 14, 2 })
+        {
+            DnsMessage request = Query(
+                name,
+                id: (ushort)(0x1234 + age),
+                dnssecOk: dnssec,
+                edns: edns
+            );
+            DnsMessage ordinary = ForwardedResponseShaper.Shape(
+                source,
+                request,
+                true,
+                record => (uint)Math.Max(0, (long)record.TimeToLive - age)
+            );
+            byte[] actual = DnsMessageWriter.Write(
+                entry.BuildResponse(request, start.AddSeconds(age))
+            );
+            Assert.NotSame(previous, actual);
+            Assert.Equal(DnsMessageWriter.Write(ordinary), actual);
+            previous = actual;
+            Array.Fill(actual, (byte)0xFF);
+        }
+    }
+
+    /// <summary>Checks that a warm entry never overrides client-specific changes.</summary>
+    [Fact]
+    public void BuildResponse_ChangedShape_PreservesFinalEditsAndQuestionCase()
+    {
+        const string name = "www.example.org";
+        DnsMessage source = Response(DnsResponseCodeEnum.NoError, [A(name, 60)]);
+        DateTimeOffset now = DateTimeOffset.UnixEpoch;
+        ForwardedResponseCacheEntry entry = new(source, now, now.AddMinutes(1), isSecure: true);
+        byte[] original = DnsMessageWriter.Write(entry.BuildResponse(Query(name), now));
+
+        foreach (
+            Action<DnsMessage> edit in new Action<DnsMessage>[]
+            {
+                reply => reply.AuthenticData = true,
+                reply => reply.IsTruncated = true,
+                reply =>
+                    reply.Edns = reply.Edns with
+                    {
+                        Options =
+                        [
+                            new DnsEdnsOption(10, new byte[16]),
+                            new DnsEdnsOption(12, new byte[31]),
+                        ],
+                    },
+                reply => reply.Answers.Clear(),
+                reply => reply.Answers[0] = A(name, 60, "192.0.2.2"),
+            }
+        )
+        {
+            DnsMessage actual = entry.BuildResponse(Query(name), now);
+            DnsMessage ordinary = ForwardedResponseShaper.Shape(
+                source,
+                Query(name),
+                true,
+                _ => null
+            );
+            edit(actual);
+            edit(ordinary);
+            Assert.Equal(DnsMessageWriter.Write(ordinary), DnsMessageWriter.Write(actual));
+        }
+
+        DnsMessage changed = Query("WWW.Example.ORG");
+        Assert.Equal(
+            DnsMessageWriter.Write(ForwardedResponseShaper.Shape(source, changed, true, _ => null)),
+            DnsMessageWriter.Write(entry.BuildResponse(changed, now))
+        );
+        Assert.Equal(original, DnsMessageWriter.Write(entry.BuildResponse(Query(name), now)));
+    }
 }

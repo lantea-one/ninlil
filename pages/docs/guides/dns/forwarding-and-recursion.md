@@ -362,6 +362,13 @@ that know it. The closest enabled zone above the queried name wins.
   resolver, and a query never waits for it. On a server whose own system resolver is Ninlil, give
   the forwarders as addresses.
 - A conditional forwarder zone replaces the global list for the names below it.
+- On a forwarded cache hit, Ninlil can reuse the encoded answer. Each client gets a separate
+  copy with its query ID and the remaining TTLs. Filtering, cookies and UDP size limits still
+  apply to each reply.
+- Concurrent recursive requests for the same name, type and class share a lookup when the DO
+  and CD bits, outgoing client subnet and recursive settings match. This reduces identical outstanding queries (RFC 5452 §5 explains the risk).
+  Cancelling a waiting request leaves the lookup running. If the request performing the lookup
+  is cancelled, the remaining clients receive `SERVFAIL` and a later query can try again.
 - With validation on, a forwarded answer that fails DNSSEC counts as a failure of that forwarder. A
   private name behind an unsigned conditional forwarder zone then gets the public DNS's `NXDOMAIN`
   unless the name is on the Insecure domains list.

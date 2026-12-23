@@ -20,6 +20,7 @@ public sealed class ForwardedResponseCacheEntry : IDnsCacheEntry
 {
     private readonly DnsMessage _response;
     private readonly bool _isSecure;
+    private DnsResponseTemplate _template;
 
     /// <summary>
     ///     This constructor snapshots <paramref name="response" />. The resource records
@@ -88,12 +89,26 @@ public sealed class ForwardedResponseCacheEntry : IDnsCacheEntry
     {
         uint elapsedSeconds = (uint)Math.Clamp((now - StoredAtUtc).TotalSeconds, 0, uint.MaxValue);
 
-        return ForwardedResponseShaper.Shape(
+        DnsMessage reply = ForwardedResponseShaper.Shape(
             _response,
             request,
             _isSecure,
             record => record.TimeToLive > elapsedSeconds ? record.TimeToLive - elapsedSeconds : 0
         );
+
+        // Keep at most one encoding, even when clients vary the question case or AD bit.
+        // Both locally stored and shared answers take this path once they enter the cache.
+        if (reply.Questions.Count == 1 && (ushort)reply.ResponseCode <= 15)
+        {
+            DnsResponseTemplate template = Volatile.Read(ref _template);
+            if (template is null)
+            {
+                DnsResponseTemplate candidate = new(reply);
+                template = Interlocked.CompareExchange(ref _template, candidate, null) ?? candidate;
+            }
+            template.AttachTo(reply);
+        }
+        return reply;
     }
 
     /// <summary>

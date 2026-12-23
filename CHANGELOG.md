@@ -112,6 +112,12 @@ and monitoring before upgrading. The previous names have no aliases
 
 ### Behaviour worth knowing
 
+**[Forwarding and recursion](./README.md#forwarding-and-recursion) do less repeated work.**
+Forwarded cache hits reuse encoded answers when only the ID and TTLs change. Concurrent
+matching recursive queries share a lookup. Each client still receives a separate reply.
+([#231](https://git.lantea.one/lantea-one/ninlil/issues/231),
+[#232](https://git.lantea.one/lantea-one/ninlil/issues/232)).
+
 **Console unit tests run with Vitest and Chromium.** Run `npm test -- --watch=false`
 from `src/angular`. Set `CHROME_BIN` to use an installed Chromium executable.
 ([#213](https://git.lantea.one/lantea-one/ninlil/issues/213)).
