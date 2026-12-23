@@ -16,6 +16,7 @@ import {
   toTrustAnchors,
 } from './recursive-settings.component';
 
+/** Wait for the settings GET before reading form values. */
 function flushMicrotasks(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
@@ -34,6 +35,7 @@ describe('RecursiveSettingsComponent', () => {
   let notificationSpy: { success: Mock; error: Mock };
   let cacheApiSpy: { apiDnsCacheGet: Mock };
 
+  /** Load the recursive settings form with optional API responses and field overrides. */
   async function createComponent(
     configureApi?: () => void,
     overrides: Record<string, unknown> = {},
@@ -111,6 +113,43 @@ describe('RecursiveSettingsComponent', () => {
     expect(fixture.componentInstance.form.controls.enableServeStale.value).toBe(true);
     expect(fixture.componentInstance.form.controls.prefetchWindow.value).toBe('00:00:10');
     expect(fixture.componentInstance.loading()).toBe(false);
+  });
+
+  it('accepts equal seven-day limits and saves only the edited cache lifetime', async () => {
+    const fixture = await createComponent(
+      () => {
+        apiSpy.apiRecursiveSettingsPatch.mockReturnValue(of({ note: 'saved' }));
+      },
+      { maximumCacheTimeToLive: '7.00:00:00' },
+    );
+    const page: HTMLElement = fixture.nativeElement;
+    const minimum = page.querySelector<HTMLInputElement>('#cache-minimum-ttl')!;
+
+    expect(minimum?.value).toBe('00:00:00');
+    minimum.value = '7.00:00:00';
+    minimum.dispatchEvent(new Event('input', { bubbles: true }));
+    await fixture.componentInstance.save();
+
+    expect(apiSpy.apiRecursiveSettingsPatch).toHaveBeenCalledExactlyOnceWith({
+      body: { minimumCacheTimeToLive: '7.00:00:00' },
+    });
+    expect(fixture.componentInstance.hasChanges()).toBe(false);
+  });
+
+  it('explains an inverted cache lifetime range and blocks saving', async () => {
+    const fixture = await createComponent(undefined, { minimumCacheTimeToLive: '1.00:00:00' });
+    const page: HTMLElement = fixture.nativeElement;
+    const maximum = page.querySelector<HTMLInputElement>('#cache-maximum-ttl')!;
+
+    expect(maximum?.value).toBe('00:00:00');
+    maximum.value = '23:59:59';
+    maximum.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+
+    expect(maximum.getAttribute('aria-invalid')).toBe('true');
+    expect(page.querySelector('#cache-ttl-error')?.textContent).toContain('at least the minimum');
+    await fixture.componentInstance.save();
+    expect(apiSpy.apiRecursiveSettingsPatch).not.toHaveBeenCalled();
   });
 
   it('save() PATCHes only the changed field, then surfaces the hot-reload note', async () => {

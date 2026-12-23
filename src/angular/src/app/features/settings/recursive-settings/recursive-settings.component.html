@@ -128,6 +128,11 @@
           </div>
         </div>
 
+        <app-cache-lifetimes
+          [minimum]="form.controls.minimumCacheTimeToLive"
+          [maximum]="form.controls.maximumCacheTimeToLive"
+        />
+
         <div class="field-row">
           <div class="field">
             <label cLabel for="recursive-trust-anchor-refresh">Trust anchor refresh interval</label>

@@ -1,0 +1,37 @@
+<div class="d-flex flex-wrap gap-3">
+  <div>
+    <label cLabel for="cache-minimum-ttl">Minimum cache TTL</label>
+    <input
+      cFormControl
+      id="cache-minimum-ttl"
+      [formControl]="minimum()"
+      aria-describedby="cache-ttl-help cache-ttl-risk cache-ttl-error"
+      [attr.aria-invalid]="minimum().invalid || inverted"
+      required
+    />
+  </div>
+  <div>
+    <label cLabel for="cache-maximum-ttl">Maximum cache TTL</label>
+    <input
+      cFormControl
+      id="cache-maximum-ttl"
+      [formControl]="maximum()"
+      aria-describedby="cache-ttl-help cache-ttl-error"
+      [attr.aria-invalid]="maximum().invalid || inverted"
+      required
+    />
+  </div>
+</div>
+<div id="cache-ttl-error" class="text-danger" aria-live="polite">
+  @if (minimum().invalid || maximum().invalid) {
+    Use whole seconds in [days.]hh:mm:ss format, from 00:00:00 through 7.00:00:00.
+  } @else if (inverted) {
+    Set the maximum to at least the minimum, or enter 00:00:00 to leave it unset.
+  }
+</div>
+<div cFormText id="cache-ttl-help">
+  Use [days.]hh:mm:ss, up to 7 days. Set either limit to 00:00:00 to leave it unset.
+</div>
+<div cFormText id="cache-ttl-risk">
+  A minimum TTL can keep an answer past its DNS expiry and delay updates.
+</div>
