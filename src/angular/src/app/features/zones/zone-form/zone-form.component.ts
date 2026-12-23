@@ -252,6 +252,16 @@ export class ZoneFormComponent implements OnInit {
     isLocallyOriginatedZoneType(this.selectedType()),
   );
 
+  /** Mirrors SignedZoneCache.IsTransferredSignedZoneType for records signed upstream. */
+  readonly showTransferredDnssec = computed(() => {
+    const type = this.selectedType();
+    return (
+      type === ZoneTypeEnum.Secondary ||
+      type === ZoneTypeEnum.SecondaryCatalog ||
+      type === ZoneTypeEnum.CloudSecondary
+    );
+  });
+
   /**
    * Whether the "Accept RFC 2136 dynamic updates" checkbox and the update-key list show. Today
    * every type that shows the origination sections qualifies, so this guards against a future type
@@ -398,7 +408,10 @@ export class ZoneFormComponent implements OnInit {
   constructor() {
     this.form.controls.type.valueChanges.subscribe((type) => {
       this.selectedType.set(type);
-      // Hidden intervals cannot block the save. Keep their values for a switch back to Primary.
+      // Keep hidden values for a switch back to Primary without blocking the current save.
+      const iterations = this.form.controls.nsec3Iterations;
+      if (isLocallyOriginatedZoneType(type)) iterations.enable({ emitEvent: false });
+      else iterations.disable({ emitEvent: false });
       const { agingNoRefreshInterval, agingRefreshInterval } = this.form.controls;
       for (const interval of [agingNoRefreshInterval, agingRefreshInterval]) {
         if (supportsDynamicUpdate(type)) interval.enable({ emitEvent: false });
@@ -518,12 +531,16 @@ export class ZoneFormComponent implements OnInit {
         : {}),
       updateTsigKeyNames: this.updateKeyNames(),
       transferTsigKeyNames: this.transferKeyNames(),
-      isDnssecSigned: value.isDnssecSigned,
-      // Omitted when the zone is not signed; the PUT then stores no algorithm.
-      dnssecAlgorithm: value.isDnssecSigned ? value.dnssecAlgorithm : undefined,
-      denialOfExistenceMode: value.denialOfExistenceMode,
-      nsec3Iterations: value.nsec3Iterations,
-      nsec3SaltHex: value.nsec3SaltHex.trim().length > 0 ? value.nsec3SaltHex : null,
+      isDnssecSigned:
+        (this.showOriginationSections() || this.showTransferredDnssec()) && value.isDnssecSigned,
+      ...(this.showOriginationSections()
+        ? {
+            dnssecAlgorithm: value.isDnssecSigned ? value.dnssecAlgorithm : undefined,
+            denialOfExistenceMode: value.denialOfExistenceMode,
+            nsec3Iterations: value.nsec3Iterations,
+            nsec3SaltHex: value.nsec3SaltHex.trim().length > 0 ? value.nsec3SaltHex : null,
+          }
+        : {}),
       cloudProviderCredentialId:
         value.cloudProviderCredentialId.trim().length > 0 ? value.cloudProviderCredentialId : null,
       cloudProviderZoneId:

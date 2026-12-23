@@ -194,8 +194,8 @@ A rollover replaces a key without breaking validation. Ninlil follows RFC 6781: 
 - Signatures are valid for 30 days. Ninlil signs again when a record or key changes and, in the
   background, 5 days before the earliest signature expires.
 - A zone has one rollover per role at a time.
-- A secondary zone holds no keys. It serves the DNSSEC records it received once you mark the
-  secondary zone itself as signed. See [Secondary zones and transfers](secondary-zones.md).
+- Keep the private keys on the primary. On the secondary, enable **Serve transferred DNSSEC
+  records** to return the signatures it receives. See [Secondary zones and transfers](secondary-zones.md).
 - The timing settings and the full rules (algorithms Ninlil refuses, delegations, forcing a key
   state) are in the README:
   [DNSSEC](https://git.lantea.one/lantea-one/ninlil/src/branch/main/README.md#dnssec). The variables

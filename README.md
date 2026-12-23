@@ -2267,16 +2267,18 @@ zone copies only the NS records (and glue) of the zone it names.
   `NINLIL_DNS_SERVER_AUTHORITATIVE_ZONE_TRANSFER_CLIENT_VALIDATE_SERVER_CERTIFICATE=false`. With
   the check off, only TSIG protects the content, and the connection can be intercepted.
 - **Signed zones.** A transfer of a signed zone carries the DNSKEY, RRSIG, NSEC or NSEC3,
-  NSEC3PARAM and generated DS records. The secondary holds no keys and signs nothing. To serve the
-  DNSSEC records it received, the secondary zone itself must be marked signed:
+  NSEC3PARAM and generated DS records. The primary signs the zone and keeps the private keys.
+  To serve those records, edit the secondary zone in **Zones**, open **Transferred DNSSEC records**,
+  select **Serve transferred DNSSEC records** and press **Save**. The equivalent API request is
 
   ```bash
   curl -k -X PATCH https://127.0.0.1:18444/api/zones/<secondary-zone-id> -H 'Authorization: Bearer <secondary-token>' -H 'Content-Type: application/json' -d '{"isDnssecSigned":true}'
   ```
 
   Without that flag, the secondary answers without RRSIG records even to a client that sets the DO
-  bit. The console zone form shows the **DNSSEC signing** section for `Primary` and
-  `CloudPrimary` zones only, so set the flag through the API.
+  bit. The switch is available for `Secondary`, `SecondaryCatalog` and `CloudSecondary` zones.
+  Cloud connectors do not import DNSSEC records, so the switch alone cannot provide signed
+  answers for a cloud secondary.
 - **Local-only records.** A record marked **Exclude from sync** is left out of every transfer. On
   a secondary, an incoming transfer never deletes such a record.
 - **NOTIFY.** A secondary accepts a NOTIFY only for the apex of one of its secondary zones and only
@@ -2315,8 +2317,8 @@ zone copies only the NS records (and glue) of the zone it names.
 - *`Secondary zone '<zone>' expired: no primary confirmed it for 00:01:00; it answers SERVFAIL
   until a refresh succeeds.`* No primary has confirmed the copy for the SOA Expire time. Restore the
   link to a primary. The log then says `Secondary zone '<zone>' was refreshed and answers again.`
-- *The secondary has the records but no RRSIG records.* Mark the secondary zone as signed (the
-  command under "Signed zones").
+- *The secondary has the records but no RRSIG records.* Enable **Serve transferred DNSSEC
+  records** on the secondary and check that the primary supplies signatures.
 
 ### Cloud DNS sync
 
