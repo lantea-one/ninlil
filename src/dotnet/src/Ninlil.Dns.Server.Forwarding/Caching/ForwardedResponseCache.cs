@@ -5,6 +5,7 @@ using Ninlil.Dns.Common.Wire.Records;
 using Ninlil.Dns.Server.Core.Caching;
 using Ninlil.Dns.Server.Core.Events;
 using Ninlil.Dns.Server.Recursive;
+using Ninlil.Dns.Server.Recursive.Caching;
 using StackExchange.Redis;
 
 // Define our namespace.
@@ -166,24 +167,38 @@ public sealed class ForwardedResponseCache : IForwardedResponseCache, IDnsCache
         bool isSecure = false
     ) => StoreLocal(key, response, isSecure, _store.UtcNow) is not null;
 
-    private TimeSpan? StoreLocal(
+    private ForwardedResponseCacheEntry StoreLocal(
         ForwardedResponseCacheKey key,
         DnsMessage response,
         bool isSecure,
         DateTimeOffset now
     )
     {
-        if (!_forwardingOptions.CurrentValue.EnableCache)
+        ForwardingOptions current = _forwardingOptions.CurrentValue;
+        if (!current.EnableCache)
             return null;
+
+        CacheLifetimeBounds bounds = new(
+            current.MinimumCacheTimeToLive,
+            current.MaximumCacheTimeToLive
+        );
+        if (bounds.MinimumSeconds > 0 && (isSecure || HasSignatures(response)))
+            bounds = bounds.WithoutMinimum();
 
         DnsQuestion question = new(key.Name, key.Type, key.Class);
-
-        if (ComputeLifetime(question, response, now) is not { } lifetime)
+        if (ComputeBoundedLifetime(question, response, now, bounds) is not { } lifetime)
             return null;
 
-        _store.Set(key, new ForwardedResponseCacheEntry(response, now, now + lifetime, isSecure));
-        return lifetime;
+        ForwardedResponseCacheEntry entry = new(response, now, now + lifetime, isSecure, bounds);
+        _store.Set(key, entry);
+        return entry;
     }
+
+    internal static bool HasSignatures(DnsMessage response) =>
+        response
+            .Answers.Concat(response.AuthorityRecords)
+            .Concat(response.AdditionalRecords)
+            .Any(record => record.Type == DnsResourceRecordTypeEnum.RrSig);
 
     /// <inheritdoc />
     public bool SharesAnswers => _sharedStore is not null;
@@ -247,7 +262,7 @@ public sealed class ForwardedResponseCache : IForwardedResponseCache, IDnsCache
     {
         DateTimeOffset now = _store.UtcNow;
         if (
-            StoreLocal(key, response, isSecure, now) is not { } lifetime
+            StoreLocal(key, response, isSecure, now) is not { } entry
             || !SharesAnswers
             || !TryReserveSharedOperation()
         )
@@ -256,10 +271,10 @@ public sealed class ForwardedResponseCache : IForwardedResponseCache, IDnsCache
         Task write = null;
         try
         {
-            byte[] value = SharedForwardedAnswer.Encode(response, isSecure, now, now + lifetime);
+            byte[] value = entry.Encode();
             if (value is not null)
             {
-                write = _sharedStore.SetAsync(key, value, lifetime);
+                write = _sharedStore.SetAsync(key, value, entry.ExpiresAtUtc - now);
                 await write.WaitAsync(SharedTimeout, stoppingToken);
             }
         }
@@ -356,6 +371,13 @@ public sealed class ForwardedResponseCache : IForwardedResponseCache, IDnsCache
         DnsQuestion question,
         DnsMessage response,
         DateTimeOffset now
+    ) => ComputeBoundedLifetime(question, response, now, default);
+
+    internal static TimeSpan? ComputeBoundedLifetime(
+        DnsQuestion question,
+        DnsMessage response,
+        DateTimeOffset now,
+        CacheLifetimeBounds bounds
     )
     {
         if (
@@ -395,7 +417,7 @@ public sealed class ForwardedResponseCache : IForwardedResponseCache, IDnsCache
 
         if (answersQuestion)
         {
-            lifetime = TimeSpan.FromSeconds(records.Min(record => record.TimeToLive));
+            lifetime = TimeSpan.FromSeconds(bounds.Apply(records.Min(record => record.TimeToLive)));
 
             if (lifetime > MaxPositiveLifetime)
                 lifetime = MaxPositiveLifetime;
@@ -417,7 +439,7 @@ public sealed class ForwardedResponseCache : IForwardedResponseCache, IDnsCache
                 soaData.MinimumTtlSeconds,
                 records.Min(record => record.TimeToLive)
             );
-            lifetime = TimeSpan.FromSeconds(seconds);
+            lifetime = TimeSpan.FromSeconds(bounds.Apply(seconds));
 
             if (lifetime > MaxNegativeLifetime)
                 lifetime = MaxNegativeLifetime;
@@ -445,6 +467,25 @@ public sealed class ForwardedResponseCache : IForwardedResponseCache, IDnsCache
 
         return lifetime > TimeSpan.Zero ? lifetime : null;
     }
+
+    internal DateTimeOffset UtcNow => _store.UtcNow;
+
+    internal IEnumerable<(
+        ForwardedResponseCacheKey Key,
+        ForwardedResponseCacheEntry Entry
+    )> FreshEntries()
+    {
+        DateTimeOffset now = UtcNow;
+        foreach (var item in _store.Snapshot())
+            if (
+                item.Entry.ExpiresAtUtc > now
+                && (!item.Key.Validated || item.Key.ValidationPolicy is not null)
+            )
+                yield return (item.Key, item.Entry);
+    }
+
+    internal void Restore(ForwardedResponseCacheKey key, ForwardedResponseCacheEntry entry) =>
+        _store.Set(key, entry);
 
     /// <inheritdoc />
     public DnsCacheStatistics GetStatistics() => _store.GetStatistics();

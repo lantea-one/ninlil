@@ -49,8 +49,8 @@ public sealed record RecursiveCacheEntry(
 
     /// <summary>
     ///     This method returns a copy of this entry with every record's TTL reduced by how long
-    ///     the entry has been cached, so no client or downstream cache keeps the data longer than
-    ///     its owner allowed. A TTL never goes below zero.
+    ///     the entry has been cached. Aging starts at the stored TTL after any configured
+    ///     bounds apply and stops at zero.
     /// </summary>
     /// <param name="now">The current time on the cache's clock.</param>
     /// <returns>The aged copy, or this entry itself when no whole second has passed.</returns>

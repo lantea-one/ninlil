@@ -395,6 +395,9 @@ public sealed partial class ForwarderQueryResolverTests
         /// <summary>Counts writes submitted to the shared store.</summary>
         public int Writes { get; private set; }
 
+        /// <summary>Expiry submitted alongside the shared value.</summary>
+        public TimeSpan Lifetime { get; private set; }
+
         /// <summary>The last byte sequence written by a resolver.</summary>
         public byte[] Value { get; private set; }
 
@@ -417,10 +420,43 @@ public sealed partial class ForwarderQueryResolverTests
         public Task SetAsync(ForwardedResponseCacheKey key, byte[] value, TimeSpan lifetime)
         {
             Writes++;
+            Lifetime = lifetime;
             if (Failure is not null)
                 return Task.FromException(Failure);
             Value = value;
             return PendingWrite ?? Task.CompletedTask;
         }
+    }
+
+    /// <summary>The shared value and Valkey expiration both use the writer's lifetime.</summary>
+    [Theory]
+    [InlineData(600, 0, 600)]
+    [InlineData(0, 90, 90)]
+    public async Task SharedCache_WithLifetimeBounds_PreservesExpiryAcrossPeerReads(
+        int minimum,
+        int maximum,
+        int expected
+    )
+    {
+        MemorySharedStore store = new();
+        _cachingForwardingOptions.MinimumCacheTimeToLive = TimeSpan.FromSeconds(minimum);
+        _cachingForwardingOptions.MaximumCacheTimeToLive = TimeSpan.FromSeconds(maximum);
+        DnsMessage request = BuildQuery(1, "example.com");
+        DnsMessage answer = DnsMessageReader.Read(BuildPositiveResponse(IPAddress.Loopback));
+        answer.Questions.AddRange(request.Questions);
+        var key = ForwardedResponseCacheKey.Create(request, request, ["127.0.0.1"], false);
+        await CreateSharedCache(store).StoreAsync(key, answer, false, CancellationToken.None);
+        Assert.Equal(TimeSpan.FromSeconds(expected), store.Lifetime);
+        Assert.Equal(300u, Assert.Single(answer.Answers).TimeToLive);
+        _cachingForwardingOptions.MinimumCacheTimeToLive = TimeSpan.Zero;
+        _cachingForwardingOptions.MaximumCacheTimeToLive = TimeSpan.Zero;
+        _cacheClock.Advance(TimeSpan.FromSeconds(expected - 1));
+        var peer = CreateSharedCache(store);
+        DnsMessage hit = await peer.TryGetSharedAsync(key, request, CancellationToken.None);
+        Assert.Equal(1u, Assert.Single(hit.Answers).TimeToLive);
+        _cacheClock.Advance(TimeSpan.FromSeconds(1));
+        Assert.Null(peer.TryGet(key, request));
+        Assert.Null(await peer.TryGetSharedAsync(key, request, CancellationToken.None));
+        Assert.Equal(1, store.Writes);
     }
 }

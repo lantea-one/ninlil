@@ -897,4 +897,92 @@ public class RecursiveCacheTests
         clock.Advance(TimeSpan.FromDays(7) + TimeSpan.FromSeconds(1));
         Assert.Null(cache.TryGet(name, DnsResourceRecordTypeEnum.A, DnsClassEnum.Internet));
     }
+
+    /// <summary>The same lifetime policy applies to positive answers and SOA-based negative answers.</summary>
+    [Theory]
+    [InlineData(120, 0, 10, 120)]
+    [InlineData(0, 30, 300, 30)]
+    [InlineData(30, 60, 45, 45)]
+    public void Store_WithLifetimeBounds_ClampsPositiveAndNegativeEntries(
+        int minimum,
+        int maximum,
+        uint supplied,
+        uint expected
+    )
+    {
+        ManualTimeProvider clock = new();
+        RecursiveServerOptions options = new()
+        {
+            MinimumCacheTimeToLive = TimeSpan.FromSeconds(minimum),
+            MaximumCacheTimeToLive = TimeSpan.FromSeconds(maximum),
+        };
+        RecursiveCache cache = new(
+            new StaticOptionsMonitor<RecursiveServerOptions>(options),
+            new RecordingEventPublisher(),
+            clock
+        );
+        DnsName name = DnsName.Parse("example.com");
+        DnsName missing = DnsName.Parse("missing.example.com");
+        DnsResourceRecord original = BuildARecord(name, supplied);
+        cache.StorePositive(
+            name,
+            DnsResourceRecordTypeEnum.A,
+            DnsClassEnum.Internet,
+            [original],
+            []
+        );
+        cache.StoreNegative(
+            missing,
+            DnsResourceRecordTypeEnum.A,
+            DnsClassEnum.Internet,
+            DnsResponseCodeEnum.NxDomain,
+            BuildSoaRecord(name, supplied),
+            []
+        );
+        clock.Advance(TimeSpan.FromSeconds(expected - 1));
+        RecursiveCacheEntry Find(DnsName n) =>
+            cache.TryGet(n, DnsResourceRecordTypeEnum.A, DnsClassEnum.Internet);
+        Assert.Equal(1u, Assert.Single(Find(name).Records).TimeToLive);
+        Assert.Equal(supplied, original.TimeToLive);
+        Assert.True(Find(missing).IsNegative);
+        if (maximum == expected)
+            Assert.Equal(1u, Find(missing).Soa.TimeToLive);
+        clock.Advance(TimeSpan.FromSeconds(1));
+        Assert.Null(Find(name));
+        Assert.Null(Find(missing));
+    }
+
+    /// <summary>Zero TTL and signature limits still take priority over a configured floor.</summary>
+    [Fact]
+    public void Store_WithMinimum_PreservesZeroAndSignatureExpiry()
+    {
+        ManualTimeProvider clock = new();
+        RecursiveCache cache = new(
+            new StaticOptionsMonitor<RecursiveServerOptions>(
+                new RecursiveServerOptions { MinimumCacheTimeToLive = TimeSpan.FromHours(2) }
+            ),
+            new RecordingEventPublisher(),
+            clock
+        );
+        DnsName name = DnsName.Parse("example.com");
+        void Store(uint ttl) =>
+            cache.StorePositive(
+                name,
+                DnsResourceRecordTypeEnum.A,
+                DnsClassEnum.Internet,
+                [BuildARecord(name, ttl)],
+                [BuildSignature(name, 120, clock.GetUtcNow().AddSeconds(35))]
+            );
+        RecursiveCacheEntry Find() =>
+            cache.TryGet(name, DnsResourceRecordTypeEnum.A, DnsClassEnum.Internet);
+        Store(0);
+        Assert.Null(Find());
+        Store(5);
+        Assert.Equal(5u, Assert.Single(Find().Records).TimeToLive);
+        clock.Advance(TimeSpan.FromSeconds(5));
+        Assert.Null(Find());
+        Store(600);
+        clock.Advance(TimeSpan.FromSeconds(35));
+        Assert.Null(Find());
+    }
 }

@@ -126,6 +126,17 @@ public class RecursiveServerOptions
     public int MaxCacheEntries { get; set; } = 100000;
 
     /// <summary>
+    ///     Minimum lifetime for new cache entries. Zero keeps the upstream TTL.
+    ///     A positive value can extend short TTLs but never overrides signature limits.
+    /// </summary>
+    public TimeSpan MinimumCacheTimeToLive { get; set; }
+
+    /// <summary>
+    ///     Upper bound on new cache entries. Zero leaves the built-in limits in effect.
+    /// </summary>
+    public TimeSpan MaximumCacheTimeToLive { get; set; }
+
+    /// <summary>
     ///     This property, when not empty, replaces the built-in <see cref="RootHints" /> list:
     ///     what <see cref="Resolution.RootHintsPrimingService" /> seeds and primes against at
     ///     startup, and what <see cref="Resolution.IterativeResolutionEngine" /> falls back to when
