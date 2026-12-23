@@ -21,6 +21,7 @@ public class DnsForwarderRepository(NinlilDnsContext context)
         await Set.AsNoTracking()
             .Where(forwarder => !forwarder.IsDisabled)
             .OrderBy(forwarder => forwarder.SortOrder)
+            .ThenBy(forwarder => forwarder.Name)
             .ToListAsync(stoppingToken);
 
     /// <inheritdoc />

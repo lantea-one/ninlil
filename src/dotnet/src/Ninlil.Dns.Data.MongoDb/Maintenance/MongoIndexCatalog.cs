@@ -244,6 +244,17 @@ public static class MongoIndexCatalog
             stoppingToken
         );
 
+        // Enabled snapshots and the paged list use the same preference order.
+        created += await EnsureCollectionAsync(
+            context.DnsForwarders,
+            new IndexSet<DnsForwarderEntity>().Asc(
+                server => server.SortOrder,
+                server => server.Name
+            ),
+            logger,
+            stoppingToken
+        );
+
         // Filtering, clients and schedules.
         created += await EnsureCollectionAsync(
             context.DnsFilterLists,

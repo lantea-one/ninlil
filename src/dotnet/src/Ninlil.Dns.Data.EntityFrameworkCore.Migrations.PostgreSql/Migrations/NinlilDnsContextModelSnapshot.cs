@@ -1157,6 +1157,12 @@ partial class NinlilDnsContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uuid");
 
+                b.Property<Guid?>("ClientGroupId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("ClientId")
+                    .HasColumnType("uuid");
+
                 b.Property<string>("Comments")
                     .HasMaxLength(4096)
                     .HasColumnType("character varying(4096)");
@@ -1191,7 +1197,10 @@ partial class NinlilDnsContextModelSnapshot : ModelSnapshot
                 b.HasIndex("Name")
                     .IsUnique();
 
-                b.ToTable("NinlilDnsForwarders", (string)null);
+                b.ToTable("NinlilDnsForwarders", null, t =>
+                    {
+                        t.HasCheckConstraint("CK_NinlilDnsForwarders_Scope", "\"ClientId\" IS NULL OR \"ClientGroupId\" IS NULL");
+                    });
             });
 
         modelBuilder.Entity("Ninlil.Dns.Data.Abstractions.Entity.DnsNameOwnerEntity", b =>
