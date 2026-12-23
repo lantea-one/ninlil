@@ -73,7 +73,10 @@ Use the step that matches how you installed Ninlil. Every kind keeps the data di
 4. **A downloaded binary.** Stop Ninlil, replace the executable with the newer one from
    [Download a binary](getting-started/installation/binary.md) and start it from the same folder, so
    it finds the same `data/` folder.
-5. **Windows service.** Verify the executable and run `Stop-Service Ninlil`.
+5. **Windows MSI or WinGet.** Back up `%ProgramData%\Ninlil\data` and the service settings.
+   Install the newer MSI or use its [WinGet manifests](getting-started/installation/windows.md#install-with-winget).
+   Check the service and status endpoint after the installer restarts Ninlil.
+6. **Manual Windows service.** Verify the executable and run `Stop-Service Ninlil`.
    Start the new executable in a separate writable folder to obtain its matching
    `msquic.dll`, then stop it. Copy both files into the installation folder and run
    `Start-Service Ninlil`. Keep the existing data. See the [Windows guide](getting-started/installation/windows.md).

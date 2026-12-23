@@ -13,6 +13,11 @@ outside Forgejo.
 
 ### Added
 
+- **Install Ninlil with WinGet from a release.** Each release includes three manifests
+  for its x64 MSI. The [Windows guide](./README.md#windows) covers MSI and WinGet setup,
+  custom ports and manual installation
+  ([#221](https://git.lantea.one/lantea-one/ninlil/issues/221),
+  [#222](https://git.lantea.one/lantea-one/ninlil/issues/222)).
 - **Install the Windows service with an x64 MSI.** Upgrades and removal keep the data.
   Firewall rules are optional. [Windows installation](./README.md#windows)
   ([#220](https://git.lantea.one/lantea-one/ninlil/issues/220)).
