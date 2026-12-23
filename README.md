@@ -5987,12 +5987,10 @@ you out of every session, yours included; sign in again with a code from the app
   the `NINLIL_IDENTITY_PASSWORD_*` and `NINLIL_IDENTITY_USER_REQUIRE_UNIQUE_EMAIL` rows in
   [`ENVIRONMENT.md`](./ENVIRONMENT.md#identity-authentication--sso) show the values. The bootstrap
   password you set must meet the same rules.
-- **There is no account lockout.** A wrong password never locks an account, so nobody can lock an
-  administrator out by guessing. The `lockout` fields of `/api/identity-settings` are deprecated
-  and have no effect; a later release removes them. The OpenAPI document marks them `deprecated`,
-  and the console's Identity page does not show them. Password guessing is limited by the sign-in
-  limit instead. The sign-in answers `423` only for an account whose stored lockout end date lies in
-  the future. No setting and no API sets that date, so the answer does not occur in normal use.
+- **Wrong passwords never lock an account.** The sign-in limit below bounds repeated attempts.
+  Sign-in returns `423` only when the account has lockout enabled and a stored lockout end date
+  in the future. No setting or API sets that date. ASP.NET Core Identity still reads
+  `Identity:Lockout` and the corresponding environment variables for compatibility.
 - **The sign-in limit counts per client address.** It allows 5 attempts in 5 minutes for the
   password sign-in and the second-factor sign-in together, and returns `429 Too Many Requests` after
   that. An IPv6 client counts by its /64 network, so an attacker cannot rotate through addresses of
@@ -6122,7 +6120,7 @@ you out of every session, yours included; sign in again with a code from the app
 | Setting | Variable and row |
 |---|---|
 | Password rules, unique e-mail | [`NINLIL_IDENTITY_PASSWORD_*`, `NINLIL_IDENTITY_USER_REQUIRE_UNIQUE_EMAIL`](./ENVIRONMENT.md#identity-authentication--sso). Console page: **Settings**, **Identity**. |
-| Lockout (deprecated, no effect) | `NINLIL_IDENTITY_LOCKOUT_*` |
+| Lockout (deprecated, configuration only) | `NINLIL_IDENTITY_LOCKOUT_*` |
 | Sign-in limit | [`NINLIL_DNS_SERVER_ADMIN_LOGIN_RATE_LIMIT_*`](./ENVIRONMENT.md#identity-authentication--sso). Console page: **Settings**, **Admin Login Rate Limit**. |
 | Token lifetimes, issuer, audience, signing key | [`NINLIL_JWT_*`](./ENVIRONMENT.md#identity-authentication--sso) |
 | Bootstrap administrator | [Bootstrap administrator credentials](./ENVIRONMENT.md#bootstrap-administrator-credentials) |
@@ -7170,9 +7168,10 @@ curl -k -s -o /dev/null -w '%{http_code}\n' https://127.0.0.1:18443/api/users -H
   read replica and the engine-specific cluster settings, as the server returns them, so the page
   cannot name a variable the server ignores. While a read replica is configured, the page hides the
   switch form and shows that Ninlil refuses a switch.
-- **The Identity page has no lockout fields.** Ninlil does not lock accounts after wrong passwords;
-  see [Security](#security). The API still returns the lockout values, but they are deprecated,
-  have no effect and go away in a later release.
+- **The Identity page edits password rules and e-mail change confirmation.** The same fields
+  are available at `/api/identity-settings`. Remove `defaultLockoutTimeSpan`,
+  `maxFailedAccessAttempts` and `allowedForNewUsers` from API clients. GET omits them and PATCH
+  ignores them. For sign-in limits, see [Security](#security).
 - **A secret is shown once.** Creating a TSIG key, a cloud credential, a webhook or an API token,
   creating a cluster invite, resetting a password and generating recovery codes open a dialog with
   the secret. Copy it before you close the dialog; Ninlil cannot show it again.
