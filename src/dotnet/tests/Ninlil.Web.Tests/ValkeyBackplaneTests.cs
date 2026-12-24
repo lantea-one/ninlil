@@ -76,6 +76,52 @@ public sealed class ValkeyBackplaneTests(NinlilDnsWebApplicationFactory factory)
         await inbox.AssertNoMoreDeliveriesAsync();
     }
 
+    /// <summary>Peers apply the connected reader's grants to relayed zone messages.</summary>
+    [Fact]
+    public async Task ZoneEvent_FromTheOtherHost_UsesCurrentZoneGrants()
+    {
+        await using TestDeployment deployment = new();
+        await deployment.Valkey.StartAsync();
+        using WebApplicationFactory<Program> writer = deployment.StartHost(factory);
+        using WebApplicationFactory<Program> reader = deployment.StartHost(factory);
+        using HttpClient admin = writer.CreateClient();
+        admin.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            "Bearer",
+            await SignInAsync(
+                admin,
+                NinlilDnsWebApplicationFactory.AdminUserName,
+                NinlilDnsWebApplicationFactory.AdminPassword
+            )
+        );
+        string name = $"hub-scoped-{Guid.NewGuid():N}.test";
+        using HttpResponseMessage create = await admin.PostAsJsonAsync(
+            "/api/zones",
+            new { name, type = "Primary" }
+        );
+        create.EnsureSuccessStatusCode();
+        ZoneDetail allowedZone = await create.Content.ReadFromJsonAsync<ZoneDetail>();
+        DnsZoneChangedEvent allowed = new(DateTimeOffset.UtcNow, allowedZone.Id, name);
+        DnsZoneChangedEvent denied = NewZoneEvent();
+
+        string token = await CreateUserTokenAsync(
+            reader,
+            DnsEventsHub.ZoneEventsPermission,
+            allowedZone.Id
+        );
+        await using HubConnection client = NewConnection(reader, token);
+        using ZoneInbox deniedInbox = new(client, denied.ZoneId);
+        await client.StartAsync().WaitAsync(DeliveryTimeout);
+        await WaitForLocalZoneFeedAsync(reader, client, allowedZone.Id);
+
+        // Verify the peer handles the denied event before delivering the allowed event from
+        // the same queue. A unique marker name distinguishes it from local readiness probes.
+        using ZoneInbox allowedInbox = new(client, allowed.ZoneId, allowed.ZoneName);
+        Publish(writer, denied);
+        Publish(writer, allowed);
+        Assert.Equal(allowed, await allowedInbox.ReadAsync(DeliveryTimeout));
+        await deniedInbox.AssertNoMoreDeliveriesAsync();
+    }
+
     /// <summary>
     ///     The peer forwards a zone event only to clients whose token grants zones:read.
     ///     A permitted marker verifies the other connection receives cross-host traffic.
@@ -295,7 +341,8 @@ public sealed class ValkeyBackplaneTests(NinlilDnsWebApplicationFactory factory)
 
     private static async Task<string> CreateUserTokenAsync(
         WebApplicationFactory<Program> host,
-        string permission
+        string permission,
+        Guid? allowedZoneId = null
     )
     {
         using HttpClient client = host.CreateClient();
@@ -313,7 +360,14 @@ public sealed class ValkeyBackplaneTests(NinlilDnsWebApplicationFactory factory)
         const string password = "Hub-Backplane-Password-1234!";
         using HttpResponseMessage create = await client.PostAsJsonAsync(
             "/api/users",
-            new CreateUserRequest(userName, password, $"{userName}@localhost.local", "Hub Test")
+            new
+            {
+                userName,
+                password,
+                email = $"{userName}@localhost.local",
+                displayName = "Hub Test",
+                allowedZoneIds = allowedZoneId is Guid zoneId ? new[] { zoneId } : null,
+            }
         );
         create.EnsureSuccessStatusCode();
         UserSummary user = await create.Content.ReadFromJsonAsync<UserSummary>();
@@ -354,11 +408,14 @@ public sealed class ValkeyBackplaneTests(NinlilDnsWebApplicationFactory factory)
 
     private static async Task WaitForLocalZoneFeedAsync(
         WebApplicationFactory<Program> host,
-        HubConnection client
+        HubConnection client,
+        Guid? allowedZoneId = null
     )
     {
         DnsZoneChangedEvent marker = NewZoneEvent();
-        using ZoneInbox inbox = new(client, marker.ZoneId);
+        if (allowedZoneId.HasValue)
+            marker = marker with { ZoneId = allowedZoneId.Value };
+        using ZoneInbox inbox = new(client, marker.ZoneId, marker.ZoneName);
         await WaitForMarkerAsync(host, inbox.ReadAsync(DeliveryTimeout), marker);
     }
 
@@ -368,7 +425,7 @@ public sealed class ValkeyBackplaneTests(NinlilDnsWebApplicationFactory factory)
         IDnsServerEvent marker
     )
     {
-        // SignalR may complete its handshake before OnConnectedAsync has added the groups.
+        // The handshake can complete before the hub registers the connection for the feed.
         using CancellationTokenSource deadline = new(DeliveryTimeout);
         while (!received.IsCompleted && !deadline.IsCancellationRequested)
         {
@@ -417,14 +474,17 @@ public sealed class ValkeyBackplaneTests(NinlilDnsWebApplicationFactory factory)
             Channel.CreateUnbounded<DnsZoneChangedEvent>();
         private readonly IDisposable subscription;
 
-        /// <summary>Starts collecting events for the specified zone on a hub connection.</summary>
-        public ZoneInbox(HubConnection connection, Guid zoneId)
+        /// <summary>Collects events for the zone and optional marker name on one connection.</summary>
+        public ZoneInbox(HubConnection connection, Guid zoneId, string zoneName = null)
         {
             subscription = connection.On<DnsZoneChangedEvent>(
                 "DnsZoneChanged",
                 message =>
                 {
-                    if (message.ZoneId == zoneId)
+                    if (
+                        message.ZoneId == zoneId
+                        && (zoneName is null || message.ZoneName == zoneName)
+                    )
                         events.Writer.TryWrite(message);
                 }
             );
@@ -635,6 +695,7 @@ public sealed class ValkeyBackplaneTests(NinlilDnsWebApplicationFactory factory)
                             services.AddSingleton(provider => new DnsEventsHubBroadcaster(
                                 hub,
                                 provider.GetRequiredService<ILogger<DnsEventsHubBroadcaster>>(),
+                                provider.GetRequiredService<ZoneEventRecipients>(),
                                 2
                             ));
 

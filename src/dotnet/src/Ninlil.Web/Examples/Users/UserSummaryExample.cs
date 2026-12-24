@@ -24,6 +24,7 @@ public class UserSummaryExample : IExamplesProvider<UserSummary>
             false,
             true,
             ["dns-operator"],
-            ["backup:read"]
+            ["backup:read"],
+            AllowedZoneIds: [Guid.Parse("1a2b3c4d-5e6f-4708-9182-a3b4c5d6e7f8")]
         );
 }

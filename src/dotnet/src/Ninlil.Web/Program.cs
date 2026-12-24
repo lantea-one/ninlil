@@ -824,6 +824,7 @@ bool useBackplane =
     valkey is { EnableSignalRBackplane: true }
     && !string.IsNullOrWhiteSpace(valkey.ConnectionString)
     && !string.IsNullOrWhiteSpace(valkey.KeyPrefix);
+builder.Services.AddSingleton<ZoneEventRecipients>();
 builder.Services.AddSingleton<DnsEventsHubBroadcaster>();
 builder.Services.AddHostedService(provider =>
     provider.GetRequiredService<DnsEventsHubBroadcaster>()
@@ -1286,6 +1287,7 @@ app.UseStaticFiles();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<UserZoneAccessMiddleware>();
 
 // After authentication, so the user is known, and before the endpoint, so the request scope has
 // not resolved a database context yet. See StorageReadIntentMiddleware.

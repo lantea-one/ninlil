@@ -103,8 +103,11 @@ public class ZonesController(
     private static readonly TimeSpan MinimumAgingInterval = TimeSpan.FromTicks(1);
     private static readonly TimeSpan MaximumAgingInterval = TimeSpan.FromDays(3650);
 
+    private UserZoneAccess Access => HttpContext.Features.Get<UserZoneAccess>();
+
     /// <summary>
-    ///     This action lists zones, one page at a time. Requires <c>zones:read</c>.
+    ///     Lists the zones accessible to the caller, one page at a time. The total counts only
+    ///     those zones. Requires <c>zones:read</c>.
     /// </summary>
     [HttpGet]
     [ReadFromReplica]
@@ -119,12 +122,13 @@ public class ZonesController(
 
         // The page and the total count are both computed by the storage engine (ORDER
         // BY/OFFSET/LIMIT or the MongoDB equivalent), not by loading every zone into memory.
-        IReadOnlyList<ZoneEntity> zones = await zoneRepository.SearchAsync(
-            skip,
-            take,
-            stoppingToken
-        );
-        int totalCount = await zoneRepository.CountAsync(stoppingToken);
+        Guid[] grants = Access.AllowedZoneIds;
+        IReadOnlyList<ZoneEntity> zones = grants is null
+            ? await zoneRepository.SearchAsync(skip, take, stoppingToken)
+            : await zoneRepository.SearchAllowedAsync(grants, skip, take, stoppingToken);
+        int totalCount = grants is null
+            ? await zoneRepository.CountAsync(stoppingToken)
+            : await zoneRepository.CountAllowedAsync(grants, stoppingToken);
 
         return Ok(new PagedResult<ZoneDetail>([.. zones.Select(ToDetail)], skip, take, totalCount));
     }
@@ -298,6 +302,12 @@ public class ZonesController(
         if (!DnsName.TryParse(request?.Name, out DnsName _))
             throw new ValidationException($"'{request?.Name}' is not a valid DNS zone name.");
 
+        if (
+            Access.AllowedZoneIds is not null
+            && ZoneAuthority.From(zone) != ZoneAuthority.From(request)
+        )
+            return Forbid();
+
         ZoneEntity existingByName = await zoneRepository.FindByNameAsync(
             request.Name,
             stoppingToken
@@ -364,11 +374,15 @@ public class ZonesController(
         if (zone is null)
             throw new NotFoundException("Zone", id.ToString());
 
+        ZoneAuthority original = ZoneAuthority.From(zone);
         if (patch.TryGetMergePatchField("name", out JsonElement name))
         {
             string newName = name.GetString();
             if (!DnsName.TryParse(newName, out DnsName _))
                 throw new ValidationException($"'{newName}' is not a valid DNS zone name.");
+
+            if (Access.AllowedZoneIds is not null && newName != zone.Name)
+                return Forbid();
 
             ZoneEntity existingByName = await zoneRepository.FindByNameAsync(
                 newName,
@@ -381,7 +395,12 @@ public class ZonesController(
         }
 
         if (patch.TryGetMergePatchField("type", out JsonElement type))
-            zone.Type = type.GetEnumName<ZoneTypeEnum>("type");
+        {
+            ZoneTypeEnum newType = type.GetEnumName<ZoneTypeEnum>("type");
+            if (Access.AllowedZoneIds is not null && newType != zone.Type)
+                return Forbid();
+            zone.Type = newType;
+        }
 
         if (patch.TryGetMergePatchField("isDnssecSigned", out JsonElement isDnssecSigned))
             zone.IsDnssecSigned = isDnssecSigned.GetBoolean();
@@ -627,6 +646,9 @@ public class ZonesController(
             zone.TransferTransport = transferTransport.GetEnumName<ZoneTransferTransportEnum>(
                 "transferTransport"
             );
+
+        if (Access.AllowedZoneIds is not null && original != ZoneAuthority.From(zone))
+            return Forbid();
 
         await ValidateAnswerPolicySettingsAsync(zone, stoppingToken);
 
@@ -1144,7 +1166,7 @@ public class ZonesController(
             zone.CreatedAtUtc,
             zone.UpdatedAtUtc,
             zone.TransferTransport,
-            zone.MemberOfCatalogZoneId,
+            Access.VisibleReference(zone.MemberOfCatalogZoneId),
             zone.ValidateDnssec,
             zone
                 is {

@@ -4,13 +4,37 @@ using System.Text.Json.Serialization;
 namespace Ninlil.Web.Models;
 
 /// <summary>
+///     The optional zone restriction an administrator can set when creating or updating an account.
+///     The global zone permissions still decide which operations the account can perform.
+/// </summary>
+public abstract record UserZoneScopeRequest
+{
+    /// <summary>
+    ///     Up to 500 distinct existing zone IDs. An empty array grants no zones, null allows all
+    ///     zones, and omission on update preserves the existing restriction.
+    /// </summary>
+    public Guid[] AllowedZoneIds
+    {
+        get;
+        init
+        {
+            field = value;
+            AllowedZoneIdsSpecified = true;
+        }
+    }
+
+    internal bool AllowedZoneIdsSpecified { get; private set; }
+}
+
+/// <summary>
 ///     This class carries the settings for a new user account (<c>POST /api/users</c>).
 /// </summary>
 /// <param name="UserName">The account's sign-in name.</param>
 /// <param name="Password">The account's initial password.</param>
 /// <param name="Email">The account's e-mail address, if any.</param>
 /// <param name="DisplayName">The account's friendly display name, if any.</param>
-public record CreateUserRequest(string UserName, string Password, string Email, string DisplayName);
+public record CreateUserRequest(string UserName, string Password, string Email, string DisplayName)
+    : UserZoneScopeRequest;
 
 /// <summary>
 ///     This class carries the settings an administrator can change on a user account
@@ -19,7 +43,8 @@ public record CreateUserRequest(string UserName, string Password, string Email, 
 /// <param name="DisplayName">The account's new friendly display name.</param>
 /// <param name="Email">The account's new e-mail address.</param>
 /// <param name="IsDisabled">Whether the account should be disabled (rejected at sign-in).</param>
-public record UpdateUserRequest(string DisplayName, string Email, bool IsDisabled);
+public record UpdateUserRequest(string DisplayName, string Email, bool IsDisabled)
+    : UserZoneScopeRequest;
 
 /// <summary>
 ///     This class carries a user account, as returned by the administrative endpoints of
@@ -50,6 +75,10 @@ public record UpdateUserRequest(string DisplayName, string Email, bool IsDisable
 ///     When the account was last created or modified
 ///     (the later of its creation and update times).
 /// </param>
+/// <param name="AllowedZoneIds">
+///     Zone IDs the account can administer within its existing permissions. Null grants all zones.
+///     A restricted account has an empty array here when the caller cannot inspect zone grants.
+/// </param>
 public record UserSummary(
     Guid Id,
     string UserName,
@@ -61,7 +90,8 @@ public record UserSummary(
     IReadOnlyList<string> DirectPermissions,
     Guid? OriginatingNodeId = null,
     string ClusterConflictNote = null,
-    DateTimeOffset? LastModifiedUtc = null
+    DateTimeOffset? LastModifiedUtc = null,
+    Guid[] AllowedZoneIds = null
 );
 
 /// <summary>

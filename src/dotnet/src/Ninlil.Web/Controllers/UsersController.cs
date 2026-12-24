@@ -55,6 +55,7 @@ namespace Ninlil.Web.Controllers;
 ///     Lists user accounts; <see cref="UserManager{TUser}.Users" /> is unavailable because
 ///     <c>NinlilDnsUserStore</c> does not implement <c>IQueryableUserStore</c>.
 /// </param>
+/// <param name="zoneRepository">Validates the zone IDs an administrator assigns to an account.</param>
 /// <param name="emailOptions">
 ///     The current SMTP settings, read on every reset request so the "is SMTP configured" check
 ///     reflects the latest <c>SmtpSettingsController.Patch</c>.
@@ -100,6 +101,7 @@ public class UsersController(
     RoleManager<RoleEntity> roleManager,
     IJwtTokenService jwtTokenService,
     IUserRepository userRepository,
+    IZoneRepository zoneRepository,
     IOptionsMonitor<EmailSenderOptions> emailOptions,
     PasswordResetLinkSender passwordResetLinkSender,
     IDnsServerEventPublisher eventPublisher,
@@ -164,7 +166,8 @@ public class UsersController(
     ///     skipped, so user management never blocks on one node being down. A collision that only
     ///     shows up later (after a network partition) is resolved when the nodes resync, by the
     ///     cluster user sync's last-write-wins handling. Returns 400 when the username, e-mail
-    ///     address or password fails validation. Requires <c>users:write</c>.
+    ///     address, password or zone grants fail validation. Requires <c>users:write</c>.
+    ///     Supplying <c>allowedZoneIds</c> also requires <c>zones:read</c>.
     /// </summary>
     [HttpPost]
     [RequirePermission("users:write")]
@@ -197,6 +200,9 @@ public class UsersController(
             OriginatingNodeId = clusterOptions.CurrentValue.NodeId,
         };
 
+        if (await ApplyZoneScopeAsync(user, request, stoppingToken) is ObjectResult refusal)
+            return refusal;
+
         IdentityResult result = await userManager.CreateAsync(user, request.Password);
         result.ThrowIfFailed();
 
@@ -210,16 +216,24 @@ public class UsersController(
     ///     disabled account cannot sign in or refresh its session, and its access tokens already
     ///     issued are refused from the next request on. Passwords are changed through
     ///     <see cref="ResetPassword" /> or <see cref="ChangeMyPassword" />. Requires
-    ///     <c>users:write</c>.
+    ///     <c>users:write</c>. Supplying <c>allowedZoneIds</c> also requires <c>zones:read</c>.
+    ///     Omitting it preserves the current scope. Null grants all zones and an empty array grants none.
     /// </summary>
     [HttpPut("{id:guid}")]
     [RequirePermission("users:write")]
     [SwaggerRequestExample(typeof(UpdateUserRequest), typeof(UpdateUserRequestExample))]
-    public async Task<IActionResult> Update(Guid id, UpdateUserRequest request)
+    public async Task<IActionResult> Update(
+        Guid id,
+        UpdateUserRequest request,
+        CancellationToken stoppingToken
+    )
     {
         UserEntity user = await userManager.FindByIdAsync(id.ToString());
         if (user is null)
             throw new NotFoundException("User", id.ToString());
+
+        if (await ApplyZoneScopeAsync(user, request, stoppingToken) is ObjectResult refusal)
+            return refusal;
 
         user.DisplayName = request.DisplayName;
         user.Email = request.Email;
@@ -751,6 +765,52 @@ public class UsersController(
         return userId is null ? null : await userManager.FindByIdAsync(userId.Value.ToString());
     }
 
+    private async Task<ObjectResult> ApplyZoneScopeAsync(
+        UserEntity user,
+        UserZoneScopeRequest request,
+        CancellationToken stoppingToken
+    )
+    {
+        if (!request.AllowedZoneIdsSpecified)
+            return null;
+        if (User.GetUnheldPermissions(["zones:read"]).Count > 0)
+            return Problem(
+                statusCode: StatusCodes.Status403Forbidden,
+                title: "Forbidden.",
+                detail: "Changing zone grants requires zones:read."
+            );
+
+        Guid[] ids = request.AllowedZoneIds;
+        if (
+            ids is not null
+            && (
+                ids.Length > 500 || ids.Contains(Guid.Empty) || ids.Distinct().Count() != ids.Length
+            )
+        )
+            throw new ValidationException("Supply up to 500 distinct, nonempty zone IDs.");
+        if (user.Id == User.GetUserId())
+        {
+            bool sameScope = ids is null
+                ? user.AllowedZoneIds is null
+                : user.AllowedZoneIds is not null && ids.ToHashSet().SetEquals(user.AllowedZoneIds);
+            if (!sameScope)
+                throw new ValidationException(
+                    "Another administrator must change your zone grants."
+                );
+            return null;
+        }
+        if (
+            ids is { Length: > 0 }
+            && await zoneRepository.CountAllowedAsync(ids, stoppingToken) != ids.Length
+        )
+            throw new ValidationException(
+                "Every zone ID in allowedZoneIds must identify an existing zone."
+            );
+
+        user.SetAllowedZoneIds(ids);
+        return null;
+    }
+
     /// <summary>
     ///     This method converts a user entity to its administrative API summary, with its role
     ///     memberships and its directly granted permissions (not those that come from roles).
@@ -776,7 +836,14 @@ public class UsersController(
             directPermissions,
             user.OriginatingNodeId,
             user.ClusterConflictNote,
-            user.GetLastModifiedUtc()
+            user.GetLastModifiedUtc(),
+            user.AllowedZoneIds is null
+            || (
+                HttpContext.Features.Get<UserZoneAccess>() is { AllowedZoneIds: null }
+                && User.GetUnheldPermissions(["zones:read"]).Count == 0
+            )
+                ? user.AllowedZoneIds
+                : []
         );
     }
 }

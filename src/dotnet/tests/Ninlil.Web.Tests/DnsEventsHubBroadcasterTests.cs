@@ -96,7 +96,12 @@ public class DnsEventsHubBroadcasterTests
         );
         viewer.Block();
         CapturingLogger<DnsEventsHubBroadcaster> logger = new();
-        DnsEventsHubBroadcaster broadcaster = new(hubContext, logger, capacity);
+        DnsEventsHubBroadcaster broadcaster = new(
+            hubContext,
+            logger,
+            new ZoneEventRecipients(null),
+            capacity
+        );
         await broadcaster.StartAsync(CancellationToken.None);
 
         try
@@ -152,7 +157,8 @@ public class DnsEventsHubBroadcasterTests
         viewer.Block(transportClosesOnCancellation: true);
         using DnsEventsHubBroadcaster broadcaster = new(
             hubContext,
-            NullLogger<DnsEventsHubBroadcaster>.Instance
+            NullLogger<DnsEventsHubBroadcaster>.Instance,
+            new ZoneEventRecipients(null)
         );
         await broadcaster.StartAsync(CancellationToken.None);
 
@@ -180,7 +186,8 @@ public class DnsEventsHubBroadcasterTests
         FakeHubContext hubContext = new();
         DnsEventsHubBroadcaster broadcaster = new(
             hubContext,
-            NullLogger<DnsEventsHubBroadcaster>.Instance
+            NullLogger<DnsEventsHubBroadcaster>.Instance,
+            new ZoneEventRecipients(null)
         );
         await broadcaster.StartAsync(CancellationToken.None);
 
@@ -314,6 +321,7 @@ public class DnsEventsHubBroadcasterTests
 
             // Registration order is delivery order: the broadcaster first, then the query log,
             // then the counter, which therefore sees an event only after both have handled it.
+            services.AddSingleton<ZoneEventRecipients>();
             services.AddSingleton<DnsEventsHubBroadcaster>();
             services.AddSingleton<IDnsServerEventSubscriber<DnsQueryAnsweredEvent>>(provider =>
                 provider.GetRequiredService<DnsEventsHubBroadcaster>()

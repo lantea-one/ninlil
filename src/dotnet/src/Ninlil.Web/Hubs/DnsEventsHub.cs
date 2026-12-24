@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using Ninlil.Dns.Identity.Authorization;
+using Ninlil.Web.Extension;
 
 // Define our namespace.
 namespace Ninlil.Web.Hubs;
@@ -13,12 +14,9 @@ namespace Ninlil.Web.Hubs;
 ///     <see cref="DnsEventsHubBroadcaster" /> sends the events, and this class declares no methods
 ///     for clients to call. <c>Program.cs</c> maps it at <c>/hubs/events</c>.
 ///     <para>
-///         Signing in is not enough to receive an event. Each event type goes only to the
-///         SignalR group of the permission the matching REST data requires (see
-///         <see cref="BroadcastPermissions" />), and <see cref="OnConnectedAsync" /> adds a
-///         connection to a group only when its user holds that permission. Otherwise anyone
-///         signed in would see every client address and name in the live query stream, which the
-///         query log endpoints refuse without <c>querylog:read</c>.
+///         Each event type requires the permission associated with the matching REST resource.
+///         Query and cache events use SignalR groups. Zone events also check the recipient's
+///         current zone grants when the broadcaster sends each event.
 ///     </para>
 ///     <para>
 ///         Group membership is decided once, when the connection opens, from the permission
@@ -36,8 +34,12 @@ namespace Ninlil.Web.Hubs;
 ///     </para>
 /// </summary>
 /// <param name="authorizationService">Checks the connecting user's permissions.</param>
+/// <param name="zoneRecipients">Tracks the connections authorized for the zone feed.</param>
 [Authorize]
-public sealed class DnsEventsHub(IAuthorizationService authorizationService) : Hub
+public sealed class DnsEventsHub(
+    IAuthorizationService authorizationService,
+    ZoneEventRecipients zoneRecipients
+) : Hub
 {
     /// <summary>
     ///     This constant contains the permission the live query stream (<c>DnsQueryReceived</c> and
@@ -61,14 +63,13 @@ public sealed class DnsEventsHub(IAuthorizationService authorizationService) : H
     public const string CacheEventsPermission = "recursivesettings:read";
 
     /// <summary>
-    ///     This property contains every permission an event is broadcast under, each of which has
-    ///     a group of the same name (see <see cref="GroupName" />).
+    ///     This property lists the permissions that each have an independent event queue.
     /// </summary>
     public static IReadOnlyList<string> BroadcastPermissions { get; } =
     [QueryEventsPermission, ZoneEventsPermission, CacheEventsPermission];
 
     /// <summary>
-    ///     This method returns the SignalR group whose members hold the given permission.
+    ///     This method returns the query or cache feed group for the given permission.
     /// </summary>
     /// <param name="permission">The permission, such as <c>querylog:read</c>.</param>
     /// <returns>The group's name.</returns>
@@ -80,6 +81,7 @@ public sealed class DnsEventsHub(IAuthorizationService authorizationService) : H
         // Ask the authorization service rather than reading the claims directly, so the wildcard
         // permission and anything else PermissionAuthorizationHandler honours count here as they do
         // for a REST request.
+        Guid? zoneUserId = null;
         foreach (string permission in BroadcastPermissions)
         {
             AuthorizationResult result = await authorizationService.AuthorizeAsync(
@@ -87,14 +89,32 @@ public sealed class DnsEventsHub(IAuthorizationService authorizationService) : H
                 PermissionPolicyProvider.PolicyPrefix + permission
             );
 
-            if (result.Succeeded)
+            if (!result.Succeeded)
+                continue;
+
+            if (permission == ZoneEventsPermission)
+            {
+                zoneUserId = Context.User.GetUserId();
+            }
+            else
+            {
                 await Groups.AddToGroupAsync(
                     Context.ConnectionId,
                     GroupName(permission),
                     Context.ConnectionAborted
                 );
+            }
         }
 
         await base.OnConnectedAsync();
+        if (zoneUserId is Guid userId)
+            zoneRecipients.Register(Context.ConnectionId, userId);
+    }
+
+    /// <inheritdoc />
+    public override Task OnDisconnectedAsync(Exception exception)
+    {
+        zoneRecipients.Remove(Context.ConnectionId);
+        return base.OnDisconnectedAsync(exception);
     }
 }
