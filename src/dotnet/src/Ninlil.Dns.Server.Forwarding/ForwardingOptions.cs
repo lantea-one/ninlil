@@ -6,7 +6,7 @@ namespace Ninlil.Dns.Server.Forwarding;
 /// <summary>
 ///     This class binds to the <c>DnsServer:Forwarding</c> configuration section and controls
 ///     <see cref="ForwarderQueryResolver" />, <see cref="ForwarderHealthTracker" /> and
-///     <see cref="Caching.ForwardedResponseCache" />. All three read it live, so
+///     <see cref="Caching.ForwardedResponseCache" />. Except for the startup proxy, these settings are live, so
 ///     <c>ForwardingSettingsController</c> changes apply without a restart. The forwarders
 ///     themselves are stored as <c>DnsForwarderEntity</c> rows and forwarder zones, not here.
 /// </summary>
@@ -27,6 +27,12 @@ public class ForwardingOptions
     ///     for its clients.
     /// </summary>
     public bool Enable { get; set; }
+
+    /// <summary>
+    ///     Optional HTTP or SOCKS5 proxy for configured forwarders. Restart the server when
+    ///     changing the proxy so all transports and health checks use the same route.
+    /// </summary>
+    public string ProxyUrl { get; set; }
 
     /// <summary>
     ///     This property controls how <see cref="ForwarderQueryResolver" /> picks among multiple

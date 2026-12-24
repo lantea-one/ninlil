@@ -9,7 +9,7 @@ namespace Ninlil.Dns.Server.Forwarding.Definition;
 /// <summary>
 ///     This class implements <see cref="IUpstreamForwarderDefinitionParser" /> for the forwarder
 ///     definition strings Ninlil accepts, in the common scheme-prefixed style: a bare address or
-///     <c>udp://</c>/<c>tcp://</c> (plain DNS; both mean UDP with TCP fallback),
+///     <c>udp://</c>/<c>tcp://</c> (plain DNS, with explicit TCP required for SOCKS5),
 ///     <c>tls://host[:port]</c> (DNS-over-TLS), <c>https://url</c> (DNS-over-HTTPS),
 ///     <c>quic://host[:port]</c> (DNS-over-QUIC) and <c>sdns://...</c> (a DNSCrypt stamp,
 ///     handed to <see cref="DnsCryptStampParser" />). <see cref="ForwarderEndpointCache" /> and
@@ -18,7 +18,8 @@ namespace Ninlil.Dns.Server.Forwarding.Definition;
 ///         The parser is purely syntactic and never queries DNS. A host name leaves
 ///         <see cref="UpstreamForwarderDefinition.Address" /> <see langword="null" /> and is kept
 ///         in <see cref="UpstreamForwarderDefinition.TlsHostName" />; <see cref="ForwarderEndpointCache" />
-///         resolves it in the background. A <c>https://</c> definition never has an address.
+///         resolves it in the background unless a proxy handles resolution. A <c>https://</c>
+///         definition never has an address.
 ///     </para>
 ///     <para>
 ///         An IPv6 address with a port is written in brackets (RFC 3986 §3.2.2); an unbracketed

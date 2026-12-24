@@ -26,7 +26,7 @@ namespace Ninlil.Dns.Server.Forwarding.Extension;
 public static class ServiceCollectionForwardingExtension
 {
     /// <summary>
-    ///     This method binds <see cref="ForwardingOptions" /> and registers every forwarder client,
+    ///     This method binds <see cref="ForwardingOptions" /> and registers the eligible forwarder clients,
     ///     the definition parser, the host-name endpoint cache and its warm-up, the health tracker, the forwarded-response cache, and
     ///     <see cref="ForwarderQueryResolver" /> as an <see cref="IDnsQueryResolver" />. All are
     ///     registered even when <see cref="ForwardingOptions.Enable" /> is off at startup, so
@@ -58,13 +58,44 @@ public static class ServiceCollectionForwardingExtension
             IUpstreamForwarderDefinitionParser,
             UpstreamForwarderDefinitionParser
         >();
-        instance.AddSingleton<IUpstreamForwarderClient, PlainForwarderClient>();
-        instance.AddSingleton<IUpstreamForwarderClient, TlsForwarderClient>();
-        instance.AddSingleton<IUpstreamForwarderClient, HttpsForwarderClient>();
-        instance.AddSingleton<IUpstreamForwarderClient, QuicForwarderClient>();
-        instance.AddSingleton<IUpstreamForwarderClient, DnsCryptForwarderClient>();
+        ForwardingProxy proxy = new(
+            configuration[$"{ForwardingOptions.SectionName}:{nameof(ForwardingOptions.ProxyUrl)}"]
+        );
+        instance.AddSingleton(proxy);
+        if (proxy.Enabled)
+        {
+            if (proxy.Address.Scheme == "socks5")
+            {
+                instance.AddSingleton<IUpstreamForwarderClient>(_ =>
+                    PlainForwarderClient.CreateProxied(proxy.Address)
+                );
+                instance.AddSingleton<IUpstreamForwarderClient>(_ =>
+                    TlsForwarderClient.CreateProxied(proxy.Address)
+                );
+            }
+            instance.AddSingleton<IUpstreamForwarderClient>(_ =>
+                HttpsForwarderClient.CreateProxied(proxy.Address)
+            );
 
-        instance.AddSingleton<IDnsLookupClient, DnsLookupClient>();
+            // DNS Lookup tests the operator's selected destination directly. Its HTTPS
+            // exchange uses a separate handler pinned to the selected address.
+            instance.AddSingleton<IDnsLookupClient>(provider => new DnsLookupClient([
+                ActivatorUtilities.CreateInstance<PlainForwarderClient>(provider),
+                new TlsForwarderClient(),
+                new QuicForwarderClient(),
+                new DnsCryptForwarderClient(),
+            ]));
+        }
+        else
+        {
+            instance.AddSingleton<IUpstreamForwarderClient, PlainForwarderClient>();
+            instance.AddSingleton<IUpstreamForwarderClient, TlsForwarderClient>();
+            instance.AddSingleton<IUpstreamForwarderClient, HttpsForwarderClient>();
+            instance.AddSingleton<IUpstreamForwarderClient, QuicForwarderClient>();
+            instance.AddSingleton<IUpstreamForwarderClient, DnsCryptForwarderClient>();
+
+            instance.AddSingleton<IDnsLookupClient, DnsLookupClient>();
+        }
 
         instance.AddSingleton<ForwarderHealthTracker>();
         instance.AddSingleton<IHostedService>(provider =>
