@@ -60,6 +60,33 @@
           </div>
         </div>
 
+        <div class="field">
+          <c-form-check
+            *appIfPermission="'weblistensettings:write'; else http3ReadOnly"
+            [switch]="true"
+          >
+            <input
+              cFormCheckInput
+              type="checkbox"
+              role="switch"
+              id="weblisten-http3"
+              formControlName="enableHttp3"
+              aria-describedby="weblisten-http3-hint"
+            />
+            <label cFormCheckLabel for="weblisten-http3">Enable HTTP/3</label>
+          </c-form-check>
+          <ng-template #http3ReadOnly>
+            <div>
+              {{ form.controls.enableHttp3.value ? 'HTTP/3 is configured' : 'HTTP/3 is off' }}
+            </div>
+          </ng-template>
+          <div cFormText id="weblisten-http3-hint">
+            Applies to the shared HTTPS listener after a full restart. HTTP/3 requires QUIC support
+            and TLS 1.3. Allow UDP on the HTTPS port and enable DNS-over-HTTPS separately in
+            Settings > Transports.
+          </div>
+        </div>
+
         <h6 class="section-heading">Certificate</h6>
 
         <div class="field">
