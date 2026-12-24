@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using Microsoft.Extensions.Logging.Abstractions;
 using Ninlil.Dns.Common.Enum;
@@ -37,14 +38,14 @@ public sealed partial class ForwarderQueryResolverTests
     {
         await SeedForwarderAsync("192.0.2.10", sortOrder: 0, name: "Slow");
         await SeedForwarderAsync("192.0.2.11", sortOrder: 1, name: "Fast");
-        TaskCompletionSource cancelled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task slow = Task.CompletedTask;
         RacingClient client = new(
             async (address, request, stoppingToken) =>
             {
                 if (address == "192.0.2.10")
                 {
-                    using var registration = stoppingToken.Register(() => cancelled.TrySetResult());
-                    await Task.Delay(500, stoppingToken);
+                    slow = Task.Delay(TimeSpan.FromSeconds(2), stoppingToken);
+                    await slow;
                 }
                 return DnsMessageReader.Read(BuildPositiveResponse(IPAddress.Parse(address)));
             }
@@ -60,7 +61,7 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(IPAddress.Parse("192.0.2.11"), FirstAnswerAddress(result.Response));
         Assert.Equal("Fast", context.Outcome.Upstream);
         Assert.Equal(42, result.Response.Id);
-        await cancelled.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        Assert.True(slow.IsCanceled);
     }
 
     /// <summary>A fast failure leaves slower candidates eligible, including NXDOMAIN.</summary>
@@ -105,16 +106,17 @@ public sealed partial class ForwarderQueryResolverTests
         await SeedForwarderAsync("192.0.2.11", sortOrder: 1);
         using CancellationTokenSource caller = new();
         int started = 0;
-        int stopped = 0;
+        ConcurrentDictionary<string, Task> requests = new();
         RacingClient client = new(
             async (address, request, stoppingToken) =>
             {
-                using CancellationTokenRegistration registration = stoppingToken.Register(() =>
-                    Interlocked.Increment(ref stopped)
-                );
+                // Observe the delay itself. Its continuation can dispose a separate
+                // cancellation registration before that callback gets a turn.
+                Task pending = Task.Delay(TimeSpan.FromSeconds(2), stoppingToken);
+                requests[address] = pending;
                 if (Interlocked.Increment(ref started) == 2)
                     caller.Cancel();
-                await Task.Delay(Timeout.Infinite, stoppingToken);
+                await pending;
                 return null;
             }
         );
@@ -130,7 +132,9 @@ public sealed partial class ForwarderQueryResolverTests
                 caller.Token
             )
         );
-        Assert.Equal(2, stopped);
+        Assert.Equal(2, requests.Count);
+        Assert.True(requests["192.0.2.10"].IsCanceled);
+        Assert.True(requests["192.0.2.11"].IsCanceled);
     }
 
     /// <summary>After failover, a measured server takes priority over an unmeasured one.</summary>
