@@ -35,10 +35,10 @@ internal static class MongoLogTimestampBackfill
                         "$subtract",
                         new BsonArray
                         {
-                            $"$${field}.Ticks",
+                            $"${field}.Ticks",
                             new BsonDocument(
                                 "$multiply",
-                                new BsonArray { $"$${field}.Offset", TimeSpan.TicksPerMinute }
+                                new BsonArray { $"${field}.Offset", TimeSpan.TicksPerMinute }
                             ),
                         }
                     )
