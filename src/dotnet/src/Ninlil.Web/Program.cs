@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -574,6 +575,16 @@ builder.Services.AddNinlilDnsAuthorization();
 // The admin sign-in limiter, separate from the DNS query rate limiter registered below
 // (AddNinlilDnsServerRateLimiting); see AdminLoginRateLimitOptions for how they differ.
 builder.Services.AddNinlilDnsAdminLoginRateLimiting(builder.Configuration);
+builder.Services.AddRateLimiter(options =>
+    options.AddConcurrencyLimiter(
+        Ninlil.Web.Controllers.DnsLookupController.PolicyName,
+        limit =>
+        {
+            limit.PermitLimit = 8;
+            limit.QueueLimit = 0;
+        }
+    )
+);
 
 // A browser cannot attach an Authorization header to a WebSocket handshake, so the JWT bearer
 // scheme also accepts the token from a SignalR connection's query string, the usual ASP.NET Core
