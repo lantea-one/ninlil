@@ -29,21 +29,27 @@ namespace Ninlil.Dns.Server.Forwarding;
 ///         after <see cref="RefreshInterval" /> tries again.
 ///     </para>
 ///     <para>
-///         Literal addresses, DoH and DNSCrypt definitions are sendable at once and never looked up.
-///         An unparseable definition is logged once and stays unsendable.
+///         Literal addresses, DoH and DNSCrypt definitions need no lookup. When a proxy is
+///         configured, it resolves supported upstream names. No local lookup starts for them.
+///         Invalid or incompatible definitions are logged once and stay unsendable.
 ///     </para>
 /// </summary>
 /// <param name="parser">The definition parser; it never queries DNS.</param>
 /// <param name="hostResolver">The resolver for host names.</param>
 /// <param name="logger">The logger that lookup failures and recoveries are recorded to.</param>
 /// <param name="timeProvider">The clock for the refresh age; the system clock when <see langword="null" />.</param>
+/// <param name="proxy">The startup policy for configured upstreams, shared with the transport clients.</param>
 public sealed class ForwarderEndpointCache(
     IUpstreamForwarderDefinitionParser parser,
     IForwarderHostResolver hostResolver,
     ILogger<ForwarderEndpointCache> logger,
-    TimeProvider timeProvider = null
+    TimeProvider timeProvider = null,
+    ForwardingProxy proxy = null
 )
 {
+    /// <summary>A failed proxied exchange must not fall through to direct recursion.</summary>
+    internal bool UsesProxy => proxy?.Enabled == true;
+
     /// <summary>
     ///     This field is how long a lookup result is used before the next use starts a new one.
     /// </summary>
@@ -75,9 +81,8 @@ public sealed class ForwarderEndpointCache(
     /// </summary>
     /// <param name="definitionString">The forwarder definition string.</param>
     /// <returns>
-    ///     The definition with its address filled in, or <see langword="null" /> when the string
-    ///     does not parse or its host name has no known address yet (a lookup is then running or
-    ///     was just started, and is not awaited).
+    ///     The usable definition, or <see langword="null" /> for invalid syntax, a transport
+    ///     the proxy cannot carry or a pending local host lookup.
     /// </returns>
     public UpstreamForwarderDefinition TryGetSendable(string definitionString)
     {
@@ -91,7 +96,7 @@ public sealed class ForwarderEndpointCache(
         if (entry.Parsed is null)
             return null;
 
-        if (!entry.NeedsLookup)
+        if (UsesProxy || !entry.NeedsLookup)
             return entry.Parsed;
 
         bool startLookup = false;
@@ -146,22 +151,23 @@ public sealed class ForwarderEndpointCache(
         );
 
     /// <summary>
-    ///     This method parses a definition string for the first time and stores the result. The
-    ///     parse failure is logged only by the call that stored the entry, so an unparseable
-    ///     definition produces one Warning, not one per query.
+    ///     Only the call that stores the entry logs a syntax or proxy policy failure.
+    ///     Repeated queries for the same unusable entry stay quiet.
     /// </summary>
     private Entry CreateEntry(string definitionString)
     {
         UpstreamForwarderDefinition parsed = null;
-        string parseError = null;
+        string validationError = null;
 
         try
         {
-            parsed = parser.Parse(definitionString);
+            UpstreamForwarderDefinition definition = parser.Parse(definitionString);
+            proxy?.EnsureSupported(definition);
+            parsed = definition;
         }
         catch (FormatException exception)
         {
-            parseError = exception.Message;
+            validationError = exception.Message;
         }
 
         Entry created = new(parsed);
@@ -169,11 +175,11 @@ public sealed class ForwarderEndpointCache(
         if (!_entries.TryAdd(definitionString, created))
             return _entries[definitionString];
 
-        if (parseError is not null)
+        if (validationError is not null)
             logger.LogWarning(
-                "Skipping an unparseable forwarder definition '{Definition}': {Error}",
+                "Skipping an unusable forwarder definition '{Definition}': {Error}",
                 definitionString,
-                parseError
+                validationError
             );
 
         return created;

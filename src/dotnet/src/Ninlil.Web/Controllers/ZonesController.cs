@@ -17,7 +17,9 @@ using Ninlil.Dns.Server.Authoritative.Resolution;
 using Ninlil.Dns.Server.Authoritative.Scavenging;
 using Ninlil.Dns.Server.Authoritative.ZoneFiles;
 using Ninlil.Dns.Server.Core.Events;
+using Ninlil.Dns.Server.Core.Forwarding;
 using Ninlil.Dns.Server.Dnssec.Algorithms;
+using Ninlil.Dns.Server.Forwarding;
 using Ninlil.Web.Examples.Zones;
 using Ninlil.Web.Extension;
 using Ninlil.Web.Models;
@@ -73,6 +75,8 @@ namespace Ninlil.Web.Controllers;
 /// </param>
 /// <param name="zoneWriteSerializer">Serializes a zone's settings and record writes.</param>
 /// <param name="zoneWriteTransactions">Protects the same changes across database writers.</param>
+/// <param name="definitionParser">Parses forwarder definitions without resolving host names.</param>
+/// <param name="forwardingProxy">Checks whether the configured proxy can carry zone forwarders.</param>
 [ApiController]
 [Route("api/zones")]
 public class ZonesController(
@@ -88,7 +92,9 @@ public class ZonesController(
     DnsScavengingService scavengingService,
     SignedZoneCache signedZoneCache,
     IZoneWriteSerializer zoneWriteSerializer,
-    IZoneWriteTransactionFactory zoneWriteTransactions
+    IZoneWriteTransactionFactory zoneWriteTransactions,
+    IUpstreamForwarderDefinitionParser definitionParser,
+    ForwardingProxy forwardingProxy
 ) : ControllerBase
 {
     /// <summary>
@@ -375,6 +381,7 @@ public class ZonesController(
             throw new NotFoundException("Zone", id.ToString());
 
         ZoneAuthority original = ZoneAuthority.From(zone);
+        bool wasForwarder = UsesForwarderAddresses(zone.Type);
         if (patch.TryGetMergePatchField("name", out JsonElement name))
         {
             string newName = name.GetString();
@@ -461,10 +468,15 @@ public class ZonesController(
             ];
 
         if (patch.TryGetMergePatchField("forwarderAddresses", out JsonElement forwarderAddresses))
+        {
             zone.ForwarderAddresses =
             [
                 .. forwarderAddresses.EnumerateArray().Select(element => element.GetString()),
             ];
+            ValidateForwarderAddresses(zone.Type, zone.ForwarderAddresses);
+        }
+        else if (!wasForwarder)
+            ValidateForwarderAddresses(zone.Type, zone.ForwarderAddresses);
 
         if (patch.TryGetMergePatchField("notifyAddresses", out JsonElement notifyAddresses))
             zone.NotifyAddresses =
@@ -1022,17 +1034,41 @@ public class ZonesController(
             );
     }
 
+    private static bool UsesForwarderAddresses(ZoneTypeEnum type) =>
+        type is ZoneTypeEnum.Forwarder or ZoneTypeEnum.SecondaryForwarder;
+
+    private void ValidateForwarderAddresses(ZoneTypeEnum type, IReadOnlyList<string> addresses)
+    {
+        if (!forwardingProxy.Enabled || !UsesForwarderAddresses(type) || addresses is null)
+            return;
+
+        for (int index = 0; index < addresses.Count; index++)
+        {
+            try
+            {
+                forwardingProxy.EnsureSupported(definitionParser.Parse(addresses[index]));
+            }
+            catch (FormatException exception)
+            {
+                throw new ValidationException(
+                    $"'forwarderAddresses' entry {index + 1} cannot be used with the configured proxy. {exception.Message}"
+                );
+            }
+        }
+    }
+
     /// <summary>
     ///     Copies a write request onto a zone entity. A missing <c>cloudSyncInterval</c> defaults
     ///     to five minutes. An omitted GSS-TSIG, unsigned update policy or aging field keeps its value.
     /// </summary>
-    private static void ApplyWrite(
+    private void ApplyWrite(
         ZoneEntity zone,
         ZoneWriteRequest request,
         List<string> updateTsigKeyNames,
         List<string> transferTsigKeyNames
     )
     {
+        ValidateForwarderAddresses(request.Type, request.ForwarderAddresses);
         zone.Name = request.Name;
         zone.Type = request.Type;
         zone.IsDnssecSigned = request.IsDnssecSigned;

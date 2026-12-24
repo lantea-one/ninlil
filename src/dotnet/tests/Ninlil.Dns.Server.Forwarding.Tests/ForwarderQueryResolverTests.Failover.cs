@@ -18,8 +18,8 @@ namespace Ninlil.Dns.Server.Forwarding.Tests;
 ///     This part of <see cref="ForwarderQueryResolverTests" /> tests how
 ///     <see cref="ForwarderQueryResolver" /> treats an upstream that answers with an error code:
 ///     SERVFAIL, REFUSED and NOTIMP fail over to the next forwarder and count against health,
-///     NXDOMAIN is an answer, and when every forwarder fails the result is NotHandled (so the
-///     recursive resolver tries next) or a stale cached answer. Fake upstreams are real UDP
+///     NXDOMAIN is an answer. When every forwarder fails, the proxy policy decides whether
+///     recursion can try next if no stale answer is available. Fake upstreams are real UDP
 ///     sockets on loopback; the stale-answer case uses a switching client so one forwarder can
 ///     answer well and then fail.
 /// </summary>
@@ -118,21 +118,65 @@ public sealed partial class ForwarderQueryResolverTests
         Assert.Equal(1, second.QueryCount);
     }
 
+    /// <summary>Incompatible stored rows and proxy failures both stop direct iterative retries.</summary>
+    [Theory]
+    [InlineData("udp://resolver.example", 0)]
+    [InlineData("resolver.example", 0)]
+    [InlineData("quic://resolver.example", 0)]
+    [InlineData("tcp://resolver.example", 1)]
+    public async Task TryResolveAsync_ProxiedForwardingFails_ReturnsServerFailure(
+        string endpoint,
+        int sends
+    )
+    {
+        await SeedForwarderAsync(endpoint);
+        FakeForwarderHostResolver hosts = new();
+        RcodeSwitchingForwarderClient client = new(DnsResponseCodeEnum.ServerFailure);
+        ForwarderQueryResolver resolver = CreateResolver(
+            endpointCache: ProxiedEndpoints(hosts),
+            forwarderClients: [client]
+        );
+
+        DnsQueryResolution resolution = await resolver.TryResolveAsync(
+            BuildContext(BuildQuery(42, "example.com."))
+        );
+
+        Assert.True(resolution.IsHandled);
+        Assert.Equal(DnsResponseCodeEnum.ServerFailure, resolution.Response.ResponseCode);
+        Assert.Equal(42, resolution.Response.Id);
+        Assert.Single(resolution.Response.Questions);
+        Assert.Equal(sends, client.CallCount);
+        Assert.Empty(hosts.Calls);
+    }
+
+    private static ForwarderEndpointCache ProxiedEndpoints(FakeForwarderHostResolver hosts) =>
+        new(
+            new UpstreamForwarderDefinitionParser(),
+            hosts,
+            NullLogger<ForwarderEndpointCache>.Instance,
+            proxy: new ForwardingProxy("socks5://proxy.example:1080")
+        );
+
     /// <summary>
     ///     Checks that all-candidate failure can serve a stale cache entry with its stale TTL and
     ///     cache attribution.
     /// </summary>
-    [Fact]
-    public async Task TryResolveAsync_WhenEveryUpstreamFailsAndAStaleAnswerExists_ServesTheStaleAnswer()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TryResolveAsync_WhenEveryUpstreamFailsAndAStaleAnswerExists_ServesTheStaleAnswer(
+        bool proxy
+    )
     {
         RcodeSwitchingForwarderClient client = new(DnsResponseCodeEnum.NoError);
-        await SeedForwarderAsync("127.0.0.1:5301");
+        await SeedForwarderAsync(proxy ? "tcp://resolver.example" : "127.0.0.1:5301");
         _cachingRecursiveOptions.EnableServeStale = true;
         _cachingRecursiveOptions.MaxStaleServeAge = TimeSpan.FromHours(1);
         ForwarderQueryResolver resolver = CreateResolver(
             forwardingOptions: _cachingForwardingOptions,
             recursiveOptions: _cachingRecursiveOptions,
             responseCache: CreateResponseCache(),
+            endpointCache: proxy ? ProxiedEndpoints(new FakeForwarderHostResolver()) : null,
             forwarderClients: [client]
         );
 

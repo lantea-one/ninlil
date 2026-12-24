@@ -41,7 +41,7 @@ namespace Ninlil.Dns.Server.Forwarding;
 ///         <see cref="DnsQueryResolution.NotHandled" />.
 ///     </para>
 ///     <para>
-///         <b>Host names.</b> A forwarder given as a host name is resolved in the background by
+///         <b>Host names.</b> Without a proxy, the host name of a forwarder is resolved by
 ///         <see cref="ForwarderEndpointCache" />. While its address is unknown (the first lookup
 ///         has not finished, or never succeeded) the forwarder is skipped for the query and the
 ///         next one is tried; the query never waits for DNS.
@@ -51,10 +51,9 @@ namespace Ninlil.Dns.Server.Forwarding;
 ///         REFUSED, NOTIMP, FORMERR or any other code except NOERROR and NXDOMAIN, has failed: it
 ///         counts against its health and the next forwarder is tried. NXDOMAIN and NOERROR are
 ///         answers and end the search. When every forwarder has failed, a stale cached answer is
-///         served if the RFC 8767 setting allows it; otherwise the result is
-///         <see cref="DnsQueryResolution.NotHandled" />, so the dispatcher falls through to
-///         <see cref="RecursiveQueryResolver" />, which is permitted for this client by the same
-///         rule.
+///         served if the RFC 8767 setting allows it. Otherwise a proxied set returns SERVFAIL
+///         to keep the question off direct connections. Without a proxy the dispatcher can try
+///         <see cref="RecursiveQueryResolver" />.
 ///     </para>
 ///     <para>
 ///         <b>The outbound query.</b> Every hop gets a query built for it (see
@@ -102,8 +101,7 @@ namespace Ninlil.Dns.Server.Forwarding;
 ///         because it remembers whether an answer was Secure. The pipeline filters
 ///         whatever the dispatcher returns, so a cache hit is filtered per client like a fresh
 ///         answer. When every forwarder fails, an expired answer is served stale if the
-///         server-wide RFC 8767 serve-stale setting allows it, before falling through to
-///         recursion.
+///         server-wide RFC 8767 serve-stale setting allows it.
 ///     </para>
 ///     <para>
 ///         <b>Identical queries in flight.</b> While the response cache is on, the first query
@@ -249,7 +247,7 @@ public sealed class ForwarderQueryResolver(
         {
             // Builds the list only for its debug lines, which name each skipped forwarder.
             BuildCandidates(definitionStrings);
-            return DnsQueryResolution.NotHandled;
+            return ForwardingFailed(context.Request);
         }
 
         // The global switch is the master: a zone's own switch can only turn validation off.
@@ -447,7 +445,7 @@ public sealed class ForwarderQueryResolver(
 
             if (definition is null)
                 logger.LogDebug(
-                    "Skipping forwarder '{Definition}' for this query: it has no usable address yet.",
+                    "Skipping forwarder '{Definition}' for this query: no usable endpoint.",
                     definitionString
                 );
             else
@@ -461,8 +459,7 @@ public sealed class ForwarderQueryResolver(
     ///     This method sends the query upstream: it orders the forwarders, builds the outbound
     ///     request and accepts one usable reply under the chosen strategy. It runs
     ///     for a cache miss only, so a cache hit does none of this work. When every forwarder has
-    ///     failed it serves a stale cached answer if allowed, and otherwise returns
-    ///     <see cref="DnsQueryResolution.NotHandled" />.
+    ///     failed it serves a stale cached answer if allowed, then applies the proxy failure policy.
     /// </summary>
     /// <param name="context">The query.</param>
     /// <param name="set">The forwarder set chosen for the query.</param>
@@ -488,7 +485,7 @@ public sealed class ForwarderQueryResolver(
         List<UpstreamForwarderDefinition> candidates = BuildCandidates(definitionStrings);
 
         if (candidates.Count == 0)
-            return DnsQueryResolution.NotHandled;
+            return ForwardingFailed(context.Request);
 
         ForwarderFailoverStrategyEnum strategy = forwardingOptions.CurrentValue.FailoverStrategy;
         IReadOnlyList<UpstreamForwarderDefinition> ordered = strategy switch
@@ -598,7 +595,7 @@ public sealed class ForwarderQueryResolver(
         }
 
         // Every forwarder failed. RFC 8767: an expired answer inside the serve-stale window is
-        // better than none. Without one, the dispatcher falls through to recursion.
+        // better than none.
         if (
             cacheKey is { } staleKey
             && responseCache.TryGetStale(staleKey, context.Request) is { } stale
@@ -611,10 +608,26 @@ public sealed class ForwarderQueryResolver(
             return CachedAnswer(context, stale);
         }
 
-        // Only clients permitted recursion reach this point, so the recursive resolver, next in
-        // the dispatcher, takes the query.
-        return DnsQueryResolution.NotHandled;
+        return ForwardingFailed(context.Request);
     }
+
+    // The next resolver performs direct iteration. Once a nonempty set is selected,
+    // a proxy outage or incompatible stored definition must not send the question there.
+    private DnsQueryResolution ForwardingFailed(DnsMessage request) =>
+        endpoints.UsesProxy
+            ? DnsQueryResolution.Handled(
+                ForwardedResponseShaper.Shape(
+                    new DnsMessage
+                    {
+                        Opcode = request.Opcode,
+                        ResponseCode = DnsResponseCodeEnum.ServerFailure,
+                    },
+                    request,
+                    isSecure: false,
+                    newTtl: null
+                )
+            )
+            : DnsQueryResolution.NotHandled;
 
     /// <summary>
     ///     A candidate response and its transport time. Validation time does not belong

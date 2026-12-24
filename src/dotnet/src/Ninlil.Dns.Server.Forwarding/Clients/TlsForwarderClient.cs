@@ -1,4 +1,3 @@
-using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
 using Ninlil.Dns.Common.Enum;
@@ -23,6 +22,7 @@ namespace Ninlil.Dns.Server.Forwarding.Clients;
 /// </summary>
 public sealed class TlsForwarderClient : IUpstreamForwarderClient
 {
+    private readonly Uri proxy;
     private readonly Func<ushort> newMessageId;
 
     /// <summary>
@@ -30,7 +30,13 @@ public sealed class TlsForwarderClient : IUpstreamForwarderClient
     ///     random source.
     /// </summary>
     public TlsForwarderClient()
-        : this(null) { }
+        : this((Func<ushort>)null) { }
+
+    private TlsForwarderClient(Uri proxy)
+        : this() => this.proxy = proxy;
+
+    /// <summary>Creates a TLS forwarder that establishes its stream through SOCKS5.</summary>
+    internal static TlsForwarderClient CreateProxied(Uri proxy) => new(proxy);
 
     /// <summary>
     ///     This constructor lets tests fix the message ID.
@@ -54,13 +60,14 @@ public sealed class TlsForwarderClient : IUpstreamForwarderClient
         CancellationToken stoppingToken = default
     )
     {
-        IPEndPoint endpoint = new(definition.Address, definition.Port);
         string targetHost = definition.TlsHostName ?? definition.Address.ToString();
 
-        using TcpClient tcpClient = new(endpoint.AddressFamily) { NoDelay = true };
-        await tcpClient.ConnectAsync(endpoint.Address, endpoint.Port, stoppingToken);
-
-        await using SslStream sslStream = new(tcpClient.GetStream(), leaveInnerStreamOpen: false);
+        using NetworkStream stream = await ForwarderTcpConnection.OpenAsync(
+            definition,
+            proxy,
+            stoppingToken
+        );
+        await using SslStream sslStream = new(stream, leaveInnerStreamOpen: true);
 
         await sslStream.AuthenticateAsClientAsync(
             new SslClientAuthenticationOptions { TargetHost = targetHost },

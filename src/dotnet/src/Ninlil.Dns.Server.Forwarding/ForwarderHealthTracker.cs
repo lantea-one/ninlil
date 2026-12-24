@@ -331,10 +331,8 @@ public sealed class ForwarderHealthTracker(
     /// <summary>
     ///     This method sends a root NS query to one forwarder and records the outcome through
     ///     <see cref="RecordResult" />. Any response counts as success, whatever its response code.
-    ///     A forwarder whose protocol has no registered client is skipped, since that is a
-    ///     configuration gap, not a reachability problem. So is one
-    ///     <see cref="ForwarderEndpointCache.TryGetSendable" /> has no address for yet (a host
-    ///     name still being looked up): that says nothing about the forwarder's health.
+    ///     A missing client, incompatible proxy policy or pending name lookup says nothing
+    ///     about upstream health, so the probe skips those entries.
     /// </summary>
     private async Task ProbeOneAsync(string definitionString, CancellationToken stoppingToken)
     {

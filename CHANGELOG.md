@@ -13,6 +13,11 @@ outside Forgejo.
 
 ### Added
 
+- Configured DNS forwarders can use an HTTP proxy for DNS over HTTPS or a SOCKS5
+  proxy for HTTPS, TLS and explicit TCP. A failed proxied query cannot fall back to
+  direct recursion. [Configure a forwarding proxy](./README.md#forwarding-and-recursion)
+  ([#249](https://git.lantea.one/lantea-one/ninlil/issues/249)).
+
 **[Sign in with LDAP](./README.md#sign-in-with-ldap).**
 Administrators can map direct directory groups to Ninlil roles. Users select LDAP over HTTPS
 and complete their usual two-factor check. Local sign-in remains the default.

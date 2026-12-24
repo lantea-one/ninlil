@@ -13,7 +13,7 @@ namespace Ninlil.Dns.Server.Forwarding.Clients;
 ///     This class forwards a query over plain DNS (RFC 1035): one UDP datagram out, one back,
 ///     and a single TCP retry when the UDP answer is truncated (RFC 1035 §4.2.1 defines the TC
 ///     bit; RFC 1123 §6.1.3.2 and RFC 7766 §5 send the requester to TCP), as a stub resolver
-///     does.
+///     does. Through SOCKS5 only explicit TCP endpoints are eligible and the first attempt uses TCP.
 ///     <para>
 ///         Every attempt (the UDP datagram and the TCP retry alike) sends a copy of the query with
 ///         a new random message ID, so the ID on the wire is unpredictable to an off-path forger
@@ -26,6 +26,8 @@ namespace Ninlil.Dns.Server.Forwarding.Clients;
 /// </summary>
 public sealed class PlainForwarderClient : IUpstreamForwarderClient
 {
+    private readonly Uri proxy;
+
     private readonly IOutboundUdpSocketPool socketPool;
     private readonly ILogger<PlainForwarderClient> logger;
     private readonly Func<ushort> newMessageId;
@@ -48,6 +50,12 @@ public sealed class PlainForwarderClient : IUpstreamForwarderClient
         ILogger<PlainForwarderClient> logger = null
     )
         : this(socketPool, logger, null) { }
+
+    private PlainForwarderClient(Uri proxy)
+        : this(null, null, null) => this.proxy = proxy;
+
+    /// <summary>Creates the TCP-only client for a configured SOCKS5 proxy.</summary>
+    internal static PlainForwarderClient CreateProxied(Uri proxy) => new(proxy);
 
     /// <summary>
     ///     This constructor lets tests fix the message IDs.
@@ -85,6 +93,20 @@ public sealed class PlainForwarderClient : IUpstreamForwarderClient
         CancellationToken stoppingToken = default
     )
     {
+        if (proxy is not null)
+        {
+            if (
+                !definition.OriginalDefinitionString.StartsWith(
+                    "tcp://",
+                    StringComparison.OrdinalIgnoreCase
+                )
+            )
+                throw new InvalidOperationException(
+                    "SOCKS5 forwarding requires an explicit TCP endpoint."
+                );
+            return await QueryTcpAsync(definition, query, stoppingToken, proxy);
+        }
+
         IPEndPoint endpoint = new(definition.Address, definition.Port);
 
         DnsMessage udpQuery = ForwarderQueryMessage.WithId(query, newMessageId());
@@ -94,7 +116,7 @@ public sealed class PlainForwarderClient : IUpstreamForwarderClient
         {
             // The retry is a new transaction, so it gets its own ID.
             DnsMessage tcpQuery = ForwarderQueryMessage.WithId(query, newMessageId());
-            response = await ForwardTcpAsync(tcpQuery, endpoint, stoppingToken);
+            response = await ForwardTcpAsync(tcpQuery, definition, stoppingToken);
         }
 
         response.Id = query.Id;
@@ -248,19 +270,16 @@ public sealed class PlainForwarderClient : IUpstreamForwarderClient
         }
     }
 
-    /// <summary>Sends a lookup directly over TCP with a fresh wire ID and restores the caller's ID.</summary>
+    /// <summary>Sends one query over TCP with a fresh wire ID and restores the caller's ID.</summary>
     internal static async Task<DnsMessage> QueryTcpAsync(
         UpstreamForwarderDefinition definition,
         DnsMessage query,
-        CancellationToken stoppingToken
+        CancellationToken stoppingToken,
+        Uri proxy = null
     )
     {
         DnsMessage sent = ForwarderQueryMessage.WithId(query, ForwarderQueryMessage.NewRandomId());
-        DnsMessage reply = await ForwardTcpAsync(
-            sent,
-            new IPEndPoint(definition.Address, definition.Port),
-            stoppingToken
-        );
+        DnsMessage reply = await ForwardTcpAsync(sent, definition, stoppingToken, proxy);
         reply.Id = query.Id;
         return reply;
     }
@@ -277,17 +296,20 @@ public sealed class PlainForwarderClient : IUpstreamForwarderClient
     /// </exception>
     private static async Task<DnsMessage> ForwardTcpAsync(
         DnsMessage query,
-        IPEndPoint endpoint,
-        CancellationToken stoppingToken
+        UpstreamForwarderDefinition definition,
+        CancellationToken stoppingToken,
+        Uri proxy = null
     )
     {
         byte[] queryBytes = DnsMessageWriter.Write(query);
-        using TcpClient tcpClient = new(endpoint.AddressFamily) { NoDelay = true };
-
-        await tcpClient.ConnectAsync(endpoint.Address, endpoint.Port, stoppingToken);
+        using NetworkStream stream = await ForwarderTcpConnection.OpenAsync(
+            definition,
+            proxy,
+            stoppingToken
+        );
 
         byte[] responseBuffer = await ForwarderTcpFrame.ExchangeAsync(
-            tcpClient.GetStream(),
+            stream,
             queryBytes,
             stoppingToken
         );

@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Common.Wire;
@@ -19,7 +20,7 @@ namespace Ninlil.Dns.Server.Forwarding.Clients;
 ///         the query the caller passed in.
 ///     </para>
 /// </summary>
-public sealed class HttpsForwarderClient : IUpstreamForwarderClient
+public sealed class HttpsForwarderClient : IUpstreamForwarderClient, IDisposable
 {
     /// <summary>
     ///     This constant contains RFC 8484 §6's required media type for a wire-format DNS
@@ -52,6 +53,42 @@ public sealed class HttpsForwarderClient : IUpstreamForwarderClient
     internal HttpsForwarderClient(HttpMessageHandler handler)
     {
         httpClient = new HttpClient(handler, disposeHandler: false);
+    }
+
+    private HttpsForwarderClient(Uri proxy)
+    {
+        httpClient = new HttpClient(
+            new HttpClientHandler
+            {
+                Proxy = new ForwarderProxy(proxy),
+                UseProxy = true,
+                UseCookies = false,
+                AllowAutoRedirect = false,
+            }
+        );
+    }
+
+    /// <summary>Creates a pooled HTTPS forwarder for a configured HTTP or SOCKS5 proxy.</summary>
+    internal static HttpsForwarderClient CreateProxied(Uri proxy) => new(proxy);
+
+    /// <summary>Releases connections owned by this instance.</summary>
+    public void Dispose()
+    {
+        if (!ReferenceEquals(httpClient, SharedHttpClient))
+            httpClient.Dispose();
+    }
+
+    /// <summary>Routes every forwarded HTTPS request through the configured proxy, including loopback targets.</summary>
+    private sealed class ForwarderProxy(Uri address) : IWebProxy
+    {
+        /// <inheritdoc />
+        public ICredentials Credentials { get; set; }
+
+        /// <inheritdoc />
+        public Uri GetProxy(Uri destination) => address;
+
+        /// <inheritdoc />
+        public bool IsBypassed(Uri host) => false;
     }
 
     /// <inheritdoc />

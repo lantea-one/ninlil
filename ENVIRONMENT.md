@@ -60,10 +60,10 @@ mapping, not from hand arithmetic.
 
 <!-- EnvironmentVariableDocumentationTests matches the "Total:" sentence with a regular expression
 (TotalsPattern). Keep its wording and change only the numbers. -->
-Total: **372 individual settings** across 67 bound configuration classes, plus **4 standalone**
+Total: **373 individual settings** across 67 bound configuration classes, plus **4 standalone**
 variables read directly by configuration key (the two bootstrap administrator credentials,
 `NINLIL_DATA_DIRECTORY` and `NINLIL_ALLOWED_HOSTS`), plus **7 framework-level** variables that redirect onto .NET's unprefixed
-equivalents, giving **383 environment variables in total**. The `NINLIL_DOTNET_*` runtime settings
+equivalents, giving **384 environment variables in total**. The `NINLIL_DOTNET_*` runtime settings
 in the [.NET runtime settings](#net-runtime-settings) section are recognized names, not part of that
 total.
 
@@ -514,6 +514,7 @@ General upstream forwarding with health-checked failover — independent of the 
 | Variable | Controls | Default |
 |---|---|---|
 | `NINLIL_DNS_SERVER_FORWARDING_ENABLE` | Whether configured upstream forwarders are consulted (between the authoritative and recursive resolvers in dispatch order). Only for queries with RD set from clients allowed recursion (`NINLIL_DNS_SERVER_RECURSIVE_ENABLE_RECURSION` or an access rule granting recursion access). | `false` |
+| `NINLIL_DNS_SERVER_FORWARDING_PROXY_URL` | Proxy for configured forwarders and their health checks. Use `http://host:port` for DoH or `socks5://host:port` for DoH, DoT and explicit TCP. Credentials are unsupported. Restart after changing this setting. | *(empty)* |
 | `NINLIL_DNS_SERVER_FORWARDING_FAILOVER_STRATEGY` | Choose `TryInOrder`, `HealthCheckedRoundRobin`, `FastestResponse` or `Parallel`. Parallel sends the question to every available upstream in the set. | `HealthCheckedRoundRobin` |
 | `NINLIL_DNS_SERVER_FORWARDING_HEALTH_CHECK_INTERVAL` | How often each forwarder's health is probed. | `00:00:30` |
 | `NINLIL_DNS_SERVER_FORWARDING_PER_FORWARDER_TIMEOUT` | Per-query timeout against a single forwarder before failing over. | `00:00:03` |
