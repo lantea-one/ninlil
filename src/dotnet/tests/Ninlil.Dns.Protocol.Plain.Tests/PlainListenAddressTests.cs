@@ -17,8 +17,7 @@ namespace Ninlil.Dns.Protocol.Plain.Tests;
 ///     This class runs <see cref="UdpDnsListener" /> and <see cref="TcpDnsListener" /> on real
 ///     sockets with different <see cref="PlainProtocolOptions.ListenAddresses" />, sends queries
 ///     to local addresses and checks which get answered. A fake resolver answers every query.
-///     Each test starts its listeners on an OS-assigned port, since the addresses differ per
-///     test.
+///     The fixture uses one dynamic port across all requested UDP and TCP addresses.
 /// </summary>
 public sealed class PlainListenAddressTests
 {
@@ -159,7 +158,7 @@ public sealed class PlainListenAddressTests
         Assert.NotNull(await QueryTcpAsync(IPAddress.Loopback, listeners.Port));
 
         Assert.Null(await QueryUdpAsync(other, listeners.Port, expectAnswer: false));
-        Assert.Null(await QueryTcpAsync(other, listeners.Port));
+        Assert.Null(await QueryTcpAsync(other, listeners.Port, expectAnswer: false));
     }
 
     /// <summary>
@@ -182,6 +181,28 @@ public sealed class PlainListenAddressTests
         Assert.NotNull(await QueryUdpAsync(other, listeners.Port));
         Assert.NotNull(await QueryTcpAsync(IPAddress.Loopback, listeners.Port));
         Assert.NotNull(await QueryTcpAsync(other, listeners.Port));
+    }
+
+    /// <summary>
+    ///     A TCP listener can report success on the second address while the first is occupied.
+    ///     The fixture must discard that candidate before sending any queries.
+    /// </summary>
+    [Fact]
+    public async Task TryStartCandidateAsync_OneTcpAddressIsOccupied_RejectsPartialBinding()
+    {
+        IPAddress other = LocalAddresses.OtherLoopback();
+        if (other is null)
+            return;
+
+        using TcpListener occupant = new(IPAddress.Loopback, 0);
+        occupant.Start();
+        int port = ((IPEndPoint)occupant.LocalEndpoint).Port;
+        await using RunningListeners candidate = await RunningListeners.TryStartCandidateAsync(
+            $"127.0.0.1, {other}",
+            port,
+            expectBound: true
+        );
+        Assert.Null(candidate);
     }
 
     /// <summary>
@@ -292,10 +313,14 @@ public sealed class PlainListenAddressTests
     }
 
     /// <summary>
-    ///     This method sends one length-prefixed query over TCP, returning <see langword="null" />
-    ///     when the connection is refused.
+    ///     A connection failure returns <see langword="null" /> only for the negative check.
+    ///     Positive checks preserve the socket error and endpoint for diagnosis.
     /// </summary>
-    private static async Task<DnsMessage> QueryTcpAsync(IPAddress address, int port)
+    private static async Task<DnsMessage> QueryTcpAsync(
+        IPAddress address,
+        int port,
+        bool expectAnswer = true
+    )
     {
         using TcpClient client = new(address.AddressFamily);
 
@@ -303,7 +328,7 @@ public sealed class PlainListenAddressTests
         {
             await client.ConnectAsync(address, port);
         }
-        catch (SocketException)
+        catch (SocketException) when (!expectAnswer)
         {
             return null;
         }
@@ -376,8 +401,8 @@ public sealed class PlainListenAddressTests
         ///     This method starts both listeners with the given listen addresses. Several sockets
         ///     (one per listen address, UDP and TCP) must share one port number, which a listener
         ///     asked for port 0 cannot give, because each socket would get its own. So with no
-        ///     <paramref name="port" /> it reserves a free number first and, when the listeners
-        ///     lose it to another process between the pick and the bind, starts again on another.
+        ///     <paramref name="port" /> it tries a shared number and retries a port
+        ///     conflict on another number before any queries run.
         ///     It does not retry when the test brings its own port (the test is about that port
         ///     being taken) or when <paramref name="expectBound" /> is <see langword="false" />
         ///     (the test expects nothing to bind).
@@ -391,16 +416,31 @@ public sealed class PlainListenAddressTests
             if (port is not null)
                 return await StartOnPortAsync(listenAddresses, port.Value);
 
-            return await LocalAddresses.StartOnFreePortAsync(async freePort =>
+            return await LocalAddresses.StartOnFreePortAsync(candidate =>
+                TryStartCandidateAsync(listenAddresses, candidate, expectBound)
+            );
+        }
+
+        /// <summary>Returns null after disposing a candidate that needs a different shared port.</summary>
+        public static async Task<RunningListeners> TryStartCandidateAsync(
+            string listenAddresses,
+            int port,
+            bool expectBound
+        )
+        {
+            RunningListeners running = await StartOnPortAsync(listenAddresses, port);
+            // IsListening means at least one socket bound. A conflict on another address
+            // still leaves that transport unable to answer all of the test's queries.
+            if (
+                expectBound
+                && (running.UdpLogger.HasPortConflict || running.TcpLogger.HasPortConflict)
+            )
             {
-                RunningListeners running = await StartOnPortAsync(listenAddresses, freePort);
-
-                if (!expectBound || (running.Udp.IsListening && running.Tcp.IsListening))
-                    return running;
-
                 await running.DisposeAsync();
                 return null;
-            });
+            }
+
+            return running;
         }
 
         private static async Task<RunningListeners> StartOnPortAsync(

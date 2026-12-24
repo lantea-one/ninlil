@@ -1,3 +1,4 @@
+using System.Net.Sockets;
 using Microsoft.Extensions.Logging;
 
 // Define our namespace.
@@ -10,6 +11,12 @@ namespace Ninlil.Dns.Protocol.Plain.Tests.Fakes;
 public sealed class CapturingLogger<T> : ILogger<T>
 {
     private readonly List<(LogLevel Level, string Message)> _entries = [];
+
+    /// <summary>
+    ///     A port conflict on any address invalidates that shared port for the fixture.
+    ///     Windows can report an exclusive bind or an excluded port as access denied.
+    /// </summary>
+    public bool HasPortConflict { get; private set; }
 
     /// <summary>Every entry logged so far, in order.</summary>
     public IReadOnlyList<(LogLevel Level, string Message)> Entries
@@ -42,6 +49,20 @@ public sealed class CapturingLogger<T> : ILogger<T>
     )
     {
         lock (_entries)
+        {
+            if (
+                exception is SocketException socket
+                && (
+                    socket.SocketErrorCode == SocketError.AddressAlreadyInUse
+                    || (
+                        OperatingSystem.IsWindows()
+                        && socket.SocketErrorCode == SocketError.AccessDenied
+                    )
+                )
+            )
+                HasPortConflict = true;
+
             _entries.Add((logLevel, formatter(state, exception)));
+        }
     }
 }
