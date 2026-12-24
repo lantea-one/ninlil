@@ -64,6 +64,8 @@ public static class ServiceCollectionForwardingExtension
         instance.AddSingleton<IUpstreamForwarderClient, QuicForwarderClient>();
         instance.AddSingleton<IUpstreamForwarderClient, DnsCryptForwarderClient>();
 
+        instance.AddSingleton<IDnsLookupClient, DnsLookupClient>();
+
         instance.AddSingleton<ForwarderHealthTracker>();
         instance.AddSingleton<IHostedService>(provider =>
             provider.GetRequiredService<ForwarderHealthTracker>()

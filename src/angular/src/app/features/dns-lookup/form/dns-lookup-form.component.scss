@@ -1,0 +1,73 @@
+.lookup-page {
+  margin: var(--ninlil-space-5);
+  overflow-wrap: anywhere;
+}
+
+.input-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--ninlil-space-3);
+}
+
+.lookup-status:not(:empty) {
+  margin-block: var(--ninlil-space-3);
+}
+
+.reply-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: var(--ninlil-space-3);
+  margin: 0;
+}
+
+dd {
+  margin: 0;
+}
+
+.reply-flags {
+  display: flex;
+  gap: var(--ninlil-space-2);
+}
+
+.record-section {
+  margin-block-start: var(--ninlil-space-4);
+}
+
+.record-section h2 {
+  font-size: var(--ninlil-font-size-lg);
+}
+
+@media (max-width: 36rem) {
+  .input-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  thead {
+    position: absolute;
+    clip-path: inset(50%);
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+  }
+
+  table {
+    table-layout: fixed;
+  }
+
+  tbody tr {
+    display: grid;
+    border-bottom: 1px solid var(--cui-border-color);
+  }
+
+  td {
+    display: grid;
+    grid-template-columns: 5rem minmax(0, 1fr);
+    gap: var(--ninlil-space-2);
+    border: 0;
+  }
+
+  td::before {
+    content: attr(data-label);
+    font-weight: 600;
+  }
+}

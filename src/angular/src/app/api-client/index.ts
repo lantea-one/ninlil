@@ -157,6 +157,10 @@ export { DnsFilterListActionEnum } from './models/dns-filter-list-action-enum';
 export { DnsFilterListKindEnum } from './models/dns-filter-list-kind-enum';
 export { DnsFilterListPrecedenceEnum } from './models/dns-filter-list-precedence-enum';
 export { DnsFilterListSourceEnum } from './models/dns-filter-list-source-enum';
+export type { DnsLookupRecord } from './models/dns-lookup-record';
+export type { DnsLookupRequest } from './models/dns-lookup-request';
+export type { DnsLookupResult } from './models/dns-lookup-result';
+export { DnsLookupTransport } from './models/dns-lookup-transport';
 export type { DnsOverHttpsSettingsDetail } from './models/dns-over-https-settings-detail';
 export type { DnsOverQuicSettingsDetail } from './models/dns-over-quic-settings-detail';
 export type { DnsOverTlsProxyProtocolSettingsDetail } from './models/dns-over-tls-proxy-protocol-settings-detail';
@@ -371,6 +375,7 @@ export { DnsAccessControlRulesService } from './services/dns-access-control-rule
 export { DnsCacheService } from './services/dns-cache.service';
 export { DnsClientStaticAddressMappingsService } from './services/dns-client-static-address-mappings.service';
 export { DnsCookieSettingsService } from './services/dns-cookie-settings.service';
+export { DnsLookupService } from './services/dns-lookup.service';
 export { DnsPipelineSettingsService } from './services/dns-pipeline-settings.service';
 export { DnsRewritesService } from './services/dns-rewrites.service';
 export { DnssecKeyRolloverSettingsService } from './services/dnssec-key-rollover-settings.service';
@@ -764,6 +769,8 @@ export type { ApiDnsCookieSettingsGet$Params as ApiDnsCookieSettingsGet$Params }
 export { apiDnsCookieSettingsGet as apiDnsCookieSettingsGet } from './fn/dns-cookie-settings/api-dns-cookie-settings-get';
 export type { ApiDnsCookieSettingsPatch$Params as ApiDnsCookieSettingsPatch$Params } from './fn/dns-cookie-settings/api-dns-cookie-settings-patch';
 export { apiDnsCookieSettingsPatch as apiDnsCookieSettingsPatch } from './fn/dns-cookie-settings/api-dns-cookie-settings-patch';
+export type { ApiDnsLookupPost$Params as ApiDnsLookupPost$Params } from './fn/dns-lookup/api-dns-lookup-post';
+export { apiDnsLookupPost as apiDnsLookupPost } from './fn/dns-lookup/api-dns-lookup-post';
 export type { ApiDnsPipelineSettingsGet$Params as ApiDnsPipelineSettingsGet$Params } from './fn/dns-pipeline-settings/api-dns-pipeline-settings-get';
 export { apiDnsPipelineSettingsGet as apiDnsPipelineSettingsGet } from './fn/dns-pipeline-settings/api-dns-pipeline-settings-get';
 export type { ApiDnsPipelineSettingsPatch$Params as ApiDnsPipelineSettingsPatch$Params } from './fn/dns-pipeline-settings/api-dns-pipeline-settings-patch';

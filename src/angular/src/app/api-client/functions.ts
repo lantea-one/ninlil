@@ -337,6 +337,8 @@ export type { ApiDnsCookieSettingsGet$Params as ApiDnsCookieSettingsGet$Params }
 export { apiDnsCookieSettingsGet as apiDnsCookieSettingsGet } from './fn/dns-cookie-settings/api-dns-cookie-settings-get';
 export type { ApiDnsCookieSettingsPatch$Params as ApiDnsCookieSettingsPatch$Params } from './fn/dns-cookie-settings/api-dns-cookie-settings-patch';
 export { apiDnsCookieSettingsPatch as apiDnsCookieSettingsPatch } from './fn/dns-cookie-settings/api-dns-cookie-settings-patch';
+export type { ApiDnsLookupPost$Params as ApiDnsLookupPost$Params } from './fn/dns-lookup/api-dns-lookup-post';
+export { apiDnsLookupPost as apiDnsLookupPost } from './fn/dns-lookup/api-dns-lookup-post';
 export type { ApiDnsPipelineSettingsGet$Params as ApiDnsPipelineSettingsGet$Params } from './fn/dns-pipeline-settings/api-dns-pipeline-settings-get';
 export { apiDnsPipelineSettingsGet as apiDnsPipelineSettingsGet } from './fn/dns-pipeline-settings/api-dns-pipeline-settings-get';
 export type { ApiDnsPipelineSettingsPatch$Params as ApiDnsPipelineSettingsPatch$Params } from './fn/dns-pipeline-settings/api-dns-pipeline-settings-patch';

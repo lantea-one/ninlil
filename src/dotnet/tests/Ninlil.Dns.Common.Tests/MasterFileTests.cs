@@ -170,4 +170,39 @@ public sealed class MasterFileTests
         Assert.Empty(copy.Errors);
         Assert.Equal(input.Records.Reverse(), copy.Records);
     }
+
+    /// <summary>Diagnostic replies can contain names outside the queried zone and unrecognized data.</summary>
+    [Fact]
+    public void FormatData_WithoutOrigin_ReturnsAbsoluteNamesOrLosslessHex()
+    {
+        var alias = MasterFileReader.Read("$ORIGIN example.test.\nwww 30 IN CNAME edge");
+        Assert.Equal(
+            "edge.example.test.",
+            MasterFileWriter.FormatData(Assert.Single(alias.Records))
+        );
+        Assert.Equal(
+            @"\# 2 AAFF",
+            MasterFileWriter.FormatData(
+                new DnsResourceRecord(
+                    Apex,
+                    (DnsResourceRecordTypeEnum)65400,
+                    DnsClassEnum.Internet,
+                    0,
+                    [170, 255]
+                )
+            )
+        );
+        Assert.Equal(
+            @"\# 2 7F00",
+            MasterFileWriter.FormatData(
+                new DnsResourceRecord(
+                    Apex,
+                    DnsResourceRecordTypeEnum.A,
+                    DnsClassEnum.Internet,
+                    0,
+                    [127, 0]
+                )
+            )
+        );
+    }
 }

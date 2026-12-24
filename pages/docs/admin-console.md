@@ -101,6 +101,7 @@ explains the rest.
 | DHCP Leases | Current leases | `dhcpleases:read` |
 | Forwarders | Upstream resolvers | `forwarders:read` |
 | Access Control Rules | Which networks may recurse or skip rate limits | `accesscontrol:read` |
+| DNS Lookup | Send a question to a selected DNS server | `dnslookup:manage` |
 | Test a Domain | Check a name against domain lists and client schedules | `filterlists:read` |
 | Admin Audit Log | Successful management requests | `auditlog:read` |
 | Server Log | Lifecycle events, warnings and errors | `serverlog:read` |
@@ -201,6 +202,14 @@ lease table.
    Each saves the name and its subdomains for all clients in one click. With
    `filterlists:read` as well, choose **Test** to open **Test a Domain** with the name
    filled in. Supply the client address separately to check pauses and schedules.
+
+### Compare replies from DNS servers
+
+Open **DNS Lookup** with `dnslookup:manage`. Enter a name, type, transport and server,
+then choose **Run lookup**. To compare replies, change the server and run the question
+again. Ninlil sends each query from the server host. See
+[Query a DNS server directly](guides/dns/forwarding-and-recursion.md#query-a-dns-server-directly)
+for address formats and access implications.
 
 ### Check a management request
 
