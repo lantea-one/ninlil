@@ -2014,6 +2014,9 @@ partial class NinlilDnsContextModelSnapshot : ModelSnapshot
                 b.Property<int>("AccessFailedCount")
                     .HasColumnType("INTEGER");
 
+                b.Property<string>("AllowedZoneIds")
+                    .HasColumnType("TEXT");
+
                 b.Property<string>("ClusterConflictNote")
                     .HasMaxLength(1024)
                     .HasColumnType("TEXT");
@@ -2101,6 +2104,11 @@ partial class NinlilDnsContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(256)
                     .HasColumnType("TEXT");
+
+                b.Property<long>("ZoneGrantVersion")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER")
+                    .HasDefaultValue(0L);
 
                 b.HasKey("Id");
 

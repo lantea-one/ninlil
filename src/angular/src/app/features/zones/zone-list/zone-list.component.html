@@ -1,27 +1,29 @@
 <div class="zone-list-header">
   <h1>Zones</h1>
-  <div *appIfPermission="'zones:write'" class="zone-list-actions">
-    <a cButton color="secondary" variant="outline" routerLink="/zones/new-active-directory">
-      New Active Directory zone
-    </a>
-    <button
-      cButton
-      color="secondary"
-      variant="outline"
-      type="button"
-      id="zone-create-from-file"
-      (click)="creatingFromFile.set(true)"
-    >
-      Create from file
-    </button>
-    <a cButton color="primary" routerLink="/zones/new">
-      <svg cIcon name="cilPlus" size="sm"></svg>
-      New zone
-    </a>
-  </div>
+  @if (!zonesRestricted()) {
+    <div *appIfPermission="'zones:write'" class="zone-list-actions">
+      <a cButton color="secondary" variant="outline" routerLink="/zones/new-active-directory">
+        New Active Directory zone
+      </a>
+      <button
+        cButton
+        color="secondary"
+        variant="outline"
+        type="button"
+        id="zone-create-from-file"
+        (click)="creatingFromFile.set(true)"
+      >
+        Create from file
+      </button>
+      <a cButton color="primary" routerLink="/zones/new">
+        <svg cIcon name="cilPlus" size="sm"></svg>
+        New zone
+      </a>
+    </div>
+  }
 </div>
 
-@if (creatingFromFile()) {
+@if (creatingFromFile() && !zonesRestricted()) {
   <app-zone-file-import-dialog
     (dismissed)="creatingFromFile.set(false)"
     (imported)="onCreatedFromFile($event)"
@@ -37,13 +39,19 @@
 } @else if (zones().length === 0) {
   <app-empty-state
     icon="cilStorage"
-    heading="No zones yet"
-    description="A zone holds the DNS records this server answers for. Create your first one to get started."
+    [heading]="zonesRestricted() ? 'No zones assigned' : 'No zones yet'"
+    [description]="
+      zonesRestricted()
+        ? 'Ask an administrator to assign a zone to your account.'
+        : 'A zone holds the DNS records this server answers for. Create your first one to get started.'
+    "
   >
-    <a *appIfPermission="'zones:write'" cButton color="primary" routerLink="/zones/new">
-      <svg cIcon name="cilPlus" size="sm"></svg>
-      New zone
-    </a>
+    @if (!zonesRestricted()) {
+      <a *appIfPermission="'zones:write'" cButton color="primary" routerLink="/zones/new">
+        <svg cIcon name="cilPlus" size="sm"></svg>
+        New zone
+      </a>
+    }
   </app-empty-state>
 } @else {
   <div class="table-card">
@@ -92,7 +100,7 @@
             variant="ghost"
             [color]="zone.isDisabled ? 'secondary' : 'success'"
             [cTooltip]="zone.isDisabled ? 'Enable this zone' : 'Disable this zone'"
-            [disabled]="!('zones:write' | hasPermission)"
+            [disabled]="!canWriteZone(zone)"
             (click)="toggleDisabled(zone)"
           >
             {{ zone.isDisabled ? 'Disabled' : 'Enabled' }}
@@ -125,30 +133,30 @@
           >
             <svg cIcon name="cilLockLocked" size="sm"></svg>
           </a>
-          <a
-            *appIfPermission="'zones:write'"
-            cButton
-            size="sm"
-            variant="ghost"
-            color="secondary"
-            [routerLink]="['/zones', zone.id, 'edit']"
-            cTooltip="Edit zone"
-            aria-label="Edit zone"
-          >
-            <svg cIcon name="cilPencil" size="sm"></svg>
-          </a>
-          <button
-            *appIfPermission="'zones:write'"
-            cButton
-            size="sm"
-            variant="ghost"
-            color="danger"
-            cTooltip="Delete zone"
-            aria-label="Delete zone"
-            (click)="deleteZone(zone)"
-          >
-            <svg cIcon name="cilTrash" size="sm"></svg>
-          </button>
+          @if (canWriteZone(zone)) {
+            <a
+              cButton
+              size="sm"
+              variant="ghost"
+              color="secondary"
+              [routerLink]="['/zones', zone.id, 'edit']"
+              cTooltip="Edit zone"
+              aria-label="Edit zone"
+            >
+              <svg cIcon name="cilPencil" size="sm"></svg>
+            </a>
+            <button
+              cButton
+              size="sm"
+              variant="ghost"
+              color="danger"
+              cTooltip="Delete zone"
+              aria-label="Delete zone"
+              (click)="deleteZone(zone)"
+            >
+              <svg cIcon name="cilTrash" size="sm"></svg>
+            </button>
+          }
         </td>
       </ng-container>
 

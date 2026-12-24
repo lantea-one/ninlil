@@ -11,7 +11,11 @@ namespace Ninlil.Web.Examples.Users;
 public class UpdateUserRequestExample : IExamplesProvider<UpdateUserRequest>
 {
     /// <summary>
-    ///     This method returns a change of e-mail address that keeps the account enabled.
+    ///     This method returns a change of e-mail address and zone grants that keeps the account enabled.
     /// </summary>
-    public UpdateUserRequest GetExamples() => new("Jamie Smith", "jamie.smith@example.com", false);
+    public UpdateUserRequest GetExamples() =>
+        new("Jamie Smith", "jamie.smith@example.com", false)
+        {
+            AllowedZoneIds = [Guid.Parse("1a2b3c4d-5e6f-4708-9182-a3b4c5d6e7f8")],
+        };
 }

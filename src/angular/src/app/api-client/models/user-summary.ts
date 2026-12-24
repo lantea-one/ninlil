@@ -9,6 +9,12 @@
 export interface UserSummary {
 
   /**
+   * Zone IDs the account can administer within its existing permissions. Null grants all zones.
+   * A restricted account has an empty array here when the caller cannot inspect zone grants.
+   */
+  allowedZoneIds?: Array<string> | null;
+
+  /**
    * An explanation of a cluster username collision this account lost, so an administrator can
    * see it was renamed or overwritten rather than silently dropped or merged.
    * null when there was none (almost always).

@@ -1,6 +1,17 @@
 import { AbstractControl, ValidationErrors } from '@angular/forms';
 import { ZoneTypeEnum } from '../../api-client';
 
+/** Catalog writes can change other zones, so restricted operators can only read catalog data. */
+export function zoneTypeAllowsWrites(
+  type: ZoneTypeEnum | undefined | null,
+  zonesRestricted: boolean,
+): boolean {
+  return (
+    !zonesRestricted ||
+    (!!type && type !== ZoneTypeEnum.Catalog && type !== ZoneTypeEnum.SecondaryCatalog)
+  );
+}
+
 /**
  * This constant lists every {@link ZoneTypeEnum} value in display order for the zone-type select
  * in `ZoneFormComponent`: primary and secondary roles first, then forwarding, catalog and cloud

@@ -148,7 +148,8 @@ types: query received, query answered, zone changed and cache evicted. An accoun
 event type only when it holds the permission that reads the same data through the API:
 `querylog:read` for the two query types, `zones:read` for zone changes and `recursivesettings:read`
 for cache evictions. The server reads the permissions when the connection opens, so a change takes
-effect after the next reconnect.
+effect after the next reconnect. The server checks zone grants separately before each zone
+change, including while the connection stays open.
 
 ### Explore traffic history
 
@@ -272,6 +273,9 @@ console reflects them in three ways.
 - **A page hides or disables its actions** when the account lacks the write permission: no
   **New ...** button, no edit or delete icon, and a disabled toggle where a row can be switched on
   and off.
+
+Use **Users** to [limit an account to selected zones](guides/security/security.md#limit-an-account-to-selected-zones).
+An account with no zones selected sees **No zones assigned**.
 
 Two areas have no permission: the **Dashboard** and **API Tokens** open for every signed-in
 account. The account's tokens carry the account's permissions.

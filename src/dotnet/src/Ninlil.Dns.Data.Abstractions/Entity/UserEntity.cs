@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Ninlil.Dns.Common.Enum;
 
 // Define our namespace.
@@ -159,4 +160,44 @@ public class UserEntity : AuditableEntityBase
     ///     holding node) and this account's ID. Ordinary accounts have a null note.
     /// </summary>
     public string ClusterConflictNote { get; set; }
+
+    /// <summary>
+    ///     The zones this account may administer within its ordinary DNS permissions. A null value
+    ///     leaves zone access unrestricted. An empty array grants access to no zones.
+    /// </summary>
+    [JsonInclude]
+    public Guid[] AllowedZoneIds { get; private set; }
+
+    /// <summary>
+    ///     The UTC tick revision of the grant policy. Peers compare it independently of profile
+    ///     changes. Zero identifies an account without a versioned grant edit.
+    /// </summary>
+    [JsonInclude]
+    public long ZoneGrantVersion { get; private set; }
+
+    private bool replaceZoneGrants;
+
+    /// <summary>Requests a grant change with a revision greater than the account's current revision.</summary>
+    public void SetAllowedZoneIds(Guid[] zoneIds) =>
+        SetAllowedZoneIds(
+            zoneIds,
+            Math.Max(DateTimeOffset.UtcNow.UtcTicks, checked(ZoneGrantVersion + 1))
+        );
+
+    /// <summary>Applies a grant snapshot with its original revision for cluster synchronization.</summary>
+    public void SetAllowedZoneIds(Guid[] zoneIds, long version)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(version);
+        AllowedZoneIds = zoneIds is null ? null : [.. zoneIds];
+        ZoneGrantVersion = version;
+        replaceZoneGrants = true;
+    }
+
+    /// <summary>Consumes the explicit grant change when the repository stages the account write.</summary>
+    public bool TakeZoneGrantChange()
+    {
+        bool change = replaceZoneGrants;
+        replaceZoneGrants = false;
+        return change;
+    }
 }

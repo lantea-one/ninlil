@@ -53,7 +53,11 @@ describe('ZoneFormComponent', () => {
    * `configureApis` must run before creation because `ngOnInit` calls the APIs at once, and a spy
    * from an earlier call is discarded.
    */
-  async function createComponent(zoneId: string | null, configureApis?: () => void) {
+  async function createComponent(
+    zoneId: string | null,
+    configureApis?: () => void,
+    restricted = false,
+  ) {
     zonesApiSpy = {
       apiZonesIdGet: vi.fn(),
       apiZonesPost: vi.fn(),
@@ -107,6 +111,11 @@ describe('ZoneFormComponent', () => {
     vi.spyOn(TestBed.inject(AuthService), 'hasPermission').mockImplementation(
       (permission: string) => !deniedPermissions.includes(permission),
     );
+    if (restricted) {
+      TestBed.inject(AuthService).applySsoAccessToken(
+        `x.${btoa(JSON.stringify({ 'https://ninlil.one/claims/zones-restricted': 'true' }))}.x`,
+      );
+    }
     const fixture = TestBed.createComponent(ZoneFormComponent);
     fixture.detectChanges();
     await flushMicrotasks();
@@ -1459,5 +1468,34 @@ describe('ZoneFormComponent', () => {
 
     expect(fixture.componentInstance.reconcilePtrResult()).toBe('boom');
     expect(fixture.componentInstance.reconcilePtrPending()).toBe(false);
+  });
+  it('keeps granted zone settings editable while locking fields and actions that affect other zones', async () => {
+    const fixture = await createComponent(
+      'zone-1',
+      () => {
+        zonesApiSpy.apiZonesIdGet.mockReturnValue(
+          of({
+            id: 'zone-1',
+            name: 'example.com',
+            type: ZoneTypeEnum.Primary,
+            autoManagePtrRecords: true,
+            ptrIpv4PrefixLength: 24,
+            ptrIpv6PrefixLength: 64,
+          }),
+        );
+      },
+      true,
+    );
+    const root: HTMLElement = fixture.nativeElement;
+
+    expect(root.querySelector<HTMLInputElement>('#zone-name')?.disabled).toBe(true);
+    expect(root.querySelector<HTMLSelectElement>('#zone-type')?.disabled).toBe(true);
+    expect(root.querySelector<HTMLSelectElement>('#zone-auto-ptr')?.disabled).toBe(true);
+    expect(root.querySelector<HTMLInputElement>('#zone-ptr-ipv4-prefix')?.disabled).toBe(true);
+    expect(root.querySelector<HTMLInputElement>('#zone-ptr-ipv6-prefix')?.disabled).toBe(true);
+    expect(root.querySelector<HTMLTextAreaElement>('#zone-comments')?.disabled).toBe(false);
+    expect(root.textContent).not.toContain('Reconcile PTR now');
+    expect(root.textContent).not.toContain('Catalog membership');
+    expect(root.textContent).toContain('Reconcile CAA now');
   });
 });

@@ -127,16 +127,7 @@ public abstract class NotificationChannelMigrationTestsBase(EngineFixtureBase fi
             Created
         );
         Guid user = Guid.NewGuid();
-        context.Users.Add(
-            new UserEntity
-            {
-                Id = user,
-                UserName = "reviewer",
-                NormalizedUserName = "REVIEWER",
-                CreatedAtUtc = Created,
-            }
-        );
-        await context.SaveChangesAsync();
+        await LegacyUserSeed.InsertAsync(context, fixture.Engine, user, "reviewer", Created);
         foreach (string value in new[] { "webhooks:read", "webhookdeliverysettings:write" })
         {
             await InsertAsync(

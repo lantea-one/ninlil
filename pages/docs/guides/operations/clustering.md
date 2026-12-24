@@ -71,6 +71,24 @@ for zone changes. When a broker is configured too, the feed ignores broker copie
 duplicates. If Valkey disconnects, viewers still see local events. Remote events resume on
 reconnection. Events missed while disconnected cannot be recovered.
 
+## Zone access on peers
+
+Upgrade every serving node before limiting accounts. Grants synchronize independently
+of profile edits and take effect on each peer when it applies the change. A disconnected
+peer can still have the earlier policy. A grant identifies a zone by ID. A secondary
+created from a catalog has a different ID, so granting its primary does not grant that
+secondary. Check access on each node where the account signs in.
+
+Coordinate changes for the same account through one administrator. The newest grant
+revision wins regardless of profile edits. If revisions match, the cluster prefers a
+restricted account over an unrestricted one, then fewer zones, then the lower list of
+sorted IDs. Account changes and role memberships do not reach every node at once.
+To expand the zone list while reducing permissions, remove the permissions first and
+verify the change on each node before granting the additional zones.
+
+The local server checks its current grants before delivering each zone change, including
+events received from Valkey or the event broker.
+
 ## Share DNS rate limits
 
 Enable DNS rate limiting and set `NINLIL_VALKEY_ENABLE_SHARED_RATE_LIMIT=true` on each

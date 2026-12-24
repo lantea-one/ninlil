@@ -38,13 +38,13 @@ namespace Ninlil.Web.Hubs;
 ///     <para>
 ///         Drops are counted (<see cref="DroppedCount" />) and reported as one warning per
 ///         minute, the way <see cref="DnsServerEventPublisher" /> reports its own drops.
-///         Permission filtering is unchanged: an event is only ever sent to the SignalR group of
-///         its permission, never to <c>Clients.All</c>, which would reach every signed-in user
-///         whatever their permissions.
+///         Query and cache events go to their permission groups. The zone sender limits
+///         each delivery to local connections with access to the event's zone.
 ///     </para>
 /// </summary>
 /// <param name="hubContext">The hub context events are broadcast through.</param>
 /// <param name="logger">The logger drops and failed sends are reported to.</param>
+/// <param name="zoneRecipients">Resolves the authorized recipients of each zone event.</param>
 /// <param name="queueCapacity">
 ///     How many events each permission group's queue holds. The default is
 ///     <see cref="QueueCapacity" />; tests pass a small value to reach the bound.
@@ -52,6 +52,7 @@ namespace Ninlil.Web.Hubs;
 public sealed class DnsEventsHubBroadcaster(
     IHubContext<DnsEventsHub> hubContext,
     ILogger<DnsEventsHubBroadcaster> logger,
+    ZoneEventRecipients zoneRecipients,
     int queueCapacity = DnsEventsHubBroadcaster.QueueCapacity
 ) : BackgroundService, IDnsServerRemoteEventSubscriber, IDnsServerEventSubscriber<IDnsServerEvent>
 {
@@ -159,8 +160,8 @@ public sealed class DnsEventsHubBroadcaster(
         );
 
     /// <summary>
-    ///     This method sends the queued events of one permission group, one at a time and in
-    ///     order, to the SignalR group of <paramref name="permission" />.
+    ///     This method sends the events from one permission queue in order. Zone events use
+    ///     per-message recipients because each viewer can have a different scope.
     /// </summary>
     private async Task SendLoopAsync(
         string permission,
@@ -168,7 +169,10 @@ public sealed class DnsEventsHubBroadcaster(
         CancellationToken stoppingToken
     )
     {
-        IClientProxy group = hubContext.Clients.Group(DnsEventsHub.GroupName(permission));
+        IClientProxy group =
+            permission == DnsEventsHub.ZoneEventsPermission
+                ? null
+                : hubContext.Clients.Group(DnsEventsHub.GroupName(permission));
 
         try
         {
@@ -176,7 +180,21 @@ public sealed class DnsEventsHubBroadcaster(
             {
                 try
                 {
-                    await group.SendAsync(message.MethodName, message.Event, stoppingToken);
+                    if (message.Event is DnsZoneChangedEvent zone)
+                    {
+                        IReadOnlyList<string> recipients = await zoneRecipients.FindAsync(
+                            zone.ZoneId,
+                            stoppingToken
+                        );
+                        if (recipients.Count > 0)
+                            await hubContext
+                                .Clients.Clients(recipients)
+                                .SendAsync(message.MethodName, message.Event, stoppingToken);
+                    }
+                    else
+                    {
+                        await group.SendAsync(message.MethodName, message.Event, stoppingToken);
+                    }
                 }
                 catch (Exception) when (stoppingToken.IsCancellationRequested)
                 {

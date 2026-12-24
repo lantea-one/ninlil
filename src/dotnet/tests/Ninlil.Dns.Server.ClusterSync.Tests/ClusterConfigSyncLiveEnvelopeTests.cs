@@ -320,27 +320,28 @@ public sealed class ClusterConfigSyncLiveEnvelopeTests : IDisposable
         string codesCipher = _host
             .DataProtection.CreateProtector(NinlilDnsUserStore.RecoveryCodesProtectorPurpose)
             .Protect("code1;code2");
-        await AddAsync(
-            new UserEntity
-            {
-                Id = id,
-                UserName = "alice",
-                NormalizedUserName = "ALICE",
-                DisplayName = "Alice Example",
-                Email = "alice@example.com",
-                NormalizedEmail = "ALICE@EXAMPLE.COM",
-                EmailConfirmed = true,
-                PasswordHash = "hash",
-                SecurityStamp = "sec",
-                ConcurrencyStamp = "con",
-                TwoFactorEnabled = true,
-                TwoFactorTotpSecretEncrypted = totpCipher,
-                TwoFactorRecoveryCodesEncrypted = codesCipher,
-                LockoutEnabled = true,
-                CreatedAtUtc = Created,
-                UpdatedAtUtc = Updated,
-            }
-        );
+        Guid zone = Guid.NewGuid();
+        UserEntity user = new()
+        {
+            Id = id,
+            UserName = "alice",
+            NormalizedUserName = "ALICE",
+            DisplayName = "Alice Example",
+            Email = "alice@example.com",
+            NormalizedEmail = "ALICE@EXAMPLE.COM",
+            EmailConfirmed = true,
+            PasswordHash = "hash",
+            SecurityStamp = "sec",
+            ConcurrencyStamp = "con",
+            TwoFactorEnabled = true,
+            TwoFactorTotpSecretEncrypted = totpCipher,
+            TwoFactorRecoveryCodesEncrypted = codesCipher,
+            LockoutEnabled = true,
+            CreatedAtUtc = Created,
+            UpdatedAtUtc = Updated,
+        };
+        user.SetAllowedZoneIds([zone], 42);
+        await AddAsync(user);
         await using (AsyncServiceScope scope = _host.Services.CreateAsyncScope())
         {
             IUserRepository users = scope.ServiceProvider.GetRequiredService<IUserRepository>();
@@ -361,7 +362,7 @@ public sealed class ClusterConfigSyncLiveEnvelopeTests : IDisposable
             envelope,
             "User",
             id,
-            $$"""{"UserName":"alice","NormalizedUserName":"ALICE","DisplayName":"Alice Example","Email":"alice@example.com","NormalizedEmail":"ALICE@EXAMPLE.COM","EmailConfirmed":true,"PasswordHash":"hash","SecurityStamp":"sec","ConcurrencyStamp":"con","PhoneNumber":null,"PhoneNumberConfirmed":false,"TwoFactorEnabled":true,"TwoFactorTotpSecretPlain":"TOTPSECRET","TwoFactorRecoveryCodesPlain":"code1;code2","LockoutEndUtc":null,"LockoutEnabled":true,"AccessFailedCount":0,"IsDisabled":false,"PreferredPalette":null,"PreferredMode":null,"ExternalIdentityProvider":null,"ExternalSubjectId":null,"RoleIds":["{{roleId}}"],"DirectPermissionClaims":["dns.zones.read"]}""",
+            $$"""{"UserName":"alice","NormalizedUserName":"ALICE","DisplayName":"Alice Example","Email":"alice@example.com","NormalizedEmail":"ALICE@EXAMPLE.COM","EmailConfirmed":true,"PasswordHash":"hash","SecurityStamp":"sec","ConcurrencyStamp":"con","PhoneNumber":null,"PhoneNumberConfirmed":false,"TwoFactorEnabled":true,"TwoFactorTotpSecretPlain":"TOTPSECRET","TwoFactorRecoveryCodesPlain":"code1;code2","LockoutEndUtc":null,"LockoutEnabled":true,"AccessFailedCount":0,"IsDisabled":false,"PreferredPalette":null,"PreferredMode":null,"ExternalIdentityProvider":null,"ExternalSubjectId":null,"RoleIds":["{{roleId}}"],"DirectPermissionClaims":["dns.zones.read"],"AllowedZoneIds":["{{zone}}"],"ZoneGrantVersion":42}""",
             Updated,
             OwnNode
         );

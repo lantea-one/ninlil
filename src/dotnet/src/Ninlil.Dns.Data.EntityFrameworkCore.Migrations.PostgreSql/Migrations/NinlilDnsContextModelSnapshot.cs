@@ -2019,6 +2019,9 @@ partial class NinlilDnsContextModelSnapshot : ModelSnapshot
                 b.Property<int>("AccessFailedCount")
                     .HasColumnType("integer");
 
+                b.Property<string>("AllowedZoneIds")
+                    .HasColumnType("text");
+
                 b.Property<string>("ClusterConflictNote")
                     .HasMaxLength(1024)
                     .HasColumnType("character varying(1024)");
@@ -2106,6 +2109,11 @@ partial class NinlilDnsContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(256)
                     .HasColumnType("character varying(256)");
+
+                b.Property<long>("ZoneGrantVersion")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint")
+                    .HasDefaultValue(0L);
 
                 b.HasKey("Id");
 

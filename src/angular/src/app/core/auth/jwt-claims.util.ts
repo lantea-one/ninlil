@@ -18,6 +18,9 @@ import { AuthClaims } from './auth.model';
  */
 const PERMISSION_CLAIM_TYPE = 'https://ninlil.one/claims/permission';
 
+/** Matches the claim the backend issues to accounts with a zone restriction. */
+const ZONES_RESTRICTED_CLAIM_TYPE = 'https://ninlil.one/claims/zones-restricted';
+
 /**
  * This constant is the value of .NET's `ClaimTypes.Role`, which is the long URI below, not the
  * short name `role`.
@@ -58,6 +61,7 @@ export function decodeAuthClaims(accessToken: string): AuthClaims | null {
     return {
       userId: typeof payload['sub'] === 'string' ? payload['sub'] : null,
       userName: typeof payload['unique_name'] === 'string' ? payload['unique_name'] : null,
+      zonesRestricted: toStringArray(payload[ZONES_RESTRICTED_CLAIM_TYPE]).includes('true'),
       roles: toStringArray(payload[ROLE_CLAIM_TYPE]),
       permissions: toStringArray(payload[PERMISSION_CLAIM_TYPE]),
     };

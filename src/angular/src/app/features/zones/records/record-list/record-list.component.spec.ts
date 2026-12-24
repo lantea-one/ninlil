@@ -36,7 +36,12 @@ describe('RecordListComponent', () => {
   let notificationSpy: { success: Mock; error: Mock };
 
   /** Loads an aging-enabled primary zone with one static and one dynamic record. */
-  async function createComponent(canWrite = true, anameTarget: string | null = null) {
+  async function createComponent(
+    canWrite = true,
+    anameTarget: string | null = null,
+    type = ZoneTypeEnum.Primary as ZoneTypeEnum,
+    restricted = false,
+  ) {
     recordsApiSpy = {
       apiZonesZoneIdRecordsGet: vi.fn(),
       apiZonesZoneIdRecordsIdPatch: vi.fn(),
@@ -54,7 +59,7 @@ describe('RecordListComponent', () => {
         id: 'zone-1',
         name: 'example.com',
         agingEnabled: true,
-        type: ZoneTypeEnum.Primary,
+        type,
         anameTarget,
       }),
     );
@@ -102,6 +107,11 @@ describe('RecordListComponent', () => {
     vi.spyOn(TestBed.inject(AuthService), 'hasPermission').mockImplementation(
       (permission) => permission !== 'zones:write' || canWrite,
     );
+    if (restricted) {
+      TestBed.inject(AuthService).applySsoAccessToken(
+        `x.${btoa(JSON.stringify({ 'https://ninlil.one/claims/zones-restricted': 'true' }))}.x`,
+      );
+    }
     const fixture = TestBed.createComponent(RecordListComponent);
     fixture.detectChanges();
     await flushMicrotasks();
@@ -246,4 +256,17 @@ describe('RecordListComponent', () => {
       body: { isDisabled: true },
     });
   });
+  it.each([ZoneTypeEnum.Catalog, ZoneTypeEnum.SecondaryCatalog])(
+    'offers export and no record changes for a restricted editor on a %s zone',
+    async (type) => {
+      const fixture = await createComponent(true, null, type, true);
+      const root: HTMLElement = fixture.nativeElement;
+
+      expect(root.querySelector('#zone-file-export')).not.toBeNull();
+      expect(root.querySelector('a[href="/zones/zone-1/records/new"]')).toBeNull();
+      expect(root.querySelector('[aria-label="Edit record"]')).toBeNull();
+      expect(root.querySelector('[aria-label="Delete record"]')).toBeNull();
+      expect(root.querySelector<HTMLButtonElement>('td button')?.disabled).toBe(true);
+    },
+  );
 });

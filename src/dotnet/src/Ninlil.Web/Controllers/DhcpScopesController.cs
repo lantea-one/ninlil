@@ -36,9 +36,9 @@ namespace Ninlil.Web.Controllers;
 ///     Moves a renamed scope's leases to its new name (see <see cref="Replace" />).
 /// </param>
 /// <param name="zoneRepository">
-///     Confirms a scope's <c>DhcpScopeWriteRequest.dnsZoneId</c> names an existing zone.
-///     Only existence is checked here; whether the zone can take DHCP registrations is decided
-///     when registering, as for the CAA and PTR settings on <c>ZonesController</c>.
+///     Confirms a scope's <c>DhcpScopeWriteRequest.dnsZoneId</c> names a zone the caller can access.
+///     The server decides whether the zone can take DHCP registrations
+///     when registering a lease.
 /// </param>
 /// <param name="unitOfWork">Commits staged changes.</param>
 /// <param name="statisticsService">Computes a scope's current utilization for <see cref="Statistics" />.</param>
@@ -54,8 +54,10 @@ public class DhcpScopesController(
     IDhcpScopeStatisticsService statisticsService
 ) : ControllerBase
 {
+    private UserZoneAccess Access => HttpContext.Features.Get<UserZoneAccess>();
+
     /// <summary>
-    ///     This action lists DHCP scopes, one page at a time. Requires <c>dhcpscopes:read</c>.
+    ///     Lists DHCP scopes. Zone links outside the caller’s grants are hidden. Requires <c>dhcpscopes:read</c>.
     /// </summary>
     [HttpGet]
     [ReadFromReplica]
@@ -162,7 +164,10 @@ public class DhcpScopesController(
 
         if (
             request.DnsZoneId is { } dnsZoneId
-            && await zoneRepository.GetByIdAsync(dnsZoneId, stoppingToken) is null
+            && (
+                !Access.Allows(dnsZoneId)
+                || await zoneRepository.GetByIdAsync(dnsZoneId, stoppingToken) is null
+            )
         )
             throw new ValidationException(
                 $"'dnsZoneId' does not name an existing zone ('{dnsZoneId}')."
@@ -227,6 +232,8 @@ public class DhcpScopesController(
         DhcpScopeEntity scope = await scopeRepository.GetByIdAsync(id, stoppingToken);
         if (scope is null)
             throw new NotFoundException("DhcpScope", id.ToString());
+        if (scope.DnsZoneId is Guid attached && !Access.Allows(attached))
+            return Forbid();
 
         if (!TryValidate(request, out List<string> excludedRanges, out string error))
             throw new ValidationException(error);
@@ -246,7 +253,10 @@ public class DhcpScopesController(
 
         if (
             request.DnsZoneId is { } dnsZoneId
-            && await zoneRepository.GetByIdAsync(dnsZoneId, stoppingToken) is null
+            && (
+                !Access.Allows(dnsZoneId)
+                || await zoneRepository.GetByIdAsync(dnsZoneId, stoppingToken) is null
+            )
         )
             throw new ValidationException(
                 $"'dnsZoneId' does not name an existing zone ('{dnsZoneId}')."
@@ -317,6 +327,8 @@ public class DhcpScopesController(
         DhcpScopeEntity scope = await scopeRepository.GetByIdAsync(id, stoppingToken);
         if (scope is null)
             throw new NotFoundException("DhcpScope", id.ToString());
+        if (scope.DnsZoneId is Guid attached && !Access.Allows(attached))
+            return Forbid();
 
         string oldName = scope.Name;
         if (patch.TryGetMergePatchField("name", out JsonElement name))
@@ -429,7 +441,10 @@ public class DhcpScopesController(
             else
             {
                 Guid newDnsZoneId = dnsZoneId.GetGuid();
-                if (await zoneRepository.GetByIdAsync(newDnsZoneId, stoppingToken) is null)
+                if (
+                    !Access.Allows(newDnsZoneId)
+                    || await zoneRepository.GetByIdAsync(newDnsZoneId, stoppingToken) is null
+                )
                     throw new ValidationException(
                         $"'dnsZoneId' does not name an existing zone ('{newDnsZoneId}')."
                     );
@@ -574,6 +589,8 @@ public class DhcpScopesController(
         DhcpScopeEntity scope = await scopeRepository.GetByIdAsync(id, stoppingToken);
         if (scope is null)
             throw new NotFoundException("DhcpScope", id.ToString());
+        if (scope.DnsZoneId is Guid attached && !Access.Allows(attached))
+            return Forbid();
 
         IReadOnlyList<DhcpReservationEntity> reservations = await reservationRepository.ListAsync(
             reservation => reservation.ScopeId == id,
@@ -1062,7 +1079,7 @@ public class DhcpScopesController(
     /// <summary>
     ///     This method converts a scope entity to its API representation.
     /// </summary>
-    private static DhcpScopeDetail ToDetail(DhcpScopeEntity scope) =>
+    private DhcpScopeDetail ToDetail(DhcpScopeEntity scope) =>
         new(
             scope.Id,
             scope.Name,
@@ -1078,7 +1095,7 @@ public class DhcpScopesController(
             scope.Comments,
             scope.CreatedAtUtc,
             scope.UpdatedAtUtc,
-            scope.DnsZoneId,
+            Access.VisibleReference(scope.DnsZoneId),
             scope.BootFileName,
             scope.NextServerAddress,
             scope.Kind,

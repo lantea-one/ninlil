@@ -115,7 +115,51 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
             .CreateProtector("Ninlil.Dns.Server.Backup.Tests.Secret");
 
     /// <summary>
-    ///     Legacy webhook subscriptions from both supported formats restore as webhook
+    ///     Servers that cannot enforce zone grants must refuse the archive. A supported
+    ///     restore must distinguish an empty grant from an unrestricted account.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Restore_ForRestrictedAccount_PreservesZoneAccessInFormatThree(bool empty)
+    {
+        Guid id = Guid.NewGuid();
+        Guid[] zones = empty ? [] : [Guid.NewGuid()];
+        await using (AsyncServiceScope scope = _host.Services.CreateAsyncScope())
+        {
+            UserEntity user = new()
+            {
+                Id = id,
+                UserName = "limited",
+                NormalizedUserName = "LIMITED",
+            };
+            user.SetAllowedZoneIds(zones, 42);
+            await scope.ServiceProvider.GetRequiredService<IUserRepository>().AddAsync(user);
+            await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
+        }
+
+        IBackupService service = _host.Services.GetRequiredService<IBackupService>();
+        byte[] archive = await service.CreateBackupAsync(null);
+        using (
+            ZipArchive zip = new(
+                new MemoryStream(BackupArchiveCodec.Unwrap(archive)),
+                ZipArchiveMode.Read
+            )
+        )
+        using (Stream stream = zip.GetEntry("manifest.json").Open())
+            Assert.Equal(3, JsonNode.Parse(stream)["FormatVersion"].GetValue<int>());
+
+        await service.RestoreBackupAsync(new MemoryStream(archive), null);
+        await using AsyncServiceScope restored = _host.Services.CreateAsyncScope();
+        UserEntity account = await restored
+            .ServiceProvider.GetRequiredService<IUserRepository>()
+            .GetByIdAsync(id);
+        Assert.Equal(zones, account.AllowedZoneIds);
+        Assert.Equal(42, account.ZoneGrantVersion);
+    }
+
+    /// <summary>
+    ///     Legacy webhook subscriptions from both legacy formats restore as webhook
     ///     notification channels.
     /// </summary>
     [Theory]
@@ -182,9 +226,22 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
             counts["WebhookSubscriptions"] = 1;
             zip.GetEntry("database/NotificationChannels.json").Delete();
 
+            ZipArchiveEntry accounts = zip.GetEntry("database/Users.json");
+            JsonArray rows;
+            using (Stream stream = accounts.Open())
+                rows = JsonNode.Parse(stream).AsArray();
+            foreach (JsonNode row in rows)
+            {
+                row.AsObject().Remove("AllowedZoneIds");
+                row.AsObject().Remove("ZoneGrantVersion");
+            }
+            accounts.Delete();
+            using (StreamWriter writer = new(zip.CreateEntry("database/Users.json").Open()))
+                writer.Write(rows.ToJsonString());
+
+            manifest["FormatVersion"] = formatVersion;
             if (formatVersion == 1)
             {
-                manifest["FormatVersion"] = 1;
                 counts.Remove("DnsNameOwners");
                 zip.GetEntry("database/DnsNameOwners.json").Delete();
             }
@@ -225,6 +282,11 @@ public sealed class SystemBackupServiceTests : IAsyncLifetime
         Assert.Equal(1, summary.EntityCounts["NotificationChannels"]);
 
         await using AsyncServiceScope verifyScope = _host.Services.CreateAsyncScope();
+        UserEntity account = await verifyScope
+            .ServiceProvider.GetRequiredService<IUserRepository>()
+            .GetByIdAsync(userId);
+        Assert.Null(account.AllowedZoneIds);
+        Assert.Equal(0, account.ZoneGrantVersion);
         NotificationChannelEntity channel = await verifyScope
             .ServiceProvider.GetRequiredService<INotificationChannelRepository>()
             .GetByIdAsync(channelId);

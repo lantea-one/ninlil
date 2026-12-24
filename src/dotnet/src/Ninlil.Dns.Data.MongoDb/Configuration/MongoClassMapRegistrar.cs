@@ -59,7 +59,11 @@ public static class MongoClassMapRegistrar
             ConventionRegistry.Register(nameof(Ninlil.Dns.Data.MongoDb), conventions, _ => true);
 
             // Each entity's Id becomes MongoDB's "_id" field.
-            RegisterEntity<UserEntity>();
+            RegisterEntity<UserEntity>(map =>
+            {
+                map.MapMember(user => user.AllowedZoneIds).SetIgnoreIfNull(true);
+                map.MapMember(user => user.ZoneGrantVersion).SetIgnoreIfDefault(true);
+            });
             RegisterEntity<RoleEntity>();
             RegisterEntity<UserClaimEntity>();
             RegisterEntity<RoleClaimEntity>();

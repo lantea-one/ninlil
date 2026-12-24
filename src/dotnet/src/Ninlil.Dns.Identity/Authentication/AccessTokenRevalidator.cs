@@ -14,10 +14,9 @@ namespace Ninlil.Dns.Identity.Authentication;
 ///     each account's current state, so a disabled account or a changed permission takes effect on
 ///     an issued access token at once on this node, with no database read on the hot path.
 ///     <para>
-///         <b>Cache.</b> One entry per account holds the account's current role and permission
-///         claims and the digest of its security stamp, or nothing when the account is missing,
-///         disabled or locked out. An entry lives
-///         for <see cref="CacheLifetime" />. <see cref="Invalidate" /> empties the cache and
+///         <b>Cache.</b> Each entry holds the account's roles, permissions, zone restriction hint and
+///         security stamp digest. A missing, disabled or locked-out account has an empty entry.
+///         An entry lives for <see cref="CacheLifetime" />. <see cref="Invalidate" /> empties the cache and
 ///         raises a generation number, so a load that started before the flush cannot put an old
 ///         answer back. <see cref="CacheLifetime" /> is also the bound for a change this node was
 ///         not told about (a cluster peer that has not yet applied it, or an edit made in the
@@ -67,7 +66,7 @@ public sealed class AccessTokenRevalidator(
     /// </summary>
     /// <param name="Generation">The flush generation the answer was loaded in.</param>
     /// <param name="LoadedAt">The timestamp of the load, in <see cref="TimeProvider.GetTimestamp" /> ticks.</param>
-    /// <param name="Claims">The account's role and permission claims, or <see langword="null" /> to reject.</param>
+    /// <param name="Claims">The account's roles, permissions and zone restriction hint, or <see langword="null" /> to reject.</param>
     /// <param name="StampHash">The digest of the account's security stamp, which a token's stamp claim must equal.</param>
     private sealed record CachedAccount(
         long Generation,
@@ -128,8 +127,11 @@ public sealed class AccessTokenRevalidator(
         foreach (
             Claim claim in identity
                 .FindAll(claim =>
-                    claim.Type is ClaimTypes.Role or ShortRoleClaimType
-                    || claim.Type == NinlilDnsClaimTypes.Permission
+                    claim.Type
+                        is ClaimTypes.Role
+                            or ShortRoleClaimType
+                            or NinlilDnsClaimTypes.Permission
+                            or NinlilDnsClaimTypes.ZonesRestricted
                 )
                 .ToList()
         )
@@ -148,7 +150,7 @@ public sealed class AccessTokenRevalidator(
     }
 
     /// <summary>
-    ///     This method reads the account and builds its current role and permission claims.
+    ///     This method reads the account and builds its current role, permission and zone restriction claims.
     /// </summary>
     /// <returns>The claims and the stamp digest; the claims are <see langword="null" /> when the account is missing, disabled or locked out (the rules <see cref="ApiTokenAuthenticationHandler" /> applies to an API token).</returns>
     private async Task<(Claim[] Claims, string StampHash)> LoadAsync(
@@ -174,7 +176,10 @@ public sealed class AccessTokenRevalidator(
         return (
             [
                 .. (await claimsBuilder.BuildClaimsAsync(user, stoppingToken)).Where(claim =>
-                    claim.Type == ClaimTypes.Role || claim.Type == NinlilDnsClaimTypes.Permission
+                    claim.Type
+                        is ClaimTypes.Role
+                            or NinlilDnsClaimTypes.Permission
+                            or NinlilDnsClaimTypes.ZonesRestricted
                 ),
             ],
             SecurityStampClaim.Hash(user.SecurityStamp)

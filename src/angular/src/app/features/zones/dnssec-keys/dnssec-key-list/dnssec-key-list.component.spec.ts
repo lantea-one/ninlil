@@ -57,6 +57,7 @@ describe('DnssecKeyListComponent', () => {
       },
     ],
     zoneOverrides: Record<string, unknown> = {},
+    restricted = false,
   ) {
     dnssecKeysApiSpy = {
       apiZonesZoneIdDnssecKeysGet: vi.fn(),
@@ -90,6 +91,11 @@ describe('DnssecKeyListComponent', () => {
     vi.spyOn(TestBed.inject(AuthService), 'hasPermission').mockImplementation(
       (permission: string) => !deniedPermissions.includes(permission),
     );
+    if (restricted) {
+      TestBed.inject(AuthService).applySsoAccessToken(
+        `x.${btoa(JSON.stringify({ 'https://ninlil.one/claims/zones-restricted': 'true' }))}.x`,
+      );
+    }
     const fixture = TestBed.createComponent(DnssecKeyListComponent);
     fixture.detectChanges();
     await flushMicrotasks();
@@ -407,5 +413,12 @@ describe('DnssecKeyListComponent', () => {
       '[aria-label="Confirm parent DS updated"]',
     );
     expect(confirmButton).toBeNull();
+  });
+  it('hides key generation for a restricted editor on a catalog zone', async () => {
+    const fixture = await createComponent([], { type: 'Catalog' }, true);
+    const root: HTMLElement = fixture.nativeElement;
+
+    expect(root.querySelector('a[href="/zones/zone-1/dnssec-keys/new"]')).toBeNull();
+    expect(root.textContent).toContain('DNSSEC keys');
   });
 });

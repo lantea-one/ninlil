@@ -179,7 +179,8 @@ public sealed class SystemBackupServiceArchiveValidationTests : IAsyncLifetime
     [InlineData(1, false, "format 1")]
     [InlineData(1, true, "secure update settings")]
     [InlineData(2, false, "owner count")]
-    [InlineData(3, false, "format version")]
+    [InlineData(3, false, "owner count")]
+    [InlineData(4, false, "format version")]
     public async Task RestoreAsync_InconsistentOwnershipMetadata_RejectsBeforeWiping(
         int version,
         bool removeOwners,
@@ -227,14 +228,14 @@ public sealed class SystemBackupServiceArchiveValidationTests : IAsyncLifetime
             await CreateArchiveAsync(),
             zip =>
             {
+                JsonObject manifest = ReadJson(zip, "manifest.json").AsObject();
+                manifest["FormatVersion"] = version;
                 if (version == 1)
                 {
-                    JsonObject manifest = ReadJson(zip, "manifest.json").AsObject();
-                    manifest["FormatVersion"] = version;
                     manifest["EntityCounts"].AsObject().Remove("DnsNameOwners");
-                    AddEntry(zip, "manifest.json", manifest.ToJsonString());
                     zip.GetEntry("database/DnsNameOwners.json").Delete();
                 }
+                AddEntry(zip, "manifest.json", manifest.ToJsonString());
 
                 JsonArray zones = ReadJson(zip, "database/Zones.json").AsArray();
                 Assert.Single(zones)[property] = null;

@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import {
   FormsModule,
   NonNullableFormBuilder,
@@ -147,6 +147,9 @@ export class ZoneFormComponent implements OnInit {
   private readonly notification = inject(NotificationService);
   private readonly formBuilder = inject(NonNullableFormBuilder);
   private readonly authService = inject(AuthService);
+
+  /** Whether zone name, type and settings that affect other zones are read-only. */
+  readonly zonesRestricted = this.authService.zonesRestricted;
 
   /** The value of the TSIG key select's "Enter a custom name" option, for the template. */
   readonly customTsigKeyOption = CUSTOM_TSIG_KEY_OPTION;
@@ -350,7 +353,10 @@ export class ZoneFormComponent implements OnInit {
    * (`Primary` or `CloudPrimary`).
    */
   readonly showCatalogMembershipSection = computed(
-    () => this.isEditMode && isLocallyOriginatedZoneType(this.selectedType()),
+    () =>
+      this.isEditMode &&
+      !this.zonesRestricted() &&
+      isLocallyOriginatedZoneType(this.selectedType()),
   );
 
   /**
@@ -439,6 +445,34 @@ export class ZoneFormComponent implements OnInit {
       this.form.controls.cloudProviderCredentialId.setValue(selection);
     });
   }
+
+  // Include disabled values in PUT to keep the server's existing configuration intact.
+  private readonly lockScopedFields = effect(() => {
+    const restricted = this.zonesRestricted();
+    const {
+      name,
+      type,
+      autoManagePtrRecords,
+      ptrIpv4PrefixLength,
+      ptrIpv6PrefixLength,
+      cloudProviderCredentialId,
+      cloudProviderCredentialSelection,
+      cloudProviderZoneId,
+    } = this.form.controls;
+    for (const field of [
+      name,
+      type,
+      autoManagePtrRecords,
+      ptrIpv4PrefixLength,
+      ptrIpv6PrefixLength,
+      cloudProviderCredentialId,
+      cloudProviderCredentialSelection,
+      cloudProviderZoneId,
+    ]) {
+      if (restricted) field.disable({ emitEvent: false });
+      else field.enable({ emitEvent: false });
+    }
+  });
 
   ngOnInit(): void {
     void this.initialize();
@@ -662,6 +696,7 @@ export class ZoneFormComponent implements OnInit {
 
     try {
       if (isLocallyOriginatedZoneType(zone.type ?? ZoneTypeEnum.Primary)) {
+        if (this.zonesRestricted()) return;
         this.memberOfCatalogZoneId.set(zone.memberOfCatalogZoneId ?? null);
         this.selectedCatalogZoneId.set(zone.memberOfCatalogZoneId ?? '');
 
@@ -688,7 +723,8 @@ export class ZoneFormComponent implements OnInit {
   /** This method joins the saved zone to the catalog in {@link selectedCatalogZoneId}. */
   async joinCatalog(): Promise<void> {
     const catalogZoneId = this.selectedCatalogZoneId();
-    if (!this.zoneId || !catalogZoneId || this.catalogActionPending()) return;
+    if (!this.zoneId || !catalogZoneId || this.zonesRestricted() || this.catalogActionPending())
+      return;
 
     this.catalogActionPending.set(true);
     this.catalogActionError.set(null);
@@ -711,7 +747,7 @@ export class ZoneFormComponent implements OnInit {
 
   /** This method removes the saved zone from its catalog. */
   async leaveCatalog(): Promise<void> {
-    if (!this.zoneId || this.catalogActionPending()) return;
+    if (!this.zoneId || this.zonesRestricted() || this.catalogActionPending()) return;
 
     this.catalogActionPending.set(true);
     this.catalogActionError.set(null);
@@ -759,7 +795,7 @@ export class ZoneFormComponent implements OnInit {
    * IPv4 prefix length, or the global default, calls for them.
    */
   async reconcilePtrNow(): Promise<void> {
-    if (!this.zoneId || this.reconcilePtrPending()) return;
+    if (!this.zoneId || this.zonesRestricted() || this.reconcilePtrPending()) return;
 
     this.reconcilePtrPending.set(true);
     this.reconcilePtrResult.set(null);

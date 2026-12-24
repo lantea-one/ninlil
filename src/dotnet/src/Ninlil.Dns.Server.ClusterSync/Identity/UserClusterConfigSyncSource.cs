@@ -112,7 +112,11 @@ public sealed class UserClusterConfigSyncSource : ClusterConfigSyncSourceBase<Us
                     .Where(claim => claim.ClaimType == NinlilDnsClaimTypes.Permission)
                     .Select(claim => claim.ClaimValue),
             ]
-        );
+        )
+        {
+            AllowedZoneIds = user.AllowedZoneIds,
+            ZoneGrantVersion = user.ZoneGrantVersion,
+        };
 
         return JsonSerializer.Serialize(payload);
     }

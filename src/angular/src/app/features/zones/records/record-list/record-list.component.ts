@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { CdkTableModule } from '@angular/cdk/table';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
@@ -16,6 +16,7 @@ import {
   RecordDetail,
   RecordsService,
   ZoneFileImportResult,
+  ZoneTypeEnum,
   ZonesService,
 } from '../../../../api-client';
 import {
@@ -30,10 +31,13 @@ import { EmptyStateComponent } from '../../../../shared/empty-state/empty-state.
 import { extractErrorMessage } from '../../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 import { IfPermissionDirective } from '../../../../shared/if-permission/if-permission.directive';
-import { HasPermissionPipe } from '../../../../shared/if-permission/has-permission.pipe';
 import { DEFAULT_PAGE_SIZE } from '../../../../shared/pagination/default-page-size';
 import { AuthService } from '../../../../core/auth/auth.service';
-import { isLocallyOriginatedZoneType, supportsDynamicUpdate } from '../../zone.model';
+import {
+  isLocallyOriginatedZoneType,
+  supportsDynamicUpdate,
+  zoneTypeAllowsWrites,
+} from '../../zone.model';
 import { ZoneFileImportDialogComponent } from '../../zone-file-import-dialog/zone-file-import-dialog.component';
 import { triggerBlobDownload } from '../../../backup/backup.model';
 
@@ -50,7 +54,6 @@ import { triggerBlobDownload } from '../../../backup/backup.model';
   selector: 'app-record-list',
   imports: [
     IfPermissionDirective,
-    HasPermissionPipe,
     RouterLink,
     CdkTableModule,
     DatePipe,
@@ -74,6 +77,14 @@ export class RecordListComponent {
   private readonly zonesApi = inject(ZonesService);
   private readonly notification = inject(NotificationService);
   private readonly authService = inject(AuthService);
+  private readonly zoneType = signal<ZoneTypeEnum | null>(null);
+
+  /** Catalog records stay readable to restricted operators while record changes are hidden. */
+  readonly canWriteZone = computed(
+    () =>
+      this.authService.hasPermission('zones:write') &&
+      zoneTypeAllowsWrites(this.zoneType(), this.authService.zonesRestricted()),
+  );
 
   /** Whether this saved zone supports on-demand scavenging. */
   readonly zoneAllowsScavenging = signal(false);
@@ -129,7 +140,7 @@ export class RecordListComponent {
 
   /** This method flips a record's `isDisabled` flag with a one-field RFC 7396 merge patch. */
   async toggleDisabled(record: RecordDetail): Promise<void> {
-    if (!record.id) return;
+    if (!record.id || !this.canWriteZone()) return;
 
     try {
       await firstValueFrom(
@@ -149,7 +160,7 @@ export class RecordListComponent {
   /** Confirms the removal of stale dynamic records and calls the zone's scavenge endpoint. */
   async scavenge(): Promise<void> {
     if (
-      !this.authService.hasPermission('zones:write') ||
+      !this.canWriteZone() ||
       !this.zoneAllowsScavenging() ||
       this.scavengingPending() ||
       this.confirmDialogVisible()
@@ -188,7 +199,13 @@ export class RecordListComponent {
 
   /** This method asks for confirmation, then deletes a record. It ignores the SOA, which the server will not delete. */
   async deleteRecord(record: RecordDetail): Promise<void> {
-    if (!record.id || record.type === this.soaType || this.confirmDialogVisible()) return;
+    if (
+      !record.id ||
+      !this.canWriteZone() ||
+      record.type === this.soaType ||
+      this.confirmDialogVisible()
+    )
+      return;
 
     const confirmed = await this.confirm({
       title: `Delete this ${record.type} record?`,
@@ -262,6 +279,7 @@ export class RecordListComponent {
     try {
       const zone = await firstValueFrom(this.zonesApi.apiZonesIdGet({ id: this.zoneId }));
       this.zoneName.set(zone.name ?? null);
+      this.zoneType.set(zone.type ?? null);
       this.anameTarget.set(zone.anameTarget ?? null);
       this.zoneAllowsImport.set(!!zone.type && isLocallyOriginatedZoneType(zone.type));
       this.zoneAllowsScavenging.set(

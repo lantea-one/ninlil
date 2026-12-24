@@ -30,7 +30,7 @@ describe('ZoneListComponent', () => {
   let notificationSpy: { success: Mock; error: Mock };
 
   /** This helper creates the list with one zone, whose fields the caller can override. */
-  async function createComponent(zoneOverrides: Record<string, unknown> = {}) {
+  async function createComponent(zoneOverrides: Record<string, unknown> = {}, restricted = false) {
     zonesApiSpy = { apiZonesGet: vi.fn(), apiZonesIdPatch: vi.fn(), apiZonesIdDelete: vi.fn() };
     notificationSpy = { success: vi.fn(), error: vi.fn() };
 
@@ -65,6 +65,11 @@ describe('ZoneListComponent', () => {
     vi.spyOn(TestBed.inject(AuthService), 'hasPermission').mockImplementation(
       (permission: string) => !deniedPermissions.includes(permission),
     );
+    if (restricted) {
+      TestBed.inject(AuthService).applySsoAccessToken(
+        `x.${btoa(JSON.stringify({ 'https://ninlil.one/claims/zones-restricted': 'true' }))}.x`,
+      );
+    }
     const fixture = TestBed.createComponent(ZoneListComponent);
     fixture.detectChanges();
     await flushMicrotasks();
@@ -215,4 +220,27 @@ describe('ZoneListComponent', () => {
 
     expect(notificationSpy.error).toHaveBeenCalledWith('in use');
   });
+
+  it('hides all creation actions for a zone-restricted editor and keeps the edit links', async () => {
+    const fixture = await createComponent({}, true);
+    const element: HTMLElement = fixture.nativeElement;
+
+    expect(element.querySelector('a[href="/zones/new"]')).toBeNull();
+    expect(element.querySelector('a[href="/zones/new-active-directory"]')).toBeNull();
+    expect(element.querySelector('#zone-create-from-file')).toBeNull();
+    expect(element.querySelector('a[href="/zones/zone-1/edit"]')).not.toBeNull();
+  });
+  it.each([ZoneTypeEnum.Catalog, ZoneTypeEnum.SecondaryCatalog])(
+    'keeps %s zone rows read-only for restricted editors',
+    async (type) => {
+      const fixture = await createComponent({ type }, true);
+      const root: HTMLElement = fixture.nativeElement;
+
+      expect(root.querySelector('[aria-label="Manage records"]')).not.toBeNull();
+      expect(root.querySelector('[aria-label="Manage DNSSEC keys"]')).not.toBeNull();
+      expect(root.querySelector('[aria-label="Edit zone"]')).toBeNull();
+      expect(root.querySelector('[aria-label="Delete zone"]')).toBeNull();
+      expect(root.querySelector<HTMLButtonElement>('td button')?.disabled).toBe(true);
+    },
+  );
 });

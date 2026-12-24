@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -17,7 +17,14 @@ import {
   FormLabelDirective,
   SpinnerComponent,
 } from '@coreui/angular';
-import { PermissionsService, RoleSummary, RolesService, UsersService } from '../../../api-client';
+import {
+  PermissionsService,
+  RoleSummary,
+  RolesService,
+  UsersService,
+  ZoneDetail,
+  ZonesService,
+} from '../../../api-client';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import {
@@ -25,12 +32,20 @@ import {
   PermissionToggleEvent,
 } from '../../../shared/permission-picker/permission-picker.component';
 import { AuthService } from '../../../core/auth/auth.service';
+import {
+  CoreuiPaginationComponent,
+  PageChangeEvent,
+} from '../../../shared/coreui-pagination/coreui-pagination.component';
+import { DEFAULT_PAGE_SIZE } from '../../../shared/pagination/default-page-size';
 
 /**
  * The page size requested from `GET /api/roles` for the role checkboxes. The checklist has no
  * paging, so it asks for the largest page the backend allows (500).
  */
 const MAX_ROLES_PER_PAGE = 500;
+
+/** Matches the limit for an account's allowedZoneIds in the users API. */
+const MAX_ZONE_GRANTS = 500;
 
 /**
  * This component is the create and edit page for a user account (`/users/new` and
@@ -63,6 +78,7 @@ const MAX_ROLES_PER_PAGE = 500;
     FormLabelDirective,
     SpinnerComponent,
     PermissionPickerComponent,
+    CoreuiPaginationComponent,
   ],
   templateUrl: './user-form.component.html',
   styleUrl: './user-form.component.scss',
@@ -72,6 +88,7 @@ export class UserFormComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   private readonly usersApi = inject(UsersService);
+  private readonly zonesApi = inject(ZonesService);
   private readonly rolesApi = inject(RolesService);
   private readonly permissionsApi = inject(PermissionsService);
   private readonly notification = inject(NotificationService);
@@ -100,6 +117,42 @@ export class UserFormComponent implements OnInit {
   readonly grantedPermissions = signal<string[]>([]);
   readonly togglingPermission = signal<string | null>(null);
 
+  /** An editor can assign existing zones to another account if it can read zones. */
+  readonly canEditZoneAccess = computed(
+    () =>
+      !this.editingSelf() &&
+      this.authService.hasPermission('users:write') &&
+      this.authService.hasPermission('zones:read'),
+  );
+
+  /** The account cannot change its own restriction. */
+  readonly editingSelf = computed(
+    () =>
+      this.userId !== null &&
+      this.authService.claims()?.userId?.toLowerCase() === this.userId.toLowerCase(),
+  );
+
+  private initialZoneIds: string[] | null = null;
+  private readonly accountLoaded = signal(!this.isEditMode);
+  private readonly zoneNames = signal(new Map<string, string>());
+  readonly limitZoneAccess = signal(false);
+  readonly selectedZoneIds = signal<readonly string[]>([]);
+  readonly zonePage = signal<ZoneDetail[]>([]);
+  readonly zonePageIndex = signal(0);
+  readonly zonePageSize = signal(DEFAULT_PAGE_SIZE);
+  readonly zoneCount = signal(0);
+  readonly zonesLoading = signal(false);
+  readonly zonesError = signal<string | null>(null);
+  readonly zoneLimitReached = computed(() => this.selectedZoneIds().length >= MAX_ZONE_GRANTS);
+
+  /** Keep pending grant changes unsaved if the zone picker cannot load its page. */
+  readonly zoneChangeBlocked = computed(
+    () =>
+      this.limitZoneAccess() &&
+      (this.zonesLoading() || this.zonesError() !== null) &&
+      this.zoneAccessChanged(),
+  );
+
   readonly form = this.formBuilder.group({
     userName: ['', [Validators.required]],
     password: [''],
@@ -120,12 +173,16 @@ export class UserFormComponent implements OnInit {
 
   /** This method creates the account (`POST`) or updates its profile (`PUT`). */
   async save(): Promise<void> {
-    if (this.form.invalid || this.submitting()) return;
+    if (this.form.invalid || this.submitting() || this.zoneChangeBlocked()) return;
 
     this.submitting.set(true);
     this.errorMessage.set(null);
 
     const value = this.form.getRawValue();
+    const zoneAccess =
+      this.canEditZoneAccess() && this.accountLoaded() && this.zoneAccessChanged()
+        ? { allowedZoneIds: this.limitZoneAccess() ? [...this.selectedZoneIds()] : null }
+        : {};
 
     try {
       if (this.isEditMode && this.userId) {
@@ -136,6 +193,7 @@ export class UserFormComponent implements OnInit {
               displayName: value.displayName,
               email: value.email,
               isDisabled: value.isDisabled,
+              ...zoneAccess,
             },
           }),
         );
@@ -148,6 +206,7 @@ export class UserFormComponent implements OnInit {
               password: value.password,
               email: value.email,
               displayName: value.displayName,
+              ...zoneAccess,
             },
           }),
         );
@@ -159,6 +218,76 @@ export class UserFormComponent implements OnInit {
     } finally {
       this.submitting.set(false);
     }
+  }
+
+  /** Opens the zone selector when an editor enables the account's restriction. */
+  changeZoneLimit(event: Event): void {
+    if (!this.canEditZoneAccess() || !this.accountLoaded()) return;
+    const limited = (event.target as HTMLInputElement).checked;
+    this.limitZoneAccess.set(limited);
+    if (limited) void this.loadZonePage();
+  }
+
+  /** Applies a checkbox change to the account's zone selection. */
+  onZoneChecked(id: string, event: Event): void {
+    this.setZoneSelected(id, (event.target as HTMLInputElement).checked);
+  }
+
+  /** Adds a zone from the current page or removes an ID from the saved selection. */
+  setZoneSelected(id: string, selected: boolean): void {
+    const current = this.selectedZoneIds();
+    if (!this.canEditZoneAccess() || !this.limitZoneAccess()) return;
+    if (selected && (current.includes(id) || this.zoneLimitReached())) return;
+    this.selectedZoneIds.set(
+      selected ? [...current, id] : current.filter((zoneId) => zoneId !== id),
+    );
+  }
+
+  /** Names selected zones once encountered while paging. An unseen grant remains removable by ID. */
+  selectedZoneLabel(id: string): string {
+    return this.zoneNames().get(id) ?? id;
+  }
+
+  /** Loads one server page without changing the selection if the request fails. */
+  async loadZonePage(
+    page: PageChangeEvent = { pageIndex: this.zonePageIndex(), pageSize: this.zonePageSize() },
+  ): Promise<void> {
+    if (!this.canEditZoneAccess() || this.zonesLoading()) return;
+    this.zonesLoading.set(true);
+    this.zonesError.set(null);
+    this.zonePageIndex.set(page.pageIndex);
+    this.zonePageSize.set(page.pageSize);
+    try {
+      const result = await firstValueFrom(
+        this.zonesApi.apiZonesGet({ skip: page.pageIndex * page.pageSize, take: page.pageSize }),
+      );
+      const items = result.items ?? [];
+      this.zonePage.set(items);
+      this.zoneCount.set(result.totalCount ?? 0);
+      this.zoneNames.update((known) => {
+        const names = new Map(known);
+        for (const zone of items) {
+          if (zone.id !== undefined && zone.name) names.set(zone.id, zone.name);
+        }
+        return names;
+      });
+    } catch (error) {
+      this.zonePage.set([]);
+      this.zonesError.set(extractErrorMessage(error, 'Could not load zones. Try again.'));
+    } finally {
+      this.zonesLoading.set(false);
+    }
+  }
+
+  private zoneAccessChanged(): boolean {
+    const saved = this.initialZoneIds;
+    if (!this.limitZoneAccess()) return saved !== null;
+    const selected = this.selectedZoneIds();
+    return (
+      saved === null ||
+      saved.length !== selected.length ||
+      saved.some((id) => !selected.includes(id))
+    );
   }
 
   /** This method reports whether a role's checkbox is checked. */
@@ -259,6 +388,13 @@ export class UserFormComponent implements OnInit {
       });
       this.assignedRoleNames.set(user.roles ?? []);
       this.grantedPermissions.set(user.directPermissions ?? []);
+      this.initialZoneIds = user.allowedZoneIds ?? null;
+      this.limitZoneAccess.set(this.initialZoneIds !== null);
+      this.selectedZoneIds.set(this.initialZoneIds ?? []);
+      this.accountLoaded.set(true);
+      if (this.initialZoneIds !== null && this.canEditZoneAccess()) {
+        void this.loadZonePage();
+      }
     } catch (error) {
       this.errorMessage.set(extractErrorMessage(error, 'Could not load this account.'));
     } finally {

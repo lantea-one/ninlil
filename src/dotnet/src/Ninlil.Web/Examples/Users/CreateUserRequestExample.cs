@@ -15,5 +15,8 @@ public class CreateUserRequestExample : IExamplesProvider<CreateUserRequest>
     ///     the administrator, not a server secret, and meets the default password policy.
     /// </summary>
     public CreateUserRequest GetExamples() =>
-        new("jsmith", "CorrectHorseBatteryStaple1!", "jsmith@example.com", "Jamie Smith");
+        new("jsmith", "CorrectHorseBatteryStaple1!", "jsmith@example.com", "Jamie Smith")
+        {
+            AllowedZoneIds = [Guid.Parse("1a2b3c4d-5e6f-4708-9182-a3b4c5d6e7f8")],
+        };
 }

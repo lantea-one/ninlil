@@ -1,4 +1,6 @@
 import { Routes } from '@angular/router';
+import { unrestrictedZoneGuard } from './core/auth/unrestricted-zone.guard';
+import { zoneWriteGuard } from './features/zones/zone-write.guard';
 import { authGuard } from './core/guards/auth.guard';
 import { anyPermissionGuard, permissionGuard } from './core/guards/permission.guard';
 import { SETTINGS_TAB_PERMISSIONS } from './features/settings/settings-shell/settings-nav';
@@ -101,7 +103,7 @@ export const routes: Routes = [
               import('./features/zones/zone-form/zone-form.component').then(
                 (m) => m.ZoneFormComponent,
               ),
-            canActivate: [permissionGuard('zones:write')],
+            canActivate: [permissionGuard('zones:write'), unrestrictedZoneGuard],
           },
           {
             path: 'new-active-directory',
@@ -109,7 +111,7 @@ export const routes: Routes = [
               import('./features/zones/ad-zone-form/ad-zone-form.component').then(
                 (m) => m.AdZoneFormComponent,
               ),
-            canActivate: [permissionGuard('zones:write')],
+            canActivate: [permissionGuard('zones:write'), unrestrictedZoneGuard],
           },
           {
             path: ':zoneId/edit',
@@ -117,7 +119,7 @@ export const routes: Routes = [
               import('./features/zones/zone-form/zone-form.component').then(
                 (m) => m.ZoneFormComponent,
               ),
-            canActivate: [permissionGuard('zones:write')],
+            canActivate: [permissionGuard('zones:write'), zoneWriteGuard],
           },
           {
             path: ':zoneId/records',
@@ -132,7 +134,7 @@ export const routes: Routes = [
               import('./features/zones/records/record-form/record-form.component').then(
                 (m) => m.RecordFormComponent,
               ),
-            canActivate: [permissionGuard('zones:write')],
+            canActivate: [permissionGuard('zones:write'), zoneWriteGuard],
           },
           {
             path: ':zoneId/records/:recordId/edit',
@@ -140,7 +142,7 @@ export const routes: Routes = [
               import('./features/zones/records/record-form/record-form.component').then(
                 (m) => m.RecordFormComponent,
               ),
-            canActivate: [permissionGuard('zones:write')],
+            canActivate: [permissionGuard('zones:write'), zoneWriteGuard],
           },
           // DNSSEC keys belong to one zone, so they live here and use the zone permissions.
           {
@@ -156,7 +158,7 @@ export const routes: Routes = [
               import('./features/zones/dnssec-keys/dnssec-key-form/dnssec-key-form.component').then(
                 (m) => m.DnssecKeyFormComponent,
               ),
-            canActivate: [permissionGuard('zones:write')],
+            canActivate: [permissionGuard('zones:write'), zoneWriteGuard],
           },
           {
             path: ':zoneId/dnssec-keys/:keyId/edit',
@@ -164,7 +166,7 @@ export const routes: Routes = [
               import('./features/zones/dnssec-keys/dnssec-key-form/dnssec-key-form.component').then(
                 (m) => m.DnssecKeyFormComponent,
               ),
-            canActivate: [permissionGuard('zones:write')],
+            canActivate: [permissionGuard('zones:write'), zoneWriteGuard],
           },
         ],
       },

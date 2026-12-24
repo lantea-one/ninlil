@@ -8,6 +8,12 @@
 export interface CreateUserRequest {
 
   /**
+   * Up to 500 distinct existing zone IDs. An empty array grants no zones, null allows all
+   * zones, and omission on update preserves the existing restriction.
+   */
+  allowedZoneIds?: Array<string> | null;
+
+  /**
    * The account's friendly display name, if any.
    */
   displayName?: string | null;

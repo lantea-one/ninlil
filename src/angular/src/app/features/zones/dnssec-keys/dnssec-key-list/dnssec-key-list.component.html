@@ -6,15 +6,12 @@
     </a>
     <h1>DNSSEC keys{{ zoneName() ? ' for ' + zoneName() : '' }}</h1>
   </div>
-  <a
-    *appIfPermission="'zones:write'"
-    cButton
-    color="primary"
-    [routerLink]="['/zones', zoneId, 'dnssec-keys', 'new']"
-  >
-    <svg cIcon name="cilPlus" size="sm"></svg>
-    Generate key
-  </a>
+  @if (canWriteZone()) {
+    <a cButton color="primary" [routerLink]="['/zones', zoneId, 'dnssec-keys', 'new']">
+      <svg cIcon name="cilPlus" size="sm"></svg>
+      Generate key
+    </a>
+  }
 </div>
 
 @if (errorMessage()) {
@@ -35,17 +32,18 @@
   <app-empty-state
     icon="cilLockLocked"
     heading="No DNSSEC keys yet"
-    description="Generate a key-signing key and a zone-signing key to start signing this zone with DNSSEC."
+    [description]="
+      canWriteZone()
+        ? 'Generate a key-signing key and a zone-signing key to start signing this zone with DNSSEC.'
+        : 'This zone has no DNSSEC keys.'
+    "
   >
-    <a
-      *appIfPermission="'zones:write'"
-      cButton
-      color="primary"
-      [routerLink]="['/zones', zoneId, 'dnssec-keys', 'new']"
-    >
-      <svg cIcon name="cilPlus" size="sm"></svg>
-      Generate key
-    </a>
+    @if (canWriteZone()) {
+      <a cButton color="primary" [routerLink]="['/zones', zoneId, 'dnssec-keys', 'new']">
+        <svg cIcon name="cilPlus" size="sm"></svg>
+        Generate key
+      </a>
+    }
   </app-empty-state>
 } @else {
   <div class="table-card">
@@ -85,7 +83,7 @@
             variant="ghost"
             [color]="key.isRetired ? 'secondary' : 'success'"
             [cTooltip]="key.isRetired ? 'Reactivate this key' : 'Retire this key'"
-            [disabled]="!('zones:write' | hasPermission)"
+            [disabled]="!canWriteZone()"
             (click)="toggleRetired(key)"
           >
             {{ key.isRetired ? 'Retired' : 'Active' }}
@@ -109,58 +107,56 @@
           >
             <svg cIcon name="cilListRich" size="sm"></svg>
           </button>
-          <a
-            *appIfPermission="'zones:write'"
-            cButton
-            size="sm"
-            variant="ghost"
-            color="secondary"
-            [routerLink]="['/zones', zoneId, 'dnssec-keys', key.id, 'edit']"
-            cTooltip="Edit key comments"
-            aria-label="Edit key"
-          >
-            <svg cIcon name="cilPencil" size="sm"></svg>
-          </a>
-          @if (canStartRollover(key)) {
-            <button
-              *appIfPermission="'zones:write'"
+          @if (canWriteZone()) {
+            <a
               cButton
               size="sm"
               variant="ghost"
-              color="warning"
-              cTooltip="Start a rollover"
-              aria-label="Start a rollover"
-              (click)="rollKey(key)"
+              color="secondary"
+              [routerLink]="['/zones', zoneId, 'dnssec-keys', key.id, 'edit']"
+              cTooltip="Edit key comments"
+              aria-label="Edit key"
             >
-              <svg cIcon name="cilReload" size="sm"></svg>
-            </button>
-          }
-          @if (awaitingParentDsConfirmation(key)) {
+              <svg cIcon name="cilPencil" size="sm"></svg>
+            </a>
+            @if (canStartRollover(key)) {
+              <button
+                cButton
+                size="sm"
+                variant="ghost"
+                color="warning"
+                cTooltip="Start a rollover"
+                aria-label="Start a rollover"
+                (click)="rollKey(key)"
+              >
+                <svg cIcon name="cilReload" size="sm"></svg>
+              </button>
+            }
+            @if (awaitingParentDsConfirmation(key)) {
+              <button
+                cButton
+                size="sm"
+                variant="ghost"
+                color="info"
+                cTooltip="Confirm parent DS updated"
+                aria-label="Confirm parent DS updated"
+                (click)="confirmParentDsUpdated(key)"
+              >
+                <svg cIcon name="cilCheckCircle" size="sm"></svg>
+              </button>
+            }
             <button
-              *appIfPermission="'zones:write'"
               cButton
               size="sm"
               variant="ghost"
-              color="info"
-              cTooltip="Confirm parent DS updated"
-              aria-label="Confirm parent DS updated"
-              (click)="confirmParentDsUpdated(key)"
+              color="danger"
+              cTooltip="Delete key"
+              aria-label="Delete key"
+              (click)="deleteKey(key)"
             >
-              <svg cIcon name="cilCheckCircle" size="sm"></svg>
+              <svg cIcon name="cilTrash" size="sm"></svg>
             </button>
           }
-          <button
-            *appIfPermission="'zones:write'"
-            cButton
-            size="sm"
-            variant="ghost"
-            color="danger"
-            cTooltip="Delete key"
-            aria-label="Delete key"
-            (click)="deleteKey(key)"
-          >
-            <svg cIcon name="cilTrash" size="sm"></svg>
-          </button>
         </td>
       </ng-container>
 
@@ -178,7 +174,7 @@
 }
 
 <app-dnssec-key-rollover-dialog
-  [visible]="rolloverDialogVisible()"
+  [visible]="rolloverDialogVisible() && canWriteZone()"
   (visibleChange)="rolloverDialogVisible.set($event)"
   [zoneId]="zoneId"
   [key]="rolloverKey()"

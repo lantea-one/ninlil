@@ -11,6 +11,13 @@
         <c-alert color="danger" [dismissible]="false" role="alert">{{ errorMessage() }}</c-alert>
       }
 
+      @if (zonesRestricted()) {
+        <p class="hint">
+          An unrestricted administrator can rename this zone, change its type, and manage reverse
+          DNS and cloud provider settings.
+        </p>
+      }
+
       <form cForm [formGroup]="form" class="zone-form">
         <!-- The fields every zone type has stay outside the collapsible sections. -->
         <section class="field-row">
@@ -748,25 +755,27 @@
                         <div cFormText>{{ reconcileCaaResult() }}</div>
                       }
                     </div>
-                    <div class="field">
-                      <button
-                        type="button"
-                        cButton
-                        color="secondary"
-                        variant="outline"
-                        [disabled]="reconcilePtrPending()"
-                        (click)="reconcilePtrNow()"
-                      >
-                        @if (reconcilePtrPending()) {
-                          <c-spinner size="sm" />
-                        } @else {
-                          Reconcile PTR now
+                    @if (!zonesRestricted()) {
+                      <div class="field">
+                        <button
+                          type="button"
+                          cButton
+                          color="secondary"
+                          variant="outline"
+                          [disabled]="reconcilePtrPending()"
+                          (click)="reconcilePtrNow()"
+                        >
+                          @if (reconcilePtrPending()) {
+                            <c-spinner size="sm" />
+                          } @else {
+                            Reconcile PTR now
+                          }
+                        </button>
+                        @if (reconcilePtrResult()) {
+                          <div cFormText>{{ reconcilePtrResult() }}</div>
                         }
-                      </button>
-                      @if (reconcilePtrResult()) {
-                        <div cFormText>{{ reconcilePtrResult() }}</div>
-                      }
-                    </div>
+                      </div>
+                    }
                   </section>
                 }
               </div>

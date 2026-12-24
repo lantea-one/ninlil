@@ -4,6 +4,9 @@ This page shows how to add and change the records of a primary zone, accept dyna
 client such as `nsupdate`, and let Ninlil write the matching PTR records. A **zone** is one part
 of the DNS name space that Ninlil answers for, stored as a list of **records**.
 
+An administrator can [limit an account to selected zones](../security/security.md#limit-an-account-to-selected-zones).
+Use an account with access to the zone in each example. Creating zones requires unrestricted access.
+
 ## Before you start
 
 1. A running Ninlil and the `example.test` zone from the [Quick start](../../getting-started/quick-start.md),

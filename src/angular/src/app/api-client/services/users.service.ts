@@ -95,7 +95,8 @@ export class UsersService extends BaseService {
    * skipped, so user management never blocks on one node being down. A collision that only
    * shows up later (after a network partition) is resolved when the nodes resync, by the
    * cluster user sync's last-write-wins handling. Returns 400 when the username, e-mail
-   * address or password fails validation. Requires `users:write`.
+   * address, password or zone grants fail validation. Requires `users:write`.
+   * Supplying `allowedZoneIds` also requires `zones:read`.
    *
    *
    *
@@ -115,7 +116,8 @@ export class UsersService extends BaseService {
    * skipped, so user management never blocks on one node being down. A collision that only
    * shows up later (after a network partition) is resolved when the nodes resync, by the
    * cluster user sync's last-write-wins handling. Returns 400 when the username, e-mail
-   * address or password fails validation. Requires `users:write`.
+   * address, password or zone grants fail validation. Requires `users:write`.
+   * Supplying `allowedZoneIds` also requires `zones:read`.
    *
    *
    *
@@ -176,7 +178,8 @@ export class UsersService extends BaseService {
    * disabled account cannot sign in or refresh its session, and its access tokens already
    * issued are refused from the next request on. Passwords are changed through
    * `POST /api/users/{id}/reset-password` or `POST /api/users/me/change-password`. Requires
-   * `users:write`.
+   * `users:write`. Supplying `allowedZoneIds` also requires `zones:read`.
+   * Omitting it preserves the current scope. Null grants all zones and an empty array grants none.
    *
    *
    *
@@ -195,7 +198,8 @@ export class UsersService extends BaseService {
    * disabled account cannot sign in or refresh its session, and its access tokens already
    * issued are refused from the next request on. Passwords are changed through
    * `POST /api/users/{id}/reset-password` or `POST /api/users/me/change-password`. Requires
-   * `users:write`.
+   * `users:write`. Supplying `allowedZoneIds` also requires `zones:read`.
+   * Omitting it preserves the current scope. Null grants all zones and an empty array grants none.
    *
    *
    *

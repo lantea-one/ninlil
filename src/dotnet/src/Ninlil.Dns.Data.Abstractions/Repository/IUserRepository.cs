@@ -150,6 +150,28 @@ public interface IUserRepository : IRepository<UserEntity>
     );
 
     /// <summary>
+    ///     Reads the stored grant and revision without the identity map. The caller uses a primary scope.
+    /// </summary>
+    Task<(long Version, Guid[] Ids)?> ReadZoneGrantsAsync(
+        Guid id,
+        CancellationToken stoppingToken = default
+    );
+
+    /// <summary>
+    ///     Immediately applies only a user's zone grants on the primary if the current revision
+    ///     and exact grant still match the expected values. Returns false after a competing change
+    ///     or removal. The caller reloads the policy before retrying.
+    /// </summary>
+    Task<bool> TryApplyZoneGrantsAsync(
+        Guid id,
+        Guid[] ids,
+        Guid[] expectedIds,
+        long expectedVersion,
+        long version,
+        CancellationToken stoppingToken = default
+    );
+
+    /// <summary>
     ///     This method lists one page of user accounts, ordered by sign-in name and paged in the
     ///     database.
     /// </summary>

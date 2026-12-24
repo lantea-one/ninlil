@@ -35,4 +35,25 @@ public class ZoneRepository(NinlilDnsContext context)
     /// <inheritdoc />
     public async Task<int> CountAsync(CancellationToken stoppingToken = default) =>
         await Set.CountAsync(stoppingToken);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<ZoneEntity>> SearchAllowedAsync(
+        IReadOnlyCollection<Guid> zoneIds,
+        int skip,
+        int take,
+        CancellationToken stoppingToken = default
+    ) =>
+        await Set.AsNoTracking()
+            .Where(zone => zoneIds.Contains(zone.Id))
+            .OrderBy(zone => zone.Name)
+            .ThenBy(zone => zone.Id)
+            .Skip(skip)
+            .Take(take)
+            .ToListAsync(stoppingToken);
+
+    /// <inheritdoc />
+    public Task<int> CountAllowedAsync(
+        IReadOnlyCollection<Guid> zoneIds,
+        CancellationToken stoppingToken = default
+    ) => Set.CountAsync(zone => zoneIds.Contains(zone.Id), stoppingToken);
 }

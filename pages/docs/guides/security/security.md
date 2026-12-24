@@ -209,6 +209,48 @@ The account stays in the list. Set `"isDisabled":false` in the same `PUT` to swi
 4. Put an account in the role with the call from the previous section, using the role's name:
    `{"roleName":"zone-editor"}`. The console does the same on **Roles** (`/roles`) and **Users**.
 
+### Limit an account to selected zones
+
+Use an unrestricted administrator with `users:write` and `zones:read`. In **Users**, create
+or edit another account. Under **DNS zone access**, turn on **Limit this account to selected
+zones**, tick the zones and choose **Save**. Leave the selection empty to deny access to
+every zone. Turn the limit off to allow all current and future zones. Existing accounts
+start unrestricted.
+
+A grant narrows the account's permissions, including permissions from roles and the
+`*` wildcard. Give a reader `zones:read`. Add `zones:write` for an editor. Check the
+result by signing in as the reader and opening **Zones**. Both the list and its total
+include only assigned zones. The same limit covers records, DNSSEC keys, zone file
+operations and live zone changes. Changes apply on the next request or zone event on
+that server, including for existing API tokens. Sign in again to refresh the console
+controls immediately.
+
+For the API, send `allowedZoneIds` in `POST /api/users` or `PUT /api/users/{id}` alongside
+the other account fields. Supply up to 500 distinct IDs from `GET /api/zones`. Omit the
+field on update to leave the grants alone. Send `[]` to deny all zones or `null` to remove
+the limit. Recreating a deleted zone under the same name gives it a new ID. Remove the
+old ID under **Review selected zones** and select the replacement explicitly.
+
+Access outside the list returns `404`. Missing permissions and operations that require
+unrestricted access return `403`. Restricted editors can change or delete an assigned
+ordinary zone. Catalogs are read-only because their records control other zones. Reserve
+zone creation, renaming, type changes, cloud bindings, catalog membership, PTR settings
+and manual PTR reconciliation for unrestricted operators. A DHCP scope hides a zone link
+outside the grant and refuses edits or deletion while that link remains.
+
+Restricted accounts cannot administer users or roles or run a backup or restore. Keep
+unrelated server-wide permissions such as query logs, cache management and DHCP away
+from accounts that need separation. Those permissions can expose data across zones.
+Zone grants govern administration. They leave public DNS answers, dynamic updates and
+automatic maintenance such as PTR synchronization unchanged.
+
+Upgrade every serving node before limiting accounts. Grants synchronize independently
+of profile edits and take effect on each peer when it applies the change. A disconnected
+peer can still have the earlier policy. A grant identifies a zone by ID. A secondary
+created from a catalog has a different ID, so granting its primary does not grant that
+secondary. Check access on each node where the account signs in. When reducing permissions
+and expanding the list of zones, remove the permissions on all nodes first.
+
 ### API tokens for programs
 
 A program that calls the API uses an **API token** instead of a password. It works until you revoke

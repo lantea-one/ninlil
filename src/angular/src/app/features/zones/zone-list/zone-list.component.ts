@@ -1,3 +1,4 @@
+import { AuthService } from '../../../core/auth/auth.service';
 import { Component, inject, signal } from '@angular/core';
 import { CdkTableModule } from '@angular/cdk/table';
 import { RouterLink } from '@angular/router';
@@ -23,7 +24,7 @@ import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.com
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { IfPermissionDirective } from '../../../shared/if-permission/if-permission.directive';
-import { HasPermissionPipe } from '../../../shared/if-permission/has-permission.pipe';
+import { zoneTypeAllowsWrites } from '../zone.model';
 import { DEFAULT_PAGE_SIZE } from '../../../shared/pagination/default-page-size';
 import { ZoneFileImportDialogComponent } from '../zone-file-import-dialog/zone-file-import-dialog.component';
 
@@ -41,7 +42,6 @@ import { ZoneFileImportDialogComponent } from '../zone-file-import-dialog/zone-f
   selector: 'app-zone-list',
   imports: [
     IfPermissionDirective,
-    HasPermissionPipe,
     RouterLink,
     CdkTableModule,
     ButtonDirective,
@@ -59,6 +59,10 @@ import { ZoneFileImportDialogComponent } from '../zone-file-import-dialog/zone-f
   styleUrl: './zone-list.component.scss',
 })
 export class ZoneListComponent {
+  private readonly auth = inject(AuthService);
+  /** Controls creation links and the empty state for accounts limited to assigned zones. */
+  readonly zonesRestricted = this.auth.zonesRestricted;
+
   private readonly zonesApi = inject(ZonesService);
   private readonly notification = inject(NotificationService);
 
@@ -94,9 +98,17 @@ export class ZoneListComponent {
     await this.loadPage();
   }
 
+  /** Whether the operator can edit this row as well as inspect it. */
+  canWriteZone(zone: ZoneDetail): boolean {
+    return (
+      this.auth.hasPermission('zones:write') &&
+      zoneTypeAllowsWrites(zone.type, this.zonesRestricted())
+    );
+  }
+
   /** This method flips a zone's `isDisabled` flag with a one-field RFC 7396 merge patch. */
   async toggleDisabled(zone: ZoneDetail): Promise<void> {
-    if (!zone.id) return;
+    if (!zone.id || !this.canWriteZone(zone)) return;
 
     try {
       await firstValueFrom(
@@ -111,7 +123,7 @@ export class ZoneListComponent {
 
   /** This method asks for confirmation, then deletes a zone with its records and DNSSEC keys. */
   async deleteZone(zone: ZoneDetail): Promise<void> {
-    if (!zone.id) return;
+    if (!zone.id || !this.canWriteZone(zone)) return;
 
     const confirmed = await this.confirm({
       title: `Delete ${zone.name}?`,

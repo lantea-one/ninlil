@@ -5370,6 +5370,7 @@ console's live feed. Set `NINLIL_VALKEY_ENABLE_SIGNAL_R_BACKPLANE=true` on every
 instance, use the same Valkey server and nonempty key prefix, then restart Ninlil. Only share
 a prefix among instances whose administrators may see each other's events. A viewer still needs
 the matching permission on the instance where they sign in, such as `zones:read` for zone changes.
+The receiving server also checks the viewer’s current zone grants for each zone change.
 If the instances use separate databases, turn off cache invalidation.
 Use a trusted Valkey server. A prefix separates traffic but grants no protection against
 other publishers or subscribers. Restrict channel access to trusted instances with Valkey ACLs.
@@ -6224,6 +6225,50 @@ only while no account exists, and never deletes it.
 
    `<role-id>` is the `id` in the answer to the first command. You can grant only permissions you
    hold yourself. The console does the same on **Roles** and **Users**.
+
+### Limit an account to selected zones
+
+Use an unrestricted administrator with `users:write` and `zones:read`. In **Users**, create
+or edit another account. Under **DNS zone access**, turn on **Limit this account to selected
+zones**, tick the zones and choose **Save**. Leave the selection empty to deny access to
+every zone. Turn the limit off to allow all current and future zones. Existing accounts
+start unrestricted.
+
+A grant narrows the account's permissions, including permissions from roles and the
+`*` wildcard. Give a reader `zones:read`. Add `zones:write` for an editor. Check the
+result by signing in as the reader and opening **Zones**. Both the list and its total
+include only assigned zones. The same limit covers records, DNSSEC keys, zone file
+operations and live zone changes. Changes apply on the next request or zone event on
+that server, including for existing API tokens. Sign in again to refresh the console
+controls immediately.
+
+For the API, send `allowedZoneIds` in `POST /api/users` or `PUT /api/users/{id}` alongside
+the other account fields. Supply up to 500 distinct IDs from `GET /api/zones`. Omit the
+field on update to leave the grants alone. Send `[]` to deny all zones or `null` to remove
+the limit. Recreating a deleted zone under the same name gives it a new ID. Remove the
+old ID under **Review selected zones** and select the replacement explicitly.
+
+Access outside the list returns `404`. Missing permissions and operations that require
+unrestricted access return `403`. Restricted editors can change or delete an assigned
+ordinary zone. Catalogs are read-only because their records control other zones. Reserve
+zone creation, renaming, type changes, cloud bindings, catalog membership, PTR settings
+and manual PTR reconciliation for unrestricted operators. A DHCP scope hides a zone link
+outside the grant and refuses edits or deletion while that link remains.
+
+Restricted accounts cannot administer users or roles or run a backup or restore. Keep
+unrelated server-wide permissions such as query logs, cache management and DHCP away
+from accounts that need separation. Those permissions can expose data across zones.
+Zone grants govern administration. They leave public DNS answers, dynamic updates and
+automatic maintenance such as PTR synchronization unchanged.
+
+Upgrade every serving node before limiting accounts. Grants synchronize independently
+of profile edits and take effect on each peer when it applies the change. A disconnected
+peer can still have the earlier policy. A grant identifies a zone by ID. A secondary
+created from a catalog has a different ID, so granting its primary does not grant that
+secondary. Check access on each node where the account signs in. When reducing permissions
+and expanding the list of zones, remove the permissions on all nodes first.
+
+### Protect administrator access
 
 **Switch on two-factor sign-in** for every administrator. Open the account menu in the top-right
 corner of the console, choose **Security**, and follow the steps for an authenticator app or for
@@ -7101,10 +7146,12 @@ anchor file and the ACME certificate files. A restore replaces all stored data w
 of the file. There is no partial or merged restore. Ninlil takes no backups by itself; run the
 backup when you want one.
 
-Backup payload format 2 preserves zone update settings and the principal that owns each
-dynamically registered DNS name. Servers that only understand format 1 refuse these backups.
-You can still restore a format 1 backup on this server. Its zones start with no name owners,
-GSS updates disabled and no networks allowed to send unsigned updates.
+Ninlil writes backup payload format 3 so servers that cannot enforce account zone grants
+refuse the archive. Keep a backup from before the upgrade for rollback. You can import
+formats 1 and 2. Accounts without grants in those archives start unrestricted. Review
+their access before reopening the server. Format 2 preserves zone update settings and
+the owners of dynamically registered names. Format 1 starts with no name owners, GSS
+updates disabled and no networks allowed to send unsigned updates.
 
 Ninlil restores webhook subscriptions from format 1 and format 2 archives as notification
 channels. Restore preserves their IDs and encrypted fields and updates the corresponding

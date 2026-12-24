@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -61,6 +62,88 @@ public class DnsEventsHubTests(NinlilDnsWebApplicationFactory factory)
 
         Assert.Equal(publishedEvent.ZoneId, receivedEvent.ZoneId);
         Assert.Equal(publishedEvent.ZoneName, receivedEvent.ZoneName);
+    }
+
+    /// <summary>
+    ///     The active connection sees events only for its current grants, including a grant
+    ///     replacement that takes effect on the existing connection.
+    /// </summary>
+    [Theory]
+    [InlineData("zones:read")]
+    [InlineData("*")]
+    public async Task ZoneEvents_WhenGrantsChange_UsesCurrentZonesWithoutReconnect(
+        string permission
+    )
+    {
+        using HttpClient adminClient = await CreateAdminClientAsync();
+        UserSummary user = await CreateUserAsync(adminClient, permission);
+        Guid firstZone = await CreateZoneAsync(adminClient);
+        Guid secondZone = await CreateZoneAsync(adminClient);
+        await SetGrantsAsync(adminClient, user, firstZone);
+
+        await using HubConnection connection = CreateConnection(
+            await SignInAsync(user.UserName, TestUserPassword)
+        );
+        await StartInGroupAsync(connection, DnsEventsHub.ZoneEventsPermission, firstZone);
+
+        ConcurrentQueue<Guid> received = new();
+        TaskCompletionSource firstDelivered = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        TaskCompletionSource secondDelivered = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        using IDisposable subscription = connection.On<DnsZoneChangedEvent>(
+            "DnsZoneChanged",
+            domainEvent =>
+            {
+                if (domainEvent.ZoneName is not ("granted.test" or "hidden.test"))
+                    return;
+                received.Enqueue(domainEvent.ZoneId);
+                if (domainEvent.ZoneName == "granted.test" && domainEvent.ZoneId == firstZone)
+                    firstDelivered.TrySetResult();
+                if (domainEvent.ZoneName == "granted.test" && domainEvent.ZoneId == secondZone)
+                    secondDelivered.TrySetResult();
+            }
+        );
+
+        // Both events use the same queue. Delivery of the allowed event confirms the sender
+        // has already handled the preceding denied event.
+        Publish(new DnsZoneChangedEvent(DateTimeOffset.UtcNow, secondZone, "hidden.test"));
+        Publish(new DnsZoneChangedEvent(DateTimeOffset.UtcNow, firstZone, "granted.test"));
+        await firstDelivered.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal([firstZone], received.ToArray());
+
+        await SetGrantsAsync(adminClient, user, secondZone);
+        Publish(new DnsZoneChangedEvent(DateTimeOffset.UtcNow, firstZone, "hidden.test"));
+        Publish(new DnsZoneChangedEvent(DateTimeOffset.UtcNow, secondZone, "granted.test"));
+        await secondDelivered.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal([firstZone, secondZone], received.ToArray());
+    }
+
+    private static async Task<Guid> CreateZoneAsync(HttpClient adminClient)
+    {
+        using HttpResponseMessage response = await adminClient.PostAsJsonAsync(
+            "/api/zones",
+            new { name = $"hub-{Guid.NewGuid():N}.test", type = "Primary" }
+        );
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<ZoneDetail>()).Id;
+    }
+
+    private static async Task SetGrantsAsync(HttpClient adminClient, UserSummary user, Guid zoneId)
+    {
+        using HttpResponseMessage response = await adminClient.PutAsJsonAsync(
+            $"/api/users/{user.Id}",
+            new
+            {
+                user.DisplayName,
+                user.Email,
+                user.IsDisabled,
+                allowedZoneIds = new[] { zoneId },
+            }
+        );
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
     /// <summary>
@@ -187,32 +270,50 @@ public class DnsEventsHubTests(NinlilDnsWebApplicationFactory factory)
     /// </summary>
     private async Task<string> CreateUserAndSignInAsync(string permission)
     {
+        using HttpClient adminClient = await CreateAdminClientAsync();
+        UserSummary user = await CreateUserAsync(adminClient, permission);
+        return await SignInAsync(user.UserName, TestUserPassword);
+    }
+
+    private const string TestUserPassword = "Hub-Test-Password-1234!";
+
+    private async Task<HttpClient> CreateAdminClientAsync()
+    {
+        string token = await SignInAsync(
+            NinlilDnsWebApplicationFactory.AdminUserName,
+            NinlilDnsWebApplicationFactory.AdminPassword
+        );
         HttpClient adminClient = factory.CreateClient();
         adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
             "Bearer",
-            await SignInAsync(
-                NinlilDnsWebApplicationFactory.AdminUserName,
-                NinlilDnsWebApplicationFactory.AdminPassword
-            )
+            token
         );
+        return adminClient;
+    }
 
+    private static async Task<UserSummary> CreateUserAsync(
+        HttpClient adminClient,
+        string permission
+    )
+    {
         string userName = $"hub-test-user-{Guid.NewGuid():N}";
-        const string password = "Hub-Test-Password-1234!";
-
-        HttpResponseMessage createResponse = await adminClient.PostAsJsonAsync(
+        using HttpResponseMessage createResponse = await adminClient.PostAsJsonAsync(
             "/api/users",
-            new CreateUserRequest(userName, password, $"{userName}@localhost.local", "Hub Test")
+            new CreateUserRequest(
+                userName,
+                TestUserPassword,
+                $"{userName}@localhost.local",
+                "Hub Test"
+            )
         );
         createResponse.EnsureSuccessStatusCode();
         UserSummary user = await createResponse.Content.ReadFromJsonAsync<UserSummary>();
-
-        HttpResponseMessage grantResponse = await adminClient.PostAsJsonAsync(
+        using HttpResponseMessage grantResponse = await adminClient.PostAsJsonAsync(
             $"/api/users/{user.Id}/permissions",
             new UserPermissionRequest(permission)
         );
         Assert.Equal(HttpStatusCode.NoContent, grantResponse.StatusCode);
-
-        return await SignInAsync(userName, password);
+        return user;
     }
 
     private async Task<string> SignInAsync(string userName, string password)
@@ -243,10 +344,20 @@ public class DnsEventsHubTests(NinlilDnsWebApplicationFactory factory)
             )
             .Build();
 
-    // The SignalR handshake can finish before OnConnectedAsync has authorized the viewer
-    // and joined its groups. Probe the expected group without replaying the event under test.
-    private async Task StartInGroupAsync(HubConnection connection, string permission)
+    // The handshake can finish before OnConnectedAsync registers the viewer. Send a marker
+    // separate from the event under test so its recipient confirms registration.
+    private async Task StartInGroupAsync(
+        HubConnection connection,
+        string permission,
+        Guid? allowedZoneId = null
+    )
     {
+        if (permission == DnsEventsHub.ZoneEventsPermission)
+        {
+            await StartZoneFeedAsync(connection, allowedZoneId ?? Guid.NewGuid());
+            return;
+        }
+
         Guid marker = Guid.NewGuid();
         TaskCompletionSource ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
         using IDisposable subscription = connection.On<Guid>(
@@ -266,6 +377,28 @@ public class DnsEventsHubTests(NinlilDnsWebApplicationFactory factory)
         {
             deadline.Token.ThrowIfCancellationRequested();
             await group.SendAsync("FeedReady", marker, deadline.Token);
+            await Task.WhenAny(ready.Task, Task.Delay(50, deadline.Token));
+        }
+    }
+
+    private async Task StartZoneFeedAsync(HubConnection connection, Guid zoneId)
+    {
+        string name = $"feed-ready-{Guid.NewGuid():N}.test";
+        TaskCompletionSource ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        using IDisposable subscription = connection.On<DnsZoneChangedEvent>(
+            "DnsZoneChanged",
+            domainEvent =>
+            {
+                if (domainEvent.ZoneName == name)
+                    ready.TrySetResult();
+            }
+        );
+        using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+        await connection.StartAsync(deadline.Token);
+        while (!ready.Task.IsCompleted)
+        {
+            deadline.Token.ThrowIfCancellationRequested();
+            Publish(new DnsZoneChangedEvent(DateTimeOffset.UtcNow, zoneId, name));
             await Task.WhenAny(ready.Task, Task.Delay(50, deadline.Token));
         }
     }

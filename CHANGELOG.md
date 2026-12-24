@@ -13,6 +13,12 @@ outside Forgejo.
 
 ### Added
 
+**[Limit an account to selected zones](./README.md#limit-an-account-to-selected-zones).**
+Administrators can restrict a user's zone list, records, DNSSEC keys and live zone events.
+Existing sessions and personal API tokens follow grant changes. Upgrade every serving
+node before enabling limits. New backups require a server that reads payload format 3.
+([#245](https://git.lantea.one/lantea-one/ninlil/issues/245))
+
 **[Use client networks and address failover](./README.md#use-client-networks-and-address-failover).**
 Unsigned primary zones can return different A and AAAA records by client network and
 switch to a backup address when a configured TCP service stops accepting connections.

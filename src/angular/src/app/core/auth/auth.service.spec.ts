@@ -9,7 +9,7 @@ import { AuthService } from './auth.service';
  * This function builds an unsigned access token carrying the given permissions, in the shape
  * {@link decodeAuthClaims} reads.
  */
-function buildAccessToken(permissions: string[]): string {
+function buildAccessToken(permissions: string[], zonesRestricted = false): string {
   const base64UrlEncode = (value: string) =>
     btoa(value).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
@@ -17,6 +17,7 @@ function buildAccessToken(permissions: string[]): string {
     sub: 'user-id',
     unique_name: 'someone',
     'https://ninlil.one/claims/permission': permissions,
+    ...(zonesRestricted ? { 'https://ninlil.one/claims/zones-restricted': 'true' } : {}),
   };
   return `${base64UrlEncode('{}')}.${base64UrlEncode(JSON.stringify(payload))}.`;
 }
@@ -343,5 +344,20 @@ describe('AuthService', () => {
     service.applySsoAccessToken(buildAccessToken(['zones:read']));
 
     expect(service.isAuthenticated()).toBe(true);
+  });
+  it('keeps zone and profile access while hiding account administration for a restricted wildcard session', () => {
+    service.applySsoAccessToken(buildAccessToken(['*'], true));
+
+    expect(service.zonesRestricted()).toBe(true);
+    expect(service.hasPermission('zones:write')).toBe(true);
+    expect(service.hasPermission('users:write')).toBe(false);
+    expect(service.hasPermission('roles:write')).toBe(false);
+    expect(service.hasPermission('backup:read')).toBe(false);
+    expect(service.hasPermission('backup:write')).toBe(false);
+    expect(service.isAuthenticated()).toBe(true);
+
+    service.applySsoAccessToken(buildAccessToken(['*']));
+    expect(service.zonesRestricted()).toBe(false);
+    expect(service.hasPermission('users:write')).toBe(true);
   });
 });

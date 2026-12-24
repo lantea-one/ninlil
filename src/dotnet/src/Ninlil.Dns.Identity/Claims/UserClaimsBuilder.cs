@@ -54,6 +54,9 @@ public class UserClaimsBuilder(IUserRepository userRepository, IRoleRepository r
             new(JwtRegisteredClaimNames.UniqueName, user.UserName ?? string.Empty),
         ];
 
+        if (user.AllowedZoneIds is not null)
+            claims.Add(new Claim(NinlilDnsClaimTypes.ZonesRestricted, "true"));
+
         // Only a confirmed e-mail address is asserted as a claim.
         if (user.EmailConfirmed && !string.IsNullOrWhiteSpace(user.Email))
             claims.Add(new Claim(JwtRegisteredClaimNames.Email, user.Email));

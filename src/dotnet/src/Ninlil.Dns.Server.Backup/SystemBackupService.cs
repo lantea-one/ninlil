@@ -77,9 +77,10 @@ public sealed partial class SystemBackupService(
     /// <summary>
     ///     This constant contains the version of the payload layout (entities and files) this
     ///     class writes and can import. It changes only when the layout changes in a way an older
-    ///     importer could not read.
+    ///     importer could not read. Format 3 prevents older servers from restoring restricted
+    ///     accounts without enforcing their zone grants.
     /// </summary>
-    public const int CurrentPayloadFormatVersion = 2;
+    public const int CurrentPayloadFormatVersion = 3;
 
     private const string ManifestEntryName = "manifest.json";
     private const string IdentityRelationshipsEntryName = "database/identity-relationships.json";
@@ -257,9 +258,9 @@ public sealed partial class SystemBackupService(
         RestoreReadBudget budget = new(backupOptions.Value.MaximumRestoredPayloadBytes);
 
         BackupManifest manifest = ReadManifest(archive, budget);
-        if (manifest.FormatVersion is not (1 or CurrentPayloadFormatVersion))
+        if (manifest.FormatVersion is not (1 or 2 or CurrentPayloadFormatVersion))
             throw new BackupArchiveInvalidException(
-                $"Unsupported backup format version {manifest.FormatVersion}. This server imports versions 1 and {CurrentPayloadFormatVersion}."
+                $"Unsupported backup format version {manifest.FormatVersion}. This server imports versions 1, 2 and {CurrentPayloadFormatVersion}."
             );
 
         bool hasLegacyWebhookSubscriptions =
@@ -270,7 +271,7 @@ public sealed partial class SystemBackupService(
         foreach (BackupEntityDescriptor descriptor in BackupEntityCatalog.Entries)
         {
             string path = $"database/{descriptor.Name}.json";
-            // Format 1 has no ownership table. A format 2 reader must never silently
+            // Format 1 has no ownership table. A reader of later formats must never silently
             // turn a missing owner file into permission to claim existing names.
             if (manifest.FormatVersion == 1 && descriptor.EntityType == typeof(DnsNameOwnerEntity))
             {

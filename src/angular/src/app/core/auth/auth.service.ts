@@ -56,6 +56,9 @@ export class AuthService {
   /** The current session's decoded claims, or `null` when signed out. */
   readonly claims = computed(() => this.claimsSignal());
 
+  /** Whether this session's UI should show only the actions a zone-restricted account can use. */
+  readonly zonesRestricted = computed(() => this.claimsSignal()?.zonesRestricted === true);
+
   /** The current session's sign-in name, or `null` when signed out. */
   readonly userName = computed(() => this.claimsSignal()?.userName ?? null);
 
@@ -268,6 +271,12 @@ export class AuthService {
   hasPermission(permission: string): boolean {
     const claims = this.claimsSignal();
     if (!claims) return false;
+    if (
+      claims.zonesRestricted &&
+      ['users:write', 'roles:write', 'backup:read', 'backup:write'].includes(permission)
+    ) {
+      return false;
+    }
     return (
       claims.permissions.includes(WILDCARD_PERMISSION) || claims.permissions.includes(permission)
     );
