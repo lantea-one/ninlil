@@ -60,7 +60,10 @@ public sealed class LdapDirectoryClientTests : IDisposable
             DateTimeOffset.UtcNow.AddHours(1),
             RandomNumberGenerator.GetBytes(16)
         );
-        leaf = issued.CopyWithPrivateKey(serverKey);
+        // Windows Schannel needs a key container for server authentication. Import
+        // the test leaf with its key and leave the machine trust store untouched.
+        using X509Certificate2 ephemeral = issued.CopyWithPrivateKey(serverKey);
+        leaf = X509CertificateLoader.LoadPkcs12(ephemeral.Export(X509ContentType.Pfx), null);
     }
 
     /// <inheritdoc />
@@ -142,11 +145,13 @@ public sealed class LdapDirectoryClientTests : IDisposable
     [InlineData("unsuccessful-search")]
     public async Task BindAsync_InvalidDirectoryResponse_RefusesSignIn(string fault)
     {
+        bool receivedBind = false;
         LdapDirectoryEntry entry = await ExchangeAsync(
             new LdapDirectoryClient(root),
             async (stream, token) =>
             {
                 await ReadPacketAsync(stream, token);
+                receivedBind = true;
                 if (fault == "credentials")
                 {
                     await stream.WriteAsync(Result(1, 0x61, 49), token);
@@ -195,6 +200,7 @@ public sealed class LdapDirectoryClientTests : IDisposable
                 await stream.WriteAsync(response, token);
             }
         );
+        Assert.True(receivedBind);
         Assert.Null(entry);
     }
 
