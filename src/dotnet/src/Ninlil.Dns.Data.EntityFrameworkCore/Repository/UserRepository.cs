@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Ninlil.Dns.Common.Exceptions;
 using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Data.Abstractions.Repository;
 
@@ -102,6 +103,40 @@ public class UserRepository(NinlilDnsContext context)
                 user.ExternalIdentityProvider == provider && user.ExternalSubjectId == subjectId,
             stoppingToken
         );
+
+    /// <inheritdoc />
+    public async Task RotateExternalSecurityStampAsync(
+        UserEntity user,
+        string newStamp,
+        DateTimeOffset modifiedAtUtc,
+        CancellationToken stoppingToken = default
+    )
+    {
+        Context.EnsureWritable("Updating external account roles");
+        if (Context.Database.CurrentTransaction is null)
+            throw new InvalidOperationException(
+                "External role changes require a database transaction."
+            );
+        int matched = await Set.Where(row =>
+                row.Id == user.Id
+                && row.ExternalIdentityProvider == user.ExternalIdentityProvider
+                && row.ExternalSubjectId == user.ExternalSubjectId
+                && row.SecurityStamp == user.SecurityStamp
+                && !row.IsDisabled
+            )
+            .ExecuteUpdateAsync(
+                setters =>
+                    setters
+                        .SetProperty(row => row.SecurityStamp, newStamp)
+                        .SetProperty(row => row.UpdatedAtUtc, modifiedAtUtc)
+                        .SetProperty(row => row.OriginatingNodeId, (Guid?)null),
+                stoppingToken
+            );
+        if (matched == 0)
+            throw new ConflictException("The account changed during directory sign-in.");
+        // The login controller and token issuer use this scoped context for subsequent reads.
+        await Context.Entry(user).ReloadAsync(stoppingToken);
+    }
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<RoleEntity>> ListRolesAsync(
