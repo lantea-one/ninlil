@@ -1,4 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
+using MySqlConnector;
+using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Data.EntityFrameworkCore;
 
 // Define our namespace.
@@ -11,8 +13,11 @@ namespace Ninlil.Dns.Data.EngineHosts;
 ///     <see cref="Services" /> (or <see cref="CreateContext" /> on a relational engine) and
 ///     disposes it, which disposes every scope handed out.
 /// </summary>
-public sealed class EngineDatabase(ServiceProvider services, string connectionString)
-    : IAsyncDisposable
+public sealed class EngineDatabase(
+    ServiceProvider services,
+    string connectionString,
+    StorageEngineEnum engine
+) : IAsyncDisposable
 {
     private readonly List<AsyncServiceScope> _scopes = [];
 
@@ -41,9 +46,22 @@ public sealed class EngineDatabase(ServiceProvider services, string connectionSt
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
-        foreach (AsyncServiceScope scope in _scopes)
-            await scope.DisposeAsync();
+        try
+        {
+            foreach (AsyncServiceScope scope in _scopes)
+                await scope.DisposeAsync();
 
-        await services.DisposeAsync();
+            await services.DisposeAsync();
+        }
+        finally
+        {
+            if (engine == StorageEngineEnum.MySql)
+            {
+                // Each temporary database has its own pool. Release its idle connections when
+                // the test ends so later databases can use the container's connection slots.
+                await using MySqlConnection connection = new(connectionString);
+                await MySqlConnection.ClearPoolAsync(connection);
+            }
+        }
     }
 }

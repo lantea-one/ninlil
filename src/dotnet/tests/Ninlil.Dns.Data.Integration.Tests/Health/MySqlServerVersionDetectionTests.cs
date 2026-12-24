@@ -11,13 +11,45 @@ namespace Ninlil.Dns.Data.Integration.Tests.Health;
 ///     This class checks, against a real MySQL server, that
 ///     <c>UseNinlilDnsMySql</c> detects the server version once per connection string and not
 ///     once per DI scope. It reads the server's global <c>Connections</c> counter on a
-///     non-pooled connection before and after a burst of scopes. It needs Docker, so it carries
+///     non-pooled connection before and after a burst of scopes. It compares server thread IDs
+///     to check that disposing the test database releases its pool. It needs Docker, so it carries
 ///     the <c>RequiresDocker</c> category.
 /// </summary>
 [Collection(MySqlCollection.Name)]
 [Trait("Category", "RequiresDocker")]
 public sealed class MySqlServerVersionDetectionTests(MySqlEngineFixture fixture)
 {
+    /// <summary>Finishing one database must release its idle server connections for later tests.</summary>
+    [Fact]
+    public async Task DisposeAsync_PerTestDatabase_ReleasesItsPool()
+    {
+        string connectionString;
+        int original;
+        await using (EngineDatabase database = await fixture.CreateDatabaseAsync())
+        {
+            connectionString = database.ConnectionString;
+            original = await ServerThreadAsync(connectionString);
+            Assert.Equal(original, await ServerThreadAsync(connectionString));
+        }
+
+        try
+        {
+            Assert.NotEqual(original, await ServerThreadAsync(connectionString));
+        }
+        finally
+        {
+            await using MySqlConnection cleanup = new(connectionString);
+            await MySqlConnection.ClearPoolAsync(cleanup);
+        }
+    }
+
+    private static async Task<int> ServerThreadAsync(string connectionString)
+    {
+        await using MySqlConnection connection = new(connectionString);
+        await connection.OpenAsync();
+        return connection.ServerThread;
+    }
+
     private static async Task<long> ReadConnectionsAsync(string connectionString)
     {
         await using MySqlConnection connection = new(connectionString);
