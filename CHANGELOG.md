@@ -18,6 +18,12 @@ Administrators can map direct directory groups to Ninlil roles. Users select LDA
 and complete their usual two-factor check. Local sign-in remains the default.
 ([#246](https://git.lantea.one/lantea-one/ninlil/issues/246))
 
+**[Query a DNS server directly](./README.md#query-a-dns-server-directly).**
+Operators with `dnslookup:manage` can send one DNS question from the console or API
+over UDP, TCP, TLS, HTTPS, QUIC or DNSCrypt and inspect the reply without changing
+the configured forwarders.
+([#248](https://git.lantea.one/lantea-one/ninlil/issues/248))
+
 **[Review administrative and server activity](./README.md#review-administrative-and-server-activity).**
 The console shows successful management requests and selected server events. Each history
 has a separate read permission and keeps 30 days of activity on a best-effort basis.

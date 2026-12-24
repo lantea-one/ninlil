@@ -208,6 +208,29 @@ For message counts, relay outcomes and lease samples, use
 node ID and `protocol=IPv4` or `protocol=IPv6`. A null `activeLeases` means there
 was no sample for that bucket.
 
+### Look up one DNS name
+
+Send `POST /api/dns-lookup` with `dnslookup:manage` and a JSON body like this one.
+Replace the example address with a DNS server the Ninlil host can reach.
+
+```json
+{
+  "name": "www.example.test.",
+  "type": "A",
+  "server": "192.0.2.53:5353",
+  "transport": "Udp"
+}
+```
+
+All four fields are required. Choose `Udp`, `Tcp`, `Tls`, `Https`, `Quic` or `DnsCrypt`.
+The question uses class IN. Zone transfers and protocol metadata types are excluded.
+A 200 response includes `responseCode`, `serverAddress`, `port`, `elapsedMilliseconds`,
+flags and the `answers`, `authority` and `additional` arrays. DNS errors such as
+`REFUSED` also use 200. Invalid input returns 400. The server admits eight concurrent
+diagnostic requests per process and returns 429 for excess work. A failed exchange
+returns 502. The eight-second deadline includes host resolution and returns 504 on expiry.
+See [server and transport formats](guides/dns/forwarding-and-recursion.md#query-a-dns-server-directly).
+
 ### Search administrative and server activity
 
 Use `GET /api/logs/audit` with `auditlog:read` or `GET /api/logs/server` with

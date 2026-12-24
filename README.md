@@ -3006,6 +3006,42 @@ The forwarder selection depends on the name and the client.
 
 Ninlil validates DNSSEC for recursive and forwarded answers. See "Behaviour worth knowing" below.
 
+#### Query a DNS server directly
+
+Use **DNS Lookup** to compare a server's reply with what a client sees through Ninlil.
+The Ninlil host sends the question directly, even when forwarding is off. The tool
+bypasses the local answer cache, filtering and forwarder selection. It leaves the
+forwarding configuration unchanged.
+
+Grant `dnslookup:manage` only to operators trusted to contact DNS servers reachable from
+this host, including private and loopback addresses. A zone restriction does not limit
+where this tool sends questions. Each successful request records the action in the admin
+audit log without the question or server. The destination can see the question.
+
+1. Open **DNS Lookup**. Enter the name, such as `www.example.test`, or `.` for the root.
+   Select a record type. For a PTR query, enter the reverse name, such as
+   `4.2.0.192.in-addr.arpa.`.
+2. Choose the transport and enter the server. For a custom port, use
+   `192.0.2.53:5353` or `[2001:db8::53]:5353`. For a host name, Ninlil asks the
+   system resolver and uses the first unicast address it returns.
+3. Choose **Run lookup**. Check the responding address, DNS response code, elapsed time
+   and flags, then read the answer, authority and additional sections. The TTL is in
+   seconds. Opaque data appears as a byte count and hexadecimal octets.
+
+| Transport | Server example | Behavior |
+|---|---|---|
+| UDP | `192.0.2.53` | Port 53, with a TCP retry for a truncated reply |
+| TCP | `[2001:db8::53]:5353` | TCP from the first attempt, port 53 by default |
+| TLS | `resolver.example.test` | DNS over TLS, port 853 by default |
+| HTTPS | `https://resolver.example.test/dns-query` | DNS message POST to this URL, without redirects, credentials, query strings or fragments |
+| QUIC | `resolver.example.test` | DNS over QUIC, port 853 by default, requires QUIC support on the host |
+| DNSCrypt | `sdns://…` | Supply a complete DNSCrypt provider stamp |
+
+Use a host name that matches the server certificate for TLS, HTTPS and QUIC. The
+diagnostic asks for recursion. The AD flag reports the upstream's assertion. Ninlil
+does not perform local DNSSEC validation on this path. A DNS error such as `NXDOMAIN`
+is still a reply. A transport failure means there was no usable reply.
+
 #### Home network defaults
 
 Two protections are on by default **including after an upgrade**. They apply to clients allowed
@@ -7517,7 +7553,7 @@ Entries the account cannot read are missing from the sidebar, and the **Presets 
 lists only the settings pages it may read.
 
 The sidebar holds one entry per area: Dashboard, Zones, DNS Rewrites, TSIG Keys, Cluster, Cloud
-Credentials, Filter Lists, Test a Domain, Clients, Static Address Mappings, Client Groups, the DHCP pages,
+Credentials, Filter Lists, Test a Domain, DNS Lookup, Clients, Static Address Mappings, Client Groups, the DHCP pages,
 Forwarders, Access Control Rules, Query Log, Notifications, Presets & Settings, Users, Roles, API Tokens,
 Backup & Restore and Services. The settings pages are grouped by subsystem: DNS Resolution & Protocol,
 Filtering & Privacy, Zone Management, Identity & Access, Integrations & Delivery, System and DHCP.
