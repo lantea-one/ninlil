@@ -1277,6 +1277,73 @@ records under `/api/zones/<zone-id>/records`. The console does the same under **
 
    Both answer `204`.
 
+##### Use client networks and address failover
+
+For a static A or AAAA record in an unsigned primary zone, open **Records**, edit the
+address and choose a **Client group**, a **Failover priority**, or both. Leave both
+empty for an ordinary record. Clear policies on all records, including disabled ones,
+before enabling DNSSEC or changing the zone type.
+
+For example, give `app.example.test` an ordinary A record for everyone and another A
+record for a group with the network `192.0.2.0/24`. Query the same Ninlil node from
+inside and outside that network with `dig @<server> app.example.test A +norecurse`.
+The first client sees the group's address and the second sees the ordinary address.
+AAAA is selected independently.
+
+- Ninlil matches the transport peer against enabled groups' explicit networks. The
+  longest prefix wins, with the lowest group GUID breaking ties. Registered clients,
+  client labels, EDNS Client Subnet and default membership do not select a view.
+  Include the resolver's address if it forwards the queries. Clients that need
+  different answers need separate resolver caches. Apply access controls separately.
+  Group changes on another node can take a cache refresh and any replica lag to reach
+  this node. A failed group refresh leaves only unscoped answers until it succeeds.
+- For each name and type, enabled addresses in the winning group take precedence.
+  If there are none, Ninlil uses unscoped addresses. A deleted or disabled group
+  leaves its records scoped and inactive. Reassign them or deliberately clear the
+  group to make them unscoped.
+- To edit through the API, send `{"clientGroupId":"<group-guid>","failoverPriority":10}`
+  to `PATCH /api/zones/<zone-id>/records/<record-id>`. Omitting a policy field on
+  PUT or PATCH preserves it. Explicit `null` clears it.
+
+###### Check a service before returning its address
+
+Set `DnsServer:Authoritative:HealthChecks` in the node's JSON configuration and restart.
+Use addresses and TCP ports of services you operate. For example, replace these
+documentation addresses with your primary and backup service addresses.
+
+```json
+{
+  "DnsServer": {
+    "Authoritative": {
+      "HealthChecks": [
+        { "Address": "192.0.2.10", "Port": 443 },
+        { "Address": "192.0.2.11", "Port": 443 }
+      ]
+    }
+  }
+}
+```
+
+Give the primary A record priority `0` and the backup `10` in the same group, or leave
+both records unscoped. Ninlil returns all healthy addresses at the lowest available
+priority (0 through 65535). Addresses without a priority in that pool are the last
+fallback. Without a fallback, a fully unavailable pool returns `SERVFAIL`. Failure
+never switches to a different group. Answers from a monitored pool have a TTL of at
+most 30 seconds, including fallback answers. Allow for cached answers when testing.
+
+The node checks every listed service at startup and waits five seconds between sweeps.
+It makes up to four connections at once with a one-second timeout. A successful TCP
+connection says only that the port accepts connections. Missing checks, failed checks
+and results at least 30 seconds old count as unavailable. Queries and record edits
+cannot add destinations. Use up to 32 distinct literal addresses, one port per address.
+The highest-priority configuration source that defines the list replaces it in full.
+An empty list disables checks. Invalid settings stop startup with exit code 78.
+
+Addresses with either policy stay local to Ninlil. Zone files, AXFR, IXFR, cloud
+publication, delegation glue and automatic PTR creation omit them. Ordinary fallback
+records remain eligible for publication. Configure checks on every serving node and
+use native backups to retain policy metadata.
+
 ##### Use an apex alias (ANAME)
 
 To give `example.test` the addresses of `www.example.test` while keeping the apex SOA, NS
