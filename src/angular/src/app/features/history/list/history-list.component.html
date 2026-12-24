@@ -1,0 +1,96 @@
+<h1>{{ title }}</h1>
+
+<c-card class="filter-card">
+  <c-card-body>
+    <form cForm [formGroup]="filters" class="filter-form" (ngSubmit)="search()">
+      <div class="field">
+        <label cLabel for="history-from">From (local time)</label>
+        <input cFormControl type="datetime-local" id="history-from" formControlName="from" />
+      </div>
+      <div class="field">
+        <label cLabel for="history-to">Through (local time)</label>
+        <input cFormControl type="datetime-local" id="history-to" formControlName="to" />
+      </div>
+      <div class="field">
+        <label cLabel for="history-severity">Minimum severity</label>
+        <select cSelect id="history-severity" formControlName="minimumSeverity">
+          <option value="">All severities</option>
+          @for (severity of severities; track severity) {
+            <option [value]="severity">{{ severity }}</option>
+          }
+        </select>
+      </div>
+      <div class="filter-actions">
+        <button cButton color="primary" type="submit">Search</button>
+        <button cButton color="secondary" variant="outline" type="button" (click)="resetFilters()">
+          Reset filters
+        </button>
+      </div>
+    </form>
+  </c-card-body>
+</c-card>
+
+@if (errorMessage(); as message) {
+  <p class="alert alert-danger" role="alert">{{ message }}</p>
+}
+
+@if (loading()) {
+  <div class="loading" role="status">
+    <c-spinner size="sm" aria-hidden="true" />
+    Loading entries…
+  </div>
+}
+
+<div class="history-results" [attr.aria-busy]="loading()">
+  @if (!loading() && !errorMessage() && entries().length === 0) {
+    <app-empty-state icon="cilHistory" heading="No matching entries" />
+  }
+
+  @if (entries().length > 0) {
+    <div class="table-responsive" role="region" aria-label="History results" tabindex="0">
+      <table [class.audit]="audit" cTable [striped]="true" [attr.aria-label]="title">
+        <thead>
+          <tr>
+            <th scope="col">Time (local)</th>
+            <th scope="col">Severity</th>
+            <th scope="col">{{ audit ? 'Operation' : 'Event' }}</th>
+            @if (audit) {
+              <th scope="col">Actor ID</th>
+              <th scope="col">Target ID</th>
+              <th scope="col">Method</th>
+              <th scope="col">HTTP status</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (entry of entries(); track entry.id) {
+            <tr>
+              <td data-label="Time (local)">
+                <time [attr.datetime]="entry.timestampUtc">
+                  {{ entry.timestampUtc | date: 'medium' }}
+                </time>
+              </td>
+              <td data-label="Severity">{{ entry.severity }}</td>
+              <td [attr.data-label]="audit ? 'Operation' : 'Event'">{{ entry.message }}</td>
+              @if (audit) {
+                <td data-label="Actor ID">{{ entry.actorId || '—' }}</td>
+                <td data-label="Target ID">{{ entry.targetId || '—' }}</td>
+                <td data-label="Method">{{ entry.method || '—' }}</td>
+                <td data-label="HTTP status">{{ entry.statusCode ?? '—' }}</td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  @if (totalCount() > 0) {
+    <app-coreui-pagination
+      [pageIndex]="pageIndex()"
+      [pageSize]="pageSize()"
+      [totalCount]="totalCount()"
+      (pageChange)="changePage($event)"
+    />
+  }
+</div>

@@ -451,6 +451,10 @@ export type { ApiLdapSettingsGet$Params as ApiLdapSettingsGet$Params } from './f
 export { apiLdapSettingsGet as apiLdapSettingsGet } from './fn/ldap-settings/api-ldap-settings-get';
 export type { ApiLdapSettingsPatch$Params as ApiLdapSettingsPatch$Params } from './fn/ldap-settings/api-ldap-settings-patch';
 export { apiLdapSettingsPatch as apiLdapSettingsPatch } from './fn/ldap-settings/api-ldap-settings-patch';
+export type { ApiLogsAuditGet$Params as ApiLogsAuditGet$Params } from './fn/logs/api-logs-audit-get';
+export { apiLogsAuditGet as apiLogsAuditGet } from './fn/logs/api-logs-audit-get';
+export type { ApiLogsServerGet$Params as ApiLogsServerGet$Params } from './fn/logs/api-logs-server-get';
+export { apiLogsServerGet as apiLogsServerGet } from './fn/logs/api-logs-server-get';
 export type { ApiMacVendorSettingsGet$Params as ApiMacVendorSettingsGet$Params } from './fn/mac-vendor-settings/api-mac-vendor-settings-get';
 export { apiMacVendorSettingsGet as apiMacVendorSettingsGet } from './fn/mac-vendor-settings/api-mac-vendor-settings-get';
 export type { ApiMacVendorSettingsPatch$Params as ApiMacVendorSettingsPatch$Params } from './fn/mac-vendor-settings/api-mac-vendor-settings-patch';

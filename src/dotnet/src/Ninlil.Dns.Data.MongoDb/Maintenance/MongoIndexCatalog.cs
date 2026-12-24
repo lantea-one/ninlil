@@ -162,7 +162,9 @@ public static class MongoIndexCatalog
         // Logs and metrics (time-range reads, newest first for logs).
         created += await EnsureCollectionAsync(
             context.Logs,
-            new IndexSet<LogEntity>().Desc(log => log.TimestampUtc),
+            new IndexSet<LogEntity>()
+                .Desc(log => log.TimestampUtc)
+                .AscDescDesc(log => log.Category, log => log.TimestampUtc, log => log.Id),
             logger,
             stoppingToken
         );

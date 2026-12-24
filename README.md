@@ -6284,6 +6284,43 @@ Use the same endpoint and mappings on every cluster node. Allow a newly created 
 replicate before signing in on another node. Use a MongoDB replica set for transactional
 updates. A standalone MongoDB instance can retain partial changes after an interrupted write.
 
+### Review administrative and server activity
+
+Open **Admin Audit Log** to see successful management requests. Open **Server Log** to
+check for related server events at the same time. Both pages show the newest entries
+first. Use the time range and minimum severity to narrow the list. Times appear in the
+browser's local time zone. The two histories have separate permissions.
+
+| History | Required permission | Read endpoint |
+|---|---|---|
+| Admin Audit Log | `auditlog:read` | `GET /api/logs/audit` |
+| Server Log | `serverlog:read` | `GET /api/logs/server` |
+
+**Admin Audit Log** records successful HTTP writes and management actions, including API
+token creation and revocation. Each row identifies the account, controller action, HTTP
+method, response status and a target ID when the route supplies one. An API token acts
+as its owner. A 202 means the server accepted the request. Check the relevant service
+for the outcome. A successful request may leave the stored value unchanged. Sign-in,
+self-service password and MFA flows, failed requests, read-only lookups, peer traffic
+and direct edits to files or databases are outside this history.
+
+**Server Log** shows startup, shutdown and selected warnings and errors from the DNS, DHCP,
+forwarding, cluster and web components. Critical events retain their severity. Use the timestamp
+and component to find details in the host log. The console history omits raw messages,
+exception text, request and response bodies and query strings. For DNS questions and
+answers use **Query Log**, which has its own permissions and retention.
+
+**Retention and reliability.** Each history has a separate in-memory queue of 1,024 entries.
+The server normally writes up to 128 entries per queue each second. A busy queue drops new
+entries when full. A failed batch is discarded, and the writer reports losses in the host
+log. A crash can lose queued events. Reads from a replica may lag. Use an independent
+audit system if you need a guaranteed or tamper-evident record.
+
+Cleanup runs hourly and removes entries older than 30 days in batches of up to 1,000 per
+history. It can take time to catch up after downtime. Upgrades add a log index and convert
+existing SQLite and MongoDB log timestamps to UTC ticks. Allow time for this step before
+starting a busy server.
+
 ### Limit an account to selected zones
 
 Use an unrestricted administrator with `users:write` and `zones:read`. In **Users**, create

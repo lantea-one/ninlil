@@ -1511,12 +1511,15 @@ partial class NinlilDnsContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(32)
                     .HasColumnType("TEXT");
 
-                b.Property<DateTimeOffset>("TimestampUtc")
-                    .HasColumnType("TEXT");
+                b.Property<long>("TimestampUtc")
+                    .HasColumnType("INTEGER");
 
                 b.HasKey("Id");
 
                 b.HasIndex("TimestampUtc", "Severity");
+
+                b.HasIndex("Category", "TimestampUtc", "Id")
+                    .IsDescending(false, true, true);
 
                 b.ToTable("NinlilDnsLogs", (string)null);
             });

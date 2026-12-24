@@ -5,7 +5,7 @@ using MongoDB.Bson.Serialization.Serializers;
 namespace Ninlil.Dns.Data.MongoDb.Configuration;
 
 /// <summary>
-///     Stores a dynamic record's last refresh instant as UTC ticks so MongoDB can compare or
+///     Stores an instant as UTC ticks so MongoDB can compare or
 ///     sort the scalar value at the same precision as the relational engines.
 /// </summary>
 internal sealed class UtcTicksSerializer : StructSerializerBase<DateTimeOffset>

@@ -15963,6 +15963,184 @@
         ]
       }
     },
+    "/api/logs/audit": {
+      "get": {
+        "tags": [
+          "Logs"
+        ],
+        "summary": "Returns completed administrative operations, newest first. Requires auditlog:read.\nThe optional time bounds are inclusive. The default window covers the last 30 days.",
+        "operationId": "apiLogsAuditGet",
+        "parameters": [
+          {
+            "name": "fromUtc",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "toUtc",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "minimumSeverity",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/LogSeverityEnum"
+            }
+          },
+          {
+            "name": "skip",
+            "in": "query",
+            "description": "This property contains how many items to skip before the returned page begins.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "take",
+            "in": "query",
+            "description": "This property contains the maximum number of items to return.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogEntryDetailPagedResult"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "98e9a028-bc08-41ba-b607-0403108c6011",
+                      "timestampUtc": "2026-09-01T12:00:00+00:00",
+                      "severity": "Information",
+                      "message": "Roles.Create",
+                      "actorId": "273931c4-25c3-464d-b800-3a301f3586c2",
+                      "targetId": null,
+                      "method": "POST",
+                      "statusCode": 201
+                    }
+                  ],
+                  "skip": 0,
+                  "take": 50,
+                  "totalCount": 1
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
+      }
+    },
+    "/api/logs/server": {
+      "get": {
+        "tags": [
+          "Logs"
+        ],
+        "summary": "Returns selected server event summaries, newest first. Requires serverlog:read.\nThe optional time bounds are inclusive. The default window covers the last 30 days.",
+        "operationId": "apiLogsServerGet",
+        "parameters": [
+          {
+            "name": "fromUtc",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "toUtc",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "minimumSeverity",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/LogSeverityEnum"
+            }
+          },
+          {
+            "name": "skip",
+            "in": "query",
+            "description": "This property contains how many items to skip before the returned page begins.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "take",
+            "in": "query",
+            "description": "This property contains the maximum number of items to return.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogEntryDetailPagedResult"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "a5a10a17-7456-4b54-9916-b98b0d5944ae",
+                      "timestampUtc": "2026-09-01T12:00:00+00:00",
+                      "severity": "Information",
+                      "message": "The server started.",
+                      "actorId": null,
+                      "targetId": null,
+                      "method": null,
+                      "statusCode": null
+                    }
+                  ],
+                  "skip": 0,
+                  "take": 50,
+                  "totalCount": 1
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
+      }
+    },
     "/api/mac-vendor-settings": {
       "get": {
         "tags": [
@@ -35911,6 +36089,95 @@
         ],
         "type": "string"
       },
+      "LogEntryDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Stable identifier of the recorded event.",
+            "format": "uuid"
+          },
+          "timestampUtc": {
+            "type": "string",
+            "description": "Time of the event in UTC.",
+            "format": "date-time"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/LogSeverityEnum"
+          },
+          "message": {
+            "type": "string",
+            "description": "The controller and action name or a static server event description.",
+            "nullable": true
+          },
+          "actorId": {
+            "type": "string",
+            "description": "Account that performed the action, including the owner of an API token.",
+            "format": "uuid",
+            "nullable": true
+          },
+          "targetId": {
+            "type": "string",
+            "description": "A resource identifier when the action route supplies one.",
+            "format": "uuid",
+            "nullable": true
+          },
+          "method": {
+            "type": "string",
+            "description": "HTTP method of the action.",
+            "nullable": true
+          },
+          "statusCode": {
+            "type": "integer",
+            "description": "HTTP outcome. A 202 means the server accepted work.",
+            "format": "int32",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "One server event or completed administrative action, with only the fields intended for the console."
+      },
+      "LogEntryDetailPagedResult": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogEntryDetail"
+            },
+            "description": "The page's items.",
+            "nullable": true
+          },
+          "skip": {
+            "type": "integer",
+            "description": "How many items were skipped before this page began.",
+            "format": "int32"
+          },
+          "take": {
+            "type": "integer",
+            "description": "The maximum number of items this page could contain.",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "description": "The total number of items across every page.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "This class wraps one page of a larger list, the shape the paginated list endpoints return.\nPaging is by offset and limit: with a capped page size that is enough at homelab and\nsmall-office scale, so cursor-based paging is not needed."
+      },
+      "LogSeverityEnum": {
+        "enum": [
+          "Trace",
+          "Debug",
+          "Information",
+          "Warning",
+          "Error",
+          "Critical"
+        ],
+        "type": "string"
+      },
       "LoginRequest": {
         "type": "object",
         "properties": {
@@ -39530,6 +39797,9 @@
     },
     {
       "name": "LdapSettings"
+    },
+    {
+      "name": "Logs"
     },
     {
       "name": "MacVendorSettings"

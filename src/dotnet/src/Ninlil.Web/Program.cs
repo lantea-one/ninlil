@@ -104,6 +104,7 @@ using Ninlil.Web.EnvironmentVariables;
 using Ninlil.Web.ExceptionHandling;
 using Ninlil.Web.Extension;
 using Ninlil.Web.HealthChecks;
+using Ninlil.Web.History;
 using Ninlil.Web.Hubs;
 using Ninlil.Web.Middleware;
 using Ninlil.Web.ModelBinding;
@@ -910,6 +911,10 @@ builder
     .AddCheck<NotificationDeliveryHealthCheck>("notificationDelivery")
     .AddCheck<DhcpServiceHealthCheck>("dhcpServices");
 
+builder.Services.AddSingleton<HistoryBuffer>();
+builder.Services.AddSingleton<ILoggerProvider, ServerEventLoggerProvider>();
+builder.Services.AddHostedService<HistoryWriter>();
+
 // NinlilExceptionHandler turns every exception into an RFC 7807 ProblemDetails response.
 // AddProblemDetails() registers the IProblemDetailsService it writes through, which automatic
 // model validation ([ApiController]) and status-code pages also use, so all three produce the
@@ -926,6 +931,7 @@ builder
     .Services.AddControllers(options =>
     {
         options.Filters.Add<MergePatchBodyFilter>();
+        options.Filters.Add<AdminAuditFilter>();
         options.ModelBinderProviders.Insert(0, new EnumNameModelBinderProvider());
     })
     .AddJsonOptions(MvcJsonSerialization.Configure);

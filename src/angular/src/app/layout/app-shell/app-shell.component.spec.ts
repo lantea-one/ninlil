@@ -108,6 +108,21 @@ describe('AppShellComponent', () => {
     expect(labels).not.toContain('Presets & Settings');
   });
 
+  it.each([
+    ['auditlog:read', 'Admin Audit Log', 'Server Log'],
+    ['serverlog:read', 'Server Log', 'Admin Audit Log'],
+  ])('shows only the history granted by %s', (permission, visible, hidden) => {
+    authServiceFake.hasPermission.mockImplementation((value: string) => value === permission);
+
+    const fixture = TestBed.createComponent(AppShellComponent);
+    fixture.detectChanges();
+
+    const labels = fixture.componentInstance.visibleNavItems().map((item) => item.label);
+    expect(labels).toContain(visible);
+    expect(labels).not.toContain(hidden);
+    expect(labels).not.toContain('Query Log');
+  });
+
   it('shows every nav item once every permission is granted', () => {
     authServiceFake.hasPermission.mockReturnValue(true);
 
@@ -115,7 +130,7 @@ describe('AppShellComponent', () => {
     fixture.detectChanges();
 
     const labels = fixture.componentInstance.visibleNavItems().map((item) => item.label);
-    expect(labels.length).toBe(25);
+    expect(labels.length).toBe(27);
     expect(labels).toContain('Test a Domain');
   });
 

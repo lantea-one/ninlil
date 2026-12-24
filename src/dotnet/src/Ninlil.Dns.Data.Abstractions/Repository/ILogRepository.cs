@@ -38,4 +38,24 @@ public interface ILogRepository : IRepository<LogEntity>
         int take,
         CancellationToken stoppingToken = default
     );
+
+    /// <summary>Counts exactly the entries that match the search filters.</summary>
+    Task<int> CountAsync(
+        DateTimeOffset fromUtc,
+        DateTimeOffset toUtc,
+        LogSeverityEnum minimumSeverity,
+        string category,
+        CancellationToken stoppingToken = default
+    );
+
+    /// <summary>
+    ///     Immediately deletes at most <paramref name="take" /> entries in one category whose
+    ///     timestamps precede the cutoff. Returns the number actually deleted.
+    /// </summary>
+    Task<int> DeleteOlderThanAsync(
+        DateTimeOffset beforeUtc,
+        string category,
+        int take,
+        CancellationToken stoppingToken = default
+    );
 }

@@ -39,7 +39,7 @@ public sealed class MongoIndexCatalogTests(MongoDbEngineFixture fixture)
         ["NinlilDnsRoleClaims"] = ["RoleId:1"],
         ["NinlilDnsSessions"] = ["RefreshTokenHash:1", "UserId:1"],
         ["NinlilDnsApiTokens"] = ["TokenHash:1", "UserId:1"],
-        ["NinlilDnsLogs"] = ["TimestampUtc:-1"],
+        ["NinlilDnsLogs"] = ["TimestampUtc:-1", "Category:1,TimestampUtc:-1,_id:-1"],
         ["NinlilDnsMetrics"] =
         [
             "NodeId:1,Category:1,Name:1,BucketSeconds:1,TimestampUtc:1",

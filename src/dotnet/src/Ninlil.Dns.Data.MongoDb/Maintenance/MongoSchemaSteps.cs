@@ -126,6 +126,9 @@ public static class MongoSchemaSteps
     /// </summary>
     public const string UserZoneGrants = nameof(UserZoneGrants);
 
+    /// <summary>Marks log event timestamps stored as UTC ticks for chronological queries.</summary>
+    public const string LogTimestampUtcTicks = nameof(LogTimestampUtcTicks);
+
     /// <summary>
     ///     This property contains every step this build knows, in the order they run.
     /// </summary>
@@ -148,5 +151,6 @@ public static class MongoSchemaSteps
         ZoneAnameTarget,
         RecordAnswerPolicy,
         UserZoneGrants,
+        LogTimestampUtcTicks,
     ];
 }
