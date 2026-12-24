@@ -271,6 +271,9 @@ certificate's file in `NINLIL_DNS_SERVER_ACME_CERTIFICATE_DIRECTORY_PATH`.
 
 ## Authoritative DNS engine
 
+`DnsServer:Authoritative:HealthChecks` is a startup list in JSON with no environment variable.
+It defaults to an empty list. See [address failover](./README.md#check-a-service-before-returning-its-address).
+
 Zone hosting, transfers (AXFR/IXFR), NOTIFY, dynamic update support, automated DNSSEC re-signing
 and key rollover, RFC 9432 Catalog Zone sync, and CAA/PTR reconciliation timing.
 

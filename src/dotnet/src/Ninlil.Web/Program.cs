@@ -659,7 +659,16 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<Ninlil.Web.ClusterSync.ClusterConfigSyncSettingsRecorder>();
 
 builder.Services.AddNinlilDnsServerDnssec(builder.Configuration);
-builder.Services.AddNinlilDnsServerAuthoritative(builder.Configuration);
+try
+{
+    builder.Services.AddNinlilDnsServerAuthoritative(builder.Configuration);
+}
+catch (DatabaseStartupRefusedException refusal)
+{
+    StartupRefusalReporter.Report(null, "Ninlil.Web.Authoritative", refusal);
+    Environment.ExitCode = DatabaseStartupRefusedException.ExitCode;
+    return;
+}
 builder.Services.AddNinlilDnsServerHostsFiles(builder.Configuration);
 builder.Services.AddNinlilDnsServerAcme(builder.Configuration);
 builder.Services.AddNinlilDnsServerForwarding(builder.Configuration);
