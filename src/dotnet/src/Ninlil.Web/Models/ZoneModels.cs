@@ -107,6 +107,11 @@ namespace Ninlil.Web.Models;
 ///     A positive duration of up to 3650 days. Defaults to seven days on create. On PUT,
 ///     omit it to keep the current setting.
 /// </param>
+/// <param name="AnameTarget">
+///     Optional fully qualified target for the apex ANAME (ALIAS) of an unsigned Primary zone.
+///     Ninlil resolves its addresses when the apex has no stored records for the requested
+///     address family. The setting is local zone metadata. Omit it or send null to clear it on PUT.
+/// </param>
 /// <remarks>
 ///     There is no <c>memberOfCatalogZoneId</c> field. RFC 9432 catalog membership is set and
 ///     cleared only through <c>POST</c> and <c>DELETE /api/zones/{id}/catalog-membership</c>,
@@ -145,7 +150,8 @@ public record ZoneWriteRequest(
     IReadOnlyList<string> UnsignedUpdateNetworks = null,
     bool? AgingEnabled = null,
     TimeSpan? AgingNoRefreshInterval = null,
-    TimeSpan? AgingRefreshInterval = null
+    TimeSpan? AgingRefreshInterval = null,
+    string AnameTarget = null
 );
 
 /// <summary>
@@ -232,6 +238,9 @@ public record ZoneWriteRequest(
 /// <param name="AgingEnabled">Whether the zone allows scavenging of stale dynamic records.</param>
 /// <param name="AgingNoRefreshInterval">The interval before an unchanged dynamic record can renew its timestamp.</param>
 /// <param name="AgingRefreshInterval">The interval after the no-refresh period before stale records become eligible for scavenging.</param>
+/// <param name="AnameTarget">
+///     The canonical absolute DNS name of the apex ANAME target, or <see langword="null" /> if unset.
+/// </param>
 public record ZoneDetail(
     Guid Id,
     string Name,
@@ -270,7 +279,8 @@ public record ZoneDetail(
     IReadOnlyList<string> UnsignedUpdateNetworks,
     bool AgingEnabled,
     TimeSpan AgingNoRefreshInterval,
-    TimeSpan AgingRefreshInterval
+    TimeSpan AgingRefreshInterval,
+    string AnameTarget = null
 );
 
 /// <summary>The result of one on-demand scavenging pass for <c>POST /api/zones/{id}/scavenge</c>.</summary>

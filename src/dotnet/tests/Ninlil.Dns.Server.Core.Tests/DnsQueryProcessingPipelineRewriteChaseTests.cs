@@ -472,4 +472,32 @@ public sealed class DnsQueryProcessingPipelineRewriteChaseTests
         Assert.Equal(DnsResponseCodeEnum.NxDomain, reply.ResponseCode);
         Assert.Empty(reply.Answers);
     }
+
+    /// <summary>Flattened names behind a CNAME rewrite remain available for the pipeline's response checks.</summary>
+    [Fact]
+    public async Task CompleteAsync_RewriteToApexAlias_PreservesLocalFilterTargets()
+    {
+        DnsName hidden = DnsName.Parse("hidden.chase.test");
+        RecordingResolver resolver = new(c =>
+        {
+            DnsQueryResolution answer = TargetAnswer(c, DnsResourceRecordTypeEnum.A);
+            answer.Response.LocalAliasTargets = [hidden];
+            return answer;
+        });
+        DnsMessage query = BuildQuery(DnsResourceRecordTypeEnum.A);
+        DnsMessage rewrite = await new CnameRewriteEngine().TryBuildResponseAsync(query);
+        DnsMessage merged = await RewriteTargetChaser.CompleteAsync(
+            new DnsQueryContext(
+                query,
+                DnsTransportProtocolEnum.Udp,
+                RemoteAddress,
+                DateTimeOffset.UtcNow
+            ),
+            rewrite,
+            new DnsQueryDispatcher([resolver], new RecordingEventPublisher()),
+            CancellationToken.None
+        );
+        Assert.Equal(hidden, Assert.Single(merged.LocalAliasTargets));
+        Assert.Empty(DnsMessageReader.Read(DnsMessageWriter.Write(merged)).LocalAliasTargets);
+    }
 }

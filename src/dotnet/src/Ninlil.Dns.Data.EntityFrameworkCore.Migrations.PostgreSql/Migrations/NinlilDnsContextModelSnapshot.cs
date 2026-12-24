@@ -2187,6 +2187,10 @@ partial class NinlilDnsContextModelSnapshot : ModelSnapshot
                     .HasColumnType("bigint")
                     .HasDefaultValue(6048000000000L);
 
+                b.Property<string>("AnameTarget")
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)");
+
                 b.Property<bool?>("AutoManageCaaRecords")
                     .HasColumnType("boolean");
 

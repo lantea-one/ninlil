@@ -420,7 +420,16 @@ public sealed class DnsFilterEngine(
                 targets.Add(target);
         }
 
-        // Most answers carry no CNAME at all, and those should cost nothing extra.
+        // ANAME returns only addresses on the wire. Apply the same policy to the
+        // names the authoritative resolver followed to synthesize those addresses.
+        foreach (DnsName alias in response.LocalAliasTargets)
+        {
+            string target = NormalizeDomain(alias.ToString());
+            if (!targets.Contains(target))
+                targets.Add(target);
+        }
+
+        // Most answers carry no aliases and need no list lookups.
         if (targets.Count == 0)
             return DnsFilterDecision.Allowed;
 
@@ -475,7 +484,9 @@ public sealed class DnsFilterEngine(
                     blockList.Id,
                     blockList.Name,
                     target,
-                    $"a domain filter list (via CNAME target {target})"
+                    response.LocalAliasTargets.Count > 0
+                        ? $"a domain filter list (via alias target {target})"
+                        : $"a domain filter list (via CNAME target {target})"
                 );
         }
 

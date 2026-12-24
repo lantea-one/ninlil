@@ -37,12 +37,14 @@ import {
   ZonePtrReconciliationResponse,
   ZoneTransferTransportEnum,
   ZoneTypeEnum,
+  ZoneWriteRequest,
   ZonesService,
 } from '../../../api-client';
 import { isSigningProhibited, SIGNING_DNSSEC_ALGORITHMS } from '../dnssec-keys/dnssec-key.model';
 import { extractErrorMessage } from '../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import {
+  anameTargetValidator,
   DEFAULT_NSEC3_ITERATIONS,
   isCloudZoneType,
   isLocallyOriginatedZoneType,
@@ -173,6 +175,9 @@ export class ZoneFormComponent implements OnInit {
   readonly isEditMode = this.zoneId !== null;
 
   readonly zoneTypeOptions = ZONE_TYPE_OPTIONS;
+
+  /** The zone type that supports an apex alias when unsigned. */
+  readonly primaryZoneType = ZoneTypeEnum.Primary;
   readonly dnssecAlgorithms = SIGNING_DNSSEC_ALGORITHMS;
   readonly denialOfExistenceModes = Object.values(DnssecDenialOfExistenceModeEnum);
   readonly transferTransportOptions = Object.values(ZoneTransferTransportEnum);
@@ -186,6 +191,7 @@ export class ZoneFormComponent implements OnInit {
     type: [ZoneTypeEnum.Primary as ZoneTypeEnum, [Validators.required]],
     isDisabled: [false],
     comments: [''],
+    anameTarget: [''],
     primaryServerAddressesText: [''],
     // The transport SecondaryZoneRefreshService pulls the zone over, for the transfer-in types
     // (see showTransferSection). Plain matches ZoneEntity.TransferTransport's default.
@@ -406,6 +412,7 @@ export class ZoneFormComponent implements OnInit {
   });
 
   constructor() {
+    this.form.addValidators(anameTargetValidator);
     this.form.controls.type.valueChanges.subscribe((type) => {
       this.selectedType.set(type);
       // Keep hidden values for a switch back to Primary without blocking the current save.
@@ -505,11 +512,12 @@ export class ZoneFormComponent implements OnInit {
 
     const value = this.form.getRawValue();
     const dynamicUpdatesSupported = supportsDynamicUpdate(value.type);
-    const request = {
+    const request: ZoneWriteRequest = {
       name: value.name,
       type: value.type,
       isDisabled: value.isDisabled,
       comments: value.comments.trim().length > 0 ? value.comments : null,
+      anameTarget: value.anameTarget.trim() || null,
       primaryServerAddresses: splitLines(value.primaryServerAddressesText),
       transferTransport: value.transferTransport,
       forwarderAddresses: splitLines(value.forwarderAddressesText),
@@ -603,6 +611,7 @@ export class ZoneFormComponent implements OnInit {
       type: zone.type ?? ZoneTypeEnum.Primary,
       isDisabled: zone.isDisabled ?? false,
       comments: zone.comments ?? '',
+      anameTarget: zone.anameTarget ?? '',
       primaryServerAddressesText: (zone.primaryServerAddresses ?? []).join('\n'),
       transferTransport: zone.transferTransport ?? ZoneTransferTransportEnum.Plain,
       forwarderAddressesText: (zone.forwarderAddresses ?? []).join('\n'),

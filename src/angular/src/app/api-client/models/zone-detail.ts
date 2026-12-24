@@ -28,6 +28,11 @@ export interface ZoneDetail {
   agingRefreshInterval?: string;
 
   /**
+   * The canonical absolute DNS name of the apex ANAME target, or null if unset.
+   */
+  anameTarget?: string | null;
+
+  /**
    * Whether CAA auto-management keeps the zone's CAA records in step.
    * null inherits `DnsServer:Acme:CaaAutoManagement:DefaultEnabled`.
    */

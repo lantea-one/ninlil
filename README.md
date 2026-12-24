@@ -1277,6 +1277,42 @@ records under `/api/zones/<zone-id>/records`. The console does the same under **
 
    Both answer `204`.
 
+##### Use an apex alias (ANAME)
+
+To give `example.test` the addresses of `www.example.test` while keeping the apex SOA, NS
+and MX records, edit the unsigned **Primary** zone under **Zones**. Enter
+`www.example.test` in **Apex alias target (ANAME)** and save. The **Records** page shows the
+saved target. Use a full DNS name in ASCII, with or without a final dot. Wildcards, the root
+and the zone's own name are invalid.
+
+You can also set the target through the zone API with `zones:write`. For example, with the
+Quick start zone and its `www` address, run:
+
+```bash
+curl -k -X PATCH 'https://127.0.0.1:18443/api/zones/<zone-id>' -H 'Authorization: Bearer <token>' -H 'Content-Type: application/json' -d '{"anameTarget":"www.example.test."}'
+dig @127.0.0.1 -p 15300 example.test A +noall +answer
+```
+
+The answer lists the address under `example.test.` An explicit apex A or AAAA record wins
+for its own family. Other record types keep their usual answers. Ninlil follows up to 16
+ANAME and CNAME links and uses the shortest TTL in the address set and its CNAME chain.
+A missing target or missing address family returns NODATA with the apex zone's SOA.
+The negative TTL cannot outlive the target's negative answer or an intervening CNAME.
+A loop, a referral that cannot be followed or a failed lookup returns SERVFAIL.
+
+Choose a target in a hosted zone for clients that query without recursion. External targets
+require a query with recursion requested and a client allowed to use Ninlil's forwarding or
+recursive service. Test both address families from the networks that will use the alias.
+With CNAME cloaking protection on, domain lists also check the names behind the alias.
+
+ANAME is a Ninlil zone setting. Zone files and AXFR or IXFR transfers carry only ordinary
+records. Secondaries do not receive the setting or the generated addresses. Use explicit
+apex records when secondaries must serve the same addresses or the zone needs DNSSEC signing.
+
+Clear the field and save before enabling signing or changing the zone type. A merge patch
+with `{"anameTarget":null}` clears it. Omitting the field keeps it on PATCH and clears it
+on a full PUT.
+
 **Accept dynamic updates (optional).**
 
 Enable `dynamicUpdateEnabled` on a `Primary` or `CloudPrimary` zone to accept RFC 2136
@@ -3947,7 +3983,7 @@ return 409. Retry that request after the first one finishes.
   or networks and match the client's source address; a `Block` match denies the client and gets
   no reply. Wildcard and regex entries belong to `Domain` lists only.
 - **CNAME cloaking.** With `blockCnameCloaking` on (the default), an answer is also blocked when a
-  CNAME target in it is on one of the client's block lists. This catches a tracker hidden behind a
+  CNAME or ANAME target is on one of the client's block lists. This catches a tracker hidden behind a
   subdomain of a site. A name on an allow list is never blocked for where it points.
 - **Subscribed lists.** A list without an interval refreshes every 24 hours. The minimum is one
   hour, and a stored smaller value counts as one hour. A fetch that fails keeps the old entries and

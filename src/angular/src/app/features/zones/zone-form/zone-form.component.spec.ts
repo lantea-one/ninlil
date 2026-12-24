@@ -376,6 +376,89 @@ describe('ZoneFormComponent', () => {
     expect(navigateSpy).toHaveBeenCalledWith(['/zones', 'new-zone', 'records']);
   });
 
+  it('creates an unsigned primary with an apex alias target', async () => {
+    const fixture = await createComponent(null, () => {
+      zonesApiSpy.apiZonesPost.mockReturnValue(of({ id: 'zone-1' }));
+    });
+    fixture.componentInstance.form.controls.name.setValue('example.com');
+    const element: HTMLElement = fixture.nativeElement;
+    const target = element.querySelector<HTMLInputElement>('#zone-aname-target');
+    expect(target).not.toBeNull();
+    target!.value = ' target.example.net. ';
+    target!.dispatchEvent(new Event('input'));
+    await fixture.componentInstance.save();
+
+    expect(zonesApiSpy.apiZonesPost).toHaveBeenCalledWith({
+      body: expect.objectContaining({ name: 'example.com', anameTarget: 'target.example.net.' }),
+    });
+  });
+
+  it.each(['*.example.net', '.', 'café.example.net', 'example..net', 'EXAMPLE.COM.'])(
+    'refuses the invalid apex alias target %s',
+    async (name) => {
+      const fixture = await createComponent(null);
+      const component = fixture.componentInstance;
+      component.form.controls.name.setValue('example.com');
+      const element: HTMLElement = fixture.nativeElement;
+      const target = element.querySelector<HTMLInputElement>('#zone-aname-target');
+      expect(target).not.toBeNull();
+      target!.value = name;
+      target!.dispatchEvent(new Event('input'));
+
+      await component.save();
+      expect(component.form.invalid).toBe(true);
+      expect(zonesApiSpy.apiZonesPost).not.toHaveBeenCalled();
+    },
+  );
+
+  it('keeps a saved alias editable until it is cleared before signing', async () => {
+    const fixture = await createComponent('zone-1', () => {
+      zonesApiSpy.apiZonesIdGet.mockReturnValue(
+        of({
+          id: 'zone-1',
+          type: ZoneTypeEnum.Primary,
+          name: 'example.com',
+          anameTarget: 'target.example.net.',
+        }),
+      );
+      zonesApiSpy.apiZonesIdPut.mockReturnValue(of(undefined));
+    });
+    const component = fixture.componentInstance;
+    const element: HTMLElement = fixture.nativeElement;
+    const target = element.querySelector<HTMLInputElement>('#zone-aname-target');
+    const signed = element.querySelector<HTMLInputElement>('#zone-dnssec-signed');
+    expect(target?.value).toBe('target.example.net.');
+    expect(signed).not.toBeNull();
+    signed!.click();
+    fixture.detectChanges();
+
+    expect(element.querySelector('#zone-aname-target')).toBe(target);
+    expect(element.querySelector('#zone-aname-hint')?.textContent).toContain(
+      'Clear the alias target',
+    );
+    await component.save();
+    expect(zonesApiSpy.apiZonesIdPut).not.toHaveBeenCalled();
+
+    target!.value = '';
+    target!.dispatchEvent(new Event('input'));
+    await component.save();
+    expect(zonesApiSpy.apiZonesIdPut).toHaveBeenCalledWith({
+      id: 'zone-1',
+      body: expect.objectContaining({ anameTarget: null, isDnssecSigned: true }),
+    });
+  });
+
+  it('hides the empty alias field when a non-primary zone type is selected', async () => {
+    const fixture = await createComponent(null);
+    const element: HTMLElement = fixture.nativeElement;
+    const type = element.querySelector<HTMLSelectElement>('#zone-type');
+    expect(type).not.toBeNull();
+    type!.value = ZoneTypeEnum.Secondary;
+    type!.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(element.querySelector('#zone-aname-target')).toBeNull();
+  });
+
   it('save() splits a multi-line address textarea into a trimmed array, dropping blank lines', async () => {
     const fixture = await createComponent(null, () => {
       zonesApiSpy.apiZonesPost.mockReturnValue(of({ id: 'new-zone' }));

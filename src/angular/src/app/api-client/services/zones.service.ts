@@ -96,8 +96,8 @@ export class ZonesService extends BaseService {
    * This action creates a zone with no records, not even an SOA; add them through
    * `/api/zones/{zoneId}/records`. Returns 400 for an invalid zone name, a PTR prefix
    * length, an NSEC3 iteration count above 150, a TSIG key name that names a cluster key,
-   * an invalid update principal pattern or network, or an invalid aging duration.
-   * Returns 409 when the name is taken.
+   * an invalid update principal pattern or network, an invalid aging duration, or an invalid
+   * ANAME configuration. Returns 409 when the name is taken.
    * Requires `zones:write`.
    *
    *
@@ -116,8 +116,8 @@ export class ZonesService extends BaseService {
    * This action creates a zone with no records, not even an SOA; add them through
    * `/api/zones/{zoneId}/records`. Returns 400 for an invalid zone name, a PTR prefix
    * length, an NSEC3 iteration count above 150, a TSIG key name that names a cluster key,
-   * an invalid update principal pattern or network, or an invalid aging duration.
-   * Returns 409 when the name is taken.
+   * an invalid update principal pattern or network, an invalid aging duration, or an invalid
+   * ANAME configuration. Returns 409 when the name is taken.
    * Requires `zones:write`.
    *
    *
@@ -177,7 +177,8 @@ export class ZonesService extends BaseService {
   /**
    * This action replaces a zone's settings. Validation and errors are as for
    * `POST /api/zones`, plus 404 for an unknown id. GSS-TSIG, unsigned update policy
-   * and aging fields keep their current values when omitted. Requires `zones:write`.
+   * and aging fields keep their current values when omitted. An omitted or null
+   * `anameTarget` clears the target. Requires `zones:write`.
    *
    *
    *
@@ -194,7 +195,8 @@ export class ZonesService extends BaseService {
   /**
    * This action replaces a zone's settings. Validation and errors are as for
    * `POST /api/zones`, plus 404 for an unknown id. GSS-TSIG, unsigned update policy
-   * and aging fields keep their current values when omitted. Requires `zones:write`.
+   * and aging fields keep their current values when omitted. An omitted or null
+   * `anameTarget` clears the target. Requires `zones:write`.
    *
    *
    *
@@ -254,8 +256,10 @@ export class ZonesService extends BaseService {
    * This action updates a zone's settings as an RFC 7396 merge patch: an absent field is
    * unchanged, a JSON `null` clears a nullable field, and any other value replaces it.
    * Returns 400 for an invalid name, PTR prefix length, NSEC3 iteration count (above 150),
-   * an invalid update principal pattern or network, or an invalid aging duration.
-   * Returns 404 for an unknown id and 409 when a new name is taken. Requires `zones:write`.
+   * an invalid update principal pattern or network, an invalid aging duration, or an invalid
+   * ANAME configuration. To enable signing or change away from Primary on a zone with an
+   * ANAME, clear `anameTarget` in the same patch. Returns 404 for an unknown id and 409
+   * when a new name is taken. Requires `zones:write`.
    *
    *
    *
@@ -273,8 +277,10 @@ export class ZonesService extends BaseService {
    * This action updates a zone's settings as an RFC 7396 merge patch: an absent field is
    * unchanged, a JSON `null` clears a nullable field, and any other value replaces it.
    * Returns 400 for an invalid name, PTR prefix length, NSEC3 iteration count (above 150),
-   * an invalid update principal pattern or network, or an invalid aging duration.
-   * Returns 404 for an unknown id and 409 when a new name is taken. Requires `zones:write`.
+   * an invalid update principal pattern or network, an invalid aging duration, or an invalid
+   * ANAME configuration. To enable signing or change away from Primary on a zone with an
+   * ANAME, clear `anameTarget` in the same patch. Returns 404 for an unknown id and 409
+   * when a new name is taken. Requires `zones:write`.
    *
    *
    *

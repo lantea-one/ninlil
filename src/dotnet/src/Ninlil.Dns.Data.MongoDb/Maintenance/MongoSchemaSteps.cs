@@ -109,6 +109,12 @@ public static class MongoSchemaSteps
     public const string ForwarderScope = nameof(ForwarderScope);
 
     /// <summary>
+    ///     Marks zones that can carry an apex alias target. Older builds can lose the target
+    ///     when replacing a zone document. Existing documents need no backfill.
+    /// </summary>
+    public const string ZoneAnameTarget = nameof(ZoneAnameTarget);
+
+    /// <summary>
     ///     This property contains every step this build knows, in the order they run.
     /// </summary>
     public static IReadOnlyList<string> Known { get; } =
@@ -127,5 +133,6 @@ public static class MongoSchemaSteps
         DhcpScopeAllocationPolicies,
         DhcpScopeHostNameConflictPolicy,
         ForwarderScope,
+        ZoneAnameTarget,
     ];
 }

@@ -40,11 +40,13 @@ namespace Ninlil.Dns.Server.Authoritative.Resolution;
 ///     SERVFAIL and the authoritative bit clear. <see langword="null" /> means no zone expires,
 ///     which keeps hand-built resolvers in tests working.
 /// </param>
-public class AuthoritativeQueryResolver(
+/// <param name="dispatcher">Resolves ANAME targets using the same hosted zones and recursion permissions.</param>
+public partial class AuthoritativeQueryResolver(
     AuthoritativeZoneCache zoneCache,
     SignedZoneCache signedZoneCache,
     IOptionsMonitor<AuthoritativeServerOptions> options,
-    SecondaryZoneExpiryTracker expiryTracker = null
+    SecondaryZoneExpiryTracker expiryTracker = null,
+    Lazy<IDnsQueryDispatcher> dispatcher = null
 ) : IDnsQueryResolver
 {
     /// <inheritdoc />
@@ -100,8 +102,35 @@ public class AuthoritativeQueryResolver(
         if (zone is null)
             return ValueTask.FromResult(DnsQueryResolution.NotHandled);
 
-        DnsMessage response = ResolveWithinZone(request, question, zone);
         context.Outcome.SetSource(DnsAnswerSourceEnum.Authoritative);
+        if (
+            zone.ApexAlias is not null
+            && question.Name == zone.ApexName
+            && request.Opcode == DnsOpcodeEnum.Query
+            && question.Type is DnsResourceRecordTypeEnum.A or DnsResourceRecordTypeEnum.Aaaa
+        )
+        {
+            // An explicit RRset overrides only its own family. Check it once so
+            // round-robin rotation still advances one position per query.
+            IReadOnlyList<RecordEntity> exact = zone.GetRecords(question.Name, question.Type);
+            if (exact.Count == 0)
+                return ResolveAnameAsync(context, zone, question, stoppingToken);
+            return ValueTask.FromResult(
+                DnsQueryResolution.Handled(
+                    BuildAnswerResponse(
+                        request,
+                        question.Name,
+                        exact,
+                        zone,
+                        true,
+                        request.Edns?.DnssecOk == true,
+                        null
+                    )
+                )
+            );
+        }
+
+        DnsMessage response = ResolveWithinZone(request, question, zone);
         return ValueTask.FromResult(DnsQueryResolution.Handled(response));
     }
 

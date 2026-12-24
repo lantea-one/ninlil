@@ -5,6 +5,11 @@
       Zones
     </a>
     <h1>{{ zoneName() ?? 'Records' }}</h1>
+    @if (anameTarget(); as target) {
+      <p id="zone-apex-alias" class="mt-2 mb-0 text-break">
+        Apex alias (ANAME) <code>{{ target }}</code>
+      </p>
+    }
   </div>
   <div class="record-list-actions">
     <button

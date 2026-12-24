@@ -35,6 +35,13 @@ export interface ZoneWriteRequest {
   agingRefreshInterval?: string | null;
 
   /**
+   * Optional fully qualified target for the apex ANAME (ALIAS) of an unsigned Primary zone.
+   * Ninlil resolves its addresses when the apex has no stored records for the requested
+   * address family. The setting is local zone metadata. Omit it or send null to clear it on PUT.
+   */
+  anameTarget?: string | null;
+
+  /**
    * Whether CAA auto-management keeps the zone's CAA records in step.
    * null inherits `DnsServer:Acme:CaaAutoManagement:DefaultEnabled`.
    */

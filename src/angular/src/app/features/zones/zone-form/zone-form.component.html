@@ -55,6 +55,44 @@
           <textarea cFormControl id="zone-comments" formControlName="comments" rows="2"></textarea>
         </div>
 
+        @if (
+          (selectedType() === primaryZoneType && !form.controls.isDnssecSigned.value) ||
+          form.controls.anameTarget.value
+        ) {
+          <div class="field full-width">
+            <label cLabel for="zone-aname-target">Apex alias target (ANAME)</label>
+            <input
+              cFormControl
+              id="zone-aname-target"
+              formControlName="anameTarget"
+              placeholder="target.example.net"
+              autocapitalize="none"
+              spellcheck="false"
+              aria-describedby="zone-aname-hint"
+              [attr.aria-invalid]="
+                form.hasError('anameTargetName') ||
+                form.hasError('anameTargetAtApex') ||
+                form.hasError('anameZoneType')
+              "
+            />
+            <div cFormText id="zone-aname-hint">
+              @if (form.hasError('anameZoneType')) {
+                <div class="field-error">
+                  Clear the alias target to change the zone type or enable DNSSEC signing.
+                </div>
+              } @else if (form.hasError('anameTargetAtApex')) {
+                <div class="field-error">Enter a target different from this zone's name.</div>
+              } @else if (form.hasError('anameTargetName')) {
+                <div class="field-error">Enter a full DNS name in ASCII without a wildcard.</div>
+              } @else {
+                Use another DNS name's addresses for this zone's apex. An existing apex A or AAAA
+                record takes precedence for its address family. Leave this field blank to disable
+                the alias.
+              }
+            </div>
+          </div>
+        }
+
         <!-- Type-dependent sections follow, each with a collapsible header that starts open
              (see ZoneFormComponent.collapsedSections). -->
         @if (showTransferSection()) {

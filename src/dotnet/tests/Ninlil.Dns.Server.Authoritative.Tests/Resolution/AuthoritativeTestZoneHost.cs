@@ -227,12 +227,14 @@ public sealed class AuthoritativeTestZoneHost : IAsyncDisposable
     ///     Whether to generate the ED25519 KSK and ZSK of a signed zone. A test that stores its
     ///     own keys passes <see langword="false" />.
     /// </param>
+    /// <param name="anameTarget">Optional apex alias stored on the zone.</param>
     /// <returns>The identifier of the new zone.</returns>
     public async Task<Guid> AddZoneAsync(
         string name,
         IEnumerable<TestRecord> records,
         TestZoneSigning signing = null,
-        bool generateKeys = true
+        bool generateKeys = true,
+        string anameTarget = null
     )
     {
         signing ??= TestZoneSigning.None;
@@ -255,6 +257,7 @@ public sealed class AuthoritativeTestZoneHost : IAsyncDisposable
                 Name = name,
                 Type = ZoneTypeEnum.Primary,
                 IsDnssecSigned = isSigned,
+                AnameTarget = anameTarget,
                 DnssecAlgorithm = DnssecAlgorithmEnum.Ed25519,
                 DenialOfExistenceMode =
                     signing.Kind == TestZoneSigningKind.Nsec3

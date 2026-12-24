@@ -40,6 +40,9 @@ public sealed class CachedZone
     /// </summary>
     public DnsName ApexName { get; }
 
+    /// <summary>The validated apex alias, kept outside the records enumerated for zone transfers.</summary>
+    internal DnsName ApexAlias { get; }
+
     /// <summary>
     ///     This field indexes every enabled record by its owner name.
     /// </summary>
@@ -88,6 +91,15 @@ public sealed class CachedZone
         Zone = zone;
         StoredRecords = records;
         ApexName = DnsName.Parse(zone.Name);
+
+        // Restored rows can bypass API checks. A pre-signed zone has no signatures
+        // for synthesized data, and secondaries must serve only transferred records.
+        if (
+            zone.Type == ZoneTypeEnum.Primary
+            && !zone.IsDnssecSigned
+            && Resolution.AnameTarget.TryNormalize(zone.AnameTarget, zone.Name, out string target)
+        )
+            ApexAlias = DnsName.Parse(target);
 
         bool isSecondary = zone.Type is ZoneTypeEnum.Secondary or ZoneTypeEnum.SecondaryCatalog;
 

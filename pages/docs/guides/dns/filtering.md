@@ -581,8 +581,8 @@ curl -k -X POST https://127.0.0.1:18443/api/filtering-settings/resume -H 'Author
   `dev.home.test`.
 - A subscribed list refreshes every 24 hours unless you set an interval, which is one hour at the
   least. A fetch that fails keeps the old entries.
-- With `blockCnameCloaking` on (the default), an answer is also blocked when a CNAME target in it is
-  on one of the client's block lists.
+- With `blockCnameCloaking` on (the default), an answer is also blocked when a CNAME or ANAME target
+  is on one of the client's block lists.
 - Deleting a filter list removes its entries and every assignment of it. Deleting a client group or a
   client removes the networks, assignments, schedules and scoped rewrites that belong to it.
 - The README holds the full rules, including the list kinds and what replicates in a cluster:

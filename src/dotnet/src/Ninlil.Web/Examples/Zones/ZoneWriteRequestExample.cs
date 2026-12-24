@@ -13,12 +13,13 @@ namespace Ninlil.Web.Examples.Zones;
 public class ZoneWriteRequestExample : IMultipleExamplesProvider<ZoneWriteRequest>
 {
     /// <summary>
-    ///     This method returns three zone shapes that use different fields: a signed
+    ///     This method returns several zone shapes that use different fields: a signed
     ///     <see cref="ZoneTypeEnum.Primary" /> zone with dynamic updates and record automation,
     ///     an unsigned <see cref="ZoneTypeEnum.Secondary" /> zone that needs
-    ///     <see cref="ZoneWriteRequest.PrimaryServerAddresses" /> instead, and a
+    ///     <see cref="ZoneWriteRequest.PrimaryServerAddresses" /> instead, a
     ///     <see cref="ZoneTypeEnum.Forwarder" /> zone with
-    ///     <see cref="ZoneWriteRequest.ForwarderAddresses" /> and its DNSSEC validation switch.
+    ///     <see cref="ZoneWriteRequest.ForwarderAddresses" /> and its DNSSEC validation switch, and an
+    ///     unsigned primary zone with an apex ANAME target.
     /// </summary>
     public IEnumerable<SwaggerExample<ZoneWriteRequest>> GetExamples() =>
         [
@@ -103,6 +104,16 @@ public class ZoneWriteRequestExample : IMultipleExamplesProvider<ZoneWriteReques
                     ForwarderAddresses: ["10.0.0.53", "10.0.0.54"],
                     Comments: "Internal zone answered by the corporate name servers.",
                     ValidateDnssec: false
+                ),
+            },
+            new()
+            {
+                Name = "Primary zone with an apex ANAME",
+                Summary = "An unsigned zone that resolves the apex addresses from a service name.",
+                Value = new ZoneWriteRequest(
+                    "example.net",
+                    ZoneTypeEnum.Primary,
+                    AnameTarget: "service.example."
                 ),
             },
         ];

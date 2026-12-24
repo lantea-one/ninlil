@@ -18,6 +18,12 @@ public class ZoneEntity : AuditableEntityBase
     public string Name { get; set; }
 
     /// <summary>
+    ///     An absolute canonical target name for the apex of an unsigned primary zone.
+    ///     A null value disables address synthesis.
+    /// </summary>
+    public string AnameTarget { get; set; }
+
+    /// <summary>
     ///     This property contains the role this server plays for the zone.
     /// </summary>
     public ZoneTypeEnum Type { get; set; }

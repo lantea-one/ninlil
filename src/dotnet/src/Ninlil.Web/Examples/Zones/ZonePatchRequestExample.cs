@@ -14,12 +14,13 @@ public class ZonePatchRequestExample : IExamplesProvider<JsonElement>
 {
     /// <summary>
     ///     Returns a patch that changes the refresh interval without changing whether the zone
-    ///     allows aging. It also inherits the CAA default and removes the unsigned update allowance.
+    ///     allows aging. It also clears the apex ANAME, inherits the CAA default and removes the
+    ///     unsigned update allowance.
     /// </summary>
     public JsonElement GetExamples() =>
         JsonDocument
             .Parse(
-                """{ "autoManageCaaRecords": null, "unsignedUpdateNetworks": [], "agingRefreshInterval": "10.00:00:00" }"""
+                """{ "anameTarget": null, "autoManageCaaRecords": null, "unsignedUpdateNetworks": [], "agingRefreshInterval": "10.00:00:00" }"""
             )
             .RootElement.Clone();
 }

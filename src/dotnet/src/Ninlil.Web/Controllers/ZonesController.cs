@@ -12,6 +12,7 @@ using Ninlil.Dns.Server.Acme.Caa;
 using Ninlil.Dns.Server.Authoritative.CatalogSync;
 using Ninlil.Dns.Server.Authoritative.Dnssec;
 using Ninlil.Dns.Server.Authoritative.Ptr;
+using Ninlil.Dns.Server.Authoritative.Resolution;
 using Ninlil.Dns.Server.Authoritative.Scavenging;
 using Ninlil.Dns.Server.Authoritative.ZoneFiles;
 using Ninlil.Dns.Server.Core.Events;
@@ -28,8 +29,8 @@ namespace Ninlil.Web.Controllers;
 /// <summary>
 ///     This controller manages the DNS zones this server hosts or refers to: creating, updating
 ///     and deleting a zone's settings (name, type, DNSSEC, transfer, update policy, forwarding,
-///     cloud sync, record aging, CAA and PTR management), catalog-zone membership, and on-demand
-///     scavenging and reconciliation. <see cref="RecordsController" /> manages a zone's records.
+///     cloud sync, apex ANAME, record aging, CAA and PTR management), catalog-zone membership,
+///     and on-demand scavenging and reconciliation. <see cref="RecordsController" /> manages a zone's records.
 ///     Reads need <c>zones:read</c> and changes need <c>zones:write</c>. Every change publishes a
 ///     <see cref="DnsZoneChangedEvent" />.
 /// </summary>
@@ -215,8 +216,8 @@ public class ZonesController(
     ///     This action creates a zone with no records, not even an SOA; add them through
     ///     <c>/api/zones/{zoneId}/records</c>. Returns 400 for an invalid zone name, a PTR prefix
     ///     length, an NSEC3 iteration count above 150, a TSIG key name that names a cluster key,
-    ///     an invalid update principal pattern or network, or an invalid aging duration.
-    ///     Returns 409 when the name is taken.
+    ///     an invalid update principal pattern or network, an invalid aging duration, or an invalid
+    ///     ANAME configuration. Returns 409 when the name is taken.
     ///     Requires <c>zones:write</c>.
     /// </summary>
     [HttpPost]
@@ -266,7 +267,8 @@ public class ZonesController(
     /// <summary>
     ///     This action replaces a zone's settings. Validation and errors are as for
     ///     <see cref="Create" />, plus 404 for an unknown id. GSS-TSIG, unsigned update policy
-    ///     and aging fields keep their current values when omitted. Requires <c>zones:write</c>.
+    ///     and aging fields keep their current values when omitted. An omitted or null
+    ///     <c>anameTarget</c> clears the target. Requires <c>zones:write</c>.
     /// </summary>
     [HttpPut("{id:guid}")]
     [RequirePermission("zones:write")]
@@ -321,8 +323,10 @@ public class ZonesController(
     ///     This action updates a zone's settings as an RFC 7396 merge patch: an absent field is
     ///     unchanged, a JSON <c>null</c> clears a nullable field, and any other value replaces it.
     ///     Returns 400 for an invalid name, PTR prefix length, NSEC3 iteration count (above 150),
-    ///     an invalid update principal pattern or network, or an invalid aging duration.
-    ///     Returns 404 for an unknown id and 409 when a new name is taken. Requires <c>zones:write</c>.
+    ///     an invalid update principal pattern or network, an invalid aging duration, or an invalid
+    ///     ANAME configuration. To enable signing or change away from Primary on a zone with an
+    ///     ANAME, clear <c>anameTarget</c> in the same patch. Returns 404 for an unknown id and 409
+    ///     when a new name is taken. Requires <c>zones:write</c>.
     /// </summary>
     [HttpPatch("{id:guid}")]
     [RequirePermission("zones:write")]
@@ -358,6 +362,16 @@ public class ZonesController(
 
         if (patch.TryGetMergePatchField("isDnssecSigned", out JsonElement isDnssecSigned))
             zone.IsDnssecSigned = isDnssecSigned.GetBoolean();
+
+        if (patch.TryGetMergePatchString("anameTarget", out string anameTarget, allowNull: true))
+            zone.AnameTarget = anameTarget;
+
+        zone.AnameTarget = ValidateAnameTarget(
+            zone.AnameTarget,
+            zone.Name,
+            zone.Type,
+            zone.IsDnssecSigned
+        );
 
         if (patch.TryGetMergePatchField("dnssecAlgorithm", out JsonElement dnssecAlgorithm))
         {
@@ -959,6 +973,12 @@ public class ZonesController(
         zone.Name = request.Name;
         zone.Type = request.Type;
         zone.IsDnssecSigned = request.IsDnssecSigned;
+        zone.AnameTarget = ValidateAnameTarget(
+            request.AnameTarget,
+            request.Name,
+            request.Type,
+            request.IsDnssecSigned
+        );
         zone.DnssecAlgorithm = request.DnssecAlgorithm;
         zone.DenialOfExistenceMode = request.DenialOfExistenceMode;
         zone.Nsec3Iterations = request.Nsec3Iterations;
@@ -1014,6 +1034,27 @@ public class ZonesController(
         zone.PtrIpv6PrefixLength = request.PtrIpv6PrefixLength;
         zone.TransferTransport = request.TransferTransport;
         zone.ValidateDnssec = request.ValidateDnssec;
+    }
+
+    private static string ValidateAnameTarget(
+        string target,
+        string zoneName,
+        ZoneTypeEnum zoneType,
+        bool isDnssecSigned
+    )
+    {
+        if (target is null)
+            return null;
+
+        if (zoneType != ZoneTypeEnum.Primary || isDnssecSigned)
+            throw new ValidationException("'anameTarget' requires an unsigned Primary zone.");
+
+        if (!AnameTarget.TryNormalize(target, zoneName, out string normalized))
+            throw new ValidationException(
+                "'anameTarget' must be a valid fully qualified DNS name distinct from the zone apex."
+            );
+
+        return normalized;
     }
 
     private static TimeSpan ValidateAgingInterval(TimeSpan interval, string fieldName)
@@ -1077,6 +1118,7 @@ public class ZonesController(
             zone.UnsignedUpdateNetworks,
             zone.AgingEnabled,
             zone.AgingNoRefreshInterval,
-            zone.AgingRefreshInterval
+            zone.AgingRefreshInterval,
+            zone.AnameTarget
         );
 }

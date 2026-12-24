@@ -31,6 +31,7 @@ internal static class ZoneChangeDetector
         left.Id == right.Id
         && left.Name == right.Name
         && left.Type == right.Type
+        && left.AnameTarget == right.AnameTarget
         && left.IsDisabled == right.IsDisabled
         && left.IsDnssecSigned == right.IsDnssecSigned
         && left.DnssecAlgorithm == right.DnssecAlgorithm
