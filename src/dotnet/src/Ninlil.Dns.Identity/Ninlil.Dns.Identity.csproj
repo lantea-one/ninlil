@@ -19,6 +19,7 @@
       PackageReference to either is needed alongside this.
     -->
   <ItemGroup>
+    <InternalsVisibleTo Include="Ninlil.Dns.Identity.Tests" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 

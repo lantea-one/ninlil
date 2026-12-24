@@ -550,6 +550,7 @@ describe('LoginComponent', () => {
 
     expect(ssoApiSpy.apiAuthSsoGet).toHaveBeenCalledTimes(1);
     expect(root.querySelector('.login-sso-divider')).toBeNull();
+    expect(root.querySelector('#login-use-ldap')).toBeNull();
   });
 
   it('renders a "Sign in with SSO" button, labeled from the backend, when GET /api/auth/sso reports it enabled', async () => {
@@ -566,6 +567,54 @@ describe('LoginComponent', () => {
       button.textContent?.includes('Sign in with Authelia'),
     );
     expect(ssoButton).toBeTruthy();
+  });
+
+  it('uses LDAP only after an explicit choice and continues to the second factor', async () => {
+    const fixture = await createComponent(null, {}, (spy) => {
+      spy.apiAuthSsoGet.mockReturnValue(of({ enabled: false, ldapEnabled: true }));
+    });
+    authServiceFake.login.mockResolvedValue({ requiresTwoFactor: true, mfaToken: 'pending' });
+    const root = fixture.nativeElement as HTMLElement;
+    const choice = root.querySelector<HTMLInputElement>('#login-use-ldap');
+    expect(choice).toBeTruthy();
+    expect(choice?.checked).toBe(false);
+
+    fixture.componentInstance.credentialsForm.controls.password.setValue('local-password');
+    choice?.click();
+    expect(fixture.componentInstance.credentialsForm.controls.password.value).toBe('');
+    root.querySelector<HTMLInputElement>('#login-remember-me')?.click();
+    fixture.componentInstance.credentialsForm.patchValue({
+      userName: 'directory-user',
+      password: 'directory-password',
+    });
+    await fixture.componentInstance.submitCredentials();
+
+    expect(authServiceFake.login).toHaveBeenCalledExactlyOnceWith(
+      'directory-user',
+      'directory-password',
+      true,
+      true,
+    );
+    expect(fixture.componentInstance.step()).toBe('two-factor');
+  });
+
+  it('keeps local login as the default when LDAP is available', async () => {
+    const fixture = await createComponent(null, {}, (spy) => {
+      spy.apiAuthSsoGet.mockReturnValue(of({ enabled: false, ldapEnabled: true }));
+    });
+    authServiceFake.login.mockResolvedValue({ requiresTwoFactor: false });
+    fixture.componentInstance.credentialsForm.patchValue({
+      userName: 'local-user',
+      password: 'local-password',
+    });
+
+    await fixture.componentInstance.submitCredentials();
+
+    expect(authServiceFake.login).toHaveBeenCalledExactlyOnceWith(
+      'local-user',
+      'local-password',
+      false,
+    );
   });
 
   it('treats a failed GET /api/auth/sso the same as "disabled", never showing an error for it', async () => {

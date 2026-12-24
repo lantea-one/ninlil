@@ -1,5 +1,6 @@
 using MongoDB.Bson;
 using MongoDB.Driver;
+using Ninlil.Dns.Common.Exceptions;
 using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Data.Abstractions.Repository;
 
@@ -168,6 +169,45 @@ public class UserMongoRepository(NinlilDnsMongoContext context, MongoChangeTrack
                 user.ExternalIdentityProvider == provider && user.ExternalSubjectId == subjectId
             )
             .FirstOrDefaultAsync(stoppingToken);
+
+    /// <inheritdoc />
+    public Task RotateExternalSecurityStampAsync(
+        UserEntity user,
+        string newStamp,
+        DateTimeOffset modifiedAtUtc,
+        CancellationToken stoppingToken = default
+    )
+    {
+        stoppingToken.ThrowIfCancellationRequested();
+        var filter = Builders<UserEntity>.Filter;
+        FilterDefinition<UserEntity> matches =
+            filter.Eq(row => row.Id, user.Id)
+            & filter.Eq(row => row.ExternalIdentityProvider, user.ExternalIdentityProvider)
+            & filter.Eq(row => row.ExternalSubjectId, user.ExternalSubjectId)
+            & filter.Eq(row => row.SecurityStamp, user.SecurityStamp)
+            & filter.Ne(row => row.IsDisabled, true);
+        UpdateDefinition<UserEntity> update = Builders<UserEntity>
+            .Update.Set(row => row.SecurityStamp, newStamp)
+            .Set(row => row.UpdatedAtUtc, modifiedAtUtc)
+            .Set(row => row.OriginatingNodeId, null);
+        ChangeTracker.Stage(
+            typeof(UserEntity),
+            async (session, token) =>
+            {
+                UpdateResult result = session is null
+                    ? await Collection.UpdateOneAsync(matches, update, cancellationToken: token)
+                    : await Collection.UpdateOneAsync(
+                        session,
+                        matches,
+                        update,
+                        cancellationToken: token
+                    );
+                if (result.MatchedCount == 0)
+                    throw new ConflictException("The account changed during directory sign-in.");
+            }
+        );
+        return Task.CompletedTask;
+    }
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<RoleEntity>> ListRolesAsync(

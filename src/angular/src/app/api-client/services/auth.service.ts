@@ -103,7 +103,9 @@ export class AuthService extends BaseService {
   static readonly ApiAuthLoginPostPath = '/api/auth/login';
 
   /**
-   * This action checks a username and password. It returns the tokens of a completed sign-in
+   * This action checks a local password unless useLdap explicitly selects directory sign-in over HTTPS.
+   * A directory failure returns 401 without falling back to local credentials.
+   * It returns the tokens of a completed sign-in
    * or, for an account with two-factor authentication, a challenge token to submit to
    * `POST /api/auth/login/two-factor`. Returns 401 for a wrong password or a disabled or unknown
    * account and 423 for an account with lockout enabled and a stored lockout end date in the
@@ -126,7 +128,9 @@ export class AuthService extends BaseService {
   }
 
   /**
-   * This action checks a username and password. It returns the tokens of a completed sign-in
+   * This action checks a local password unless useLdap explicitly selects directory sign-in over HTTPS.
+   * A directory failure returns 401 without falling back to local credentials.
+   * It returns the tokens of a completed sign-in
    * or, for an account with two-factor authentication, a challenge token to submit to
    * `POST /api/auth/login/two-factor`. Returns 401 for a wrong password or a disabled or unknown
    * account and 423 for an account with lockout enabled and a stored lockout end date in the

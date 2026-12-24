@@ -1,0 +1,175 @@
+@if (loading()) {
+  <c-spinner class="loading-spinner" />
+} @else {
+  <c-card class="form-card">
+    <c-card-header><strong>LDAP Sign-In</strong></c-card-header>
+    <c-card-body>
+      @if (errorMessage()) {
+        <c-alert color="danger" [dismissible]="false" role="alert">{{ errorMessage() }}</c-alert>
+      }
+      <p class="hint">
+        Open the console over HTTPS to sign in with LDAP. Ninlil also uses TLS to connect to the
+        directory. Install the directory’s certificate authority in the Ninlil server’s trust store.
+        Each account needs direct membership in a mapped group.
+      </p>
+      @if (!canEdit()) {
+        <p class="hint" role="status">An unrestricted administrator can edit LDAP settings.</p>
+      }
+
+      <form cForm id="ldap-settings-form" [formGroup]="form" (ngSubmit)="save()">
+        <fieldset class="settings-form" [disabled]="!canEdit() || submitting()">
+          <c-form-check class="mb-3">
+            <input cFormCheckInput type="checkbox" id="ldap-enable" formControlName="enable" />
+            <label cFormCheckLabel for="ldap-enable">Enable LDAP sign-in</label>
+          </c-form-check>
+
+          <div class="field-row">
+            <div class="field">
+              <label cLabel for="ldap-host">LDAP server</label>
+              <input
+                cFormControl
+                id="ldap-host"
+                formControlName="host"
+                placeholder="ldap.example.test"
+              />
+            </div>
+            <div class="field port-field">
+              <label cLabel for="ldap-port">LDAPS port</label>
+              <input
+                cFormControl
+                id="ldap-port"
+                type="number"
+                min="1"
+                max="65535"
+                formControlName="port"
+              />
+            </div>
+          </div>
+
+          <div class="field">
+            <label cLabel for="ldap-user-dn">User DN template</label>
+            <input
+              cFormControl
+              id="ldap-user-dn"
+              formControlName="userDnTemplate"
+              placeholder="uid={username},ou=people,dc=example,dc=test"
+              aria-describedby="ldap-user-dn-hint"
+            />
+            <p class="hint" id="ldap-user-dn-hint">
+              Use <code>{{ '{username}' }}</code> in the entry’s distinguished name. Ninlil fills it
+              with the username from the sign-in form.
+            </p>
+          </div>
+
+          <fieldset formArrayName="mappings" class="mappings">
+            <legend>Group mappings</legend>
+            @if (canEdit()) {
+              <p class="hint" id="ldap-role-hint">
+                Choose an existing role from the suggestions or enter its ID. Each group DN maps its
+                direct members to the selected role.
+              </p>
+            }
+            @if (form.controls.mappings.length === 0) {
+              <p class="hint">No groups are mapped.</p>
+            }
+            @for (mapping of form.controls.mappings.controls; track mapping; let i = $index) {
+              <div class="mapping" [formGroupName]="i">
+                <div class="field">
+                  <label cLabel [for]="'ldap-mapping-group-' + i">Group DN</label>
+                  <input
+                    cFormControl
+                    [id]="'ldap-mapping-group-' + i"
+                    formControlName="groupDn"
+                    placeholder="cn=dns-operators,ou=groups,dc=example,dc=test"
+                  />
+                </div>
+                <div class="field">
+                  <label cLabel [for]="'ldap-mapping-role-' + i">Role ID</label>
+                  <input
+                    cFormControl
+                    [id]="'ldap-mapping-role-' + i"
+                    formControlName="roleId"
+                    list="ldap-role-suggestions"
+                    [attr.aria-describedby]="canEdit() ? 'ldap-role-hint' : null"
+                    spellcheck="false"
+                  />
+                </div>
+                @if (canEdit()) {
+                  <button
+                    cButton
+                    color="secondary"
+                    variant="ghost"
+                    type="button"
+                    [attr.aria-label]="'Remove group mapping ' + (i + 1)"
+                    (click)="removeMapping(i)"
+                  >
+                    Remove
+                  </button>
+                }
+              </div>
+            }
+            @if (canEdit()) {
+              <datalist id="ldap-role-suggestions">
+                @for (role of roles(); track role.id) {
+                  <option [value]="role.id ?? ''" [label]="role.name || role.id || ''"></option>
+                }
+              </datalist>
+              @if (rolesError()) {
+                <p class="hint" role="status">
+                  Could not load role suggestions. You can enter role IDs directly.
+                </p>
+              }
+              <div class="mapping-actions">
+                <button
+                  cButton
+                  id="ldap-add-mapping"
+                  color="secondary"
+                  variant="outline"
+                  type="button"
+                  [disabled]="form.controls.mappings.length >= maxMappings"
+                  (click)="addMapping()"
+                >
+                  Add group mapping
+                </button>
+                @if (hasMoreRoles()) {
+                  <button
+                    cButton
+                    color="secondary"
+                    variant="ghost"
+                    type="button"
+                    [disabled]="rolesLoading()"
+                    (click)="loadRoles()"
+                  >
+                    {{ rolesError() ? 'Retry loading roles' : 'Load more roles' }}
+                  </button>
+                }
+              </div>
+            }
+          </fieldset>
+          @if (canEdit() && hasChanges() && validationError(); as message) {
+            <p class="hint" role="status">{{ message }}</p>
+          }
+        </fieldset>
+      </form>
+    </c-card-body>
+
+    @if (canEdit()) {
+      <c-card-footer class="d-flex justify-content-end">
+        <button
+          cButton
+          id="ldap-save"
+          type="submit"
+          form="ldap-settings-form"
+          color="primary"
+          [disabled]="submitting() || !hasChanges() || !!validationError()"
+        >
+          @if (submitting()) {
+            <c-spinner size="sm" />
+          } @else {
+            Save
+          }
+        </button>
+      </c-card-footer>
+    }
+  </c-card>
+}

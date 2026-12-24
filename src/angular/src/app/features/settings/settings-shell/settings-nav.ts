@@ -152,6 +152,12 @@ export const SETTINGS_NAV_GROUPS: readonly SettingsNavGroup[] = [
       { label: 'Identity', path: '/settings/identity', permission: 'identitysettings:read' },
       { label: 'Single Sign-On', path: '/settings/sso', permission: 'ssosettings:read' },
       {
+        label: 'LDAP Sign-In',
+        path: '/settings/ldap',
+        permission: 'ssosettings:read',
+        writePermission: '*',
+      },
+      {
         label: 'Admin Login Rate Limit',
         path: '/settings/admin-login-rate-limit',
         permission: 'adminloginratelimit:read',

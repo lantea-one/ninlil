@@ -60,10 +60,10 @@ mapping, not from hand arithmetic.
 
 <!-- EnvironmentVariableDocumentationTests matches the "Total:" sentence with a regular expression
 (TotalsPattern). Keep its wording and change only the numbers. -->
-Total: **368 individual settings** across 66 bound configuration classes, plus **4 standalone**
+Total: **372 individual settings** across 67 bound configuration classes, plus **4 standalone**
 variables read directly by configuration key (the two bootstrap administrator credentials,
 `NINLIL_DATA_DIRECTORY` and `NINLIL_ALLOWED_HOSTS`), plus **7 framework-level** variables that redirect onto .NET's unprefixed
-equivalents, giving **379 environment variables in total**. The `NINLIL_DOTNET_*` runtime settings
+equivalents, giving **383 environment variables in total**. The `NINLIL_DOTNET_*` runtime settings
 in the [.NET runtime settings](#net-runtime-settings) section are recognized names, not part of that
 total.
 
@@ -206,6 +206,10 @@ password-reset links), admin-login brute-force protection, and OpenID Connect si
 | `NINLIL_DNS_SERVER_ADMIN_LOGIN_RATE_LIMIT_ENABLE` | Whether sign-in attempts are rate-limited per client address (an IPv6 client per its /64 network), as brute-force protection. It covers the password sign-in, the second-factor sign-in and the Forgot password request, and is separate from the DNS-query-level rate limiter below. Read once at startup, so a change needs a restart. | `true` |
 | `NINLIL_DNS_SERVER_ADMIN_LOGIN_RATE_LIMIT_PERMIT_LIMIT` | How many sign-in attempts one client address may make in one window; later attempts get `429 Too Many Requests` with a `Retry-After` header (the seconds left in the window). The password sign-in and the second-factor sign-in share one count; the Forgot password request has its own. Read once at startup. | `5` |
 | `NINLIL_DNS_SERVER_ADMIN_LOGIN_RATE_LIMIT_WINDOW` | The fixed window the permit limit above is counted over. A client that reaches the limit stays blocked until the window ends. Read once at startup. | `00:05:00` |
+| `NINLIL_IDENTITY_LDAP_ENABLE` | Offer directory sign-in over HTTPS when the host, user DN template and group mappings are configured. Configure `Identity:Ldap:GroupMappings` in the console or configuration file. | `false` |
+| `NINLIL_IDENTITY_LDAP_HOST` | Directory DNS name or IP address matching the TLS certificate. Omit the URL scheme and port. | *(empty)* |
+| `NINLIL_IDENTITY_LDAP_PORT` | TCP port for LDAP over implicit TLS. | `636` |
+| `NINLIL_IDENTITY_LDAP_USER_DN_TEMPLATE` | Bind and lookup DN with `{username}` as the first attribute value, for example `uid={username},ou=people,dc=example,dc=test`. | *(empty)* |
 | `NINLIL_IDENTITY_SSO_ENABLE` | Whether OpenID Connect single sign-on is enabled (needs a restart to take effect — the auth scheme is registered once, before DI is built). | `false` |
 | `NINLIL_IDENTITY_SSO_AUTHORITY` | The OIDC identity provider's authority URL. | *(empty)* |
 | `NINLIL_IDENTITY_SSO_CLIENT_ID` | The OIDC client ID registered with the identity provider. | *(empty)* |

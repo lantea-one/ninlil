@@ -76,6 +76,9 @@ function credentialsErrorMessage(error: unknown): string {
  * <p>A failed credentials step says why: wrong password, locked account, rate limit, unreachable
  * server or server error ({@link credentialsErrorMessage}).
  *
+ * <p>LDAP is an explicit choice when the sign-in status endpoint reports it available. Both
+ * password methods share the session and second-factor steps.
+ *
  * <p>A "Sign in with SSO" button appears when `GET /api/auth/sso` reports that OpenID Connect is
  * available. That endpoint checks whether the scheme was registered at startup, not the current
  * setting, so the button never leads to a 404. The button does a full-page navigation to
@@ -131,6 +134,9 @@ export class LoginComponent implements OnInit {
   /** Whether SSO sign-in is available (see the class comment). */
   readonly ssoEnabled = signal(false);
 
+  /** Whether the server offers a directory password sign-in. */
+  readonly ldapEnabled = signal(false);
+
   /** The label to render on the "Sign in with SSO" button, once {@link ssoEnabled} is `true`. */
   readonly ssoDisplayName = signal('Single Sign-On');
 
@@ -172,9 +178,11 @@ export class LoginComponent implements OnInit {
     try {
       const status = await firstValueFrom(this.ssoApi.apiAuthSsoGet());
       this.ssoEnabled.set(status.enabled ?? false);
+      this.ldapEnabled.set(status.ldapEnabled ?? false);
       this.ssoDisplayName.set(status.displayName ?? 'Single Sign-On');
     } catch {
       this.ssoEnabled.set(false);
+      this.ldapEnabled.set(false);
     }
   }
 
@@ -183,12 +191,19 @@ export class LoginComponent implements OnInit {
     password: ['', Validators.required],
     // Whether the session outlives the browser; see AuthService.
     rememberMe: [false],
+    useLdap: [false],
   });
 
   readonly twoFactorForm = this.formBuilder.nonNullable.group({
     code: ['', Validators.required],
     provider: ['Authenticator' as 'Authenticator' | 'Email' | 'RecoveryCode', Validators.required],
   });
+
+  /** Clears credentials entered for the other password sign-in method. */
+  clearPassword(): void {
+    this.credentialsForm.controls.password.reset();
+    this.errorMessage.set(null);
+  }
 
   /**
    * This method submits the credentials step. A failure shows the message that
@@ -201,8 +216,11 @@ export class LoginComponent implements OnInit {
     this.errorMessage.set(null);
 
     try {
-      const { userName, password, rememberMe } = this.credentialsForm.getRawValue();
-      const outcome = await this.authService.login(userName, password, rememberMe);
+      const { userName, password, rememberMe, useLdap } = this.credentialsForm.getRawValue();
+      const outcome =
+        this.ldapEnabled() && useLdap
+          ? await this.authService.login(userName, password, rememberMe, true)
+          : await this.authService.login(userName, password, rememberMe);
 
       if (outcome.requiresTwoFactor) {
         this.mfaToken = outcome.mfaToken;

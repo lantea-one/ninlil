@@ -24,6 +24,11 @@ export interface LoginRequest {
   rememberMe?: boolean;
 
   /**
+   * Bind to the configured LDAP directory. Omit or set false for local sign-in.
+   */
+  useLdap?: boolean;
+
+  /**
    * The account's sign-in name.
    */
   userName?: string | null;

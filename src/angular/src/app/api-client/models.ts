@@ -213,6 +213,7 @@ export type { HygieneSettingsDetail } from './models/hygiene-settings-detail';
 export type { IdentitySettingsDetail } from './models/identity-settings-detail';
 export type { InstantPauseRequest } from './models/instant-pause-request';
 export { InternetProtocolVersionEnum } from './models/internet-protocol-version-enum';
+export type { LdapSettingsDetail } from './models/ldap-settings-detail';
 export { LeaseStateEnum } from './models/lease-state-enum';
 export type { LoginRequest } from './models/login-request';
 export type { LoginResponse } from './models/login-response';

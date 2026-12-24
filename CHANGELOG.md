@@ -13,6 +13,11 @@ outside Forgejo.
 
 ### Added
 
+**[Sign in with LDAP](./README.md#sign-in-with-ldap).**
+Administrators can map direct directory groups to Ninlil roles. Users select LDAP over HTTPS
+and complete their usual two-factor check. Local sign-in remains the default.
+([#246](https://git.lantea.one/lantea-one/ninlil/issues/246))
+
 **[Limit an account to selected zones](./README.md#limit-an-account-to-selected-zones).**
 Administrators can restrict a user's zone list, records, DNSSEC keys and live zone events.
 Existing sessions and personal API tokens follow grant changes. Upgrade every serving

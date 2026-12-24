@@ -50,6 +50,12 @@ That is safe only on the machine that runs Ninlil; see [Self-signed certificate]
 
 ### Sign in
 
+For directory accounts, first check that `GET /api/auth/sso` returns `ldapEnabled: true`.
+Send `"useLdap": true` in the login body over HTTPS with a trusted server certificate.
+Omitting it selects local authentication. Ninlil never tries the other method on failure.
+The two-factor and token steps are the same for both methods. See
+[Sign in with LDAP](guides/security/security.md#sign-in-with-ldap) for `/api/ldap-settings`.
+
 1. Send the user name and password. The commands keep the two tokens in the shell variables
    `TOKEN` and `REFRESH`. The `sed` commands cut the values out of the answer. You can also copy
    the values by hand:

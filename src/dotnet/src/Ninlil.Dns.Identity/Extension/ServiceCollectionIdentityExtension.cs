@@ -94,6 +94,7 @@ public static class ServiceCollectionIdentityExtension
         instance.Configure<EmailSenderOptions>(
             configuration.GetSection(EmailSenderOptions.SectionName)
         );
+        instance.Configure<LdapOptions>(configuration.GetSection(LdapOptions.SectionName));
         instance.Configure<OidcSsoOptions>(configuration.GetSection(OidcSsoOptions.SectionName));
 
         // Configure (not a one-time bind), so an IOptionsMonitor reader sees a change without a

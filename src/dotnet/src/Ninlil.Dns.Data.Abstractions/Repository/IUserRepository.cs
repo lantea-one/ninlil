@@ -55,6 +55,20 @@ public interface IUserRepository : IRepository<UserEntity>
     );
 
     /// <summary>
+    ///     Rotates an external account's security stamp and advances its modification time when
+    ///     the account still matches the identity and stamp observed at sign-in. The caller
+    ///     supplies an enclosing unit-of-work transaction on relational engines. MongoDB stages
+    ///     this guard before membership writes in the unit of work. A changed or disabled account
+    ///     raises <see cref="Ninlil.Dns.Common.Exceptions.ConflictException" />.
+    /// </summary>
+    Task RotateExternalSecurityStampAsync(
+        UserEntity user,
+        string newStamp,
+        DateTimeOffset modifiedAtUtc,
+        CancellationToken stoppingToken = default
+    );
+
+    /// <summary>
     ///     This method lists the roles held by a user.
     /// </summary>
     /// <param name="userId">The identifier of the user whose roles should be listed.</param>

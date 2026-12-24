@@ -981,6 +981,15 @@ export const routes: Routes = [
             canActivate: [permissionGuard('ssosettings:read')],
           },
           {
+            path: 'ldap',
+            canDeactivate: [unsavedSettingsGuard],
+            loadComponent: () =>
+              import('./features/settings/ldap-settings/ldap-settings.component').then(
+                (m) => m.LdapSettingsComponent,
+              ),
+            canActivate: [permissionGuard('ssosettings:read')],
+          },
+          {
             path: 'dnssec-policy',
             loadComponent: () =>
               import('./features/settings/dnssec-policy-settings/dnssec-policy-settings.component').then(

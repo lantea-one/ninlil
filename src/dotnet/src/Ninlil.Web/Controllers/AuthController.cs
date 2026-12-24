@@ -11,6 +11,7 @@ using Ninlil.Dns.Common.Net;
 using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Identity.Email;
 using Ninlil.Dns.Identity.Extension;
+using Ninlil.Dns.Identity.Ldap;
 using Ninlil.Dns.Identity.Options;
 using Ninlil.Dns.Identity.Token;
 using Ninlil.Dns.Server.Cluster.Options;
@@ -55,6 +56,8 @@ namespace Ninlil.Web.Controllers;
 ///         browser-session one; see <see cref="SessionEntity.IsPersistent" />.
 ///     </para>
 /// </summary>
+/// <param name="ldapSignIn">Authenticates explicit directory sign-ins and reconciles role memberships.</param>
+/// <param name="ldapOptions">Checks that directory sign-in remains available during a pending challenge.</param>
 /// <param name="userManager">Looks up and validates the account signing in.</param>
 /// <param name="signInManager">Checks a submitted password against the lockout policy.</param>
 /// <param name="jwtTokenService">Issues, validates and revokes access and refresh tokens.</param>
@@ -102,6 +105,8 @@ namespace Ninlil.Web.Controllers;
 [Route("api/auth")]
 public class AuthController(
     UserManager<UserEntity> userManager,
+    LdapSignInService ldapSignIn,
+    IOptionsMonitor<LdapOptions> ldapOptions,
     SignInManager<UserEntity> signInManager,
     IJwtTokenService jwtTokenService,
     PendingTwoFactorSignInCache pendingTwoFactor,
@@ -162,6 +167,7 @@ public class AuthController(
         bool canSendLink =
             user is not null
             && !user.IsDisabled
+            && user.ExternalIdentityProvider != LdapSignInService.ProviderName
             && !string.IsNullOrWhiteSpace(user.Email)
             && !string.IsNullOrWhiteSpace(emailOptions.CurrentValue.SmtpHost);
 
@@ -231,7 +237,9 @@ public class AuthController(
     }
 
     /// <summary>
-    ///     This action checks a username and password. It returns the tokens of a completed sign-in
+    ///     This action checks a local password unless useLdap explicitly selects directory sign-in over HTTPS.
+    ///     A directory failure returns 401 without falling back to local credentials.
+    ///     It returns the tokens of a completed sign-in
     ///     or, for an account with two-factor authentication, a challenge token to submit to
     ///     <see cref="TwoFactorLogin" />. Returns 401 for a wrong password or a disabled or unknown
     ///     account and 423 for an account with lockout enabled and a stored lockout end date in the
@@ -253,24 +261,44 @@ public class AuthController(
         CancellationToken stoppingToken
     )
     {
-        UserEntity user = await userManager.FindByNameAsync(request.UserName);
-        if (user is null || user.IsDisabled)
-            return Unauthorized();
+        UserEntity user;
+        if (request.UseLdap)
+        {
+            if (!Request.IsHttps)
+                return Unauthorized();
+            user = await ldapSignIn.AuthenticateAsync(
+                request.UserName,
+                request.Password,
+                stoppingToken
+            );
+            if (user is null || !await signInManager.CanSignInAsync(user))
+                return Unauthorized();
+        }
+        else
+        {
+            user = await userManager.FindByNameAsync(request.UserName);
+            if (
+                user is null
+                || user.IsDisabled
+                || user.ExternalIdentityProvider == LdapSignInService.ProviderName
+            )
+                return Unauthorized();
 
-        // lockoutOnFailure stays false: a wrong password must not count toward Identity lockout,
-        // or anyone who knows a username could lock that account out. The per-IP login rate limit
-        // bounds guessing. An existing lockout is still checked and refused.
-        SignInResult result = await signInManager.CheckPasswordSignInAsync(
-            user,
-            request.Password,
-            lockoutOnFailure: false
-        );
+            // lockoutOnFailure stays false: a wrong password must not count toward Identity lockout,
+            // or anyone who knows a username could lock that account out. The per-IP login rate limit
+            // bounds guessing. An existing lockout is still checked and refused.
+            SignInResult result = await signInManager.CheckPasswordSignInAsync(
+                user,
+                request.Password,
+                lockoutOnFailure: false
+            );
 
-        if (result.IsLockedOut)
-            return StatusCode(StatusCodes.Status423Locked);
+            if (result.IsLockedOut)
+                return StatusCode(StatusCodes.Status423Locked);
 
-        if (!result.Succeeded)
-            return Unauthorized();
+            if (!result.Succeeded)
+                return Unauthorized();
+        }
 
         // CheckPasswordSignInAsync never sets SignInResult.RequiresTwoFactor; only
         // PasswordSignInAsync does, and that also writes an "Identity.Application" cookie for a
@@ -282,7 +310,10 @@ public class AuthController(
 
         if (requiresTwoFactor)
         {
-            string mfaToken = pendingTwoFactor.Create(user.Id);
+            string mfaToken = pendingTwoFactor.Create(
+                user.Id,
+                request.UseLdap ? user.SecurityStamp : null
+            );
             return Ok(new LoginResponse(true, mfaToken, null, null, null));
         }
 
@@ -387,12 +418,27 @@ public class AuthController(
         if (attemptLimiter.IsBlocked(pendingUserId.Value, out TimeSpan retryAfter))
             return TwoFactorCodeAttemptLimiter.TooManyRequests(this, retryAfter);
 
-        Guid? userId = pendingTwoFactor.Consume(request.MfaToken);
+        Guid? userId = pendingTwoFactor.Consume(request.MfaToken, out string stamp);
         if (userId is null)
             return Unauthorized();
 
         UserEntity user = await userManager.FindByIdAsync(userId.Value.ToString());
         if (user is null || user.IsDisabled)
+            return Unauthorized();
+
+        // A directory role change rotates the stamp. A pending challenge must not
+        // carry authentication across that change or a disabled directory.
+        if (
+            user.ExternalIdentityProvider == LdapSignInService.ProviderName
+            && (
+                !Request.IsHttps
+                || !ldapOptions.CurrentValue.IsReady()
+                || string.IsNullOrEmpty(stamp)
+                || stamp != user.SecurityStamp
+                || await userManager.IsLockedOutAsync(user)
+                || !await signInManager.CanSignInAsync(user)
+            )
+        )
             return Unauthorized();
 
         // A recovery code is redeemed (checked and, on success, invalidated in one call). Neither
@@ -579,7 +625,7 @@ public class AuthController(
             throw new ValidationException("This password reset link is no longer valid.");
         }
 
-        if (user is null)
+        if (user is null || user.ExternalIdentityProvider == LdapSignInService.ProviderName)
             throw new ValidationException("This password reset link is no longer valid.");
 
         IdentityResult result = await userManager.ResetPasswordAsync(

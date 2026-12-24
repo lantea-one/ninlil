@@ -12,4 +12,5 @@ namespace Ninlil.Web.Models;
 ///     <see cref="Controllers.SsoController.Get" />).
 /// </param>
 /// <param name="DisplayName">The label for the single sign-on button.</param>
-public record SsoStatusResult(bool Enabled, string DisplayName);
+/// <param name="LdapEnabled">Whether the login page can offer a separate LDAP sign-in.</param>
+public record SsoStatusResult(bool Enabled, string DisplayName, bool LdapEnabled = false);

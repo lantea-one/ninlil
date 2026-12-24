@@ -138,19 +138,14 @@ public class UserEntity : AuditableEntityBase
     public UiThemeModeEnum? PreferredMode { get; set; }
 
     /// <summary>
-    ///     This property names the external identity provider this account was provisioned
-    ///     through. The only value is <c>"Oidc"</c>, which <c>OidcUserProvisioningService</c> writes
-    ///     on the account's first OpenID Connect sign-in. It is <see langword="null" /> for local
-    ///     accounts. It is separate from <see cref="ExternalSubjectId" /> so another provider kind can
-    ///     be added without changing what either field means.
+    ///     The provider that provisioned the account, Oidc or Ldap. Local accounts leave this
+    ///     and the subject empty. The provider and subject together identify one external account.
     /// </summary>
     public string ExternalIdentityProvider { get; set; }
 
     /// <summary>
-    ///     This property contains the external identity provider's immutable <c>sub</c> (subject)
-    ///     claim for this account. <c>OidcUserProvisioningService</c> finds the account by it on
-    ///     every later sign-in, never by e-mail address, which a provider can reassign.
-    ///     <see langword="null" /> for local accounts, like <see cref="ExternalIdentityProvider" />.
+    ///     The stable OIDC subject or directory-specific identifier of the LDAP entry.
+    ///     External sign-in never links accounts by a mutable name or e-mail address.
     /// </summary>
     public string ExternalSubjectId { get; set; }
 

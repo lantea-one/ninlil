@@ -96,6 +96,7 @@ public static class OptionsEnvironmentVariableRegistry
         new(typeof(EmailSenderOptions)),
         new(typeof(AdminLoginRateLimitOptions)),
         new(typeof(OidcSsoOptions)),
+        new(typeof(LdapOptions)),
         new(typeof(EmailChangeOptions)),
         // Protocol transports (Ninlil.Dns.Protocol.*).
         new(typeof(PlainProtocolOptions)),
