@@ -553,4 +553,35 @@ public partial class DnsFilterEngineTests
                 )
             );
     }
+
+    /// <summary>The configured cloaking policy also applies to targets hidden by address synthesis.</summary>
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public async Task EvaluateResponseAsync_FlattenedAlias_HonorsCloakingPolicy(
+        bool enabled,
+        bool blocked
+    )
+    {
+        Fixture fixture = FixtureBlocking("tracker.example");
+        fixture.Options.BlockCnameCloaking = enabled;
+        DnsMessage response = CloakedAnswer(A("www.shop.example", "192.0.2.55"));
+        response.LocalAliasTargets =
+        [
+            DnsName.Parse("Edge.Tracker.Example."),
+            DnsName.Parse("final.example"),
+        ];
+        DnsFilterDecision result = await fixture.Engine.EvaluateResponseAsync(
+            response,
+            DefaultClient
+        );
+        Assert.Equal(blocked, result.IsDenied);
+        if (blocked)
+            AssertFilterMatch(
+                result,
+                DnsFilterMatchKindEnum.CnameTarget,
+                fixture.Lists.Items[0],
+                "edge.tracker.example"
+            );
+    }
 }

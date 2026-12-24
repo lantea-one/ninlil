@@ -15,6 +15,13 @@ public class DnsMessage
     internal DnsResponseTemplate WireTemplate { get; set; }
 
     /// <summary>
+    ///     Alias targets used to synthesize addresses for local response filtering.
+    ///     They belong to the current query only and never form part of the DNS packet.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<DnsName> LocalAliasTargets { get; set; } = [];
+
+    /// <summary>
     ///     This property contains the message identifier. The client chooses it for a query and the
     ///     server copies it into the response, so the client can match the two.
     /// </summary>

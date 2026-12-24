@@ -125,6 +125,7 @@ internal static class RewriteTargetChaser
             Answers = [.. rewriteResponse.Answers, .. resolved.Answers],
             AuthorityRecords = [.. resolved.AuthorityRecords],
             AdditionalRecords = [.. resolved.AdditionalRecords],
+            LocalAliasTargets = resolved.LocalAliasTargets,
             Edns = rewriteResponse.Edns,
         };
         return merged;
