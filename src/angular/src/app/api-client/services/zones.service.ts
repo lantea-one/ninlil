@@ -58,7 +58,8 @@ export class ZonesService extends BaseService {
   static readonly ApiZonesGetPath = '/api/zones';
 
   /**
-   * This action lists zones, one page at a time. Requires `zones:read`.
+   * Lists the zones accessible to the caller, one page at a time. The total counts only
+   * those zones. Requires `zones:read`.
    *
    *
    *
@@ -73,7 +74,8 @@ export class ZonesService extends BaseService {
   }
 
   /**
-   * This action lists zones, one page at a time. Requires `zones:read`.
+   * Lists the zones accessible to the caller, one page at a time. The total counts only
+   * those zones. Requires `zones:read`.
    *
    *
    *

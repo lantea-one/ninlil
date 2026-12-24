@@ -7474,7 +7474,7 @@
         "tags": [
           "DhcpScopes"
         ],
-        "summary": "This action lists DHCP scopes, one page at a time. Requires `dhcpscopes:read`.",
+        "summary": "Lists DHCP scopes. Zone links outside the caller’s grants are hidden. Requires `dhcpscopes:read`.",
         "operationId": "apiDhcpScopesGet",
         "parameters": [
           {
@@ -26751,7 +26751,8 @@
                       "directPermissions": [ ],
                       "originatingNodeId": null,
                       "clusterConflictNote": null,
-                      "lastModifiedUtc": null
+                      "lastModifiedUtc": null,
+                      "allowedZoneIds": null
                     },
                     {
                       "id": "33333333-3333-3333-3333-333333333333",
@@ -26768,7 +26769,10 @@
                       ],
                       "originatingNodeId": null,
                       "clusterConflictNote": null,
-                      "lastModifiedUtc": null
+                      "lastModifiedUtc": null,
+                      "allowedZoneIds": [
+                        "1a2b3c4d-5e6f-4708-9182-a3b4c5d6e7f8"
+                      ]
                     }
                   ],
                   "skip": 0,
@@ -26792,7 +26796,7 @@
         "tags": [
           "Users"
         ],
-        "summary": "This action creates a user account. It first asks every reachable, healthy cluster peer\nwhether the username exists there and returns 409 if one does; an unreachable peer is\nskipped, so user management never blocks on one node being down. A collision that only\nshows up later (after a network partition) is resolved when the nodes resync, by the\ncluster user sync's last-write-wins handling. Returns 400 when the username, e-mail\naddress or password fails validation. Requires `users:write`.",
+        "summary": "This action creates a user account. It first asks every reachable, healthy cluster peer\nwhether the username exists there and returns 409 if one does; an unreachable peer is\nskipped, so user management never blocks on one node being down. A collision that only\nshows up later (after a network partition) is resolved when the nodes resync, by the\ncluster user sync's last-write-wins handling. Returns 400 when the username, e-mail\naddress, password or zone grants fail validation. Requires `users:write`.\nSupplying `allowedZoneIds` also requires `zones:read`.",
         "operationId": "apiUsersPost",
         "requestBody": {
           "content": {
@@ -26804,7 +26808,10 @@
                 "userName": "jsmith",
                 "password": "CorrectHorseBatteryStaple1!",
                 "email": "jsmith@example.com",
-                "displayName": "Jamie Smith"
+                "displayName": "Jamie Smith",
+                "allowedZoneIds": [
+                  "1a2b3c4d-5e6f-4708-9182-a3b4c5d6e7f8"
+                ]
               }
             }
           }
@@ -26832,7 +26839,10 @@
                   ],
                   "originatingNodeId": null,
                   "clusterConflictNote": null,
-                  "lastModifiedUtc": null
+                  "lastModifiedUtc": null,
+                  "allowedZoneIds": [
+                    "1a2b3c4d-5e6f-4708-9182-a3b4c5d6e7f8"
+                  ]
                 }
               }
             }
@@ -26889,7 +26899,10 @@
                   ],
                   "originatingNodeId": null,
                   "clusterConflictNote": null,
-                  "lastModifiedUtc": null
+                  "lastModifiedUtc": null,
+                  "allowedZoneIds": [
+                    "1a2b3c4d-5e6f-4708-9182-a3b4c5d6e7f8"
+                  ]
                 }
               }
             }
@@ -26908,7 +26921,7 @@
         "tags": [
           "Users"
         ],
-        "summary": "This action updates an account's display name, e-mail address and disabled flag. A\ndisabled account cannot sign in or refresh its session, and its access tokens already\nissued are refused from the next request on. Passwords are changed through\n`POST /api/users/{id}/reset-password` or `POST /api/users/me/change-password`. Requires\n`users:write`.",
+        "summary": "This action updates an account's display name, e-mail address and disabled flag. A\ndisabled account cannot sign in or refresh its session, and its access tokens already\nissued are refused from the next request on. Passwords are changed through\n`POST /api/users/{id}/reset-password` or `POST /api/users/me/change-password`. Requires\n`users:write`. Supplying `allowedZoneIds` also requires `zones:read`.\nOmitting it preserves the current scope. Null grants all zones and an empty array grants none.",
         "operationId": "apiUsersIdPut",
         "parameters": [
           {
@@ -26930,7 +26943,10 @@
               "example": {
                 "displayName": "Jamie Smith",
                 "email": "jamie.smith@example.com",
-                "isDisabled": false
+                "isDisabled": false,
+                "allowedZoneIds": [
+                  "1a2b3c4d-5e6f-4708-9182-a3b4c5d6e7f8"
+                ]
               }
             }
           }
@@ -27596,7 +27612,7 @@
         "tags": [
           "Zones"
         ],
-        "summary": "This action lists zones, one page at a time. Requires `zones:read`.",
+        "summary": "Lists the zones accessible to the caller, one page at a time. The total counts only\nthose zones. Requires `zones:read`.",
         "operationId": "apiZonesGet",
         "parameters": [
           {
@@ -31676,6 +31692,15 @@
       "CreateUserRequest": {
         "type": "object",
         "properties": {
+          "allowedZoneIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Up to 500 distinct existing zone IDs. An empty array grants no zones, null allows all\nzones, and omission on update preserves the existing restriction.",
+            "nullable": true
+          },
           "userName": {
             "type": "string",
             "description": "The account's sign-in name.",
@@ -38134,6 +38159,15 @@
       "UpdateUserRequest": {
         "type": "object",
         "properties": {
+          "allowedZoneIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Up to 500 distinct existing zone IDs. An empty array grants no zones, null allows all\nzones, and omission on update preserves the existing restriction.",
+            "nullable": true
+          },
           "displayName": {
             "type": "string",
             "description": "The account's new friendly display name.",
@@ -38303,6 +38337,15 @@
             "type": "string",
             "description": "When the account was last created or modified\n(the later of its creation and update times).",
             "format": "date-time",
+            "nullable": true
+          },
+          "allowedZoneIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Zone IDs the account can administer within its existing permissions. Null grants all zones.\nA restricted account has an empty array here when the caller cannot inspect zone grants.",
             "nullable": true
           }
         },

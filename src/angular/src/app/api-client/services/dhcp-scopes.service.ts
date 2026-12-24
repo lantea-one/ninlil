@@ -38,7 +38,7 @@ export class DhcpScopesService extends BaseService {
   static readonly ApiDhcpScopesGetPath = '/api/dhcp-scopes';
 
   /**
-   * This action lists DHCP scopes, one page at a time. Requires `dhcpscopes:read`.
+   * Lists DHCP scopes. Zone links outside the caller’s grants are hidden. Requires `dhcpscopes:read`.
    *
    *
    *
@@ -53,7 +53,7 @@ export class DhcpScopesService extends BaseService {
   }
 
   /**
-   * This action lists DHCP scopes, one page at a time. Requires `dhcpscopes:read`.
+   * Lists DHCP scopes. Zone links outside the caller’s grants are hidden. Requires `dhcpscopes:read`.
    *
    *
    *
