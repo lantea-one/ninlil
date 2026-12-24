@@ -54,13 +54,18 @@ public partial class ZoneUpdateService
         if (candidates.Count == 0)
             return (0, false);
 
-        // A restored zone may contain an aged apex NS. Keep the whole apex set static,
-        // even if every name server in the zone was restored with an old timestamp.
+        // Restored rows can carry an old timestamp even on static policy addresses or apex name servers.
         DnsName apex = DnsName.Parse(zone.Name);
         List<RecordEntity> expired = [];
         foreach (RecordEntity record in candidates)
         {
-            if (record.Type == DnsResourceRecordTypeEnum.NS && DnsName.Parse(record.Name) == apex)
+            if (
+                record.HasAnswerPolicy()
+                || (
+                    record.Type == DnsResourceRecordTypeEnum.NS
+                    && DnsName.Parse(record.Name) == apex
+                )
+            )
             {
                 record.DynamicRefreshedUtc = null;
                 recordRepository.Update(record);
@@ -102,7 +107,7 @@ public partial class ZoneUpdateService
                     stoppingToken
                 );
                 foreach (RecordEntity record in page)
-                    if (!removed.Contains(record.Id))
+                    if (!removed.Contains(record.Id) && !record.HasAnswerPolicy())
                         claimed.Remove(DnsName.Parse(record.Name));
                 if (page.Count < pageSize)
                     break;

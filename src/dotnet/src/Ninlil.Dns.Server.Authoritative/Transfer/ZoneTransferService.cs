@@ -120,7 +120,9 @@ public class ZoneTransferService(
         [
             .. zone.GetAllRecords()
                 .Where(record =>
-                    record.Type != DnsResourceRecordTypeEnum.Soa && !record.ExcludeFromSync
+                    record.Type != DnsResourceRecordTypeEnum.Soa
+                    && !record.ExcludeFromSync
+                    && !record.HasAnswerPolicy()
                 )
                 .Select(record =>
                     RecordEntityCodec.ToWireRecord(record, DnsName.Parse(record.Name))
@@ -312,7 +314,9 @@ public class ZoneTransferService(
             [
                 .. zone.GetAllRecords()
                     .Where(record =>
-                        record.Type != DnsResourceRecordTypeEnum.Soa && !record.ExcludeFromSync
+                        record.Type != DnsResourceRecordTypeEnum.Soa
+                        && !record.ExcludeFromSync
+                        && !record.HasAnswerPolicy()
                     )
                     .Select(record =>
                         RecordEntityCodec.ToWireRecord(record, DnsName.Parse(record.Name))
@@ -695,12 +699,25 @@ public class ZoneTransferService(
             {
                 ZoneChangeJournalEntryEntity entry = journalEntries[i];
 
+                List<DnsResourceRecord> removed = DecodeRecordSnapshot(
+                    entry.RemovedRecordsJson,
+                    out _
+                );
+                List<DnsResourceRecord> added = DecodeRecordSnapshot(
+                    entry.AddedRecordsJson,
+                    out bool hasPolicy
+                );
+                // Two public rows can share one wire address. Use a full transfer (RFC 1995 §4)
+                // when the row-level deletion would withdraw an address that still exists.
+                if (hasPolicy && removed.Any(old => StillPublished(zone, old)))
+                    return false;
+
                 // RFC 1995 §4: each difference sequence opens with the SOA it replaces, then the
                 // deleted records, then the SOA it creates, then the added records.
                 sequence.Add(soaHistory[i].OldSoa);
-                sequence.AddRange(DecodeRecordSnapshot(entry.RemovedRecordsJson));
+                sequence.AddRange(removed);
                 sequence.Add(soaHistory[i].NewSoa);
-                sequence.AddRange(DecodeRecordSnapshot(entry.AddedRecordsJson));
+                sequence.AddRange(added);
             }
 
             records = sequence;
@@ -761,23 +778,38 @@ public class ZoneTransferService(
         }
     }
 
-    /// <summary>
-    ///     This method decodes a journal entry's stored JSON snapshot of the records it added or
-    ///     removed back into their wire form.
-    /// </summary>
-    private static List<DnsResourceRecord> DecodeRecordSnapshot(string json) =>
-        [
-            .. (Ninlil.Common.Serializer.JsonSerializer.Deserialize<List<RecordEntity>>(json) ?? [])
-                // The journal can hold ExcludeFromSync records (they are local writes), but they are never
-                // sent to an IXFR client.
-                .Where(record => !record.ExcludeFromSync)
-                .Select(record =>
-                    RecordEntityCodec.ToWireRecord(record, DnsName.Parse(record.Name))
-                )
-                // A snapshot can hold a type with no codec; the cached zone leaves it out, so the
-                // increment does too.
-                .Where(record => record is not null),
-        ];
+    private static bool StillPublished(CachedZone zone, DnsResourceRecord old) =>
+        zone.GetRecords(old.Name, old.Type)
+            .Any(row =>
+                !row.ExcludeFromSync
+                && row.Class == old.Class
+                && RecordEntityCodec.ToWireRecord(row, old.Name) is { } wire
+                && wire.Data.AsSpan().SequenceEqual(old.Data)
+            );
+
+    /// <summary>Projects one side of a journal step to the public transfer view.</summary>
+    private static List<DnsResourceRecord> DecodeRecordSnapshot(string json, out bool hasPolicy)
+    {
+        List<RecordEntity> rows =
+            Ninlil.Common.Serializer.JsonSerializer.Deserialize<List<RecordEntity>>(json) ?? [];
+        List<DnsResourceRecord> records = [];
+        hasPolicy = false;
+        foreach (RecordEntity row in rows)
+        {
+            if (row.HasAnswerPolicy())
+            {
+                hasPolicy = true;
+                continue;
+            }
+            if (
+                !row.ExcludeFromSync
+                && !row.IsDisabled
+                && RecordEntityCodec.ToWireRecord(row, DnsName.Parse(row.Name)) is { } wire
+            )
+                records.Add(wire);
+        }
+        return records;
+    }
 
     /// <summary>
     ///     This method checks that journal entries form an unbroken chain, each old serial equal to

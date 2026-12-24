@@ -175,7 +175,7 @@ public class PtrSyncService(
 
         foreach (RecordEntity record in forwardRecords)
         {
-            if (record.IsDisabled)
+            if (record.IsDisabled || record.HasAnswerPolicy())
                 continue;
 
             if (record.Type is not (DnsResourceRecordTypeEnum.A or DnsResourceRecordTypeEnum.Aaaa))

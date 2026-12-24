@@ -114,6 +114,9 @@ internal static class ZoneChangeDetector
         && left.Class == right.Class
         && left.TimeToLiveSeconds == right.TimeToLiveSeconds
         && left.IsDisabled == right.IsDisabled
+        && left.ClientGroupId == right.ClientGroupId
+        && left.FailoverPriority == right.FailoverPriority
+        && left.ExcludeFromSync == right.ExcludeFromSync
         && left.DataJson == right.DataJson;
 
     /// <summary>

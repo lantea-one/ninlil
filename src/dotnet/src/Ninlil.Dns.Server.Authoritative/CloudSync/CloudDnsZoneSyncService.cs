@@ -353,12 +353,13 @@ public sealed class CloudDnsZoneSyncService(
 
         // The apex SOA and NS records belong to each side (the registrar or provider there,
         // ApplyChangesAsync here), so they are never created or deleted by the sync, and neither
-        // are ExcludeFromSync records.
+        // are records with an answer policy or an explicit sync exclusion.
         List<(RecordEntity Entity, DnsResourceRecord Wire)> syncableLocal =
         [
             .. localRecords
                 .Where(record =>
                     !record.ExcludeFromSync
+                    && !record.HasAnswerPolicy()
                     && CloudDnsSyncSupportedRecordTypes.Types.Contains(record.Type)
                     && !(
                         record.Type == DnsResourceRecordTypeEnum.NS

@@ -35,7 +35,10 @@ public static class TransferredSignedZoneDataBuilder
     public static SignedZoneData Build(DnsName apexName, IReadOnlyList<RecordEntity> storedRecords)
     {
         // Disabled records are not served, so leave them out, as ZoneSigningService does.
-        List<RecordEntity> activeRecords = [.. storedRecords.Where(record => !record.IsDisabled)];
+        List<RecordEntity> activeRecords =
+        [
+            .. storedRecords.Where(record => !record.IsDisabled && !record.HasAnswerPolicy()),
+        ];
 
         List<RecordEntity> dnsKeyEntities =
         [

@@ -525,6 +525,28 @@ public sealed class PtrSyncServiceTests : IAsyncLifetime
         Assert.Null(await _zoneRepository.FindByNameAsync("2.0.192.in-addr.arpa"));
     }
 
+    /// <summary>A scoped forward address must never publish its private name through a reverse zone.</summary>
+    [Fact]
+    public async Task Reconcile_AnswerPolicyAddress_DoesNotCreateAReverseZone()
+    {
+        Guid zoneId = await SeedForwardZoneAsync(
+            "private.example",
+            ZoneTypeEnum.Primary,
+            autoManagePtrRecords: true
+        );
+        Guid id = await AddARecordAsync(
+            zoneId,
+            "host.private.example",
+            IPAddress.Parse("192.0.2.60")
+        );
+        RecordEntity row = await _recordRepository.GetByIdAsync(id);
+        row.ClientGroupId = Guid.NewGuid();
+        _recordRepository.Update(row);
+        await _unitOfWork.SaveChangesAsync();
+        await CreateService().ReconcileZoneAsync(zoneId);
+        Assert.Null(await _zoneRepository.FindByNameAsync("2.0.192.in-addr.arpa"));
+    }
+
     /// <summary>Keeps disabled forward addresses from creating reverse zones.</summary>
     [Fact]
     public async Task ReconcileSkipsADisabledARecordEntirely()
@@ -1172,6 +1194,13 @@ public sealed class PtrSyncServiceTests : IAsyncLifetime
             Action<RecordEntity> applyEdit,
             CancellationToken stoppingToken = default
         ) => inner.ApplyRecordEditAsync(zoneId, recordId, applyEdit, stoppingToken);
+
+        /// <inheritdoc />
+        public Task ApplyRecordRemovalAsync(
+            Guid zoneId,
+            Guid recordId,
+            CancellationToken stoppingToken = default
+        ) => inner.ApplyRecordRemovalAsync(zoneId, recordId, stoppingToken);
 
         /// <summary>Delegates DNSSEC serial changes to the underlying writer.</summary>
         public Task BumpSerialForDnssecResignAsync(

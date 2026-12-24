@@ -93,7 +93,7 @@ public sealed class ZoneFileImportService(
         ZoneEntity zone = await GetZoneAsync(id, stoppingToken);
         IReadOnlyList<RecordEntity> list = await records.ListByZoneIdAsync(id, stoppingToken);
         List<DnsResourceRecord> wire = [];
-        foreach (RecordEntity row in list)
+        foreach (RecordEntity row in list.Where(record => !record.HasAnswerPolicy()))
         {
             stoppingToken.ThrowIfCancellationRequested();
             wire.Add(ToWire(row));
@@ -203,7 +203,8 @@ public sealed class ZoneFileImportService(
         CancellationToken stoppingToken
     )
     {
-        var prior = existing.ToLookup(ToWire);
+        // A wire-identical private row cannot stand in for a public row or be removed by replace.
+        var prior = existing.Where(record => !record.HasAnswerPolicy()).ToLookup(ToWire);
         // RFC 2181 §5 defines record identity independently of TTL. Merge
         // preserves a record and its existing TTL when that identity matches.
         HashSet<DnsResourceRecord> existingIdentities =

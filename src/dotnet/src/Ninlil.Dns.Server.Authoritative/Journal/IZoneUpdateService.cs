@@ -119,6 +119,22 @@ public interface IZoneUpdateService
     );
 
     /// <summary>
+    ///     Removes the record by ID and journals its removed version. Takes the zone's write
+    ///     lock before reading the row so a concurrent edit cannot leave stale IXFR data.
+    /// </summary>
+    /// <param name="zoneId">The zone that owns the record.</param>
+    /// <param name="recordId">The record to remove.</param>
+    /// <param name="stoppingToken">The token used to observe cancellation of the operation.</param>
+    /// <exception cref="InvalidOperationException">
+    ///     The record does not exist in the zone, is its SOA, or the zone has no usable SOA.
+    /// </exception>
+    Task ApplyRecordRemovalAsync(
+        Guid zoneId,
+        Guid recordId,
+        CancellationToken stoppingToken = default
+    );
+
+    /// <summary>
     ///     This method advances a zone's SOA serial without changing any records. The scheduled
     ///     re-sign (<see cref="Dnssec.SignedZoneCache.ResignForScheduledExpiryAsync" />) uses it,
     ///     because new RRSIGs are a change secondaries must notice. Do not use it for record

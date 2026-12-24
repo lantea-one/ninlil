@@ -609,9 +609,11 @@ public sealed class SecondaryZoneRefreshService(
 
             HashSet<DnsResourceRecord> existingWireRecords =
             [
-                .. existingRecords.Select(record =>
-                    RecordEntityCodec.ToWireRecord(record, DnsName.Parse(record.Name))
-                ),
+                .. existingRecords
+                    .Where(record => !record.HasAnswerPolicy())
+                    .Select(record =>
+                        RecordEntityCodec.ToWireRecord(record, DnsName.Parse(record.Name))
+                    ),
             ];
 
             // Nothing changed: skip the write and the DnsZoneChangedEvent, so polls do not churn
@@ -623,7 +625,11 @@ public sealed class SecondaryZoneRefreshService(
                 return;
             }
 
-            foreach (RecordEntity existingRecord in existingRecords)
+            foreach (
+                RecordEntity existingRecord in existingRecords.Where(record =>
+                    !record.HasAnswerPolicy()
+                )
+            )
                 recordRepository.Remove(existingRecord);
 
             foreach (DnsResourceRecord wireRecord in pullResult.Records)
@@ -699,7 +705,7 @@ public sealed class SecondaryZoneRefreshService(
                 [
                     .. step
                         .Removed.Select(record => FindMatchingLocalRecord(currentRecords, record))
-                        .Where(record => record is not null && !record.ExcludeFromSync),
+                        .Where(record => record is not null),
                 ];
 
                 List<RecordEntity> toAdd =
@@ -734,7 +740,9 @@ public sealed class SecondaryZoneRefreshService(
             List<(RecordEntity Entity, DnsResourceRecord Wire)> currentNonSoa =
             [
                 .. currentRecords
-                    .Where(record => record.Type != DnsResourceRecordTypeEnum.Soa)
+                    .Where(record =>
+                        record.Type != DnsResourceRecordTypeEnum.Soa && !record.HasAnswerPolicy()
+                    )
                     .Select(record =>
                         (record, RecordEntityCodec.ToWireRecord(record, DnsName.Parse(record.Name)))
                     )
@@ -953,7 +961,11 @@ public sealed class SecondaryZoneRefreshService(
     {
         foreach (RecordEntity candidate in currentRecords)
         {
-            if (candidate.Type != wireRecord.Type)
+            if (
+                candidate.Type != wireRecord.Type
+                || candidate.HasAnswerPolicy()
+                || candidate.ExcludeFromSync
+            )
                 continue;
 
             DnsResourceRecord candidateWire = RecordEntityCodec.ToWireRecord(
