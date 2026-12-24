@@ -11,7 +11,7 @@ namespace Ninlil.Web.Tests;
 
 /// <summary>
 ///     This class hosts <c>Ninlil.Web</c> in process for the integration tests in this project.
-///     HTTP requests go through <c>TestServer</c>'s in-memory transport, while the DNS listeners
+///     By default HTTP requests go through <c>TestServer</c>'s in-memory transport, while the DNS listeners
 ///     open real sockets on free ports. Storage is SQLite in a temporary file, so a test run never
 ///     touches an installation's data directory or another run's database. The host runs in the
 ///     Development environment and seeds a bootstrap administrator (<see cref="AdminUserName" />,
@@ -130,8 +130,8 @@ public sealed class NinlilDnsWebApplicationFactory : WebApplicationFactory<Progr
         );
 
         // Loopback is all these two real listeners need, and the tests' machines may run other
-        // services on the network interfaces. The web listeners are not bound at all, because the
-        // test server replaces Kestrel.
+        // services on the network interfaces. A second host that opts into Kestrel
+        // also restricts the web listener to loopback.
         Environment.SetEnvironmentVariable(
             "NINLIL_DNS_SERVER_PROTOCOL_PLAIN_LISTEN_ADDRESSES",
             "127.0.0.1"
@@ -286,8 +286,12 @@ public sealed class NinlilDnsWebApplicationFactory : WebApplicationFactory<Progr
     ///     <see cref="WebTestCollection" /> guarantees.
     /// </summary>
     /// <param name="configure">Extra configuration for the new host, for example test services.</param>
+    /// <param name="useKestrel">Use real loopback sockets for HTTP protocol negotiation.</param>
     /// <returns>A started second factory whose host has its own listener ports.</returns>
-    public WebApplicationFactory<Program> CreateSecondHost(Action<IWebHostBuilder> configure)
+    public WebApplicationFactory<Program> CreateSecondHost(
+        Action<IWebHostBuilder> configure,
+        bool useKestrel = false
+    )
     {
         string[] portVariables =
         [
@@ -296,21 +300,54 @@ public sealed class NinlilDnsWebApplicationFactory : WebApplicationFactory<Progr
             "NINLIL_DNS_SERVER_WEB_HTTP_PORT",
             "NINLIL_DNS_SERVER_WEB_HTTPS_PORT",
         ];
+        const string listenAddresses = "NINLIL_DNS_SERVER_WEB_LISTEN_ADDRESSES";
+        string previousAddresses = Environment.GetEnvironmentVariable(listenAddresses);
         string[] previous = portVariables.Select(Environment.GetEnvironmentVariable).ToArray();
         try
         {
-            foreach (string name in portVariables)
-                Environment.SetEnvironmentVariable(name, GetFreePort().ToString());
+            // Kestrel needs the shared TCP and UDP port in configuration before startup.
+            // Retry only a bind collision if another process takes it after the probe.
+            for (int attempt = 1; ; attempt++)
+            {
+                // A port that is free now can still be picked twice before the host binds it.
+                HashSet<int> ports = [];
+                foreach (string name in portVariables)
+                {
+                    int port;
+                    do port = GetFreePort();
+                    while (!ports.Add(port));
+                    Environment.SetEnvironmentVariable(name, port.ToString());
+                }
+                if (useKestrel)
+                    Environment.SetEnvironmentVariable(listenAddresses, "127.0.0.1");
 
-            WebApplicationFactory<Program> second = WithWebHostBuilder(configure);
+                WebApplicationFactory<Program> second = WithWebHostBuilder(configure);
 
-            // The host is built on first access to Server, and that read of the environment is
-            // the one that must see the new ports.
-            _ = second.Server;
-            return second;
+                if (useKestrel)
+                    second.UseKestrel();
+
+                try
+                {
+                    // Force startup before restoring the environment. Services works for both
+                    // Kestrel and TestServer, whereas Server requires the in-memory transport.
+                    _ = second.Services;
+                    return second;
+                }
+                catch (Exception ex)
+                    when (useKestrel
+                        && attempt < 3
+                        && ex.GetBaseException()
+                            is SocketException { SocketErrorCode: SocketError.AddressAlreadyInUse }
+                    )
+                {
+                    second.Dispose();
+                }
+            }
         }
         finally
         {
+            if (useKestrel)
+                Environment.SetEnvironmentVariable(listenAddresses, previousAddresses);
             for (int i = 0; i < portVariables.Length; i++)
                 Environment.SetEnvironmentVariable(portVariables[i], previous[i]);
         }
