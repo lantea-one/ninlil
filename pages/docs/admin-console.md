@@ -39,7 +39,9 @@ That is safe only on the machine that runs Ninlil; see [Self-signed certificate]
    `<port>` is the web HTTPS port. The self-signed certificate that Ninlil makes at the first start
    triggers a browser warning. Accept it for a first look, or install a trusted certificate
    ([Security](guides/security/security.md)).
-2. On the **Admin sign in** card, enter the user name and the password.
+2. On the **Admin sign in** card, choose **Sign in with an LDAP account** for directory
+   credentials when offered. Local sign-in is the default. Switching clears the password.
+   Enter the user name and password for the selected account.
 3. Choose **Remember me** only on your own computer. Checked, the session stays signed in after the
    browser closes. Unchecked, it ends with the browser and after 12 hours without activity.
    [`NINLIL_JWT_BROWSER_SESSION_REFRESH_TOKEN_LIFETIME`](https://git.lantea.one/lantea-one/ninlil/src/branch/main/ENVIRONMENT.md#identity-authentication--sso)
@@ -209,6 +211,10 @@ lease table.
    required before this change takes effect"). The value is saved in `appsettings.json` and
    survives the restart.
 4. If the note asks for a restart, restart Ninlil when it suits you.
+
+Under **LDAP Sign-In**, an unrestricted administrator can configure the directory server,
+bind DN template and group mappings. See [Sign in with LDAP](guides/security/security.md#sign-in-with-ldap)
+for certificate, role and account requirements.
 
 If you leave a settings form that tracks changes, the console asks before discarding your
 edits. Cancel to keep editing or leave to discard them. Saving the changes or restoring the

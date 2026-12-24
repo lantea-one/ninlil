@@ -6226,6 +6226,64 @@ only while no account exists, and never deletes it.
    `<role-id>` is the `id` in the answer to the first command. You can grant only permissions you
    hold yourself. The console does the same on **Roles** and **Users**.
 
+### Sign in with LDAP
+
+Keep a working local administrator account for directory outages. LDAP sign-in is off by
+default. It requires HTTPS to Ninlil and implicit TLS from Ninlil to the directory (LDAPS).
+Install the issuing CA in the trust store of the Ninlil host or container. Use a server name
+that matches the certificate. Ninlil never retries a failed bind over cleartext.
+
+1. Create a Ninlil role with the permissions the group needs. As an unrestricted administrator
+   with `*`, open **Presets & Settings → LDAP Sign-In**. Enter the bare server name, such as
+   `directory.example.test`, and the LDAPS port (usually `636`).
+2. Set **User DN template** to a name such as `uid={username},ou=people,dc=example,dc=test`.
+   The first attribute's entire value must be `{username}`. Login names accept 1 to 128 ASCII
+   letters, digits and the characters `@._-`. The directory must allow the user to bind with
+   that DN and read their own entry at the same DN, including a stable `entryUUID` or
+   `objectGUID` and direct `memberOf` values. No service account is required.
+3. Choose **Add group mapping**. Enter a **Group DN** such as
+   `cn=operators,ou=groups,dc=example,dc=test` and select the **Role ID** or paste it from
+   `GET /api/roles`. Configure up to 100 pairs. Copy each DN as returned by the directory.
+   Comparison ignores case but preserves spacing and escaping. Nested groups are not expanded.
+4. Select **Enable LDAP sign-in** and **Save**. In a separate browser session over HTTPS,
+   select **Sign in with an LDAP account** and enter a mapped user's directory credentials.
+   Check the available pages before granting the group broader access.
+
+To automate this setup, read `GET /api/ldap-settings` with `ssosettings:read`. The following
+body for `PATCH /api/ldap-settings` requires `ssosettings:write`, `*` and an unrestricted
+account. Replace the example role UUID. Omitted fields keep their values. Supplying
+`groupMappings` replaces the whole list.
+
+```json
+{
+  "enable": true,
+  "host": "directory.example.test",
+  "port": 636,
+  "userDnTemplate": "uid={username},ou=people,dc=example,dc=test",
+  "groupMappings": ["23d38e96-ccff-4741-9daa-72f08435ade4|cn=operators,ou=groups,dc=example,dc=test"]
+}
+```
+
+File settings live under `Identity:Ldap`. The four scalar fields also have
+`NINLIL_IDENTITY_LDAP_*` overrides. Configure the mapping list in the file or the console.
+
+**Account lifecycle.** The directory host, port and stable entry ID identify the account.
+Changing the endpoint can create a different account. A first bind with a mapped role creates
+a separate `ldap-` account, even if the login name matches a local user. Its placeholder
+address ends in `@ldap.invalid` and is unconfirmed. Identity confirmation requirements can
+block sign-in until satisfied. Ninlil enforces local account disablement, lockout and configured
+two-factor checks. Change directory passwords in the directory.
+
+Each successful bind replaces all role memberships, including manual additions, with the
+current mapped roles. Direct permission grants and zone limits remain in place. A role change
+invalidates earlier sign-in tokens. Without a mapped role, sign-in fails. Turning LDAP off,
+losing contact with the directory or disabling the directory entry does not end existing
+sessions. For immediate removal, disable the account in Ninlil and revoke its sessions.
+
+Use the same endpoint and mappings on every cluster node. Allow a newly created account to
+replicate before signing in on another node. Use a MongoDB replica set for transactional
+updates. A standalone MongoDB instance can retain partial changes after an interrupted write.
+
 ### Limit an account to selected zones
 
 Use an unrestricted administrator with `users:write` and `zones:read`. In **Users**, create
