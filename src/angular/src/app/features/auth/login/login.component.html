@@ -32,6 +32,19 @@
 
       @if (step() === 'credentials') {
         <form cForm [formGroup]="credentialsForm" (ngSubmit)="submitCredentials()">
+          @if (ldapEnabled()) {
+            <c-form-check class="mb-3">
+              <input
+                cFormCheckInput
+                type="checkbox"
+                id="login-use-ldap"
+                formControlName="useLdap"
+                (change)="clearPassword()"
+              />
+              <label cFormCheckLabel for="login-use-ldap">Sign in with an LDAP account</label>
+            </c-form-check>
+          }
+
           <div class="mb-3">
             <label cLabel for="login-username">Username</label>
             <input
@@ -88,9 +101,17 @@
             }
           </button>
 
-          <a cButton color="secondary" variant="ghost" class="w-100" routerLink="/forgot-password">
-            Forgot your password?
-          </a>
+          @if (!ldapEnabled() || !credentialsForm.controls.useLdap.value) {
+            <a
+              cButton
+              color="secondary"
+              variant="ghost"
+              class="w-100"
+              routerLink="/forgot-password"
+            >
+              Forgot your password?
+            </a>
+          }
 
           @if (ssoEnabled()) {
             <div class="login-sso-divider">

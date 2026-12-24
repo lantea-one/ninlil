@@ -90,6 +90,25 @@ describe('AuthService', () => {
     expect(service.hasPermission('zones:write')).toBe(false);
   });
 
+  it('requests LDAP authentication only for a selected directory sign-in', async () => {
+    authApiSpy.apiAuthLoginPost.mockReturnValue(
+      of({ requiresTwoFactor: true, mfaToken: 'pending' }),
+    );
+
+    const outcome = await service.login('directory-user', 'directory-password', true, true);
+
+    expect(authApiSpy.apiAuthLoginPost).toHaveBeenCalledExactlyOnceWith({
+      body: {
+        userName: 'directory-user',
+        password: 'directory-password',
+        rememberMe: true,
+        useLdap: true,
+        refreshTokenDelivery: 'Cookie',
+      },
+    });
+    expect(outcome).toEqual({ requiresTwoFactor: true, mfaToken: 'pending' });
+  });
+
   it('reports a pending two-factor challenge without completing sign-in', async () => {
     authApiSpy.apiAuthLoginPost.mockReturnValue(
       of({

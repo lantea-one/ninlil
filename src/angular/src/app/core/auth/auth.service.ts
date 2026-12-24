@@ -75,14 +75,21 @@ export class AuthService {
    * refresh token always comes back as the HttpOnly cookie, never in the response body.
    *
    * @param rememberMe Whether the session should outlive the browser (see this class's doc).
+   * @param useLdap Whether the user chose to authenticate against the configured LDAP directory.
    */
-  async login(userName: string, password: string, rememberMe = false): Promise<LoginOutcome> {
+  async login(
+    userName: string,
+    password: string,
+    rememberMe = false,
+    useLdap = false,
+  ): Promise<LoginOutcome> {
     const response = await firstValueFrom(
       this.authApi.apiAuthLoginPost({
         body: {
           userName,
           password,
           rememberMe,
+          ...(useLdap ? { useLdap: true } : {}),
           refreshTokenDelivery: RefreshTokenDeliveryEnum.Cookie,
         },
       }),
