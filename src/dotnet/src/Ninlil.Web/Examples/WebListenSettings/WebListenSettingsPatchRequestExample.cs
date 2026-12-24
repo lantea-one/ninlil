@@ -13,8 +13,8 @@ namespace Ninlil.Web.Examples.WebListenSettings;
 public class WebListenSettingsPatchRequestExample : IExamplesProvider<JsonElement>
 {
     /// <summary>
-    ///     This method returns a patch that moves both listeners to unprivileged ports, common when
-    ///     the server does not run as root. The change needs a process restart.
+    ///     This method returns a patch that moves both listeners to unprivileged ports and
+    ///     requests HTTP/3 on the HTTPS port. These changes need a process restart.
     /// </summary>
     public JsonElement GetExamples() =>
         JsonDocument
@@ -22,7 +22,8 @@ public class WebListenSettingsPatchRequestExample : IExamplesProvider<JsonElemen
                 """
                 {
                   "httpPort": 8080,
-                  "httpsPort": 8443
+                  "httpsPort": 8443,
+                  "enableHttp3": true
                 }
                 """
             )

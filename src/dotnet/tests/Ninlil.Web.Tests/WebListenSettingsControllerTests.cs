@@ -193,6 +193,62 @@ public class WebListenSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    ///     Persists both HTTP/3 toggle values and preserves the running setting until restart.
+    /// </summary>
+    [Fact]
+    public async Task Patch_WithHttp3Toggle_WritesTheSettingForTheNextRestart()
+    {
+        using HttpClient client = await CreateAuthenticatedClientAsync();
+        const string endpoint = "/api/web-listen-settings";
+        using HttpResponseMessage before = await client.GetAsync(endpoint);
+        before.EnsureSuccessStatusCode();
+        JsonObject startup = await before.Content.ReadFromJsonAsync<JsonObject>();
+        Assert.Equal<bool?>(false, startup["enableHttp3"]?.GetValue<bool>());
+
+        try
+        {
+            using HttpResponseMessage response = await client.SendAsync(
+                PatchRequest(endpoint, new { enableHttp3 = true })
+            );
+            response.EnsureSuccessStatusCode();
+            RuntimeSettingsWriteResult result =
+                await response.Content.ReadFromJsonAsync<RuntimeSettingsWriteResult>();
+            Assert.Equal(RuntimeSettingsWriteResult.WebListenRestartRequiredNote, result.Note);
+            Assert.True(ReadStoredHttp3Setting());
+
+            using HttpResponseMessage live = await client.GetAsync(endpoint);
+            live.EnsureSuccessStatusCode();
+            JsonObject running = await live.Content.ReadFromJsonAsync<JsonObject>();
+            Assert.Equal<bool?>(false, running["enableHttp3"]?.GetValue<bool>());
+        }
+        finally
+        {
+            using HttpResponseMessage reset = await client.SendAsync(
+                PatchRequest(endpoint, new { enableHttp3 = false })
+            );
+            reset.EnsureSuccessStatusCode();
+        }
+
+        Assert.False(ReadStoredHttp3Setting());
+    }
+
+    /// <summary>Requires a JSON boolean for the HTTP/3 startup setting.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData(1)]
+    [InlineData("true")]
+    public async Task Patch_WithANonBooleanHttp3Value_ReturnsBadRequest(object value)
+    {
+        using HttpClient client = await CreateAuthenticatedClientAsync();
+        using HttpResponseMessage response = await client.SendAsync(
+            PatchRequest("/api/web-listen-settings", new { enableHttp3 = value })
+        );
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("enableHttp3", await response.Content.ReadAsStringAsync());
+    }
+
     /// <summary>Treats an empty listener settings patch as a no-op.</summary>
     [Fact]
     public async Task Patch_WithAnEmptyBody_ReturnsOkWithoutWritingAnything()
@@ -272,5 +328,11 @@ public class WebListenSettingsControllerTests(NinlilDnsWebApplicationFactory fac
         JsonObject root = (JsonObject)
             JsonNode.Parse(File.ReadAllText(factory.RuntimeConfigurationFilePath));
         return root["DnsServer"]?["Web"]?["ListenAddresses"]?.GetValue<string>() ?? string.Empty;
+    }
+
+    private bool ReadStoredHttp3Setting()
+    {
+        JsonNode root = JsonNode.Parse(File.ReadAllText(factory.RuntimeConfigurationFilePath));
+        return root["DnsServer"]["Web"]["EnableHttp3"].GetValue<bool>();
     }
 }

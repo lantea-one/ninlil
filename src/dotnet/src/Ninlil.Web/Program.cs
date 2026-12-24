@@ -1,5 +1,7 @@
 using System.Net;
+using System.Net.Quic;
 using System.Reflection;
+using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -78,6 +80,7 @@ using Ninlil.Dns.Server.Core.Certificates;
 using Ninlil.Dns.Server.Core.ClientIdentity;
 using Ninlil.Dns.Server.Core.Events;
 using Ninlil.Dns.Server.Core.Extension;
+using Ninlil.Dns.Server.Core.Transport;
 using Ninlil.Dns.Server.DnsCrypt;
 using Ninlil.Dns.Server.DnsCrypt.Extension;
 using Ninlil.Dns.Server.Dnssec.Extension;
@@ -411,6 +414,15 @@ IReadOnlyList<IPAddress> webListenAddresses =
 // web port (see WebHostBuilderExclusiveListenSocketExtension).
 builder.WebHost.UseExclusiveListenSockets();
 
+// HTTP/3 shares the HTTPS certificate and port number. An explicit TLS policy
+// must allow TLS 1.3 (RFC 9114 §3.2). A blocked native library must never be probed.
+SslProtocols webTls = webListenOptions.Certificate.AllowedProtocols;
+bool webHttp3 =
+    webListenOptions.EnableHttp3
+    && (webTls == SslProtocols.None || webTls.HasFlag(SslProtocols.Tls13))
+    && !QuicRuntime.IsBlocked
+    && QuicListener.IsSupported;
+
 builder.WebHost.ConfigureKestrel(kestrel =>
 {
     foreach (IPAddress address in webListenAddresses)
@@ -420,12 +432,17 @@ builder.WebHost.ConfigureKestrel(kestrel =>
             address,
             webListenOptions.HttpsPort,
             listenOptions =>
+            {
+                if (webHttp3)
+                    listenOptions.Protocols = HttpProtocols.Http1AndHttp2AndHttp3;
+
                 listenOptions.UseHttps(httpsOptions =>
                 {
                     httpsOptions.ServerCertificateSelector = (_, _) =>
                         kestrelCertificateProvider.Current;
-                    httpsOptions.SslProtocols = webListenOptions.Certificate.AllowedProtocols;
-                })
+                    httpsOptions.SslProtocols = webTls;
+                });
+            }
         );
     }
 });
@@ -1029,6 +1046,11 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 WebApplication app = builder.Build();
+if (webListenOptions.EnableHttp3 && !webHttp3)
+    app.Logger.LogWarning(
+        "HTTP/3 requires QUIC support and a web TLS policy allowing TLS 1.3. The HTTPS listener will use TCP only."
+    );
+
 if (!msQuic.CanLoad)
     app.Logger.LogWarning("{PlacementWarning}", msQuic.Warning);
 

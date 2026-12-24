@@ -12,13 +12,14 @@ public class WebListenSettingsDetailExample : IExamplesProvider<WebListenSetting
 {
     /// <summary>
     ///     This method returns the defaults of <see cref="Options.WebListenOptions" />: ports 80
-    ///     and 443 on every address with a self-signed certificate.
+    ///     and 443 on every address with a self-signed certificate and HTTP/3 disabled.
     /// </summary>
     public WebListenSettingsDetail GetExamples() =>
         new(
             80,
             443,
             [],
-            new TlsCertificateSettingsDetail("", false, ["localhost"], TimeSpan.FromMinutes(5), [])
+            new TlsCertificateSettingsDetail("", false, ["localhost"], TimeSpan.FromMinutes(5), []),
+            false
         );
 }

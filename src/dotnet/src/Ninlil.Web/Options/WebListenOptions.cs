@@ -30,6 +30,12 @@ public sealed class WebListenOptions
     public int HttpsPort { get; set; } = 443;
 
     /// <summary>
+    ///     Offer HTTP/3 on UDP at the HTTPS port when QUIC and TLS 1.3 are available.
+    ///     Defaults to false. The DNS-over-HTTPS route keeps its separate enable switch.
+    /// </summary>
+    public bool EnableHttp3 { get; set; }
+
+    /// <summary>
     ///     This property contains the IP addresses the web listener binds, comma-separated (for
     ///     example <c>"192.168.1.10, 127.0.0.1"</c>), for both <see cref="HttpPort" /> and
     ///     <see cref="HttpsPort" />. Empty, the default, binds every address. Use it to keep the

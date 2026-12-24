@@ -34,7 +34,7 @@ import { IfPermissionDirective } from '../../../shared/if-permission/if-permissi
 
 /**
  * This component is the "Web Listener" settings page (`/settings/web-listen`). It edits
- * `WebListenOptions`, the address, port and certificate of the web listener shared by the REST
+ * `WebListenOptions`, the addresses, ports, HTTP/3 setting and certificate of the web listener shared by the REST
  * API, the SignalR hub and DNS-over-HTTPS, through `GET` and `PATCH /api/web-listen-settings`
  * (`weblistensettings:read`, `weblistensettings:write`).
  * <p>
@@ -88,6 +88,7 @@ export class WebListenSettingsComponent implements OnInit {
     httpPort: [80, [Validators.required, Validators.min(1), Validators.max(65535)]],
     httpsPort: [443, [Validators.required, Validators.min(1), Validators.max(65535)]],
     listenAddresses: [''],
+    enableHttp3: [false],
     pfxPath: [''],
     pfxPassword: [''],
     selfSignedSubjectAlternativeNames: ['localhost'],
@@ -124,6 +125,7 @@ export class WebListenSettingsComponent implements OnInit {
             httpPort: value.httpPort,
             httpsPort: value.httpsPort,
             listenAddresses: splitListenAddresses(value.listenAddresses),
+            enableHttp3: value.enableHttp3,
             certificate: {
               pfxPath: value.pfxPath,
               ...buildPfxPasswordPatchField(value.pfxPassword),
@@ -174,6 +176,7 @@ export class WebListenSettingsComponent implements OnInit {
         httpPort: settings.httpPort ?? 80,
         httpsPort: settings.httpsPort ?? 443,
         listenAddresses: joinLines(settings.listenAddresses),
+        enableHttp3: settings.enableHttp3 ?? false,
         pfxPath: settings.certificate?.pfxPath ?? '',
         pfxPassword: '',
         selfSignedSubjectAlternativeNames: joinLines(

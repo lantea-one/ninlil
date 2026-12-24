@@ -3,9 +3,11 @@ import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
 import { WebListenSettingsService } from '../../../api-client';
+import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../shared/notification/notification.service';
 import { WebListenSettingsComponent } from './web-listen-settings.component';
 
+/** Waits for the service promise and the resulting settings form update. */
 function flushMicrotasks(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
@@ -22,7 +24,8 @@ describe('WebListenSettingsComponent', () => {
   };
   let notificationSpy: { success: Mock; error: Mock };
 
-  async function createComponent(configureApi?: () => void) {
+  /** Sets up the form with isolated API responses and an explicit write permission. */
+  async function createComponent(configureApi?: () => void, canWrite = true) {
     apiSpy = { apiWebListenSettingsGet: vi.fn(), apiWebListenSettingsPatch: vi.fn() };
     notificationSpy = { success: vi.fn(), error: vi.fn() };
 
@@ -47,6 +50,14 @@ describe('WebListenSettingsComponent', () => {
       providers: [
         { provide: WebListenSettingsService, useValue: apiSpy },
         { provide: NotificationService, useValue: notificationSpy },
+        {
+          provide: AuthService,
+          useValue: {
+            hasPermission: (permission: string) =>
+              permission === 'weblistensettings:read' ||
+              (permission === 'weblistensettings:write' && canWrite),
+          },
+        },
       ],
     }).compileComponents();
 
@@ -66,6 +77,50 @@ describe('WebListenSettingsComponent', () => {
       'localhost',
     );
     expect(fixture.componentInstance.loading()).toBe(false);
+  });
+
+  it('shows HTTP/3 off when the API omits the setting', async () => {
+    const fixture = await createComponent();
+
+    const toggle = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+      '#weblisten-http3',
+    );
+    expect(toggle).not.toBeNull();
+    expect(toggle?.checked).toBe(false);
+  });
+
+  it('preserves the current HTTP/3 setting and saves the switch change after confirmation', async () => {
+    const fixture = await createComponent(() => {
+      apiSpy.apiWebListenSettingsGet.mockReturnValue(of({ enableHttp3: true }));
+      apiSpy.apiWebListenSettingsPatch.mockReturnValue(of({ note: 'Restart required.' }));
+    });
+
+    const toggle = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+      '#weblisten-http3',
+    );
+    expect(toggle?.checked).toBe(true);
+    toggle?.click();
+    const savePromise = fixture.componentInstance.save();
+
+    expect(fixture.componentInstance.confirmDialogVisible()).toBe(true);
+    expect(apiSpy.apiWebListenSettingsPatch).not.toHaveBeenCalled();
+
+    fixture.componentInstance.onConfirmDialogResolved(true);
+    await savePromise;
+
+    expect(apiSpy.apiWebListenSettingsPatch).toHaveBeenCalledWith({
+      body: expect.objectContaining({ enableHttp3: false }),
+    });
+  });
+
+  it('shows the HTTP/3 configuration without an editable switch to read-only operators', async () => {
+    const fixture = await createComponent(() => {
+      apiSpy.apiWebListenSettingsGet.mockReturnValue(of({ enableHttp3: true }));
+    }, false);
+
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('#weblisten-http3')).toBeNull();
+    expect(element.textContent).toContain('HTTP/3 is configured');
   });
 
   it('save() shows the confirmation dialog and does nothing when dismissed', async () => {
