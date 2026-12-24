@@ -11,6 +11,7 @@ using Ninlil.Dns.Identity.Authorization;
 using Ninlil.Dns.Server.Acme.Caa;
 using Ninlil.Dns.Server.Authoritative.CatalogSync;
 using Ninlil.Dns.Server.Authoritative.Dnssec;
+using Ninlil.Dns.Server.Authoritative.Journal;
 using Ninlil.Dns.Server.Authoritative.Ptr;
 using Ninlil.Dns.Server.Authoritative.Resolution;
 using Ninlil.Dns.Server.Authoritative.Scavenging;
@@ -35,7 +36,7 @@ namespace Ninlil.Web.Controllers;
 ///     <see cref="DnsZoneChangedEvent" />.
 /// </summary>
 /// <param name="zoneRepository">Reads and writes zones.</param>
-/// <param name="recordRepository">Removes a deleted zone's records.</param>
+/// <param name="recordRepository">Removes a deleted zone's records and checks answer policies.</param>
 /// <param name="dnssecKeyRepository">
 ///     Removes a deleted zone's DNSSEC keys (see <see cref="DnssecKeysController" />).
 ///     <see cref="Ninlil.Dns.Data.Abstractions.Entity.DnssecKeyEntity" /> refers to its zone by
@@ -70,6 +71,8 @@ namespace Ninlil.Web.Controllers;
 /// <param name="signedZoneCache">
 ///     This node's signing cache, read for <c>ZoneDetail.dnssecServedUnsigned</c>.
 /// </param>
+/// <param name="zoneWriteSerializer">Serializes a zone's settings and record writes.</param>
+/// <param name="zoneWriteTransactions">Protects the same changes across database writers.</param>
 [ApiController]
 [Route("api/zones")]
 public class ZonesController(
@@ -83,7 +86,9 @@ public class ZonesController(
     CaaRecordReconciliationService caaRecordReconciliationService,
     PtrSyncService ptrSyncService,
     DnsScavengingService scavengingService,
-    SignedZoneCache signedZoneCache
+    SignedZoneCache signedZoneCache,
+    IZoneWriteSerializer zoneWriteSerializer,
+    IZoneWriteTransactionFactory zoneWriteTransactions
 ) : ControllerBase
 {
     /// <summary>
@@ -268,7 +273,8 @@ public class ZonesController(
     ///     This action replaces a zone's settings. Validation and errors are as for
     ///     <see cref="Create" />, plus 404 for an unknown id. GSS-TSIG, unsigned update policy
     ///     and aging fields keep their current values when omitted. An omitted or null
-    ///     <c>anameTarget</c> clears the target. Requires <c>zones:write</c>.
+    ///     <c>anameTarget</c> clears the target. Clear answer policies on records before enabling
+    ///     DNSSEC or changing away from Primary. Requires <c>zones:write</c>.
     /// </summary>
     [HttpPut("{id:guid}")]
     [RequirePermission("zones:write")]
@@ -279,6 +285,12 @@ public class ZonesController(
         CancellationToken stoppingToken
     )
     {
+        // Record writers check these settings under the same lock and transaction.
+        using IDisposable zoneLock = await zoneWriteSerializer.AcquireAsync(id, stoppingToken);
+        await using IUnitOfWorkTransaction transaction = await zoneWriteTransactions.BeginAsync(
+            id,
+            stoppingToken
+        );
         ZoneEntity zone = await zoneRepository.GetByIdAsync(id, stoppingToken);
         if (zone is null)
             throw new NotFoundException("Zone", id.ToString());
@@ -310,9 +322,13 @@ public class ZonesController(
         );
 
         ApplyWrite(zone, request, updateTsigKeyNames, transferTsigKeyNames);
+        await ValidateAnswerPolicySettingsAsync(zone, stoppingToken);
+
         zone.UpdatedAtUtc = DateTimeOffset.UtcNow;
         zoneRepository.Update(zone);
         await unitOfWork.SaveChangesAsync(stoppingToken);
+        if (transaction is not null)
+            await transaction.CommitAsync(stoppingToken);
 
         eventPublisher.Publish(new DnsZoneChangedEvent(DateTimeOffset.UtcNow, zone.Id, zone.Name));
 
@@ -325,8 +341,9 @@ public class ZonesController(
     ///     Returns 400 for an invalid name, PTR prefix length, NSEC3 iteration count (above 150),
     ///     an invalid update principal pattern or network, an invalid aging duration, or an invalid
     ///     ANAME configuration. To enable signing or change away from Primary on a zone with an
-    ///     ANAME, clear <c>anameTarget</c> in the same patch. Returns 404 for an unknown id and 409
-    ///     when a new name is taken. Requires <c>zones:write</c>.
+    ///     ANAME, clear <c>anameTarget</c> in the same patch. Clear answer policies on records
+    ///     before either change. Returns 404 for an unknown id and 409 when a new name is taken.
+    ///     Requires <c>zones:write</c>.
     /// </summary>
     [HttpPatch("{id:guid}")]
     [RequirePermission("zones:write")]
@@ -337,6 +354,12 @@ public class ZonesController(
         CancellationToken stoppingToken
     )
     {
+        // Record writers check these settings under the same lock and transaction.
+        using IDisposable zoneLock = await zoneWriteSerializer.AcquireAsync(id, stoppingToken);
+        await using IUnitOfWorkTransaction transaction = await zoneWriteTransactions.BeginAsync(
+            id,
+            stoppingToken
+        );
         ZoneEntity zone = await zoneRepository.GetByIdAsync(id, stoppingToken);
         if (zone is null)
             throw new NotFoundException("Zone", id.ToString());
@@ -605,9 +628,13 @@ public class ZonesController(
                 "transferTransport"
             );
 
+        await ValidateAnswerPolicySettingsAsync(zone, stoppingToken);
+
         zone.UpdatedAtUtc = DateTimeOffset.UtcNow;
         zoneRepository.Update(zone);
         await unitOfWork.SaveChangesAsync(stoppingToken);
+        if (transaction is not null)
+            await transaction.CommitAsync(stoppingToken);
 
         eventPublisher.Publish(new DnsZoneChangedEvent(DateTimeOffset.UtcNow, zone.Id, zone.Name));
 
@@ -957,6 +984,20 @@ public class ZonesController(
         }
 
         return normalized;
+    }
+
+    private async Task ValidateAnswerPolicySettingsAsync(
+        ZoneEntity zone,
+        CancellationToken stoppingToken
+    )
+    {
+        if (
+            (zone.Type != ZoneTypeEnum.Primary || zone.IsDnssecSigned)
+            && await recordRepository.AnyWithAnswerPolicyAsync(zone.Id, stoppingToken)
+        )
+            throw new ValidationException(
+                "Clear answer policies on this zone's records before enabling DNSSEC or changing the zone type."
+            );
     }
 
     /// <summary>

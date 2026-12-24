@@ -194,4 +194,21 @@ public sealed class RefreshingSnapshotExpireTests
         await _snapshot.WhenIdleAsync();
         Assert.Equal("late", await _snapshot.GetAsync());
     }
+
+    /// <summary>Clients selecting private DNS answers must not reuse a revoked group after a load fails.</summary>
+    [Fact]
+    public async Task GetOrEmptyOnFailureAsync_AfterFailedExpiry_HidesStaleMembershipUntilRecovery()
+    {
+        Assert.Equal("v1", await _snapshot.GetOrEmptyOnFailureAsync());
+        _snapshot.Expire();
+        _loader = _ => Task.FromException<string>(new InvalidOperationException("unavailable"));
+        Assert.Equal("empty", await _snapshot.GetOrEmptyOnFailureAsync());
+        Assert.Equal("v1", await _snapshot.GetAsync());
+        Assert.Equal("empty", await _snapshot.GetOrEmptyOnFailureAsync());
+        Assert.Equal(2, _loads);
+
+        _loader = _ => Task.FromResult("refreshed");
+        _snapshot.Expire();
+        Assert.Equal("refreshed", await _snapshot.GetOrEmptyOnFailureAsync());
+    }
 }

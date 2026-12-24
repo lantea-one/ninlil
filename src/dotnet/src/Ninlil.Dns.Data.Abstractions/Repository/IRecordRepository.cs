@@ -23,6 +23,15 @@ public interface IRecordRepository : IRepository<RecordEntity>
     );
 
     /// <summary>
+    ///     Checks if the zone has any records with an answer policy, including disabled records
+    ///     and records whose client group no longer exists.
+    /// </summary>
+    /// <param name="zoneId">The identifier of the zone to check.</param>
+    /// <param name="stoppingToken">The token used to observe cancellation of the operation.</param>
+    /// <returns>Whether any record in the zone has an answer policy.</returns>
+    Task<bool> AnyWithAnswerPolicyAsync(Guid zoneId, CancellationToken stoppingToken = default);
+
+    /// <summary>
     ///     This method lists every record of several zones in one query. The result is for
     ///     read-only use (the zone cache builds its copy from it); use
     ///     <see cref="ListByZoneIdAsync" /> to get records that are going to be changed.

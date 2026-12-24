@@ -1,3 +1,4 @@
+using System.Net;
 using Ninlil.Dns.Common.Enum;
 using Ninlil.Dns.Common.Net;
 
@@ -14,6 +15,17 @@ namespace Ninlil.Dns.Server.Filtering;
 /// </summary>
 public sealed class DnsFilterConfiguration
 {
+    private readonly (NetworkEntry Network, Guid Id)[] networks;
+
+    internal Guid? MatchNetwork(IPAddress peer)
+    {
+        foreach ((NetworkEntry network, Guid id) in networks)
+            if (network.Contains(peer))
+                return id;
+
+        return null;
+    }
+
     /// <summary>
     ///     This field is the configuration used before the first load succeeds: no groups, no lists.
     /// </summary>
@@ -38,6 +50,17 @@ public sealed class DnsFilterConfiguration
         IReadOnlyList<Guid> allClientListIds = null
     )
     {
+        // Explicit networks are the only source of authoritative group membership. In particular
+        // an unmatched peer does not inherit the filtering default group.
+        networks = enabledGroups
+            .Values.SelectMany(group =>
+                group
+                    .Networks.Where(entry => entry.Network is not null)
+                    .Select(entry => (entry.Network, group.Id))
+            )
+            .OrderByDescending(entry => entry.Network.PrefixLength)
+            .ThenBy(entry => entry.Id)
+            .ToArray();
         MatchableGroups = matchableGroups;
         DefaultGroup = defaultGroup;
         EnabledGroups = enabledGroups;

@@ -147,11 +147,18 @@ public abstract class EngineHost : IAsyncDisposable
         configureServices?.Invoke(services, configuration);
 
         ServiceProvider provider = services.BuildServiceProvider();
-        EngineDatabase database = new(provider, connectionString);
+        EngineDatabase database = new(provider, connectionString, engine);
+        try
+        {
+            if (createSchema && engine != StorageEngineEnum.MongoDb)
+                await database.CreateContext().Database.EnsureCreatedAsync();
 
-        if (createSchema && engine != StorageEngineEnum.MongoDb)
-            await database.CreateContext().Database.EnsureCreatedAsync();
-
-        return database;
+            return database;
+        }
+        catch
+        {
+            await database.DisposeAsync();
+            throw;
+        }
     }
 }

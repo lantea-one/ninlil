@@ -497,6 +497,13 @@ public sealed class ParentDsFollowsChildKeyChangeTests
         ) => inner.ApplyRecordEditAsync(zoneId, recordId, applyEdit, stoppingToken);
 
         /// <inheritdoc />
+        public Task ApplyRecordRemovalAsync(
+            Guid zoneId,
+            Guid recordId,
+            CancellationToken stoppingToken = default
+        ) => inner.ApplyRecordRemovalAsync(zoneId, recordId, stoppingToken);
+
+        /// <inheritdoc />
         public Task BumpSerialForDnssecResignAsync(
             Guid zoneId,
             CancellationToken stoppingToken = default

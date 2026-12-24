@@ -35,12 +35,16 @@ namespace Ninlil.Web.Controllers;
 /// <param name="zoneRepository">Confirms the zone exists.</param>
 /// <param name="recordRepository">Reads records.</param>
 /// <param name="zoneUpdateService">Applies every change to record content.</param>
+/// <param name="clientGroupRepository">Validates explicit assignments to client groups.</param>
+/// <param name="scopeFactory">Isolates the validation reads from the journal's write scope.</param>
 [ApiController]
 [Route("api/zones/{zoneId:guid}/records")]
 public class RecordsController(
     IZoneRepository zoneRepository,
     IRecordRepository recordRepository,
-    IZoneUpdateService zoneUpdateService
+    IZoneUpdateService zoneUpdateService,
+    IDnsClientGroupRepository clientGroupRepository,
+    IServiceScopeFactory scopeFactory
 ) : ControllerBase
 {
     /// <summary>
@@ -121,15 +125,20 @@ public class RecordsController(
         CancellationToken stoppingToken
     )
     {
+        // The journal must read fresh zone settings inside its write lock.
+        await using AsyncServiceScope preflight = scopeFactory.CreateAsyncScope();
         ZoneEntity zone =
-            await zoneRepository.GetByIdAsync(zoneId, stoppingToken)
+            await preflight
+                .ServiceProvider.GetRequiredService<IZoneRepository>()
+                .GetByIdAsync(zoneId, stoppingToken)
             ?? throw new NotFoundException("Zone", zoneId.ToString());
         RecordEntity record = BuildRecord(zoneId, request, zone.Name);
+        RecordAnswerPolicy.Validate(zone, record);
+        await ValidateClientGroupAsync(request.ClientGroupId, stoppingToken);
 
-        IReadOnlyList<RecordEntity> existing = await recordRepository.ListByZoneIdAsync(
-            zoneId,
-            stoppingToken
-        );
+        IReadOnlyList<RecordEntity> existing = await preflight
+            .ServiceProvider.GetRequiredService<IRecordRepository>()
+            .ListByZoneIdAsync(zoneId, stoppingToken);
 
         if (existing.Count == 0)
         {
@@ -185,7 +194,8 @@ public class RecordsController(
     ///     the record type (an APL item must be in canonical form, RFC 3123 §4), 404 when the
     ///     record does not exist or belongs to another zone, and 409 when the edit would change the
     ///     type to or from SOA or rename the SOA record (a zone has exactly one SOA). Requires
-    ///     <c>zones:write</c>. The saved record is static and does not expire through scavenging.
+    ///     <c>zones:write</c>. Omitted answer policy fields are preserved. An explicit null clears
+    ///     that field. The saved record is static and does not expire through scavenging.
     /// </summary>
     [HttpPut("{id:guid}")]
     [RequirePermission("zones:write")]
@@ -197,14 +207,24 @@ public class RecordsController(
         CancellationToken stoppingToken
     )
     {
-        RecordEntity existingRecord = await recordRepository.GetByIdAsync(id, stoppingToken);
+        // A tracked preflight row could hide a concurrent policy edit from the journal.
+        await using AsyncServiceScope preflight = scopeFactory.CreateAsyncScope();
+        RecordEntity existingRecord = await preflight
+            .ServiceProvider.GetRequiredService<IRecordRepository>()
+            .GetByIdAsync(id, stoppingToken);
         if (existingRecord is null || existingRecord.ZoneId != zoneId)
             throw new NotFoundException("Record", id.ToString());
 
-        string ownerName = await ResolveOwnerNameAsync(zoneId, request.Name, stoppingToken);
+        string ownerName = await ResolveOwnerNameAsync(
+            preflight.ServiceProvider,
+            zoneId,
+            request.Name,
+            stoppingToken
+        );
         ThrowIfEditMovesSoa(existingRecord, request.Type, ownerName);
 
         string dataJson = RecordDataValidator.EncodeDataOrThrow(request.Type, request.Data);
+        await ValidateClientGroupAsync(request.ClientGroupId, stoppingToken);
 
         try
         {
@@ -221,8 +241,12 @@ public class RecordsController(
                     record.IsDisabled = request.IsDisabled;
                     record.Comments = request.Comments;
                     record.ExcludeFromSync = request.ExcludeFromSync;
-                    // An operator edit makes the record static instead of letting scavenging remove it.
-                    record.DynamicRefreshedUtc = null;
+                    if (request.ClientGroupIdSpecified)
+                        record.ClientGroupId = request.ClientGroupId;
+                    if (request.FailoverPrioritySpecified)
+                        record.FailoverPriority = request.FailoverPriority;
+
+                    MakeStaticUnlessPolicyApplies(record);
                 },
                 stoppingToken
             );
@@ -255,44 +279,49 @@ public class RecordsController(
         CancellationToken stoppingToken
     )
     {
-        RecordEntity existingRecord = await recordRepository.GetByIdAsync(id, stoppingToken);
+        // A tracked preflight row could hide a concurrent policy edit from the journal.
+        await using AsyncServiceScope preflight = scopeFactory.CreateAsyncScope();
+        RecordEntity existingRecord = await preflight
+            .ServiceProvider.GetRequiredService<IRecordRepository>()
+            .GetByIdAsync(id, stoppingToken);
         if (existingRecord is null || existingRecord.ZoneId != zoneId)
             throw new NotFoundException("Record", id.ToString());
 
-        // A patch that changes the data but not the type is checked against the record's current
-        // type; one that changes both is checked against the new type.
-        DnsResourceRecordTypeEnum effectiveType = existingRecord.Type;
-        if (patch.TryGetMergePatchField("type", out JsonElement type))
-            effectiveType = type.GetEnumName<DnsResourceRecordTypeEnum>("type");
+        DnsResourceRecordTypeEnum? patchedType = patch.TryGetMergePatchField(
+            "type",
+            out JsonElement type
+        )
+            ? type.GetEnumName<DnsResourceRecordTypeEnum>("type")
+            : null;
 
-        string patchedName = existingRecord.Name;
+        string patchedName = null;
         if (patch.TryGetMergePatchField("name", out JsonElement patchName))
-            patchedName = await ResolveOwnerNameAsync(zoneId, patchName.GetString(), stoppingToken);
+            patchedName = await ResolveOwnerNameAsync(
+                preflight.ServiceProvider,
+                zoneId,
+                patchName.GetString(),
+                stoppingToken
+            );
 
-        ThrowIfEditMovesSoa(existingRecord, effectiveType, patchedName);
-
-        string newDataJson = null;
-        if (patch.TryGetMergePatchField("data", out JsonElement data))
+        bool groupSpecified = patch.TryGetMergePatchField("clientGroupId", out JsonElement group);
+        Guid? clientGroupId = null;
+        if (groupSpecified && group.ValueKind != JsonValueKind.Null)
         {
-            newDataJson = RecordDataValidator.EncodeDataOrThrow(effectiveType, data);
+            if (group.ValueKind != JsonValueKind.String || !group.TryGetGuid(out Guid parsed))
+                throw new ValidationException("'clientGroupId' must be a GUID or null.");
+            clientGroupId = parsed;
         }
-        else if (effectiveType != existingRecord.Type)
+        await ValidateClientGroupAsync(clientGroupId, stoppingToken);
+
+        bool prioritySpecified = patch.TryGetMergePatchField(
+            "failoverPriority",
+            out JsonElement priority
+        );
+        int? failoverPriority = null;
+        if (prioritySpecified && priority.ValueKind != JsonValueKind.Null)
         {
-            // The type changed without new data, so the old data is re-checked (and re-normalized)
-            // against the new type rather than kept in a shape that no longer matches.
-            try
-            {
-                newDataJson = RecordDataValidator.EncodeDataFromJsonOrThrow(
-                    effectiveType,
-                    existingRecord.DataJson
-                );
-            }
-            catch (ValidationException exception)
-            {
-                throw new ValidationException(
-                    $"Changing this record's type to '{effectiveType}' requires also supplying 'data' in a shape that type understands: {exception.Message}"
-                );
-            }
+            patch.TryGetMergePatchInt32("failoverPriority", out int parsed, 0, ushort.MaxValue);
+            failoverPriority = parsed;
         }
 
         try
@@ -302,9 +331,20 @@ public class RecordsController(
                 id,
                 record =>
                 {
-                    if (patch.TryGetMergePatchField("name", out JsonElement _))
-                        record.Name = patchedName;
+                    // Validate against the row under the journal lock. Another edit can change
+                    // the type or data between the preflight and the write.
+                    DnsResourceRecordTypeEnum effectiveType = patchedType ?? record.Type;
+                    ThrowIfEditMovesSoa(record, effectiveType, patchedName ?? record.Name);
+                    if (patch.TryGetMergePatchField("data", out JsonElement data))
+                        record.DataJson = RecordDataValidator.EncodeDataOrThrow(
+                            effectiveType,
+                            data
+                        );
+                    else if (effectiveType != record.Type)
+                        record.DataJson = ReencodePatchedType(record.DataJson, effectiveType);
 
+                    if (patchedName is not null)
+                        record.Name = patchedName;
                     record.Type = effectiveType;
 
                     if (patch.TryGetMergePatchField("class", out JsonElement dnsClass))
@@ -317,9 +357,6 @@ public class RecordsController(
                         )
                     )
                         record.TimeToLiveSeconds = timeToLiveSeconds.GetUInt32();
-
-                    if (newDataJson is not null)
-                        record.DataJson = newDataJson;
 
                     if (patch.TryGetMergePatchField("isDisabled", out JsonElement isDisabled))
                         record.IsDisabled = isDisabled.GetBoolean();
@@ -336,7 +373,12 @@ public class RecordsController(
                     )
                         record.ExcludeFromSync = excludeFromSync.GetBoolean();
 
-                    record.DynamicRefreshedUtc = null;
+                    if (groupSpecified)
+                        record.ClientGroupId = clientGroupId;
+                    if (prioritySpecified)
+                        record.FailoverPriority = failoverPriority;
+
+                    MakeStaticUnlessPolicyApplies(record);
                 },
                 stoppingToken
             );
@@ -358,27 +400,13 @@ public class RecordsController(
     [RequirePermission("zones:write")]
     public async Task<IActionResult> Delete(Guid zoneId, Guid id, CancellationToken stoppingToken)
     {
-        RecordEntity record = await recordRepository.GetByIdAsync(id, stoppingToken);
-        if (record is null || record.ZoneId != zoneId)
-            throw new NotFoundException("Record", id.ToString());
-
-        if (record.Type == DnsResourceRecordTypeEnum.Soa)
-            throw new ConflictException(
-                "A zone's own SOA record cannot be deleted directly; delete the zone itself instead."
-            );
-
         try
         {
-            await zoneUpdateService.ApplyChangesAsync(
-                zoneId,
-                [],
-                [record],
-                stoppingToken: stoppingToken
-            );
+            await zoneUpdateService.ApplyRecordRemovalAsync(zoneId, id, stoppingToken);
         }
         catch (InvalidOperationException exception)
         {
-            throw TranslateZoneUpdateFailure(exception, zoneId);
+            throw TranslateZoneUpdateFailure(exception, zoneId, id);
         }
 
         return NoContent();
@@ -409,6 +437,8 @@ public class RecordsController(
             IsDisabled = request.IsDisabled,
             Comments = request.Comments,
             ExcludeFromSync = request.ExcludeFromSync,
+            ClientGroupId = request.ClientGroupId,
+            FailoverPriority = request.FailoverPriority,
             CreatedAtUtc = DateTimeOffset.UtcNow,
         };
     }
@@ -461,16 +491,52 @@ public class RecordsController(
     ///     This method resolves and checks an owner name for an edit by loading the zone's name.
     ///     Returns 404 when the zone does not exist and 400 when the name is not in the zone.
     /// </summary>
-    private async Task<string> ResolveOwnerNameAsync(
+    private static async Task<string> ResolveOwnerNameAsync(
+        IServiceProvider services,
         Guid zoneId,
         string name,
         CancellationToken stoppingToken
     )
     {
         ZoneEntity zone =
-            await zoneRepository.GetByIdAsync(zoneId, stoppingToken)
+            await services.GetRequiredService<IZoneRepository>().GetByIdAsync(zoneId, stoppingToken)
             ?? throw new NotFoundException("Zone", zoneId.ToString());
         return ResolveOwnerName(name, zone.Name);
+    }
+
+    private static string ReencodePatchedType(string dataJson, DnsResourceRecordTypeEnum type)
+    {
+        try
+        {
+            return RecordDataValidator.EncodeDataFromJsonOrThrow(type, dataJson);
+        }
+        catch (ValidationException exception)
+        {
+            throw new ValidationException(
+                $"Changing this record's type to '{type}' requires also supplying 'data' in a shape that type understands: {exception.Message}"
+            );
+        }
+    }
+
+    private async Task ValidateClientGroupAsync(
+        Guid? clientGroupId,
+        CancellationToken stoppingToken
+    )
+    {
+        if (
+            clientGroupId is Guid id
+            && await clientGroupRepository.GetByIdAsync(id, stoppingToken)
+                is not { IsDisabled: false }
+        )
+            throw new ValidationException("'clientGroupId' must identify an enabled client group.");
+    }
+
+    private static void MakeStaticUnlessPolicyApplies(RecordEntity record)
+    {
+        // An ordinary edit opts the row out of scavenging. Keep the timestamp on a policy
+        // assignment so the journal refuses to assign an answer policy to a dynamic row.
+        if (!record.HasAnswerPolicy())
+            record.DynamicRefreshedUtc = null;
     }
 
     /// <summary>
@@ -544,7 +610,13 @@ public class RecordsController(
         )
             return new ConflictException(message);
 
-        if (message.StartsWith("An edit cannot change", StringComparison.Ordinal))
+        if (
+            message.StartsWith("An edit cannot change", StringComparison.Ordinal)
+            || message.StartsWith(
+                "A zone's own SOA record cannot be deleted",
+                StringComparison.Ordinal
+            )
+        )
             return new ConflictException(message);
 
         // A zone with records but no SOA at its apex. The caller can fix it by adding the SOA, so
@@ -611,7 +683,10 @@ public class RecordsController(
             record.ExcludeFromSync,
             record.CreatedAtUtc,
             record.UpdatedAtUtc,
-            record.DynamicRefreshedUtc
+            record.DynamicRefreshedUtc,
+            record.ClientGroupId,
+            record.FailoverPriority,
+            record.ManagedByFeature
         );
     }
 }

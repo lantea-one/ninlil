@@ -1733,6 +1733,9 @@ partial class NinlilDnsContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(16)
                     .HasColumnType("varchar(16)");
 
+                b.Property<Guid?>("ClientGroupId")
+                    .HasColumnType("char(36)");
+
                 b.Property<string>("Comments")
                     .HasMaxLength(4096)
                     .HasColumnType("varchar(4096)");
@@ -1749,6 +1752,9 @@ partial class NinlilDnsContextModelSnapshot : ModelSnapshot
 
                 b.Property<bool>("ExcludeFromSync")
                     .HasColumnType("tinyint(1)");
+
+                b.Property<int?>("FailoverPriority")
+                    .HasColumnType("int");
 
                 b.Property<bool>("IsDisabled")
                     .HasColumnType("tinyint(1)");

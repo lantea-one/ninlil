@@ -1,3 +1,4 @@
+using System.Net;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -7,6 +8,7 @@ using Ninlil.Dns.Server.Authoritative.CatalogSync;
 using Ninlil.Dns.Server.Authoritative.CloudSync;
 using Ninlil.Dns.Server.Authoritative.Dnssec;
 using Ninlil.Dns.Server.Authoritative.Forwarding;
+using Ninlil.Dns.Server.Authoritative.Health;
 using Ninlil.Dns.Server.Authoritative.Hygiene;
 using Ninlil.Dns.Server.Authoritative.Journal;
 using Ninlil.Dns.Server.Authoritative.Notify;
@@ -38,6 +40,9 @@ public static class ServiceCollectionAuthoritativeExtension
     ///     must also call <c>AddNinlilDnsServerCore</c>, <c>AddNinlilDnsServerTsig</c> and
     ///     <c>AddNinlilDnsServerDnssec</c>, register the repositories, and call this before registering
     ///     the forwarding and recursive resolvers, so hosted zones are answered authoritatively first.
+    ///     For network-scoped addresses, register <c>AddNinlilDnsServerFiltering</c> or supply
+    ///     <see cref="Core.ClientIdentity.IClientNetworkGroupResolver" />. Without a network
+    ///     resolver, only unscoped addresses are visible.
     /// </summary>
     /// <param name="instance">The current <see cref="IServiceCollection" /> instance.</param>
     /// <param name="configuration">The application configuration to read authoritative settings from.</param>
@@ -47,6 +52,7 @@ public static class ServiceCollectionAuthoritativeExtension
         IConfiguration configuration
     )
     {
+        IReadOnlyList<IPEndPoint> healthEndpoints = RecordHealthConfiguration.Read(configuration);
         instance.Configure<AuthoritativeServerOptions>(
             configuration.GetSection(AuthoritativeServerOptions.SectionName)
         );
@@ -78,8 +84,18 @@ public static class ServiceCollectionAuthoritativeExtension
             provider.GetRequiredService<AuthoritativeZoneCache>()
         );
 
-        // The expiry clock. TryAdd keeps a clock another extension or a test registered.
+        // TryAdd keeps a clock another extension or a test registered.
         instance.TryAddSingleton(TimeProvider.System);
+
+        instance.AddSingleton(provider => new TcpRecordHealth(
+            healthEndpoints,
+            provider.GetRequiredService<TimeProvider>()
+        ));
+        instance.TryAddSingleton<IRecordHealth>(provider =>
+            provider.GetRequiredService<TcpRecordHealth>()
+        );
+        if (healthEndpoints.Count > 0)
+            instance.AddHostedService(provider => provider.GetRequiredService<TcpRecordHealth>());
 
         // Which secondary zones have expired (RFC 1034 §4.3.5): filled by the refresh service,
         // read by the authoritative resolver and the zone transfer service.

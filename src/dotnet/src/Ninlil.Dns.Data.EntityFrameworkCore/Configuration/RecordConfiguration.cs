@@ -42,6 +42,10 @@ public class RecordConfiguration : IEntityTypeConfiguration<RecordEntity>
         builder.Property(record => record.DataJson).IsRequired();
         builder.Property(record => record.Comments).HasMaxLength(4096);
 
+        // A scalar group ID survives group deletion without exposing the record to other clients.
+        builder.Property(record => record.ClientGroupId).IsRequired(false);
+        builder.Property(record => record.FailoverPriority).IsRequired(false);
+
         builder
             .Property(record => record.ManagedByFeature)
             .HasConversion<string>()

@@ -43,8 +43,14 @@ public sealed class NetworkEntry
     private readonly IPAddress _address;
 
     /// <summary>
-    ///     This constructor wraps a parsed CIDR network.
+    ///     Number of significant address bits for longest-prefix matching. Mapped IPv4 networks
+    ///     compete with native IPv4 networks on their IPv4 portion. A bare address matches one host.
     /// </summary>
+    public int PrefixLength =>
+        _address is not null
+            ? (_address.AddressFamily == AddressFamily.InterNetwork ? 32 : 128)
+            : _network.PrefixLength - (_isMappedNetwork ? 96 : 0);
+
     private NetworkEntry(IPNetwork network)
     {
         _network = network;

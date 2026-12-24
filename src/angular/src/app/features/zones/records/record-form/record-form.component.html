@@ -47,11 +47,21 @@
 
           <div class="field">
             <label cLabel for="record-type">Type</label>
-            <select cSelect id="record-type" formControlName="type">
+            <select
+              cSelect
+              id="record-type"
+              formControlName="type"
+              [attr.aria-describedby]="hasAnswerPolicy() ? 'record-type-policy-help' : null"
+            >
               @for (type of typeOptions(); track type) {
                 <option [value]="type">{{ type }}</option>
               }
             </select>
+            @if (hasAnswerPolicy()) {
+              <div id="record-type-policy-help" class="field-help">
+                Clear the answer policy fields to choose a type other than A or AAAA.
+              </div>
+            }
           </div>
 
           <div class="field">
@@ -85,6 +95,79 @@
       <!-- A second <form> on the same FormGroup, so the type-specific fields sit between the
            common fields. -->
       <form cForm [formGroup]="form" class="secondary-fields">
+        @if (showAnswerPolicy()) {
+          <h3>Answer policy</h3>
+          <div class="field-row">
+            @if (canReadGroups() || unlistedGroup()) {
+              <div class="field">
+                <label cLabel for="record-client-group">Client group</label>
+                <select
+                  cSelect
+                  id="record-client-group"
+                  formControlName="clientGroupId"
+                  aria-describedby="record-client-group-help"
+                >
+                  <option value="">All clients</option>
+                  @if (unlistedGroup(); as group) {
+                    <option [value]="group.id">{{ group.label }}</option>
+                  }
+                  @for (group of enabledGroups(); track group.id) {
+                    <option [value]="group.id">{{ group.name || group.id }}</option>
+                  }
+                </select>
+                <div id="record-client-group-help" class="field-help">
+                  A client group limits this address to that group's networks. Leaving the group
+                  blank makes it available to any client without a matching group-specific answer.
+                </div>
+                @if (groupError(); as error) {
+                  <div class="field-error" role="alert">{{ error }}</div>
+                }
+                @if (canReadGroups() && moreGroups()) {
+                  <div>
+                    <button
+                      cButton
+                      color="secondary"
+                      variant="outline"
+                      size="sm"
+                      type="button"
+                      [disabled]="loadingGroups()"
+                      (click)="loadGroups()"
+                    >
+                      {{
+                        loadingGroups()
+                          ? 'Loading client groups…'
+                          : groupError()
+                            ? 'Retry loading groups'
+                            : 'Load more groups'
+                      }}
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+
+            <div class="field">
+              <label cLabel for="record-failover-priority">Failover priority</label>
+              <input
+                cFormControl
+                id="record-failover-priority"
+                inputmode="numeric"
+                formControlName="failoverPriority"
+                aria-describedby="record-failover-priority-help"
+              />
+              <div id="record-failover-priority-help" class="field-help">
+                Lower numbers take precedence among healthy addresses. A monitored address needs a
+                server health check. Leave blank to serve this address without a check, as a
+                fallback if every checked address for the same client group is unavailable.
+              </div>
+              @if (form.controls.failoverPriority.invalid) {
+                <div class="field-error" role="alert">
+                  Enter a whole number from 0 to 65535 or leave it blank.
+                </div>
+              }
+            </div>
+          </div>
+        }
         <c-form-check class="mb-3">
           <input
             cFormCheckInput

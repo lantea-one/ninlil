@@ -69,10 +69,14 @@ public partial class ZoneUpdateService
 
         // Check all names before prerequisites so unauthorized clients learn nothing from
         // prerequisite failures. No write is staged until the complete update is valid.
-        IReadOnlyList<RecordEntity> current = await recordRepository.ListByZoneIdAsync(
+        IReadOnlyList<RecordEntity> stored = await recordRepository.ListByZoneIdAsync(
             zoneId,
             stoppingToken
         );
+        // UPDATE prerequisites and RRset deletions operate on the ordinary zone.
+        IReadOnlyList<RecordEntity> current = stored.Any(record => record.HasAnswerPolicy())
+            ? [.. stored.Where(record => !record.HasAnswerPolicy())]
+            : stored;
         if (!current.Any(record => record.Type == DnsResourceRecordTypeEnum.Soa))
             throw new InvalidOperationException(
                 $"Zone '{zone.Name}' has no SOA record to increment."

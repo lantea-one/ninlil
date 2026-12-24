@@ -169,6 +169,10 @@ public sealed class DnsFilterConfigurationCache : IDisposable
         CancellationToken stoppingToken = default
     ) => _configuration.GetAsync(stoppingToken);
 
+    internal ValueTask<DnsFilterConfiguration> GetNetworkConfigurationAsync(
+        CancellationToken stoppingToken
+    ) => _configuration.GetOrEmptyOnFailureAsync(stoppingToken);
+
     /// <summary>
     ///     This method returns the index of one list's entries. The first call for a list waits
     ///     for its load.

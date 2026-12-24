@@ -22,6 +22,101 @@ namespace Ninlil.Dns.Server.Authoritative.Tests.Transfer;
 /// </summary>
 public class ZoneTransferServiceIxfrChainTests
 {
+    /// <summary>Only the public side of a policy transition appears in transfers.</summary>
+    [Fact]
+    public async Task Transfer_AnswerPolicyEdits_ExposeOnlyPublicVersions()
+    {
+        await using TsigTransferHost host = await TsigTransferHost.CreateAsync(100);
+        Guid zoneId = await ZoneIdAsync(host);
+        RecordEntity row = await FindAsync(host, zoneId, HostName(1).ToString().TrimEnd('.'));
+        Guid groupId = Guid.NewGuid();
+        await using (AsyncServiceScope scope = host.Services.CreateAsyncScope())
+        {
+            IZoneUpdateService writer =
+                scope.ServiceProvider.GetRequiredService<IZoneUpdateService>();
+            await writer.ApplyRecordEditAsync(zoneId, row.Id, r => r.ClientGroupId = groupId);
+            await writer.ApplyRecordEditAsync(zoneId, row.Id, r => r.FailoverPriority = 5);
+        }
+        await WaitForCachedSerialAsync(host, 102);
+        List<DnsResourceRecord> delta = await RunIxfrAsync(host, 100);
+        Assert.Equal(
+            new[] { HostName(1) },
+            delta.Where(r => r.Type != DnsResourceRecordTypeEnum.Soa).Select(r => r.Name)
+        );
+        Assert.Equal(HostName(1), delta[2].Name);
+
+        string key = await host.AddKeyAsync();
+        var (request, raw, offset) = await host.SignedQueryAsync(
+            TsigTransferHost.ZoneName,
+            DnsResourceRecordTypeEnum.Axfr,
+            key
+        );
+        var messages = await host.TransferAsync(request, raw, offset);
+        Assert.All(messages, m => Assert.Equal(DnsResponseCodeEnum.NoError, m.ResponseCode));
+        Assert.Equal(
+            4,
+            messages.SelectMany(m => m.Answers).Count(r => r.Type == DnsResourceRecordTypeEnum.A)
+        );
+        Assert.DoesNotContain(messages.SelectMany(m => m.Answers), r => r.Name == HostName(1));
+    }
+
+    /// <summary>Clearing the policy of a disabled address does not publish it in a difference sequence.</summary>
+    [Fact]
+    public async Task Transfer_DisabledAnswerPolicyCleared_WithdrawsOnlyTheOriginalPublicRecord()
+    {
+        await using TsigTransferHost host = await TsigTransferHost.CreateAsync(100);
+        Guid zoneId = await ZoneIdAsync(host);
+        RecordEntity row = await FindAsync(host, zoneId, HostName(1).ToString().TrimEnd('.'));
+        await using (AsyncServiceScope scope = host.Services.CreateAsyncScope())
+        {
+            IZoneUpdateService writer =
+                scope.ServiceProvider.GetRequiredService<IZoneUpdateService>();
+            await writer.ApplyRecordEditAsync(
+                zoneId,
+                row.Id,
+                record =>
+                {
+                    record.ClientGroupId = Guid.NewGuid();
+                    record.IsDisabled = true;
+                }
+            );
+            await writer.ApplyRecordEditAsync(
+                zoneId,
+                row.Id,
+                record => record.ClientGroupId = null
+            );
+        }
+        await WaitForCachedSerialAsync(host, 102);
+        List<DnsResourceRecord> delta = await RunIxfrAsync(host, 100);
+        Assert.Equal(
+            HostName(1),
+            Assert.Single(delta, record => record.Type == DnsResourceRecordTypeEnum.A).Name
+        );
+        Assert.Equal(HostName(1), delta[2].Name);
+    }
+
+    /// <summary>A still-public copy of a newly scoped address survives transfer to a secondary.</summary>
+    [Fact]
+    public async Task Transfer_AnswerPolicySetOnOneDuplicate_RetainsThePublicAddress()
+    {
+        await using TsigTransferHost host = await TsigTransferHost.CreateAsync(100);
+        Guid zoneId = await ZoneIdAsync(host);
+        RecordEntity sibling = ARecord(zoneId, 1);
+        await ApplyAsync(host, zoneId, [sibling], [], Soa(101, 3600, 3600));
+        await using (AsyncServiceScope scope = host.Services.CreateAsyncScope())
+            await scope
+                .ServiceProvider.GetRequiredService<IZoneUpdateService>()
+                .ApplyRecordEditAsync(
+                    zoneId,
+                    sibling.Id,
+                    row => row.ClientGroupId = Guid.NewGuid()
+                );
+        await WaitForCachedSerialAsync(host, 102);
+        List<DnsResourceRecord> records = await RunIxfrAsync(host, 101);
+        AssertFullAnswer(records);
+        Assert.Single(records, r => r.Type == DnsResourceRecordTypeEnum.A && r.Name == HostName(1));
+    }
+
     /// <summary>
     ///     Two steps applied the way an incoming IXFR applies them (a replacement SOA each, the
     ///     second changing refresh and minimum) are served with each step's own SOAs, and applying

@@ -18437,7 +18437,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     },
                     {
                       "id": "00000000-0000-4000-8000-000000000001",
@@ -18454,7 +18457,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     },
                     {
                       "id": "00000000-0000-4000-8000-000000000007",
@@ -18472,7 +18478,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   ],
                   "skip": 0,
@@ -18528,7 +18537,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "The public-facing web server's own IPv4 address.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "AAAA": {
@@ -18543,7 +18554,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "The public-facing web server's own IPv6 address.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "NS": {
@@ -18558,7 +18571,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "One of this zone's own authoritative name servers.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "CNAME": {
@@ -18573,7 +18588,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "An alias for the same web server the apex site is hosted on.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "SOA": {
@@ -18594,7 +18611,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "Every zone has exactly one of these, at its own apex.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "PTR": {
@@ -18609,7 +18628,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "The reverse-lookup record for the web server's own 203.0.113.10 address.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "MX": {
@@ -18625,7 +18646,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "This domain's own primary inbound mail server.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "TXT": {
@@ -18642,7 +18665,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "This domain's own SPF policy.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "SRV": {
@@ -18660,7 +18685,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "The SIP server responsible for this domain's own voice service.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "CAA": {
@@ -18677,7 +18704,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "Restricts certificate issuance for this domain to Let's Encrypt -- the same issuer domain this zone's own CAA auto-management targets.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "DNAME": {
@@ -18692,7 +18721,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "Redirects the whole old.example.com subtree to its new location at once.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "SVCB": {
@@ -18714,7 +18745,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "Advertises this domain's own DNS-over-TLS resolver endpoint.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "HTTPS": {
@@ -18740,7 +18773,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "Lets a browser discover HTTP/2 and HTTP/3 support for this web server before ever opening a connection.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "NAPTR": {
@@ -18760,7 +18795,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "An ENUM/SIP-style rewrite rule pointing at this domain's own SIP service.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "LOC": {
@@ -18780,7 +18817,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "This domain's own operator's approximate physical location.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "URI": {
@@ -18797,7 +18836,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "Points this domain's own FTP service alias at its real endpoint.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "HINFO": {
@@ -18813,7 +18854,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "This project's own minimal answer to an ANY query at this name, per RFC 8482.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "RP": {
@@ -18829,7 +18872,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "Names this domain's own responsible person and where to find more information about them.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "KX": {
@@ -18845,7 +18890,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "The host responsible for key exchange on this domain's own behalf.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "AFSDB": {
@@ -18861,7 +18908,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "Locates this domain's own AFS cell database server.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "APL": {
@@ -18889,7 +18938,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "A permitted /24 prefix, with one specific address inside it explicitly excluded.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "EUI48": {
@@ -18904,7 +18955,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "The network printer's own 48-bit MAC address.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "EUI64": {
@@ -18919,7 +18972,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "A 64-bit extended unique identifier for a network-attached sensor.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "SSHFP": {
@@ -18936,7 +18991,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "Lets an SSH client verify this host's own Ed25519 host key out-of-band via DNSSEC.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "TLSA": {
@@ -18954,7 +19011,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "Pins the TLS certificate this web server presents on port 443, anchored by DNSSEC.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "SMIMEA": {
@@ -18972,7 +19031,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "Pins alice@example.com's own S/MIME certificate -- owner name per RFC 8162's own hashed-local-part convention.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "OPENPGPKEY": {
@@ -18987,7 +19048,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "alice@example.com's own OpenPGP public key -- owner name per RFC 7929's own hashed-local-part convention.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "IPSECKEY": {
@@ -19007,7 +19070,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "The IPsec gateway a client should reach vpn.example.com through.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "CERT": {
@@ -19025,7 +19090,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "An X.509 certificate published directly in DNS for this domain.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "DS": {
@@ -19043,7 +19110,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "Published by the parent zone (example.com) to vouch for child.example.com's own DNSKEY, forming the chain of trust.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "CDS": {
@@ -19061,7 +19130,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "Published by the child zone itself, at its own apex, so the parent can pick this up automatically instead of requiring a manual DS update.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "DNSKEY": {
@@ -19080,7 +19151,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "This zone's own key-signing key, published at its apex.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "CDNSKEY": {
@@ -19099,7 +19172,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "This zone's own copy of the DNSKEY it wants a parent zone to publish as a DS record automatically.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "RRSIG": {
@@ -19122,7 +19197,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "The signature over www.example.com's own A record set.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "NSEC": {
@@ -19143,7 +19220,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "Proves www.example.com is the last name before wrapping back to the zone apex, and lists every type present here.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "NSEC3": {
@@ -19167,7 +19246,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "The hashed-owner-name analogue of the NSEC example above, for a zone using NSEC3 instead.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "NSEC3PARAM": {
@@ -19184,7 +19265,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "Published at this zone's own apex so a resolver knows how to compute the matching NSEC3 hash itself.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 }
               }
@@ -19217,7 +19300,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "AAAA": {
@@ -19237,7 +19323,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "NS": {
@@ -19257,7 +19346,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "CNAME": {
@@ -19277,7 +19369,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "SOA": {
@@ -19303,7 +19398,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "PTR": {
@@ -19323,7 +19421,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "MX": {
@@ -19344,7 +19445,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "TXT": {
@@ -19366,7 +19470,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "SRV": {
@@ -19389,7 +19496,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "CAA": {
@@ -19411,7 +19521,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "DNAME": {
@@ -19431,7 +19544,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "SVCB": {
@@ -19458,7 +19574,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "HTTPS": {
@@ -19489,7 +19608,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "NAPTR": {
@@ -19514,7 +19636,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "LOC": {
@@ -19539,7 +19664,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "URI": {
@@ -19561,7 +19689,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "HINFO": {
@@ -19582,7 +19713,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "RP": {
@@ -19603,7 +19737,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "KX": {
@@ -19624,7 +19761,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "AFSDB": {
@@ -19645,7 +19785,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "APL": {
@@ -19678,7 +19821,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "EUI48": {
@@ -19698,7 +19844,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "EUI64": {
@@ -19718,7 +19867,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "SSHFP": {
@@ -19740,7 +19892,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "TLSA": {
@@ -19763,7 +19918,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "SMIMEA": {
@@ -19786,7 +19944,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "OPENPGPKEY": {
@@ -19806,7 +19967,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "IPSECKEY": {
@@ -19831,7 +19995,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "CERT": {
@@ -19854,7 +20021,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "DS": {
@@ -19877,7 +20047,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "CDS": {
@@ -19900,7 +20073,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "DNSKEY": {
@@ -19924,7 +20100,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "CDNSKEY": {
@@ -19948,7 +20127,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "RRSIG": {
@@ -19976,7 +20158,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "NSEC": {
@@ -20002,7 +20187,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "NSEC3": {
@@ -20031,7 +20219,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "NSEC3PARAM": {
@@ -20053,7 +20244,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   }
                 }
@@ -20124,7 +20318,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "AAAA": {
@@ -20144,7 +20341,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "NS": {
@@ -20164,7 +20364,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "CNAME": {
@@ -20184,7 +20387,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "SOA": {
@@ -20210,7 +20416,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "PTR": {
@@ -20230,7 +20439,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "MX": {
@@ -20251,7 +20463,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "TXT": {
@@ -20273,7 +20488,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "SRV": {
@@ -20296,7 +20514,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "CAA": {
@@ -20318,7 +20539,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "DNAME": {
@@ -20338,7 +20562,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "SVCB": {
@@ -20365,7 +20592,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "HTTPS": {
@@ -20396,7 +20626,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "NAPTR": {
@@ -20421,7 +20654,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "LOC": {
@@ -20446,7 +20682,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "URI": {
@@ -20468,7 +20707,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "HINFO": {
@@ -20489,7 +20731,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "RP": {
@@ -20510,7 +20755,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "KX": {
@@ -20531,7 +20779,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "AFSDB": {
@@ -20552,7 +20803,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "APL": {
@@ -20585,7 +20839,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "EUI48": {
@@ -20605,7 +20862,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "EUI64": {
@@ -20625,7 +20885,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "SSHFP": {
@@ -20647,7 +20910,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "TLSA": {
@@ -20670,7 +20936,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "SMIMEA": {
@@ -20693,7 +20962,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "OPENPGPKEY": {
@@ -20713,7 +20985,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "IPSECKEY": {
@@ -20738,7 +21013,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "CERT": {
@@ -20761,7 +21039,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "DS": {
@@ -20784,7 +21065,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "CDS": {
@@ -20807,7 +21091,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "DNSKEY": {
@@ -20831,7 +21118,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "CDNSKEY": {
@@ -20855,7 +21145,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "RRSIG": {
@@ -20883,7 +21176,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "NSEC": {
@@ -20909,7 +21205,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "NSEC3": {
@@ -20938,7 +21237,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   },
                   "NSEC3PARAM": {
@@ -20960,7 +21262,10 @@
                       "excludeFromSync": false,
                       "createdAtUtc": "2026-08-15T10:00:00+00:00",
                       "updatedAtUtc": null,
-                      "dynamicRefreshedUtc": null
+                      "dynamicRefreshedUtc": null,
+                      "clientGroupId": null,
+                      "failoverPriority": null,
+                      "managedByFeature": null
                     }
                   }
                 }
@@ -20981,7 +21286,7 @@
         "tags": [
           "Records"
         ],
-        "summary": "This action replaces a record's fields, keeping its id. Returns 400 when the name is not\na valid DNS name or is neither the zone's name nor below it, or the data does not fit\nthe record type (an APL item must be in canonical form, RFC 3123 §4), 404 when the\nrecord does not exist or belongs to another zone, and 409 when the edit would change the\ntype to or from SOA or rename the SOA record (a zone has exactly one SOA). Requires\n`zones:write`. The saved record is static and does not expire through scavenging.",
+        "summary": "This action replaces a record's fields, keeping its id. Returns 400 when the name is not\na valid DNS name or is neither the zone's name nor below it, or the data does not fit\nthe record type (an APL item must be in canonical form, RFC 3123 §4), 404 when the\nrecord does not exist or belongs to another zone, and 409 when the edit would change the\ntype to or from SOA or rename the SOA record (a zone has exactly one SOA). Requires\n`zones:write`. Omitted answer policy fields are preserved. An explicit null clears\nthat field. The saved record is static and does not expire through scavenging.",
         "operationId": "apiZonesZoneIdRecordsIdPut",
         "parameters": [
           {
@@ -21022,7 +21327,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "The public-facing web server's own IPv4 address.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "AAAA": {
@@ -21037,7 +21344,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "The public-facing web server's own IPv6 address.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "NS": {
@@ -21052,7 +21361,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "One of this zone's own authoritative name servers.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "CNAME": {
@@ -21067,7 +21378,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "An alias for the same web server the apex site is hosted on.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "SOA": {
@@ -21088,7 +21401,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "Every zone has exactly one of these, at its own apex.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "PTR": {
@@ -21103,7 +21418,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "The reverse-lookup record for the web server's own 203.0.113.10 address.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "MX": {
@@ -21119,7 +21436,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "This domain's own primary inbound mail server.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "TXT": {
@@ -21136,7 +21455,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "This domain's own SPF policy.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "SRV": {
@@ -21154,7 +21475,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "The SIP server responsible for this domain's own voice service.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "CAA": {
@@ -21171,7 +21494,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "Restricts certificate issuance for this domain to Let's Encrypt -- the same issuer domain this zone's own CAA auto-management targets.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "DNAME": {
@@ -21186,7 +21511,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "Redirects the whole old.example.com subtree to its new location at once.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "SVCB": {
@@ -21208,7 +21535,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "Advertises this domain's own DNS-over-TLS resolver endpoint.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "HTTPS": {
@@ -21234,7 +21563,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "Lets a browser discover HTTP/2 and HTTP/3 support for this web server before ever opening a connection.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "NAPTR": {
@@ -21254,7 +21585,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "An ENUM/SIP-style rewrite rule pointing at this domain's own SIP service.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "LOC": {
@@ -21274,7 +21607,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "This domain's own operator's approximate physical location.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "URI": {
@@ -21291,7 +21626,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "Points this domain's own FTP service alias at its real endpoint.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "HINFO": {
@@ -21307,7 +21644,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "This project's own minimal answer to an ANY query at this name, per RFC 8482.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "RP": {
@@ -21323,7 +21662,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "Names this domain's own responsible person and where to find more information about them.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "KX": {
@@ -21339,7 +21680,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "The host responsible for key exchange on this domain's own behalf.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "AFSDB": {
@@ -21355,7 +21698,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "Locates this domain's own AFS cell database server.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "APL": {
@@ -21383,7 +21728,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "A permitted /24 prefix, with one specific address inside it explicitly excluded.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "EUI48": {
@@ -21398,7 +21745,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "The network printer's own 48-bit MAC address.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "EUI64": {
@@ -21413,7 +21762,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "A 64-bit extended unique identifier for a network-attached sensor.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "SSHFP": {
@@ -21430,7 +21781,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "Lets an SSH client verify this host's own Ed25519 host key out-of-band via DNSSEC.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "TLSA": {
@@ -21448,7 +21801,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "Pins the TLS certificate this web server presents on port 443, anchored by DNSSEC.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "SMIMEA": {
@@ -21466,7 +21821,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "Pins alice@example.com's own S/MIME certificate -- owner name per RFC 8162's own hashed-local-part convention.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "OPENPGPKEY": {
@@ -21481,7 +21838,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "alice@example.com's own OpenPGP public key -- owner name per RFC 7929's own hashed-local-part convention.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "IPSECKEY": {
@@ -21501,7 +21860,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "The IPsec gateway a client should reach vpn.example.com through.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "CERT": {
@@ -21519,7 +21880,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "An X.509 certificate published directly in DNS for this domain.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "DS": {
@@ -21537,7 +21900,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "Published by the parent zone (example.com) to vouch for child.example.com's own DNSKEY, forming the chain of trust.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "CDS": {
@@ -21555,7 +21920,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "Published by the child zone itself, at its own apex, so the parent can pick this up automatically instead of requiring a manual DS update.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "DNSKEY": {
@@ -21574,7 +21941,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "This zone's own key-signing key, published at its apex.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "CDNSKEY": {
@@ -21593,7 +21962,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "This zone's own copy of the DNSKEY it wants a parent zone to publish as a DS record automatically.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "RRSIG": {
@@ -21616,7 +21987,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "The signature over www.example.com's own A record set.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "NSEC": {
@@ -21637,7 +22010,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "Proves www.example.com is the last name before wrapping back to the zone apex, and lists every type present here.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "NSEC3": {
@@ -21661,7 +22036,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "The hashed-owner-name analogue of the NSEC example above, for a zone using NSEC3 instead.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 },
                 "NSEC3PARAM": {
@@ -21678,7 +22055,9 @@
                     "class": "IN",
                     "isDisabled": false,
                     "comments": "Published at this zone's own apex so a resolver knows how to compute the matching NSEC3 hash itself.",
-                    "excludeFromSync": false
+                    "excludeFromSync": false,
+                    "clientGroupId": null,
+                    "failoverPriority": null
                   }
                 }
               }
@@ -21730,8 +22109,8 @@
             "application/json": {
               "schema": { },
               "example": {
-                "isDisabled": true,
-                "comments": "Temporarily disabled while the origin server is under maintenance."
+                "clientGroupId": null,
+                "failoverPriority": null
               }
             }
           }
@@ -27834,7 +28213,7 @@
         "tags": [
           "Zones"
         ],
-        "summary": "This action replaces a zone's settings. Validation and errors are as for\n`POST /api/zones`, plus 404 for an unknown id. GSS-TSIG, unsigned update policy\nand aging fields keep their current values when omitted. An omitted or null\n`anameTarget` clears the target. Requires `zones:write`.",
+        "summary": "This action replaces a zone's settings. Validation and errors are as for\n`POST /api/zones`, plus 404 for an unknown id. GSS-TSIG, unsigned update policy\nand aging fields keep their current values when omitted. An omitted or null\n`anameTarget` clears the target. Clear answer policies on records before enabling\nDNSSEC or changing away from Primary. Requires `zones:write`.",
         "operationId": "apiZonesIdPut",
         "parameters": [
           {
@@ -28051,7 +28430,7 @@
         "tags": [
           "Zones"
         ],
-        "summary": "This action updates a zone's settings as an RFC 7396 merge patch: an absent field is\nunchanged, a JSON `null` clears a nullable field, and any other value replaces it.\nReturns 400 for an invalid name, PTR prefix length, NSEC3 iteration count (above 150),\nan invalid update principal pattern or network, an invalid aging duration, or an invalid\nANAME configuration. To enable signing or change away from Primary on a zone with an\nANAME, clear `anameTarget` in the same patch. Returns 404 for an unknown id and 409\nwhen a new name is taken. Requires `zones:write`.",
+        "summary": "This action updates a zone's settings as an RFC 7396 merge patch: an absent field is\nunchanged, a JSON `null` clears a nullable field, and any other value replaces it.\nReturns 400 for an invalid name, PTR prefix length, NSEC3 iteration count (above 150),\nan invalid update principal pattern or network, an invalid aging duration, or an invalid\nANAME configuration. To enable signing or change away from Primary on a zone with an\nANAME, clear `anameTarget` in the same patch. Clear answer policies on records\nbefore either change. Returns 404 for an unknown id and 409 when a new name is taken.\nRequires `zones:write`.",
         "operationId": "apiZonesIdPatch",
         "parameters": [
           {
@@ -36431,6 +36810,21 @@
             "description": "The last refresh by dynamic update in UTC. A null value marks a static record, which\nnever expires through scavenging. This field is read-only.",
             "format": "date-time",
             "nullable": true
+          },
+          "clientGroupId": {
+            "type": "string",
+            "description": "The group that can receive this address, or null for no group.",
+            "format": "uuid",
+            "nullable": true
+          },
+          "failoverPriority": {
+            "type": "integer",
+            "description": "The health-check priority, or null for an unmonitored address.",
+            "format": "int32",
+            "nullable": true
+          },
+          "managedByFeature": {
+            "$ref": "#/components/schemas/RecordManagedByFeatureEnum"
           }
         },
         "additionalProperties": false,
@@ -36466,6 +36860,16 @@
         "additionalProperties": false,
         "description": "This class wraps one page of a larger list, the shape the paginated list endpoints return.\nPaging is by offset and limit: with a capped page size that is enough at homelab and\nsmall-office scale, so cursor-based paging is not needed."
       },
+      "RecordManagedByFeatureEnum": {
+        "enum": [
+          "Caa",
+          "Ptr",
+          "Catalog",
+          "Dhcp",
+          "ForwarderAddress"
+        ],
+        "type": "string"
+      },
       "RecordWriteRequest": {
         "type": "object",
         "properties": {
@@ -36500,10 +36904,22 @@
           "excludeFromSync": {
             "type": "boolean",
             "description": "Whether the record is local-only: never sent in a zone transfer or cloud push, and never\noverwritten or deleted by an incoming one."
+          },
+          "clientGroupId": {
+            "type": "string",
+            "description": "The enabled client group that can receive this address, or null for no group.",
+            "format": "uuid",
+            "nullable": true
+          },
+          "failoverPriority": {
+            "type": "integer",
+            "description": "The health-check priority from 0 through 65535, or null for an unmonitored address.",
+            "format": "int32",
+            "nullable": true
           }
         },
         "additionalProperties": false,
-        "description": "This class carries every writable field of a record, used to create a record\n(`POST /api/zones/{zoneId}/records`) and to fully replace one\n(`PUT /api/zones/{zoneId}/records/{id}`)."
+        "description": "This class carries every writable field of a record, used to create a record\n(`POST /api/zones/{zoneId}/records`) and to fully replace one\n(`PUT /api/zones/{zoneId}/records/{id}`). An omitted answer policy field retains\nits value on PUT. An explicit null clears that field."
       },
       "RecoveryCodesResult": {
         "type": "object",

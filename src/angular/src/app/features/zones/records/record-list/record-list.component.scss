@@ -19,6 +19,14 @@
   font-size: var(--ninlil-font-size-xs);
 }
 
+.record-answer-policy {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--ninlil-space-2);
+  color: var(--cui-secondary-color);
+  font-size: var(--ninlil-font-size-xs);
+}
+
 .back-link {
   display: inline-flex;
   align-items: center;

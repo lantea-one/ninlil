@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Ninlil.Dns.Common.Enum;
 
 // Define our namespace.
@@ -7,7 +8,8 @@ namespace Ninlil.Web.Models;
 /// <summary>
 ///     This class carries every writable field of a record, used to create a record
 ///     (<c>POST /api/zones/{zoneId}/records</c>) and to fully replace one
-///     (<c>PUT /api/zones/{zoneId}/records/{id}</c>).
+///     (<c>PUT /api/zones/{zoneId}/records/{id}</c>). An omitted answer policy field retains
+///     its value on PUT. An explicit null clears that field.
 /// </summary>
 /// <param name="Name">
 ///     The record's owner name, a full name without a trailing dot. "@" means the zone's own name
@@ -39,7 +41,35 @@ public record RecordWriteRequest(
     bool IsDisabled = false,
     string Comments = null,
     bool ExcludeFromSync = false
-);
+)
+{
+    /// <summary>The enabled client group that can receive this address, or null for no group.</summary>
+    public Guid? ClientGroupId
+    {
+        get;
+        init
+        {
+            field = value;
+            ClientGroupIdSpecified = true;
+        }
+    }
+
+    /// <summary>The health-check priority from 0 through 65535, or null for an unmonitored address.</summary>
+    [JsonNumberHandling(JsonNumberHandling.Strict)]
+    public int? FailoverPriority
+    {
+        get;
+        init
+        {
+            field = value;
+            FailoverPrioritySpecified = true;
+        }
+    }
+
+    internal bool ClientGroupIdSpecified { get; private set; }
+
+    internal bool FailoverPrioritySpecified { get; private set; }
+}
 
 /// <summary>
 ///     This class carries a record, as returned by the list, get and write endpoints under
@@ -61,6 +91,9 @@ public record RecordWriteRequest(
 ///     The last refresh by dynamic update in UTC. A null value marks a static record, which
 ///     never expires through scavenging. This field is read-only.
 /// </param>
+/// <param name="ClientGroupId">The group that can receive this address, or null for no group.</param>
+/// <param name="FailoverPriority">The health-check priority, or null for an unmonitored address.</param>
+/// <param name="ManagedByFeature">The automated feature that manages this record, when present. Read-only.</param>
 public record RecordDetail(
     Guid Id,
     Guid ZoneId,
@@ -74,5 +107,8 @@ public record RecordDetail(
     bool ExcludeFromSync,
     DateTimeOffset CreatedAtUtc,
     DateTimeOffset? UpdatedAtUtc,
-    DateTimeOffset? DynamicRefreshedUtc
+    DateTimeOffset? DynamicRefreshedUtc,
+    Guid? ClientGroupId = null,
+    int? FailoverPriority = null,
+    RecordManagedByFeatureEnum? ManagedByFeature = null
 );

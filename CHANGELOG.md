@@ -13,6 +13,11 @@ outside Forgejo.
 
 ### Added
 
+**[Use client networks and address failover](./README.md#use-client-networks-and-address-failover).**
+Unsigned primary zones can return different A and AAAA records by client network and
+switch to a backup address when a configured TCP service stops accepting connections.
+([#244](https://git.lantea.one/lantea-one/ninlil/issues/244))
+
 **[Use an apex alias (ANAME)](./README.md#use-an-apex-alias-aname).** Unsigned primary zones can
 serve another name's IPv4 and IPv6 addresses at the zone apex. Configure the target in the zone
 editor or API. Explicit apex addresses take precedence for their family.

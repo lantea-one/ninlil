@@ -255,6 +255,7 @@ export { RaRoutePreferenceEnum } from './models/ra-route-preference-enum';
 export type { RateLimitingSettingsDetail } from './models/rate-limiting-settings-detail';
 export type { RecordDetail } from './models/record-detail';
 export type { RecordDetailPagedResult } from './models/record-detail-paged-result';
+export { RecordManagedByFeatureEnum } from './models/record-managed-by-feature-enum';
 export type { RecordWriteRequest } from './models/record-write-request';
 export type { RecoveryCodesResult } from './models/recovery-codes-result';
 export type { RecursiveRootHintServerDetail } from './models/recursive-root-hint-server-detail';

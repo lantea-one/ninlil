@@ -13,14 +13,11 @@ namespace Ninlil.Web.Examples.Records;
 public class RecordPatchRequestExample : IExamplesProvider<JsonElement>
 {
     /// <summary>
-    ///     This method returns a patch that takes a record out of service for maintenance, with a
-    ///     note, and leaves every other field as it is: the usual reason to patch a record rather
-    ///     than replace it.
+    ///     This method returns a patch that clears both answer policy fields on an address,
+    ///     leaving every other field as it is.
     /// </summary>
     public JsonElement GetExamples() =>
         JsonDocument
-            .Parse(
-                """{ "isDisabled": true, "comments": "Temporarily disabled while the origin server is under maintenance." }"""
-            )
+            .Parse("""{ "clientGroupId": null, "failoverPriority": null }""")
             .RootElement.Clone();
 }

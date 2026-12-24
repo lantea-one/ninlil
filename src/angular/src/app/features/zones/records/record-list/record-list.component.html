@@ -95,6 +95,24 @@
         <th cdk-header-cell *cdkHeaderCellDef>Name</th>
         <td cdk-cell *cdkCellDef="let record">
           {{ record.name }}
+          @if (
+            record.clientGroupId ||
+            (record.failoverPriority !== undefined && record.failoverPriority !== null)
+          ) {
+            <div class="record-answer-policy">
+              @if (record.data?.address; as address) {
+                <code>{{ address }}</code>
+              }
+              @if (record.clientGroupId; as groupId) {
+                <span
+                  >Client group <code class="text-break">{{ groupId }}</code></span
+                >
+              }
+              @if (record.failoverPriority !== undefined && record.failoverPriority !== null) {
+                <span>Failover priority {{ record.failoverPriority }}</span>
+              }
+            </div>
+          }
           @if (record.dynamicRefreshedUtc; as refreshed) {
             <span class="record-timestamp">
               Dynamic, refreshed

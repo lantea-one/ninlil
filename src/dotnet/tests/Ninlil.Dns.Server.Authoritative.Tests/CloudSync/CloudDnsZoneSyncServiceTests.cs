@@ -562,6 +562,45 @@ public sealed class CloudDnsZoneSyncServiceTests : IAsyncLifetime
         );
     }
 
+    /// <summary>Restored policy addresses remain local when a cloud primary pushes or a secondary pulls.</summary>
+    [Fact]
+    public async Task Synchronize_AnswerPolicyRecords_AreNeitherPushedNorRemoved()
+    {
+        await using (AsyncServiceScope scope = _host.Services.CreateAsyncScope())
+        {
+            IRecordRepository rows = scope.ServiceProvider.GetRequiredService<IRecordRepository>();
+            foreach (
+                (Guid id, string name) in new[]
+                {
+                    (_pushZoneId, "www.push.example.com"),
+                    (_pullZoneId, "stale-local.pull.example.com"),
+                }
+            )
+            {
+                RecordEntity row = Assert.Single(
+                    await rows.FindByNameAsync(id, name, DnsResourceRecordTypeEnum.A)
+                );
+                row.FailoverPriority = 0;
+                rows.Update(row);
+            }
+            await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
+        }
+        await RunOneSyncPassAsync();
+        Assert.DoesNotContain(
+            _cloudflareCreateRequests,
+            request => request.ToString().Contains("www.push.example.com")
+        );
+        await using AsyncServiceScope verify = _host.Services.CreateAsyncScope();
+        var retained = await verify
+            .ServiceProvider.GetRequiredService<IRecordRepository>()
+            .FindByNameAsync(
+                _pullZoneId,
+                "stale-local.pull.example.com",
+                DnsResourceRecordTypeEnum.A
+            );
+        Assert.Equal(0, Assert.Single(retained).FailoverPriority);
+    }
+
     /// <summary>Imports a provider-only owner into the cloud secondary's local store.</summary>
     [Fact]
     public async Task CloudSecondaryZonePullsInTheRemoteOnlyRecord()

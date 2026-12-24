@@ -152,6 +152,7 @@ public class ZoneSigningService(
         Dictionary<DnsName, List<RecordEntity>> recordsByName = storedRecords
             .Where(record =>
                 !record.IsDisabled
+                && !record.HasAnswerPolicy()
                 && RecordEntityCodec.CanWriteRdata(record, zone.Name, "the signed zone", logger)
             )
             .GroupBy(record => DnsName.Parse(record.Name))

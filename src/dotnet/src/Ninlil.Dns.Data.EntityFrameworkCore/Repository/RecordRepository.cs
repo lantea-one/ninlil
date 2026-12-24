@@ -22,6 +22,18 @@ public class RecordRepository(NinlilDnsContext context)
     ) => await Set.Where(record => record.ZoneId == zoneId).ToListAsync(stoppingToken);
 
     /// <inheritdoc />
+    public Task<bool> AnyWithAnswerPolicyAsync(
+        Guid zoneId,
+        CancellationToken stoppingToken = default
+    ) =>
+        Set.AnyAsync(
+            record =>
+                record.ZoneId == zoneId
+                && (record.ClientGroupId != null || record.FailoverPriority != null),
+            stoppingToken
+        );
+
+    /// <inheritdoc />
     public async Task<IReadOnlyList<RecordEntity>> ListByZoneIdsAsync(
         IReadOnlyCollection<Guid> zoneIds,
         CancellationToken stoppingToken = default

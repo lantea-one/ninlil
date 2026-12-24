@@ -55,13 +55,19 @@ public partial class ZoneUpdateService(
         // read the same serial and both would write the same increment.
         using IDisposable zoneLock = await zoneWriteSerializer.AcquireAsync(zoneId, stoppingToken);
 
+        // Zone settings and policy writes serialize on the same database row across nodes.
+        await using IUnitOfWorkTransaction transaction =
+            transactions is not null && recordsToAdd.Any(record => record.HasAnswerPolicy())
+                ? await transactions.BeginAsync(zoneId, stoppingToken)
+                : null;
         await ApplyLockedAsync(
             zoneId,
             recordsToAdd,
             recordsToRemove,
             explicitNewSerial,
             stoppingToken,
-            replacementSoa
+            replacementSoa,
+            transaction
         );
     }
 
@@ -100,6 +106,9 @@ public partial class ZoneUpdateService(
             await LoadSoaAsync(zoneId, stoppingToken);
 
         long newSerial = explicitNewSerial ?? (uint)(oldSerial + 1);
+
+        foreach (RecordEntity record in recordsToAdd)
+            RecordAnswerPolicy.Validate(zone, record);
 
         foreach (RecordEntity record in recordsToRemove)
             recordRepository.Remove(record);
@@ -214,8 +223,11 @@ public partial class ZoneUpdateService(
         CancellationToken stoppingToken = default
     )
     {
-        // Hold the zone's lock for the same reason as ApplyChangesAsync.
+        // The edit callback can assign a policy. Read the zone after acquiring its write transaction.
         using IDisposable zoneLock = await zoneWriteSerializer.AcquireAsync(zoneId, stoppingToken);
+        await using IUnitOfWorkTransaction transaction = transactions is null
+            ? null
+            : await transactions.BeginAsync(zoneId, stoppingToken);
 
         (ZoneEntity zone, RecordEntity soaRecord, long oldSerial, RecordEntity oldSoaSnapshot) =
             await LoadSoaAsync(zoneId, stoppingToken);
@@ -247,11 +259,14 @@ public partial class ZoneUpdateService(
             IsDisabled = record.IsDisabled,
             Comments = record.Comments,
             ExcludeFromSync = record.ExcludeFromSync,
+            ClientGroupId = record.ClientGroupId,
+            FailoverPriority = record.FailoverPriority,
             CreatedAtUtc = record.CreatedAtUtc,
             UpdatedAtUtc = record.UpdatedAtUtc,
         };
 
         applyEdit(record);
+        RecordAnswerPolicy.Validate(zone, record);
 
         // RFC 1034 §4.2.1: a zone has exactly one SOA, at its apex. An edit that adds, removes or
         // moves it would leave the zone without a findable SOA. Nothing has been saved yet, so
@@ -291,7 +306,8 @@ public partial class ZoneUpdateService(
             newSerial,
             added,
             removed,
-            stoppingToken
+            stoppingToken,
+            transaction: transaction
         );
     }
 

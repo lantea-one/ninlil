@@ -70,6 +70,23 @@ public class RecordEntity : AuditableEntityBase
     public bool ExcludeFromSync { get; set; }
 
     /// <summary>
+    ///     The client group that can receive this address. A null value makes the address
+    ///     unscoped. Keep the identifier when a group disappears so its records stay private.
+    /// </summary>
+    public Guid? ClientGroupId { get; set; }
+
+    /// <summary>
+    ///     The priority of a monitored address in its answer pool. Lower values take
+    ///     precedence. A null value marks an address that does not need a health check.
+    /// </summary>
+    public int? FailoverPriority { get; set; }
+
+    /// <summary>
+    ///     Returns whether the record belongs to a client group or participates in health failover.
+    /// </summary>
+    public bool HasAnswerPolicy() => ClientGroupId.HasValue || FailoverPriority.HasValue;
+
+    /// <summary>
     ///     This property identifies which automated record-management feature created this record,
     ///     or <see langword="null" /> for a record that came from anywhere else (REST, RFC 2136
     ///     dynamic update, AXFR/IXFR or cloud sync). A reconciling feature (CAA auto-management,

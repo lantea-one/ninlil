@@ -109,6 +109,25 @@ describe('RecordListComponent', () => {
     return fixture;
   }
 
+  it('shows a local address and its scope and priority to a read-only operator', async () => {
+    const fixture = await createComponent(false);
+    const scoped = {
+      id: 'local',
+      name: 'www',
+      type: DnsResourceRecordTypeEnum.A,
+      data: { address: '192.0.2.7' },
+      clientGroupId: '00000000-0000-4000-8000-000000000001',
+      failoverPriority: 0,
+    };
+    fixture.componentInstance.records.set([scoped]);
+    fixture.detectChanges();
+    const element: HTMLElement = fixture.nativeElement;
+    const row = element.querySelector('tr[cdk-row]');
+    expect(row?.textContent).toContain('192.0.2.7');
+    expect(row?.textContent).toContain('00000000-0000-4000-8000-000000000001');
+    expect(row?.textContent).toContain('Failover priority 0');
+  });
+
   it('shows the apex alias target to a read-only operator', async () => {
     const fixture = await createComponent(false, 'target.example.net.');
     const element: HTMLElement = fixture.nativeElement;

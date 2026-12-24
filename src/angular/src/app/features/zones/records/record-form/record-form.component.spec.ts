@@ -2,7 +2,15 @@ import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { DnsResourceRecordTypeEnum, RecordsService, ZonesService } from '../../../../api-client';
+import {
+  ClientGroupsService,
+  DnsResourceRecordTypeEnum,
+  RecordManagedByFeatureEnum,
+  RecordsService,
+  ZoneTypeEnum,
+  ZonesService,
+} from '../../../../api-client';
+import { AuthService } from '../../../../core/auth/auth.service';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 import { RecordFormComponent } from './record-form.component';
 
@@ -28,6 +36,7 @@ describe('RecordFormComponent', () => {
     apiZonesZoneIdRecordsIdPut: Mock;
   };
   let zonesApiSpy: { apiZonesIdGet: Mock };
+  let groupsApi: Mock;
   let notificationSpy: { success: Mock; error: Mock };
   let navigateSpy: Mock;
 
@@ -39,6 +48,7 @@ describe('RecordFormComponent', () => {
   async function createComponent(
     params: { zoneId: string; recordId?: string },
     configureApis?: () => void,
+    canReadGroups = false,
   ) {
     recordsApiSpy = {
       apiZonesZoneIdRecordsGet: vi.fn(),
@@ -49,7 +59,15 @@ describe('RecordFormComponent', () => {
     zonesApiSpy = { apiZonesIdGet: vi.fn() };
     notificationSpy = { success: vi.fn(), error: vi.fn() };
 
-    zonesApiSpy.apiZonesIdGet.mockReturnValue(of({ id: params.zoneId, name: 'example.com' }));
+    zonesApiSpy.apiZonesIdGet.mockReturnValue(
+      of({
+        id: params.zoneId,
+        name: 'example.com',
+        type: ZoneTypeEnum.Primary,
+        isDnssecSigned: false,
+      }),
+    );
+    groupsApi = vi.fn().mockReturnValue(of({ items: [], totalCount: 0 }));
     recordsApiSpy.apiZonesZoneIdRecordsGet.mockReturnValue(
       of({ items: [], skip: 0, take: 1, totalCount: 3 }),
     );
@@ -62,6 +80,8 @@ describe('RecordFormComponent', () => {
         provideRouter([]),
         { provide: RecordsService, useValue: recordsApiSpy },
         { provide: ZonesService, useValue: zonesApiSpy },
+        { provide: ClientGroupsService, useValue: { apiClientGroupsGet: groupsApi } },
+        { provide: AuthService, useValue: { hasPermission: () => canReadGroups } },
         { provide: NotificationService, useValue: notificationSpy },
         {
           provide: ActivatedRoute,
@@ -93,6 +113,182 @@ describe('RecordFormComponent', () => {
       }
     ).dataFormOutlet()?.componentInstance.form.controls.address;
   }
+
+  /** Loads an editable address with an optional policy and no dependency on the group directory. */
+  function setupPolicyRecord(groupId: string | null, priority: number | null) {
+    recordsApiSpy.apiZonesZoneIdRecordsIdGet.mockReturnValue(
+      of({
+        id: 'record-1',
+        name: 'www.example.com',
+        type: DnsResourceRecordTypeEnum.A,
+        data: { address: '203.0.113.9' },
+        clientGroupId: groupId,
+        failoverPriority: priority,
+      }),
+    );
+    recordsApiSpy.apiZonesZoneIdRecordsIdPut.mockReturnValue(of({ id: 'record-1' }));
+  }
+
+  /** Sends an edit through a native number input or select and lets Angular apply its value. */
+  function changeField(
+    fixture: { nativeElement: HTMLElement; detectChanges(): void },
+    id: string,
+    value: string,
+    event: 'input' | 'change',
+  ) {
+    const field = fixture.nativeElement.querySelector<HTMLInputElement | HTMLSelectElement>(id);
+    if (!field) throw new Error('Missing field ' + id);
+    field.value = value;
+    field.dispatchEvent(new Event(event));
+    fixture.detectChanges();
+  }
+
+  it('offers enabled client groups and saves a scoped address at priority zero', async () => {
+    const fixture = await createComponent(
+      { zoneId: 'zone-1' },
+      () => {
+        groupsApi.mockReturnValue(
+          of({
+            items: [
+              { id: 'staff', name: 'Staff' },
+              { id: 'retired', name: 'Retired', isDisabled: true },
+            ],
+            totalCount: 2,
+          }),
+        );
+        recordsApiSpy.apiZonesZoneIdRecordsPost.mockReturnValue(of({ id: 'record-1' }));
+      },
+      true,
+    );
+
+    const element: HTMLElement = fixture.nativeElement;
+    expect(
+      element.querySelector('#record-client-group option[value="staff"]')?.textContent?.trim(),
+    ).toBe('Staff');
+    expect(element.querySelector('#record-client-group option[value="retired"]')).toBeNull();
+    fixture.componentInstance.form.patchValue({ name: 'www' });
+    addressControlOf(fixture)?.setValue('203.0.113.9');
+    changeField(fixture, '#record-client-group', 'staff', 'change');
+    changeField(fixture, '#record-failover-priority', '0', 'input');
+    await fixture.componentInstance.save();
+    expect(recordsApiSpy.apiZonesZoneIdRecordsPost.mock.lastCall?.[0].body).toMatchObject({
+      clientGroupId: 'staff',
+      failoverPriority: 0,
+    });
+  });
+
+  it('retains an unreadable group on ordinary edits and sends null when the operator clears policy', async () => {
+    const fixture = await createComponent({ zoneId: 'zone-1', recordId: 'record-1' }, () =>
+      setupPolicyRecord('saved-group', 50),
+    );
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.querySelector<HTMLSelectElement>('#record-client-group')?.value).toBe(
+      'saved-group',
+    );
+    expect(groupsApi).not.toHaveBeenCalled();
+    await fixture.componentInstance.save();
+    expect(recordsApiSpy.apiZonesZoneIdRecordsIdPut.mock.lastCall?.[0].body).not.toHaveProperty(
+      'clientGroupId',
+    );
+
+    changeField(fixture, '#record-client-group', '', 'change');
+    changeField(fixture, '#record-failover-priority', '', 'input');
+    await fixture.componentInstance.save();
+    expect(recordsApiSpy.apiZonesZoneIdRecordsIdPut.mock.lastCall?.[0].body).toMatchObject({
+      clientGroupId: null,
+      failoverPriority: null,
+    });
+  });
+
+  it.each(['-1', '1.5', '65536', '1e'])('rejects invalid failover priority %s', async (value) => {
+    const fixture = await createComponent({ zoneId: 'zone-1', recordId: 'record-1' }, () =>
+      setupPolicyRecord(null, null),
+    );
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.querySelector('#record-failover-priority')).not.toBeNull();
+    changeField(fixture, '#record-failover-priority', value, 'input');
+    await fixture.componentInstance.save();
+    expect(recordsApiSpy.apiZonesZoneIdRecordsIdPut).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['signed primary', { isDnssecSigned: true }, {}],
+    ['secondary', { type: ZoneTypeEnum.Secondary }, {}],
+    ['dynamic record', {}, { dynamicRefreshedUtc: '2026-12-24T00:00:00Z' }],
+    ['DHCP-managed record', {}, { managedByFeature: RecordManagedByFeatureEnum.Dhcp }],
+  ])('keeps policy fields hidden for %s', async (_case, zone, record) => {
+    const fixture = await createComponent(
+      { zoneId: 'zone-1', recordId: 'record-1' },
+      () => {
+        zonesApiSpy.apiZonesIdGet.mockReturnValue(
+          of({ id: 'zone-1', name: 'example.com', type: ZoneTypeEnum.Primary, ...zone }),
+        );
+        recordsApiSpy.apiZonesZoneIdRecordsIdGet.mockReturnValue(
+          of({
+            id: 'record-1',
+            name: 'www.example.com',
+            type: DnsResourceRecordTypeEnum.A,
+            ...record,
+          }),
+        );
+      },
+      true,
+    );
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.querySelector('#record-client-group')).toBeNull();
+    expect(element.querySelector('#record-failover-priority')).toBeNull();
+    expect(groupsApi).not.toHaveBeenCalled();
+  });
+
+  it('loads more groups after a page containing only disabled groups', async () => {
+    const fixture = await createComponent(
+      { zoneId: 'zone-1' },
+      () => {
+        groupsApi
+          .mockReturnValueOnce(
+            of({
+              items: [{ id: 'disabled', name: 'Disabled group', isDisabled: true }],
+              totalCount: 2,
+            }),
+          )
+          .mockReturnValueOnce(
+            of({
+              items: [{ id: 'staff', name: 'Staff' }],
+              totalCount: 2,
+            }),
+          );
+      },
+      true,
+    );
+    await fixture.componentInstance.loadGroups();
+    fixture.detectChanges();
+    const element: HTMLElement = fixture.nativeElement;
+    expect(groupsApi).toHaveBeenLastCalledWith({ skip: 1, take: 100 });
+    expect(
+      element.querySelector('#record-client-group option[value="staff"]')?.textContent?.trim(),
+    ).toBe('Staff');
+  });
+
+  it('keeps the saved scope and lets the operator retry when the group directory denies access', async () => {
+    const { HttpErrorResponse } = await import('@angular/common/http');
+    const fixture = await createComponent(
+      { zoneId: 'zone-1', recordId: 'record-1' },
+      () => {
+        setupPolicyRecord('saved-group', null);
+        groupsApi.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 403 })));
+      },
+      true,
+    );
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.querySelector<HTMLSelectElement>('#record-client-group')?.value).toBe(
+      'saved-group',
+    );
+    expect(element.textContent).toContain('Retry loading groups');
+    await fixture.componentInstance.save();
+    expect(recordsApiSpy.apiZonesZoneIdRecordsIdPut.mock.lastCall?.[0].body).not.toHaveProperty(
+      'clientGroupId',
+    );
+  });
 
   it('rejects a timeToLiveSeconds value above 4294967295, the real 32-bit unsigned backend bound', async () => {
     const fixture = await createComponent({ zoneId: 'zone-1' });

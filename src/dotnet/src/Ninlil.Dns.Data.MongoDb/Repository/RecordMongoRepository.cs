@@ -22,6 +22,17 @@ public class RecordMongoRepository(NinlilDnsMongoContext context, MongoChangeTra
     ) => await Find(record => record.ZoneId == zoneId).ToListAsync(stoppingToken);
 
     /// <inheritdoc />
+    public Task<bool> AnyWithAnswerPolicyAsync(
+        Guid zoneId,
+        CancellationToken stoppingToken = default
+    ) =>
+        Find(record =>
+                record.ZoneId == zoneId
+                && (record.ClientGroupId != null || record.FailoverPriority != null)
+            )
+            .AnyAsync(stoppingToken);
+
+    /// <inheritdoc />
     public async Task<IReadOnlyList<RecordEntity>> ListByZoneIdsAsync(
         IReadOnlyCollection<Guid> zoneIds,
         CancellationToken stoppingToken = default

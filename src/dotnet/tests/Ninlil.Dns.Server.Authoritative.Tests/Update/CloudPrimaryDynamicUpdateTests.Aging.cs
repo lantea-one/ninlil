@@ -18,6 +18,33 @@ namespace Ninlil.Dns.Server.Authoritative.Tests.Update;
 /// <summary>Checks record aging with the update resolver, SQLite, a manual clock and a recording event publisher.</summary>
 public sealed partial class CloudPrimaryDynamicUpdateTests
 {
+    /// <summary>Deleting a public RRset leaves a same-owner private address in place.</summary>
+    [Fact]
+    public async Task Update_AnswerPolicyAtTheSameOwner_PreservesThePrivateRow()
+    {
+        await using AsyncServiceScope scope = _host.Services.CreateAsyncScope();
+        RecordEntity row = RecordEntityCodec.FromWireRecord(
+            ARecord(ClaimedName, 7),
+            _zoneIds[SecureZone]
+        );
+        row.ClientGroupId = Guid.NewGuid();
+        await scope.ServiceProvider.GetRequiredService<IRecordRepository>().AddAsync(row);
+        await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
+        Assert.Equal(
+            DnsResponseCodeEnum.NoError,
+            await UpdateAsync(SecureZone, UpdateKey, ARecord(ClaimedName, 8))
+        );
+        Assert.Equal(
+            DnsResponseCodeEnum.NoError,
+            await UpdateAsync(
+                SecureZone,
+                UpdateKey,
+                DeleteRrset(ClaimedName, DnsResourceRecordTypeEnum.A)
+            )
+        );
+        Assert.Equal(row.Id, (await AgingRecordAsync()).Id);
+    }
+
     private readonly ManualTimeProvider _agingClock = new();
     private readonly RecordingEventPublisher _agingEvents = new();
 
