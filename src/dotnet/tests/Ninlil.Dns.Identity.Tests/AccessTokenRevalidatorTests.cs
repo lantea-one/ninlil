@@ -238,6 +238,34 @@ public sealed class AccessTokenRevalidatorTests : IDisposable
         Assert.Equal(id.ToString(), principal.FindFirst(JwtRegisteredClaimNames.Sub)?.Value);
     }
 
+    /// <summary>Revalidating a session replaces its console hint without disclosing a zone identifier.</summary>
+    [Fact]
+    public async Task RevalidateAsync_ZoneScopeChanges_RefreshesOnlyTheConsoleHint()
+    {
+        Guid id = await SeedUserAsync("zones:read");
+        Guid zone = Guid.NewGuid();
+        ClaimsPrincipal principal = TokenFor(id, "zones:read");
+        Assert.True(await _revalidator.RevalidateAsync(principal));
+        Assert.Null(principal.FindFirst(NinlilDnsClaimTypes.ZonesRestricted));
+        await ChangeUserAsync(id, user => user.SetAllowedZoneIds([zone]));
+        _revalidator.Invalidate();
+
+        Assert.True(await _revalidator.RevalidateAsync(principal));
+        Assert.Equal(
+            "true",
+            Assert.Single(principal.FindAll(NinlilDnsClaimTypes.ZonesRestricted)).Value
+        );
+        Assert.DoesNotContain(
+            principal.Claims,
+            claim => claim.Value.Contains(zone.ToString(), StringComparison.OrdinalIgnoreCase)
+        );
+        await ChangeUserAsync(id, user => user.SetAllowedZoneIds(null));
+        _revalidator.Invalidate();
+
+        Assert.True(await _revalidator.RevalidateAsync(principal));
+        Assert.Null(principal.FindFirst(NinlilDnsClaimTypes.ZonesRestricted));
+    }
+
     /// <summary>Rejects the captured stamp once the account's stamp changes.</summary>
     [Fact]
     public async Task RevalidateAsync_ATokenIssuedBeforeTheStampChanged_IsRejected()

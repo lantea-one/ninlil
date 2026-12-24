@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -331,6 +332,36 @@ public sealed class ClusterConfigSyncSourceTests : IDisposable
         Assert.True(await backfill.MoveNextAsync());
         Assert.Equal(deletion, backfill.Current);
         Assert.False(await backfill.MoveNextAsync());
+    }
+
+    /// <summary>Backfill emits explicit zone scope even when an account can manage every zone.</summary>
+    [Theory]
+    [InlineData("all")]
+    [InlineData("none")]
+    [InlineData("one")]
+    public async Task ReadBackfillAsync_UserZoneScope_SendsTheAssignedGrants(string scope)
+    {
+        Guid zone = Guid.NewGuid();
+        Guid[] expected = scope switch
+        {
+            "all" => null,
+            "none" => [],
+            _ => [zone],
+        };
+        UserEntity user = User("operator");
+        user.SetAllowedZoneIds(expected);
+        await _host.AddAsync(user);
+
+        ClusterConfigSyncEnvelope envelope = Assert.Single(
+            await ReadAsync<UserClusterConfigSyncSource>()
+        );
+        using JsonDocument payload = JsonDocument.Parse(envelope.PayloadJson);
+        Assert.True(payload.RootElement.TryGetProperty("AllowedZoneIds", out JsonElement grants));
+        Assert.Equal(expected, grants.Deserialize<Guid[]>());
+        Assert.Equal(
+            user.ZoneGrantVersion,
+            payload.RootElement.GetProperty("ZoneGrantVersion").GetInt64()
+        );
     }
 
     /// <summary>

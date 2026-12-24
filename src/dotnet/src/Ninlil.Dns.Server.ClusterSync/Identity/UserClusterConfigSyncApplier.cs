@@ -148,8 +148,8 @@ public class UserClusterConfigSyncApplier(
             return;
         }
 
-        // The usual tie-break (timestamp, then originating node id) decides; a stale or
-        // duplicate envelope is ignored.
+        // Profile edits and deletions use the account timestamp and originating node ID.
+        // Zone grants carry their own revision so an unrelated profile edit cannot revert them.
         bool incomingWins = ClusterSyncConflictResolver.IncomingWins(
             local.GetLastModifiedUtc(),
             local.OriginatingNodeId ?? clusterOptions.CurrentValue.NodeId,
@@ -157,21 +157,21 @@ public class UserClusterConfigSyncApplier(
             envelope.OriginatingNodeId
         );
 
-        if (!incomingWins)
-            return;
-
         if (envelope.IsDeleted)
         {
+            if (!incomingWins)
+                return;
             userRepository.Remove(local);
             await RecordDeletionAsync(id, envelope, stoppingToken);
             await unitOfWork.SaveChangesAsync(stoppingToken);
             return;
         }
 
-        // An update overwrites every field: the username here, after resolving a collision with
-        // another local account, the rest (including encrypting the secrets) in
-        // ApplyCommonFields.
         UserSyncPayload payload = JsonSerializer.Deserialize<UserSyncPayload>(envelope.PayloadJson);
+        // Establish a restriction before a profile or role change can grant new privileges.
+        await MergeZoneGrantsAsync(id, payload, stoppingToken);
+        if (!incomingWins)
+            return;
 
         (string userName, string normalizedUserName, string conflictNote) =
             await ResolveUserNameCollisionAsync(id, payload, envelope, stoppingToken);
@@ -196,6 +196,53 @@ public class UserClusterConfigSyncApplier(
             await jwtTokenService.RevokeAllRefreshTokensAsync(local.Id, stoppingToken);
 
         await ReconcileRolesAndClaimsAsync(local.Id, payload, stoppingToken);
+    }
+
+    /// <summary>Applies the grant revision independently of profile writes and retries competing changes.</summary>
+    private async Task MergeZoneGrantsAsync(
+        Guid id,
+        UserSyncPayload payload,
+        CancellationToken stoppingToken
+    )
+    {
+        if (!payload.AllowedZoneIdsSpecified)
+            return;
+
+        while (await userRepository.ReadZoneGrantsAsync(id, stoppingToken) is { } current)
+        {
+            long version = payload.ZoneGrantVersion;
+            if (
+                version < current.Version
+                || (
+                    version == current.Version && !PreferGrants(payload.AllowedZoneIds, current.Ids)
+                )
+            )
+                return;
+            if (
+                await userRepository.TryApplyZoneGrantsAsync(
+                    id,
+                    payload.AllowedZoneIds,
+                    current.Ids,
+                    current.Version,
+                    version,
+                    stoppingToken
+                )
+            )
+                return;
+        }
+    }
+
+    /// <summary>Breaks simultaneous grant edits consistently on every peer, preferring fewer grants.</summary>
+    private static bool PreferGrants(Guid[] incoming, Guid[] current)
+    {
+        if (incoming is null)
+            return false;
+        if (current is null || incoming.Length != current.Length)
+            return current is null || incoming.Length < current.Length;
+
+        // Equal-sized sets have no unique narrowest choice. Sort before comparing so the
+        // order selected by an administrator cannot affect which set wins.
+        return incoming.Order().ToArray().AsSpan().SequenceCompareTo(current.Order().ToArray()) < 0;
     }
 
     /// <summary>
@@ -244,6 +291,8 @@ public class UserClusterConfigSyncApplier(
             ClusterConflictNote = conflictNote,
         };
         ApplyCommonFields(created, payload);
+        if (payload.AllowedZoneIdsSpecified)
+            created.SetAllowedZoneIds(payload.AllowedZoneIds, payload.ZoneGrantVersion);
 
         await userRepository.AddAsync(created, stoppingToken);
         await unitOfWork.SaveChangesAsync(stoppingToken);
@@ -325,9 +374,8 @@ public class UserClusterConfigSyncApplier(
         );
 
     /// <summary>
-    ///     This method copies every <see cref="UserSyncPayload" /> field except the username onto
-    ///     <paramref name="entity" />, encrypting the two plaintext secrets with this node's
-    ///     protectors.
+    ///     Copies the profile fields shared by creation and updates, encrypting the secrets with
+    ///     this node's protectors. Zone grant reconciliation uses a separate revision.
     /// </summary>
     private void ApplyCommonFields(UserEntity entity, UserSyncPayload payload)
     {

@@ -48,4 +48,21 @@ public sealed record UserSyncPayload(
     string ExternalSubjectId,
     IReadOnlyList<Guid> RoleIds,
     IReadOnlyList<string> DirectPermissionClaims
-);
+)
+{
+    /// <summary>The sender's complete zone scope. An omitted field preserves existing grants.</summary>
+    public Guid[] AllowedZoneIds
+    {
+        get;
+        init
+        {
+            field = value;
+            AllowedZoneIdsSpecified = true;
+        }
+    }
+
+    /// <summary>The revision of the grant list, independent of the account profile's modification time.</summary>
+    public long ZoneGrantVersion { get; init; }
+
+    internal bool AllowedZoneIdsSpecified { get; private set; }
+}

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -114,6 +115,181 @@ public sealed class UserClusterConfigSyncApplierTests : IDisposable
                 permissions ?? []
             )
         );
+
+    /// <summary>Older peers omit zone scope. A current peer can assign, empty or clear it.</summary>
+    [Fact]
+    public async Task ApplyAsync_UserZoneScope_PreservesOmittedGrantsAndAcceptsExplicitChanges()
+    {
+        Guid id = Guid.NewGuid();
+        Guid zone = Guid.NewGuid();
+        DateTimeOffset timestamp = DateTimeOffset.UtcNow;
+
+        async Task<Guid[]> ApplyAsync(Action<JsonObject> setGrants)
+        {
+            JsonObject payload = JsonNode.Parse(Payload()).AsObject();
+            timestamp = timestamp.AddSeconds(1);
+            payload["ZoneGrantVersion"] = timestamp.UtcTicks;
+            setGrants(payload);
+            await _applier.ApplyAsync(
+                new ClusterConfigSyncEnvelope(
+                    UserClusterConfigSyncApplier.EntityTypeName,
+                    id.ToString(),
+                    false,
+                    payload.ToJsonString(),
+                    timestamp,
+                    NodeA
+                ),
+                CancellationToken.None
+            );
+            _context.ChangeTracker.Clear();
+            return (await _userRepository.GetByIdAsync(id)).AllowedZoneIds;
+        }
+
+        Assert.Equal(
+            [zone],
+            await ApplyAsync(body =>
+                body["AllowedZoneIds"] = JsonSerializer.SerializeToNode(new[] { zone })
+            )
+        );
+        Assert.Equal(
+            [zone],
+            await ApplyAsync(body =>
+            {
+                body.Remove("AllowedZoneIds");
+                body.Remove("ZoneGrantVersion");
+            })
+        );
+        Assert.Empty(await ApplyAsync(body => body["AllowedZoneIds"] = new JsonArray()));
+        Assert.Null(await ApplyAsync(body => body["AllowedZoneIds"] = null));
+    }
+
+    private static ClusterConfigSyncEnvelope GrantEnvelope(
+        Guid id,
+        Guid origin,
+        DateTimeOffset timestamp,
+        string name,
+        Guid[] grants,
+        long version
+    )
+    {
+        JsonObject payload = JsonNode.Parse(Payload(name, securityStamp: name)).AsObject();
+        payload["ZoneGrantVersion"] = version;
+        payload["AllowedZoneIds"] = JsonSerializer.SerializeToNode(grants);
+        return new ClusterConfigSyncEnvelope(
+            UserClusterConfigSyncApplier.EntityTypeName,
+            id.ToString(),
+            false,
+            payload.ToJsonString(),
+            timestamp,
+            origin
+        );
+    }
+
+    /// <summary>Disconnected peers editing a profile and its zone grants converge regardless of delivery order.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ApplyAsync_DisconnectedProfileAndGrantEdits_KeepBothNewValues(
+        bool profileFirst
+    )
+    {
+        Guid id = Guid.NewGuid();
+        Guid zone = Guid.NewGuid();
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        ClusterConfigSyncEnvelope grant = GrantEnvelope(id, NodeA, now, "original-name", [zone], 2);
+        ClusterConfigSyncEnvelope profile = GrantEnvelope(
+            id,
+            NodeB,
+            now.AddSeconds(1),
+            "updated-name",
+            null,
+            1
+        );
+        foreach (
+            ClusterConfigSyncEnvelope envelope in profileFirst
+                ? new[] { profile, grant }
+                : [grant, profile]
+        )
+            await _applier.ApplyAsync(envelope, CancellationToken.None);
+        _context.ChangeTracker.Clear();
+        UserEntity user = await _userRepository.GetByIdAsync(id);
+        Assert.Equal("updated-name", user.UserName);
+        Assert.Equal("updated-name", user.SecurityStamp);
+        Assert.Equal(profile.LastModifiedUtc, user.GetLastModifiedUtc());
+        Assert.Equal([zone], user.AllowedZoneIds);
+
+        ClusterConfigSyncEnvelope clear = GrantEnvelope(
+            id,
+            NodeA,
+            now.AddSeconds(-1),
+            "original-name",
+            null,
+            3
+        );
+        await _applier.ApplyAsync(clear, CancellationToken.None);
+        await _applier.ApplyAsync(grant, CancellationToken.None);
+        _context.ChangeTracker.Clear();
+        user = await _userRepository.GetByIdAsync(id);
+        Assert.Null(user.AllowedZoneIds);
+        Assert.Equal("updated-name", user.UserName);
+    }
+
+    /// <summary>Equal grant versions choose fewer zones and then a stable zone identifier order.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ApplyAsync_EqualGrantVersions_ConvergeRegardlessOfProfileOrder(bool reverse)
+    {
+        Guid low = Guid.Parse("10000000-0000-0000-0000-000000000001");
+        Guid high = Guid.Parse("20000000-0000-0000-0000-000000000001");
+        Guid id = Guid.NewGuid();
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        ClusterConfigSyncEnvelope[] envelopes =
+        [
+            GrantEnvelope(id, NodeA, now, "a", [low], 3),
+            GrantEnvelope(id, NodeA, now.AddSeconds(1), "b", [high], 3),
+            GrantEnvelope(id, NodeB, now.AddSeconds(2), "c", [high, low], 3),
+            GrantEnvelope(id, NodeB, now.AddSeconds(3), "d", null, 3),
+        ];
+        foreach (ClusterConfigSyncEnvelope envelope in reverse ? envelopes.Reverse() : envelopes)
+            await _applier.ApplyAsync(envelope, CancellationToken.None);
+        _context.ChangeTracker.Clear();
+        UserEntity user = await _userRepository.GetByIdAsync(id);
+        Assert.Equal("d", user.UserName);
+        Assert.Equal([low], user.AllowedZoneIds);
+    }
+
+    /// <summary>A grant revision cannot resurrect an account after its profile deletion wins.</summary>
+    [Fact]
+    public async Task ApplyAsync_GrantForATombstonedUser_LeavesTheAccountDeleted()
+    {
+        Guid id = Guid.NewGuid();
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        ClusterConfigSyncEnvelope account = GrantEnvelope(
+            id,
+            NodeA,
+            now,
+            "deleted-account",
+            null,
+            0
+        );
+        await _applier.ApplyAsync(account, CancellationToken.None);
+        await _applier.ApplyAsync(
+            account with
+            {
+                IsDeleted = true,
+                PayloadJson = null,
+                LastModifiedUtc = now.AddSeconds(1),
+            },
+            CancellationToken.None
+        );
+        await _applier.ApplyAsync(
+            GrantEnvelope(id, NodeB, now, "deleted-account", [], 4),
+            CancellationToken.None
+        );
+        _context.ChangeTracker.Clear();
+        Assert.Null(await _userRepository.GetByIdAsync(id));
+    }
 
     /// <summary>
     ///     Applying an account change invalidates cached access-token authorization.

@@ -14,6 +14,9 @@ public static class NinlilDnsClaimTypes
     /// </summary>
     public const string Permission = "https://ninlil.one/claims/permission";
 
+    /// <summary>Hints to the console that the account has an explicit zone scope.</summary>
+    public const string ZonesRestricted = "https://ninlil.one/claims/zones-restricted";
+
     /// <summary>
     ///     This constant contains the claim type that carries a digest of the account's security
     ///     stamp (see <see cref="Claims.SecurityStampClaim" />). A password change or a
