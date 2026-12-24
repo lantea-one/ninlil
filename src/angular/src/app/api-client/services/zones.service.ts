@@ -178,7 +178,8 @@ export class ZonesService extends BaseService {
    * This action replaces a zone's settings. Validation and errors are as for
    * `POST /api/zones`, plus 404 for an unknown id. GSS-TSIG, unsigned update policy
    * and aging fields keep their current values when omitted. An omitted or null
-   * `anameTarget` clears the target. Requires `zones:write`.
+   * `anameTarget` clears the target. Clear answer policies on records before enabling
+   * DNSSEC or changing away from Primary. Requires `zones:write`.
    *
    *
    *
@@ -196,7 +197,8 @@ export class ZonesService extends BaseService {
    * This action replaces a zone's settings. Validation and errors are as for
    * `POST /api/zones`, plus 404 for an unknown id. GSS-TSIG, unsigned update policy
    * and aging fields keep their current values when omitted. An omitted or null
-   * `anameTarget` clears the target. Requires `zones:write`.
+   * `anameTarget` clears the target. Clear answer policies on records before enabling
+   * DNSSEC or changing away from Primary. Requires `zones:write`.
    *
    *
    *
@@ -258,8 +260,9 @@ export class ZonesService extends BaseService {
    * Returns 400 for an invalid name, PTR prefix length, NSEC3 iteration count (above 150),
    * an invalid update principal pattern or network, an invalid aging duration, or an invalid
    * ANAME configuration. To enable signing or change away from Primary on a zone with an
-   * ANAME, clear `anameTarget` in the same patch. Returns 404 for an unknown id and 409
-   * when a new name is taken. Requires `zones:write`.
+   * ANAME, clear `anameTarget` in the same patch. Clear answer policies on records
+   * before either change. Returns 404 for an unknown id and 409 when a new name is taken.
+   * Requires `zones:write`.
    *
    *
    *
@@ -279,8 +282,9 @@ export class ZonesService extends BaseService {
    * Returns 400 for an invalid name, PTR prefix length, NSEC3 iteration count (above 150),
    * an invalid update principal pattern or network, an invalid aging duration, or an invalid
    * ANAME configuration. To enable signing or change away from Primary on a zone with an
-   * ANAME, clear `anameTarget` in the same patch. Returns 404 for an unknown id and 409
-   * when a new name is taken. Requires `zones:write`.
+   * ANAME, clear `anameTarget` in the same patch. Clear answer policies on records
+   * before either change. Returns 404 for an unknown id and 409 when a new name is taken.
+   * Requires `zones:write`.
    *
    *
    *

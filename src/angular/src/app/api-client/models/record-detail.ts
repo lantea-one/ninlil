@@ -3,6 +3,7 @@
 
 import { DnsClassEnum } from '../models/dns-class-enum';
 import { DnsResourceRecordTypeEnum } from '../models/dns-resource-record-type-enum';
+import { RecordManagedByFeatureEnum } from '../models/record-managed-by-feature-enum';
 
 /**
  * This class carries a record, as returned by the list, get and write endpoints under
@@ -10,6 +11,11 @@ import { DnsResourceRecordTypeEnum } from '../models/dns-resource-record-type-en
  */
 export interface RecordDetail {
   class?: DnsClassEnum;
+
+  /**
+   * The group that can receive this address, or null for no group.
+   */
+  clientGroupId?: string | null;
 
   /**
    * The operator's notes.
@@ -38,6 +44,11 @@ export interface RecordDetail {
   excludeFromSync?: boolean;
 
   /**
+   * The health-check priority, or null for an unmonitored address.
+   */
+  failoverPriority?: number | null;
+
+  /**
    * The record identifier used for edits and deletion.
    */
   id?: string;
@@ -46,6 +57,7 @@ export interface RecordDetail {
    * Whether Ninlil omits the record from DNS answers.
    */
   isDisabled?: boolean;
+  managedByFeature?: RecordManagedByFeatureEnum;
 
   /**
    * The record's full owner name.

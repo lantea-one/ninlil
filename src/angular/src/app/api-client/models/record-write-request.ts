@@ -7,10 +7,16 @@ import { DnsResourceRecordTypeEnum } from '../models/dns-resource-record-type-en
 /**
  * This class carries every writable field of a record, used to create a record
  * (`POST /api/zones/{zoneId}/records`) and to fully replace one
- * (`PUT /api/zones/{zoneId}/records/{id}`).
+ * (`PUT /api/zones/{zoneId}/records/{id}`). An omitted answer policy field retains
+ * its value on PUT. An explicit null clears that field.
  */
 export interface RecordWriteRequest {
   class?: DnsClassEnum;
+
+  /**
+   * The enabled client group that can receive this address, or null for no group.
+   */
+  clientGroupId?: string | null;
 
   /**
    * Free-form operator notes about the record.
@@ -29,6 +35,11 @@ export interface RecordWriteRequest {
    * overwritten or deleted by an incoming one.
    */
   excludeFromSync?: boolean;
+
+  /**
+   * The health-check priority from 0 through 65535, or null for an unmonitored address.
+   */
+  failoverPriority?: number | null;
 
   /**
    * Whether the record is disabled.

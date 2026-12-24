@@ -167,7 +167,8 @@ export class RecordsService extends BaseService {
    * the record type (an APL item must be in canonical form, RFC 3123 §4), 404 when the
    * record does not exist or belongs to another zone, and 409 when the edit would change the
    * type to or from SOA or rename the SOA record (a zone has exactly one SOA). Requires
-   * `zones:write`. The saved record is static and does not expire through scavenging.
+   * `zones:write`. Omitted answer policy fields are preserved. An explicit null clears
+   * that field. The saved record is static and does not expire through scavenging.
    *
    *
    *
@@ -187,7 +188,8 @@ export class RecordsService extends BaseService {
    * the record type (an APL item must be in canonical form, RFC 3123 §4), 404 when the
    * record does not exist or belongs to another zone, and 409 when the edit would change the
    * type to or from SOA or rename the SOA record (a zone has exactly one SOA). Requires
-   * `zones:write`. The saved record is static and does not expire through scavenging.
+   * `zones:write`. Omitted answer policy fields are preserved. An explicit null clears
+   * that field. The saved record is static and does not expire through scavenging.
    *
    *
    *
