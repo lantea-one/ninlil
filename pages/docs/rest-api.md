@@ -208,6 +208,15 @@ For message counts, relay outcomes and lease samples, use
 node ID and `protocol=IPv4` or `protocol=IPv6`. A null `activeLeases` means there
 was no sample for that bucket.
 
+### Search administrative and server activity
+
+Use `GET /api/logs/audit` with `auditlog:read` or `GET /api/logs/server` with
+`serverlog:read`. Both accept inclusive `fromUtc` and `toUtc` timestamps, `minimumSeverity`,
+`skip` and `take`. The default window is 30 days and the maximum is 31. A page defaults
+to 50 entries and holds at most 500. For example, `GET /api/logs/server?minimumSeverity=Warning&take=10`
+returns the newest ten matching entries and the total count. Audit entries use
+`Information`. See [recorded events and limits](guides/security/security.md#review-administrative-and-server-activity).
+
 ### Search the query log
 
 Use an account with `querylog:read`. To find a denial and identify the policy behind it, run

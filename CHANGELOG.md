@@ -18,6 +18,11 @@ Administrators can map direct directory groups to Ninlil roles. Users select LDA
 and complete their usual two-factor check. Local sign-in remains the default.
 ([#246](https://git.lantea.one/lantea-one/ninlil/issues/246))
 
+**[Review administrative and server activity](./README.md#review-administrative-and-server-activity).**
+The console shows successful management requests and selected server events. Each history
+has a separate read permission and keeps 30 days of activity on a best-effort basis.
+([#247](https://git.lantea.one/lantea-one/ninlil/issues/247))
+
 **[Limit an account to selected zones](./README.md#limit-an-account-to-selected-zones).**
 Administrators can restrict a user's zone list, records, DNSSEC keys and live zone events.
 Existing sessions and personal API tokens follow grant changes. Upgrade every serving

@@ -102,6 +102,8 @@ explains the rest.
 | Forwarders | Upstream resolvers | `forwarders:read` |
 | Access Control Rules | Which networks may recurse or skip rate limits | `accesscontrol:read` |
 | Test a Domain | Check a name against domain lists and client schedules | `filterlists:read` |
+| Admin Audit Log | Successful management requests | `auditlog:read` |
+| Server Log | Lifecycle events, warnings and errors | `serverlog:read` |
 | Query Log | Past queries | `querylog:read` |
 | Notifications | Webhook and email channels and their deliveries | `notifications:read` |
 | Presets & Settings | Every settings page | the read permission of at least one settings page |
@@ -199,6 +201,13 @@ lease table.
    Each saves the name and its subdomains for all clients in one click. With
    `filterlists:read` as well, choose **Test** to open **Test a Domain** with the name
    filled in. Supply the client address separately to check pauses and schedules.
+
+### Check a management request
+
+Open **Admin Audit Log**, find the action and check the account ID and HTTP result.
+Open **Server Log** for the same time range to check for a warning or error. For details
+on [coverage and retention](guides/security/security.md#review-administrative-and-server-activity),
+see the security guide.
 
 ### Change a setting
 
