@@ -10,6 +10,7 @@ using Ninlil.Dns.Identity.Authorization;
 using Ninlil.Dns.Server.Cluster.Options;
 using Ninlil.Dns.Server.Core.Events;
 using Ninlil.Dns.Server.Core.Forwarding;
+using Ninlil.Dns.Server.Forwarding;
 using Ninlil.Web.Examples.Forwarders;
 using Ninlil.Web.Extension;
 using Ninlil.Web.Models;
@@ -34,8 +35,9 @@ namespace Ninlil.Web.Controllers;
 /// <param name="definitionParser">
 ///     Validates the syntax of a <c>definitionString</c> before it is saved. The parser never
 ///     queries DNS, so a host name that does not resolve is saved; <c>ForwarderEndpointCache</c>
-///     resolves it in the background.
+///     resolves it in the background unless a proxy handles resolution.
 /// </param>
+/// <param name="forwardingProxy">Checks whether the configured proxy can carry each new definition.</param>
 /// <param name="logger">Records a stored definition that unexpectedly fails to parse.</param>
 /// <param name="eventPublisher">
 ///     Publishes each change for brokers and cluster sync.
@@ -52,6 +54,7 @@ public class ForwardersController(
     IDnsForwarderRepository forwarderRepository,
     IUnitOfWork unitOfWork,
     IUpstreamForwarderDefinitionParser definitionParser,
+    ForwardingProxy forwardingProxy,
     ILogger<ForwardersController> logger,
     IDnsServerEventPublisher eventPublisher,
     IOptionsMonitor<ClusterOptions> clusterOptions,
@@ -375,9 +378,8 @@ public class ForwardersController(
     /// <summary>
     ///     This method checks a definition string with
     ///     <see cref="IUpstreamForwarderDefinitionParser" /> (which hands <c>sdns://</c> stamps to
-    ///     <c>DnsCryptStampParser</c>). The check is syntactic and never queries DNS. A string that
-    ///     <c>ForwarderQueryResolver</c> would skip with a warning at query time is rejected here
-    ///     with a 400 instead.
+    ///     <c>DnsCryptStampParser</c>) and the configured proxy policy. These checks never query
+    ///     DNS. A definition that the resolver would skip with a warning is rejected with a 400.
     /// </summary>
     private bool TryValidateDefinitionString(string definitionString, out string error)
     {
@@ -391,7 +393,7 @@ public class ForwardersController(
 
         try
         {
-            definitionParser.Parse(definitionString);
+            forwardingProxy.EnsureSupported(definitionParser.Parse(definitionString));
             return true;
         }
         catch (FormatException exception)
