@@ -11390,6 +11390,134 @@
         ]
       }
     },
+    "/api/dns-lookup": {
+      "post": {
+        "tags": [
+          "DnsLookup"
+        ],
+        "summary": "Sends one recursive IN question from the Ninlil host. Requires dnslookup:manage.\nNXDOMAIN and other DNS error replies are successful exchanges. Invalid input returns\n400, capacity exhaustion 429, transport or reply failure 502 and timeout 504.",
+        "operationId": "apiDnsLookupPost",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DnsLookupRequest"
+              },
+              "example": {
+                "name": "www.example.test.",
+                "type": "A",
+                "server": "192.0.2.53:5353",
+                "transport": "Udp"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DnsLookupResult"
+                },
+                "example": {
+                  "name": "www.example.test.",
+                  "type": "A",
+                  "transport": "Udp",
+                  "serverAddress": "192.0.2.53",
+                  "port": 5353,
+                  "elapsedMilliseconds": 4.2,
+                  "responseCode": "NOERROR",
+                  "authoritative": true,
+                  "truncated": false,
+                  "recursionAvailable": false,
+                  "authenticData": false,
+                  "answers": [
+                    {
+                      "name": "www.example.test.",
+                      "type": "A",
+                      "recordClass": "IN",
+                      "ttl": 60,
+                      "data": "192.0.2.2"
+                    }
+                  ],
+                  "authority": [ ],
+                  "additional": [ ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Gateway Timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "ApiToken": [ ]
+          }
+        ]
+      }
+    },
     "/api/dns-pipeline-settings": {
       "get": {
         "tags": [
@@ -34246,6 +34374,157 @@
         ],
         "type": "string"
       },
+      "DnsLookupRecord": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Absolute owner name.",
+            "nullable": true
+          },
+          "type": {
+            "type": "string",
+            "description": "Type mnemonic or TYPE followed by the numeric code.",
+            "nullable": true
+          },
+          "recordClass": {
+            "type": "string",
+            "description": "Class mnemonic or CLASS followed by the numeric code.",
+            "nullable": true
+          },
+          "ttl": {
+            "type": "integer",
+            "description": "Time to live in seconds.",
+            "format": "int32"
+          },
+          "data": {
+            "type": "string",
+            "description": "Presentation text or lossless hexadecimal data for an opaque value.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "A record from a DNS reply in master-file presentation format."
+      },
+      "DnsLookupRequest": {
+        "required": [
+          "name",
+          "server",
+          "transport",
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "A DNS name, including service names or the root dot.",
+            "nullable": true
+          },
+          "type": {
+            "$ref": "#/components/schemas/DnsResourceRecordTypeEnum"
+          },
+          "server": {
+            "type": "string",
+            "description": "Host with optional port, full DoH URL or DNSCrypt stamp. Bracket IPv6 addresses with ports.",
+            "nullable": true
+          },
+          "transport": {
+            "$ref": "#/components/schemas/DnsLookupTransport"
+          }
+        },
+        "additionalProperties": false,
+        "description": "One IN question sent directly to the selected server from the Ninlil host."
+      },
+      "DnsLookupResult": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The absolute question name.",
+            "nullable": true
+          },
+          "type": {
+            "$ref": "#/components/schemas/DnsResourceRecordTypeEnum"
+          },
+          "transport": {
+            "$ref": "#/components/schemas/DnsLookupTransport"
+          },
+          "serverAddress": {
+            "type": "string",
+            "description": "IP address used for the exchange.",
+            "nullable": true
+          },
+          "port": {
+            "type": "integer",
+            "description": "Port used for the exchange.",
+            "format": "int32"
+          },
+          "elapsedMilliseconds": {
+            "type": "number",
+            "description": "Elapsed time including host resolution and connection setup.",
+            "format": "double"
+          },
+          "responseCode": {
+            "type": "string",
+            "description": "DNS response mnemonic or RCODE followed by its number.",
+            "nullable": true
+          },
+          "authoritative": {
+            "type": "boolean",
+            "description": "Whether the responder sets AA."
+          },
+          "truncated": {
+            "type": "boolean",
+            "description": "Whether the final response sets TC."
+          },
+          "recursionAvailable": {
+            "type": "boolean",
+            "description": "Whether the responder offers recursion."
+          },
+          "authenticData": {
+            "type": "boolean",
+            "description": "The responder's AD flag. Ninlil does not validate this diagnostic answer."
+          },
+          "answers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DnsLookupRecord"
+            },
+            "description": "Records in the answer section in wire order.",
+            "nullable": true
+          },
+          "authority": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DnsLookupRecord"
+            },
+            "description": "Authority records, including negative answer SOAs.",
+            "nullable": true
+          },
+          "additional": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DnsLookupRecord"
+            },
+            "description": "Additional records, excluding protocol metadata such as EDNS.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "The upstream's reply, including negative DNS answers and the three resource record sections."
+      },
+      "DnsLookupTransport": {
+        "enum": [
+          "Udp",
+          "Tcp",
+          "Tls",
+          "Https",
+          "Quic",
+          "DnsCrypt"
+        ],
+        "type": "string",
+        "description": "Transport selected for one diagnostic lookup, including a TCP-only option."
+      },
       "DnsOverHttpsSettingsDetail": {
         "type": "object",
         "properties": {
@@ -39746,6 +40025,9 @@
     },
     {
       "name": "DnsCookieSettings"
+    },
+    {
+      "name": "DnsLookup"
     },
     {
       "name": "DnsPipelineSettings"

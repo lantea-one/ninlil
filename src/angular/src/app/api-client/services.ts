@@ -38,6 +38,7 @@ export { DnsAccessControlRulesService } from './services/dns-access-control-rule
 export { DnsCacheService } from './services/dns-cache.service';
 export { DnsClientStaticAddressMappingsService } from './services/dns-client-static-address-mappings.service';
 export { DnsCookieSettingsService } from './services/dns-cookie-settings.service';
+export { DnsLookupService } from './services/dns-lookup.service';
 export { DnsPipelineSettingsService } from './services/dns-pipeline-settings.service';
 export { DnsRewritesService } from './services/dns-rewrites.service';
 export { DnssecKeyRolloverSettingsService } from './services/dnssec-key-rollover-settings.service';
