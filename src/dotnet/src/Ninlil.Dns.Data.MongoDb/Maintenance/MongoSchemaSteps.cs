@@ -115,6 +115,12 @@ public static class MongoSchemaSteps
     public const string ZoneAnameTarget = nameof(ZoneAnameTarget);
 
     /// <summary>
+    ///     Marks records carrying client group and failover settings. A build that ignores the
+    ///     client group can expose addresses to other clients. Existing documents need no backfill.
+    /// </summary>
+    public const string RecordAnswerPolicy = nameof(RecordAnswerPolicy);
+
+    /// <summary>
     ///     This property contains every step this build knows, in the order they run.
     /// </summary>
     public static IReadOnlyList<string> Known { get; } =
@@ -134,5 +140,6 @@ public static class MongoSchemaSteps
         DhcpScopeHostNameConflictPolicy,
         ForwarderScope,
         ZoneAnameTarget,
+        RecordAnswerPolicy,
     ];
 }

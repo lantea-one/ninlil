@@ -86,9 +86,14 @@ public static class MongoClassMapRegistrar
             });
             RegisterEntity<DnsNameOwnerEntity>();
             RegisterEntity<RecordEntity>(map =>
+            {
+                map.GetMemberMap(record => record.ClientGroupId).SetIgnoreIfNull(true);
+                map.GetMemberMap(record => record.FailoverPriority).SetIgnoreIfNull(true);
                 map.GetMemberMap(record => record.DynamicRefreshedUtc)
-                    .SetSerializer(new NullableSerializer<DateTimeOffset>(new UtcTicksSerializer()))
-            );
+                    .SetSerializer(
+                        new NullableSerializer<DateTimeOffset>(new UtcTicksSerializer())
+                    );
+            });
             RegisterEntity<DhcpScopeEntity>();
             RegisterEntity<DhcpReservationEntity>();
             RegisterEntity<LeaseEntity>();
