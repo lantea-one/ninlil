@@ -13,6 +13,11 @@ outside Forgejo.
 
 ### Added
 
+**[Use an apex alias (ANAME)](./README.md#use-an-apex-alias-aname).** Unsigned primary zones can
+serve another name's IPv4 and IPv6 addresses at the zone apex. Configure the target in the zone
+editor or API. Explicit apex addresses take precedence for their family.
+([#243](https://git.lantea.one/lantea-one/ninlil/issues/243))
+
 **[Populate Linux nftables sets from DNS answers](./README.md#populate-linux-nftables-sets-from-dns-answers).**
 Routers can add resolved IPv4 and IPv6 addresses for selected names to existing sets on
 64-bit Linux. Enable the feature per node and configure the target sets in JSON.
