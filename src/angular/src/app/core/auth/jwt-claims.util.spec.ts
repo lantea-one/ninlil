@@ -65,4 +65,9 @@ describe('decodeAuthClaims', () => {
   it('returns null for a token whose payload segment is not valid base64url JSON', () => {
     expect(decodeAuthClaims('header.not-valid-base64!!!.signature')).toBeNull();
   });
+  it('reads the zone restriction hint without requiring the permitted zone IDs', () => {
+    const payload = { sub: 'user-id', 'https://ninlil.one/claims/zones-restricted': 'true' };
+    expect(decodeAuthClaims(buildFakeToken(payload))?.zonesRestricted).toBe(true);
+    expect(decodeAuthClaims(buildFakeToken({ sub: 'user-id' }))?.zonesRestricted).toBe(false);
+  });
 });

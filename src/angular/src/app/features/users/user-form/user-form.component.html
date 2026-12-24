@@ -64,6 +64,111 @@
         </c-form-check>
       </form>
 
+      <fieldset class="zone-access">
+        <legend>DNS zone access</legend>
+        @if (canEditZoneAccess()) {
+          <c-form-check>
+            <input
+              cFormCheckInput
+              type="checkbox"
+              id="user-limit-zones"
+              aria-describedby="user-zone-access-hint"
+              [checked]="limitZoneAccess()"
+              [disabled]="submitting()"
+              (change)="changeZoneLimit($event)"
+            />
+            <label cFormCheckLabel for="user-limit-zones"
+              >Limit this account to selected zones</label
+            >
+          </c-form-check>
+          <p class="hint" id="user-zone-access-hint">
+            Zone access also requires the corresponding permission. With the limit enabled and no
+            zones selected, the account cannot access any zone.
+          </p>
+
+          @if (limitZoneAccess()) {
+            <p class="hint" aria-live="polite">{{ selectedZoneIds().length }} zones selected</p>
+            @if (zoneLimitReached()) {
+              <p class="hint">An account can have up to 500 selected zones.</p>
+            }
+            @if (zonesLoading()) {
+              <p role="status" class="hint">Loading zones…</p>
+            } @else if (zonesError()) {
+              <p class="field-error" data-testid="user-zones-error" role="alert">
+                {{ zonesError() }}
+              </p>
+              <button
+                type="button"
+                cButton
+                color="secondary"
+                variant="outline"
+                (click)="loadZonePage()"
+              >
+                Retry loading zones
+              </button>
+            } @else {
+              <div class="zone-checkboxes">
+                @for (zone of zonePage(); track zone.id) {
+                  @if (zone.id; as id) {
+                    <c-form-check>
+                      <input
+                        cFormCheckInput
+                        type="checkbox"
+                        [id]="'user-zone-' + id"
+                        [checked]="selectedZoneIds().includes(id)"
+                        [disabled]="
+                          submitting() || (zoneLimitReached() && !selectedZoneIds().includes(id))
+                        "
+                        (change)="onZoneChecked(id, $event)"
+                      />
+                      <label cFormCheckLabel [for]="'user-zone-' + id">{{ zone.name }}</label>
+                    </c-form-check>
+                  }
+                } @empty {
+                  <p class="hint">No zones on this page.</p>
+                }
+              </div>
+              @if (zoneCount() > 0) {
+                <app-coreui-pagination
+                  [pageIndex]="zonePageIndex()"
+                  [pageSize]="zonePageSize()"
+                  [totalCount]="zoneCount()"
+                  (pageChange)="loadZonePage($event)"
+                />
+              }
+            }
+            @if (selectedZoneIds().length) {
+              <details class="zone-access-review">
+                <summary>Review selected zones</summary>
+                <ul>
+                  @for (id of selectedZoneIds(); track id) {
+                    <li>
+                      <span>{{ selectedZoneLabel(id) }}</span>
+                      <button
+                        type="button"
+                        cButton
+                        size="sm"
+                        color="secondary"
+                        variant="ghost"
+                        [attr.aria-label]="'Remove zone ' + selectedZoneLabel(id)"
+                        [disabled]="submitting()"
+                        (click)="setZoneSelected(id, false)"
+                      >
+                        Remove
+                      </button>
+                    </li>
+                  }
+                </ul>
+              </details>
+            }
+          }
+        } @else if (editingSelf()) {
+          <p class="hint">Another administrator can change the zone access for your account.</p>
+        } @else {
+          <p class="hint">Changing zone access requires permission to read zones and edit users.</p>
+        }
+      </fieldset>
+
       @if (isEditMode) {
         <h3>Roles</h3>
         <p class="hint">
@@ -108,7 +213,12 @@
 
     <c-card-footer class="d-flex justify-content-end gap-2">
       <a cButton color="secondary" variant="ghost" routerLink="/users">Cancel</a>
-      <button cButton color="primary" [disabled]="form.invalid || submitting()" (click)="save()">
+      <button
+        cButton
+        color="primary"
+        [disabled]="form.invalid || submitting() || zoneChangeBlocked()"
+        (click)="save()"
+      >
         @if (submitting()) {
           <c-spinner size="sm" />
         } @else {

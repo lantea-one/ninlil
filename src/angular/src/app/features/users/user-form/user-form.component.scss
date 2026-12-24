@@ -51,3 +51,29 @@ h3 {
   margin: var(--ninlil-space-2) 0 0;
   font-size: var(--ninlil-font-size-md);
 }
+
+.zone-access {
+  margin-bottom: var(--ninlil-space-3);
+  min-width: 0;
+}
+
+.zone-access legend {
+  font-size: var(--ninlil-font-size-md);
+}
+
+.zone-checkboxes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--ninlil-space-1) var(--ninlil-space-3);
+  overflow-wrap: anywhere;
+}
+
+.zone-access-review {
+  margin-top: var(--ninlil-space-2);
+
+  ul {
+    margin-top: var(--ninlil-space-1);
+    padding-left: var(--ninlil-space-4);
+    overflow-wrap: anywhere;
+  }
+}

@@ -24,7 +24,7 @@
     >
       {{ exporting() ? 'Exporting…' : 'Export' }}
     </button>
-    <ng-container *appIfPermission="'zones:write'">
+    @if (canWriteZone()) {
       @if (zoneAllowsImport()) {
         <button
           cButton
@@ -53,11 +53,11 @@
         <svg cIcon name="cilPlus" size="sm"></svg>
         Add record
       </a>
-    </ng-container>
+    }
   </div>
 </div>
 
-@if (importing()) {
+@if (importing() && canWriteZone()) {
   <app-zone-file-import-dialog
     [zoneId]="zoneId"
     [zoneName]="zoneName()"
@@ -76,17 +76,18 @@
   <app-empty-state
     icon="cilList"
     heading="No records yet"
-    description="This zone has no records yet -- the first one you add must be its own SOA record."
+    [description]="
+      canWriteZone()
+        ? 'This zone has no records yet. Add its SOA record first.'
+        : 'This zone has no records yet.'
+    "
   >
-    <a
-      *appIfPermission="'zones:write'"
-      cButton
-      color="primary"
-      [routerLink]="['/zones', zoneId, 'records', 'new']"
-    >
-      <svg cIcon name="cilPlus" size="sm"></svg>
-      Add record
-    </a>
+    @if (canWriteZone()) {
+      <a cButton color="primary" [routerLink]="['/zones', zoneId, 'records', 'new']">
+        <svg cIcon name="cilPlus" size="sm"></svg>
+        Add record
+      </a>
+    }
   </app-empty-state>
 } @else {
   <div class="table-card">
@@ -143,7 +144,7 @@
             variant="ghost"
             [color]="record.isDisabled ? 'secondary' : 'success'"
             [cTooltip]="record.isDisabled ? 'Enable this record' : 'Disable this record'"
-            [disabled]="!('zones:write' | hasPermission)"
+            [disabled]="!canWriteZone()"
             (click)="toggleDisabled(record)"
           >
             {{ record.isDisabled ? 'Disabled' : 'Enabled' }}
@@ -154,35 +155,35 @@
       <ng-container cdkColumnDef="actions">
         <th cdk-header-cell *cdkHeaderCellDef></th>
         <td cdk-cell *cdkCellDef="let record" class="actions-cell">
-          <a
-            *appIfPermission="'zones:write'"
-            cButton
-            size="sm"
-            variant="ghost"
-            color="secondary"
-            [routerLink]="['/zones', zoneId, 'records', record.id, 'edit']"
-            cTooltip="Edit record"
-            aria-label="Edit record"
-          >
-            <svg cIcon name="cilPencil" size="sm"></svg>
-          </a>
-          <button
-            *appIfPermission="'zones:write'"
-            cButton
-            size="sm"
-            variant="ghost"
-            color="danger"
-            [disabled]="record.type === soaType"
-            [cTooltip]="
-              record.type === soaType
-                ? 'Delete the zone itself to remove its SOA record'
-                : 'Delete record'
-            "
-            aria-label="Delete record"
-            (click)="deleteRecord(record)"
-          >
-            <svg cIcon name="cilTrash" size="sm"></svg>
-          </button>
+          @if (canWriteZone()) {
+            <a
+              cButton
+              size="sm"
+              variant="ghost"
+              color="secondary"
+              [routerLink]="['/zones', zoneId, 'records', record.id, 'edit']"
+              cTooltip="Edit record"
+              aria-label="Edit record"
+            >
+              <svg cIcon name="cilPencil" size="sm"></svg>
+            </a>
+            <button
+              cButton
+              size="sm"
+              variant="ghost"
+              color="danger"
+              [disabled]="record.type === soaType"
+              [cTooltip]="
+                record.type === soaType
+                  ? 'Delete the zone itself to remove its SOA record'
+                  : 'Delete record'
+              "
+              aria-label="Delete record"
+              (click)="deleteRecord(record)"
+            >
+              <svg cIcon name="cilTrash" size="sm"></svg>
+            </button>
+          }
         </td>
       </ng-container>
 

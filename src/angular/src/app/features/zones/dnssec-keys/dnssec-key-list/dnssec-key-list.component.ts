@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { CdkTableModule } from '@angular/cdk/table';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
@@ -11,7 +11,12 @@ import {
 } from '@coreui/angular';
 import { IconDirective } from '@coreui/icons-angular';
 import { firstValueFrom } from 'rxjs';
-import { DnssecKeyDetail, DnssecKeysService, ZonesService } from '../../../../api-client';
+import {
+  DnssecKeyDetail,
+  DnssecKeysService,
+  ZonesService,
+  ZoneTypeEnum,
+} from '../../../../api-client';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
@@ -28,8 +33,8 @@ import {
   canStartRollover,
   lifecycleStateBadgeColor,
 } from '../dnssec-key.model';
-import { IfPermissionDirective } from '../../../../shared/if-permission/if-permission.directive';
-import { HasPermissionPipe } from '../../../../shared/if-permission/has-permission.pipe';
+import { AuthService } from '../../../../core/auth/auth.service';
+import { zoneTypeAllowsWrites } from '../../zone.model';
 import { DnssecKeyRecordsDialogComponent } from '../dnssec-key-records-dialog/dnssec-key-records-dialog.component';
 import { DnssecKeyRolloverDialogComponent } from '../dnssec-key-rollover-dialog/dnssec-key-rollover-dialog.component';
 import { DEFAULT_PAGE_SIZE } from '../../../../shared/pagination/default-page-size';
@@ -54,8 +59,6 @@ import { DEFAULT_PAGE_SIZE } from '../../../../shared/pagination/default-page-si
 @Component({
   selector: 'app-dnssec-key-list',
   imports: [
-    IfPermissionDirective,
-    HasPermissionPipe,
     RouterLink,
     CdkTableModule,
     BadgeComponent,
@@ -79,6 +82,15 @@ export class DnssecKeyListComponent {
   private readonly dnssecKeysApi = inject(DnssecKeysService);
   private readonly zonesApi = inject(ZonesService);
   private readonly notification = inject(NotificationService);
+  private readonly auth = inject(AuthService);
+  private readonly zoneType = signal<ZoneTypeEnum | null>(null);
+
+  /** Whether DNSSEC controls that write to this zone are available to the operator. */
+  readonly canWriteZone = computed(
+    () =>
+      this.auth.hasPermission('zones:write') &&
+      zoneTypeAllowsWrites(this.zoneType(), this.auth.zonesRestricted()),
+  );
 
   /** Whether {@link ConfirmDialogComponent} is currently shown for this list's pending key delete. */
   readonly confirmDialogVisible = signal(false);
@@ -148,7 +160,7 @@ export class DnssecKeyListComponent {
 
   /** This method flips a key's `isRetired` flag with a one-field RFC 7396 merge patch. */
   async toggleRetired(key: DnssecKeyDetail): Promise<void> {
-    if (!key.id) return;
+    if (!key.id || !this.canWriteZone()) return;
 
     try {
       await firstValueFrom(
@@ -170,7 +182,7 @@ export class DnssecKeyListComponent {
    * {@link canStartRollover}). The dialog confirms, offers a new algorithm and starts the rollover.
    */
   rollKey(key: DnssecKeyDetail): void {
-    if (!key.id) return;
+    if (!key.id || !this.canWriteZone()) return;
 
     this.rolloverKey.set(key);
     this.rolloverDialogVisible.set(true);
@@ -196,7 +208,7 @@ export class DnssecKeyListComponent {
    * rollover continue. {@link awaitingParentDsConfirmation} says when the action is offered.
    */
   async confirmParentDsUpdated(key: DnssecKeyDetail): Promise<void> {
-    if (!key.id) return;
+    if (!key.id || !this.canWriteZone()) return;
 
     const confirmed = await this.confirm({
       title: 'Confirm the parent DS record has been updated?',
@@ -227,7 +239,7 @@ export class DnssecKeyListComponent {
 
   /** This method asks for confirmation, then permanently deletes a DNSSEC key. */
   async deleteKey(key: DnssecKeyDetail): Promise<void> {
-    if (!key.id) return;
+    if (!key.id || !this.canWriteZone()) return;
 
     const confirmed = await this.confirm({
       title: `Delete this ${key.role} key?`,
@@ -272,6 +284,7 @@ export class DnssecKeyListComponent {
     try {
       const zone = await firstValueFrom(this.zonesApi.apiZonesIdGet({ id: this.zoneId }));
       this.zoneName.set(zone.name ?? null);
+      this.zoneType.set(zone.type ?? null);
       this.servedUnsigned.set(zone.dnssecServedUnsigned === true);
     } catch {
       // The zone only feeds the heading and the warning; the key list load reports a missing zone.

@@ -14,6 +14,9 @@ export interface AuthClaims {
   /** The signed-in user's sign-in name (the JWT's `unique_name` claim). */
   userName: string | null;
 
+  /** Whether the account is limited to particular zones. This claim only drives UI. */
+  zonesRestricted: boolean;
+
   /** Every role this user holds. */
   roles: string[];
 
