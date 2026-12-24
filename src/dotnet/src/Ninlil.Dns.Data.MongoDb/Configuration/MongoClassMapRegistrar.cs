@@ -78,6 +78,7 @@ public static class MongoClassMapRegistrar
             // A zone document without aging fields has the same defaults as a migrated SQL row.
             RegisterEntity<ZoneEntity>(map =>
             {
+                map.GetMemberMap(zone => zone.AnameTarget).SetIgnoreIfNull(true);
                 map.GetMemberMap(zone => zone.AgingNoRefreshInterval)
                     .SetDefaultValue(TimeSpan.FromDays(7));
                 map.GetMemberMap(zone => zone.AgingRefreshInterval)

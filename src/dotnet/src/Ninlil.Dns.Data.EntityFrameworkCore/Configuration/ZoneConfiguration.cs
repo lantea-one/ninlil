@@ -39,6 +39,7 @@ public class ZoneConfiguration : IEntityTypeConfiguration<ZoneEntity>
         // the same zone twice.
         builder.Property(zone => zone.Name).HasMaxLength(255).IsRequired();
         builder.HasIndex(zone => zone.Name).IsUnique();
+        builder.Property(zone => zone.AnameTarget).HasMaxLength(255);
 
         builder.Property(zone => zone.Type).HasConversion<string>().HasMaxLength(32);
         builder.Property(zone => zone.DnssecAlgorithm).HasConversion<string>().HasMaxLength(32);
