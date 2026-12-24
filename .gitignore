@@ -874,3 +874,6 @@ BenchmarkDotNet.Artifacts/
 
 # The built wiki (pages/mkdocs.yml writes it here)
 pages/site/
+
+# The generated Angular client includes request functions for the two history routes.
+!src/angular/src/app/api-client/fn/logs/
