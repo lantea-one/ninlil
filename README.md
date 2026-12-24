@@ -2987,7 +2987,7 @@ in this order:
 1. A name inside a zone that Ninlil hosts is answered from the zone.
 2. A matching [hosts-file entry](#hosts-files) can supply a local address or reverse answer.
 3. Otherwise Ninlil tries forwarding, if it is on.
-4. If no forwarder answered, Ninlil tries recursion, if it is on.
+4. If forwarding fails, Ninlil can try recursion when enabled. A selected proxied set blocks this fallback.
 
 A client gets recursive service when its query has the RD (recursion desired) bit set, which every
 stub resolver sets, and the client is **permitted recursion**. A client is permitted when
@@ -3205,7 +3205,7 @@ an upstream ([RFC 9619 §4](https://www.rfc-editor.org/rfc/rfc9619.html#section-
 
    | `definitionString` | Meaning |
    |---|---|
-   | `9.9.9.9` or `9.9.9.9:53` | Plain DNS over UDP, with TCP when an answer is truncated. `udp://` and `tcp://` in front mean the same. |
+   | `9.9.9.9` or `9.9.9.9:53` | Plain DNS over UDP, with TCP when an answer is truncated. Without a forwarding proxy, `udp://` and `tcp://` both use this behavior. |
    | `[2620:fe::fe]:53` | Plain DNS over IPv6. A port after an IPv6 address needs brackets. Without brackets the whole text is an address: `2620:fe::fe:53` is an IPv6 address on the default port, not address `2620:fe::fe` with port 53. |
    | `tls://dns.quad9.net` | DNS-over-TLS, port 853 unless you add `:<port>`. The host name is also the name Ninlil expects in the server's certificate. |
    | `https://dns.quad9.net/dns-query` | DNS-over-HTTPS. |
@@ -3219,6 +3219,37 @@ an upstream ([RFC 9619 §4](https://www.rfc-editor.org/rfc/rfc9619.html#section-
    definition it cannot parse answers `400` with the reason, for example `a malformed bracketed IPv6
    address` for `[2620:fe::fe`, or `is not a valid IPv6 address; an IPv6 address with a port must be
    written as [address]:port` for `2620:fe::fe::53`.
+
+**Use a proxy for forwarding.**
+
+Set `NINLIL_DNS_SERVER_FORWARDING_PROXY_URL` or `DnsServer:Forwarding:ProxyUrl` in
+`appsettings.json` and restart Ninlil. Leave the value empty to use the default
+forwarding behavior. For example, with a SOCKS5 proxy on the same host, set
+`NINLIL_DNS_SERVER_FORWARDING_PROXY_URL=socks5://127.0.0.1:1080` and add a
+`tls://dns.example.net` forwarder, replacing the example name with your resolver.
+
+| Proxy example | Supported forwarders |
+|---|---|
+| `http://proxy.example.net:3128` | `https://` |
+| `socks5://[2001:db8::1]:1080` | `https://`, `tls://` and `tcp://` |
+
+Specify a host and port. The proxy must allow connections without authentication.
+Credentials, paths, queries and fragments in the proxy address prevent startup.
+Use a proxy IP address if the host cannot resolve the proxy name independently.
+The proxy resolves forwarder names. Ninlil still checks the upstream certificate
+for TLS and HTTPS. Plain TCP leaves the DNS question visible to the proxy.
+
+Check global, scoped and zone forwarders before enabling the proxy. Bare addresses,
+`udp://`, `quic://` and DNSCrypt stamps are incompatible. With SOCKS5, `tcp://` goes
+straight to TCP. Ninlil rejects incompatible definitions on write and skips existing
+incompatible entries. The same proxy carries health checks and DNSSEC lookups for
+forwarded answers.
+
+When a nonempty forwarder set is selected, Ninlil never retries directly. If every
+attempt fails, Ninlil serves a stale answer when allowed or returns `SERVFAIL`.
+A set with no compatible entries returns `SERVFAIL`. When forwarding is off or no
+forwarders apply, ordinary recursion rules still apply. The **DNS Lookup** tool
+continues to contact the operator's chosen server directly.
 
 **Forward for a client or group.**
 
@@ -3392,8 +3423,8 @@ nothing to Valkey. Recursive answers stay in memory only.
   without RD is answered from local data only.
 - **Failover.** Each upstream has its own timeout (3 seconds by default). A timeout or a
   response code other than `NOERROR` or `NXDOMAIN` counts as a failure. If every candidate
-  fails, Ninlil serves an expired answer when serve-stale allows it, then falls back to
-  recursion if no stale answer is available.
+  fails, Ninlil serves an expired answer when serve-stale allows it. Otherwise a proxied set
+  returns `SERVFAIL` and an unproxied set allows recursive fallback.
 - **Strategy.** Choose a strategy in forwarding settings or set
   `NINLIL_DNS_SERVER_FORWARDING_FAILOVER_STRATEGY`. It applies within the selected set.
 
@@ -3410,7 +3441,7 @@ nothing to Valkey. Recursive answers stay in memory only.
       forwarded client subnet. Enable this only if that disclosure and extra traffic are
       acceptable.
 
-- **Host names resolve in the background.** A forwarder given as a host name, such as
+- **Host names without a proxy.** A forwarder given as a host name, such as
   `tls://dns.quad9.net`, is looked up by the operating system's resolver when Ninlil starts and
   again about every 5 minutes. A query never waits for the lookup. While a name has no known address,
   that forwarder is skipped and the next one is tried. A failed lookup keeps the last good address.
@@ -3444,7 +3475,7 @@ nothing to Valkey. Recursive answers stay in memory only.
   once per zone per hour.
 - **A bogus forwarded answer counts as a failure.** The forwarder is treated as failed and the
   next one is tried. A client that set CD gets the data without AD, and Ninlil does not cache it.
-  When no forwarder gives a valid answer, Ninlil falls back to recursion (if allowed), which
+  Without a proxy, if no forwarder gives a valid answer, Ninlil can fall back to recursion, which
   asks the public DNS. A private name behind an unsigned conditional forwarder zone therefore gets
   the public DNS's answer, `NXDOMAIN`, when validation is on and the name is not on the Insecure
   domains list. The log shows `returned a Bogus (DNSSEC-invalid) answer`.
