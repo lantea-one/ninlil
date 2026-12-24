@@ -201,6 +201,9 @@ public sealed class StorageReadRoutingTests
         await Assert.ThrowsAsync<StorageReadOnlyException>(() =>
             context.Zones.ExecuteDeleteAsync()
         );
+        await Assert.ThrowsAsync<StorageReadOnlyException>(() =>
+            new LogRepository(context).DeleteOlderThanAsync(DateTimeOffset.UtcNow, "test", 1)
+        );
         Assert.Empty(await context.Zones.ToListAsync());
     }
 
@@ -410,6 +413,11 @@ public sealed class StorageReadRoutingTests
         );
         await Assert.ThrowsAsync<StorageReadOnlyException>(() =>
             context.Zones.InsertOneAsync(new ZoneEntity { Id = Guid.NewGuid() })
+        );
+        await Assert.ThrowsAsync<StorageReadOnlyException>(() =>
+            scope
+                .ServiceProvider.GetRequiredService<ILogRepository>()
+                .DeleteOlderThanAsync(DateTimeOffset.UtcNow, "test", 1)
         );
         Assert.Throws<StorageReadOnlyException>(() => context.EnsureWritable("a test write"));
     }

@@ -25,7 +25,17 @@ public class LogConfiguration : IEntityTypeConfiguration<LogEntity>
         builder.Property(log => log.Category).HasMaxLength(512);
         builder.Property(log => log.Message).IsRequired();
 
-        // The log viewer filters by time first, then severity.
+        // Keep a stable page order when entries from one category share a timestamp.
+        builder
+            .HasIndex(log => new
+            {
+                log.Category,
+                log.TimestampUtc,
+                log.Id,
+            })
+            .IsDescending(false, true, true);
+
+        // Unscoped searches can still start at the requested instant.
         builder.HasIndex(log => new { log.TimestampUtc, log.Severity });
     }
 }

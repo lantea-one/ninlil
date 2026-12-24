@@ -1523,6 +1523,9 @@ partial class NinlilDnsContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("TimestampUtc", "Severity");
 
+                b.HasIndex("Category", "TimestampUtc", "Id")
+                    .IsDescending(false, true, true);
+
                 b.ToTable("NinlilDnsLogs", (string)null);
             });
 

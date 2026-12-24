@@ -103,6 +103,8 @@ public static class MongoStartupGuard
                         await DnsClientAcknowledgementBackfill.RunAsync(context, stoppingToken),
                     MongoSchemaSteps.NotificationChannelsReplaceWebhookSubscriptions =>
                         await UpgradeNotificationsAsync(context, stoppingToken),
+                    MongoSchemaSteps.LogTimestampUtcTicks =>
+                        await MongoLogTimestampBackfill.RunAsync(context, stoppingToken),
                     _ => 0,
                 };
 

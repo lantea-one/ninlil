@@ -73,7 +73,9 @@ public static class MongoClassMapRegistrar
                 map.GetMemberMap(session => session.IsPersistent).SetDefaultValue(true)
             );
             RegisterEntity<ApiTokenEntity>();
-            RegisterEntity<LogEntity>();
+            RegisterEntity<LogEntity>(map =>
+                map.GetMemberMap(log => log.TimestampUtc).SetSerializer(new UtcTicksSerializer())
+            );
             RegisterEntity<MetricEntity>();
             RegisterEntity<DnsQueryTopItemEntity>(map =>
                 map.GetMemberMap(item => item.BucketStartUtc)

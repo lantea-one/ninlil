@@ -395,6 +395,16 @@ public class NinlilDnsContext(DbContextOptions<NinlilDnsContext> options) : DbCo
                     value => new DateTimeOffset(value, TimeSpan.Zero)
                 );
 
+        // SQLite cannot translate DateTimeOffset comparisons or ordering without a scalar mapping.
+        if (Database.IsSqlite())
+            modelBuilder
+                .Entity<LogEntity>()
+                .Property(log => log.TimestampUtc)
+                .HasConversion(
+                    value => value.UtcTicks,
+                    value => new DateTimeOffset(value, TimeSpan.Zero)
+                );
+
         string rollupCollation =
             Database.IsMySql() ? "utf8mb4_bin"
             : Database.IsSqlServer() ? "Latin1_General_100_BIN2"
