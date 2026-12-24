@@ -62,6 +62,12 @@ export const NAV_ITEMS: readonly NavItem[] = [
     permission: 'filterlists:read',
   },
   {
+    label: 'DNS Lookup',
+    path: 'dns-lookup',
+    icon: 'cilCompass',
+    permission: 'dnslookup:manage',
+  },
+  {
     label: 'Clients',
     path: 'clients',
     icon: 'cilContact',

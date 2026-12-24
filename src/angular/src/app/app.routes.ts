@@ -714,6 +714,14 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'dns-lookup',
+        canActivate: [permissionGuard('dnslookup:manage')],
+        loadComponent: () =>
+          import('./features/dns-lookup/form/dns-lookup-form.component').then(
+            (m) => m.DnsLookupFormComponent,
+          ),
+      },
+      {
         // The query log (`/api/query-log`). The server writes it, so there is no create or edit
         // route. The page hides "Clear log" without `querylog:write`.
         path: 'query-log',

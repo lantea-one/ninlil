@@ -27,6 +27,14 @@ describe('NAV_ITEMS', () => {
     expect(item?.permission).toBe('filterlists:read');
   });
 
+  it('places the privileged DNS lookup beside the domain checker', () => {
+    const domain = NAV_ITEMS.findIndex(({ path }) => path === 'filter-check');
+    expect(NAV_ITEMS[domain + 1]).toMatchObject({
+      path: 'dns-lookup',
+      permission: 'dnslookup:manage',
+    });
+  });
+
   it('throws for a path that is not a nav item', () => {
     expect(() => navItemIcon('no-such-page')).toThrow(
       new Error('No nav item has the path "no-such-page".'),

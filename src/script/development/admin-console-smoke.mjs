@@ -935,6 +935,7 @@ function buildAdminPages(ids, api, options) {
     add(`${area}-list`, listRoute);
     if (area !== 'query-log') add(`${area}-new`, `${listRoute}/new`);
   }
+  add('dns-lookup', '/dns-lookup');
   add('audit-log', '/logs/audit');
   add('server-log', '/logs/server');
   add('cluster', '/cluster');

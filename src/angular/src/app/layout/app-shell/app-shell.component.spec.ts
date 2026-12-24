@@ -123,6 +123,19 @@ describe('AppShellComponent', () => {
     expect(labels).not.toContain('Query Log');
   });
 
+  it.each([
+    ['dnslookup:manage', 'DNS Lookup', 'Test a Domain'],
+    ['filterlists:read', 'Test a Domain', 'DNS Lookup'],
+  ])('shows only the DNS tool granted by %s', (permission, visible, hidden) => {
+    authServiceFake.hasPermission.mockImplementation((value: string) => value === permission);
+    const fixture = TestBed.createComponent(AppShellComponent);
+    fixture.detectChanges();
+
+    const labels = fixture.componentInstance.visibleNavItems().map((item) => item.label);
+    expect(labels).toContain(visible);
+    expect(labels).not.toContain(hidden);
+  });
+
   it('shows every nav item once every permission is granted', () => {
     authServiceFake.hasPermission.mockReturnValue(true);
 
@@ -130,7 +143,7 @@ describe('AppShellComponent', () => {
     fixture.detectChanges();
 
     const labels = fixture.componentInstance.visibleNavItems().map((item) => item.label);
-    expect(labels.length).toBe(27);
+    expect(labels.length).toBe(28);
     expect(labels).toContain('Test a Domain');
   });
 
