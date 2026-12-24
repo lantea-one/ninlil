@@ -27942,7 +27942,8 @@
                     ],
                     "certificateReloadPollInterval": "00:05:00",
                     "allowedProtocols": [ ]
-                  }
+                  },
+                  "enableHttp3": false
                 }
               }
             }
@@ -27961,7 +27962,7 @@
         "tags": [
           "WebListenSettings"
         ],
-        "summary": "This action merges a partial update into `DnsServer:Web` as an RFC 7396 merge\npatch, written to the configuration file. The change is written to\nthe file and applied only after a full restart. Returns 400 for a field of the wrong JSON\ntype, a port outside 1-65535, an invalid listen address, a certificate poll interval\nthat is not positive or exceeds the timer limit, or an unknown TLS protocol name.\nRequires `weblistensettings:write`.",
+        "summary": "This action merges a partial update into `DnsServer:Web` as an RFC 7396 merge\npatch, written to the configuration file. The change is written to\nthe file and applied only after a full restart. Returns 400 for a field of the wrong JSON\ntype (including a non-boolean `enableHttp3`), a port outside 1-65535,\nan invalid listen address, a certificate poll interval\nthat is not positive or exceeds the timer limit, or an unknown TLS protocol name.\nRequires `weblistensettings:write`.",
         "operationId": "apiWebListenSettingsPatch",
         "requestBody": {
           "content": {
@@ -27969,7 +27970,8 @@
               "schema": { },
               "example": {
                 "httpPort": 8080,
-                "httpsPort": 8443
+                "httpsPort": 8443,
+                "enableHttp3": true
               }
             }
           }
@@ -39192,10 +39194,14 @@
           },
           "certificate": {
             "$ref": "#/components/schemas/TlsCertificateSettingsDetail"
+          },
+          "enableHttp3": {
+            "type": "boolean",
+            "description": "Whether startup configuration requests HTTP/3 on HTTPS. Defaults to false.\nNegotiation requires QUIC and TLS 1.3 support."
           }
         },
         "additionalProperties": false,
-        "description": "This record is the web listener settings (configuration section `DnsServer:Web`) that\n`GET /api/web-listen-settings` returns: the ports and certificate shared by the REST\nAPI, the SignalR hub and DNS-over-HTTPS. A `PATCH` accepts the same fields, with the\ncertificate password in place of `pfxPasswordConfigured`. Every change needs a process\nrestart, because the HTTP and HTTPS sockets are bound once, at startup."
+        "description": "This record is the web listener settings (configuration section `DnsServer:Web`) that\n`GET /api/web-listen-settings` returns. The REST API, SignalR hub and DNS-over-HTTPS\nshare the same ports, certificate and HTTP/3 setting. A `PATCH` accepts the same fields, with the\ncertificate password in place of `pfxPasswordConfigured`. Every change needs a process\nrestart, because the HTTP and HTTPS sockets are bound once, at startup."
       },
       "WebhookAuthModeEnum": {
         "enum": [

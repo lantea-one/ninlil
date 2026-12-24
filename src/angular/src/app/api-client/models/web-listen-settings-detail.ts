@@ -5,13 +5,19 @@ import { TlsCertificateSettingsDetail } from '../models/tls-certificate-settings
 
 /**
  * This record is the web listener settings (configuration section `DnsServer:Web`) that
- * `GET /api/web-listen-settings` returns: the ports and certificate shared by the REST
- * API, the SignalR hub and DNS-over-HTTPS. A `PATCH` accepts the same fields, with the
+ * `GET /api/web-listen-settings` returns. The REST API, SignalR hub and DNS-over-HTTPS
+ * share the same ports, certificate and HTTP/3 setting. A `PATCH` accepts the same fields, with the
  * certificate password in place of `pfxPasswordConfigured`. Every change needs a process
  * restart, because the HTTP and HTTPS sockets are bound once, at startup.
  */
 export interface WebListenSettingsDetail {
   certificate?: TlsCertificateSettingsDetail;
+
+  /**
+   * Whether startup configuration requests HTTP/3 on HTTPS. Defaults to false.
+   * Negotiation requires QUIC and TLS 1.3 support.
+   */
+  enableHttp3?: boolean;
 
   /**
    * The plain HTTP port. Defaults to 80.
