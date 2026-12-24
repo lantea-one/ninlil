@@ -106,6 +106,11 @@ public static class ServiceCollectionAuthoritativeExtension
         // The resolvers are singletons; DynamicUpdateQueryResolver reaches its scoped dependencies
         // (TSIG, repositories, IZoneUpdateService) through IServiceScopeFactory per call.
         instance.AddSingleton<IDnsQueryResolver, DynamicUpdateQueryResolver>();
+        // The dispatcher itself takes the resolver list. Defer the reverse lookup until
+        // an apex alias needs to resolve a target through that list.
+        instance.TryAddSingleton(provider => new Lazy<IDnsQueryDispatcher>(
+            provider.GetRequiredService<IDnsQueryDispatcher>
+        ));
         instance.AddSingleton<IDnsQueryResolver, AuthoritativeQueryResolver>();
         instance.AddScoped<
             IDnsServerEventSubscriber<DnsZoneChangedEvent>,
