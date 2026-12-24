@@ -9,6 +9,7 @@ changes it. Every setting is a row in the [environment variables](environment-va
 |---|---|---|---|
 | `80` | REST API, SignalR hub and admin console over HTTP | `DnsServer:Web:HttpPort` | Always on |
 | `443` | The same over HTTPS | `DnsServer:Web:HttpsPort` | Always on |
+| `443` UDP | [HTTP/3 on the HTTPS port](../guides/dns/encrypted-transports.md#http3-on-the-https-port) for the console, API and enabled DoH routes | `DnsServer:Web:EnableHttp3` | Off. Keep TCP open on the same port |
 | `443`, path `/dns-query` | DNS-over-HTTPS, on the web HTTPS port | `DnsServer:Protocol:DnsOverHttps:Enable` and `...:Path` | Off |
 | `53` UDP and TCP | Plain DNS | `DnsServer:Protocol:Plain:Port` | On, the only transport that is |
 | `853` TCP | DNS-over-TLS | `DnsServer:Protocol:DnsOverTls:Port` | Off |

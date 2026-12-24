@@ -60,10 +60,10 @@ mapping, not from hand arithmetic.
 
 <!-- EnvironmentVariableDocumentationTests matches the "Total:" sentence with a regular expression
 (TotalsPattern). Keep its wording and change only the numbers. -->
-Total: **373 individual settings** across 67 bound configuration classes, plus **4 standalone**
+Total: **374 individual settings** across 67 bound configuration classes, plus **4 standalone**
 variables read directly by configuration key (the two bootstrap administrator credentials,
 `NINLIL_DATA_DIRECTORY` and `NINLIL_ALLOWED_HOSTS`), plus **7 framework-level** variables that redirect onto .NET's unprefixed
-equivalents, giving **384 environment variables in total**. The `NINLIL_DOTNET_*` runtime settings
+equivalents, giving **385 environment variables in total**. The `NINLIL_DOTNET_*` runtime settings
 in the [.NET runtime settings](#net-runtime-settings) section are recognized names, not part of that
 total.
 
@@ -635,6 +635,7 @@ appearance/branding.
 |---|---|---|
 | `NINLIL_DNS_SERVER_WEB_HTTP_PORT` | The plain-HTTP port that serves the REST API and the admin console. Requests on it are answered over HTTP; Ninlil does not redirect them to HTTPS. | `80` |
 | `NINLIL_DNS_SERVER_WEB_HTTPS_PORT` | The HTTPS port serving the REST API, SignalR hub, admin console, and DNS-over-HTTPS. | `443` |
+| `NINLIL_DNS_SERVER_WEB_ENABLE_HTTP3` | Offer HTTP/3 over UDP on the HTTPS port for the console, API and enabled DNS-over-HTTPS routes. Requires QUIC and TLS 1.3. Restart to apply. | `false` |
 | `NINLIL_DNS_SERVER_WEB_LISTEN_ADDRESSES` | Comma-separated IP addresses the HTTP and HTTPS ports listen on, and so the admin console, REST API and DNS-over-HTTPS (for example `192.168.1.10`); empty listens on every address. An address this host doesn't have is skipped; if none can be used, the listener falls back to loopback so the console can't be locked out. Applies on restart. | *(empty — every address)* |
 | `NINLIL_DNS_SERVER_WEB_CERTIFICATE_PFX_PATH` | Path of a PFX certificate file for the web listener, which also serves DNS-over-HTTPS. Leave it empty to use the self-signed certificate. | *(empty)* |
 | `NINLIL_DNS_SERVER_WEB_CERTIFICATE_PFX_PASSWORD` | The password of the PFX file named by `NINLIL_DNS_SERVER_WEB_CERTIFICATE_PFX_PATH`. Leave it empty for a file without a password. | *(empty)* |

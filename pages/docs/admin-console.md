@@ -248,6 +248,11 @@ names, such as `ssosettings:write`. A setting that an environment variable fixes
 variable's value; remove the variable to use the saved one. The full list of settings pages and
 what each does is in the [README](https://git.lantea.one/lantea-one/ninlil/src/branch/main/README.md#using-the-admin-console).
 
+Under **Presets & Settings → Web Listener**, **Enable HTTP/3** applies to the console,
+API and enabled DNS-over-HTTPS routes after a full restart. Check the
+[UDP port and TLS requirements](guides/dns/encrypted-transports.md#http3-on-the-https-port)
+before enabling it.
+
 ### Protect your own account
 
 1. Open the account menu and choose **Profile**. The page has four cards. **Avatar** shows your

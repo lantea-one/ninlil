@@ -124,7 +124,7 @@ That is safe only on the machine that runs Ninlil; see [Self-signed certificate]
 
 ### Turn on DNS-over-HTTPS
 
-3. DoH needs no port, because the web listener serves it. Switch it on:
+3. DoH uses the existing web HTTPS port. Switch it on:
 
     ```bash
     curl -k -X PATCH https://127.0.0.1:18443/api/transport-settings/dns-over-https -H 'Authorization: Bearer <token>' -H 'Content-Type: application/json' -d '{"enable":true}'
@@ -133,6 +133,36 @@ That is safe only on the machine that runs Ninlil; see [Self-signed certificate]
     The URL path (`/dns-query`) and the largest request (65535 bytes) are the other two fields. A DoH
     client can add one more path segment, `/dns-query/<client-id>`, to choose a client group (see
     [Filtering](filtering.md), step 10).
+
+### HTTP/3 on the HTTPS port
+
+HTTP/3 is off by default. It applies to the **whole HTTPS listener**, including the
+admin console and REST API. To serve DNS queries over HTTP/3, enable DNS-over-HTTPS
+separately under **Presets & Settings → Transports**. DNS-over-QUIC on UDP 853 is a
+different service.
+
+1. Check that QUIC is available and that the web certificate settings allow TLS 1.3.
+   On Linux, install `libmsquic` as for DNS-over-QUIC. If QUIC is unavailable or the
+   TLS policy excludes TLS 1.3, Ninlil logs a warning and keeps serving HTTPS over TCP.
+2. Allow UDP on the configured HTTPS port in the firewall for the same clients that
+   should have HTTPS access. Keep TCP open for HTTP/1.1 and HTTP/2. Use the same
+   port number inside and outside a container so the advertised port is reachable.
+   For example, with `NINLIL_DNS_SERVER_WEB_HTTPS_PORT=8443`, publish both
+   `8443:8443/tcp` and `8443:8443/udp`. If a reverse proxy terminates HTTPS,
+   configure client-facing HTTP/3 and its UDP port on that proxy.
+3. In **Presets & Settings → Web Listener**, select **Enable HTTP/3**, save and
+   restart Ninlil. Alternatively set `NINLIL_DNS_SERVER_WEB_ENABLE_HTTP3=true`
+   or `DnsServer:Web:EnableHttp3` in the configuration file before starting.
+
+Kestrel advertises HTTP/3 in the `Alt-Svc` header on HTTPS responses over TCP.
+With an HTTP/3 build of curl, a trusted certificate and the example port below,
+check the negotiated version and DNS response headers. Replace the host and port
+with your own. Expect `HTTP/3 200` and `application/dns-message`.
+
+```bash
+curl --http3-only --silent --show-error --dump-header - --output /dev/null \
+  'https://dns.example.net:8443/dns-query?dns=AAABAAABAAAAAAAAA3d3dwdleGFtcGxlA2NvbQAAAQAB'
+```
 
 ### Turn on DNS-over-QUIC
 
