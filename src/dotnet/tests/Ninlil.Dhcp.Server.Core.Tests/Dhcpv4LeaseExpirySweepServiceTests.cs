@@ -111,16 +111,30 @@ public sealed class Dhcpv4LeaseExpirySweepServiceTests : IAsyncLifetime
     {
         int attempts = 0;
         CountingLoggerProvider loggerProvider = new();
-        ServiceProvider provider = BuildFailingProvider(() => Interlocked.Increment(ref attempts));
-        Dhcpv4LeaseExpirySweepService service = new(
+        TaskCompletionSource firstAttempt = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        using ServiceProvider provider = BuildFailingProvider(() =>
+        {
+            Interlocked.Increment(ref attempts);
+            firstAttempt.TrySetResult();
+        });
+        using Dhcpv4LeaseExpirySweepService service = new(
             provider.GetRequiredService<IServiceScopeFactory>(),
             new StaticOptionsMonitor(TimeSpan.FromMilliseconds(200)),
             loggerProvider.CreateLogger<Dhcpv4LeaseExpirySweepService>()
         );
 
         await service.StartAsync(CancellationToken.None);
-        await Task.Delay(TimeSpan.FromSeconds(1));
-        await service.StopAsync(CancellationToken.None);
+        try
+        {
+            // BackgroundService schedules startup on the thread pool. Start measuring
+            // the retry interval only after the first sweep reaches storage.
+            await firstAttempt.Task.WaitAsync(TimeSpan.FromSeconds(15));
+            await Task.Delay(TimeSpan.FromSeconds(1));
+        }
+        finally
+        {
+            await service.StopAsync(CancellationToken.None);
+        }
 
         Assert.InRange(attempts, 1, 7);
         Assert.Equal(attempts, loggerProvider.Warnings);
@@ -135,16 +149,30 @@ public sealed class Dhcpv4LeaseExpirySweepServiceTests : IAsyncLifetime
     {
         int attempts = 0;
         CountingLoggerProvider loggerProvider = new();
-        ServiceProvider provider = BuildFailingProvider(() => Interlocked.Increment(ref attempts));
-        Dhcpv4LeaseExpirySweepService service = new(
+        TaskCompletionSource firstAttempt = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        using ServiceProvider provider = BuildFailingProvider(() =>
+        {
+            Interlocked.Increment(ref attempts);
+            firstAttempt.TrySetResult();
+        });
+        using Dhcpv4LeaseExpirySweepService service = new(
             provider.GetRequiredService<IServiceScopeFactory>(),
             new StaticOptionsMonitor(TimeSpan.Zero),
             loggerProvider.CreateLogger<Dhcpv4LeaseExpirySweepService>()
         );
 
         await service.StartAsync(CancellationToken.None);
-        await Task.Delay(TimeSpan.FromSeconds(1));
-        await service.StopAsync(CancellationToken.None);
+        try
+        {
+            // BackgroundService schedules startup on the thread pool. Start measuring
+            // the retry interval only after the first sweep reaches storage.
+            await firstAttempt.Task.WaitAsync(TimeSpan.FromSeconds(15));
+            await Task.Delay(TimeSpan.FromSeconds(1));
+        }
+        finally
+        {
+            await service.StopAsync(CancellationToken.None);
+        }
 
         // The fallback interval is one minute, so only the startup sweep ran: one failure
         // warning plus the single fallback warning.
