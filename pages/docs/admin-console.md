@@ -250,7 +250,7 @@ what each does is in the [README](https://git.lantea.one/lantea-one/ninlil/src/b
 
 Under **Presets & Settings → Web Listener**, **Enable HTTP/3** applies to the console,
 API and enabled DNS-over-HTTPS routes after a full restart. Check the
-[UDP port and TLS requirements](guides/dns/encrypted-transports.md#http3-on-the-https-port)
+[UDP port and TLS requirements](guides/dns/encrypted-transports.md#quic-on-the-web-listener)
 before enabling it.
 
 ### Protect your own account

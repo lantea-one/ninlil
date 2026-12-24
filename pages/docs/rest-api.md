@@ -214,7 +214,7 @@ With `weblistensettings:write`, send `{"enableHttp3":true}` to
 `PATCH /api/web-listen-settings`. A successful write requires a full restart.
 With `weblistensettings:read`, `GET /api/web-listen-settings` reports the value
 requested at startup. To verify negotiation and UDP reachability, follow
-[HTTP/3 on the HTTPS port](guides/dns/encrypted-transports.md#http3-on-the-https-port).
+[HTTP/3 on the HTTPS port](guides/dns/encrypted-transports.md#quic-on-the-web-listener).
 
 ### Look up one DNS name
 

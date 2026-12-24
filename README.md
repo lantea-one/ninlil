@@ -4321,7 +4321,7 @@ rules in place and never use a ClientID as proof of identity.
    DoH client can add one more path segment, `/dns-query/<client-id>`, to choose a client group
    (see [Filtering, rewrites and parental controls](#filtering-rewrites-and-parental-controls) step 10).
 
-#### HTTP/3 on the HTTPS port
+#### QUIC on the web listener
 
 HTTP/3 is off by default. It applies to the **whole HTTPS listener**, including the
 admin console and REST API. To serve DNS queries over HTTP/3, enable DNS-over-HTTPS

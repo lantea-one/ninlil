@@ -15,7 +15,7 @@ outside Forgejo.
 
 - The shared HTTPS listener can serve the console, REST API and DNS over HTTPS on
   HTTP/3. Enable it in Web Listener settings and restart. See
-  [HTTP/3 on the HTTPS port](./README.md#http3-on-the-https-port)
+  [HTTP/3 on the HTTPS port](./README.md#quic-on-the-web-listener)
   ([#250](https://git.lantea.one/lantea-one/ninlil/issues/250)).
 
 - Configured DNS forwarders can use an HTTP proxy for DNS over HTTPS or a SOCKS5
