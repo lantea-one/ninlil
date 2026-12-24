@@ -1,5 +1,6 @@
 import { NgComponentOutlet } from '@angular/common';
 import { Component, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -19,7 +20,19 @@ import {
   FormSelectDirective,
   SpinnerComponent,
 } from '@coreui/angular';
-import { DnsResourceRecordTypeEnum, RecordsService, ZonesService } from '../../../../api-client';
+import {
+  ClientGroupDetail,
+  ClientGroupsService,
+  DnsClassEnum,
+  DnsResourceRecordTypeEnum,
+  RecordDetail,
+  RecordsService,
+  RecordWriteRequest,
+  ZoneDetail,
+  ZonesService,
+  ZoneTypeEnum,
+} from '../../../../api-client';
+import { AuthService } from '../../../../core/auth/auth.service';
 import { extractErrorMessage } from '../../../../shared/http-error/http-error.util';
 import { NotificationService } from '../../../../shared/notification/notification.service';
 import { resolveRecordName } from './record-name';
@@ -28,6 +41,9 @@ import {
   RECORD_TYPE_FORM_REGISTRY,
   SUPPORTED_RECORD_TYPES,
 } from '../record-type-forms/record-type-form.registry';
+
+/** The IN record types that can carry an authoritative answer policy. */
+const ADDRESS_TYPES = [DnsResourceRecordTypeEnum.A, DnsResourceRecordTypeEnum.Aaaa];
 
 /**
  * This component is both the "add record" page (`/zones/:zoneId/records/new`) and the "edit
@@ -74,6 +90,8 @@ export class RecordFormComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly recordsApi = inject(RecordsService);
   private readonly zonesApi = inject(ZonesService);
+  private readonly groupsApi = inject(ClientGroupsService);
+  private readonly auth = inject(AuthService);
   private readonly notification = inject(NotificationService);
   private readonly formBuilder = inject(NonNullableFormBuilder);
 
@@ -118,17 +136,72 @@ export class RecordFormComponent implements OnInit {
     isDisabled: [false],
     excludeFromSync: [false],
     comments: [''],
+    clientGroupId: [''],
+    // A text input preserves invalid characters so they cannot be mistaken for an empty priority.
+    failoverPriority: ['', [Validators.max(65535), Validators.pattern(/^[0-9]+$/)]],
   });
+
+  private recordClass = DnsClassEnum.In;
+  private readonly canAssignPolicy = signal(false);
+  private readonly savedGroupId = signal('');
+  private savedPriority: number | null = null;
+  private readonly selectedGroup = toSignal(this.form.controls.clientGroupId.valueChanges, {
+    initialValue: '',
+  });
+  private readonly selectedPriority = toSignal(this.form.controls.failoverPriority.valueChanges, {
+    initialValue: '',
+  });
+  /** Active policy settings limit the type picker to address records until the fields are cleared. */
+  readonly hasAnswerPolicy = computed(() => !!(this.selectedGroup() || this.selectedPriority()));
+
+  /** Policy controls appear only on static IN address records in unsigned primary zones. */
+  readonly showAnswerPolicy = computed(
+    () => this.canAssignPolicy() && ADDRESS_TYPES.includes(this.selectedType()),
+  );
+
+  /** Browsing the group directory requires its own permission. */
+  readonly canReadGroups = computed(() => this.auth.hasPermission('clientgroups:read'));
+
+  private readonly groups = signal<ClientGroupDetail[]>([]);
+
+  /** Only enabled groups with an identifier can be newly assigned. */
+  readonly enabledGroups = computed(() =>
+    this.groups().filter((group) => group.id && !group.isDisabled),
+  );
+
+  /** Keeps the saved selection visible when it cannot be assigned or the directory is unavailable. */
+  readonly unlistedGroup = computed(() => {
+    const id = this.savedGroupId();
+    if (!id || this.enabledGroups().some((group) => group.id === id)) return null;
+    const disabledGroup = this.groups().find((group) => group.id === id);
+    const label = disabledGroup
+      ? (disabledGroup.name ?? id) + ' (disabled)'
+      : id + ' (saved group)';
+    return { id, label };
+  });
+
+  private groupOffset = 0;
+
+  /** Whether another page of group options can be requested. */
+  readonly moreGroups = signal(true);
+
+  /** Whether the next page of group options is loading. */
+  readonly loadingGroups = signal(false);
+
+  /** Explains why the group directory is unavailable while retaining the saved scope. */
+  readonly groupError = signal<string | null>(null);
 
   /**
    * The types the type select offers. The SOA is the zone's one apex SOA (RFC 1034 §4.2.1), so an
-   * empty zone and an edit of the SOA offer only SOA, and every other case offers every supported
-   * type except SOA; the backend answers 409 when an edit moves the SOA.
+   * empty zone and an edit of the SOA offer only SOA. A record with a configured answer policy can
+   * change between A and AAAA. The operator clears the policy fields before choosing another type.
    */
   readonly typeOptions = computed(() =>
     this.isFirstRecordInZone() || this.isEditingSoa()
       ? [DnsResourceRecordTypeEnum.Soa]
-      : this.supportedTypes.filter((type) => type !== DnsResourceRecordTypeEnum.Soa),
+      : this.hasAnswerPolicy()
+        ? ADDRESS_TYPES
+        : this.supportedTypes.filter((type) => type !== DnsResourceRecordTypeEnum.Soa),
   );
 
   /** The selected record type, mirrored into a signal since `valueChanges` is not one. */
@@ -152,7 +225,10 @@ export class RecordFormComponent implements OnInit {
   private readonly dataFormOutlet = viewChild<NgComponentOutlet>('dataFormOutlet');
 
   constructor() {
-    this.form.controls.type.valueChanges.subscribe((type) => this.selectedType.set(type));
+    this.form.controls.type.valueChanges.subscribe((type) => {
+      this.selectedType.set(type);
+      this.loadFirstGroupPage();
+    });
     this.form.controls.name.valueChanges.subscribe((name) => this.typedName.set(name));
   }
 
@@ -162,6 +238,48 @@ export class RecordFormComponent implements OnInit {
     } else {
       void this.prepareForCreate();
     }
+  }
+
+  /** Appends group options using the server's pagination, including when a page has no enabled groups. */
+  async loadGroups(): Promise<void> {
+    if (
+      !this.showAnswerPolicy() ||
+      !this.canReadGroups() ||
+      !this.moreGroups() ||
+      this.loadingGroups()
+    )
+      return;
+
+    this.loadingGroups.set(true);
+    this.groupError.set(null);
+    try {
+      const page = await firstValueFrom(
+        this.groupsApi.apiClientGroupsGet({ skip: this.groupOffset, take: 100 }),
+      );
+      const items = page.items ?? [];
+      this.groups.update((groups) => [...groups, ...items]);
+      this.groupOffset += items.length;
+      this.moreGroups.set(items.length > 0 && this.groupOffset < (page.totalCount ?? 0));
+    } catch (error) {
+      this.groupError.set(extractErrorMessage(error, 'Could not load client groups.'));
+    } finally {
+      this.loadingGroups.set(false);
+    }
+  }
+
+  private loadFirstGroupPage(): void {
+    if (this.groupOffset === 0) void this.loadGroups();
+  }
+
+  private setEligibility(zone: ZoneDetail, record?: RecordDetail): void {
+    this.recordClass = record?.class ?? DnsClassEnum.In;
+    this.canAssignPolicy.set(
+      zone.type === ZoneTypeEnum.Primary &&
+        zone.isDnssecSigned !== true &&
+        this.recordClass === DnsClassEnum.In &&
+        !record?.dynamicRefreshedUtc &&
+        !record?.managedByFeature,
+    );
   }
 
   /** This method reports whether the mounted type-specific form is valid; `false` if none is mounted. */
@@ -191,19 +309,34 @@ export class RecordFormComponent implements OnInit {
     this.submitting.set(true);
     this.errorMessage.set(null);
 
-    const { name, type, timeToLiveSeconds, isDisabled, excludeFromSync, comments } =
-      this.form.getRawValue();
+    const {
+      name,
+      type,
+      timeToLiveSeconds,
+      isDisabled,
+      excludeFromSync,
+      comments,
+      clientGroupId,
+      failoverPriority,
+    } = this.form.getRawValue();
 
-    const request = {
+    const request: RecordWriteRequest = {
       // The API refuses a name outside the zone, so a short name gets the zone appended here.
       name: resolveRecordName(name, this.zoneName()),
       type,
+      class: this.recordClass,
       timeToLiveSeconds,
       data: dataFormComponent.getData(),
       isDisabled,
       excludeFromSync,
       comments: comments.trim().length > 0 ? comments : null,
     };
+
+    // Leaving an unchanged group out of the request lets the operator edit even when
+    // that group is missing or disabled. Sending null is an explicit change to all clients.
+    if (clientGroupId !== this.savedGroupId()) request.clientGroupId = clientGroupId || null;
+    const priority = failoverPriority === '' ? null : Number(failoverPriority);
+    if (priority !== this.savedPriority) request.failoverPriority = priority;
 
     try {
       if (this.isEditMode && this.recordId) {
@@ -251,6 +384,8 @@ export class RecordFormComponent implements OnInit {
         this.form.controls.type.disable();
         this.selectedType.set(DnsResourceRecordTypeEnum.Soa);
       }
+      this.setEligibility(zone);
+      this.loadFirstGroupPage();
     } catch (error) {
       this.errorMessage.set(extractErrorMessage(error, 'Could not load this zone.'));
     } finally {
@@ -273,6 +408,9 @@ export class RecordFormComponent implements OnInit {
       this.zoneName.set(zone?.name ?? null);
 
       if (record) {
+        this.savedGroupId.set(record.clientGroupId ?? '');
+        this.savedPriority = record.failoverPriority ?? null;
+        this.setEligibility(zone, record);
         this.form.patchValue({
           name: record.name ?? '',
           type: record.type ?? DnsResourceRecordTypeEnum.A,
@@ -280,6 +418,8 @@ export class RecordFormComponent implements OnInit {
           isDisabled: record.isDisabled ?? false,
           excludeFromSync: record.excludeFromSync ?? false,
           comments: record.comments ?? '',
+          clientGroupId: this.savedGroupId(),
+          failoverPriority: this.savedPriority?.toString() ?? '',
         });
         this.selectedType.set(record.type ?? DnsResourceRecordTypeEnum.A);
         this.initialRecordData.set((record.data as Record<string, unknown>) ?? null);
