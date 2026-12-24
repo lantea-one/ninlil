@@ -50,7 +50,13 @@ public static class MasterFileWriter
         return output.ToString();
     }
 
-    private static string FormatData(DnsResourceRecord record, DnsName origin)
+    /// <summary>
+    ///     Formats one record's data for zone export or display. Falls back to RFC 3597
+    ///     hex when the presentation codec cannot preserve every octet.
+    /// </summary>
+    /// <param name="record">The decoded resource record.</param>
+    /// <param name="origin">The zone origin for relative names. Omit it for absolute names.</param>
+    public static string FormatData(DnsResourceRecord record, DnsName origin = null)
     {
         if (DnsRecordDataCodecRegistry.TryGetPresentationCodec(record.Type, out var codec))
         {
