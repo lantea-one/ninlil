@@ -38,6 +38,10 @@ public sealed class MySqlEngineHost : EngineHost
         new MySqlConnectionStringBuilder(_container.GetConnectionString())
         {
             Database = databaseName,
+            // Pomelo adds both options when it opens an EF connection. Include them here
+            // so direct queries and EF use the same pool and EngineDatabase releases both.
+            AllowUserVariables = true,
+            UseAffectedRows = false,
         }.ConnectionString;
 
     /// <summary>
