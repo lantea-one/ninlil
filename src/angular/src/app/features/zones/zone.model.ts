@@ -68,6 +68,28 @@ export function supportsDynamicUpdate(type: ZoneTypeEnum): boolean {
 }
 
 /**
+ * Checks that the zone form's optional ANAME target is a DNS name distinct from the apex
+ * and is only saved on an unsigned primary zone. The API normalizes a missing final dot.
+ */
+export function anameTargetValidator(control: AbstractControl): ValidationErrors | null {
+  const target = String(control.get('anameTarget')?.value ?? '').trim();
+  if (!target) return null;
+  if (control.get('type')?.value !== ZoneTypeEnum.Primary || control.get('isDnssecSigned')?.value) {
+    return { anameZoneType: true };
+  }
+
+  const name = target.replace(/\.$/, '');
+  if (name.length > 253 || !name.split('.').every((label) => /^[A-Za-z0-9_-]{1,63}$/.test(label))) {
+    return { anameTargetName: true };
+  }
+  const apex = String(control.get('name')?.value ?? '')
+    .trim()
+    .replace(/\.$/, '')
+    .toLowerCase();
+  return name.toLowerCase() === apex ? { anameTargetAtApex: true } : null;
+}
+
+/**
  * This constant is the NSEC3 iteration count a new zone starts with. RFC 9276 §3.1 recommends 0
  * additional iterations, and it matches `ZoneEntity.Nsec3Iterations` and `ZoneWriteRequest`.
  */

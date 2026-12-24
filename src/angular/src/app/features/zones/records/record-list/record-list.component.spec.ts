@@ -36,7 +36,7 @@ describe('RecordListComponent', () => {
   let notificationSpy: { success: Mock; error: Mock };
 
   /** Loads an aging-enabled primary zone with one static and one dynamic record. */
-  async function createComponent(canWrite = true) {
+  async function createComponent(canWrite = true, anameTarget: string | null = null) {
     recordsApiSpy = {
       apiZonesZoneIdRecordsGet: vi.fn(),
       apiZonesZoneIdRecordsIdPatch: vi.fn(),
@@ -50,7 +50,13 @@ describe('RecordListComponent', () => {
     notificationSpy = { success: vi.fn(), error: vi.fn() };
 
     zonesApiSpy.apiZonesIdGet.mockReturnValue(
-      of({ id: 'zone-1', name: 'example.com', agingEnabled: true, type: ZoneTypeEnum.Primary }),
+      of({
+        id: 'zone-1',
+        name: 'example.com',
+        agingEnabled: true,
+        type: ZoneTypeEnum.Primary,
+        anameTarget,
+      }),
     );
     recordsApiSpy.apiZonesZoneIdRecordsGet.mockReturnValue(
       of({
@@ -102,6 +108,13 @@ describe('RecordListComponent', () => {
     fixture.detectChanges();
     return fixture;
   }
+
+  it('shows the apex alias target to a read-only operator', async () => {
+    const fixture = await createComponent(false, 'target.example.net.');
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.querySelector('#zone-apex-alias code')?.textContent).toBe('target.example.net.');
+    expect(element.textContent).not.toContain('Add record');
+  });
 
   it('shows the refresh timestamp only for the dynamic record', async () => {
     const fixture = await createComponent(false);

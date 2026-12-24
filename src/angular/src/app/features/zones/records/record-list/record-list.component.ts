@@ -105,6 +105,9 @@ export class RecordListComponent {
   readonly exporting = signal(false);
 
   readonly zoneName = signal<string | null>(null);
+
+  /** The zone's apex alias target, shown separately from its stored address records. */
+  readonly anameTarget = signal<string | null>(null);
   readonly records = signal<RecordDetail[]>([]);
   readonly totalCount = signal(0);
   readonly pageSize = signal(DEFAULT_PAGE_SIZE);
@@ -259,6 +262,7 @@ export class RecordListComponent {
     try {
       const zone = await firstValueFrom(this.zonesApi.apiZonesIdGet({ id: this.zoneId }));
       this.zoneName.set(zone.name ?? null);
+      this.anameTarget.set(zone.anameTarget ?? null);
       this.zoneAllowsImport.set(!!zone.type && isLocallyOriginatedZoneType(zone.type));
       this.zoneAllowsScavenging.set(
         !!zone.agingEnabled && !!zone.type && supportsDynamicUpdate(zone.type),
