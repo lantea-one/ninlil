@@ -19,7 +19,7 @@ namespace Ninlil.Web.Controllers;
 
 /// <summary>
 ///     This controller reads and writes <see cref="WebListenOptions" />: the ports, listen
-///     addresses and certificate of the web listener that serves the REST API, the admin
+///     addresses, HTTP/3 setting and certificate of the web listener that serves the REST API, the admin
 ///     console, the SignalR hub and DNS-over-HTTPS. Reading needs
 ///     <c>weblistensettings:read</c> and writing needs <c>weblistensettings:write</c>.
 ///     <para>
@@ -62,7 +62,8 @@ public class WebListenSettingsController(
                 webListenOptions.HttpPort,
                 webListenOptions.HttpsPort,
                 [.. ListenAddressList.Split(webListenOptions.ListenAddresses)],
-                ToCertificateDetail(webListenOptions.Certificate)
+                ToCertificateDetail(webListenOptions.Certificate),
+                webListenOptions.EnableHttp3
             )
         );
 
@@ -70,7 +71,8 @@ public class WebListenSettingsController(
     ///     This action merges a partial update into <c>DnsServer:Web</c> as an RFC 7396 merge
     ///     patch, written to the configuration file. The change is written to
     ///     the file and applied only after a full restart. Returns 400 for a field of the wrong JSON
-    ///     type, a port outside 1-65535, an invalid listen address, a certificate poll interval
+    ///     type (including a non-boolean <c>enableHttp3</c>), a port outside 1-65535,
+    ///     an invalid listen address, a certificate poll interval
     ///     that is not positive or exceeds the timer limit, or an unknown TLS protocol name.
     ///     Requires <c>weblistensettings:write</c>.
     /// </summary>
@@ -97,6 +99,15 @@ public class WebListenSettingsController(
                     WebListenOptions.SectionName,
                     nameof(WebListenOptions.HttpsPort),
                     httpsPort
+                )
+            );
+
+        if (patch.TryGetMergePatchBoolean("enableHttp3", out bool enableHttp3))
+            settings.Add(
+                new PresetConfigurationSetting(
+                    WebListenOptions.SectionName,
+                    nameof(WebListenOptions.EnableHttp3),
+                    enableHttp3
                 )
             );
 
