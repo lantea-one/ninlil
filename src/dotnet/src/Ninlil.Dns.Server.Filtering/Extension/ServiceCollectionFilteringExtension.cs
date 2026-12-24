@@ -51,6 +51,7 @@ public static class ServiceCollectionFilteringExtension
         // which open a short-lived scope only when they load. The directory uses TryAdd so another
         // extension that needs it can register the same singleton.
         instance.AddSingleton<DnsFilterConfigurationCache>();
+        instance.TryAddSingleton<IClientNetworkGroupResolver, ClientNetworkGroupResolver>();
         instance.TryAddSingleton<DnsClientDirectory>();
         instance.AddSingleton<IDnsFilterEngine, DnsFilterEngine>();
         instance.AddHostedService<DnsFilterListExternalRefreshService>();

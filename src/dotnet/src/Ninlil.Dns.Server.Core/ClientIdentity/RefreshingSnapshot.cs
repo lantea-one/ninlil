@@ -197,6 +197,22 @@ public sealed class RefreshingSnapshot<T>(
     }
 
     /// <summary>
+    ///     Uses the same refresh schedule as <see cref="GetAsync" /> but returns the empty value
+    ///     after a failed reload. A caller selecting private DNS answers cannot rely on a group
+    ///     membership that may have been revoked since the last successful load.
+    /// </summary>
+    public async ValueTask<T> GetOrEmptyOnFailureAsync(CancellationToken stoppingToken = default)
+    {
+        await GetAsync(stoppingToken);
+        Entry current = _entry;
+        return
+            current.Failed
+            || Volatile.Read(ref _servedGeneration) < Volatile.Read(ref _expireGeneration)
+            ? emptyValue
+            : current.Value;
+    }
+
+    /// <summary>
     ///     This method starts a background refresh unless one is already running; an already
     ///     running one is not asked to repeat, since it will leave a fresh value.
     /// </summary>
@@ -283,7 +299,11 @@ public sealed class RefreshingSnapshot<T>(
 
                 // Restart the time-to-live so a failing database is retried once per period, not
                 // once per query. Without any earlier value, readers use the empty one.
-                _entry = new Entry(_entry?.Value ?? emptyValue, timeProvider.GetTimestamp());
+                _entry = new Entry(
+                    _entry?.Value ?? emptyValue,
+                    timeProvider.GetTimestamp(),
+                    Failed: true
+                );
             }
 
             lock (_gate)
@@ -309,5 +329,5 @@ public sealed class RefreshingSnapshot<T>(
     ///     This record is one loaded value and when it was loaded, as a
     ///     <see cref="TimeProvider.GetTimestamp" /> value.
     /// </summary>
-    private sealed record Entry(T Value, long LoadedAt);
+    private sealed record Entry(T Value, long LoadedAt, bool Failed = false);
 }
