@@ -40,6 +40,8 @@ Two kinds of credential work, and both carry the permissions of the account behi
 - An **API token** is a long-lived secret you create for a program that runs unattended.
 
 Each call needs the permission its route names, such as `zones:write`.
+[Account zone grants](guides/security/security.md#limit-an-account-to-selected-zones)
+also apply to personal API tokens and existing sign-ins.
 
 The examples call the API on `127.0.0.1` with `curl -k`, which skips the certificate check.
 That is safe only on the machine that runs Ninlil; see [Self-signed certificate](getting-started/quick-start.md#self-signed-certificate).
@@ -367,7 +369,7 @@ events. It has no methods to call.
     |---|---|---|
     | `DnsQueryReceived` | `occurredAtUtc`, `protocol`, `remoteAddress`, `queriedName`, `queriedType` | `querylog:read` |
     | `DnsQueryAnswered` | the fields above, plus `responseCode`, `answerCount`, `opcode`, `answerSource`, `upstream`, `elapsedMicroseconds`, `isAuthenticData`, `blockKind`, `blockListId`, `blockListName`, `blockRule`, `answerSummary` | `querylog:read` |
-    | `DnsZoneChanged` | `occurredAtUtc`, `zoneId`, `zoneName` | `zones:read` |
+    | `DnsZoneChanged` | `occurredAtUtc`, `zoneId`, `zoneName` | `zones:read` and access to the zone at delivery |
     | `DnsCacheEvicted` | `occurredAtUtc`, `reason`, `entryCount` | `recursivesettings:read` |
 
 For `DnsQueryAnswered`, the source identifies the component that supplied the final reply.
@@ -383,7 +385,8 @@ addresses, queried names and matching rules even when stored queries are redacte
 Restrict `querylog:read` to viewers who may see those details.
 
 The server decides which methods a connection receives when it opens, from the permissions in its
-token. A permission you gain or lose applies after the next reconnect. The server closes a
+token. A permission you gain or lose applies after the next reconnect. The server checks zone
+grants again at delivery, even on a connection that stays open. The server closes a
 connection when its access token expires, so a client must reconnect with a fresh token. The
 browser client does so automatically.
 

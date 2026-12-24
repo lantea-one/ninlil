@@ -21,10 +21,12 @@ JWT signing key, the cluster node id, the root trust anchor file and the ACME ce
 restore replaces all stored data with the content of the file. There is no partial or merged restore.
 Ninlil takes no backups by itself.
 
-Backup payload format 2 preserves zone update settings and the principal that owns each
-dynamically registered DNS name. Servers that only understand format 1 refuse these backups.
-You can still restore a format 1 backup on this server. Its zones start with no name owners,
-GSS updates disabled and no networks allowed to send unsigned updates.
+Ninlil writes backup payload format 3 so servers that cannot enforce account zone grants
+refuse the archive. Keep a backup from before the upgrade for rollback. You can import
+formats 1 and 2. Accounts without grants in those archives start unrestricted. Review
+their access before reopening the server. Format 2 preserves zone update settings and
+the owners of dynamically registered names. Format 1 starts with no name owners, GSS
+updates disabled and no networks allowed to send unsigned updates.
 
 Ninlil restores webhook subscriptions from format 1 and format 2 archives as notification
 channels. Restore preserves their IDs and encrypted fields and updates the corresponding
