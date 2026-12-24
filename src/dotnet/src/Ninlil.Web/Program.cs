@@ -49,6 +49,7 @@ using Ninlil.Dns.Data.MongoDb;
 using Ninlil.Dns.Data.MongoDb.Extension;
 using Ninlil.Dns.Data.MongoDb.Maintenance;
 using Ninlil.Dns.Identity.Extension;
+using Ninlil.Dns.Identity.Ldap;
 using Ninlil.Dns.Identity.Options;
 using Ninlil.Dns.Identity.RateLimiting;
 using Ninlil.Dns.Protocol.DnsCrypt.Extension;
@@ -557,6 +558,9 @@ builder.Services.AddSingleton<PendingStorageSwitchApplier>();
 builder.Services.AddScoped<IStorageEngineSwitchService, StorageEngineSwitchService>();
 
 builder.Services.AddNinlilDnsIdentity(builder.Configuration);
+builder.Services.AddSingleton<ILdapDirectoryClient, LdapDirectoryClient>();
+builder.Services.AddScoped<ILdapAccountChangeNotifier, LdapAccountChangeNotifier>();
+builder.Services.AddScoped<LdapSignInService>();
 builder.Services.AddNinlilDnsAuthentication(builder.Configuration);
 
 // Adds the cluster channel's TSIG scheme (ClusterTsigAuthenticationDefaults.AuthenticationScheme)

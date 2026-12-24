@@ -19,11 +19,13 @@ namespace Ninlil.Web.Models;
 ///     How the completed sign-in's refresh token is handed back; <c>Body</c> when omitted. With
 ///     <c>Cookie</c>, <c>LoginResponse.refreshToken</c> is always <see langword="null" />.
 /// </param>
+/// <param name="UseLdap">Bind to the configured LDAP directory. Omit or set false for local sign-in.</param>
 public record LoginRequest(
     string UserName,
     string Password,
     bool RememberMe = false,
-    RefreshTokenDeliveryEnum RefreshTokenDelivery = RefreshTokenDeliveryEnum.Body
+    RefreshTokenDeliveryEnum RefreshTokenDelivery = RefreshTokenDeliveryEnum.Body,
+    bool UseLdap = false
 );
 
 /// <summary>

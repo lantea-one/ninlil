@@ -26,18 +26,20 @@ namespace Ninlil.Web.Controllers;
 ///     </para>
 /// </summary>
 /// <param name="ssoOptions">The current SSO settings, read only for the button label.</param>
+/// <param name="ldapOptions">Determines whether the login form offers LDAP.</param>
 /// <param name="schemeProvider">Tells whether the OpenID Connect scheme is registered.</param>
 [ApiController]
 [Route("api/auth/sso")]
 [AllowAnonymous]
 public class SsoController(
     IOptionsMonitor<OidcSsoOptions> ssoOptions,
+    IOptionsMonitor<LdapOptions> ldapOptions,
     IAuthenticationSchemeProvider schemeProvider
 ) : ControllerBase
 {
     /// <summary>
     ///     This action reports whether this server can start an SSO sign-in and, if so, the label
-    ///     for the button that starts one. Allows anonymous callers.
+    ///     for the button that starts one. It also reports LDAP availability. Allows anonymous callers.
     ///     <para>
     ///         <b>It checks whether the OpenID Connect scheme is registered, not the
     ///         <c>Identity:Sso:Enable</c> setting.</b> <c>PATCH /api/sso-settings</c> can change
@@ -55,7 +57,13 @@ public class SsoController(
             )
             is not null;
 
-        return Ok(new SsoStatusResult(enabled, ssoOptions.CurrentValue.DisplayName));
+        return Ok(
+            new SsoStatusResult(
+                enabled,
+                ssoOptions.CurrentValue.DisplayName,
+                Request.IsHttps && ldapOptions.CurrentValue.IsReady()
+            )
+        );
     }
 
     /// <summary>

@@ -11,6 +11,7 @@ using Microsoft.Extensions.Options;
 using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Identity.Email;
 using Ninlil.Dns.Identity.Extension;
+using Ninlil.Dns.Identity.Ldap;
 using Ninlil.Dns.Identity.Options;
 using Ninlil.Dns.Identity.Token;
 using Ninlil.Dns.Server.Cluster.Options;
@@ -212,6 +213,8 @@ public class TwoFactorEmailCodeDuringSignInTests(NinlilDnsWebApplicationFactory 
         TwoFactorEmailCodeCooldown cooldown = new();
         AuthController controller = new(
             userManager,
+            services.GetRequiredService<LdapSignInService>(),
+            services.GetRequiredService<IOptionsMonitor<LdapOptions>>(),
             services.GetRequiredService<SignInManager<UserEntity>>(),
             services.GetRequiredService<IJwtTokenService>(),
             cache,
@@ -373,6 +376,8 @@ public class TwoFactorEmailCodeDuringSignInTests(NinlilDnsWebApplicationFactory 
         TwoFactorEmailCodeCooldown cooldown = new();
         AuthController auth = new(
             userManager,
+            services.GetRequiredService<LdapSignInService>(),
+            services.GetRequiredService<IOptionsMonitor<LdapOptions>>(),
             services.GetRequiredService<SignInManager<UserEntity>>(),
             services.GetRequiredService<IJwtTokenService>(),
             cache,

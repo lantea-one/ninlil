@@ -10,6 +10,7 @@ using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Data.Abstractions.Repository;
 using Ninlil.Dns.Identity;
 using Ninlil.Dns.Identity.Authorization;
+using Ninlil.Dns.Identity.Ldap;
 using Ninlil.Dns.Identity.Options;
 using Ninlil.Dns.Identity.Token;
 using Ninlil.Dns.Server.Cluster.Options;
@@ -467,6 +468,9 @@ public class UsersController(
         if (user is null)
             return Unauthorized();
 
+        if (user.ExternalIdentityProvider == LdapSignInService.ProviderName)
+            throw new ValidationException("Change this account’s password in the directory.");
+
         IActionResult refused = await CheckCurrentPasswordAsync(user, request.CurrentPassword);
         if (refused is not null)
             return refused;
@@ -669,6 +673,9 @@ public class UsersController(
         UserEntity user = await userManager.FindByIdAsync(id.ToString());
         if (user is null)
             throw new NotFoundException("User", id.ToString());
+
+        if (user.ExternalIdentityProvider == LdapSignInService.ProviderName)
+            throw new ValidationException("Change this account’s password in the directory.");
 
         if (request.Mode == AdminPasswordResetMode.AutoGenerate)
         {

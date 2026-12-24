@@ -25,17 +25,18 @@ public sealed class PendingTwoFactorSignInCache(IMemoryCache cache)
     ///     base64-encoded, that the caller presents with the second-factor code.
     /// </summary>
     /// <param name="userId">The identifier of the user whose sign-in is pending.</param>
+    /// <param name="directoryStamp">Account security stamp when the first factor is an LDAP bind.</param>
     /// <returns>The opaque token identifying this pending sign-in.</returns>
-    public string Create(Guid userId)
+    public string Create(Guid userId, string directoryStamp = null)
     {
         string token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
-        cache.Set(CacheKey(token), userId, Lifetime);
+        cache.Set(CacheKey(token), new PendingSignIn(userId, directoryStamp), Lifetime);
 
         return token;
     }
 
     /// <summary>
-    ///     This field serializes <see cref="Consume" />, so the lookup and the removal behave as
+    ///     This field serializes <see cref="Consume(string)" />, so the lookup and the removal behave as
     ///     one step. <see cref="IMemoryCache" /> has no atomic remove-and-return, and without
     ///     the lock two concurrent requests could both redeem one token.
     /// </summary>
@@ -48,8 +49,12 @@ public sealed class PendingTwoFactorSignInCache(IMemoryCache cache)
     /// </summary>
     /// <param name="token">The token to redeem.</param>
     /// <returns>The pending sign-in's user identifier, or <see langword="null" /> if the token is missing, expired or already used.</returns>
-    public Guid? Consume(string token)
+    public Guid? Consume(string token) => Consume(token, out _);
+
+    /// <summary>Redeems the challenge and returns the directory stamp captured at the first factor.</summary>
+    internal Guid? Consume(string token, out string directoryStamp)
     {
+        directoryStamp = null;
         if (string.IsNullOrWhiteSpace(token))
             return null;
 
@@ -57,12 +62,13 @@ public sealed class PendingTwoFactorSignInCache(IMemoryCache cache)
 
         lock (_consumeLock)
         {
-            if (!cache.TryGetValue(key, out Guid userId))
+            if (!cache.TryGetValue(key, out PendingSignIn pending))
                 return null;
 
             cache.Remove(key);
 
-            return userId;
+            directoryStamp = pending.DirectoryStamp;
+            return pending.UserId;
         }
     }
 
@@ -77,11 +83,16 @@ public sealed class PendingTwoFactorSignInCache(IMemoryCache cache)
         if (string.IsNullOrWhiteSpace(token))
             return null;
 
-        return cache.TryGetValue(CacheKey(token), out Guid userId) ? userId : null;
+        return cache.TryGetValue(CacheKey(token), out PendingSignIn pending)
+            ? pending.UserId
+            : null;
     }
 
     /// <summary>
     ///     This method builds the <see cref="IMemoryCache" /> key a token is stored under.
     /// </summary>
     private static string CacheKey(string token) => $"PendingTwoFactorSignIn:{token}";
+
+    /// <summary>Identifies the account and binds a directory challenge to its current authorization state.</summary>
+    private sealed record PendingSignIn(Guid UserId, string DirectoryStamp);
 }
