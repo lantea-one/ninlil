@@ -117,6 +117,18 @@ export const NAV_ITEMS: readonly NavItem[] = [
   },
   { label: 'Query Log', path: 'query-log', icon: 'cilHistory', permission: 'querylog:read' },
   {
+    label: 'Admin Audit Log',
+    path: 'logs/audit',
+    icon: 'cilListRich',
+    permission: 'auditlog:read',
+  },
+  {
+    label: 'Server Log',
+    path: 'logs/server',
+    icon: 'cilScreenDesktop',
+    permission: 'serverlog:read',
+  },
+  {
     label: 'Notifications',
     path: 'notification-channels',
     icon: 'cilLink',

@@ -935,6 +935,8 @@ function buildAdminPages(ids, api, options) {
     add(`${area}-list`, listRoute);
     if (area !== 'query-log') add(`${area}-new`, `${listRoute}/new`);
   }
+  add('audit-log', '/logs/audit');
+  add('server-log', '/logs/server');
   add('cluster', '/cluster');
   add('webhook-deliveries', needs(`/notification-channels/${ids.webhookId}/deliveries`, 'webhookId'));
   add('email-channel-edit', needs(`/notification-channels/${ids.emailChannelId}/edit`, 'emailChannelId'));

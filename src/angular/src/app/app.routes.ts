@@ -729,6 +729,29 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'logs',
+        children: [
+          {
+            path: 'audit',
+            data: { history: 'audit' },
+            canActivate: [permissionGuard('auditlog:read')],
+            loadComponent: () =>
+              import('./features/history/list/history-list.component').then(
+                (m) => m.HistoryListComponent,
+              ),
+          },
+          {
+            path: 'server',
+            data: { history: 'server' },
+            canActivate: [permissionGuard('serverlog:read')],
+            loadComponent: () =>
+              import('./features/history/list/history-list.component').then(
+                (m) => m.HistoryListComponent,
+              ),
+          },
+        ],
+      },
+      {
         // Outbound notification channels (`/api/notification-channels`) and their delivery history.
         path: 'notification-channels',
         canActivate: [permissionGuard('notifications:read')],
