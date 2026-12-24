@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Ninlil.Dns.Data.Abstractions.Entity;
 
@@ -51,6 +53,26 @@ public class UserConfiguration : IEntityTypeConfiguration<UserEntity>
         builder
             .HasIndex(user => new { user.ExternalIdentityProvider, user.ExternalSubjectId })
             .IsUnique();
+
+        // SQL NULL keeps legacy accounts unrestricted. A JSON empty array is an explicit deny-all grant.
+        builder
+            .Property(user => user.AllowedZoneIds)
+            .HasConversion(
+                ids => JsonSerializer.Serialize(ids, (JsonSerializerOptions)null),
+                json => JsonSerializer.Deserialize<Guid[]>(json, (JsonSerializerOptions)null),
+                new ValueComparer<Guid[]>(
+                    (left, right) =>
+                        left == right
+                        || (left != null && right != null && left.SequenceEqual(right)),
+                    ids =>
+                        ids == null
+                            ? 0
+                            : ids.Aggregate(0, (hash, id) => HashCode.Combine(hash, id)),
+                    ids => ids == null ? null : ids.ToArray()
+                )
+            );
+
+        builder.Property(user => user.ZoneGrantVersion).HasDefaultValue(0L);
 
         // Null for an ordinary account; see UserEntity.ClusterConflictNote.
         builder.Property(user => user.ClusterConflictNote).HasMaxLength(1024);

@@ -4,10 +4,8 @@ using Ninlil.Dns.Data.Abstractions.Entity;
 namespace Ninlil.Dns.Data.Abstractions.Repository;
 
 /// <summary>
-///     This interface extends <see cref="IRepository{TEntity}" /> with a lookup of a zone by name
-///     and the paged listing behind <c>ZonesController.List</c>. That endpoint has no filters, so
-///     <see cref="SearchAsync" /> takes no criteria object; if it gains filters, add one as
-///     <see cref="IDnsQueryLogRepository" /> does.
+///     Looks up zones by name and pages the zone list in the database. Restricted callers
+///     use the same set of IDs for the page and its total count.
 /// </summary>
 public interface IZoneRepository : IRepository<ZoneEntity>
 {
@@ -39,4 +37,18 @@ public interface IZoneRepository : IRepository<ZoneEntity>
     /// <param name="stoppingToken">The token used to observe cancellation of the operation.</param>
     /// <returns>The total number of zones.</returns>
     Task<int> CountAsync(CancellationToken stoppingToken = default);
+
+    /// <summary>Lists zones in an explicit grant, with the filter applied before pagination.</summary>
+    Task<IReadOnlyList<ZoneEntity>> SearchAllowedAsync(
+        IReadOnlyCollection<Guid> zoneIds,
+        int skip,
+        int take,
+        CancellationToken stoppingToken = default
+    );
+
+    /// <summary>Counts only the existing zones in an explicit grant.</summary>
+    Task<int> CountAllowedAsync(
+        IReadOnlyCollection<Guid> zoneIds,
+        CancellationToken stoppingToken = default
+    );
 }

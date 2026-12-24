@@ -15,6 +15,67 @@ public class UserRepository(NinlilDnsContext context)
         IUserRepository
 {
     /// <inheritdoc />
+    public override async Task AddAsync(UserEntity user, CancellationToken stoppingToken = default)
+    {
+        user.TakeZoneGrantChange();
+        await base.AddAsync(user, stoppingToken);
+    }
+
+    /// <inheritdoc />
+    public override void Update(UserEntity user)
+    {
+        bool replaceGrants = user.TakeZoneGrantChange();
+        base.Update(user);
+
+        // Identity also writes the user for profile and sign-in changes. A stale account
+        // snapshot must not overwrite a grant written by another request.
+        var account = Context.Entry(user);
+        account.Property(row => row.AllowedZoneIds).IsModified = replaceGrants;
+        account.Property(row => row.ZoneGrantVersion).IsModified = replaceGrants;
+    }
+
+    /// <inheritdoc />
+    public async Task<(long Version, Guid[] Ids)?> ReadZoneGrantsAsync(
+        Guid id,
+        CancellationToken stoppingToken = default
+    )
+    {
+        var policy = await Set.Where(user => user.Id == id)
+            .Select(user => new { user.ZoneGrantVersion, user.AllowedZoneIds })
+            .FirstOrDefaultAsync(stoppingToken);
+        return policy is null ? null : (policy.ZoneGrantVersion, policy.AllowedZoneIds);
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> TryApplyZoneGrantsAsync(
+        Guid id,
+        Guid[] ids,
+        Guid[] expectedIds,
+        long expectedVersion,
+        long version,
+        CancellationToken stoppingToken = default
+    )
+    {
+        Context.EnsureWritable("Applying user zone grants");
+        ArgumentOutOfRangeException.ThrowIfLessThan(version, expectedVersion);
+
+        // The array conversion compares the serialized column value. Comparing both fields
+        // prevents another peer's edit with the same revision from being silently replaced.
+        return await Set.Where(user =>
+                    user.Id == id
+                    && user.ZoneGrantVersion == expectedVersion
+                    && user.AllowedZoneIds == expectedIds
+                )
+                .ExecuteUpdateAsync(
+                    setters =>
+                        setters
+                            .SetProperty(user => user.AllowedZoneIds, ids)
+                            .SetProperty(user => user.ZoneGrantVersion, version),
+                    stoppingToken
+                ) == 1;
+    }
+
+    /// <inheritdoc />
     public Task<UserEntity> FindByNormalizedUserNameAsync(
         string normalizedUserName,
         CancellationToken stoppingToken = default

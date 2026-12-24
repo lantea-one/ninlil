@@ -1,3 +1,4 @@
+using MongoDB.Bson;
 using MongoDB.Driver;
 using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Data.Abstractions.Repository;
@@ -14,6 +15,130 @@ public class UserMongoRepository(NinlilDnsMongoContext context, MongoChangeTrack
     : MongoRepositoryBase<UserEntity>(context.Users, changeTracker),
         IUserRepository
 {
+    /// <inheritdoc />
+    public override Task AddAsync(UserEntity user, CancellationToken stoppingToken = default)
+    {
+        user.TakeZoneGrantChange();
+        return base.AddAsync(user, stoppingToken);
+    }
+
+    /// <inheritdoc />
+    public override void Update(UserEntity user)
+    {
+        if (user.TakeZoneGrantChange())
+        {
+            base.Update(user);
+            return;
+        }
+
+        ChangeTracker.Stage(
+            typeof(UserEntity),
+            (session, token) =>
+            {
+                // Preserve the grant from the current document in this atomic update. Identity
+                // can write an account snapshot it read before an administrator changed the grant.
+                const string grants = nameof(UserEntity.AllowedZoneIds);
+                const string version = nameof(UserEntity.ZoneGrantVersion);
+                BsonDocument replacement = user.ToBsonDocument();
+                replacement.Remove(grants);
+                replacement.Remove(version);
+                PipelineDefinition<UserEntity, UserEntity> pipeline = new BsonDocument[]
+                {
+                    new(
+                        "$replaceWith",
+                        new BsonDocument(
+                            "$mergeObjects",
+                            new BsonArray
+                            {
+                                new BsonDocument("$literal", replacement),
+                                new BsonDocument
+                                {
+                                    { grants, "$" + grants },
+                                    { version, "$" + version },
+                                },
+                            }
+                        )
+                    ),
+                };
+                UpdateDefinition<UserEntity> update = Builders<UserEntity>.Update.Pipeline(
+                    pipeline
+                );
+                return session is null
+                    ? Collection.UpdateOneAsync(
+                        row => row.Id == user.Id,
+                        update,
+                        cancellationToken: token
+                    )
+                    : Collection.UpdateOneAsync(
+                        session,
+                        row => row.Id == user.Id,
+                        update,
+                        cancellationToken: token
+                    );
+            }
+        );
+    }
+
+    /// <inheritdoc />
+    public async Task<(long Version, Guid[] Ids)?> ReadZoneGrantsAsync(
+        Guid id,
+        CancellationToken stoppingToken = default
+    )
+    {
+        ProjectionDefinition<UserEntity> fields = Builders<UserEntity>
+            .Projection.Include(user => user.ZoneGrantVersion)
+            .Include(user => user.AllowedZoneIds);
+        UserEntity policy = await Find(user => user.Id == id)
+            .Project<UserEntity>(fields)
+            .FirstOrDefaultAsync(stoppingToken);
+        return policy is null ? null : (policy.ZoneGrantVersion, policy.AllowedZoneIds);
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> TryApplyZoneGrantsAsync(
+        Guid id,
+        Guid[] ids,
+        Guid[] expectedIds,
+        long expectedVersion,
+        long version,
+        CancellationToken stoppingToken = default
+    )
+    {
+        context.EnsureWritable("Applying user zone grants");
+        ArgumentOutOfRangeException.ThrowIfLessThan(version, expectedVersion);
+
+        var filter = Builders<UserEntity>.Filter;
+        FilterDefinition<UserEntity> revision = filter.Eq(
+            user => user.ZoneGrantVersion,
+            expectedVersion
+        );
+        if (expectedVersion == 0)
+            revision |= filter.Exists(user => user.ZoneGrantVersion, false);
+        FilterDefinition<UserEntity> matches =
+            filter.Eq(user => user.Id, id)
+            & revision
+            & filter.Eq(user => user.AllowedZoneIds, expectedIds);
+
+        var updates = Builders<UserEntity>.Update;
+        UpdateDefinition<UserEntity> policy = ids is null
+            ? updates.Unset(user => user.AllowedZoneIds)
+            : updates.Set(user => user.AllowedZoneIds, ids);
+        UpdateDefinition<UserEntity> update = updates.Combine(
+            policy,
+            updates.Set(user => user.ZoneGrantVersion, version)
+        );
+
+        UpdateResult result = ChangeTracker.ZoneWriteSession is { } session
+            ? await Collection.UpdateOneAsync(
+                session,
+                matches,
+                update,
+                cancellationToken: stoppingToken
+            )
+            : await Collection.UpdateOneAsync(matches, update, cancellationToken: stoppingToken);
+        return result.MatchedCount == 1;
+    }
+
     /// <inheritdoc />
     public Task<UserEntity> FindByNormalizedUserNameAsync(
         string normalizedUserName,

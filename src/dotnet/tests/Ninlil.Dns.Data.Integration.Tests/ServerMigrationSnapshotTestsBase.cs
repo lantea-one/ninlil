@@ -204,18 +204,13 @@ public abstract class ServerMigrationSnapshotTestsBase(EngineFixtureBase fixture
                         CreatedAtUtc = DateTimeOffset.UtcNow,
                     }
                 );
-            await services
-                .GetRequiredService<IUserRepository>()
-                .AddAsync(
-                    new UserEntity
-                    {
-                        Id = userId,
-                        UserName = "snap-user",
-                        NormalizedUserName = "SNAP-USER",
-                        PasswordHash = "not-a-real-hash",
-                        CreatedAtUtc = DateTimeOffset.UtcNow,
-                    }
-                );
+            await LegacyUserSeed.InsertAsync(
+                context,
+                fixture.Engine,
+                userId,
+                "snap-user",
+                DateTimeOffset.UtcNow
+            );
             await services.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
             await services.GetRequiredService<IUserRepository>().AddToRoleAsync(userId, roleId);
             await services.GetRequiredService<IUnitOfWork>().SaveChangesAsync();

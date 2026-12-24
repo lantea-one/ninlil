@@ -51,4 +51,29 @@ public class ZoneMongoRepository(NinlilDnsMongoContext context, MongoChangeTrack
                 FilterDefinition<ZoneEntity>.Empty,
                 cancellationToken: stoppingToken
             );
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<ZoneEntity>> SearchAllowedAsync(
+        IReadOnlyCollection<Guid> zoneIds,
+        int skip,
+        int take,
+        CancellationToken stoppingToken = default
+    ) =>
+        await Find(zone => zoneIds.Contains(zone.Id))
+            .SortBy(zone => zone.Name)
+            .ThenBy(zone => zone.Id)
+            .Skip(skip)
+            .Limit(take)
+            .ToListAsync(stoppingToken);
+
+    /// <inheritdoc />
+    public async Task<int> CountAllowedAsync(
+        IReadOnlyCollection<Guid> zoneIds,
+        CancellationToken stoppingToken = default
+    ) =>
+        (int)
+            await Collection.CountDocumentsAsync(
+                zone => zoneIds.Contains(zone.Id),
+                cancellationToken: stoppingToken
+            );
 }

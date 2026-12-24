@@ -121,6 +121,12 @@ public static class MongoSchemaSteps
     public const string RecordAnswerPolicy = nameof(RecordAnswerPolicy);
 
     /// <summary>
+    ///     Marks user documents with zone grants. A build that ignores the field gives scoped
+    ///     accounts access to every zone their permissions allow. Missing fields remain unrestricted.
+    /// </summary>
+    public const string UserZoneGrants = nameof(UserZoneGrants);
+
+    /// <summary>
     ///     This property contains every step this build knows, in the order they run.
     /// </summary>
     public static IReadOnlyList<string> Known { get; } =
@@ -141,5 +147,6 @@ public static class MongoSchemaSteps
         ForwarderScope,
         ZoneAnameTarget,
         RecordAnswerPolicy,
+        UserZoneGrants,
     ];
 }
