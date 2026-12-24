@@ -43,6 +43,37 @@ public sealed class MySqlServerVersionDetectionTests(MySqlEngineFixture fixture)
         }
     }
 
+    /// <summary>Disposing a database also releases sessions opened through the EF provider.</summary>
+    [Fact]
+    public async Task DisposeAsync_AfterEfQuery_ReleasesTheServerSession()
+    {
+        await using MySqlConnection observer = new(fixture.BuildNonPooledConnectionString());
+        await observer.OpenAsync();
+        await using MySqlCommand command = new(
+            "SELECT COUNT(*) FROM performance_schema.threads WHERE PROCESSLIST_ID = @id",
+            observer
+        );
+        await using (EngineDatabase database = await fixture.CreateDatabaseAsync())
+        {
+            NinlilDnsContext context = database.CreateContext();
+            int thread = await context
+                .Database.SqlQueryRaw<int>("SELECT CONNECTION_ID() AS Value")
+                .SingleAsync();
+            command.Parameters.AddWithValue("@id", thread);
+            Assert.Equal(1, Convert.ToInt64(await command.ExecuteScalarAsync()));
+            Assert.Equal(thread, await ServerThreadAsync(database.ConnectionString));
+        }
+
+        // MySQL removes the server thread asynchronously after the client closes its socket.
+        for (int attempt = 0; attempt < 40; attempt++)
+        {
+            if (Convert.ToInt64(await command.ExecuteScalarAsync()) == 0)
+                return;
+            await Task.Delay(50);
+        }
+        Assert.Fail("The EF session is still connected after its test database was disposed.");
+    }
+
     private static async Task<int> ServerThreadAsync(string connectionString)
     {
         await using MySqlConnection connection = new(connectionString);
