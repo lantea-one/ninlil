@@ -27300,7 +27300,8 @@
                       ],
                       "agingEnabled": true,
                       "agingNoRefreshInterval": "7.00:00:00",
-                      "agingRefreshInterval": "7.00:00:00"
+                      "agingRefreshInterval": "7.00:00:00",
+                      "anameTarget": null
                     },
                     {
                       "id": "9f8e7d6c-5b4a-4392-81c0-f0e1d2c3b4a5",
@@ -27343,7 +27344,8 @@
                       "unsignedUpdateNetworks": [ ],
                       "agingEnabled": false,
                       "agingNoRefreshInterval": "7.00:00:00",
-                      "agingRefreshInterval": "7.00:00:00"
+                      "agingRefreshInterval": "7.00:00:00",
+                      "anameTarget": null
                     }
                   ],
                   "skip": 0,
@@ -27367,7 +27369,7 @@
         "tags": [
           "Zones"
         ],
-        "summary": "This action creates a zone with no records, not even an SOA; add them through\n`/api/zones/{zoneId}/records`. Returns 400 for an invalid zone name, a PTR prefix\nlength, an NSEC3 iteration count above 150, a TSIG key name that names a cluster key,\nan invalid update principal pattern or network, or an invalid aging duration.\nReturns 409 when the name is taken.\nRequires `zones:write`.",
+        "summary": "This action creates a zone with no records, not even an SOA; add them through\n`/api/zones/{zoneId}/records`. Returns 400 for an invalid zone name, a PTR prefix\nlength, an NSEC3 iteration count above 150, a TSIG key name that names a cluster key,\nan invalid update principal pattern or network, an invalid aging duration, or an invalid\nANAME configuration. Returns 409 when the name is taken.\nRequires `zones:write`.",
         "operationId": "apiZonesPost",
         "requestBody": {
           "content": {
@@ -27424,7 +27426,8 @@
                     ],
                     "agingEnabled": true,
                     "agingNoRefreshInterval": "7.00:00:00",
-                    "agingRefreshInterval": "7.00:00:00"
+                    "agingRefreshInterval": "7.00:00:00",
+                    "anameTarget": null
                   }
                 },
                 "Secondary zone": {
@@ -27465,7 +27468,8 @@
                     "unsignedUpdateNetworks": null,
                     "agingEnabled": null,
                     "agingNoRefreshInterval": null,
-                    "agingRefreshInterval": null
+                    "agingRefreshInterval": null,
+                    "anameTarget": null
                   }
                 },
                 "Conditional forwarder zone": {
@@ -27506,7 +27510,47 @@
                     "unsignedUpdateNetworks": null,
                     "agingEnabled": null,
                     "agingNoRefreshInterval": null,
-                    "agingRefreshInterval": null
+                    "agingRefreshInterval": null,
+                    "anameTarget": null
+                  }
+                },
+                "Primary zone with an apex ANAME": {
+                  "summary": "An unsigned zone that resolves the apex addresses from a service name.",
+                  "value": {
+                    "name": "example.net",
+                    "type": "Primary",
+                    "isDnssecSigned": false,
+                    "dnssecAlgorithm": null,
+                    "denialOfExistenceMode": "NSEC3",
+                    "nsec3Iterations": 0,
+                    "nsec3SaltHex": null,
+                    "isDisabled": false,
+                    "primaryServerAddresses": null,
+                    "forwarderAddresses": null,
+                    "notifyAddresses": null,
+                    "tsigKeyName": null,
+                    "dynamicUpdateEnabled": false,
+                    "comments": null,
+                    "cloudProviderCredentialId": null,
+                    "cloudProviderZoneId": null,
+                    "cloudSyncInterval": null,
+                    "autoManageCaaRecords": null,
+                    "caaIssuerDomain": null,
+                    "autoManagePtrRecords": null,
+                    "ptrIpv4PrefixLength": null,
+                    "ptrIpv6PrefixLength": null,
+                    "transferTransport": "Plain",
+                    "updateTsigKeyNames": null,
+                    "transferTsigKeyNames": null,
+                    "validateDnssec": false,
+                    "gssUpdateEnabled": null,
+                    "gssUpdatePrincipals": null,
+                    "gssUpdateProxyPrincipals": null,
+                    "unsignedUpdateNetworks": null,
+                    "agingEnabled": null,
+                    "agingNoRefreshInterval": null,
+                    "agingRefreshInterval": null,
+                    "anameTarget": "service.example."
                   }
                 }
               }
@@ -27575,7 +27619,8 @@
                       ],
                       "agingEnabled": true,
                       "agingNoRefreshInterval": "7.00:00:00",
-                      "agingRefreshInterval": "7.00:00:00"
+                      "agingRefreshInterval": "7.00:00:00",
+                      "anameTarget": null
                     }
                   },
                   "Secondary zone": {
@@ -27621,7 +27666,8 @@
                       "unsignedUpdateNetworks": [ ],
                       "agingEnabled": false,
                       "agingNoRefreshInterval": "7.00:00:00",
-                      "agingRefreshInterval": "7.00:00:00"
+                      "agingRefreshInterval": "7.00:00:00",
+                      "anameTarget": null
                     }
                   }
                 }
@@ -27719,7 +27765,8 @@
                       ],
                       "agingEnabled": true,
                       "agingNoRefreshInterval": "7.00:00:00",
-                      "agingRefreshInterval": "7.00:00:00"
+                      "agingRefreshInterval": "7.00:00:00",
+                      "anameTarget": null
                     }
                   },
                   "Secondary zone": {
@@ -27765,7 +27812,8 @@
                       "unsignedUpdateNetworks": [ ],
                       "agingEnabled": false,
                       "agingNoRefreshInterval": "7.00:00:00",
-                      "agingRefreshInterval": "7.00:00:00"
+                      "agingRefreshInterval": "7.00:00:00",
+                      "anameTarget": null
                     }
                   }
                 }
@@ -27786,7 +27834,7 @@
         "tags": [
           "Zones"
         ],
-        "summary": "This action replaces a zone's settings. Validation and errors are as for\n`POST /api/zones`, plus 404 for an unknown id. GSS-TSIG, unsigned update policy\nand aging fields keep their current values when omitted. Requires `zones:write`.",
+        "summary": "This action replaces a zone's settings. Validation and errors are as for\n`POST /api/zones`, plus 404 for an unknown id. GSS-TSIG, unsigned update policy\nand aging fields keep their current values when omitted. An omitted or null\n`anameTarget` clears the target. Requires `zones:write`.",
         "operationId": "apiZonesIdPut",
         "parameters": [
           {
@@ -27854,7 +27902,8 @@
                     ],
                     "agingEnabled": true,
                     "agingNoRefreshInterval": "7.00:00:00",
-                    "agingRefreshInterval": "7.00:00:00"
+                    "agingRefreshInterval": "7.00:00:00",
+                    "anameTarget": null
                   }
                 },
                 "Secondary zone": {
@@ -27895,7 +27944,8 @@
                     "unsignedUpdateNetworks": null,
                     "agingEnabled": null,
                     "agingNoRefreshInterval": null,
-                    "agingRefreshInterval": null
+                    "agingRefreshInterval": null,
+                    "anameTarget": null
                   }
                 },
                 "Conditional forwarder zone": {
@@ -27936,7 +27986,47 @@
                     "unsignedUpdateNetworks": null,
                     "agingEnabled": null,
                     "agingNoRefreshInterval": null,
-                    "agingRefreshInterval": null
+                    "agingRefreshInterval": null,
+                    "anameTarget": null
+                  }
+                },
+                "Primary zone with an apex ANAME": {
+                  "summary": "An unsigned zone that resolves the apex addresses from a service name.",
+                  "value": {
+                    "name": "example.net",
+                    "type": "Primary",
+                    "isDnssecSigned": false,
+                    "dnssecAlgorithm": null,
+                    "denialOfExistenceMode": "NSEC3",
+                    "nsec3Iterations": 0,
+                    "nsec3SaltHex": null,
+                    "isDisabled": false,
+                    "primaryServerAddresses": null,
+                    "forwarderAddresses": null,
+                    "notifyAddresses": null,
+                    "tsigKeyName": null,
+                    "dynamicUpdateEnabled": false,
+                    "comments": null,
+                    "cloudProviderCredentialId": null,
+                    "cloudProviderZoneId": null,
+                    "cloudSyncInterval": null,
+                    "autoManageCaaRecords": null,
+                    "caaIssuerDomain": null,
+                    "autoManagePtrRecords": null,
+                    "ptrIpv4PrefixLength": null,
+                    "ptrIpv6PrefixLength": null,
+                    "transferTransport": "Plain",
+                    "updateTsigKeyNames": null,
+                    "transferTsigKeyNames": null,
+                    "validateDnssec": false,
+                    "gssUpdateEnabled": null,
+                    "gssUpdatePrincipals": null,
+                    "gssUpdateProxyPrincipals": null,
+                    "unsignedUpdateNetworks": null,
+                    "agingEnabled": null,
+                    "agingNoRefreshInterval": null,
+                    "agingRefreshInterval": null,
+                    "anameTarget": "service.example."
                   }
                 }
               }
@@ -27961,7 +28051,7 @@
         "tags": [
           "Zones"
         ],
-        "summary": "This action updates a zone's settings as an RFC 7396 merge patch: an absent field is\nunchanged, a JSON `null` clears a nullable field, and any other value replaces it.\nReturns 400 for an invalid name, PTR prefix length, NSEC3 iteration count (above 150),\nan invalid update principal pattern or network, or an invalid aging duration.\nReturns 404 for an unknown id and 409 when a new name is taken. Requires `zones:write`.",
+        "summary": "This action updates a zone's settings as an RFC 7396 merge patch: an absent field is\nunchanged, a JSON `null` clears a nullable field, and any other value replaces it.\nReturns 400 for an invalid name, PTR prefix length, NSEC3 iteration count (above 150),\nan invalid update principal pattern or network, an invalid aging duration, or an invalid\nANAME configuration. To enable signing or change away from Primary on a zone with an\nANAME, clear `anameTarget` in the same patch. Returns 404 for an unknown id and 409\nwhen a new name is taken. Requires `zones:write`.",
         "operationId": "apiZonesIdPatch",
         "parameters": [
           {
@@ -27979,6 +28069,7 @@
             "application/json": {
               "schema": { },
               "example": {
+                "anameTarget": null,
                 "autoManageCaaRecords": null,
                 "unsignedUpdateNetworks": [ ],
                 "agingRefreshInterval": "10.00:00:00"
@@ -38127,6 +38218,11 @@
             "type": "string",
             "description": "The interval after the no-refresh period before stale records become eligible for scavenging.",
             "format": "date-span"
+          },
+          "anameTarget": {
+            "type": "string",
+            "description": "The canonical absolute DNS name of the apex ANAME target, or null if unset.",
+            "nullable": true
           }
         },
         "additionalProperties": false,
@@ -38545,6 +38641,11 @@
             "type": "string",
             "description": "The additional time a dynamic record has to refresh after the no-refresh interval.\nA positive duration of up to 3650 days. Defaults to seven days on create. On PUT,\nomit it to keep the current setting.",
             "format": "date-span",
+            "nullable": true
+          },
+          "anameTarget": {
+            "type": "string",
+            "description": "Optional fully qualified target for the apex ANAME (ALIAS) of an unsigned Primary zone.\nNinlil resolves its addresses when the apex has no stored records for the requested\naddress family. The setting is local zone metadata. Omit it or send null to clear it on PUT.",
             "nullable": true
           }
         },
