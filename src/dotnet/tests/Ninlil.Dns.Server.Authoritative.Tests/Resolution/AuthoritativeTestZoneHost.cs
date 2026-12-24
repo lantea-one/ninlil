@@ -78,11 +78,15 @@ public sealed record TestZoneSigning(
 /// <param name="Type">The record type; it must match the type of <paramref name="Data" />.</param>
 /// <param name="Data">The typed record data, stored as JSON the way the API stores it.</param>
 /// <param name="TimeToLiveSeconds">The record TTL in seconds.</param>
+/// <param name="ClientGroupId">The optional client network scope.</param>
+/// <param name="FailoverPriority">The optional monitored tier for this address.</param>
 public sealed record TestRecord(
     string Owner,
     DnsResourceRecordTypeEnum Type,
     IDnsRecordData Data,
-    uint TimeToLiveSeconds = 300
+    uint TimeToLiveSeconds = 300,
+    Guid? ClientGroupId = null,
+    int? FailoverPriority = null
 )
 {
     /// <summary>
@@ -305,6 +309,8 @@ public sealed class AuthoritativeTestZoneHost : IAsyncDisposable
                     Type = record.Type,
                     Class = DnsClassEnum.Internet,
                     TimeToLiveSeconds = record.TimeToLiveSeconds,
+                    ClientGroupId = record.ClientGroupId,
+                    FailoverPriority = record.FailoverPriority,
                     DataJson = Ninlil.Common.Serializer.JsonSerializer.Serialize(
                         record.Data.GetType(),
                         record.Data

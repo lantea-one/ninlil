@@ -19,7 +19,7 @@ namespace Ninlil.Dns.Server.Authoritative.Cache;
 ///     names are not names of the zone, so a query for one answers NXDOMAIN with the NSEC3 proof
 ///     (RFC 5155 §7.2.8), as a Ninlil-signed primary does.
 /// </summary>
-public sealed class CachedZone
+public sealed partial class CachedZone
 {
     /// <summary>
     ///     This property contains the zone's database record.
@@ -44,7 +44,7 @@ public sealed class CachedZone
     internal DnsName ApexAlias { get; }
 
     /// <summary>
-    ///     This field indexes every enabled record by its owner name.
+    ///     This field indexes enabled records without a local answer policy by owner name.
     /// </summary>
     private readonly Dictionary<DnsName, List<RecordEntity>> _recordsByName;
 
@@ -55,7 +55,7 @@ public sealed class CachedZone
     private readonly List<RecordEntity> _transferOnlyRecords = [];
 
     /// <summary>
-    ///     This field holds every owner name with an enabled record plus each of its ancestors
+    ///     This field holds each ordinary owner name plus its ancestors
     ///     down to the apex (the empty non-terminals), for <see cref="NameExistsOrIsEmptyNonTerminal" />.
     /// </summary>
     private readonly HashSet<DnsName> _existingNames;
@@ -106,7 +106,11 @@ public sealed class CachedZone
         _recordsByName = [];
         foreach (
             IGrouping<DnsName, RecordEntity> group in records
-                .Where(record => !record.IsDisabled && IsServable(record, zone.Name, logger))
+                .Where(record =>
+                    !record.HasAnswerPolicy()
+                    && !record.IsDisabled
+                    && IsServable(record, zone.Name, logger)
+                )
                 .GroupBy(record => DnsName.Parse(record.Name))
         )
         {
@@ -117,6 +121,13 @@ public sealed class CachedZone
             else
                 _recordsByName[group.Key] = atName;
         }
+
+        if (
+            zone.Type == ZoneTypeEnum.Primary
+            && !zone.IsDnssecSigned
+            && records.Any(r => r.HasAnswerPolicy())
+        )
+            policies = new AddressPolicies(this, records, logger);
 
         _existingNames = [];
         foreach (DnsName owner in _recordsByName.Keys)
@@ -215,7 +226,7 @@ public sealed class CachedZone
     }
 
     /// <summary>
-    ///     This method looks up every enabled record at an exact owner name, optionally narrowed
+    ///     This method looks up enabled records without an answer policy at an exact owner name, optionally narrowed
     ///     to one type, rotating which record comes first when more than one exists.
     /// </summary>
     /// <param name="name">The exact owner name to look up.</param>
@@ -240,16 +251,16 @@ public sealed class CachedZone
     }
 
     /// <summary>
-    ///     This method lists every enabled record in the zone without rotation or filtering, for
+    ///     This method lists enabled records without local answer policies or rotation, for
     ///     a full zone transfer (AXFR), which needs the complete set rather than the rotated view
     ///     of <see cref="GetRecords" />. It includes the transfer-only NSEC3 chain of a secondary.
     /// </summary>
-    /// <returns>Every enabled record stored in the zone.</returns>
+    /// <returns>The enabled records eligible for ordinary publication.</returns>
     public IEnumerable<RecordEntity> GetAllRecords() =>
         _recordsByName.Values.SelectMany(x => x).Concat(_transferOnlyRecords);
 
     /// <summary>
-    ///     This method checks whether any enabled record exists at an owner name, of any type.
+    ///     This method checks whether an ordinary enabled record exists at the owner name.
     /// </summary>
     /// <param name="name">The exact owner name to check.</param>
     /// <returns>A <see langword="bool" /> indicating whether the name exists in this zone.</returns>

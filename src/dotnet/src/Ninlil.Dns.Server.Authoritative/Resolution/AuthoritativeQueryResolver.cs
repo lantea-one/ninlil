@@ -5,8 +5,10 @@ using Ninlil.Dns.Common.Wire.Records;
 using Ninlil.Dns.Data.Abstractions.Entity;
 using Ninlil.Dns.Server.Authoritative.Cache;
 using Ninlil.Dns.Server.Authoritative.Dnssec;
+using Ninlil.Dns.Server.Authoritative.Health;
 using Ninlil.Dns.Server.Authoritative.Options;
 using Ninlil.Dns.Server.Authoritative.Refresh;
+using Ninlil.Dns.Server.Core.ClientIdentity;
 using Ninlil.Dns.Server.Core.Resolution;
 
 // Define our namespace.
@@ -41,12 +43,16 @@ namespace Ninlil.Dns.Server.Authoritative.Resolution;
 ///     which keeps hand-built resolvers in tests working.
 /// </param>
 /// <param name="dispatcher">Resolves ANAME targets using the same hosted zones and recursion permissions.</param>
+/// <param name="networkGroups">Resolves the peer address only for zones with group-scoped records.</param>
+/// <param name="health">Reads local health results without starting network operations.</param>
 public partial class AuthoritativeQueryResolver(
     AuthoritativeZoneCache zoneCache,
     SignedZoneCache signedZoneCache,
     IOptionsMonitor<AuthoritativeServerOptions> options,
     SecondaryZoneExpiryTracker expiryTracker = null,
-    Lazy<IDnsQueryDispatcher> dispatcher = null
+    Lazy<IDnsQueryDispatcher> dispatcher = null,
+    IClientNetworkGroupResolver networkGroups = null,
+    IRecordHealth health = null
 ) : IDnsQueryResolver
 {
     /// <inheritdoc />
@@ -103,6 +109,44 @@ public partial class AuthoritativeQueryResolver(
             return ValueTask.FromResult(DnsQueryResolution.NotHandled);
 
         context.Outcome.SetSource(DnsAnswerSourceEnum.Authoritative);
+        if (zone.HasScopedAddresses && networkGroups is not null)
+            return ResolveForNetworkAsync(context, zone, stoppingToken);
+        return ResolveForGroupAsync(context, zone, null, stoppingToken);
+    }
+
+    private async ValueTask<DnsQueryResolution> ResolveForNetworkAsync(
+        DnsQueryContext context,
+        CachedZone zone,
+        CancellationToken stoppingToken
+    )
+    {
+        Guid? group = await networkGroups.ResolveAsync(context.RemoteAddress, stoppingToken);
+        return await ResolveForGroupAsync(context, zone, group, stoppingToken);
+    }
+
+    private static DnsName Wildcard(DnsName closestEncloser) =>
+        new([
+            [(byte)'*'],
+            .. closestEncloser.Labels,
+        ]);
+
+    private static DnsMessage Unavailable(DnsMessage request)
+    {
+        DnsMessage response = CreateAnswerHeader(request, isAuthoritative: false);
+        response.ResponseCode = DnsResponseCodeEnum.ServerFailure;
+        return response;
+    }
+
+    private ValueTask<DnsQueryResolution> ResolveForGroupAsync(
+        DnsQueryContext context,
+        CachedZone zone,
+        Guid? group,
+        CancellationToken stoppingToken
+    )
+    {
+        DnsMessage request = context.Request;
+        DnsQuestion question = request.Questions[0];
+        CachedZone.AnswerView view = new(zone, group, health);
         if (
             zone.ApexAlias is not null
             && question.Name == zone.ApexName
@@ -112,7 +156,14 @@ public partial class AuthoritativeQueryResolver(
         {
             // An explicit RRset overrides only its own family. Check it once so
             // round-robin rotation still advances one position per query.
-            IReadOnlyList<RecordEntity> exact = zone.GetRecords(question.Name, question.Type);
+            if (
+                !view.TryGetRecords(
+                    question.Name,
+                    question.Type,
+                    out IReadOnlyList<RecordEntity> exact
+                )
+            )
+                return ValueTask.FromResult(DnsQueryResolution.Handled(Unavailable(request)));
             if (exact.Count == 0)
                 return ResolveAnameAsync(context, zone, question, stoppingToken);
             return ValueTask.FromResult(
@@ -130,7 +181,7 @@ public partial class AuthoritativeQueryResolver(
             );
         }
 
-        DnsMessage response = ResolveWithinZone(request, question, zone);
+        DnsMessage response = ResolveWithinZone(request, question, zone, view);
         return ValueTask.FromResult(DnsQueryResolution.Handled(response));
     }
 
@@ -182,7 +233,12 @@ public partial class AuthoritativeQueryResolver(
     ///     answer, an ANY answer, an exact match, a CNAME followed one hop within the zone, a
     ///     wildcard match, or a negative answer.
     /// </summary>
-    private DnsMessage ResolveWithinZone(DnsMessage request, DnsQuestion question, CachedZone zone)
+    private DnsMessage ResolveWithinZone(
+        DnsMessage request,
+        DnsQuestion question,
+        CachedZone zone,
+        CachedZone.AnswerView view
+    )
     {
         bool dnssecOk = request.Edns?.DnssecOk == true;
         SignedZoneData signedData = zone.Zone.IsDnssecSigned
@@ -232,9 +288,16 @@ public partial class AuthoritativeQueryResolver(
             return BuildDnsKeyResponse(request, zone, dnssecOk, signedData);
 
         if (question.Type == DnsResourceRecordTypeEnum.Any)
-            return BuildAnyQueryResponse(request, question, zone, dnssecOk, signedData);
+            return BuildAnyQueryResponse(request, question, zone, dnssecOk, signedData, view);
 
-        IReadOnlyList<RecordEntity> exactMatches = zone.GetRecords(question.Name, question.Type);
+        if (
+            !view.TryGetRecords(
+                question.Name,
+                question.Type,
+                out IReadOnlyList<RecordEntity> exactMatches
+            )
+        )
+            return Unavailable(request);
 
         if (exactMatches.Count > 0)
             return BuildAnswerResponse(
@@ -256,6 +319,7 @@ public partial class AuthoritativeQueryResolver(
 
         if (cnameMatches.Count > 0)
             return BuildCnameChaseResponse(
+                view,
                 request,
                 question,
                 cnameMatches[0],
@@ -266,7 +330,7 @@ public partial class AuthoritativeQueryResolver(
 
         // The name exists (records of another type, or an empty non-terminal), so this is
         // NODATA. A wildcard only covers names that do not exist.
-        if (zone.NameExistsOrIsEmptyNonTerminal(question.Name))
+        if (view.Exists(question.Name))
             return BuildNegativeResponse(
                 request,
                 zone,
@@ -278,10 +342,11 @@ public partial class AuthoritativeQueryResolver(
 
         // The name does not exist, so only the wildcard at its closest encloser can answer
         // (RFC 4592 §3.3.1). A wildcard further up is shadowed, and no wildcard means NXDOMAIN.
-        DnsName closestEncloser = zone.FindClosestEncloser(question.Name);
-        IReadOnlyList<RecordEntity> source = zone.GetSourceOfSynthesisRecords(closestEncloser);
+        DnsName closestEncloser = view.ClosestEncloser(question.Name);
+        DnsName source = Wildcard(closestEncloser);
 
-        if (source.Count == 0)
+        // The source can itself be an empty non-terminal (RFC 4592 §3.3.1).
+        if (!view.Exists(source))
             return BuildNegativeResponse(
                 request,
                 zone,
@@ -291,10 +356,14 @@ public partial class AuthoritativeQueryResolver(
                 signedData
             );
 
-        IReadOnlyList<RecordEntity> wildcardMatches = zone.GetSourceOfSynthesisRecords(
-            closestEncloser,
-            question.Type
-        );
+        if (
+            !view.TryGetRecords(
+                source,
+                question.Type,
+                out IReadOnlyList<RecordEntity> wildcardMatches
+            )
+        )
+            return Unavailable(request);
 
         if (wildcardMatches.Count > 0)
             return BuildWildcardAnswerResponse(
@@ -307,23 +376,21 @@ public partial class AuthoritativeQueryResolver(
             );
 
         // A wildcard CNAME answers every type, like a CNAME at an existing name (RFC 4592 §4.3).
-        IReadOnlyList<RecordEntity> wildcardCnames = zone.GetSourceOfSynthesisRecords(
-            closestEncloser,
+        IReadOnlyList<RecordEntity> wildcardCnames = zone.GetRecords(
+            source,
             DnsResourceRecordTypeEnum.Cname
         );
 
         if (wildcardCnames.Count > 0)
             return BuildCnameChaseResponse(
+                view,
                 request,
                 question,
                 wildcardCnames[0],
                 zone,
                 dnssecOk,
                 signedData,
-                wildcardSource: new DnsName([
-                    [(byte)'*'],
-                    .. closestEncloser.Labels,
-                ])
+                wildcardSource: source
             );
 
         // The wildcard exists but lacks the type: NODATA, proven against the wildcard.
@@ -553,6 +620,7 @@ public partial class AuthoritativeQueryResolver(
     ///     name itself.
     /// </summary>
     private DnsMessage BuildCnameChaseResponse(
+        CachedZone.AnswerView view,
         DnsMessage request,
         DnsQuestion question,
         RecordEntity cnameRecord,
@@ -593,10 +661,14 @@ public partial class AuthoritativeQueryResolver(
             && zone.FindEnclosingDelegation(cnameData.Target) is null
         )
         {
-            IReadOnlyList<RecordEntity> targetRecords = zone.GetRecords(
-                cnameData.Target,
-                question.Type
-            );
+            if (
+                !view.TryGetRecords(
+                    cnameData.Target,
+                    question.Type,
+                    out IReadOnlyList<RecordEntity> targetRecords
+                )
+            )
+                return Unavailable(request);
             response.Answers.AddRange(ToWireRecords(targetRecords, cnameData.Target));
 
             if (dnssecOk && signedData is not null && targetRecords.Count > 0)
@@ -623,14 +695,15 @@ public partial class AuthoritativeQueryResolver(
         DnsQuestion question,
         CachedZone zone,
         bool dnssecOk,
-        SignedZoneData signedData
+        SignedZoneData signedData,
+        CachedZone.AnswerView view
     )
     {
         // A name covered by the wildcard at its closest encloser is answerable too, so it is not
         // NXDOMAIN (RFC 4592 §3.3.1).
         bool nameExists =
-            zone.NameExistsOrIsEmptyNonTerminal(question.Name)
-            || zone.GetSourceOfSynthesisRecords(zone.FindClosestEncloser(question.Name)).Count > 0;
+            view.Exists(question.Name)
+            || view.Exists(Wildcard(view.ClosestEncloser(question.Name)));
 
         if (!nameExists)
             return BuildNegativeResponse(
