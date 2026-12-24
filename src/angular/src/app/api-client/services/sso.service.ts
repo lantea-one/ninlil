@@ -27,7 +27,7 @@ export class SsoService extends BaseService {
 
   /**
    * This action reports whether this server can start an SSO sign-in and, if so, the label
-   * for the button that starts one. Allows anonymous callers.
+   * for the button that starts one. It also reports LDAP availability. Allows anonymous callers.
    *
    * <b>It checks whether the OpenID Connect scheme is registered, not the
    *     `Identity:Sso:Enable` setting.</b>`PATCH /api/sso-settings` can change
@@ -48,7 +48,7 @@ export class SsoService extends BaseService {
 
   /**
    * This action reports whether this server can start an SSO sign-in and, if so, the label
-   * for the button that starts one. Allows anonymous callers.
+   * for the button that starts one. It also reports LDAP availability. Allows anonymous callers.
    *
    * <b>It checks whether the OpenID Connect scheme is registered, not the
    *     `Identity:Sso:Enable` setting.</b>`PATCH /api/sso-settings` can change

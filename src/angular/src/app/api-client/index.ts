@@ -219,6 +219,7 @@ export type { HygieneSettingsDetail } from './models/hygiene-settings-detail';
 export type { IdentitySettingsDetail } from './models/identity-settings-detail';
 export type { InstantPauseRequest } from './models/instant-pause-request';
 export { InternetProtocolVersionEnum } from './models/internet-protocol-version-enum';
+export type { LdapSettingsDetail } from './models/ldap-settings-detail';
 export { LeaseStateEnum } from './models/lease-state-enum';
 export type { LoginRequest } from './models/login-request';
 export type { LoginResponse } from './models/login-response';
@@ -383,6 +384,7 @@ export { ForwardingSettingsService } from './services/forwarding-settings.servic
 export { HostsFilesSettingsService } from './services/hosts-files-settings.service';
 export { HygieneSettingsService } from './services/hygiene-settings.service';
 export { IdentitySettingsService } from './services/identity-settings.service';
+export { LdapSettingsService } from './services/ldap-settings.service';
 export { MacVendorSettingsService } from './services/mac-vendor-settings.service';
 export { NinlilWebService } from './services/ninlil-web.service';
 export { NotificationChannelsService } from './services/notification-channels.service';
@@ -868,6 +870,10 @@ export type { ApiIdentitySettingsGet$Params as ApiIdentitySettingsGet$Params } f
 export { apiIdentitySettingsGet as apiIdentitySettingsGet } from './fn/identity-settings/api-identity-settings-get';
 export type { ApiIdentitySettingsPatch$Params as ApiIdentitySettingsPatch$Params } from './fn/identity-settings/api-identity-settings-patch';
 export { apiIdentitySettingsPatch as apiIdentitySettingsPatch } from './fn/identity-settings/api-identity-settings-patch';
+export type { ApiLdapSettingsGet$Params as ApiLdapSettingsGet$Params } from './fn/ldap-settings/api-ldap-settings-get';
+export { apiLdapSettingsGet as apiLdapSettingsGet } from './fn/ldap-settings/api-ldap-settings-get';
+export type { ApiLdapSettingsPatch$Params as ApiLdapSettingsPatch$Params } from './fn/ldap-settings/api-ldap-settings-patch';
+export { apiLdapSettingsPatch as apiLdapSettingsPatch } from './fn/ldap-settings/api-ldap-settings-patch';
 export type { ApiMacVendorSettingsGet$Params as ApiMacVendorSettingsGet$Params } from './fn/mac-vendor-settings/api-mac-vendor-settings-get';
 export { apiMacVendorSettingsGet as apiMacVendorSettingsGet } from './fn/mac-vendor-settings/api-mac-vendor-settings-get';
 export type { ApiMacVendorSettingsPatch$Params as ApiMacVendorSettingsPatch$Params } from './fn/mac-vendor-settings/api-mac-vendor-settings-patch';

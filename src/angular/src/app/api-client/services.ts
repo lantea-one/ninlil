@@ -54,6 +54,7 @@ export { ForwardingSettingsService } from './services/forwarding-settings.servic
 export { HostsFilesSettingsService } from './services/hosts-files-settings.service';
 export { HygieneSettingsService } from './services/hygiene-settings.service';
 export { IdentitySettingsService } from './services/identity-settings.service';
+export { LdapSettingsService } from './services/ldap-settings.service';
 export { MacVendorSettingsService } from './services/mac-vendor-settings.service';
 export { NinlilWebService } from './services/ninlil-web.service';
 export { NotificationChannelsService } from './services/notification-channels.service';

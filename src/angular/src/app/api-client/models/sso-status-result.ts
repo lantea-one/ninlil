@@ -20,4 +20,9 @@ export interface SsoStatusResult {
    * `GET /api/auth/sso`).
    */
   enabled?: boolean;
+
+  /**
+   * Whether the login page can offer a separate LDAP sign-in.
+   */
+  ldapEnabled?: boolean;
 }
