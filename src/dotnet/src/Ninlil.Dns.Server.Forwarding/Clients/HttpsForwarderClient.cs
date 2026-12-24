@@ -58,17 +58,29 @@ public sealed class HttpsForwarderClient : IUpstreamForwarderClient
     public UpstreamForwarderProtocolEnum Protocol => UpstreamForwarderProtocolEnum.Https;
 
     /// <inheritdoc />
-    public async Task<DnsMessage> ForwardAsync(
+    public Task<DnsMessage> ForwardAsync(
         UpstreamForwarderDefinition definition,
         DnsMessage query,
         CancellationToken stoppingToken = default
+    ) => ExchangeAsync(httpClient, definition.DohUri, query, false, stoppingToken);
+
+    /// <summary>
+    ///     Exchanges a DNS message with the selected HTTP client. Ad-hoc destinations require
+    ///     a bounded DNS media representation before the response body can be parsed.
+    /// </summary>
+    internal static async Task<DnsMessage> ExchangeAsync(
+        HttpClient httpClient,
+        Uri uri,
+        DnsMessage query,
+        bool requireDnsMedia,
+        CancellationToken stoppingToken
     )
     {
         // RFC 8484 §4.1: ID 0 keeps equivalent queries identical for HTTP caches.
         DnsMessage sent = ForwarderQueryMessage.WithId(query, 0);
         byte[] queryBytes = DnsMessageWriter.Write(sent);
 
-        using HttpRequestMessage request = new(HttpMethod.Post, definition.DohUri)
+        using HttpRequestMessage request = new(HttpMethod.Post, uri)
         {
             Content = new ByteArrayContent(queryBytes),
         };
@@ -81,6 +93,21 @@ public sealed class HttpsForwarderClient : IUpstreamForwarderClient
         );
 
         response.EnsureSuccessStatusCode();
+
+        if (requireDnsMedia)
+        {
+            // RFC 8484 §6 bounds a DNS message at 65535 bytes. Enforce the same limit
+            // on a chunked body whose size is unknown when the headers arrive.
+            if (
+                !string.Equals(
+                    response.Content.Headers.ContentType?.MediaType,
+                    DnsMessageContentType,
+                    StringComparison.OrdinalIgnoreCase
+                )
+            )
+                throw new InvalidDataException("The server did not return a DNS message.");
+            await response.Content.LoadIntoBufferAsync(ushort.MaxValue, stoppingToken);
+        }
 
         byte[] responseBytes = await response.Content.ReadAsByteArrayAsync(stoppingToken);
 

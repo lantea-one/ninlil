@@ -248,6 +248,23 @@ public sealed class PlainForwarderClient : IUpstreamForwarderClient
         }
     }
 
+    /// <summary>Sends a lookup directly over TCP with a fresh wire ID and restores the caller's ID.</summary>
+    internal static async Task<DnsMessage> QueryTcpAsync(
+        UpstreamForwarderDefinition definition,
+        DnsMessage query,
+        CancellationToken stoppingToken
+    )
+    {
+        DnsMessage sent = ForwarderQueryMessage.WithId(query, ForwarderQueryMessage.NewRandomId());
+        DnsMessage reply = await ForwardTcpAsync(
+            sent,
+            new IPEndPoint(definition.Address, definition.Port),
+            stoppingToken
+        );
+        reply.Id = query.Id;
+        return reply;
+    }
+
     /// <summary>
     ///     This method sends the query over a new, single-use TCP connection with the 2-byte
     ///     length prefix of RFC 1035 §4.2.2 and reads back one length-prefixed response. A

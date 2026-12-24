@@ -24,6 +24,7 @@
   <!-- The tests drive the forwarder clients with an injected ID source and a fake HTTP handler. -->
   <ItemGroup>
     <InternalsVisibleTo Include="Ninlil.Dns.Server.Forwarding.Tests" />
+    <InternalsVisibleTo Include="Ninlil.Dns.Server.Forwarding.ClientProtocols.Tests" />
   </ItemGroup>
 
   <!-- ConditionalPackageProject:Ninlil.Common.Valkey -->
